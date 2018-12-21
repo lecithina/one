@@ -30,14 +30,19 @@
 'use strict';
 
 /**
- * @module
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import type {AddHashToCollectionAndWait, HashesCollectionApi} from './chum-exporter-collector.js';
+import type {MessageBusObj} from './message-bus.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
 import type {TrackingPromiseObj} from './util/promise.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
@@ -72,16 +77,15 @@ type GraphIteratorFn = (HashAndIdHashAndTimestamp) => Promise&lt;boolean>;
  */
 type ProcessAccessObjsDataFn = ($ReadOnlyArray&lt;HashAndIdHashAndTimestamp>) => Promise&lt;boolean>;
 
-const ChumExporterCollector = require('./chum-exporter-collector.js');
-const ChumExporterStorageMonitor = require('./chum-exporter-storage-monitor.js');
-const FindAccessObjects = require('./find-access-objects.js');
-const MessageBus = require('./message-bus.js').create('chum-exporter-find-objects');
-const ObjectGraphIterator = require('./object-graph-iterator.js');
-const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-const TypeChecks = require('./type-checks.js');
+import {create as createExporterCollector} from './chum-exporter-collector.js';
+import {init as initStorageMonitor} from './chum-exporter-storage-monitor.js';
+import {findForPerson as findAccessObjsForPerson} from './find-access-objects.js';
+import {create as createMB} from './message-bus.js';
+import {iterate, iterateAllVersionsOfIdObject} from './object-graph-iterator.js';
+import {getObjectWithType} from './storage-unversioned-objects.js';
+import {isNumber} from './type-checks.js';
 
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isNumber = TypeChecks.isNumber;
+const MessageBus: MessageBusObj = createMB('chum-exporter-find-objects');
 
 /**
  * Each Access[Mutable] object is the root of a graph of objects accessible to the remote
@@ -95,6 +99,7 @@ const isNumber = TypeChecks.isNumber;
  * collects those hashes and when a certain number of them is reached sends a message to the
  * importer with those hashes. The importer than proceeds to process those hashes. This number
  * can be used to fine-tune the speed of iteration on the exporter side.
+ * @private
  * @type {number}
  */
 const SIMULTANEOUS_ITERATORS = 2;
@@ -115,9 +120,9 @@ const SIMULTANEOUS_ITERATORS = 2;
  * @returns {HashesCollectorFn} Returns function to collect hash and type from the iterator and
  * place them in an array to collect some of them before sending the collected hashes to the
  * remote instance
- * @throws {StopIterator} **The returned function** throws a `StopIterator` error to stop the
- * iterator it is called from. The iterator will stop but then not itself throw an error if it
- * sees this special error.
+ * @throws {Error} **The returned function** throws an Error with `name` set to `StopIterator`
+ * to stop the iterator it is called from. The iterator will stop but then not itself throw an
+ * error if it sees this specially named error.
  */
 const createIteratorObjectFn = (
     shouldStop: () => boolean,
@@ -128,10 +133,12 @@ const createIteratorObjectFn = (
     objectData: IteratorCbParam
 ): Promise&lt;void> => {
     if (shouldStop()) {
+        const err: Error = new Error();
+        err.name = 'StopIterator';
         // Throwing this specific error stops the iterator without letting its promise
         // reject. This enables us to let only actual (unexpected) errors cause that promise
         // to reject.
-        throw new ObjectGraphIterator.StopIterator();
+        throw err;
     }
 
     // SEQUENCE MATTERs - Collect ID hashes always, but hashes only after timestamp check
@@ -183,7 +190,8 @@ const createIteratorObjectFn = (
  * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
  * a promise that resolves when the iteration is over. It resolves with `true` when the
  * iteration completed, i.e. all objects in the graph were visited. It resolves with `false` if
- * the iterator was stopped by the callback using a `StopIterator` error.
+ * the iterator was stopped by the callback using an error with its `name` property set to
+ * `StopIterator`.
  */
 const createIterateOverAccessibleGraphFn = (
     collector: HashesCollectorFn,
@@ -201,7 +209,7 @@ const createIterateOverAccessibleGraphFn = (
     // for a ONE object to link to an Access[Mutable] object, but neither do I want to create a
     // restriction that would be unexpected. Taking the root Access[Mutable] object out even
     // before the iteration starts solves that problem.
-    const accessObj: AccessObj | IdAccessObj = await StorageUnversionedObjects.getObjectWithType(
+    const accessObj: AccessObj | IdAccessObj = await getObjectWithType(
         hash, ['Access', 'AccessMutable', 'IdAccess']
     );
 
@@ -228,8 +236,8 @@ const createIterateOverAccessibleGraphFn = (
     };
 
     return accessObj.type === 'IdAccess' ?
-        ObjectGraphIterator.iterateAllVersionsOfIdObject(accessObj.id.idHash, collector, options) :
-        ObjectGraphIterator.iterate(accessObj.object.hash, collector, options);
+        iterateAllVersionsOfIdObject(accessObj.id.idHash, collector, options) :
+        iterate(accessObj.object.hash, collector, options);
 };
 
 /**
@@ -295,7 +303,7 @@ const createProcessAccessObjDataFn = (
  *    processing in the next step
  *
  * 3. Sending of "accessible objects" events based on what the first process finds
- *
+ * @static
  * @param {WebsocketPromisifierAPI} WebsocketObj
  * @param {function(SHA256Hash):boolean} addAccessibleHashToCache The cache is used for access
  * control for incoming requests
@@ -311,7 +319,7 @@ const createProcessAccessObjDataFn = (
  * @returns {function(number,boolean,boolean,number):Promise&lt;void>} Returns a function that
  * handles the decoupled part of the remote request to send accessible object events
  */
-module.exports.createFindAccessibleObjects = (
+export const createFindAccessibleObjects = (
     WebsocketObj: WebsocketPromisifierAPI,
     addAccessibleHashToCache: (hash: SHA256Hash) => boolean,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
@@ -345,6 +353,7 @@ module.exports.createFindAccessibleObjects = (
     .then(() => {
         stopIterator = true;
         unsubscribeMonitorFunctions();
+        hashesCollection.stop();
     });
 
     // STEP #1
@@ -352,7 +361,7 @@ module.exports.createFindAccessibleObjects = (
     // the given Person ID. Nodes may be shared between the graphs. The "createdAfter" timestamp
     // is used to filter "Access" graph roots, but not "AccessMutable" roots (they may contain
     // ID hash links which may link to objects newer than the root).
-    const accessObjectData: Array&lt;HashAndIdHashAndTimestamp> = await FindAccessObjects.findForPerson(
+    const accessObjectData: Array&lt;HashAndIdHashAndTimestamp> = await findAccessObjsForPerson(
         personIdUsedByRemote, createdAfter
     );
 
@@ -368,13 +377,12 @@ module.exports.createFindAccessibleObjects = (
         logError(err);
     };
 
-    const hashesCollection: HashesCollectionApi = ChumExporterCollector.create(
+    const hashesCollection: HashesCollectionApi = createExporterCollector(
         WebsocketObj.send,
         onError,
         addAccessibleHashToCache,
         subscribeToOnAcknowledgeMsg,
-        maxNotificationDelay,
-        exporterTracker
+        maxNotificationDelay
     );
 
     // Used when keepRunning is true, then we need to monitor ID object link hashes for updates
@@ -400,7 +408,7 @@ module.exports.createFindAccessibleObjects = (
         idObjectsLatestOnly
     );
 
-    const unsubscribeMonitorFunctions: () => void = ChumExporterStorageMonitor.init(
+    const unsubscribeMonitorFunctions: () => void = initStorageMonitor(
         keepRunning,
         onError,
         personIdUsedByRemote,
@@ -459,7 +467,7 @@ module.exports.createFindAccessibleObjects = (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_platform.html">browser/platform</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_platform.html">nodejs/platform</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-plan.html">plan</a></li><li><a href="module-plan-existing-results.html">plan-existing-results</a></li><li><a href="module-plan-PlanEnd-hash.html">plan-PlanEnd-hash</a></li><li><a href="module-plan-rollback.html">plan-rollback</a></li><li><a href="module-plan-storage-api.html">plan-storage-api</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_platform.html">react-native/platform</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

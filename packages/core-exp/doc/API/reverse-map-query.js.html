@@ -30,6 +30,13 @@
 'use strict';
 
 /**
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
  * System-internal reverse maps are used to search backwards (upwards) in the ONE object tree.
  * It is easy to follow the links in objects to find a leaf node, but to go the other way and
  * find which higher level objects link to a (given) lower-level one is made possible by these
@@ -78,13 +85,7 @@
  * targetObjHash,referencingObjIdHash,referencingObjHash
  * targetObjHash,referencingObjIdHash,referencingObjHash
  * ...
- * ```
- *
  * @module
- * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
  */
 
 import type {ReverseMapEntry} from './reverse-map-updater';
@@ -106,11 +107,10 @@ export type HashAndIdHashAndTimestamp = {|
     timestamp: number
 |};
 
-const FunctionUtils = require('./util/function.js');
-const StorageBase = require('./system/storage-base.js');
-const VersionMapQuery = require('./version-map-query.js');
-
-const ensureHash = require('./type-checks.js').ensureHash;
+import {createArrayValueMap} from './util/function.js';
+import {readUTF8TextFile} from './system/storage-base.js';
+import {getNthEntry as getNthVersionMapEntry} from './version-map-query.js';
+import {ensureHash} from './type-checks.js';
 
 /**
  * Reads the given reverse map and returns only the *values* as a flat array. It collects
@@ -125,13 +125,13 @@ const ensureHash = require('./type-checks.js').ensureHash;
  * The given reverse map filename is checked against the expected pattern for these files, which is
  *   Hash-of-object-the-map-is-for.[H|I].to.ReferencingOneObjectTypeName
  * and a `TypeError` is thrown if the pattern does not fit.
- *
+ * @static
  * @param {string} mapName The filename of the reverse map
  * @returns {Promise&lt;Array&lt;Array&lt;SHA256Hash>>>} Returns an array of pairs of hashes and ID
  * hashes (undefined for unversioned object hashes) of objects referencing the object(s) the
  * reverse map is for. If the map file does not exist an empty array is returned.
  */
-module.exports.getAllValues = async function (
+export async function getAllValues (
     mapName: string
 ): Promise&lt;Array&lt;ReverseMapEntry>> {
     if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
@@ -141,7 +141,7 @@ module.exports.getAllValues = async function (
     let mapData: string;
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(mapName, 'reverse-maps');
+        mapData = await readUTF8TextFile(mapName, 'reverse-maps');
     } catch (err) {
         if (err.name === 'FileNotFoundError') {
             return [];
@@ -169,9 +169,7 @@ module.exports.getAllValues = async function (
         toHash: ensureHash(toHash),
         toIdHash: toIdHash === '' ? undefined : ensureHash(toIdHash)
     }));
-};
-
-const getAllValues = module.exports.getAllValues;
+}
 
 /**
  * This function takes {@link ReverseMapEntry} entries found in a reverse map and filters out those
@@ -187,7 +185,7 @@ const getAllValues = module.exports.getAllValues;
  * timestamp. Both the hashes as well as the ID hashes will be unique by themselves, because
  * there will be only and exactly one concrete object hash for any given ID hash.
  */
-const filterNonCurrentLinks = async function (
+async function filterNonCurrentLinks (
     values: $ReadOnlyArray&lt;ReverseMapEntry>,
     createdAfter?: number
 ): Promise&lt;Array&lt;HashAndIdHashAndTimestamp>> {
@@ -227,7 +225,7 @@ const filterNonCurrentLinks = async function (
         const rawResults: Array&lt;Void&lt;HashAndIdHashAndTimestamp>> = await Promise.all(
             [...idHashesMap.keys()]
             .map(async (idHash: SHA256Hash): Promise&lt;Void&lt;HashAndIdHashAndTimestamp>> => {
-                const {timestamp, hash}: VersionMapEntry = await VersionMapQuery.getNthEntry(
+                const {timestamp, hash}: VersionMapEntry = await getNthVersionMapEntry(
                     idHash
                 );
 
@@ -255,7 +253,7 @@ const filterNonCurrentLinks = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * Frontend to {@link module:reverse-map-query.getAllValues|getAllValues} which only returns
@@ -276,7 +274,7 @@ const filterNonCurrentLinks = async function (
  * grant access through the latest version. If a {@link PersonObj|Person} once was member of a
  * group but is not a member in the latest version of the group they should not get access.
  * Similar for Access objects which revoke a previously granted right.
- *
+ * @static
  * @param {string} mapName The filename of the reverse map
  * @param {number} [createdAfter] Optional timestamp: The most current object is included
  * into the final result only if it has a version map timestamp *after* this time
@@ -285,7 +283,7 @@ const filterNonCurrentLinks = async function (
  * function guarantees that there always are ID hashes, since it throws a `TypeError` if invoked
  * for unversioned object type reverse maps.
  */
-module.exports.getAllValuesLinkingMostCurrent = async function (
+export async function getAllValuesLinkingMostCurrent (
     mapName: string,
     createdAfter?: number
 ): Promise&lt;Array&lt;HashAndIdHashAndTimestamp>> {
@@ -298,7 +296,7 @@ module.exports.getAllValuesLinkingMostCurrent = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * Reads the given reverse map and returns the data in a 1:N hash to hashes form. It collects
@@ -313,14 +311,14 @@ module.exports.getAllValuesLinkingMostCurrent = async function (
  * The given reverse map filename is checked against the expected pattern for these files, which is
  *   Hash-of-object-the-map-is-for.[H|I].to.ReferencingOneObjectTypeName
  * and a `TypeError` is thrown if the pattern does not fit.
- *
+ * @static
  * @param {string} mapName The filename of the reverse map to be loaded
  * @returns {Promise&lt;Map&lt;SHA256Hash, Array&lt;Array&lt;SHA256Hash>>>>} Returns a Map object where the
  * keys are object hashes of all object versions the given map is for (exactly one for the reverse
  * map for an unversioned object). The values are arrays of pairs of hashes and ID hashes
  * (undefined for unversioned object hashes) referencing the object the given reverse map is for.
  */
-module.exports.getAllEntries = async function (
+export async function getAllEntries (
     mapName: string
 ): Promise&lt;Map&lt;SHA256Hash, Array&lt;ReverseMapEntry>>> {
     if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
@@ -330,7 +328,7 @@ module.exports.getAllEntries = async function (
     let mapData: string;
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(mapName, 'reverse-maps');
+        mapData = await readUTF8TextFile(mapName, 'reverse-maps');
     } catch (err) {
         if (err.name === 'FileNotFoundError') {
             return new Map();
@@ -340,7 +338,7 @@ module.exports.getAllEntries = async function (
         throw err;
     }
 
-    const from1HashToNTargets: ArrayValueMap&lt;SHA256Hash, ReverseMapEntry> = FunctionUtils.createArrayValueMap();
+    const from1HashToNTargets: ArrayValueMap&lt;SHA256Hash, ReverseMapEntry> = createArrayValueMap();
 
     mapData
     .slice(0, -1)  // Remove the final newline character
@@ -363,7 +361,7 @@ module.exports.getAllEntries = async function (
     });
 
     return from1HashToNTargets.mapObj;
-};
+}
 </code></pre>
         </article>
     </section>
@@ -374,7 +372,7 @@ module.exports.getAllEntries = async function (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_platform.html">browser/platform</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_platform.html">nodejs/platform</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-plan.html">plan</a></li><li><a href="module-plan-existing-results.html">plan-existing-results</a></li><li><a href="module-plan-PlanEnd-hash.html">plan-PlanEnd-hash</a></li><li><a href="module-plan-rollback.html">plan-rollback</a></li><li><a href="module-plan-storage-api.html">plan-storage-api</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_platform.html">react-native/platform</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

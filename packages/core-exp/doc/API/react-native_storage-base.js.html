@@ -30,7 +30,6 @@
 'use strict';
 
 /**
- * @module
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @author Maximilian Wisgickl &lt;wisgicklma@gmail.com>
  * @copyright REFINIO GmbH 2017 and Maximilian Wisgickl 2017
@@ -38,6 +37,10 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
 
 import type {OneObjectTypeNamesAndBinary, OneUnversionedObjectTypes} from '../core-types.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
@@ -55,26 +58,26 @@ import type {Null} from '../type-checks.js';
  * platform-independent.
  */
 
-// Yes that module is not available, it's okay...
-const RNFetchBlob = require('react-native-fetch-blob').default;
+import {default as RNFetchBlob} from 'react-native-fetch-blob';
 
-const CryptoHelpers = require('./crypto-helpers.js');
-const ObjectUtils = require('../util/object.js');
-const StorageBaseCommon = require('../storage-base-common.js');
-const TypeChecks = require('../type-checks.js');
+import * as CryptoHelpers from './crypto-helpers.js';
+import * as ObjectUtils from '../util/object.js';
+import * as StorageBaseCommon from '../storage-base-common.js';
+import * as TypeChecks from '../type-checks.js';
+import {BINARY} from '../object-recipes.js';
 
-const BINARY = require('../object-recipes.js').BINARY;
-
-// This sets the names for the sub-directories - the init() method prepends the parent-level
-// storage directory.
-module.exports.STORAGE_DIR = {
+/**
+ * This sets the names for the sub-directories - the init() method prepends the parent-level
+ * storage directory.
+ * @static
+ * @type {Object}
+ */
+export const STORAGE_DIR = {
     objects: '',
     tmp: '',
     'reverse-maps': '',
     'version-maps': ''
 };
-
-const STORAGE_DIR = module.exports.STORAGE_DIR;
 
 /**
  * The reason for wrapping the existing RNFetchBlob.fs.mkdir function is to create a version
@@ -84,7 +87,7 @@ const STORAGE_DIR = module.exports.STORAGE_DIR;
  * @param {...string} directories
  * @returns {Promise&lt;undefined>)
  */
-const mkDirs = async function (...directories: Array&lt;string>): Promise&lt;void> {
+async function mkDirs (...directories: Array&lt;string>): Promise&lt;void> {
     // We don't just return the promise because this is a syntactically cheap way to return
     // the promised (no pun intended) undefined (void) for success
     await Promise.all(
@@ -104,7 +107,7 @@ const mkDirs = async function (...directories: Array&lt;string>): Promise&lt;voi
             }
         })
     );
-};
+}
 
 /**
  * The react-native specific storage initialization involves creation of the given directory
@@ -118,6 +121,7 @@ const mkDirs = async function (...directories: Array&lt;string>): Promise&lt;voi
  * which platform specific version is in `lib/system/` so we need to keep the APIs of the
  * different platform files synchronized. That means no static typing, but there is a runtime
  * check anyway.
+ * @static
  * @param {SHA256Hash} instanceIdHash
  * @param {boolean} [createIfMissing] If `true` and the instance does not yet exist it is
  * created, including all directories. If `false` and the instance does not exist the promise is
@@ -126,7 +130,7 @@ const mkDirs = async function (...directories: Array&lt;string>): Promise&lt;voi
  * @returns {Promise&lt;undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
-module.exports.init = async function (
+export async function init (
     instanceIdHash: SHA256Hash,
     createIfMissing?: boolean = false,
     directory?: string = '/storage/emulated/0/ONE/'
@@ -136,7 +140,7 @@ module.exports.init = async function (
     }
 
     if (!TypeChecks.isHash(instanceIdHash)) {
-        throw new TypeError('The first parameter is not an Instance ID hash');
+        throw new TypeError('The first parameter is not a hash');
     }
 
     const instanceExists: boolean = await RNFetchBlob.fs.exists(directory + '/' + instanceIdHash);
@@ -162,10 +166,11 @@ module.exports.init = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * Interface to react-native-fetch-blob's method fs.readFile()
+ * @static
  * @param {string} filename
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise&lt;string>} Resolves with a string. The promise is rejected if the file does not
@@ -173,7 +178,7 @@ module.exports.init = async function (
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
  */
-module.exports.readUTF8TextFile = async function (
+export async function readUTF8TextFile (
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise&lt;string> {
@@ -190,7 +195,7 @@ module.exports.readUTF8TextFile = async function (
         // android/src/main/java/com/RNFetchBlob/RNFetchBlobFS.java and
         // ios/RNFetchBlob/RNFetchBlob.m
         if (err.code === 'ENOENT') {
-            throw new StorageBaseCommon.FileNotFoundError(filename, type);
+            throw StorageBaseCommon.decorateAsFileNotFoundError(new Error(), filename, type);
         }
 
         err.stack += (new Error()).stack;
@@ -198,9 +203,7 @@ module.exports.readUTF8TextFile = async function (
     }
 
     return value;
-};
-
-const readUTF8TextFile = module.exports.readUTF8TextFile;
+}
 
 /**
  * **Note that existing files will not be overwritten!** That is because this function is made
@@ -209,7 +212,7 @@ const readUTF8TextFile = module.exports.readUTF8TextFile;
  *
  * **This function MUST be called from a "serialized" parent function that limits access to
  * the given filename to one function (promise) at a time!**
- *
+ * @static
  * @param {string} contents
  * @param {string} filename Plain filename relative to STORAGE_DIR
  * @param {StorageDirTypes} [type='objects']
@@ -217,7 +220,7 @@ const readUTF8TextFile = module.exports.readUTF8TextFile;
  * creation status string (new, exists).
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
  */
-module.exports.writeUTF8TextFile = async function (
+export async function writeUTF8TextFile (
     contents: string,
     filename: string,
     type?: StorageDirTypes = 'objects'
@@ -243,9 +246,7 @@ module.exports.writeUTF8TextFile = async function (
     }
 
     return StorageBaseCommon.CREATION_STATUS.NEW;
-};
-
-const writeUTF8TextFile = module.exports.writeUTF8TextFile;
+}
 
 /**
  * Used in version-map-updater and reverse-map-updater when removing entries from maps as part
@@ -257,7 +258,7 @@ const writeUTF8TextFile = module.exports.writeUTF8TextFile;
  *
  * **This function MUST be called from a "serialized" parent function that limits access to
  * the given filename to one function (promise) at a time!**
- *
+ * @static
  * @param {string} contents
  * @param {string} filename Plain filename relative to STORAGE_DIR
  * @param {('version-maps' | 'reverse-maps')} type
@@ -266,7 +267,7 @@ const writeUTF8TextFile = module.exports.writeUTF8TextFile;
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-module.exports.writeUTF8SystemMapFile = async function (
+export async function writeUTF8SystemMapFile (
     contents: string,
     filename: string,
     type: 'version-maps' | 'reverse-maps'
@@ -294,12 +295,13 @@ module.exports.writeUTF8SystemMapFile = async function (
     }
 
     return StorageBaseCommon.CREATION_STATUS.NEW;
-};
+}
 
 /**
  * **This function is reserved for system internal version-map and reverse-map files.** All other
  * files written by ONE are static, and apart from PlanEnd object files saved under the SHA-256
  * hash of their contents.
+ * @static
  * @param {string} contents
  * @param {string} filename Plain filename without directory
  * @param {('reverse-maps'|'version-maps')} type
@@ -309,7 +311,7 @@ module.exports.writeUTF8SystemMapFile = async function (
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-module.exports.appendUTF8SystemMapFile = async function (
+export async function appendUTF8SystemMapFile (
     contents: string,
     filename: string,
     type: 'reverse-maps' | 'version-maps'
@@ -338,12 +340,13 @@ module.exports.appendUTF8SystemMapFile = async function (
     }
 
     return StorageBaseCommon.CREATION_STATUS.NEW;
-};
+}
 
 /**
  * This function supports the higher-level storage function that determines a stored files type.
  * By default the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
  * position as well as the number of bytes can be adjusted.
+ * @static
  * @param {string} filename
  * @param {number} [position=0]
  * @param {number} [length=100]
@@ -351,7 +354,7 @@ module.exports.appendUTF8SystemMapFile = async function (
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
  */
-module.exports.getNCharacters = async function (
+export async function getNCharacters (
     filename: string,
     position?: number = 0,
     length?: number = 100
@@ -366,17 +369,16 @@ module.exports.getNCharacters = async function (
     }
 
     return value.substr(position, length);
-};
-
-const getNCharacters = module.exports.getNCharacters;
+}
 
 /**
+ * @static
  * @param {string} filename With full path
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise&lt;boolean>}
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-module.exports.exists = async function (
+export async function exists (
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise&lt;boolean> {
@@ -391,12 +393,13 @@ module.exports.exists = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
+ * @static
  * @returns {Promise&lt;Array&lt;string>>}
  */
-module.exports.listAllObjectHashes = async function (): Promise&lt;SHA256Hash[]> {
+export async function listAllObjectHashes (): Promise&lt;SHA256Hash[]> {
     try {
         // The "await" enables the try/catch for the promise
         return await RNFetchBlob.fs.ls(STORAGE_DIR.objects);
@@ -404,12 +407,13 @@ module.exports.listAllObjectHashes = async function (): Promise&lt;SHA256Hash[]>
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
+ * @static
  * @returns {Promise&lt;Array&lt;string>>}
  */
-module.exports.listAllIdHashes = async function (): Promise&lt;SHA256Hash[]> {
+export async function listAllIdHashes (): Promise&lt;SHA256Hash[]> {
     try {
         // The "await" enables the try/catch for the promise
         return await RNFetchBlob.fs.ls(STORAGE_DIR['version-maps']);
@@ -417,12 +421,13 @@ module.exports.listAllIdHashes = async function (): Promise&lt;SHA256Hash[]> {
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
+ * @static
  * @returns {Promise&lt;Array&lt;string>>}
  */
-module.exports.listAllReverseMapNames = async function (): Promise&lt;Array&lt;string>> {
+export async function listAllReverseMapNames (): Promise&lt;Array&lt;string>> {
     try {
         // The "await" enables the try/catch for the promise
         return await RNFetchBlob.fs.ls(STORAGE_DIR['reverse-maps']);
@@ -430,17 +435,18 @@ module.exports.listAllReverseMapNames = async function (): Promise&lt;Array&lt;s
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
  * object it simply returns "BINARY".
+ * @static
  * @param {SHA256Hash} hash Hash identifying a ONE object in storage
  * @returns {Promise&lt;OneObjectTypeNamesAndBinary>} The type string of the given object
  * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
  * identifier for a recipe (that we know about)
  */
-module.exports.getFileType = async function (
+export async function getFileType (
     hash: SHA256Hash
 ): Promise&lt;OneObjectTypeNamesAndBinary> {
     let firstChars: string;
@@ -457,7 +463,7 @@ module.exports.getFileType = async function (
     }
 
     return BINARY;
-};
+}
 
 /**
  * The string will be stored under the name resulting from calculation of a crypto-hash over the
@@ -467,10 +473,11 @@ module.exports.getFileType = async function (
  * writes to files using their contents' SHA-256 as filename. That means even if, as part
  * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
  * possible to lose anything.
+ * @static
  * @param {string} str A UTF-8 string
  * @returns {Promise&lt;FileCreation>} A promise with the result of the object creation.
  */
-module.exports.storeUTF8Clob = async function (str: string): Promise&lt;FileCreation> {
+export async function storeUTF8Clob (str: string): Promise&lt;FileCreation> {
     if (str === undefined || str.length === 0) {
         throw new TypeError('String undefined or it has zero length');
     }
@@ -491,7 +498,7 @@ module.exports.storeUTF8Clob = async function (str: string): Promise&lt;FileCrea
         hash,
         status
     };
-};
+}
 
 /**
  * **TESTING ONLY**
@@ -499,16 +506,17 @@ module.exports.storeUTF8Clob = async function (str: string): Promise&lt;FileCrea
  * **No reverse map updates**
  *
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
+ * @static
  * @param {Array&lt;OneUnversionedObjectTypes>} objs Unversioned ONE objects in Javascript object
  * form.
  * @returns {Promise&lt;Array&lt;UnversionedObjectResult>>} A promise with the result of the object
  * creation.
  */
-module.exports.storeUnversionedObjects = function &lt;T: OneUnversionedObjectTypes> (
+export function storeUnversionedObjects &lt;T: OneUnversionedObjectTypes> (
     objs: $ReadOnlyArray&lt;T>
 ): Promise&lt;Array&lt;UnversionedObjectResult&lt;T>>> {
     return Promise.reject(new Error('Not implemented'));
-};
+}
 </code></pre>
         </article>
     </section>
@@ -519,7 +527,7 @@ module.exports.storeUnversionedObjects = function &lt;T: OneUnversionedObjectTyp
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_platform.html">browser/platform</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_platform.html">nodejs/platform</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-plan.html">plan</a></li><li><a href="module-plan-existing-results.html">plan-existing-results</a></li><li><a href="module-plan-PlanEnd-hash.html">plan-PlanEnd-hash</a></li><li><a href="module-plan-rollback.html">plan-rollback</a></li><li><a href="module-plan-storage-api.html">plan-storage-api</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_platform.html">react-native/platform</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

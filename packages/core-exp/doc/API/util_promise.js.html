@@ -30,13 +30,17 @@
 'use strict';
 
 /**
- * @module
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
 
+/**
+ * @module
+ */
+
+import type {MessageBusObj} from '../message-bus.js';
 import type {Void} from '../type-checks.js';
 
 /**
@@ -52,12 +56,10 @@ export type TrackingPromiseObj&lt;T> = {|
     reject: (error: Error) => void
 |};
 
-const MessageBus = require('../message-bus.js').create('util/promise');
-const TypeChecks = require('../type-checks.js');
+import {create as createMB} from '../message-bus.js';
+import {isFunction, isObject} from '../type-checks.js';
 
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isFunction = TypeChecks.isFunction;
-const isObject = TypeChecks.isObject;
+const MessageBus: MessageBusObj = createMB('util/promise');
 
 /**
  * This function returns a promise that resolves after `delay` milliseconds. It resolves with
@@ -65,18 +67,17 @@ const isObject = TypeChecks.isObject;
  * case: In an IMAP message retrieval application we use this function to create a delay between
  * retries after disconnects from the IMAP server to avoid triggering an alert on the server for
  * too many and too frequent connections.
+ * @static
  * @param {number} delay Delay in milliseconds before the returned promise resolves
  * @param {*} [passThroughArg] Pass-through argument to resolve with, can be used to insert "wait()"
  * in a chain to pass through a value to the next promise function.
  * @returns {Promise&lt;*>}
  */
-module.exports.wait = function &lt;T> (delay: number, passThroughArg: T): Promise&lt;T> {
+export function wait&lt;T> (delay: number, passThroughArg: T): Promise&lt;T> {
     return new Promise((resolve): void => {
         setTimeout(resolve, delay, passThroughArg);
     });
-};
-
-const wait = module.exports.wait;
+}
 
 /**
  * This function delivers a rejection if a given promise does not resolve or reject within the
@@ -91,6 +92,7 @@ const wait = module.exports.wait;
  * **IMPORTANT:** A timeout does not cancel the function that created the promise! It merely
  * returns the rejection from the timeout instead of waiting for the result of the original promise.
  *
+ * @static
  * @param {number} [delay=0] Timeout in milliseconds. If the promise from the function has not
  * resolved by then we return a rejected promise. If the value is undefined or 0 the given
  * promise will be returned right away and no timeout will be run to race against the promise.
@@ -98,7 +100,7 @@ const wait = module.exports.wait;
  * @param {string} [txt=''] Text to include in the Error message after a timeout
  * @returns {Promise} The given promise
  */
-module.exports.timeout = async function &lt;T> (
+export async function timeout&lt;T> (
     delay: number = 0,
     promise: Promise&lt;T>,
     txt?: string = ''
@@ -123,7 +125,7 @@ module.exports.timeout = async function &lt;T> (
 
         throw err;
     }
-};
+}
 
 /**
  * CURRENTLY UNUSED
@@ -140,7 +142,7 @@ module.exports.timeout = async function &lt;T> (
  * promise, or rejects once all of them have rejected. In the rejected case the individual
  * rejections remain hidden, we instead return our own generic reject reason.
  */
-// module.exports.anyPromise = function (promises: Array&lt;Promise&lt;*>>): Promise&lt;*> {
+// export function anyPromise (promises: Array&lt;Promise&lt;*>>): Promise&lt;*> {
 //     return new Promise((resolve, reject): void => {
 //         // By counting _down_ I can easily compare with 0 instead of triggering a computation
 //         // for the .length property. A micro-optimization that really does not matter because
@@ -171,7 +173,7 @@ module.exports.timeout = async function &lt;T> (
 //             });
 //         });
 //     });
-// };
+// }
 
 
 /**
@@ -189,7 +191,7 @@ module.exports.timeout = async function &lt;T> (
  * .then(..) to the returned promise is guaranteed to execute only after everything in the chain
  * has been executed.
  */
-const serialize = function &lt;T> (...functions: Array&lt;(...args: any) => Promise&lt;T>>): Promise&lt;T> {
+function serialize&lt;T> (...functions: Array&lt;(...args: any) => Promise&lt;T>>): Promise&lt;T> {
     // Get and EXECUTE the first function to make it the start of the chain. If it does not return
     // a promise the returned value will be turned into one below.
     // No try/catch plus "await" here even though we expect this to be an async function: This
@@ -218,10 +220,6 @@ const serialize = function &lt;T> (...functions: Array&lt;(...args: any) => Prom
     // actually created and used, which is why we insert the catch() only here, internally. The
     // promises returned by the serializer remain uncaught!
     // NOTE: However, this may lead to the system not reporting an uncaught promise
-    // Flow issue: https://github.com/facebook/flow/issues/3928
-    // If I add a type and write (err: Error) Flow thinks the Error object can be returned to
-    // the caller simply because temporarily the variable "p" has such a value. But the code
-    // ensures this never happens.
     p = p.catch((err: Error) => {
         err.stack += (new Error()).stack;
         return err;
@@ -240,7 +238,7 @@ const serialize = function &lt;T> (...functions: Array&lt;(...args: any) => Prom
     }
 
     return lastPromise;
-};
+}
 
 /**
  * Store a promise for a given type (string). All promises of the same type are chained to the
@@ -260,6 +258,7 @@ const promiseTypes: Map&lt;string, Promise&lt;any>> = new Map();
  * *Note:* If any promise in the chain is rejected (directly or by throwing an error)
  * *subsequent functions are not impacted and will still be run*! The serializer's function
  * merely is to ensure that none of the given functions are ever being executed at the same time.
+ * @static
  * @param {string} type The given promise-producing functions are serialized together with any
  * other ones we may already have serialized previously under the given `type` string.
  * @param {...Function} functions Functions that return promises or values, in the latter case
@@ -268,7 +267,7 @@ const promiseTypes: Map&lt;string, Promise&lt;any>> = new Map();
  * @returns {Promise&lt;*>} Returns the last promise added to the chain. Anything attached via
  * .then(..) to the returned promise is guaranteed to execute only after the chain is completed.
  */
-module.exports.serializeWithType = async function &lt;T> (
+export async function serializeWithType&lt;T> (
     type: string,
     ...functions: $ReadOnlyArray&lt;(...args: any) => Promise&lt;T>>
 ): Promise&lt;T> {
@@ -297,7 +296,7 @@ module.exports.serializeWithType = async function &lt;T> (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * Unlike Promise.all() settle() returns an array of **all** values - resolved or rejected.
@@ -305,13 +304,16 @@ module.exports.serializeWithType = async function &lt;T> (
  * promise, always an array of values. What those values are depends on what the individual
  * promises it received resolved with. The function waits until all promises it was given have
  * resolved or rejected.
+ * @static
  * @param {Promise[]} promises An array of Promise objects
  * @returns {Promise&lt;Array&lt;(*|Error)>>} **This promise always resolves** no matter the results
  * of the given promises. It returns resolved as well as rejected promise values as plain values.
  * Rejected promises contribute whatever value they were rejected with - which ideally is an Error
  * object.
  */
-module.exports.settleParallel = function &lt;T> (promises: Promise&lt;T>[]): Promise&lt;Array&lt;T | Error>> {
+export function settleParallel&lt;T> (
+    promises: $ReadOnlyArray&lt;Promise&lt;T>>
+): Promise&lt;Array&lt;T | Error>> {
     // Note that this promise never rejects (so, no try/catch and "await" to add to the async.
     // stack trace is necessary or useful - for the whole thing)
     return Promise.all(
@@ -329,18 +331,19 @@ module.exports.settleParallel = function &lt;T> (promises: Promise&lt;T>[]): Pro
             }
         )
     );
-};
+}
 
 /**
  * The function returning a promise is executed again when the promise rejects until it either
  * resolves or the maximum number of retries is reached.
+ * @static
  * @param {Function} fn A function returning a promise
  * @param {number} [delay=600] Delay between retries in milliseconds
  * @param {number} [retries=3] How many times to retry
  * @param {number} [delayMultiplier=2] The delay is multiplied by this number at each attempt
  * @returns {Promise&lt;*>} Resolves with whatever the given function fn returns
  */
-module.exports.retry = async function &lt;T> (
+export async function retry&lt;T> (
     fn: (...args: any) => Promise&lt;T>,
     {
         // Defaults when an object is provided but not all properties
@@ -384,7 +387,7 @@ module.exports.retry = async function &lt;T> (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * This function creates a "passive tracking promise".
@@ -445,10 +448,11 @@ module.exports.retry = async function &lt;T> (
  * callback function to. That code, instead of emitting an event or calling your callback
  * function, now calls the resolve or the reject callback of the promise.
  *
+ * @static
  * @returns {TrackingPromiseObj} Returns an object with the tracking promise and its `resolve`
  * and `reject` methods
  */
-module.exports.createTrackingPromise = function &lt;T> (): TrackingPromiseObj&lt;T> {
+export function createTrackingPromise&lt;T> (): TrackingPromiseObj&lt;T> {
     // The variables will immediately be assigned to just below when the newly created promise
     // synchronously executes the function it is given. Reminder: Promise creation itself is
     // synchronous - only the resolution and of course any asynchronous functions are
@@ -478,7 +482,7 @@ module.exports.createTrackingPromise = function &lt;T> (): TrackingPromiseObj&lt
         resolve: resolver,
         reject: rejecter
     };
-};
+}
 </code></pre>
         </article>
     </section>
@@ -489,7 +493,7 @@ module.exports.createTrackingPromise = function &lt;T> (): TrackingPromiseObj&lt
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_platform.html">browser/platform</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_platform.html">nodejs/platform</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-plan.html">plan</a></li><li><a href="module-plan-existing-results.html">plan-existing-results</a></li><li><a href="module-plan-PlanEnd-hash.html">plan-PlanEnd-hash</a></li><li><a href="module-plan-rollback.html">plan-rollback</a></li><li><a href="module-plan-storage-api.html">plan-storage-api</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_platform.html">react-native/platform</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

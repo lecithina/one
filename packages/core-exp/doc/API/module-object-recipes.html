@@ -38,7 +38,8 @@
     <div class="container-overview">
     
         
-            <div class="description"><p>Provides Flow types for all core ONE object types</p>
+            <div class="description"><p>Provides Flow types for all core ONE object types. Also see
+module <a href="module-core-types.html">core-types</a>.</p>
 <p>Provides an API to</p>
 <ul>
 <li>check if a type string has a recipe</li>
@@ -68,9 +69,6 @@
 <dl class="details">
 
     
-    <dt class="tag-version">Version:</dt>
-    <dd class="tag-version"><ul class="dummy"><li>0.0.1</li></ul></dd>
-    
 
     
 
@@ -87,22 +85,9 @@
     
 
     
-    <dt class="tag-author">Author:</dt>
-    <dd class="tag-author">
-        <ul>
-            <li><a href="mailto:hasenstein@yahoo.com">Michael Hasenstein</a></li>
-        </ul>
-    </dd>
-    
 
     
-    <dt class="tag-copyright">Copyright:</dt>
-    <dd class="tag-copyright"><ul class="dummy"><li>REFINIO GmbH 2017</li></ul></dd>
-    
 
-    
-    <dt class="tag-license">License:</dt>
-    <dd class="tag-license"><ul class="dummy"><li>CC-BY-NC-SA-2.5; portions MIT License</li></ul></dd>
     
 
     
@@ -110,7 +95,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line4">line 4</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line11">line 11</a>
     </li></ul></dd>
     
 
@@ -159,83 +144,7 @@
 
         
             
-<h4 class="name" id=".BINARY"><span class="type-signature">(static) </span>BINARY<span class="type-signature"> :'BINARY'</span></h4>
-
-
-
-
-<div class="description">
-    <p>In addition to ONE object type names declared in recipes we have one type with the meaning of
-&quot;everything binary&quot;. For example, it is used during Chum synchronization to inform a
-remote instance about the type behind a hash to select the right method (binary websocket stream
-transfer) to obtain the file. We define it as a string constant in one place to be sure there
-is only one such string in the code and only one place to change it.</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">'BINARY'</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line53">line 53</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-        
-            
-<h4 class="name" id=".UTF8"><span class="type-signature">(static) </span>UTF8<span class="type-signature"> :'UTF8'</span></h4>
+<h4 class="name" id=".BINARY"><span class="type-signature">(static) </span>BINARY<span class="type-signature"> :'UTF8'</span></h4>
 
 
 
@@ -293,7 +202,83 @@ to be sure there is only one such string in the code and only one place to chang
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line63">line 63</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line51">line 51</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="~BINARY"><span class="type-signature">(inner) </span>BINARY<span class="type-signature"> :'BINARY'</span></h4>
+
+
+
+
+<div class="description">
+    <p>In addition to ONE object type names declared in recipes we have one type with the meaning of
+&quot;everything binary&quot;. For example, it is used during Chum synchronization to inform a
+remote instance about the type behind a hash to select the right method (binary websocket stream
+transfer) to obtain the file. We define it as a string constant in one place to be sure there
+is only one such string in the code and only one place to change it.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">'BINARY'</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line41">line 41</a>
     </li></ul></dd>
     
 
@@ -314,6 +299,197 @@ to be sure there is only one such string in the code and only one place to chang
 
     
         <h3 class="subsection-title">Methods</h3>
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".ensureRecipe"><span class="type-signature">(static) </span>ensureRecipe<span class="signature">(type)</span><span class="type-signature"> &rarr; {<a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Convenience function mostly for Flow: Turns a generic &quot;string&quot; into a &quot;OneObjectTypeNames&quot;.
+Check if we have a recipe <em>in memory</em> for the given type string. The recipe must have been
+registered with the instance and loaded into memory, the function does not check for
+<a href="global.html#RecipeObj">Recipe objects</a> in storage. If we have the recipe the function returns the
+string, but now tagged as &quot;OneObjectTypeNames&quot; instead of as generic &quot;string&quot;.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Any string</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line117">line 117</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>Throws an error if the given type string is not a recipe we know about</p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">Error</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns the given type string if the given string is the name of a
+type that we have a recipe consisting of an array of rules for.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type"><a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
 
         
             
@@ -423,7 +599,7 @@ to be sure there is only one such string in the code and only one place to chang
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line298">line 298</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line345">line 345</a>
     </li></ul></dd>
     
 
@@ -563,7 +739,7 @@ an instance are automatically loaded this should match the registered types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line315">line 315</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line362">line 362</a>
     </li></ul></dd>
     
 
@@ -749,7 +925,7 @@ object the following code</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line93">line 93</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line137">line 137</a>
     </li></ul></dd>
     
 
@@ -937,7 +1113,7 @@ registered with the instance and loaded into memory, the function does not check
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line81">line 81</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line104">line 104</a>
     </li></ul></dd>
     
 
@@ -1105,7 +1281,7 @@ versioned type</code>:</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line267">line 267</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line314">line 314</a>
     </li></ul></dd>
     
 
@@ -1292,7 +1468,7 @@ otherwise.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line253">line 253</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line299">line 299</a>
     </li></ul></dd>
     
 
@@ -1454,7 +1630,7 @@ property to inherit properties of the linked named rule</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line329">line 329</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line378">line 378</a>
     </li></ul></dd>
     
 
@@ -1547,7 +1723,7 @@ Allowed rule properties are explained in <a href="global.html#RecipeRule">Recipe
 </ul>
 <h3 id="example">Example</h3>
 <p>The following code adds a recipe for a ONE object type &quot;Mailbox&quot;:</p>
-<pre class="prettyprint source"><code>const ObjectRecipes = require('One/lib/object-recipes.js');
+<pre class="prettyprint source"><code>const ObjectRecipes from 'one/lib/object-recipes.js');
 
 if (!ObjectRecipes.hasRecipe('Mailbox')) {
     ObjectRecipes.temporarilyAddRecipeToRuntime({
@@ -1569,7 +1745,7 @@ if (!ObjectRecipes.hasRecipe('Mailbox')) {
     });
 }</code></pre><p>A ONE object created using this recipe would look like this (indentation and newlines added
 fore readability, not present in the actual microdata):</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/Mailbox&quot;>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Mailbox&quot;>
   &lt;span itemprop=&quot;account&quot;>8296cf598c1af767b5287....2bd96eae03448da3066aa&lt;/span>
   &lt;span itemprop=&quot;name&quot;>INBOX&lt;/span>
   &lt;span itemprop=&quot;uidValidity&quot;>1455785767&lt;/span>
@@ -1667,7 +1843,7 @@ fore readability, not present in the actual microdata):</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line145">line 145</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line190">line 190</a>
     </li></ul></dd>
     
 
@@ -1764,7 +1940,7 @@ throws an error, also if the given recipe does not pass a few basic tests</p>
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_platform.html">browser/platform</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_platform.html">nodejs/platform</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-plan.html">plan</a></li><li><a href="module-plan-existing-results.html">plan-existing-results</a></li><li><a href="module-plan-PlanEnd-hash.html">plan-PlanEnd-hash</a></li><li><a href="module-plan-rollback.html">plan-rollback</a></li><li><a href="module-plan-storage-api.html">plan-storage-api</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_platform.html">react-native/platform</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

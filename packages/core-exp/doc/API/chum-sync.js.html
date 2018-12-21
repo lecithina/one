@@ -30,6 +30,13 @@
 'use strict';
 
 /**
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH &amp; Maximilian Wisgickl 2018
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
  * This modules connects two ONE instances and synchronizes (transfers) all objects accessible
  * by one instance to the other. The exchange is bidirectional. When the synchronization is
  * finished a {@link ChumObj|Chum object} is written by both sides with a log of the exchange.
@@ -81,19 +88,15 @@
  * be used by the remote instance to only ask for objects created after that timestamp.
  *
  * @module
- * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
- * @copyright REFINIO GmbH &amp; Maximilian Wisgickl 2018
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
  */
 
+import type {MessageBusObj} from './message-bus.js';
 import type {VersionedObjectResult, WriteStorageApi} from './storage.js';
 import type {ChumObj, ReferenceObj} from './core-types.js';
 import type {WebsocketPromisifierAPI, WebsocketStatistics} from './websocket-promisifier.js';
 import type {ExporterStats} from './chum-exporter.js';
 
 /**
- * @global
  * @typedef {Object} ChumSyncOptions
  * @property {string} commServerUrl Websocket URL of the communication server
  * @property {string} commServerGroupName Name of the group for the communication server
@@ -132,11 +135,13 @@ export type ChumSyncOptions = {|
     idObjectsLatestOnly?: boolean
 |};
 
-const ChumImporter = require('./chum-importer.js');
-const ChumExporter = require('./chum-exporter.js');
-const MessageBus = require('./message-bus.js').create('chum-sync');
-const StorageVersionedObjects = require('./storage-versioned-objects.js');
-const WebsocketPromisifier = require('./websocket-promisifier.js');
+import {create as createImporter} from './chum-importer.js';
+import {create as createExporter} from './chum-exporter.js';
+import {create as createMB} from './message-bus.js';
+import {getObjectByIdObj} from './storage-versioned-objects.js';
+import {create as createWebsocketPromisifier} from './websocket-promisifier.js';
+
+const MessageBus: MessageBusObj = createMB('chum-sync');
 
 /**
  * Creates a function that lets importer and exporter and their submodules log received and sent
@@ -179,7 +184,7 @@ const createLogSentBlobFn = (
  * @param {ChumObj} chumObj
  * @returns {number} Returns total number of transfers logged in the Chum object
  */
-const nrOfTotalLoggedTransfers = (chumObj: ChumObj): number => {
+const nrOfTotalLoggedTransfers = (chumObj: $ReadOnly&lt;ChumObj>): number => {
     return [
         'AtoBObjects',
         'BtoAObjects',
@@ -192,14 +197,17 @@ const nrOfTotalLoggedTransfers = (chumObj: ChumObj): number => {
 };
 
 /**
+ * **Must be called through a Plan.**
+ *
  * This function executes a Chum synchronization between two ONE instances and when done stores
  * a new Chum object with a log of what was exchanged.
+ * @static
  * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {ChumSyncOptions} options
  * @returns {Promise&lt;VersionedObjectResult>} Resolves with the result of storing the new Chum
  * object.
  */
-module.exports.createObjects = async function (
+export async function createObjects (
     WriteStorage: WriteStorageApi,
     {
         commServerUrl,
@@ -244,7 +252,9 @@ module.exports.createObjects = async function (
     };
 
     try {
-        const {obj: prevChumObj} = await StorageVersionedObjects.getObjectByIdObj(chumObj);
+        const {obj: prevChumObj}: VersionedObjectResult&lt;ChumObj> =
+            await getObjectByIdObj(chumObj);
+
         // In case we don't get a synchronization and therefore no new highest timestamp
         chumObj.highestRemoteTimestamp = prevChumObj.highestRemoteTimestamp;
     } catch (err) {
@@ -254,7 +264,7 @@ module.exports.createObjects = async function (
         }
     }
 
-    const websocketObj: WebsocketPromisifierAPI = WebsocketPromisifier.create(WriteStorage);
+    const websocketObj: WebsocketPromisifierAPI = createWebsocketPromisifier(WriteStorage);
 
     // TRICK: Allows exports from inside this module during its runtime to allow limited
     // interaction of the caller with this Plan-module. ONE object creating modules called
@@ -296,7 +306,7 @@ module.exports.createObjects = async function (
     // NO WAITING, just promise creation. This makes the authentication service available.
     // THIS NEEDS TO HAPPEN BEFORE WE CONNECT to guarantee that the authentication service is
     // available already without even the slightest delay.
-    const exporterPromise: Promise&lt;ExporterStats> = ChumExporter.create({
+    const exporterPromise: Promise&lt;ExporterStats> = createExporter({
         WebsocketObj: websocketObj,
         logRemotePersonIdHash,
         logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
@@ -317,7 +327,7 @@ module.exports.createObjects = async function (
         throw err;
     }
 
-    const importerPromise: Promise&lt;number> = ChumImporter.create({
+    const importerPromise: Promise&lt;number> = createImporter({
         WriteStorage,
         WebsocketObj: websocketObj,
         logSavedObject: createLogSentObjectFn(chumObj.AtoBObjects),
@@ -373,8 +383,8 @@ module.exports.createObjects = async function (
         try {
             chumObj.statistics = await websocketObj.promise;
         } catch (err) {
-            // Websocket errors are websocket close codes other than CLOSE_EVENT.NORMAL and
-            // CLOSE_EVENT.PARTNER_DISCONNECT (defined in websocket-promisifier.js). Both importer
+            // Websocket errors are websocket close codes other than CLOSE_CODES.NORMAL and
+            // CLOSE_CODES.PARTNER_DISCONNECT (defined in websocket-promisifier.js). Both importer
             // and exporter ignore websocket error state, they only care about that the connection
             // was closed. That means we have to treat errors here (by logging them in the Chum
             // object). There is no action, we don't really care much why a connection was closed,
@@ -397,7 +407,7 @@ module.exports.createObjects = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 </code></pre>
         </article>
     </section>
@@ -408,7 +418,7 @@ module.exports.createObjects = async function (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_platform.html">browser/platform</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_platform.html">nodejs/platform</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-plan.html">plan</a></li><li><a href="module-plan-existing-results.html">plan-existing-results</a></li><li><a href="module-plan-PlanEnd-hash.html">plan-PlanEnd-hash</a></li><li><a href="module-plan-rollback.html">plan-rollback</a></li><li><a href="module-plan-storage-api.html">plan-storage-api</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_platform.html">react-native/platform</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

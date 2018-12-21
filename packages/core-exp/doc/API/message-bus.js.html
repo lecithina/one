@@ -30,17 +30,19 @@
 'use strict';
 
 /**
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
  * This module implements a very simple message bus system for loose coupling of components. It
  * is only used for logging initially but we keep it in case there is a good reason for loose
  * coupling, which may include communication between different instances. Messages are sent on a
  * "bus" and any other module can subscribe to messages of certain types.
  * The {@link module:logger|`logger`} module is an example for a message consumer.
- *
  * @module
- * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
  */
 
 import type {Void} from './type-checks.js';
@@ -59,9 +61,9 @@ export type MessageHandlerCB = (src: string, ...messages: Array&lt;mixed>) => vo
  *
  * ```
  * // Result is a MessageBusObj
- * const MessageBus = require('./message-bus.js').create('some-id-string');
+ * import {create} from './message-bus.js';
+ * const MessageBus = create('some-id-string');
  * ```
- * @global
  * @typedef {Object} MessageBusObj
  * @property {string} id The ID used on the message bus to identify messages sent through this
  * MessageBus object.
@@ -116,7 +118,7 @@ const handlers: Map&lt;string, Set&lt;MessageHandlerCB>> = new Map();
  * @param {MessageHandlerCB} fn
  * @returns {undefined}
  */
-const on = function (type: string, fn: MessageHandlerCB): void {
+function on (type: string, fn: MessageHandlerCB): void {
     let handler: Void&lt;Set&lt;MessageHandlerCB>> = handlers.get(type);
 
     // If no listener has been registered for "type" - which may be "source:type" or just "type"
@@ -137,7 +139,7 @@ const on = function (type: string, fn: MessageHandlerCB): void {
     // A listener function can only be inserted once - the last call to on(...) for the exact
     // same listener function wins.
     handler.add(fn);
-};
+}
 
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
@@ -152,14 +154,14 @@ const on = function (type: string, fn: MessageHandlerCB): void {
  * @param {MessageHandlerCB} fn
  * @returns {undefined}
  */
-const once = function once (type: string, fn: MessageHandlerCB) {
+function once (type: string, fn: MessageHandlerCB) {
     const g = (...messages: Array&lt;mixed>): void => {
         remove(type, g);
         fn(type, ...messages);
     };
 
     on(type, g);
-};
+}
 
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
@@ -169,13 +171,13 @@ const once = function once (type: string, fn: MessageHandlerCB) {
  * @param {MessageHandlerCB} fn
  * @returns {undefined}
  */
-const remove = function (type: string, fn: MessageHandlerCB): void {
+function remove (type: string, fn: MessageHandlerCB): void {
     const handler: Void&lt;Set&lt;MessageHandlerCB>> = handlers.get(type);
 
     if (handler instanceof Set) {
         handler.delete(fn);
     }
-};
+}
 
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
@@ -189,7 +191,7 @@ const remove = function (type: string, fn: MessageHandlerCB): void {
  * @param {...*} [messages]
  * @returns {undefined}
  */
-const send = function (src: string, type: string, ...messages: Array&lt;mixed>): void {
+function send (src: string, type: string, ...messages: $ReadOnlyArray&lt;mixed>): void {
     const callbacks: Array&lt;MessageHandlerCB> = [];
 
     // Notify listeners that want to be notified of this event only if it comes from the
@@ -212,7 +214,7 @@ const send = function (src: string, type: string, ...messages: Array&lt;mixed>):
     for (const fn of callbacks) {
         fn(src, ...messages);
     }
-};
+}
 
 /*
  * Ask for a response ONE TIME. For example, ask for the contents of an object with hash XYZ.
@@ -229,7 +231,7 @@ const send = function (src: string, type: string, ...messages: Array&lt;mixed>):
  * @returns {Promise&lt;*>}
  */
 /*
- const request = function (type: string): Promise&lt;any> {
+ function request (type: string): Promise&lt;any> {
  // Request types should end in "-request", but I won't add code to check it. Handlers
  // registered with on(...) should return a Promise - but I don't check that either.
  if (handlers.has(type)) {
@@ -244,16 +246,17 @@ const send = function (src: string, type: string, ...messages: Array&lt;mixed>):
  } else {
  return Promise.reject(new Error(`No handler found to respond to request of type ${type}`));
  }
- };
+ }
  */
 
 /**
  * Creates a MessageBus object associated with the given ID string.
+ * @static
  * @param {string} moduleId A string used to identify the source of any messages sent through
  * the returned MessageBus object's methods.
  * @returns {MessageBusObj} An API object that makes several functions available.
  */
-module.exports.create = function (moduleId: string): MessageBusObj {
+export function create (moduleId: string): MessageBusObj {
     if (moduleId === undefined) {
         throw new TypeError('Required parameter "moduleId"" missing');
     }
@@ -271,9 +274,7 @@ module.exports.create = function (moduleId: string): MessageBusObj {
         send: (type, ...messages): void => send(id, type, ...messages)
         // request
     };
-};
-
-const create = module.exports.create;
+}
 
 // Create a per-module hash storage for a counter that is increased for each new MessageBus
 // object generated for a given module. This is used to create unique ID strings for modules
@@ -288,11 +289,12 @@ const runningIdStore = new Map();
  * component will be of the form `${moduleId}-${number}`, for example, if `moduleId` is
  * `myModule` the actual ID associated with the {@link MessageBusObj} API object will be
  * `myModule-3` if this method is called three times with this same `moduleId`.
+ * @static
  * @param {string} moduleId A string used to identify the source of any messages sent through
  * the returned MessageBus object's methods. Internally a counter is appended.
  * @returns {MessageBusObj}
  */
-module.exports.createWithRunningId = function (moduleId: string): MessageBusObj {
+export function createWithRunningId (moduleId: string): MessageBusObj {
     if (moduleId === undefined) {
         throw new TypeError('Required parameter "moduleId"" missing');
     }
@@ -326,7 +328,7 @@ module.exports.createWithRunningId = function (moduleId: string): MessageBusObj 
 
     // Return an API object to access this module's methods
     return create(`${name}-${counter}`);
-};
+}
 </code></pre>
         </article>
     </section>
@@ -337,7 +339,7 @@ module.exports.createWithRunningId = function (moduleId: string): MessageBusObj 
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_platform.html">browser/platform</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_platform.html">nodejs/platform</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-plan.html">plan</a></li><li><a href="module-plan-existing-results.html">plan-existing-results</a></li><li><a href="module-plan-PlanEnd-hash.html">plan-PlanEnd-hash</a></li><li><a href="module-plan-rollback.html">plan-rollback</a></li><li><a href="module-plan-storage-api.html">plan-storage-api</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_platform.html">react-native/platform</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

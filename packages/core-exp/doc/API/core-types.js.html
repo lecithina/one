@@ -30,16 +30,19 @@
 'use strict';
 
 /**
- * This module defines the core ONE object types. It has the Flow type definitions as well as
- * the recipes.
- *
- * **The module deliberately does not import any other module.** This ensures that
- *
- * @module
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
+ */
+
+/**
+ * This module defines the core ONE object types. It has the Flow type definitions as well as
+ * the recipes.
+ *
+ * **The module deliberately does not import any other module.** This ensures that there are no
+ * cyclic imports (Flow type imports don't count, they don't exist any more at runtime).
+ * @module
  */
 
 import type {FileCreation, ObjectCreationStatus} from './storage.js';
@@ -52,7 +55,9 @@ import type {Void} from './type-checks.js';
  * @global
  * @typedef {string} SHA256Hash A SHA-256 hash in the form of 64 hexadecimal characters (lowercase)
  */
-// "OUTSOURCED" to global definition in flow-typed/One.js
+// "OUTSOURCED" to global definition in flow-typed/One.js because if we do it here it is not
+// opaque within this file itself, which causes issues. So we would have to put it into an extra
+// file in any case, so I decided to just make it global.
 // export opaque type SHA256Hash: string = string;
 
 /**
@@ -84,34 +89,37 @@ export type OneUnversionedObjectTypes = PlanObj | PlanEndObj | ReferenceObj | Re
  * because Flow only understands string literal comparisons for disjoint union types)
  * @global
  * @typedef {
- *     "Access" | "AccessMutable" | "Chum" | "Group" | "Instance" | "Module" | "Person" | "Recipe"
+ *     "Access" | "AccessMutable" | "Chum" | "Group" | "Instance" | "InstanceOptions" | "Module" |
+ *     "Person" | "Recipe"
  * } OneVersionedObjectTypeNames
  */
 export type OneVersionedObjectTypeNames = 'Access' | 'AccessMutable' | 'Chum' | 'Group' |
-    'IdAccess' | 'Instance' | 'Module' | 'Person' | 'Recipe' | AppVersionedObjectTypeNames;
+    'IdAccess' | 'Instance' | 'InstanceOptions' | 'Module' | 'Person' | 'Recipe' |
+    AppVersionedObjectTypeNames;
 
 /**
  * The list only includes core ONE object types since this documentation is only for ONE core.
  * Applications add their own additional types.
  * @global
  * @typedef {
- *     AccessObj | ChumObj | GroupObj | IdAccessObj | InstanceObj | ModuleObj | PersonObj |
- *     RecipeObj
+ *     AccessObj | ChumObj | GroupObj | IdAccessObj | InstanceObj | InstanceOptionsObj | ModuleObj |
+ *     PersonObj | RecipeObj
  * } OneVersionedObjectTypes
  */
 export type OneVersionedObjectTypes = AccessObj | ChumObj | GroupObj | IdAccessObj | InstanceObj |
-    ModuleObj | PersonObj | RecipeObj | AppVersionedObjectTypes;
+    InstanceOptionsObj | ModuleObj | PersonObj | RecipeObj | AppVersionedObjectTypes;
 
 /**
  * The list only includes core ONE object types since this documentation is only for ONE core.
  * Applications add their own additional types.
  * @global
  * @typedef {
- *   AccessIdObj | ChumIdObj | GroupIdObj | InstanceIdObj | ModuleIdObj | PersonIdObj | RecipeIdObj
+ *   AccessIdObj | ChumIdObj | GroupIdObj | InstanceIdObj | InstanceOptionsIdObj | ModuleIdObj |
+ *   PersonIdObj | RecipeIdObj
  * } OneVersionedIdObjectTypes
  */
 export type OneVersionedIdObjectTypes = AccessIdObj | ChumIdObj | GroupIdObj | InstanceIdObj |
-    ModuleIdObj | PersonIdObj | RecipeIdObj | AppVersionedIdObjectTypes;
+    InstanceOptionsIdObj | ModuleIdObj | PersonIdObj | RecipeIdObj | AppVersionedIdObjectTypes;
 
 /**
  * @global
@@ -212,14 +220,14 @@ export type ValueTypeStrings = 'string' | 'boolean' | 'number' | 'regexp' | 'obj
  * HTML microdata representation:
  *
  * ```html
- * &lt;span itemprop="item" itemscope itemtype="http://gecko.io/Access">
- *   &lt;span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
+ * &lt;span itemprop="item" itemscope itemtype="http://refin.io/Access">
+ *   &lt;span itemprop="object" itemscope itemtype="http://refin.io/Reference">
  *     &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
  *   &lt;/span>
- *   &lt;span itemprop="grant" itemscope itemtype="http://gecko.io/Reference">
+ *   &lt;span itemprop="grant" itemscope itemtype="http://refin.io/Reference">
  *     &lt;a itemprop="hash" href="${grantHash}">${grantHash}&lt;/a>
  *   &lt;/span>
- *   &lt;span itemprop="grant" itemscope itemtype="http://gecko.io/Reference">
+ *   &lt;span itemprop="grant" itemscope itemtype="http://refin.io/Reference">
  *     &lt;a itemprop="hash" href="${grantHash}">${grantHash}&lt;/a>
  *   &lt;/span>
  * &lt;/span>
@@ -298,7 +306,7 @@ export type IdAccessIdObj = {|
  * ### Example
  *
  * ```html
- * &lt;span itemscope itemtype="http://gecko.io/Chum">
+ * &lt;span itemscope itemtype="http://refin.io/Chum">
  *   &lt;span itemprop="name">ThisChumsName&lt;/span>
  *   &lt;span itemprop="instance">${name1}&lt;/span>
  *   &lt;span itemprop="instance">${name2}&lt;/span>
@@ -393,12 +401,12 @@ export type ChumIdObj = {|
  * HTML microdata representation:
  *
  * ```html
- * &lt;span itemprop="item" itemscope itemtype="http://gecko.io/Group">
+ * &lt;span itemprop="item" itemscope itemtype="http://refin.io/Group">
  *   &lt;span itemprop="name">${name}&lt;/span>
- *   &lt;span itemprop="personId" itemscope itemtype="http://gecko.io/ReferenceToId">
+ *   &lt;span itemprop="personId" itemscope itemtype="http://refin.io/ReferenceToId">
  *     &lt;span itemprop="idHash">${Person1-idHash}&lt;/span>
  *   &lt;/span>
- *   &lt;span itemprop="personId" itemscope itemtype="http://gecko.io/ReferenceToId">
+ *   &lt;span itemprop="personId" itemscope itemtype="http://refin.io/ReferenceToId">
  *     &lt;span itemprop="idHash">${Person2-idHash}&lt;/span>
  *   &lt;/span>
  * &lt;/span>
@@ -456,12 +464,12 @@ export type GroupIdObj = {|
  * HTML microdata representation:
  *
  * ```html
- * &lt;span itemscope itemtype="http://gecko.io/Instance">
+ * &lt;span itemscope itemtype="http://refin.io/Instance">
  *   &lt;span itemscope="name">InstanceName&lt;/span>
- *   &lt;span itemprop="ownerId" itemscope itemtype="http://gecko.io/ReferenceToId">
+ *   &lt;span itemprop="ownerId" itemscope itemtype="http://refin.io/ReferenceToId">
  *     &lt;span itemprop="idHash">${personIdHash}&lt;/span>
  *   &lt;/span>
- *   &lt;span itemprop="module" itemscope itemtype="http://gecko.io/Reference">
+ *   &lt;span itemprop="module" itemscope itemtype="http://refin.io/Reference">
  *     &lt;a itemprop="hash" href="${moduleHash}">${module1-hash}&lt;/a>
  *   &lt;/span>
  * &lt;/span>
@@ -496,6 +504,69 @@ export type InstanceIdObj = {|
 |};
 
 /**
+ * An InstanceOptions object describes the parameters available to initialize a one instance.
+ * This can be used to share and reconfigure instances.
+ *
+ * ### Example
+ *
+ * Javascript representation:
+ *
+ * ```javascript
+ * const obj = {
+ *     type: 'InstanceOptions',
+ *     email: 'example@refinio.net',
+ *     instanceName: 'fireTablet',
+ *     createIfMissing: true,
+ *     directory: 'ONE'
+ * };
+ * ```
+ *
+ * HTML microdata representation:
+ *
+ * ```html
+ * &lt;span itemscope itemtype="http://refin.io/InstanceOptions">
+ *   &lt;span itemprop="email">example@refinio.net&lt;/span>
+ *   &lt;span itemprop="instanceName">fireTablet&lt;/span>
+ *   &lt;span itemprop="createIfMissing">true&lt;/span>
+ *   &lt;span itemprop="directory">ONE&lt;/span>
+ * &lt;/span>
+ * ```
+ * @global
+ * @typedef {Object} InstanceOptionsObj
+ * @property {'InstanceOptions'} type
+ * @property {string} email The email address of the user owning this ONE application
+ * instance
+ * @property {string} instanceName A name given to the instance by the user
+ * @property {boolean} [createIfMissing] If `true` and the instance does not yet exist
+ * it is created, including all directories. If `false` and the instance does not exist the
+ * promise is rejected with an error.
+ * @property {string} [directory] For filesystem based storage (node.js) the directory
+ * where this ONE instances can store and read its objects. On browsers the name of the IndexedDB
+ * database, if this is not set a default of "OneDB" is used. This option is unused on mobile
+ * (react-native).
+ */
+export type InstanceOptionsObj = {
+    type: 'InstanceOptions',
+    email: string,
+    instanceName: string,
+    createIfMissing?: boolean,
+    directory?: string
+};
+
+/**
+ * The ID object for the {@link InstanceOptionsObj|InstanceOptions object} with only the ID properties
+ * @typedef {Object} InstanceOptionsIdObj
+ * @property {'InstanceOptions'} type Fixed string 'InstanceOptions'
+ * @property {string} The email of the instance owner chosen by the user
+ * @property {string} The instance name chosen by the user
+ */
+export type InstanceOptionsIdObj = {|
+    type: 'InstanceOptions',
+    email: string,
+    instanceName: string,
+|};
+
+/**
  * ### Example
  *
  * Javascript representation:
@@ -517,7 +588,7 @@ export type InstanceIdObj = {|
  * HTML microdata representation:
  *
  * ```html
- * &lt;span itemscope itemtype="http://gecko.io/Module">
+ * &lt;span itemscope itemtype="http://refin.io/Module">
  *   &lt;span itemprop="name">@module/imap-mailbox-handler&lt;/span>
  *   &lt;span itemprop="version">1.0&lt;/span>
  *   &lt;span itemprop="requires">@module/imap-promisifier.js&lt;/span>
@@ -531,8 +602,8 @@ export type InstanceIdObj = {|
  * @property {'Module'} type
  * @property {string} name The name that will be used by other modules to request this module
  * @property {Array&lt;string>} [provides]
- * @property {Array&lt;string>} [requires] The modules called from this module, extracted from require()
- * or import calls from its code
+ * @property {Array&lt;string>} [requires] The modules called from this module, extracted from
+ * require() or import calls from its code
  * @property {string} [version] An optional version string
  * @property {SHA256Hash} [code] Link to a UTF-8 CLOB with the Javascript code for this module
  */
@@ -572,7 +643,7 @@ export type ModuleIdObj = {|
  * HTML microdata representation:
  *
  * ```html
- * &lt;span itemscope itemtype="http://gecko.io/Person">
+ * &lt;span itemscope itemtype="http://refin.io/Person">
  *   &lt;span itemprop="email">members@gmx.net&lt;/span>
  *   &lt;span itemprop="name">GMX Member&lt;/span>
  * &lt;/span>
@@ -626,10 +697,10 @@ export type PersonIdObj = {|
  * HTML microdata representation:
  *
  * ```html
- * &lt;span itemscope itemtype="http://gecko.io/Plan">
+ * &lt;span itemscope itemtype="http://refin.io/Plan">
  *   &lt;span itemprop="parameters">["214bc57....585644c949233e"]&lt;/span>
  *   &lt;span itemprop="moduleName">@module/email-blob-parser&lt;/span>
- *   &lt;span itemprop="moduleHash" itemscope itemtype="http://gecko.io/Reference">
+ *   &lt;span itemprop="moduleHash" itemscope itemtype="http://refin.io/Reference">
  *     &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
  *   &lt;/span>
  *   &lt;span itemprop="namedDependency">lib/system/storage-streams.js&lt;/span>
@@ -650,7 +721,7 @@ export type PersonIdObj = {|
  * For one, the timestamp only has millisecond resolution and it is plausible that there could
  * be calls to the same Plan within the same millisecond. Second, timestamps may not be
  * completely accurate all the time. If time is adjusted it is possible to end up with the same
- * timestamp again. Inclusion of this property into the Plan objectt leads to the creation of
+ * timestamp again. Inclusion of this property into the Plan object leads to the creation of
  * a different Plan object and subsequent execution of the Plan module's code for the exact same
  * Plan module and parameters. Pure Plans, where this parameter remains undefined, instead
  * return an already existing result if the same Plan is called again.
@@ -678,8 +749,6 @@ export type PlanObj = {|
  * created individually and only later added to a {@link PlanEndObj|PlanEnd} object, which is
  * why there is this separate type instead of adding this object to the
  * {@link PlanEndObj|PlanEnd} type.
- *
- *
  *
  * @typedef {Object} ObjectCreationResult
  * @property {'ObjectCreationResult'} type
@@ -718,12 +787,12 @@ export type ObjectCreationResult = {|
  * ### Example
  *
  * ```html
- * &lt;span itemscope itemtype="http://gecko.io/PlanEnd">
+ * &lt;span itemscope itemtype="http://refin.io/PlanEnd">
  *   &lt;span itemprop="plan">${hash}&lt;/span>
  *   &lt;span itemprop="startTime">1498556726286&lt;/span>
  *   &lt;span itemprop="endTime">1498556726932&lt;/span>
  *   &lt;span itemprop="objectVersioned">
- *     &lt;span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
+ *     &lt;span itemprop="object" itemscope itemtype="http://refin.io/Reference">
  *       &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
  *     &lt;/span>
  *     &lt;span itemprop="objType">OneTest$Email&lt;/span>
@@ -731,7 +800,7 @@ export type ObjectCreationResult = {|
  *     &lt;span itemprop="timestamp">1521709477991&lt;/span>
  *   &lt;/span>
  *   &lt;span itemprop="objectVersioned">
- *     &lt;span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
+ *     &lt;span itemprop="object" itemscope itemtype="http://refin.io/Reference">
  *       &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
  *     &lt;/span>
  *     &lt;span itemprop="objType">Person&lt;/span>
@@ -739,7 +808,7 @@ export type ObjectCreationResult = {|
  *     &lt;span itemprop="timestamp">1521709477991&lt;/span>
  *   &lt;/span>
  *   &lt;span itemprop="objectVersioned">
- *     &lt;span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
+ *     &lt;span itemprop="object" itemscope itemtype="http://refin.io/Reference">
  *       &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
  *     &lt;span itemprop="timestamp">1521709477991&lt;/span>
  *     &lt;/span>
@@ -832,7 +901,7 @@ export type PlanEndObj = {|
  * HTML microdata representation:
  *
  * ```html
- * &lt;span itemscope itemtype="http://gecko.io/Recipe">
+ * &lt;span itemscope itemtype="http://refin.io/Recipe">
  *   &lt;span itemprop="name">${ONE-object-type-name}&lt;/span>
  *   &lt;span itemprop="rule">
  *     &lt;span itemprop="itemprop">${property1-name}&lt;/span>
@@ -893,7 +962,7 @@ export type RecipeIdObj = {|
  * the value.
  * @property {Set&lt;OneObjectTypeNames>} [referenceTo] Include another recipe as a sub-item. Create
  * microdata span tag for complex data with attributes itemscope and
- * itemtype="http://gecko.io/{THIS TYPE}". The actual values are placed in inner span tags with
+ * itemtype="http://refin.io/{THIS TYPE}". The actual values are placed in inner span tags with
  * an itemprop attribute. This is a list of acceptable types to include. The "itemprop" either
  * is a "Reference" object, or in imploded microdata those objects themselves are included. If
  * the list includes the type string '*' the meaning is "any type".
@@ -934,8 +1003,9 @@ export type RecipeIdObj = {|
  * @property {string} [name] Optional name for this rule. This can be used for recursion, by
  * linking to a named rule. This can be done by linking to a named parent rule from within a
  * nested object array of rules.
- * @property {string} [inheritFromNamedRule] Optional link to a named rule. The current rule *inherits*
- * all properties of the linked rule and can override them or add to them with its own properties.
+ * @property {string} [inheritFromNamedRule] Optional link to a named rule. The current rule
+ * *inherits* all properties of the linked rule and can override them or add to them with its
+ * own properties.
  * **Note: It is only possible to link to rules in the same recipe.** Forward-links to rules at
  * higher positions in the rules array are allowed. Linked rules can be used to define recursive
  * nested structures. **Note:** We only support single inheritance (one level). It is not
@@ -1015,7 +1085,7 @@ export type RecipeRule = {|
  *
  * Reference to an unversioned or a concrete version of a versioned object:
  * ```html
- * &lt;span itemprop="..." itemscope itemtype="http://gecko.io/Reference">
+ * &lt;span itemprop="..." itemscope itemtype="http://refin.io/Reference">
  *   &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
  * &lt;/span>
  * ```
@@ -1058,7 +1128,7 @@ export type ReferenceObj = {|
  *
  * Reference to an ID object:
  * ```html
- * &lt;span itemprop="..." itemscope itemtype="http://gecko.io/ReferenceToId">
+ * &lt;span itemprop="..." itemscope itemtype="http://refin.io/ReferenceToId">
  *   &lt;span itemprop="idHash">${idHash}&lt;/span>
  * &lt;/span>
  * ```
@@ -1093,13 +1163,12 @@ export type ReferenceToIdObj = {|
  * - `ORDERED_BY.APP`: When converting the array of values the order is left as-is. This means
  * that an array of the exact same elements in different order is going to lead to a microdata
  * representation that is different, which leads to a different SHA-256 hash.
+ * @typedef {{ONE:'orderedByONE', APP:'orderedByApp'}} ORDERED_BY
  */
-module.exports.ORDERED_BY = {
+export const ORDERED_BY = {
     ONE: 'orderedByONE',
     APP: 'orderedByApp'
 };
-
-const ORDERED_BY = module.exports.ORDERED_BY;
 
 /**
  * Declare the private ONE storage for RECIPES. They describe how objects are built and are used
@@ -1113,10 +1182,9 @@ const ORDERED_BY = module.exports.ORDERED_BY;
  * example, checking if a string we get from a random source (such as storage) is a known type
  * already leads to (type-related) trouble.
  *
- * @private
  * @type {Array&lt;RecipeObj>}
  */
-const CORE_RECIPES: Array&lt;RecipeObj> = [
+export const CORE_RECIPES: Array&lt;RecipeObj> = [
     {
         type: 'Recipe',
         name: 'Access',
@@ -1128,7 +1196,7 @@ const CORE_RECIPES: Array&lt;RecipeObj> = [
             },
             {
                 // Reference to ID hashes of persons
-                // &lt;span itemprop="person" itemscope itemtype="http://gecko.io/ReferenceToId">
+                // &lt;span itemprop="person" itemscope itemtype="http://refin.io/ReferenceToId">
                 //   &lt;span itemprop="idHash">${hash}&lt;/span>
                 // &lt;/span>
                 itemprop: 'person',
@@ -1137,7 +1205,7 @@ const CORE_RECIPES: Array&lt;RecipeObj> = [
             },
             {
                 // References to ID hashes of groups
-                // &lt;span itemprop="group" itemscope itemtype="http://gecko.io/ReferenceToId">
+                // &lt;span itemprop="group" itemscope itemtype="http://refin.io/ReferenceToId">
                 //   &lt;span itemprop="idHash">${hash}&lt;/span>
                 // &lt;/span>
                 itemprop: 'group',
@@ -1159,7 +1227,7 @@ const CORE_RECIPES: Array&lt;RecipeObj> = [
             },
             {
                 // Reference to ID hashes of persons
-                // &lt;span itemprop="person" itemscope itemtype="http://gecko.io/ReferenceToId">
+                // &lt;span itemprop="person" itemscope itemtype="http://refin.io/ReferenceToId">
                 //   &lt;span itemprop="idHash">${hash}&lt;/span>
                 // &lt;/span>
                 itemprop: 'person',
@@ -1168,7 +1236,7 @@ const CORE_RECIPES: Array&lt;RecipeObj> = [
             },
             {
                 // References to ID hashes of groups
-                // &lt;span itemprop="group" itemscope itemtype="http://gecko.io/ReferenceToId">
+                // &lt;span itemprop="group" itemscope itemtype="http://refin.io/ReferenceToId">
                 //   &lt;span itemprop="idHash">${hash}&lt;/span>
                 // &lt;/span>
                 itemprop: 'group',
@@ -1189,7 +1257,7 @@ const CORE_RECIPES: Array&lt;RecipeObj> = [
             },
             {
                 // Reference to ID hashes of persons
-                // &lt;span itemprop="person" itemscope itemtype="http://gecko.io/ReferenceToId">
+                // &lt;span itemprop="person" itemscope itemtype="http://refin.io/ReferenceToId">
                 //   &lt;span itemprop="idHash">${hash}&lt;/span>
                 // &lt;/span>
                 itemprop: 'person',
@@ -1198,7 +1266,7 @@ const CORE_RECIPES: Array&lt;RecipeObj> = [
             },
             {
                 // References to ID hashes of groups
-                // &lt;span itemprop="group" itemscope itemtype="http://gecko.io/ReferenceToId">
+                // &lt;span itemprop="group" itemscope itemtype="http://refin.io/ReferenceToId">
                 //   &lt;span itemprop="idHash">${hash}&lt;/span>
                 // &lt;/span>
                 itemprop: 'group',
@@ -1246,7 +1314,7 @@ const CORE_RECIPES: Array&lt;RecipeObj> = [
             // as well as any other hash-link based functionality.
             {
                 // References a ONE Object (versioned, unversioned or by ID)
-                // &lt;span itemprop="AtoBObjects" itemscope itemtype="http://gecko.io/Reference">
+                // &lt;span itemprop="AtoBObjects" itemscope itemtype="http://refin.io/Reference">
                 //     .... (a reference)
                 // &lt;/span>
                 itemprop: 'AtoBObjects',
@@ -1255,7 +1323,7 @@ const CORE_RECIPES: Array&lt;RecipeObj> = [
             },
             {
                 // References a ONE Object (versioned, unversioned or by ID)
-                // &lt;span itemprop="BtoAObjects" itemscope itemtype="http://gecko.io/Reference">
+                // &lt;span itemprop="BtoAObjects" itemscope itemtype="http://refin.io/Reference">
                 //     .... (a reference)
                 // &lt;/span>
                 itemprop: 'BtoAObjects',
@@ -1313,7 +1381,7 @@ const CORE_RECIPES: Array&lt;RecipeObj> = [
                 isId: true
             },
             {
-                // &lt;span itemprop="personId" itemscope itemtype="http://gecko.io/ReferenceToId">
+                // &lt;span itemprop="personId" itemscope itemtype="http://refin.io/ReferenceToId">
                 //   &lt;span itemprop="idHash">${person-idHash}&lt;/a>
                 // &lt;/span>
                 itemprop: 'personId',
@@ -1335,7 +1403,7 @@ const CORE_RECIPES: Array&lt;RecipeObj> = [
             },
             {
                 // The owner of the app represented by its person ID.
-                // &lt;span itemprop="ownerId" itemscope itemtype="http://gecko.io/ReferenceToId">
+                // &lt;span itemprop="ownerId" itemscope itemtype="http://refin.io/ReferenceToId">
                 //   &lt;span itemprop="idHash">${hash}&lt;/a>
                 // &lt;/span>
                 itemprop: 'ownerId',
@@ -1344,7 +1412,7 @@ const CORE_RECIPES: Array&lt;RecipeObj> = [
             },
             {
                 // Reference to Recipe objects.
-                // &lt;span itemprop="recipe" itemscope itemtype="http://gecko.io/Reference">
+                // &lt;span itemprop="recipe" itemscope itemtype="http://refin.io/Reference">
                 //   &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
                 // &lt;/span>
                 itemprop: 'recipe',
@@ -1353,12 +1421,52 @@ const CORE_RECIPES: Array&lt;RecipeObj> = [
             },
             {
                 // Reference to Module objects.
-                // &lt;span itemprop="module" itemscope itemtype="http://gecko.io/Reference">
+                // &lt;span itemprop="module" itemscope itemtype="http://refin.io/Reference">
                 //   &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
                 // &lt;/span>
                 itemprop: 'module',
                 referenceTo: new Set(['Module']),
                 list: ORDERED_BY.ONE
+            }
+        ]
+    },
+
+    {
+        type: 'Recipe',
+        name: 'InstanceOptions',
+        rule: [
+            {
+                // Every instance belongs to an owner which can be identified by its email
+                // &lt;span itemprop="email">some-email&lt;/span>
+                itemprop: 'email',
+                valueType: 'string',
+                isId: true
+            },
+            {
+                // Every instance is identified by name, which should be unique per user.
+                // &lt;span itemprop="instanceName">some-name&lt;/span>
+                itemprop: 'instanceName',
+                valueType: 'string',
+                isId: true
+            },
+            {
+                // If `true` and the instance does not yet exist
+                // it is created, including all directories. If `false` and the instance does not exist the
+                // promise is rejected with an error.
+                // &lt;span itemprop="createIfMissing">true-or-false&lt;/span>
+                itemprop: 'createIfMissing',
+                valueType: 'boolean',
+                optional: true
+            },
+            {
+                // For filesystem based storage (node.js) the directory
+                // where this ONE instances can store and read its objects. On browsers the name of the IndexedDB
+                // database, if this is not set a default of "OneDB" is used. This option is unused on mobile
+                // (react-native).
+                // &lt;span itemprop="directory">some-path&lt;/span>
+                itemprop: 'directory',
+                valueType: 'string',
+                optional: true
             }
         ]
     },
@@ -1519,7 +1627,7 @@ const CORE_RECIPES: Array&lt;RecipeObj> = [
                     {
                         // A Reference to an object, so that there is a reverse map for each
                         // object pointing back to Plan(End) objects that created it.
-                        // &lt;span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
+                        // &lt;span itemprop="object" itemscope itemtype="http://refin.io/Reference">
                         //   &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
                         // &lt;/span>
                         itemprop: 'reference',
@@ -1769,12 +1877,6 @@ const CORE_RECIPES: Array&lt;RecipeObj> = [
 
 // Indirect export instead of assigning to the export right away so that a Flow type can be set
 // on RECIPES, which is not possible when assigning to a property on "exports".
-
-/**
- * The core ONE object recipes in a Map of name => recipe.
- * @type {Array&lt;RecipeObj>}
- */
-module.exports.CORE_RECIPES = CORE_RECIPES;
 </code></pre>
         </article>
     </section>
@@ -1785,7 +1887,7 @@ module.exports.CORE_RECIPES = CORE_RECIPES;
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_platform.html">browser/platform</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_platform.html">nodejs/platform</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-plan.html">plan</a></li><li><a href="module-plan-existing-results.html">plan-existing-results</a></li><li><a href="module-plan-PlanEnd-hash.html">plan-PlanEnd-hash</a></li><li><a href="module-plan-rollback.html">plan-rollback</a></li><li><a href="module-plan-storage-api.html">plan-storage-api</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_platform.html">react-native/platform</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

@@ -30,28 +30,31 @@
 'use strict';
 
 /**
- * A ONE internal module to optimize the calculation of ID hashes from microdata without going
- * through a to-Javascript-object conversion.
- * @module
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
 
-import type {OneObjectTypes, RecipeObj, RecipeRule} from './core-types.js';
+/**
+ * A ONE internal module to optimize the calculation of ID hashes from microdata without going
+ * through a to-Javascript-object conversion.
+ * @module
+ */
+
+import type {OneObjectTypeNames, OneObjectTypes, RecipeObj, RecipeRule} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
 import type {Void} from './type-checks.js';
 
-const CryptoHelpers = require('./system/crypto-helpers.js');
-const MicrodataToObject = require('./microdata-to-object.js');
-const ObjectRecipes = require('./object-recipes.js');
-const ObjectToMicrodata = require('./object-to-microdata.js');
-const StorageBase = require('./system/storage-base.js');
+import {createCryptoHash} from './system/crypto-helpers.js';
+import {parseHeader} from './microdata-to-object.js';
+import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes.js';
+import {ID_OBJECT_ATTR} from './object-to-microdata.js';
+import {readUTF8TextFile} from './system/storage-base.js';
 
-const itempropStart = '&lt;span itemprop="';
+const ITEMPROP_START = '&lt;span itemprop="';
 
-// const includedObjectAttr = '" itemscope itemtype="http://gecko.io/';
+// const includedObjectAttr = '" itemscope itemtype="http://refin.io/';
 // const includedObjectAttrLength = includedObjectAttr.length;
 //
 // /**
@@ -62,7 +65,7 @@ const itempropStart = '&lt;span itemprop="';
 //  * @param {RecipeRule} rule
 //  * @returns {Array&lt;string>} Returns an array of `itemprop` strings
 //  */
-// const ensureReferenceTypes = function (
+// function ensureReferenceTypes (
 //     section: string,
 //     rule: RecipeRule
 // ): void {
@@ -74,11 +77,11 @@ const itempropStart = '&lt;span itemprop="';
 //
 //         }
 //     }
-//
-// };
+// }
 
 /**
- * Find the end tag for a given opening span tag, skipping over any nested tags.
+ * Find the end tag for a given opening span tag, skipping over any nested tags. It finds the
+ * position just after the last character ">" of the closing tag.
  *
  * ## Assumptions
  *
@@ -94,9 +97,10 @@ const itempropStart = '&lt;span itemprop="';
  * @private
  * @param {string} html The HTML string to search
  * @param {number} position Start searching at this position
- * @returns {number} The position of the ">" character of the closing tag or -1 if not found
+ * @returns {number} The position of the character just after the final ">" of the closing tag
+ * @throws {Error} Throws an error if no closing tag could be found
  */
-const findEndTag = function (html: string, position: number): number {
+function findEndTag (html: string, position: number): number {
     // Our policy: Keep the function parameters immutable, even if it does not matter for simple
     // value parameters. One should be able to rely on the function parameters having the same
     // value anywhere in the function.
@@ -111,11 +115,13 @@ const findEndTag = function (html: string, position: number): number {
     while (openTagsCount > 0) {
         // Look for the next HTML tag - opening or closing, starting from the last position.
         // indexOf() returns -1 if it cannot find "&lt;" after the last position.
+        // Add 1 to advance to the character after the "&lt;"
         newPos = html.indexOf('&lt;', newPos) + 1;
 
-        // TODO explain or change
-        if (newPos === 0 || newPos === -1) {
-            return -1;
+        if (newPos === 0) {
+            throw new Error(
+                `Did not find end tag; Starting from position ${position} in ${html}`
+            );
         }
 
         // Opening or closing?
@@ -129,8 +135,10 @@ const findEndTag = function (html: string, position: number): number {
         }
     }
 
-    return newPos + 6;  // '/span>'.length (the loop already advanced past the "&lt;")
-};
+    // The NEXT position after the matched end tag string's final ">" character.
+    // We add +6 ('/span>'.length) because in the loop we already added 1 to advance past the "&lt;".
+    return newPos + 6;
+}
 
 /**
  * This function takes a ONE object in microdata format, parses the type, and if it is a versioned
@@ -142,83 +150,97 @@ const findEndTag = function (html: string, position: number): number {
  * object, unlike included objects, which have their own recipe, and which even when included in
  * imploded form don't influence the ID object of the parent, since they cannot be ID properties
  * (disallowed through the mentioned type-checks.js function).
+ * @static
  * @param {string} microdata The full microdata string
  * @param {(OneObjectTypeNames|Array&lt;OneObjectTypeNames>)} [expectedType] An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
- * (`TypeError`) when attempting to parse the microdata
+ * `TypeError` when attempting to parse the microdata. Leaving this parameter undefined or
+ * setting it to '*' disables the type check.
  * @returns {(undefined|string)} Returns the ONE object microdata string of the ID object or
  * `undefined` if the object is not a versioned object and no ID object can be built
  */
-module.exports.extractIdObject = function &lt;T: OneObjectTypes> (
+export function extractIdObject&lt;T: OneObjectTypes> (
     microdata: string,
-    expectedType?: $ElementType&lt;T, 'type'> | Array&lt;$ElementType&lt;T, 'type'>>
+    expectedType?: $ElementType&lt;T, 'type'> | '*' | Array&lt;$ElementType&lt;T, 'type'>> = '*'
 ): Void&lt;string> {
-    // noinspection NestedConditionalExpressionJS
-    const {value: type, position: openingSpanEnd}: ValueAndPosition = MicrodataToObject.parseType(
+    // This throws an error if there is no valid ONE microdata header (the rest is ignored)
+    const {value: type, position: openingSpanEnd}: ValueAndPosition&lt;OneObjectTypeNames> = parseHeader(
         microdata,
-        expectedType ?
-            new Set(Array.isArray(expectedType) ? expectedType : [expectedType]) :
-            null,
-        0
+        new Set(Array.isArray(expectedType) ? expectedType : [expectedType])
     );
 
-    if (!ObjectRecipes.isVersionedObjectType(type)) {
+    if (!isVersionedObjectType(type)) {
         return;
     }
 
-    const recipe: RecipeObj = ObjectRecipes.getRecipe(type);
+    const recipe: RecipeObj = getRecipe(type);
 
-    // Outer ONE object span tag with the type information
-    let idMicrodata = microdata.substring(0, openingSpanEnd);
+    // Outer ONE object &lt;span> tag with the type information. Make it ID-object microdata by
+    // inserting the virtual (never found in storage) attribute used to make hashes of ID
+    // objects different from hashes of regular objects with (coincidentally) only ID properties
+    let idMicrodata = '&lt;span ' + ID_OBJECT_ATTR + microdata.substring(5, openingSpanEnd);
 
-    // Convert the outer span tag to the proper outer tag for an ID object with a special
-    // attribute (a ONE convention for ID objects, to make their hashes different from any
-    // actual object, even if it happens to have only the ID properties filled)
-    idMicrodata = idMicrodata.replace('&lt;span', '&lt;span ' + ObjectToMicrodata.ID_OBJECT_ATTR);
-
-    let firstTagPosition: number = openingSpanEnd;
-    // If the property is an array there can be more than one span tag for the same itemprop
-    let lastTagPosition: number = openingSpanEnd;
+    let firstTagStart: number = openingSpanEnd;
+    // If the property is an array there can be more than one span tag for the same itemprop and
+    // we will need to find the last one too.
+    let lastTagStart: number = openingSpanEnd;
 
     // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
     const rulesLength: number = recipe.rule.length;
 
     for (let i = 0; i &lt; rulesLength; i++) {
-        const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(recipe.rule[i]);
+        const actualRule: RecipeRule = resolveRuleInheritance(recipe.rule[i]);
 
         // ID rules _must_ be present and their order is determined by the order in the rules
-        // array. That means we can count of the search to always work if the microdata is a
+        // array. That means we can count on the search to always work if the microdata is a
         // valid ONE object.
         if (actualRule.isId === true) {
-            // The match string ends at the itemprop name boundary because Reference and
-            // ReferenceToId objects can be ID properties, and they have a full outer span tag
-            // including "itemscope" and "itemtype".
-            const matchStr: string = itempropStart + actualRule.itemprop + '"';
+            // The match string we can use must end at the itemprop name boundary and nothing
+            // more. That is because Reference and ReferenceToId objects can be ID properties,
+            // and they have a full outer span tag including "itemscope" and "itemtype", which
+            // itemprop &lt;span> tags that are just regular values do not have.
+            // The search string therefore is: '&lt;span itemprop="..."'
+            const matchStr: string = ITEMPROP_START + actualRule.itemprop + '"';
 
-            firstTagPosition = microdata.indexOf(matchStr, firstTagPosition);
+            // Two cases: The current itemprop holds...
+            //  - a single value
+            //  - an array of values
+            // In case 1 the tag we find as a start and its corresponding end tag are all we
+            // need. If we have an array there possibly are many (but at least one) such tag. If
+            // we look for the last one the area between the first and the last are all values
+            // for this same itemprop, due to how ONE microdata is created.
+            // ID properties can be included objects like "Reference" ONE objects, which means
+            // there are &lt;span> tags nested inside the opening and closing &lt;span> tags. Our
+            // algorithm does not need special treatment to find either one since findEndTag()
+            // counts opening and closing tags (presuming correct ONE object microdata).
 
-            if (firstTagPosition === -1) {
+            firstTagStart = microdata.indexOf(matchStr, firstTagStart);
+
+            if (firstTagStart === -1) {
+                // ID properties are "must have" and never optional.
                 throw new Error(
                     `Did not find ID property "${actualRule.itemprop}" in ${microdata}`
                 );
             }
 
-            lastTagPosition = actualRule.list === undefined ?
-                firstTagPosition :
+            // To get the very first character of the ID property section we need to start at
+            // the beginning of the first tag.
+            // To get the very last character of the section we need the end tag for the last
+            // &lt;span> tag for the current itemprop, which if there is only one value is the same
+            // as the first one.
+            lastTagStart = actualRule.list === undefined ?
+                firstTagStart :
                 microdata.lastIndexOf(matchStr);
 
-            // We have to advance the starting position at least 1 character, past the "&lt;" of the
-            // current tag, how far we go (without going past the end of the current tag!) is a
-            // matter of "micro-optimization".
-            const tagEndPosition: number = findEndTag(microdata, lastTagPosition + matchStr.length);
+            // We have to advance the starting position past the "&lt;" of the current &lt;span ...> tag
+            // because that is what findEndTag() searches for. How far we go (without going past
+            // the end of the current tag!) is a matter of "nano-optimization", +1 is the minimum.
+            const tagEndPosition: number = findEndTag(microdata, lastTagStart + matchStr.length);
 
-            if (tagEndPosition === -1) {
-                throw new Error(
-                    `Did not find end tag for ID property "${actualRule.itemprop}" in ${microdata}`
-                );
-            }
-
-            const idTagSection: string = microdata.substring(firstTagPosition, tagEndPosition);
+            // &lt;span itemprop="idPropertyA"...>.....&lt;/span> (one or many concatenated)
+            // substring()'s 2nd parameter is the index of the first character to EXCLUDE from
+            // the returned substring.
+            const idTagSection: string = microdata.substring(firstTagStart, tagEndPosition);
 
             // In the just identified ID property string section:
             // Make sure that any included objects are "Reference" of "ReferenceToId" and
@@ -235,39 +257,39 @@ module.exports.extractIdObject = function &lt;T: OneObjectTypes> (
 
             idMicrodata += idTagSection;
 
-            firstTagPosition = tagEndPosition;
+            // Advance to the character position immediately after the matched section
+            firstTagStart = tagEndPosition;
         }
     }
 
     return idMicrodata + '&lt;/span>';
-};
-
-const extractIdObject = module.exports.extractIdObject;
+}
 
 /**
  * The function calculates the ID hash for a given hash. If the object is not a versioned
- * object, which means it does not have an ID hash, a `TypeError` is thrown.
+ * object `undefined` is returned.
  *
- * This function uses the microdata string and does not any object conversions. The
- * util/object.js functions work on Javascript objects, this low-level function bypasses the
- * overhead.
+ * This method performs no validity checks on the microdata. It presumes that the microdata
+ * represents a valid ONE object.
  *
- * **Note:** This method performs no validity checks on the microdata. It presumes that the
- * microdata represents a valid ONE object.
- *
+ * However, if the header itself cannot be parsed an Error is thrown. An error is also thrown if
+ * for a detected opening &lt;span> tag no matching closing tag can be found, and a `TypeError` is
+ * thrown if there is an `expectedType` parameter and the type found in the header is not a match.
+ * @static
  * @param {SHA256Hash} hash
  * @param {(OneObjectTypeNames|Array&lt;OneObjectTypeNames>)} [expectedType] An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
- * (`TypeError`) when attempting to parse the microdata
+ * `TypeError` when attempting to parse the microdata. Leaving this parameter undefined or
+ * setting it to '*' disables the type check.
  * @returns {Promise&lt;undefined | SHA256Hash>} Returns undefined if the hash points to an
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
  * hash if it is a versioned object.
  */
-module.exports.getIdHash = async function &lt;T: OneObjectTypes> (
+export async function calculateIdHash&lt;T: OneObjectTypes> (
     hash: SHA256Hash,
-    expectedType?: $ElementType&lt;T, 'type'> | Array&lt;$ElementType&lt;T, 'type'>>
+    expectedType?: $ElementType&lt;T, 'type'> | '*' | $ReadOnlyArray&lt;$ElementType&lt;T, 'type'>> = '*'
 ): Promise&lt;Void&lt;SHA256Hash>> {
-    const microdata: string = await StorageBase.readUTF8TextFile(hash);
+    const microdata: string = await readUTF8TextFile(hash);
 
     const idObjectMicrodata: Void&lt;string> = extractIdObject(microdata, expectedType);
 
@@ -277,12 +299,12 @@ module.exports.getIdHash = async function &lt;T: OneObjectTypes> (
 
     try {
         // The "await" enables the try/catch for this promise.
-        return await CryptoHelpers.createCryptoHash(idObjectMicrodata);
+        return await createCryptoHash(idObjectMicrodata);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 </code></pre>
         </article>
     </section>
@@ -293,7 +315,7 @@ module.exports.getIdHash = async function &lt;T: OneObjectTypes> (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_platform.html">browser/platform</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_platform.html">nodejs/platform</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-plan.html">plan</a></li><li><a href="module-plan-existing-results.html">plan-existing-results</a></li><li><a href="module-plan-PlanEnd-hash.html">plan-PlanEnd-hash</a></li><li><a href="module-plan-rollback.html">plan-rollback</a></li><li><a href="module-plan-storage-api.html">plan-storage-api</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_platform.html">react-native/platform</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

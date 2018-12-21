@@ -62,9 +62,6 @@ shared across all platforms.</p></div>
 <dl class="details">
 
     
-    <dt class="tag-version">Version:</dt>
-    <dd class="tag-version"><ul class="dummy"><li>0.0.1</li></ul></dd>
-    
 
     
 
@@ -81,22 +78,9 @@ shared across all platforms.</p></div>
     
 
     
-    <dt class="tag-author">Author:</dt>
-    <dd class="tag-author">
-        <ul>
-            <li><a href="mailto:hasenstein@yahoo.com">Michael Hasenstein</a></li>
-        </ul>
-    </dd>
-    
 
     
-    <dt class="tag-copyright">Copyright:</dt>
-    <dd class="tag-copyright"><ul class="dummy"><li>REFINIO GmbH 2017</li></ul></dd>
-    
 
-    
-    <dt class="tag-license">License:</dt>
-    <dd class="tag-license"><ul class="dummy"><li>CC-BY-NC-SA-2.5; portions MIT License</li></ul></dd>
     
 
     
@@ -104,7 +88,7 @@ shared across all platforms.</p></div>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line4">line 4</a>
+        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line11">line 11</a>
     </li></ul></dd>
     
 
@@ -141,13 +125,6 @@ shared across all platforms.</p></div>
     
 
     
-        <h3 class="subsection-title">Classes</h3>
-
-        <dl>
-            <dt><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></dt>
-            <dd></dd>
-        </dl>
-    
 
     
 
@@ -160,72 +137,7 @@ shared across all platforms.</p></div>
 
         
             
-<h4 class="name" id=".CREATION_STATUS"><span class="type-signature">(static) </span>CREATION_STATUS<span class="type-signature"></span></h4>
-
-
-
-
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line122">line 122</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-    <dt class="tag-see">See:</dt>
-    <dd class="tag-see">
-        <ul>
-            <li>module:storage.CREATION_STATUS</li>
-        </ul>
-    </dd>
-    
-
-    
-</dl>
-
-
-
-
-
-
-        
-            
-<h4 class="name" id=".SET_ACCESS_MODE"><span class="type-signature">(static) </span>SET_ACCESS_MODE<span class="type-signature"> :Object</span></h4>
+<h4 class="name" id=".VERSION_UPDATES"><span class="type-signature">(static) </span>VERSION_UPDATES<span class="type-signature"> :Object</span></h4>
 
 
 
@@ -279,91 +191,12 @@ shared across all platforms.</p></div>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line208">line 208</a>
+        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line254">line 254</a>
     </li></ul></dd>
     
 
     
 
-    
-
-    
-</dl>
-
-
-
-
-
-
-        
-            
-<h4 class="name" id=".VERSION_UPDATES"><span class="type-signature">(static) </span>VERSION_UPDATES<span class="type-signature"></span></h4>
-
-
-
-
-<div class="description">
-    <p>Enum-symbols for internally used numbers that indicate the desired version map policy for
-version map updates after object creation or Plan rerun.</p>
-<p><strong>Never use the numeric values,</strong> always use the symbol, i.e. the key in <code>VERSION_UPDATES</code>
-exported from here.</p>
-<pre class="prettyprint source"><code>{
-  ALWAYS: 1,
-  NONE: 2,
-  NONE_IF_LATEST: 3,
-  NONE_IF_CREATED_BY_PLAN: 4,
-  NONE_IF_LATEST_AND_CREATED_BY_PLAN: 5
-}</code></pre>
-</div>
-
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line130">line 130</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-    <dt class="tag-see">See:</dt>
-    <dd class="tag-see">
-        <ul>
-            <li>module:storage.VERSION_UPDATES</li>
-        </ul>
-    </dd>
     
 
     
@@ -440,7 +273,7 @@ completely.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line220">line 220</a>
+        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line266">line 266</a>
     </li></ul></dd>
     
 
@@ -491,12 +324,624 @@ completely.</p>
 
 
         
+            
+
+    
+
+    
+    <h4 class="name" id=".decorateAsFileNotFoundError"><span class="type-signature">(static) </span>decorateAsFileNotFoundError<span class="signature">(err, file, type)</span><span class="type-signature"> &rarr; {<a href="global.html#FileNotFoundError">FileNotFoundError</a>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>IMPURE FUNCTION
+Receives an <code>Error</code> object, sets its <code>name</code> property to a fixed string, sets the <code>message</code>
+property and then returns the same now modified <code>Error</code> object.</p>
+<h2 id="normalized-errors">Normalized errors</h2>
+<p>This error is <em>normalized</em> and made platform-independent because it is an error that is
+occasionally <em>expected</em> in higher level code. This error is created fresh, all other errors
+that the higher-level code doesn't expect are just passed through from the low-level storage
+module. This means that they are likely to be different depending on the platform.</p>
+<h2 id="catching-this-error">Catching this error</h2>
+<p><strong>Use the <code>name</code> property  and do a string comparison when you expect this error</strong> and want
+to catch and handle it specifically. <strong>Do NOT use <code>instanceof FileNotFoundError</code></strong> since this
+is a regular <code>Error</code> object, only the name is what identifies it.</p>
+<h2 id="example-catching-it-">Example (Catching it)</h2>
+<pre class="prettyprint source lang-javascript"><code>try {
+    result: OneVersionedObjectTypes = Storage.getObjectByIdHash(hash);
+} catch (err) {
+    if (err.name === 'FileNotFoundError') {
+        // Deal with it, maybe create it
+    }
+}</code></pre>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>err</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Error</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>MUTATED An <code>Error</code> object to be modified</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>file</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The filename, without path, just the file itself</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">StorageDirTypes</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The storage compartment the file was supposed to be in</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line142">line 142</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns the error object received as input after modifying it to
+be a FileNotFoundError</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type"><a href="global.html#FileNotFoundError">FileNotFoundError</a></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
     
 
     
         <h3 class="subsection-title">Type Definitions</h3>
 
         
+                
+<h4 class="name" id=".CREATION_STATUS">CREATION_STATUS</h4>
+
+
+
+
+<div class="description">
+    <p>These static strings describe object creation. If an object did not exist yet - for versioned
+objects that includes any previous versions based on the ID-object - the status is &quot;new&quot;. If
+an object that is to be created already exists (which is recognized because the names of all
+files are based on the SHA256 crypto hash of its contents) the status is &quot;exists&quot;. For
+versioned objects this means the exact object already exists, not just a previous version
+(base don ID-object). The last state is used for versioned objects only. When a previous
+version of the object exists, based on the ID-object, but the exact version of the object
+does not, the object is created and added as a new version of the existing ID-object.
+<em>Note:</em> This is defined here and not in storage-unversioned-objects.js because then we
+would have to import that file here, but since we already do it the other way around it's
+easier to avoid a cyclic reference for such a minor thing, even though it works. <strong>Always
+use the names (keys) on this structure, never use the values themselves!</strong></p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>NEW</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">"new"</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>There was not even a previous version of this object</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>EXISTS</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">"exists"</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>This exact object (identified by SHA-256) already exists</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line192">line 192</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id=".VERSION_UPDATES">VERSION_UPDATES</h4>
+
+
+
+
+<div class="description">
+    <p>/<strong>
+This structure provides meaningful names for a set of internal constants used to determine
+the version map update policy when executing a Plan and creating versioned objects.
+The meaning of these values <a href="global.html#VersionMapUpdatePolicy">is explained under <code>VersionMapUpdatePolicy</code></a>. </strong>Always use the names (keys) on this structure, never use the
+values themselves!**</p>
+<p>Enum-symbols for internally used numbers that indicate the desired version map policy for
+version map updates after object creation or Plan rerun.</p>
+<p><strong>Never use the numeric values,</strong> always use the symbol, i.e. the key in <code>VERSION_UPDATES</code>
+exported from here.</p>
+<pre class="prettyprint source"><code>{
+  ALWAYS: 1,
+  NONE: 2,
+  NONE_IF_LATEST: 3,
+  NONE_IF_CREATED_BY_PLAN: 4,
+  NONE_IF_LATEST_AND_CREATED_BY_PLAN: 5
+}</code></pre>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>ALWAYS</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">1</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>NONE</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">2</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>NONE_IF_LATEST</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">3</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>NONE_IF_CREATED_BY_PLAN</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">4</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>NONE_IF_LATEST_AND_CREATED_BY_PLAN</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">5</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line215">line 215</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
                 
 
     
@@ -554,7 +999,7 @@ completely.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line28">line 28</a>
+        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line30">line 30</a>
     </li></ul></dd>
     
 
@@ -650,7 +1095,7 @@ Instance ID.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line18">line 18</a>
+        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line20">line 20</a>
     </li></ul></dd>
     
 
@@ -680,7 +1125,7 @@ Instance ID.</p>
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_platform.html">browser/platform</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_platform.html">nodejs/platform</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-plan.html">plan</a></li><li><a href="module-plan-existing-results.html">plan-existing-results</a></li><li><a href="module-plan-PlanEnd-hash.html">plan-PlanEnd-hash</a></li><li><a href="module-plan-rollback.html">plan-rollback</a></li><li><a href="module-plan-storage-api.html">plan-storage-api</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_platform.html">react-native/platform</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

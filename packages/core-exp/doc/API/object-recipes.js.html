@@ -30,7 +30,15 @@
 'use strict';
 
 /**
- * Provides Flow types for all core ONE object types
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * Provides Flow types for all core ONE object types. Also see
+ * module {@link module:core-types|core-types}.
  *
  * Provides an API to
  *
@@ -40,10 +48,6 @@
  * - check if a type string is a versioned object
  *
  * @module
- * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
  */
 
 import type {
@@ -52,31 +56,15 @@ import type {
     RecipeObj,
     RecipeRule
 } from './core-types.js';
+import type {MessageBusObj} from './message-bus.js';
 import type {Void} from './type-checks.js';
 
-const CoreTypes = require('./core-types.js');
-const MessageBus = require('./message-bus.js').create('object-recipes');
-const RecipeFindLinkedRules = require('./util/recipe-find-linked-rules.js');
-const TypeChecks = require('./type-checks.js');
+import {CORE_RECIPES} from './core-types.js';
+import {create as createMB} from './message-bus.js';
+import {findAllLinkedRules} from './util/recipe-find-linked-rules.js';
+import {ensureRecipeObj} from './type-checks.js';
 
-// The storage for all recipes known to the runtime.
-// Key: ONE object type name strings
-// Value: The ONE Recipe object with its array of rules
-const recipes: Map&lt;string, RecipeObj> = new Map();
-
-// This map is filled whenever new recipes are added to the runtime and is used to quickly
-// resolve rule inheritance. When a new recipe is added it is scanned for named rule links (only
-// possible within the same recipe). Any links are added to this map.
-// Key: Link-source RecipeRule object (pointer) with a "inheritFromNamedRule" property
-// Value: Link-target RecipeRule object  (pointer) of the target RecipeRule
-//
-// NOTE: Since keys are object pointers we can simply put in ALL rule objects regardless of
-// which recipe they belong to, since uniqueness is assured. That means we don't need to know
-// the recipe name (ONE object type) or the Recipe object.
-// THIS WORKS because any piece of ONE code that obtains a rule does so by querying only one
-// data structure, the "recipes" Map in this module. As long as no new object is created there
-// will be one unique RecipeRule Javascript object for every single rule.
-const namedRulesMap: Map&lt;RecipeRule, RecipeRule> = new Map();
+const MessageBus: MessageBusObj = createMB('object-recipes');
 
 /**
  * In addition to ONE object type names declared in recipes we have one type with the meaning of
@@ -86,7 +74,7 @@ const namedRulesMap: Map&lt;RecipeRule, RecipeRule> = new Map();
  * is only one such string in the code and only one place to change it.
  * @type {'BINARY'}
  */
-module.exports.BINARY = 'BINARY';
+export const BINARY = 'BINARY';
 
 /**
  * In addition to ONE object type names declared in recipes we have one type with the meaning of
@@ -96,27 +84,83 @@ module.exports.BINARY = 'BINARY';
  * to be sure there is only one such string in the code and only one place to change it.
  * @type {'UTF8'}
  */
-module.exports.UTF8 = 'UTF8';
+export const UTF8 = 'UTF8';
 
-// Make a note of which recipes belong to the core of ONE. Those are not allowed to be removed
-// from the runtime.
+/**
+ * The storage for all recipes known to the runtime.
+ * Key: ONE object type name strings
+ * Value: The ONE Recipe object with its array of rules
+ * @private
+ * @type {Map&lt;string,RecipeObj>}
+ */
+const recipes: Map&lt;string, RecipeObj> = new Map();
+
+/**
+ * This map is filled whenever new recipes are added to the runtime and is used to quickly
+ * resolve rule inheritance. When a new recipe is added it is scanned for named rule links (only
+ * possible within the same recipe). Any links are added to this map.
+ * Key: Link-source RecipeRule object (pointer) with a "inheritFromNamedRule" property
+ * Value: Link-target RecipeRule object  (pointer) of the target RecipeRule
+ *
+ * NOTE: Since keys are object pointers we can simply put in ALL rule objects regardless of
+ * which recipe they belong to, since uniqueness is assured. That means we don't need to know
+ * the recipe name (ONE object type) or the Recipe object.
+ * THIS WORKS because any piece of ONE code that obtains a rule does so by querying only one
+ * data structure, the "recipes" Map in this module. As long as no new object is created there
+ * will be one unique RecipeRule Javascript object for every single rule.
+ * @private
+ * @type {Map&lt;RecipeRule,RecipeRule>}
+ */
+const namedRulesMap: Map&lt;RecipeRule, RecipeRule> = new Map();
+
+/**
+ * Make a note of which recipes belong to the core of ONE. Those are not allowed to be removed
+ * from the runtime.
+ * @private
+ * @type {Set&lt;string>}
+ */
 const coreTypes: Set&lt;string> = new Set();
 
-// This Set contains the "type" strings of all recipes that have at least one ID property, which
-// shows that it is a recipe for a versioned object.
+/**
+ * This Set contains the "type" strings of all recipes that have at least one ID property, which
+ * shows that it is a recipe for a versioned object.
+ * @private
+ * @type {Set&lt;string>}
+ */
 const versioneObjects: Set&lt;string> = new Set();
 
 /**
  * Check if we have a recipe *in memory* for the given type string. The recipe must have been
  * registered with the instance and loaded into memory, the function does not check for
  * {@link RecipeObj|Recipe objects} in storage.
+ * @static
  * @param {string} type Any string
  * @returns {boolean} Returns true if the given string is the name of a type that we have a
  * recipe consisting of an array of rules for.
  */
-module.exports.hasRecipe = function (type: string): boolean {
+export function hasRecipe (type: string): boolean {
     return recipes.has(type);
-};
+}
+
+/**
+ * Convenience function mostly for Flow: Turns a generic "string" into a "OneObjectTypeNames".
+ * Check if we have a recipe *in memory* for the given type string. The recipe must have been
+ * registered with the instance and loaded into memory, the function does not check for
+ * {@link RecipeObj|Recipe objects} in storage. If we have the recipe the function returns the
+ * string, but now tagged as "OneObjectTypeNames" instead of as generic "string".
+ * @static
+ * @param {string} type Any string
+ * @returns {OneObjectTypeNames} Returns the given type string if the given string is the name of a
+ * type that we have a recipe consisting of an array of rules for.
+ * @throws {Error} Throws an error if the given type string is not a recipe we know about
+ */
+export function ensureRecipe (type: string): OneObjectTypeNames {
+    if (recipes.has(type)) {
+        return ((type: any): OneObjectTypeNames);
+    }
+
+    throw new Error(`Type "${type}" not found in recipes`);
+}
 
 /**
  * Returns the {@link RecipeObj} object describing how a ONE object of the given type looks like.
@@ -153,11 +197,12 @@ module.exports.hasRecipe = function (type: string): boolean {
  *     ]
  * }
  * ```
+ * @static
  * @param {OneObjectTypeNames|string} type The name of a ONE object type for which we have a recipe
  * @returns {RecipeObj} returns a Recipe object describing the ONE object type
  * @throws {TypeError} If the given type is unknown
  */
-module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
+export function getRecipe (type: string): RecipeObj {
     const recipe: Void&lt;RecipeObj> = recipes.get(type);
 
     // If we have a recipe for such a type we accept it. We check the string against RECIPES as
@@ -168,7 +213,7 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
     }
 
     throw new TypeError(`Type "${type}" not found in recipes`);
-};
+}
 
 /**
  * Add a recipe to working memory. The "Recipe" object may or may not exist in storage.
@@ -205,7 +250,7 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
  * The following code adds a recipe for a ONE object type "Mailbox":
  *
  * ```
- * const ObjectRecipes = require('One/lib/object-recipes.js');
+ * const ObjectRecipes from 'one/lib/object-recipes.js');
  *
  * if (!ObjectRecipes.hasRecipe('Mailbox')) {
  *     ObjectRecipes.temporarilyAddRecipeToRuntime({
@@ -232,22 +277,25 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
  * fore readability, not present in the actual microdata):
  *
  * ```html
- * &lt;span itemscope itemtype="http://gecko.io/Mailbox">
+ * &lt;span itemscope itemtype="http://refin.io/Mailbox">
  *   &lt;span itemprop="account">8296cf598c1af767b5287....2bd96eae03448da3066aa&lt;/span>
  *   &lt;span itemprop="name">INBOX&lt;/span>
  *   &lt;span itemprop="uidValidity">1455785767&lt;/span>
  *   &lt;span itemprop="uidEmailBlobMap">...[JSON]....&lt;/span>
  * &lt;/span>
  * ```
+ * @static
  * @param {RecipeObj} uncheckedRecipe (Hopefully) a {@link RecipeObj|ONE "Recipe" object}
  * @returns {undefined} Returns nothing, but if a type with the given name already exists it
  * throws an error, also if the given recipe does not pass a few basic tests
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
  * (incomplete) tests detect
  */
-module.exports.temporarilyAddRecipeToRuntime = function (uncheckedRecipe: RecipeObj): void {
+export function temporarilyAddRecipeToRuntime (
+    uncheckedRecipe: $ReadOnly&lt;RecipeObj>
+): void {
     // Throws a TypeError if it is not a valid Recipe object
-    const recipe: RecipeObj = TypeChecks.ensureRecipeObj(uncheckedRecipe);
+    const recipe: RecipeObj = ensureRecipeObj(uncheckedRecipe);
 
     if (recipes.has(recipe.name)) {
         throw new Error(`A recipe for type "${recipe.name}" already exists`);
@@ -259,7 +307,7 @@ module.exports.temporarilyAddRecipeToRuntime = function (uncheckedRecipe: Recipe
         versioneObjects.add(recipe.name);
     }
 
-    const links: Map&lt;RecipeRule, RecipeRule> = RecipeFindLinkedRules.findAllLinkedRules(recipe.rule);
+    const links: Map&lt;RecipeRule, RecipeRule> = findAllLinkedRules(recipe.rule);
 
     for (const [target, source]: [RecipeRule, RecipeRule] of links) {
         namedRulesMap.set(
@@ -274,23 +322,22 @@ module.exports.temporarilyAddRecipeToRuntime = function (uncheckedRecipe: Recipe
     recipes.set(recipe.name, recipe);
 
     MessageBus.send('log', `Added recipe for "${recipe.name}" to the runtime environment`);
-};
-
-const temporarilyAddRecipeToRuntime = module.exports.temporarilyAddRecipeToRuntime;
+}
 
 /**
  * Remove a recipe from memory. ONE core types are not removable.
+ * @static
  * @param {string} type ONE object type name of the recipe
  * @returns {boolean} Returns true if the recipe existed and has been removed, or false if the
  * recipe does not exist or if it is a core type that must not be removed.
  */
-module.exports.removeRecipeFromWorkingMemory = function (type: string): boolean {
+export function removeRecipeFromWorkingMemory (type: string): boolean {
     if (coreTypes.has(type)) {
         return false;
     }
 
     return recipes.delete(type);
-};
+}
 
 /**
  * Any ONE object with a recipe where any one rule is for a property where `isId: true` is a
@@ -308,63 +355,66 @@ module.exports.removeRecipeFromWorkingMemory = function (type: string): boolean 
  *     console.log('"Mailbox" is a versioned type');
  * }
  * ```
- *
+ * @static
  * @param {string} type A ONE object type string (or any string really)
  * @returns {boolean} True if the given type is the type name of a versioned ONE object, false
  * otherwise.
  * @throws {TypeError} If the given type is unknown
  */
-module.exports.isVersionedObjectType = function (type: string): boolean {
+export function isVersionedObjectType (type: string): boolean {
     // First make sure the type is actually known at all.
     if (recipes.has(type)) {
         return versioneObjects.has(type);
     }
 
     throw new TypeError(`Type "${type}" not found in recipes`);
-};
+}
 
 /**
  * A dynamic type check which is also accepted by Flow to turn a `string` into a
  * {@link OneVersionedObjectTypeNames}.
+ * @static
  * @param {string} type A ONE object type string (or any string really)
  * @returns {OneVersionedObjectTypeNames} Returns the input string but now typed as
  * {@link OneVersionedObjectTypeNames}
  * @throws {TypeError} If the given type is unknown
  */
-module.exports.ensureVersionedObjectTypeName =
-    function (type: string): OneVersionedObjectTypeNames {
-        if (versioneObjects.has(type)) {
-            return ((type: any): OneVersionedObjectTypeNames);
-        }
+export function ensureVersionedObjectTypeName (type: string): OneVersionedObjectTypeNames {
+    if (versioneObjects.has(type)) {
+        return ((type: any): OneVersionedObjectTypeNames);
+    }
 
-        throw new TypeError(`Type "${type}" is not a versioned object type`);
-    };
+    throw new TypeError(`Type "${type}" is not a versioned object type`);
+}
 
 /**
  * Get an array with all types known to the currently running instance. This checks memory, not
  * persistent storage, so only types actually loaded are found. Since all types registered with
  * an instance are automatically loaded this should match the registered types.
+ * @static
  * @returns {Array&lt;OneObjectTypeNames>} Returns an array of names of currently known (registered)
  * ONE object types.
  */
-module.exports.getKnownTypes = function (): Array&lt;OneObjectTypeNames> {
+export function getKnownTypes (): Array&lt;OneObjectTypeNames> {
     // For Flow: In general we use "string" for the keys because otherwise things like asking if
     // some string we got from storage is a valid object type string would already leads to Flow
-    // errors. However, here we want to be specific, so we apply a type-cast.
+    // errors. However, here we want to be specific, so we apply a type-cast - we know all keys
+    // in recipes are ONE object type names.
     return ((Array.from(recipes.keys()): any): Array&lt;OneObjectTypeNames>);
-};
+}
 
 /**
  * {@link RecipeRule} objects in {@link RecipeObj|Recipes} can link to other RecipeRule objects
  * in the same recipe by name. They inherit all properties of the linked rule, but any
  * properties defined in the linking rule override or add to what is inherited from the linked
  * rule.
+ * @static
  * @param {RecipeRule} source A rule that may or may not have an "`inheritFromNamedRule`"
  * property to inherit properties of the linked named rule
  * @returns {RecipeRule} Returns a new {@link RecipeRule} if the source rule links to a named
  * rule to inherit from, otherwise returns the source rule itself
  */
-module.exports.resolveRuleInheritance = function (source: RecipeRule): RecipeRule {
+export function resolveRuleInheritance (source: RecipeRule): RecipeRule {
     const target: Void&lt;RecipeRule> = namedRulesMap.get(source);
 
     if (target === undefined) {
@@ -373,12 +423,11 @@ module.exports.resolveRuleInheritance = function (source: RecipeRule): RecipeRul
     }
 
     return target;
-};
-
+}
 
 // INITIALIZATION - Add the core ONE types to the runtime environment
 
-for (const recipe: RecipeObj of CoreTypes.CORE_RECIPES) {
+for (const recipe: RecipeObj of CORE_RECIPES) {
     if (!recipes.has(recipe.name)) {
         temporarilyAddRecipeToRuntime(recipe);
         coreTypes.add(recipe.name);
@@ -394,7 +443,7 @@ for (const recipe: RecipeObj of CoreTypes.CORE_RECIPES) {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_platform.html">browser/platform</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_platform.html">nodejs/platform</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-plan.html">plan</a></li><li><a href="module-plan-existing-results.html">plan-existing-results</a></li><li><a href="module-plan-PlanEnd-hash.html">plan-PlanEnd-hash</a></li><li><a href="module-plan-rollback.html">plan-rollback</a></li><li><a href="module-plan-storage-api.html">plan-storage-api</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_platform.html">react-native/platform</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

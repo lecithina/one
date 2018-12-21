@@ -30,6 +30,13 @@
 'use strict';
 
 /**
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
  * ONE objects in storage form a directed graph. When ID object links are used they may form
  * cycles, without ID links cycles are not possible (one would have to calculate the SHA-256
  * hashes of objects directly or indirectly pointing at one another).
@@ -44,10 +51,6 @@
  * current object.
  *
  * @module
- * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
  */
 
 import type {OneObjectTypes} from './core-types.js';
@@ -110,27 +113,13 @@ export type ObjectGraphIteratorOptions = {
     rootCreationTimestamp?: number
 };
 
-const FunctionUtils = require('./util/function.js');
-const ObjectFindLinks = require('./util/object-find-links.js');
-const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-const VersionMapQuery = require('./version-map-query.js');
-
-/**
- * Callback functions given to the iterator can throw this specific
- * {@link module:object-graph-iterator|object-graph-iterator} error to stop the iteration
- * without causing the iterator promise to reject. Iteration will simply stop and the iterator
- * promise will resolve normally. This error constructor takes no arguments.
- * @extends Error
- * @property {'StopIterator'} name Fixed string 'StopIterator'
- */
-class StopIterator extends Error {
-    constructor () {
-        super('Stop iteration');
-        this.name = 'StopIterator';
-    }
-}
-
-module.exports.StopIterator = StopIterator;
+import {flat} from './util/function.js';
+import {findLinkedHashesInObject} from './util/object-find-links.js';
+import {getObject} from './storage-unversioned-objects.js';
+import {
+    getAllEntries as getAllVersionMapEntries,
+    getNthEntry as getNthVersionMapEntry
+} from './version-map-query.js';
 
 /**
  * An ID hash stands for 1...n concrete objects. When iterating over the graph we need to
@@ -163,7 +152,7 @@ module.exports.StopIterator = StopIterator;
  * and object creation timestamp. There is one hash for one ID hash if `idObjectsLatestOnly ===
  * true`, otherwise there may be many hashes for each ID hash.
  */
-const getHashesForIdHashes = async function (
+async function getHashesForIdHashes (
     idHashes: $ReadOnlyArray&lt;SHA256Hash>,
     idObjectsLatestOnly?: boolean = false
 ): Promise&lt;Array&lt;HashAndIdHashAndTimestamp>> {
@@ -172,7 +161,7 @@ const getHashesForIdHashes = async function (
         // 1:1 mapping per ID Reference (only latest version is used)
         Promise.all(
             idHashes.map(async (idHash: SHA256Hash): Promise&lt;HashAndIdHashAndTimestamp> => {
-                const entry: VersionMapEntry = await VersionMapQuery.getNthEntry(idHash);
+                const entry: VersionMapEntry = await getNthVersionMapEntry(idHash);
 
                 return {
                     hash: entry.hash,
@@ -185,10 +174,10 @@ const getHashesForIdHashes = async function (
         :
 
         // 1:n mapping per ID Reference (all versions are used)
-        FunctionUtils.flat(
+        flat(
             (await Promise.all(
                 idHashes.map(async (idHash: SHA256Hash): Promise&lt;Array&lt;HashAndIdHashAndTimestamp>> => {
-                    const entries: Array&lt;VersionMapEntry> = await VersionMapQuery.getAllEntries(
+                    const entries: Array&lt;VersionMapEntry> = await getAllVersionMapEntries(
                         idHash
                     );
 
@@ -200,7 +189,7 @@ const getHashesForIdHashes = async function (
                 })
             ))
         );
-};
+}
 
 /**
  * Internal graph iteration function that takes a lot of purely internal arguments for the recursion
@@ -212,12 +201,12 @@ const getHashesForIdHashes = async function (
  * @param {Set&lt;SHA256Hash>} seenHashes Internal parameter to avoid duplicates
  * @returns {Promise&lt;boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
- * visited. It resolves with `false` if the iterator was stopped by the callback using a
- * `StopIterator` error.
+ * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
+ * whose name property is `StopIterator`.
  */
-const walk = async function (
+async function walk (
     hash: SHA256Hash,
-    path: Array&lt;SHA256Hash>,
+    path: $ReadOnlyArray&lt;SHA256Hash>,
     cb: (IteratorCbParam) => Void&lt;Promise&lt;void>>,
     {
         idObjectsLatestOnly = false,
@@ -249,18 +238,19 @@ const walk = async function (
 
     seenHashes.add(hash);
 
-    path.push(hash);
+    // Create a copy: Don't mutate input params unless necessary
+    const newPath: Array&lt;SHA256Hash> = [...path, hash];
 
     let obj: OneObjectTypes;
 
     try {
-        obj = await StorageUnversionedObjects.getObject(hash);
+        obj = await getObject(hash);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    const links: LinkedObjectsList = ObjectFindLinks.findLinkedHashesInObject(obj);
+    const links: LinkedObjectsList = findLinkedHashesInObject(obj);
 
     const hashes: Array&lt;SHA256Hash> = [...links.references];
 
@@ -279,7 +269,7 @@ const walk = async function (
                 hash,
                 obj,
                 links,
-                path,
+                path: newPath,
                 createdAtOrBefore: rootCreationTimestamp,
                 hashesForIdReferences: hashesForIdReferences.map(
                     (o: HashAndIdHashAndTimestamp): SHA256Hash => o.hash
@@ -293,7 +283,7 @@ const walk = async function (
             // eslint-disable-next-line no-await-in-loop
             await walk(
                 childHash,
-                [...path],  // A copy!
+                newPath,
                 cb,
                 options,
                 seenHashes
@@ -310,7 +300,7 @@ const walk = async function (
             // eslint-disable-next-line no-await-in-loop
             await walk(
                 childHash,
-                [...path],  // A copy!
+                newPath,
                 cb,
                 options,
                 seenHashes
@@ -323,7 +313,7 @@ const walk = async function (
                 hash,
                 obj,
                 links,
-                path,
+                path: newPath,
                 createdAtOrBefore: rootCreationTimestamp,
                 hashesForIdReferences: hashesForIdReferences.map(
                     (o: HashAndIdHashAndTimestamp): SHA256Hash => o.hash
@@ -334,7 +324,7 @@ const walk = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * Function to iterate over a ONE object graph in storage starting from a given root node. The
@@ -370,23 +360,24 @@ const walk = async function (
  *   parameter). The callback function is called for each version or only for the latest
  *   version. Cycles created by ID object links are detected and iterated over only once.
  *
- * You can **stop iteration** without the iterator promise rejecting by throwing a
- * {@link StopIterator} error from within the callback function. Any other error causes the
- * iterator promise to reject with that error.
+ * You can **stop iteration** without the iterator promise rejecting by throwing an Error
+ * whose `name` property is "StopIterator" from within the callback function. Any other error
+ * causes the iterator promise to reject with that error.
  *
- * @param {SHA256Hash} hash
- * @param {function(IteratorCbParam):undefined|Promise&lt;undefined>} cb
- * Callback function called for each ONE object node. It receives the ONE object and an object
- * with lists of hash links found in the object as arguments. If the callback function returns a
- * promise the iteration waits until the promise resolves before proceeding. Return values are
- * ignored.
- * @param {ObjectGraphIteratorOptions} [options]
+ * @static
+ * @param {SHA256Hash} hash The SHA-256 hash of the ONE object in storage that is to be used as
+ * root node
+ * @param {function(IteratorCbParam):undefined|Promise&lt;undefined>} cb Callback function called
+ * for each ONE object node. It receives the ONE object and an object with lists of hash links
+ * found in the object as arguments. If the callback function returns a promise the iteration
+ * waits until the promise resolves before proceeding. Return values are ignored.
+ * @param {ObjectGraphIteratorOptions} [options] An optional options object
  * @returns {Promise&lt;boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
- * visited. It resolves with `false` if the iterator was stopped by the callback using a
- * `StopIterator` error.
+ * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
+ * whose name property is `StopIterator`.
  */
-module.exports.iterate = async function (
+export async function iterate (
     hash: SHA256Hash,
     cb: (IteratorCbParam) => Void&lt;Promise&lt;void>>,
     {
@@ -418,24 +409,24 @@ module.exports.iterate = async function (
     }
 
     return true;
-};
+}
 
 /**
  * Same as {@link iterate} but it takes an ID hash instead of a hash and calls the iterator for
  * each version of the ID object.
- * @param {SHA256Hash} idHash
- * @param {function(IteratorCbParam):undefined|Promise&lt;undefined>} cb
- * Callback function called for each ONE object node. It receives the ONE object and an object
- * with lists of hash links found in the object as arguments. If the callback function returns a
- * promise the iteration waits until the promise resolves before proceeding. Return values are
- * ignored.
- * @param {ObjectGraphIteratorOptions} [options]
+ * @static
+ * @param {SHA256Hash} idHash A SHA-256 ID hash of a versioned object
+ * @param {function(IteratorCbParam):undefined|Promise&lt;undefined>} cb Callback function called
+ * for each ONE object node. It receives the ONE object and an object with lists of hash links
+ * found in the object as arguments. If the callback function returns a promise the iteration
+ * waits until the promise resolves before proceeding. Return values are ignored.
+ * @param {ObjectGraphIteratorOptions} [options] An optional options object
  * @returns {Promise&lt;boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
- * visited. It resolves with `false` if the iterator was stopped by the callback using a
- * `StopIterator` error.
+ * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
+ * whose name property is `StopIterator`.
  */
-module.exports.iterateAllVersionsOfIdObject = async function (
+export async function iterateAllVersionsOfIdObject (
     idHash: SHA256Hash,
     cb: (IteratorCbParam) => Void&lt;Promise&lt;void>>,
     {
@@ -494,7 +485,7 @@ module.exports.iterateAllVersionsOfIdObject = async function (
     }
 
     return true;
-};
+}
 </code></pre>
         </article>
     </section>
@@ -505,7 +496,7 @@ module.exports.iterateAllVersionsOfIdObject = async function (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_platform.html">browser/platform</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_platform.html">nodejs/platform</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-plan.html">plan</a></li><li><a href="module-plan-existing-results.html">plan-existing-results</a></li><li><a href="module-plan-PlanEnd-hash.html">plan-PlanEnd-hash</a></li><li><a href="module-plan-rollback.html">plan-rollback</a></li><li><a href="module-plan-storage-api.html">plan-storage-api</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_platform.html">react-native/platform</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
