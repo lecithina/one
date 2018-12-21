@@ -8,6 +8,11 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import type {
     OneObjectTypes,
     OneVersionedIdObjectTypes,
@@ -36,32 +41,23 @@ export type NewVersionedObjectCb<T: OneVersionedObjectTypes> = ($ReadOnly<Versio
  */
 type SubscriptionsTypes = Set<OneVersionedObjectTypeNames>;
 
-import * as CryptoHelpers from './system/crypto-helpers.js';
+import {createCryptoHash} from './system/crypto-helpers.js';
 import {create as createMB} from './message-bus.js';
-import * as MicrodataToIdHash from './microdata-to-id-hash.js';
-import * as StorageBase from './system/storage-base.js';
-import * as StorageBaseCommon from './storage-base-common.js';
-import * as StorageUnversionedObjects from './storage-unversioned-objects.js';
-import * as StorageReferencesHandler from './storage-references-handler.js';
-import * as ObjectUtils from './util/object.js';
-import * as ObjectToMicrodata from './object-to-microdata.js';
-import * as ObjectRecipes from './object-recipes.js';
-import * as StorageIdHashCache from './storage-id-hash-cache.js';
+import {extractIdObject} from './microdata-to-id-hash.js';
+import {storeUTF8Clob} from './system/storage-base.js';
+import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common.js';
+import {getObject, getObjectWithType} from './storage-unversioned-objects.js';
+import {referenceObjectsHandler} from './storage-references-handler.js';
+import {calculateIdHashOfObj} from './util/object.js';
+import {convert as convertObjToMicrodata} from './object-to-microdata.js';
+import {hasRecipe, isVersionedObjectType} from './object-recipes.js';
+import {setIdHash} from './storage-id-hash-cache.js';
 import {isObject} from './type-checks.js';
-import * as VersionMapQuery from './version-map-query.js';
-import * as VersionMapUpdater from './version-map-updater.js';
+import {getNthEntry as getNthVersionMapEntry} from './version-map-query.js';
+import {createMapOrAppendEntry as createVersionMapOrAppendEntry} from './version-map-updater.js';
 import {clone} from './util/clone-object.js';
 
 const MessageBus: MessageBusObj = createMB('storage-versioned-objects');
-
-/**
- * Caching this imported property saves approximately half a femtosecond each time this property is
- * accessed /s
- * @private
- * @see {@link module:storage-base-common.VERSION_UPDATES}
- * @type {VersionUpdatesEnum}
- */
-const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
 
 /**
  * Each callback function comes with a different Set of ID hashes to monitor. The Sets are
@@ -79,7 +75,7 @@ const subscriptions: Map<NewVersionedObjectCb<any>, SubscriptionsTypes> = new Ma
  * In the {@link VersionedObjectResult} object given to the callback function property `status`
  * will always be "new". Property `timestamp` will always be a number since for new objects a
  * version map entry always is created.
- *
+ * @static
  * @param {function(VersionedObjectResult)} onNewObject A callback function to invoke whenever
  * a new versioned object was created
  * @param {Set<OneVersionedObjectTypeNames>} [types] An optional Set object with versioned ONE
@@ -102,6 +98,7 @@ export function subscribeToNewObjectEvents<T: OneVersionedObjectTypes> (
 
 /**
  * You must use the exact function that was used to subscribe in order to unsubscribe.
+ * @static
  * @param {function(VersionedObjectResult)} onNewObject A callback function that was
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function is not in the map of subscribed functions
@@ -155,7 +152,7 @@ function informSubscribers (o: VersionedObjectResult<OneVersionedObjectTypes>): 
  * END
  *
  * **Note:** This function is "serialized" by its caller (Plan) createPlanResult.
- *
+ * @static
  * @param {OneVersionedObjectTypes} obj A versioned ONE object **which is cloned** to not be
  * affected if the calling code mutates the object later. This is especially important because
  * the (cloned) object (reference) is included in the result returned by this function. Cloning
@@ -180,13 +177,13 @@ export async function storeVersionedObject<T: OneVersionedObjectTypes> (
         );
     }
 
-    if (!ObjectRecipes.hasRecipe(obj.type)) {
+    if (!hasRecipe(obj.type)) {
         throw new TypeError(
             `Object is not a known ONE object type: ${JSON.stringify(obj)}`
         );
     }
 
-    if (!ObjectRecipes.isVersionedObjectType(obj.type)) {
+    if (!isVersionedObjectType(obj.type)) {
         throw new TypeError(
             `${obj.type} is not a versioned object type: ${JSON.stringify(obj)}`
         );
@@ -198,13 +195,13 @@ export async function storeVersionedObject<T: OneVersionedObjectTypes> (
     // We have an extra variable to keep this outside the try/catch below because this
     // synchronous method already produces a full stacktrace if/when it throws, and we don't
     // want to add anything in that case.
-    const objMicrodata: string = ObjectToMicrodata.convert(clonedObj);
+    const objMicrodata: string = convertObjToMicrodata(clonedObj);
 
     // This is the ID hash of the object, not the hash of the object. The version map that
     // stores the hashes of all versions of this object is stored using this hash as map name.
-    const objId: SHA256Hash = await CryptoHelpers.createCryptoHash(
+    const objId: SHA256Hash = await createCryptoHash(
         // Flow type cast: We know we have a versioned object so we will not get undefined
-        ((MicrodataToIdHash.extractIdObject(objMicrodata): any): string)
+        ((extractIdObject(objMicrodata): any): string)
     );
 
     // THE MAIN STEP. If this object already exists the promise will be *rejected* with an
@@ -216,7 +213,7 @@ export async function storeVersionedObject<T: OneVersionedObjectTypes> (
     let objFileWriteResult: FileCreation;
 
     try {
-        objFileWriteResult = await StorageBase.storeUTF8Clob(objMicrodata);
+        objFileWriteResult = await storeUTF8Clob(objMicrodata);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -227,7 +224,7 @@ export async function storeVersionedObject<T: OneVersionedObjectTypes> (
     // probability that when we store a versioned object its ID hash will be needed very soon,
     // for example to write reverse maps when shortly hereafter another object is written
     // referencing this one.
-    StorageIdHashCache.setIdHash(objFileWriteResult.hash, objId);
+    setIdHash(objFileWriteResult.hash, objId);
 
     let timestamp: Void<number>;
 
@@ -235,12 +232,12 @@ export async function storeVersionedObject<T: OneVersionedObjectTypes> (
         // The reverse and version map updates can be run in parallel.
         // noinspection JSConsecutiveCommasInArrayLiteral
         [, timestamp] = await Promise.all([
-            StorageReferencesHandler.referenceObjectsHandler(clonedObj, objFileWriteResult, objId),
+            referenceObjectsHandler(clonedObj, objFileWriteResult, objId),
 
             // Attempt to update the version map. If this succeeds we know the map and therefore
             // previous version(s) of the object exist. The returned status is NEW or EXISTS
             // depending on values were added or not.
-            VersionMapUpdater.createMapOrAppendEntry(
+            createVersionMapOrAppendEntry(
                 objId,                       // map filename
                 planHash,                    // key
                 objFileWriteResult.hash,     // value
@@ -272,7 +269,7 @@ export async function storeVersionedObject<T: OneVersionedObjectTypes> (
     // isn't the instance who wrote it in the first place and then executes it.
     MessageBus.send('StoredOneObjects', objCreationResult);
 
-    if (objFileWriteResult.status === StorageBaseCommon.CREATION_STATUS.NEW) {
+    if (objFileWriteResult.status === CREATION_STATUS.NEW) {
         informSubscribers(objCreationResult);
     }
 
@@ -282,6 +279,7 @@ export async function storeVersionedObject<T: OneVersionedObjectTypes> (
 /**
  * Returns the latest version of the object specified by the ID hash or the version specified by
  * the optional planHash parameter, or a rejected promise if there is no such object.
+ * @static
  * @param {SHA256Hash} idHash Hash of a ONE ID object
  * @param {OneVersionedObjectTypeNames} [type='*'] Optional: Any one of the type string constant
  * from ONE object recipes for a versioned object. If a type is provided the object must be of
@@ -302,15 +300,15 @@ export async function getObjectByIdHash<T: OneVersionedObjectTypes> (
     index?: number = -1
 ): Promise<VersionedObjectResult<T>> {
     try {
-        const {timestamp, hash}: VersionMapEntry = await VersionMapQuery.getNthEntry(idHash, index);
+        const {timestamp, hash}: VersionMapEntry = await getNthVersionMapEntry(idHash, index);
 
-        const obj: T = await StorageUnversionedObjects.getObjectWithType(hash, type);
+        const obj: T = await getObjectWithType(hash, type);
 
         return {
             obj,
             hash,
             idHash,
-            status: StorageBaseCommon.CREATION_STATUS.EXISTS,
+            status: CREATION_STATUS.EXISTS,
             timestamp
         };
     } catch (err) {
@@ -325,6 +323,7 @@ export async function getObjectByIdHash<T: OneVersionedObjectTypes> (
  * ID hash, or a rejected promise if there is no such object. A type string parameter like in
  * function {@link module:storage-versioned-objects.getObjectByIdHash|getObjectByIdHash} is not
  * needed because we can use the `type` property of the given object.
+ * @static
  * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID
  * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
  * just ID properties, they will be ignored.
@@ -341,7 +340,7 @@ export async function getObjectByIdObj<T: OneVersionedObjectTypes> (
     obj: $ReadOnly<T | OneVersionedIdObjectTypes>,
     index?: number = -1
 ): Promise<VersionedObjectResult<T>> {
-    const idHash: SHA256Hash = await ObjectUtils.calculateIdHashOfObj(obj);
+    const idHash: SHA256Hash = await calculateIdHashOfObj(obj);
 
     try {
         // The "await" enables the try/catch for the promise
@@ -360,6 +359,7 @@ export async function getObjectByIdObj<T: OneVersionedObjectTypes> (
  * **Note:** If you know the concrete type of the object use {@link getObjectWithType}
  * instead! The use case for `getVersionedObjectByHash` is when you expect a versioned object
  * type in general, but not any specific type.
+ * @static
  * @param {SHA256Hash} hash A versioned ONE object hash
  * @returns {Promise<OneVersionedObjectTypes>} Resolves with a *versioned* ONE object created
  * from the contents of the file referenced by "hash" - if possible. The promise is rejected with
@@ -371,13 +371,13 @@ export async function getVersionedObjectByHash (
     let obj: OneObjectTypes;
 
     try {
-        obj = await StorageUnversionedObjects.getObject(hash);
+        obj = await getObject(hash);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    if (ObjectRecipes.isVersionedObjectType(obj.type)) {
+    if (isVersionedObjectType(obj.type)) {
         // Force a Flow type cast: We KNOW now for sure that this is a versioned ONE object
         return ((obj: any): OneVersionedObjectTypes);
     }

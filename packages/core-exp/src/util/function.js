@@ -8,6 +8,12 @@
  * @version 0.0.1
  */
 
+/**
+ * Various utility functions, some of them, e.g. `flat()` or `memoize()`, generic and not ONE
+ * specific, so that they could be used for other purposes too.
+ * @module
+ */
+
 import type {Void} from '../type-checks.js';
 
 /*
@@ -62,6 +68,7 @@ import {isFunction} from '../type-checks.js';
  * supplied to be used instead of the one on the `Map` object itself. It also provides a "`map`"
  * function that creates a new `Map` object by applying a given callback function to each array
  * value. This can be used to condense the array to a single value, for example.
+ * @static
  * @param {Map<*,Array<*>>} [mapObj] An existing Map object can be provided, if not a new one
  * is created
  * @returns {ArrayValueMap} Returns an {@link ArrayValueMap} API object
@@ -114,6 +121,7 @@ export function createArrayValueMap<K, V> (
  * arrays but was slightly slower than this loop for on Chrome and Firefox for all tested array
  * sizes.
  *
+ * @private
  * @param {Array<*>} arr
  * @param {number} depth
  * @param {number} [currentDepth=0]
@@ -144,6 +152,7 @@ function flatten<T, X> (
 /**
  * Flatten an array that contains values and arrays. Default behavior is to flatten a single
  * level deep.
+ * @static
  * @param {Array<*>} arr
  * @param {number} [depth=1]
  * @returns {Array<*>} Returns a new array that is the flattened version of the input array
@@ -272,6 +281,7 @@ export function flat<T, X> (
  * exporter function's promise, which in turn is used to inform the overall Chum parent module
  * that a service requested by the remote instance had a problem.
  *
+ * @static
  * @param {function(Error)} onError Callback function to receive the error object
  * @param {boolean} [rethrow=false] Should the error be rethrown after the interception?
  * @returns {function(Function):function(*):Promise<*>} Returns a function that takes a
@@ -303,6 +313,7 @@ export const createAsyncErrorWrapper = (
 
 /**
  * Takes a function and returns a wrapped function that caches the results of the given function.
+ * @static
  * @param {Function} fn The function whose results are to be cached
  * @param {Function} [keyFunc] An optional function that receives the arguments as an array
  * parameter to create a key for the cache. By default the first argument to the `fn` function
@@ -355,6 +366,7 @@ export function memoize<T: Function> (
  * processed and emptied by the throttled function. The reference to the data should be bound or
  * provided in the function's lexical scope before the throttled wrapper is created.
  *
+ * @static
  * @param {function(*)} fn The function whose calls are to be throttled but with fixed delay
  * execution guarantee. Its return values, if there are any, are lost.
  * @param {number} delay The fixed "best effort" delay in milliseconds. It is only as accurate as a

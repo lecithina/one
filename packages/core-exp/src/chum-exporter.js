@@ -8,6 +8,11 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import type {MessageBusObj} from './message-bus.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import type {TrackingPromiseObj} from './util/promise.js';
@@ -54,11 +59,11 @@ export type ExporterStats = {|
 |};
 
 import {MESSAGE_TYPES} from './chum-base.js';
-import * as ChumExporterAuthenticator from './chum-exporter-authenticator.js';
-import * as ChumExporterServiceFunctions from './chum-exporter-service-functions.js';
-import * as FunctionUtils from './util/function.js';
+import {createOnAuthenticatedFn} from './chum-exporter-authenticator.js';
+import {createAuthenticateFn} from './chum-exporter-service-functions.js';
+import {createAsyncErrorWrapper} from './util/function.js';
 import {create as createMB} from './message-bus.js';
-import * as PromiseUtils from './util/promise.js';
+import {createTrackingPromise} from './util/promise.js';
 
 const MessageBus: MessageBusObj = createMB('chum-exporter');
 
@@ -94,6 +99,7 @@ const MessageBus: MessageBusObj = createMB('chum-exporter');
  * 3. **Sending accessible hashes events** to the remote instance's importer is another
  *    decoupled function decoupled from the one described above.
  *
+ * @static
  * @param {ChumExporterOptions} options
  * @returns {Promise<Set<SHA256Hash>>} Returns a promise that resolves with a Set object
  * containing the hashes of objects we sent but did not receive an acknowledgement for, so we
@@ -121,11 +127,11 @@ export async function create (
 
     // Used to wait for the end condition of the exporter. All stop conditions for the importer
     // are realized through this promise.
-    const exporterTracker: TrackingPromiseObj<void> = PromiseUtils.createTrackingPromise();
+    const exporterTracker: TrackingPromiseObj<void> = createTrackingPromise();
 
     // Tracks the results of the authentication service function called by the remote instance.
     // The authentication either ends in failure or with an authenticated Person ID hash.
-    const authenticationTracker: TrackingPromiseObj<SHA256Hash> = PromiseUtils.createTrackingPromise();
+    const authenticationTracker: TrackingPromiseObj<SHA256Hash> = createTrackingPromise();
 
     // End conditions #1 or #4 - Authentication errors are exporter errors
     authenticationTracker.promise.catch((err: Error): void => {
@@ -137,7 +143,7 @@ export async function create (
     // graph iterator with a promise (fits better into our async/await based code than
     // callbacks). The function starts another decoupled function for sending "accessible
     // objects" events to the remote instance, its errors are reported here too.
-    const findObjectsTracker: TrackingPromiseObj<void> = PromiseUtils.createTrackingPromise();
+    const findObjectsTracker: TrackingPromiseObj<void> = createTrackingPromise();
 
     // End condition #4 - The iterator errors are exporter errors
     findObjectsTracker.promise.catch((err: Error): void => {
@@ -149,11 +155,11 @@ export async function create (
     // are invoked by the remote instance through the websocket-promisifier connection. The
     // actual caller only gets a generic error message, the place where the error must be
     // handled is here, however.
-    const authServiceFnErrorWrapper: (Function) => Function = FunctionUtils.createAsyncErrorWrapper(
+    const authServiceFnErrorWrapper: (Function) => Function = createAsyncErrorWrapper(
         authenticationTracker.reject, true  // rethrow=true to rethrow the intercepted error
     );
 
-    const onAuthenticated: (SHA256Hash) => void = ChumExporterAuthenticator.createOnAuthenticatedFn({
+    const onAuthenticated: (SHA256Hash) => void = createOnAuthenticatedFn({
         WebsocketObj,
         exporterTracker,
         authenticationTracker,
@@ -171,7 +177,7 @@ export async function create (
     WebsocketObj.addService(
         MESSAGE_TYPES.AUTHENTICATE,
         authServiceFnErrorWrapper(
-            ChumExporterServiceFunctions.createAuthenticateFn(onAuthenticated)
+            createAuthenticateFn(onAuthenticated)
         )
     );
 

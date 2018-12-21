@@ -122,6 +122,7 @@ function findEndTag (html: string, position: number): number {
  * object, unlike included objects, which have their own recipe, and which even when included in
  * imploded form don't influence the ID object of the parent, since they cannot be ID properties
  * (disallowed through the mentioned type-checks.js function).
+ * @static
  * @param {string} microdata The full microdata string
  * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
@@ -246,7 +247,7 @@ export function extractIdObject<T: OneObjectTypes> (
  * However, if the header itself cannot be parsed an Error is thrown. An error is also thrown if
  * for a detected opening <span> tag no matching closing tag can be found, and a `TypeError` is
  * thrown if there is an `expectedType` parameter and the type found in the header is not a match.
- *
+ * @static
  * @param {SHA256Hash} hash
  * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
@@ -256,7 +257,7 @@ export function extractIdObject<T: OneObjectTypes> (
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
  * hash if it is a versioned object.
  */
-export async function getIdHash<T: OneObjectTypes> (
+export async function calculateIdHash<T: OneObjectTypes> (
     hash: SHA256Hash,
     expectedType?: $ElementType<T, 'type'> | '*' | $ReadOnlyArray<$ElementType<T, 'type'>> = '*'
 ): Promise<Void<SHA256Hash>> {

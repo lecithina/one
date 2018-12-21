@@ -8,6 +8,11 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 // import type {MessageBusObj} from '../message-bus.js';
 import type {FileCreation, FileCreationStatus} from '../storage.js';
 import type {
@@ -31,6 +36,7 @@ import {getDbInstance, writeUTF8TextFile} from './storage-base.js';
 const BLOB_STORAGE_TYPE = 'objects';
 
 /**
+ * @private
  * @param {ArrayBuffer} buf
  * @returns {Promise<SHA256Hash>}
  */
@@ -64,6 +70,7 @@ async function createSHA256ofArrayBuffer (buf: ArrayBuffer): Promise<SHA256Hash>
  * that we have two types of stored objects, and that one cannot be read as if it where the
  * other even by accident.
  *
+ * @private
  * @param {string} filename
  * @returns {Promise<string|ArrayBuffer>}
  */
@@ -105,11 +112,13 @@ function readStringOrBuffer (filename: string): Promise<string | ArrayBuffer> {
  * Platform feature detection: This flag can is queried by chum-importers sendGetBlobRequest
  * function. When it exists and is true requests can are made for base64 streams when BLOBs are
  * requested. Unlike React Native browsers can handle binary data so this flag is unused here.
+ * @static
  * @type {boolean=}
  */
 export const USE_BASE64 = undefined;
 
 /**
+ * @static
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
  * @param {('base64'|'utf8')} [encoding] Use 'utf8' for streams of UTF-8 text files if you want
  * them streamed as UTF-8 (otherwise they are just treated as binary streams). Everything else is
@@ -131,6 +140,7 @@ export const USE_BASE64 = undefined;
  * ENCODING ERROR CONDITIONS: This is why this platform has unique error conditions. On node.js
  * you could deliver a UTF-8 file as binary (buffer), on React Native as base64 encoded binary.
  * On the browser we insist they are only sent with "utf8" encoding to avoid conversions.
+ * @static
  * @returns {SimpleReadStream} Returns a simple platform-independent readable stream.
  * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
@@ -254,6 +264,7 @@ export function createFileReadStream (
 }
 
 /**
+ * @private
  * @param {Array<ArrayBuffer>} buffers MUTATED: The array is emptied to allow garbage
  * collection (if the runtime wants to), so that the contents does not occupy RAM twice when all is
  * done
@@ -287,7 +298,7 @@ function concatenateBuffersAndClearArray (buffers: Array<ArrayBuffer>): ArrayBuf
  *
  * Have a look at the description of the {@link SimpleWriteStream} object returned by the method
  * for coding style information (purpose of "promise" property, for example).
- *
+ * @static
  * @param {('base64'|'utf8')} [encoding] 'utf8' for text file streams or 'base64' for base64
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
@@ -459,12 +470,13 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
 }
 
 /**
- * **This method is available on node.js**
+ * **This method is available on node.js only**
  *
  * This method stores streams in binary format. While this is a very low-level function it still
  * belongs here and not into low-level storage module. Direct access to (potentially large)
  * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
  * should not be imported by apps.
+ * @static
  * @param {stream$Readable} readStream
  * @returns {Promise<FileCreation>} A promise with the result of the object creation
  */

@@ -35,22 +35,23 @@
  * object is written it will require the ID hash for any referenced versioned object in order to
  * write the reverse map (pointing back up the graph or tree from referenced object to the
  * referencing object).
- *
+ * @private
  * @module
  */
 
 import type {LruMapObj} from './util/lru-map.js';
 import type {Void} from './type-checks.js';
 
-import * as LruMap from './util/lru-map.js';
-import * as MicrodataToIdHash from './microdata-to-id-hash.js';
+import {create as createLruMap} from './util/lru-map.js';
+import {calculateIdHash} from './microdata-to-id-hash.js';
 
 const ID_HASH_CACHE_MAX_SIZE = 2000;
 
-const idHashCache: LruMapObj<SHA256Hash, SHA256Hash> = LruMap.create(ID_HASH_CACHE_MAX_SIZE);
+const idHashCache: LruMapObj<SHA256Hash, SHA256Hash> = createLruMap(ID_HASH_CACHE_MAX_SIZE);
 
 /**
  * Add an ID hash to the ID hash cache (LRU).
+ * @static
  * @param {SHA256Hash} hash
  * @param {SHA256Hash} idHash
  * @returns {undefined}
@@ -64,6 +65,7 @@ export function setIdHash (hash: SHA256Hash, idHash: SHA256Hash): void {
  * returning it also store it in the ID hash cache. If the ID hash has to be calculate the
  * microdata of the given object is loaded, the ID properties are extracted directly from this
  * string, and the SHA-256 of the ID object microdata is calculated.
+ * @static
  * @param {SHA256Hash} hash Hash of a ONE object
  * @returns {Promise<undefined | SHA256Hash>} Returns undefined if the hash points to an
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
@@ -76,7 +78,7 @@ export async function getIdHash (hash: SHA256Hash): Promise<Void<SHA256Hash>> {
         return cachedIdHash;
     }
 
-    const idHash: Void<SHA256Hash> = await MicrodataToIdHash.getIdHash(hash);
+    const idHash: Void<SHA256Hash> = await calculateIdHash(hash);
 
     if (idHash !== undefined) {
         idHashCache.set(hash, idHash);

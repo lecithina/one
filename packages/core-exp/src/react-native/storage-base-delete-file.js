@@ -9,6 +9,11 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import type {StorageDirTypes} from '../storage-base-common';
 
 // Yes that module is not available, it's okay...
@@ -26,7 +31,7 @@ import * as SB from './storage-base.js';
  * In package react-native-fetch-blob (last checked: version 0.10.9) the Android code uses the Java
  * File classes `delete()` function which won't complain, and the iOS code contains an explicit
  * check to return silently without error if the file does not exist.
- *
+ * @static
  * @param {string} filename Plain filename without directory
  * @param {StorageDirTypes} [type='objects')]
  * @returns {Promise<undefined>} A promise resolving with `undefined`

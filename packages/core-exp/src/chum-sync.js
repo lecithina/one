@@ -69,7 +69,6 @@ import type {WebsocketPromisifierAPI, WebsocketStatistics} from './websocket-pro
 import type {ExporterStats} from './chum-exporter.js';
 
 /**
- * @global
  * @typedef {Object} ChumSyncOptions
  * @property {string} commServerUrl Websocket URL of the communication server
  * @property {string} commServerGroupName Name of the group for the communication server
@@ -108,11 +107,11 @@ export type ChumSyncOptions = {|
     idObjectsLatestOnly?: boolean
 |};
 
-import * as ChumImporter from './chum-importer.js';
-import * as ChumExporter from './chum-exporter.js';
+import {create as createImporter} from './chum-importer.js';
+import {create as createExporter} from './chum-exporter.js';
 import {create as createMB} from './message-bus.js';
-import * as StorageVersionedObjects from './storage-versioned-objects.js';
-import * as WebsocketPromisifier from './websocket-promisifier.js';
+import {getObjectByIdObj} from './storage-versioned-objects.js';
+import {create as createWebsocketPromisifier} from './websocket-promisifier.js';
 
 const MessageBus: MessageBusObj = createMB('chum-sync');
 
@@ -170,8 +169,11 @@ const nrOfTotalLoggedTransfers = (chumObj: $ReadOnly<ChumObj>): number => {
 };
 
 /**
+ * **Must be called through a Plan.**
+ *
  * This function executes a Chum synchronization between two ONE instances and when done stores
  * a new Chum object with a log of what was exchanged.
+ * @static
  * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {ChumSyncOptions} options
  * @returns {Promise<VersionedObjectResult>} Resolves with the result of storing the new Chum
@@ -223,7 +225,7 @@ export async function createObjects (
 
     try {
         const {obj: prevChumObj}: VersionedObjectResult<ChumObj> =
-            await StorageVersionedObjects.getObjectByIdObj(chumObj);
+            await getObjectByIdObj(chumObj);
 
         // In case we don't get a synchronization and therefore no new highest timestamp
         chumObj.highestRemoteTimestamp = prevChumObj.highestRemoteTimestamp;
@@ -234,7 +236,7 @@ export async function createObjects (
         }
     }
 
-    const websocketObj: WebsocketPromisifierAPI = WebsocketPromisifier.create(WriteStorage);
+    const websocketObj: WebsocketPromisifierAPI = createWebsocketPromisifier(WriteStorage);
 
     // TRICK: Allows exports from inside this module during its runtime to allow limited
     // interaction of the caller with this Plan-module. ONE object creating modules called
@@ -276,7 +278,7 @@ export async function createObjects (
     // NO WAITING, just promise creation. This makes the authentication service available.
     // THIS NEEDS TO HAPPEN BEFORE WE CONNECT to guarantee that the authentication service is
     // available already without even the slightest delay.
-    const exporterPromise: Promise<ExporterStats> = ChumExporter.create({
+    const exporterPromise: Promise<ExporterStats> = createExporter({
         WebsocketObj: websocketObj,
         logRemotePersonIdHash,
         logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
@@ -297,7 +299,7 @@ export async function createObjects (
         throw err;
     }
 
-    const importerPromise: Promise<number> = ChumImporter.create({
+    const importerPromise: Promise<number> = createImporter({
         WriteStorage,
         WebsocketObj: websocketObj,
         logSavedObject: createLogSentObjectFn(chumObj.AtoBObjects),

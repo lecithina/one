@@ -8,6 +8,10 @@
  * @version 0.0.1
  */
 
+/**
+ * @module
+ */
+
 import type {MessageBusObj} from './message-bus.js';
 import type {MessageRequestHandler} from './websocket-request-handler.js';
 import type {BinaryMessageHandler, MessageResponseHandler} from './websocket-response-handler.js';
@@ -19,7 +23,6 @@ import type {Null, Void} from './type-checks.js';
  * The numbers are without network overhead. The number of sent requests always includes the
  * connect request, so after communication finished both parties will have sent one more request
  * than they themselves received, since the connect request is to the communication server!
- * @global
  * @typedef {Object} WebsocketStatistics
  * @property {number} sent Total number of application bytes sent thus far
  * @property {number} received Total number of application bytes received thus far
@@ -52,7 +55,6 @@ export type WebsocketStatistics = {|
  * {@link module:websocket-promisifier~CLOSE_CODES|websocket-promisifier~CLOSE_CODES}
  *
  * Note that none of the API functions need to be bound (they don't use `this`).
- * @global
  * @typedef {Object} WebsocketPromisifierAPI
  * @property {Promise<{code:number,reason:string}>} promise Promise tracking the websocket state
  * @property {function(string,string,number=):Promise<undefined>} connect Params: URL, group name
@@ -76,7 +78,6 @@ export type WebsocketPromisifierAPI = {|
 |};
 
 /**
- * @global
  * @typedef {Object} MsgResponseObject
  * @property {number} responseId Request-response property (same ID as in the request) which
  * resolves the promise created on the sender side when the request was sent
@@ -108,7 +109,6 @@ export type MsgResponseObject = {|
 |};
 
 /**
- * @global
  * @typedef {Object} MsgRequestObject
  * @property {number} requestId Request property The ID is increased by 1 for each new request
  * @property {number} type Request property The type is used to select the service function on
@@ -134,7 +134,9 @@ export type MsgRequestObject = {|
 /**
  * A `WebsocketError` is a type of `Error` with a fixed name property string value and an
  * additional numeric `code` WebsocketError. The code makes it easier to write code reacting to
- * different error variants.
+ * different error variants. They are constructed by taking any Javascript `Error` object, usually
+ * `Error` itself, and changing it by setting the `name` property and adding the additional
+ * property "`code`" (if there already was such a property on the given object it is replaced).
  * @typedef {Object} WebsocketError
  * @augments {Error}
  * @property {'WebsocketError'} name Fixed string 'WebsocketError'
@@ -147,12 +149,12 @@ export type WebsocketError = Error & {
 };
 
 import {create as createMB} from './message-bus.js';
-import * as PromiseUtils from './util/promise.js';
-import * as ObjectUtils from './util/object.js';
+import {createTrackingPromise} from './util/promise.js';
+import {createReadonlyTrackingObj} from './util/object.js';
 import {isObject, isNumber} from './type-checks.js';
-import * as WSFactory from './system/websocket.js';
-import * as WSRequestHandler from './websocket-request-handler.js';
-import * as WSResponseHandler from './websocket-response-handler.js';
+import {create as createWebsocket} from './system/websocket.js';
+import {createHandler as createWSRequestHandler} from './websocket-request-handler.js';
+import {createHandler as createWSResponseHandler} from './websocket-response-handler.js';
 
 const MessageBus: MessageBusObj = createMB('websocket-promisifier');
 
@@ -198,15 +200,20 @@ export const CLOSE_CODES = {
     CONNECT_TIMEOUT: 4012
 };
 
-// When sending requests to the remote client undefined values in JSON-stringified arguments
-// that are undefined are represented by this string constant. JSON.stringify would turn
-// undefined into null.
+/**
+ * When sending requests to the remote client undefined values in JSON-stringified arguments
+ * that are undefined are represented by this string constant. JSON.stringify would turn
+ * undefined into null.
+ * @private
+ * @type {'$$ONE$$UNDEFINED$$'}
+ */
 const UNDEFINED_STR = '$$ONE$$UNDEFINED$$';
 
 /**
  * IMPURE FUNCTION
  * Receives an `Error` object, sets its `name` property to a fixed string, adds a numeric `code`
  * property and then returns the same now modified `Error` object as type `WebsocketError`.
+ * @private
  * @param {Error} err MUTATED An `Error` object to be modified
  * @param {number} code A numeric code added to the `Error` object to be used by code to check
  * for different variants of errors
@@ -283,6 +290,7 @@ const createJsonMessageHandler = (
 // TODO Reuse of connection for different purposes: add channels, create only one connection
 
 /**
+ * @private
  * @param {string} key Ignored/unused
  * @param {*} value
  * @returns {undefined} Returns nothing
@@ -313,7 +321,7 @@ function handleUnstringifiableValues (key: string, value: mixed): mixed {
 /**
  * The function requires a {@link WriteStorageApi} object provided to object-creating functions
  * run through a Plan creation storage method. Write access is only possible through a Plan.
- *
+ * @static
  * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
  * made available to modules called through a Plan.
  * @returns {WebsocketPromisifierAPI} Returns a {@link WebsocketPromisifierAPI} object
@@ -355,14 +363,14 @@ export function create (
         requestsReceivedTotal: 0
     };
 
-    const pubStats: $ReadOnly<WebsocketStatistics> = ObjectUtils.createReadonlyTrackingObj(
+    const pubStats: $ReadOnly<WebsocketStatistics> = createReadonlyTrackingObj(
         statistics
     );
 
     // TWO DIFFERENT PROMISES: The one for the function we are in is for the connect-request
     // only. The one created here is for the entire websocket connection. The creation of
     // passive "tracking promises" is explained at PromiseUtils.createTrackingPromise
-    const wsTracker: TrackingPromiseObj<WebsocketStatistics> = PromiseUtils.createTrackingPromise();
+    const wsTracker: TrackingPromiseObj<WebsocketStatistics> = createTrackingPromise();
 
     // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
     wsTracker.promise.catch(ignore => undefined);
@@ -449,7 +457,7 @@ export function create (
                 'Connect to ' + commServerUrl + ', group: ' + commServerGroupName
             );
 
-            ws = WSFactory.create(commServerUrl);
+            ws = createWebsocket(commServerUrl);
 
             const sendOrig = ws.send.bind(ws);
 
@@ -547,14 +555,14 @@ export function create (
                 binaryResponseMsgHandler: BinaryMessageHandler,
                 jsonResponseMsgHandler: MessageResponseHandler,
                 cancelWriteStreamsOnWsClose: () => void
-            } = WSResponseHandler.createHandlers(
+            } = createWSResponseHandler(
                 WriteStorage, requests, ws
             );
 
             const {
                 requestMsgHandler,
                 cancelReadStreamsOnWsClose
-            } = WSRequestHandler.createHandler(getService, ws);
+            } = createWSRequestHandler(getService, ws);
 
             // The message handler function creation has to happen outside the "onmessage" event
             // handler using them. We don't want to create a new handler function each time an

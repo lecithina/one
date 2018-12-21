@@ -8,6 +8,10 @@
  * @version 0.0.1
  */
 
+/**
+ * @module
+ */
+
 import type {ReferenceObj, ReferenceToIdObj} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
 import type {Void} from './type-checks.js';
@@ -68,6 +72,7 @@ const SEARCH_STR_LENGTH: number = SEARCH_STR.length;
  * ONE object microdata string and for each {@link ReferenceObj|"Reference" object} yields
  * the positions of the first and last character of the Reference object's microdata inside the
  * string as well as the Javascript object representation of the Reference object.
+ * @static
  * @param {string} microdata
  * @returns {Map<string, Array<ImploderSectionWithReference>>} Returns a Map with "itemprop"
  * strings as key and arrays of {@link ImploderSectionWithReference} objects as values - one for
@@ -287,6 +292,7 @@ async function implodeMicrodata (
  * become the latest version of the object before implosion (same Object-ID, so it would just
  * add a new entry Object map). Imploded microdata is not meant to be stored but for whatever
  * processing and external communication an app wants to perform.
+ * @static
  * @param {SHA256Hash} hash SHA-256 hash of a ONE microdata object in storage
  * @param {Function(SHA256Hash):SHA256Hash} [idReferenceCallback]
  * Promise<SHA256Hash>

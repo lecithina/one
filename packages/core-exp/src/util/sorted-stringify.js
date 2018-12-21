@@ -8,6 +8,10 @@
  * @version 0.0.1
  */
 
+/**
+ * @module
+ */
+
 import {PLATFORMS} from '../platforms.js';
 import {platform} from '../system/platform.js';
 
@@ -180,6 +184,7 @@ function actualStringify (obj: any, seenObjects: Set<Object>): string {
  *
  * See {@link https://abdulapopoola.com/2017/02/27/what-you-didnt-know-about-json-stringify/}
  * for information about some of the idiosyncrasies of JSON conversion in JavaScript.
+ * @static
  * @param {*} obj A value or an object.
  * @returns {string} Returns a JSON string
  */

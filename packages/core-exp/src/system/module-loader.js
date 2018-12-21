@@ -9,6 +9,10 @@
  */
 
 /**
+ * @module
+ */
+
+/**
  * @param {string} name
  * @returns {Promise<LoadModule>} The function resolves with the hashes of the ONE Module
  * objects that were loaded - the module directly named when calling this function as well as

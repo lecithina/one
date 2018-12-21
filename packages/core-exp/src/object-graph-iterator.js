@@ -85,10 +85,13 @@ export type ObjectGraphIteratorOptions = {
     rootCreationTimestamp?: number
 };
 
-import * as FunctionUtils from './util/function.js';
-import * as ObjectFindLinks from './util/object-find-links.js';
-import * as StorageUnversionedObjects from './storage-unversioned-objects.js';
-import * as VersionMapQuery from './version-map-query.js';
+import {flat} from './util/function.js';
+import {findLinkedHashesInObject} from './util/object-find-links.js';
+import {getObject} from './storage-unversioned-objects.js';
+import {
+    getAllEntries as getAllVersionMapEntries,
+    getNthEntry as getNthVersionMapEntry
+} from './version-map-query.js';
 
 /**
  * An ID hash stands for 1...n concrete objects. When iterating over the graph we need to
@@ -130,7 +133,7 @@ async function getHashesForIdHashes (
         // 1:1 mapping per ID Reference (only latest version is used)
         Promise.all(
             idHashes.map(async (idHash: SHA256Hash): Promise<HashAndIdHashAndTimestamp> => {
-                const entry: VersionMapEntry = await VersionMapQuery.getNthEntry(idHash);
+                const entry: VersionMapEntry = await getNthVersionMapEntry(idHash);
 
                 return {
                     hash: entry.hash,
@@ -143,10 +146,10 @@ async function getHashesForIdHashes (
         :
 
         // 1:n mapping per ID Reference (all versions are used)
-        FunctionUtils.flat(
+        flat(
             (await Promise.all(
                 idHashes.map(async (idHash: SHA256Hash): Promise<Array<HashAndIdHashAndTimestamp>> => {
-                    const entries: Array<VersionMapEntry> = await VersionMapQuery.getAllEntries(
+                    const entries: Array<VersionMapEntry> = await getAllVersionMapEntries(
                         idHash
                     );
 
@@ -213,13 +216,13 @@ async function walk (
     let obj: OneObjectTypes;
 
     try {
-        obj = await StorageUnversionedObjects.getObject(hash);
+        obj = await getObject(hash);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    const links: LinkedObjectsList = ObjectFindLinks.findLinkedHashesInObject(obj);
+    const links: LinkedObjectsList = findLinkedHashesInObject(obj);
 
     const hashes: Array<SHA256Hash> = [...links.references];
 
@@ -333,13 +336,14 @@ async function walk (
  * whose `name` property is "StopIterator" from within the callback function. Any other error
  * causes the iterator promise to reject with that error.
  *
- * @param {SHA256Hash} hash
- * @param {function(IteratorCbParam):undefined|Promise<undefined>} cb
- * Callback function called for each ONE object node. It receives the ONE object and an object
- * with lists of hash links found in the object as arguments. If the callback function returns a
- * promise the iteration waits until the promise resolves before proceeding. Return values are
- * ignored.
- * @param {ObjectGraphIteratorOptions} [options]
+ * @static
+ * @param {SHA256Hash} hash The SHA-256 hash of the ONE object in storage that is to be used as
+ * root node
+ * @param {function(IteratorCbParam):undefined|Promise<undefined>} cb Callback function called
+ * for each ONE object node. It receives the ONE object and an object with lists of hash links
+ * found in the object as arguments. If the callback function returns a promise the iteration
+ * waits until the promise resolves before proceeding. Return values are ignored.
+ * @param {ObjectGraphIteratorOptions} [options] An optional options object
  * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
@@ -382,13 +386,13 @@ export async function iterate (
 /**
  * Same as {@link iterate} but it takes an ID hash instead of a hash and calls the iterator for
  * each version of the ID object.
- * @param {SHA256Hash} idHash
- * @param {function(IteratorCbParam):undefined|Promise<undefined>} cb
- * Callback function called for each ONE object node. It receives the ONE object and an object
- * with lists of hash links found in the object as arguments. If the callback function returns a
- * promise the iteration waits until the promise resolves before proceeding. Return values are
- * ignored.
- * @param {ObjectGraphIteratorOptions} [options]
+ * @static
+ * @param {SHA256Hash} idHash A SHA-256 ID hash of a versioned object
+ * @param {function(IteratorCbParam):undefined|Promise<undefined>} cb Callback function called
+ * for each ONE object node. It receives the ONE object and an object with lists of hash links
+ * found in the object as arguments. If the callback function returns a promise the iteration
+ * waits until the promise resolves before proceeding. Return values are ignored.
+ * @param {ObjectGraphIteratorOptions} [options] An optional options object
  * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error

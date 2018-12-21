@@ -12,8 +12,8 @@
  * This module defines the core ONE object types. It has the Flow type definitions as well as
  * the recipes.
  *
- * **The module deliberately does not import any other module.** This ensures that
- *
+ * **The module deliberately does not import any other module.** This ensures that there are no
+ * cyclic imports (Flow type imports don't count, they don't exist any more at runtime).
  * @module
  */
 
@@ -27,7 +27,9 @@ import type {Void} from './type-checks.js';
  * @global
  * @typedef {string} SHA256Hash A SHA-256 hash in the form of 64 hexadecimal characters (lowercase)
  */
-// "OUTSOURCED" to global definition in flow-typed/One.js
+// "OUTSOURCED" to global definition in flow-typed/One.js because if we do it here it is not
+// opaque within this file itself, which causes issues. So we would have to put it into an extra
+// file in any case, so I decided to just make it global.
 // export opaque type SHA256Hash: string = string;
 
 /**
@@ -720,8 +722,6 @@ export type PlanObj = {|
  * why there is this separate type instead of adding this object to the
  * {@link PlanEndObj|PlanEnd} type.
  *
- *
- *
  * @typedef {Object} ObjectCreationResult
  * @property {'ObjectCreationResult'} type
  * @property {ReferenceObj} reference Instead of the actual object as in
@@ -1135,6 +1135,7 @@ export type ReferenceToIdObj = {|
  * - `ORDERED_BY.APP`: When converting the array of values the order is left as-is. This means
  * that an array of the exact same elements in different order is going to lead to a microdata
  * representation that is different, which leads to a different SHA-256 hash.
+ * @typedef {{ONE:'orderedByONE', APP:'orderedByApp'}} ORDERED_BY
  */
 export const ORDERED_BY = {
     ONE: 'orderedByONE',

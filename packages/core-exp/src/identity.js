@@ -9,7 +9,7 @@
  */
 
 /**
- * This is a module that is used with a Plan creation function.
+ * **This is a module that is used with a Plan creation function.**
  * @module
  */
 
@@ -50,6 +50,7 @@ import {isObject, isString} from './type-checks.js';
  *         personObj
  *     );
  * }
+ * @static
  * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {...OneObjectType} objects One or more ONE objects
  * @returns {Promise<Array<ObjectCreation>>}

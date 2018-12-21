@@ -9,6 +9,11 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import type {OneObjectTypeNamesAndBinaryAndUTF8, ReferenceObj} from './core-types.js';
 import type {Null} from './type-checks.js';
 
@@ -91,7 +96,6 @@ export type AccessibleObjectsEventData = {|
  * what was sent by one instance was successfully imported by the other. There are different
  * entries for different kinds of objects because in the Chum object links to ONE objects will
  * be written as "Reference".
- * @global
  * @typedef {Object} ChumListOfTransfers
  * @property {Array<UnversionedReferenceObj | VersionedReferenceObj>} objects
  * @property {Array<SHA256Hash>} hashes
@@ -102,16 +106,15 @@ export type ChumListOfTransfers = {|
 |};
 
 /**
- * @type {{
- *   AUTHENTICATE: 1,
- *   ACCESSIBLE_OBJECTS_EVENTS_REQUEST: 2,
- *   ERROR_EVENT: 3,
- *   ACCESSIBLE_OBJECTS_EVENT: 4,
- *   RECIPE: 5,
- *   GET_OBJECT: 6,
- *   GET_BLOB: 8,
- *   ACKNOWLEDGE: 9
- * }}
+ * @typedef {Object} MESSAGE_TYPES
+ * @property {1} AUTHENTICATE 1
+ * @property {2} ACCESSIBLE_OBJECTS_EVENTS_REQUEST 2
+ * @property {3} ERROR_EVENT 3
+ * @property {4} ACCESSIBLE_OBJECTS_EVENT 4
+ * @property {5} RECIPE 5
+ * @property {6} GET_OBJECT 6
+ * @property {7} GET_BLOB 7
+ * @property {8} ACKNOWLEDGE 8
  */
 export const MESSAGE_TYPES = {
     // Checks if the com. partner is known and if the passwords match. Returns true or error as
@@ -138,8 +141,8 @@ export const MESSAGE_TYPES = {
     GET_OBJECT: 6,
 
     // Get BLOB with hash, path (path needed for the server to check if the access is legit)
-    GET_BLOB: 8,
+    GET_BLOB: 7,
 
     // Acknowledge reception of objects (after they have been saved locally)
-    ACKNOWLEDGE: 9
+    ACKNOWLEDGE: 8
 };

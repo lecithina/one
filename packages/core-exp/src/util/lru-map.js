@@ -8,6 +8,12 @@
  * @version 0.0.1
  */
 
+/**
+ * A simple and generic LRU map implementation. ONE.core uses it for an internal ID hash cache.
+ * This utility module can be used by anyone, there is nothing specific to ONE in it.
+ * @module
+ */
+
 import type {Void} from '../type-checks.js';
 
 /**
@@ -15,7 +21,6 @@ import type {Void} from '../type-checks.js';
  * object and uses the fact that that object's iterator uses insertion order. Each time a key is
  * accessed - get or set - it is removed and reinserted. That means that at the beginning of the
  * Map iterator there will always be the least recently used item.
- * @global
  * @typedef {Object} LruMapObj
  * @property {function(*):*} get
  * @property {function(*,*)} set
@@ -31,8 +36,8 @@ export type LruMapObj<K, V> = {|
 
 /**
  * Creates an LRU collection with a given maximum size.
- *
  * Also see {@link LruMapObj}
+ * @static
  * @param {number} maxSize The maximum size of the LRU collection
  * @returns {LruMap} Returns an LRU-Map object
  */

@@ -23,6 +23,7 @@
  *    exporter function that, while not running the service functions, still is responsible for
  *    them and needs to react to errors they cause.
  *
+ * @private
  * @module
  */
 
@@ -33,12 +34,12 @@ import type {VersionedObjectResult} from './storage.js';
 import type {Void} from './type-checks.js';
 
 import {create as createMB} from './message-bus.js';
-import * as ObjectUtils from './util/object.js';
-import * as StorageBase from './system/storage-base.js';
-import * as StorageStreams from './system/storage-streams.js';
-import * as StorageVersionedObjects from './storage-versioned-objects.js';
+import {calculateIdHashOfObj, MICRODATA_START} from './util/object.js';
+import {readUTF8TextFile} from './system/storage-base.js';
+import {createFileReadStream} from './system/storage-streams.js';
+import {getObjectByIdHash} from './storage-versioned-objects.js';
 import {isObject, ensureArrayOfSHA256Hash, ensureHash} from './type-checks.js';
-import * as VersionMapQuery from './version-map-query.js';
+import {getNthHash as getNthVersionMapHash} from './version-map-query.js';
 
 const MessageBus: MessageBusObj = createMB('chum-exporter-service-functions');
 
@@ -50,6 +51,7 @@ const MessageBus: MessageBusObj = createMB('chum-exporter-service-functions');
  * cannot successfully complete the authentication it returns a rejected promise. Note that as
  * for all exceptions the error message actually sent to the other instance is replaced by a
  * generic one, but on our side we log the real error (message-bus "log" service).
+ * @static
  * @param {function():undefined} onAuthenticated Can be callback or a
  * {@link module:promise.createTrackingPromise|tracking-promise's} `resolve` function
  * @returns {function(SHA256Hash,SHA256Hash):Promise<undefined>} Returns a function to handle
@@ -70,7 +72,7 @@ export const createAuthenticateFn = (
     let storedPerson: VersionedObjectResult<PersonObj>;
 
     try {
-        storedPerson = await StorageVersionedObjects.getObjectByIdHash(
+        storedPerson = await getObjectByIdHash(
             personIdHash, 'Person'
         );
     } catch (err) {
@@ -183,7 +185,7 @@ export const createSendRecipeFn = (
 
     // NO ACCESS CHECK: Policy decision - all recipes are accessible to a logged-in user
 
-    const recipeIdHash: SHA256Hash = await ObjectUtils.calculateIdHashOfObj({
+    const recipeIdHash: SHA256Hash = await calculateIdHashOfObj({
         type: 'Recipe',
         name: type
     });
@@ -192,8 +194,8 @@ export const createSendRecipeFn = (
     let microdata: string;
 
     try {
-        recipeHash = await VersionMapQuery.getNthHash(recipeIdHash);
-        microdata = await StorageBase.readUTF8TextFile(recipeHash);
+        recipeHash = await getNthVersionMapHash(recipeIdHash);
+        microdata = await readUTF8TextFile(recipeHash);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -258,7 +260,7 @@ export const createSendBlobFn = (
     let stream: SimpleReadStream;
 
     try {
-        stream = await StorageStreams.createFileReadStream(hash, encoding);
+        stream = await createFileReadStream(hash, encoding);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -321,13 +323,13 @@ export const createSendObjectFn = (
     let microdata: string;
 
     try {
-        microdata = await StorageBase.readUTF8TextFile(hash);
+        microdata = await readUTF8TextFile(hash);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    if (!microdata.startsWith(ObjectUtils.MICRODATA_START)) {
+    if (!microdata.startsWith(MICRODATA_START)) {
         throw new Error('Requested file is not a ONE microdata object');
     }
 

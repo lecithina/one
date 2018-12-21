@@ -8,6 +8,11 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import type {RecipeObj} from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {WriteStorageApi} from './storage.js';
@@ -17,13 +22,13 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions.js';
 import type {TrackingPromiseObj} from './util/promise.js';
 
-import * as ChumImporterRequestFunctions from './chum-importer-request-functions.js';
-import * as Instance from './instance.js';
-import * as FunctionUtils from './util/function.js';
+import {createRequestFunctions} from './chum-importer-request-functions.js';
+import {registerRecipes} from './instance.js';
+import {createAsyncErrorWrapper} from './util/function.js';
 import {create as createMB} from './message-bus.js';
-import * as PromiseUtils from './util/promise.js';
+import {createTrackingPromise, serializeWithType} from './util/promise.js';
 import {hasRecipe, BINARY, UTF8} from './object-recipes.js';
-import * as StorageBase from './system/storage-base.js';
+import {exists} from './system/storage-base.js';
 import {ensureArrayOfSHA256Hash, isHash, isObject, isNumber, isString} from './type-checks.js';
 import {MESSAGE_TYPES} from './chum-base.js';
 
@@ -91,7 +96,7 @@ const createProcessHashesFn = (
     await Promise.all(
         list.map(
             async ([objHash, type, idRefDependencies]: AccessibleObjectsList): Promise<mixed> => {
-                if (await StorageBase.exists(objHash)) {
+                if (await exists(objHash)) {
                     return;
                 }
 
@@ -147,6 +152,7 @@ const createProcessHashesFn = (
  * 2. A full synchronization means there is nothing left to do - if keepRunning === false
  * 3. Any error ends the importer (incl. errors in detached functions)
  *
+ * @static
  * @param {Object} options An object with options
  * @param {WriteStorageApi} options.WriteStorage
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
@@ -194,7 +200,7 @@ export async function create ({
     //   #1: Loss of connection ends the importer (connection error state does not matter)
     //   #2: A full synchronization means there is nothing left to do - if keepRunning === false
     //   #3: Any (importer) error ends the importer
-    const importerTracker: TrackingPromiseObj<void> = PromiseUtils.createTrackingPromise();
+    const importerTracker: TrackingPromiseObj<void> = createTrackingPromise();
 
     // The remote instance sends a timestamp when it is sure to have sent all hashes created
     // before that time, and when keepRunning is enabled it may send more over time. Here we
@@ -219,7 +225,7 @@ export async function create ({
         importerTracker.reject(err);
     };
 
-    const RequestFunctions: ImporterRequestFunctions = ChumImporterRequestFunctions.createRequestFunctions(
+    const RequestFunctions: ImporterRequestFunctions = createRequestFunctions(
         WriteStorage, WebsocketObj.send
     );
 
@@ -255,7 +261,7 @@ export async function create ({
     // A second error wrapper function that prevents exceptions from being thrown. This is
     // for fully detached functions started by service functions, whose exceptions would
     // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
-    const detachedFnErrorWrapper: (Function) => Function = FunctionUtils.createAsyncErrorWrapper(
+    const detachedFnErrorWrapper: (Function) => Function = createAsyncErrorWrapper(
         onDecoupledProcessingError, false  // rethrow=false
     );
 
@@ -283,7 +289,7 @@ export async function create ({
             // creates a response websocket message to the event-sending remote instance,
             // resolving its event promise. Our processing should be decoupled from the event.
             setTimeout(
-                PromiseUtils.serializeWithType,
+                serializeWithType,
                 0,
                 // Using a fixed string serializes across all connections, if there is more
                 // than one. That's probably desirable depending on the impact of system and
@@ -338,7 +344,7 @@ export async function create ({
     }
 
     try {
-        await Instance.registerRecipes(newRecipes, WriteStorage);
+        await registerRecipes(newRecipes, WriteStorage);
     } catch (err) {
         err.stack += (new Error()).stack;
 

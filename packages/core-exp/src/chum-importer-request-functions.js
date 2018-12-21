@@ -8,6 +8,11 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import type {OneObjectTypes, RecipeObj} from './core-types.js';
 import type {LinkedObjectsList} from './util/object-find-links.js';
 import type {TrackingPromiseObj} from './util/promise.js';
@@ -41,17 +46,18 @@ export type ImporterRequestFunctions = {|
     getRecipe: (string) => Promise<VersionedObjectResult<RecipeObj>>
 |};
 
-import * as CryptoHelpers from './system/crypto-helpers.js';
-import * as MicrodataToObject from './microdata-to-object.js';
-import * as ObjectFindLinks from './util/object-find-links.js';
-import * as ObjectRecipes from './object-recipes.js';
-import * as PromiseUtils from './util/promise.js';
-import * as StorageBase from './system/storage-base.js';
-import * as StorageStreams from './system/storage-streams.js';
+import {createCryptoHash} from './system/crypto-helpers.js';
+import {convert as convertMicrodataToObject} from './microdata-to-object.js';
+import {findLinkedHashesInObject} from './util/object-find-links.js';
+import {temporarilyAddRecipeToRuntime} from './object-recipes.js';
+import {createTrackingPromise} from './util/promise.js';
+import {exists} from './system/storage-base.js';
+import {USE_BASE64} from './system/storage-streams.js';
 import {isFileCreationResult} from './type-checks.js';
 import {MESSAGE_TYPES} from './chum-base.js';
 
 /**
+ * @static
  * @param {WriteStorageApi} WriteStorage
  * @param {function(number,*):Promise<*>} wsSend
  * @returns {ImporterRequestFunctions}
@@ -109,7 +115,7 @@ export function createRequestFunctions (
     const createWaitingPromise = (
         hash: SHA256Hash
     ): TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>> => {
-        const p: TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>> = PromiseUtils.createTrackingPromise();
+        const p: TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>> = createTrackingPromise();
         awaitedTransfers.set(hash, p);
         return p;
     };
@@ -146,7 +152,7 @@ export function createRequestFunctions (
         // store the current object, in order to guarantee that the tree below this object
         // exists locally. ID references get special treatment though, since we cannot determine
         // the concrete object hashes.
-        const links: LinkedObjectsList = ObjectFindLinks.findLinkedHashesInObject(obj);
+        const links: LinkedObjectsList = findLinkedHashesInObject(obj);
 
         await Promise.all(
             [
@@ -166,7 +172,7 @@ export function createRequestFunctions (
                     return transfer;
                 }
 
-                if (await StorageBase.exists(hash)) {
+                if (await exists(hash)) {
                     return;
                 }
 
@@ -271,13 +277,13 @@ export function createRequestFunctions (
         // This operation throws an Error (object) if it cannot completely parse the
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
-        const recipeObj: RecipeObj = MicrodataToObject.convert(microdata, 'Recipe');
+        const recipeObj: RecipeObj = convertMicrodataToObject(microdata, 'Recipe');
 
         // TODO Recipes should be instance-registered right away to avoid problems when the app
         //   crashes between downloading objects of new types and registering those new recipes at
         //   the end of the chum.
         // The recipes won't be added to the instance until the end of the Chum.
-        ObjectRecipes.temporarilyAddRecipeToRuntime(recipeObj);
+        temporarilyAddRecipeToRuntime(recipeObj);
 
         try {
             return await WriteStorage.storeVersionedObject(recipeObj);
@@ -326,7 +332,7 @@ export function createRequestFunctions (
         // We check that we were told the correct hash. We don't use the hash that we could get back
         // from the save-to-storage function because if the hash doesn't match we don't want to
         // write the object in the first place!
-        const calculatedHash: SHA256Hash = await CryptoHelpers.createCryptoHash(microdata);
+        const calculatedHash: SHA256Hash = await createCryptoHash(microdata);
 
         if (calculatedHash !== hash) {
             throw new Error(
@@ -340,7 +346,7 @@ export function createRequestFunctions (
         // This operation throws an Error (object) if it cannot completely parse the
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
-        const obj: OneObjectTypes = MicrodataToObject.convert(microdata);
+        const obj: OneObjectTypes = convertMicrodataToObject(microdata);
 
         await waitForDependencies(obj, hashesForIdReferences);
 
@@ -370,7 +376,7 @@ export function createRequestFunctions (
         let encoding;
 
         // Requests for BLOBs: undefined (normal case) or base64 (React Native - on our side)
-        if (!clob && StorageStreams.USE_BASE64) {
+        if (!clob && USE_BASE64) {
             encoding = 'base64';
         }
 

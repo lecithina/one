@@ -8,6 +8,10 @@
  * @version 0.0.1
  */
 
+/**
+ * @module
+ */
+
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.js';
 
 /**

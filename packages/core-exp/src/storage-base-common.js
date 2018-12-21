@@ -9,9 +9,9 @@
  */
 
 /**
- * @module
  * This module contains functions and definitions for the base storage module functions that are
  * shared across all platforms.
+ * @module
  */
 
 import type {FileCreation} from './storage.js';
@@ -123,12 +123,14 @@ export type SimpleWriteStream = {|
 
 /**
  * A `FileNotFoundError` is a type of `Error` with a fixed name property string value and a
- * formatted message.
+ * formatted message. They are constructed by taking any Javascript `Error` object, usually
+ * `Error` itself, and changing it by setting the `name` property and adding additional properties.
+ * @global
  * @typedef {Object} FileNotFoundError
  * @augments {Error}
  * @property {'FileNotFoundError'} name Fixed string 'FileNotFoundError'
- * @property {string} file
- * @property {StorageDirTypes} type
+ * @property {string} file The name of the file that was not found
+ * @property {StorageDirTypes} type The storage space where the file was attempted to be found
  */
 export type FileNotFoundError = Error & {
     ...Error,
@@ -166,6 +168,7 @@ export type FileNotFoundError = Error & {
  *     }
  * }
  * ```
+ * @static
  * @param {Error} err MUTATED An `Error` object to be modified
  * @param {string} file The filename, without path, just the file itself
  * @param {StorageDirTypes} type The storage compartment the file was supposed to be in
@@ -200,7 +203,7 @@ export function decorateAsFileNotFoundError (
  * easier to avoid a cyclic reference for such a minor thing, even though it works. **Always
  * use the names (keys) on this structure, never use the values themselves!**
  * @static
- * @typedef {Object} ObjectCreationStatusEnum
+ * @typedef {Object} CREATION_STATUS
  * @property {"new"} NEW There was not even a previous version of this object
  * @property {"exists"} EXISTS This exact object (identified by SHA-256) already exists
  */
@@ -233,7 +236,7 @@ export const CREATION_STATUS = {
  * }
  * ```
  * @static
- * @typedef {Object} VersionUpdatesEnum
+ * @typedef {Object} VERSION_UPDATES
  * @property {1} ALWAYS
  * @property {2} NONE
  * @property {3} NONE_IF_LATEST
@@ -264,6 +267,7 @@ let tempFileNameCounter: number = 0;
  * Temporary filenames are needed for files we receive as streams, for example BLOBs received
  * during Chum exchange. We won't know the SHA-256 normally used as filename until we received it
  * completely.
+ * @static
  * @returns {string} A randomly created temporary filename
  */
 export function createTempFileName (): string {

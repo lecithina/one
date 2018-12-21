@@ -8,6 +8,12 @@
  * @version 0.0.1
  */
 
+/**
+ * The Plan module's API functions are re-exported for application use by module storage.js.
+ * @private
+ * @module
+ */
+
 import type {MessageBusObj} from './message-bus.js';
 import type {LoadModule} from './module-loader.js';
 import type {
@@ -72,37 +78,40 @@ export type WritersResults = {|
 |};
 
 import {create as createMB} from './message-bus.js';
-import * as ModuleLoader from './module-loader.js';
-import * as StorageBase from './system/storage-base.js';
-import * as ObjectRecipes from './object-recipes.js';
-import * as ObjectToMicrodata from './object-to-microdata.js';
-import * as PromiseUtils from './util/promise.js';
-import * as StorageBaseCommon from './storage-base-common.js';
-import * as PlanStorageApi from './plan-storage-api.js';
-import * as StorageUnversionedObjects from './storage-unversioned-objects.js';
-import * as PlanExistingResult from './plan-existing-results.js';
-import * as PlanRollback from './plan-rollback.js';
-import * as StorageReferencesHandler from './storage-references-handler.js';
+import {load as loadModule, requireModule} from './module-loader.js';
+import {writeUTF8TextFile} from './system/storage-base.js';
+import {hasRecipe} from './object-recipes.js';
+import {convert as convertObjToMicrodata} from './object-to-microdata.js';
+import {settleParallel, timeout} from './util/promise.js';
+import {CREATION_STATUS} from './storage-base-common.js';
+import {create as createPlanStorageApi} from './plan-storage-api.js';
+import {getObjectWithType, storeUnversionedObject} from './storage-unversioned-objects.js';
+import {getPreviousResult} from './plan-existing-results.js';
+import {rollback} from './plan-rollback.js';
+import {referenceObjectsHandler} from './storage-references-handler.js';
 import {isObject} from './type-checks.js';
-
 import {calculatePlanEndHash} from './plan-PlanEnd-hash.js';
 import {stringify} from './util/sorted-stringify.js';
 
 const MessageBus: MessageBusObj = createMB('plan');
 
-// The "unfinished Plan" detection in createObjectsWithPlan() (when there already is a Plan
-// object but no PlanEnd object) cannot tell whether the Plan is still running (the same Plan
-// was started more than once) or if it is an abandoned and broken Plan. By keeping track of all
-// currently running Plans (which will be removed as soon as their PlanEnd object has been
-// written) we can
-//
-// 1) Return the already existing promise if an application starts the exact same Plan again
-//    while the previous one is still running,
-// 2) Determine whether an unfinished Plan requires a storage cleanup.
-//
-// The key is a string consisting of the module name and the stringified arguments, the same
-// parameters that determine the Plan object's hash. We don't have the Plan hash until after it
-// is saved. Stringifying the arguments has to happen anyway so we simply do that a little sooner.
+/**
+ * The "unfinished Plan" detection in createObjectsWithPlan() (when there already is a Plan
+ * object but no PlanEnd object) cannot tell whether the Plan is still running (the same Plan
+ * was started more than once) or if it is an abandoned and broken Plan. By keeping track of all
+ * currently running Plans (which will be removed as soon as their PlanEnd object has been
+ * written) we can
+ *
+ * 1) Return the already existing promise if an application starts the exact same Plan again
+ *    while the previous one is still running,
+ * 2) Determine whether an unfinished Plan requires a storage cleanup.
+ *
+ * The key is a string consisting of the module name and the stringified arguments, the same
+ * parameters that determine the Plan object's hash. We don't have the Plan hash until after it
+ * is saved. Stringifying the arguments has to happen anyway so we simply do that a little sooner.
+ * @private
+ * @type {Map<string,Promise<PlanResult>>}
+ */
 const runningPlans: Map<string, Promise<PlanResult>> = new Map();
 
 /**
@@ -133,11 +142,11 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
         Array<FileCreation | Error>,
         Array<PlanResult | Error>
         ] = await Promise.all([
-        PromiseUtils.settleParallel(writers.objects),
-        PromiseUtils.settleParallel(writers.objectsBulk),
-        PromiseUtils.settleParallel(writers.clobs),
-        PromiseUtils.settleParallel(writers.blobs),
-        PromiseUtils.settleParallel(writers.subPlans)
+        settleParallel(writers.objects),
+        settleParallel(writers.objectsBulk),
+        settleParallel(writers.clobs),
+        settleParallel(writers.blobs),
+        settleParallel(writers.subPlans)
     ]);
 
     objectsBulkResults.forEach((o: Array<AnyObjectCreation> | Error) => {
@@ -255,13 +264,13 @@ async function createNewPlanResult (
 
     // Function given to the module which it can use to store objects. It lets us keep track of all
     // object creation actions of the module.
-    const {api: writeStorageApi, writers}: PlanStorageApiAndWriters = PlanStorageApi.create(
+    const {api: writeStorageApi, writers}: PlanStorageApiAndWriters = createPlanStorageApi(
         planOptions, planHash, callPlan
     );
 
     // Synchronous, modules are be pre-loaded. This happened below at the beginning of
     // createObjectsWithPlan().
-    const moduleExports: Object = ModuleLoader.requireModule(planOptions.module);
+    const moduleExports: Object = requireModule(planOptions.module);
 
     if (typeof moduleExports.createObjects !== 'function') {
         throw new Error(`Module ${planOptions.module} has no createObjects() function`);
@@ -284,7 +293,7 @@ async function createNewPlanResult (
     // NOTE: A timeout does not cancel the object creating function! It merely returns the
     // rejection from the timeout instead of waiting for the result of the original promise.
     try {
-        returnedObjResults = await PromiseUtils.timeout(
+        returnedObjResults = await timeout(
             planOptions.timeout,
             objectCreatingPromise,
             `Plan ${planHash} (module ${planOptions.module}) timed out`
@@ -309,7 +318,7 @@ async function createNewPlanResult (
             // ...
         }
 
-        await PlanRollback.rollback(
+        await rollback(
             planHash,
             await collectWriterResults(writers)
         );
@@ -384,7 +393,7 @@ async function createNewPlanResult (
     };
 
     // Keep this synchronous call out of the try/catch for the asynchronous function calls
-    const planEndObjMicrodata: string = ObjectToMicrodata.convert(planEndObj);
+    const planEndObjMicrodata: string = convertObjToMicrodata(planEndObj);
 
     try {
         // PlanEnd objects are stored under a fixed hash depending only on the Plan hash
@@ -395,7 +404,7 @@ async function createNewPlanResult (
         // succeeded or not, which we get for free because in case of failure an error is thrown.
         // The PlanEnd object is stored under a fixed hash that only depends on the Plan hash but
         // not the contents.
-        const status: ObjectCreationStatus = await StorageBase.writeUTF8TextFile(
+        const status: ObjectCreationStatus = await writeUTF8TextFile(
             planEndObjMicrodata, planEndHash
         );
 
@@ -403,7 +412,7 @@ async function createNewPlanResult (
         // writes or updates the reverse maps for the target objects to point to the PlanEnd object,
         // something the regular object storing functions for both versioned and unversioned objects
         // does too but not the low-level storage function that we used above.
-        await StorageReferencesHandler.referenceObjectsHandler(
+        await referenceObjectsHandler(
             planEndObj,
             {
                 hash: planEndHash,
@@ -445,7 +454,7 @@ async function handleExistingPurePlan (
     try {
         // This is (a) - If the promise resolves with a PlanEnd object this Plan was already
         // ran and is finished.
-        planEndObj = await StorageUnversionedObjects.getObjectWithType(
+        planEndObj = await getObjectWithType(
             planEndHash, 'PlanEnd'
         );
     } catch (err) {
@@ -473,7 +482,7 @@ async function handleExistingPurePlan (
 
     try {
         // The "await" statements enable the try/catch for these promises
-        return await PlanExistingResult.getPreviousResult(planOptions, planEndObj);
+        return await getPreviousResult(planOptions, planEndObj);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -513,7 +522,7 @@ async function createObjectsWithPlan (
     try {
         // The module-loading is "serialized" just in case - unsure if it's actually necessary, but
         // it does not hurt. The result of this first phase is the Plan object and it's hash.
-        moduleLoader = await ModuleLoader.load(planOptions.module);
+        moduleLoader = await loadModule(planOptions.module);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -575,7 +584,7 @@ async function createObjectsWithPlan (
         // ran.
         (
             {hash: planHash, status: planStatus} =
-                await StorageUnversionedObjects.storeUnversionedObject(planObj)
+                await storeUnversionedObject(planObj)
         );
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -586,7 +595,7 @@ async function createObjectsWithPlan (
     // exist yet and needs to be run.
     try {
         // The "await" enables the try/catch for this promise.
-        return pure && planStatus === StorageBaseCommon.CREATION_STATUS.EXISTS ?
+        return pure && planStatus === CREATION_STATUS.EXISTS ?
             await handleExistingPurePlan(planHash, planOptions, sArgs) :
             await createNewPlanResult(planOptions, planHash, planStartTime, args, sArgs);
     } catch (err) {
@@ -618,7 +627,7 @@ async function callPlan (
         (
             !isObject(planOptions.versionMapPolicy) ||
             Object.keys(planOptions.versionMapPolicy).some(
-                (key: string) => key !== '*' && !ObjectRecipes.hasRecipe(key)
+                (key: string) => key !== '*' && !hasRecipe(key)
             )
         )
     ) {
@@ -703,7 +712,7 @@ async function callPlan (
  * which would lead ONE to deliver the result from last time and not even run the code. ONE does
  * not know about implicit dependencies that are not made visible in the interface (the
  * arguments to the object creation function).
- *
+ * @static
  * @param {PlanOptions} planOptions
  * @param {...*} args Arguments for the createObjects() function of the module. NOTE: The arguments
  * are JSON.stringified, and the string identifies the Plan object. This has two implications:
@@ -750,6 +759,7 @@ export async function createManyObjectsThroughPurePlan (
  * which checks that there really is exactly one {@link VersionedObjectResult} and returns
  * that object. For a full description
  * @see {@link module:plan.createManyObjects|createManyObjects}
+ * @static
  * @param {PlanOptions} planOptions
  * @param {...*} args Arguments for the createObjects() function of the module. NOTE: The arguments
  * are JSON.stringified, and the string identifies the Plan object. This has two implications:
@@ -796,6 +806,7 @@ export async function createSingleObjectThroughPurePlan (
 }
 
 /**
+ * @static
  * @see {@link createManyObjectsThroughPurePlan}
  * @param {PlanOptions} planOptions
  * @param {...*} args Arguments for the createObjects() function of the module. NOTE: The arguments
@@ -838,6 +849,7 @@ export async function createManyObjectsThroughImpurePlan (
 }
 
 /**
+ * @static
  * @see {@link createSingleObjectThroughPurePlan}
  * @param {PlanOptions} planOptions
  * @param {...*} args Arguments for the createObjects() function of the module. NOTE: The arguments

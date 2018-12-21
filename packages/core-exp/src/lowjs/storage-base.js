@@ -8,6 +8,11 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import type {OneObjectTypeNamesAndBinary, OneUnversionedObjectTypes} from '../core-types.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
 import type {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage.js';
@@ -46,6 +51,7 @@ import {BINARY} from '../object-recipes.js';
 /**
  * Points to the sub-directories used to store data. The init() method sets the concrete values
  * and prepends the parent directory received from the outside.
+ * @type {Object}
  */
 export const STORAGE_DIR = {
     objects: '',
@@ -124,6 +130,7 @@ function mkDirs (...directories: Array<string>): Promise<void> {
 }
 
 /**
+ * @private
  * @param {string} file The file with the full path
  * @returns {Promise<boolean>}
  */
@@ -157,6 +164,7 @@ function fileExists (file: string): Promise<boolean> {
  * which platform specific version is in `lib/system/` so we need to keep the APIs of the
  * different platform files synchronized. That means no static typing, but there is a runtime
  * check anyway.
+ * @static
  * @param {SHA256Hash} instanceIdHash
  * @param {boolean} [createIfMissing] If `true` and the instance does not yet exist it is
  * created, including all directories. If `false` and the instance does not exist the promise is
@@ -210,6 +218,7 @@ export async function init (
 
 /**
  * Promisified version of node.js method fs.readFile()
+ * @static
  * @param {string} filename
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<string>} Resolves with a string. The promise is rejected if the file does
@@ -258,7 +267,7 @@ export function readUTF8TextFile (
  *
  * **This function MUST be called from a "serialized" parent function that limits access to
  * the given filename to one function (promise) at a time!**
- *
+ * @static
  * @param {string} contents
  * @param {string} filename Plain filename relative to STORAGE_DIR
  * @param {StorageDirTypes} [type='objects']
@@ -309,7 +318,7 @@ export function writeUTF8TextFile (
  *
  * **This function MUST be called from a "serialized" parent function that limits access to
  * the given filename to one function (promise) at a time!**
- *
+ * @static
  * @param {string} contents
  * @param {string} filename Plain filename relative to STORAGE_DIR
  * @param {('version-maps' | 'reverse-maps')} type
@@ -360,6 +369,7 @@ export function writeUTF8SystemMapFile (
  * files written by ONE are static, and apart from PlanEnd object files saved under the SHA-256
  * hash of their contents.
  * @see {@link module:system/storage-base.writeUTF8TextFile}
+ * @static
  * @param {string} contents
  * @param {string} filename Plain filename without directory
  * @param {('reverse-maps'|'version-maps')} type
@@ -406,6 +416,7 @@ export function appendUTF8SystemMapFile (
  * This function supports the higher-level storage function that determines a stored files type.
  * By default the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
  * position as well as the number of bytes can be adjusted.
+ * @static
  * @param {string} filename
  * @param {number} [position=0]
  * @param {number} [length=100]
@@ -461,6 +472,7 @@ export function getNCharacters (
 }
 
 /**
+ * @static
  * @param {string} filename With full path
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<boolean>}
@@ -480,6 +492,7 @@ export function exists (
 }
 
 /**
+ * @static
  * @returns {Promise<Array<string>>}
  */
 export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
@@ -499,6 +512,7 @@ export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
 }
 
 /**
+ * @static
  * @returns {Promise<Array<string>>}
  */
 export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
@@ -518,6 +532,7 @@ export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
 }
 
 /**
+ * @static
  * @returns {Promise<Array<string>>}
  */
 export function listAllReverseMapNames (): Promise<Array<string>> {
@@ -536,6 +551,7 @@ export function listAllReverseMapNames (): Promise<Array<string>> {
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
  * object it simply returns "BINARY".
+ * @static
  * @param {SHA256Hash} hash Hash identifying a ONE object in storage
  * @returns {Promise<OneObjectTypeNamesAndBinary>} The type string of the given object
  * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
@@ -568,6 +584,7 @@ export async function getFileType (
  * writes to files using their contents' SHA-256 as filename. That means even if, as part
  * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
  * possible to lose anything.
+ * @static
  * @param {string} str A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
@@ -600,6 +617,7 @@ export async function storeUTF8Clob (str: string): Promise<FileCreation> {
  * **No reverse map updates**
  *
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
+ * @static
  * @param {Array<OneUnversionedObjectTypes>} objs Unversioned ONE objects in Javascript object
  * form.
  * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object

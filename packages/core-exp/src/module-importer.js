@@ -9,8 +9,9 @@
  */
 
 /**
- * This is a module that is used with a Plan creation function. It is used to import code
- * modules into ONE storage.
+ * **This is a module that is used with a Plan creation function.**
+ *
+ * It is used to import code modules into ONE storage.
  *
  * ## Assumptions
  *
@@ -42,7 +43,7 @@ import type {
 import type {Null} from './type-checks.js';
 
 import {create as createMB} from './message-bus.js';
-import * as StorageBaseCommon from './storage-base-common.js';
+import {CREATION_STATUS} from './storage-base-common.js';
 
 const MessageBus = createMB('module-importer');
 
@@ -59,6 +60,8 @@ const MessageBus = createMB('module-importer');
  *   loaded from ONE storage as versioned code module.
  *
  * **NOTE:** See the module description at the top for assumptions.
+ *
+ * @static
  * @param {string} name
  * @returns {string} Returns the translated path.
  */
@@ -87,11 +90,11 @@ export function translateRealToVirtualPath (name: string): string {
  *
  * **NOTE: Be sure that the global flag ("g") is set or an infinite loop will occur with
  * `.exec(...)` in a `while` loop!**
- * @private
  * @example
  * require("mailparser") => mailparser
  * require (  "mailparser"  ) => mailparser
  * require ('mailparser').MailParser => mailparser
+ * @private
  * @type {RegExp}
  */
 const REQUIRE_PLATFORM_REGEXP: RegExp = new RegExp(/require\s*\(\s*["']([^"']+)["']\s*\)/g);
@@ -136,6 +139,7 @@ function extractRequires (jsModuleCode: string): Array<string> {
  * version store the code as CLOB. and then create one new ONE "Module" object pointing to the
  * code CLOB. Code stored inside ONE this way can be used 1) to create ONE objects through
  * Plan-creating functions, 2) they can be called from other modules stored thus.
+ * @static
  * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {Object} options An object with options
  * @param {string} options.moduleName Name of the module (used by other modules and Plan creation
@@ -169,7 +173,7 @@ export async function createObjects (
     }
 
     // ...Still, if the exact same code already exists, log it, for now.
-    if (clobResult.status === StorageBaseCommon.CREATION_STATUS.EXISTS) {
+    if (clobResult.status === CREATION_STATUS.EXISTS) {
         MessageBus.send('log', `Code CLOB ${clobResult.hash} already exists`);
     }
 

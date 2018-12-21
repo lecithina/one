@@ -11,6 +11,7 @@
 /**
  * The function to create {@link PlanEndObj|PlanEnd object} hashes has been extracted into its
  * own module to avoid a circular import.
+ * @private
  * @module
  */
 
@@ -29,7 +30,7 @@ import {createCryptoHash} from './system/crypto-helpers.js';
  * matter since the *only* purpose is to get the (a) fixed hash to store the
  * {@link PlanEndObj|PlanEnd} object under. We could use any string at all, as long as its only
  * variable part is the Plan object's hash.
- *
+ * @static
  * @param {SHA256Hash} planHash Hash of the Plan that the PlanEnd object belongs to.
  * @returns {Promise<SHA256Hash>} Hash under which a PlanEnd object is stored
  */

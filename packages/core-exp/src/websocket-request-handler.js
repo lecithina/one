@@ -11,6 +11,7 @@
 /**
  * This module handles Websocket messages that are requests to us (we did not ask the other side
  * for those messages).
+ * @private
  * @module
  */
 
@@ -42,20 +43,23 @@ const MessageBus: MessageBusObj = createMB('websocket-request-handler');
 /**
  * Paused read streams are told to resume when the websocket's bufferedAmount number of bytes
  * falls below this number. Default: 8192 = 8 kBytes
- * @type {number}
+ * @private
+ * @type {8192}
  */
 const STREAM_LOW_WATER_MARK = 8192;
 
 /**
  * If a read-stream is paused this number of milliseconds is the interval in milliseconds between
  * checks if the stream should be resumed. Default: 100 ms
- * @type {number}
+ * @private
+ * @type {100}
  */
 const PAUSED_STREAM_CHECK_INTERVAL = 100;
 
 /**
  * When the websocket's bufferedAmount number of bytes rises above this number the read stream
  * is told to pause. Default: 262144 = 256 kBytes
+ * @private
  * @type {number}
  */
 const STREAM_HIGH_WATER_MARK = 262144;
@@ -66,6 +70,7 @@ const STREAM_HIGH_WATER_MARK = 262144;
  * outer lexical scope. The returned handler function is called for each response on this
  * websocket that requires sending a read stream response to the other party, either as utf8
  * or base64 encoded string chunks or as binary chunks.
+ * @private
  * @param {WebSocket} ws MUTATED! (i.e. used)
  * @param {Map<number,SimpleReadStream>} streams MUTATED! Entries are added and removed.
  * @returns {function(Object,SimpleReadStream)} Returns a handler for SimpleReadStream results.
@@ -160,6 +165,7 @@ const createReadStreamHandler = (
 
 /**
  * Create a handler function for received messages that are requests sent to us
+ * @static
  * @param {function(number):Function} getServiceById A function that maps the requested service
  * ID (integer) to a function that is executed. The result of the function execution is returned
  * to the communication partner. If the result is a promise we wait for the promise to resolve

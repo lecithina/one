@@ -9,7 +9,13 @@
  */
 
 /**
+ * @private
+ * @module
+ */
+
+/**
  * Create a WebSocket object.
+ * @static
  * @param {string} url
  * @returns {WebSocket}
  */

@@ -8,10 +8,16 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import {default as WebSocket} from 'ws';
 
 /**
  * Create a WebSocket object.
+ * @static
  * @param {string} url
  * @returns {WebSocket}
  */

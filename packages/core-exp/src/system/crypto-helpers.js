@@ -9,6 +9,10 @@
  */
 
 /**
+ * @module
+ */
+
+/**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
  * implementation depends on the platform. This function is asynchronous because the hash
  * function of the crypto API implemented in browsers is asynchronous.
