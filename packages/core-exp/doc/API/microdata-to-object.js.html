@@ -211,11 +211,6 @@ export type ValueAndPosition&lt;+T> = {|
     +position: number
 |};
 
-/**
- * @typedef {function(string,?function)} StringToValueConversionFunction
- */
-type StringToValueConversionFunction = (string, Void&lt;(string) => any>) => mixed;
-
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
 import {isHash, isString} from './type-checks.js';
 
@@ -223,7 +218,7 @@ import {isHash, isString} from './type-checks.js';
  * Strings saved inside microdata had to have some special characters replaced (see
  * {@link https://stackoverflow.com/a/7279035/544779}.
  * This is the reverse of what we did when creating microdata strings in function
- * `escapeHtml()` of module object-to-microdata.js
+ * `escapeHtml()` of module {@link module:object-to-microdata|object-to-microdata.js}
  * @static
  * @param {string} html A string that needs to be HTML-escaped
  * @returns {string} Returns the HTML-escaped string
@@ -234,17 +229,6 @@ export function unescapeFromHtml (html: string): string {
     .replace(/&amp;lt;/g, '&lt;')
     .replace(/&amp;amp;/g, '&amp;');
 }
-
-/**
- * @typedef {Object} CONVERSION_FUNCTIONS_OBJ
- * @property {function(string):*} string
- * @property {function(string):*} boolean
- * @property {function(string):*} number
- * @property {function(string):*} regexp
- * @property {function(string):*} object
- * @property {function(string):*} function
- */
-type CONVERSION_FUNCTIONS_OBJ = {[ValueTypeStrings]: StringToValueConversionFunction};
 
 /**
  * @private
@@ -289,8 +273,8 @@ function stringToRegexp (val: string): RegExp {
     return new RegExp(
         // Exclude the leading and trailing "/" slashes
         unescapeFromHtml(val).substring(1, flagsPosition),
-    // Start after the trailing "/" slash
-    unescapeFromHtml(val).substring(flagsPosition + 1)
+        // Start after the trailing "/" slash
+        unescapeFromHtml(val).substring(flagsPosition + 1)
     );
 }
 
@@ -338,9 +322,20 @@ function stringToFunction (val: string): (any => any) {
  * that the latter cannot be optimized by teh JS runtime (compiled) because the types it returns
  * keep changing all the time. The type signatures of these short functions on the other hand
  * are stable.
- * @type {CONVERSION_FUNCTIONS_OBJ}
+ *
+ * The conversion functions each take one string argument of unescaped microdata (i.e. "&lt;", ">"
+ * and "&amp;" characters written as HTML entities), unescape the microdata string to a regular
+ * string with the escaped characters replaced by the actual characters, convert the string to
+ * the respective type, and return the result.
+ * @type {Object}
+ * @property {function(string):*} string (string) => string
+ * @property {function(string):*} boolean (string) => boolean
+ * @property {function(string):*} number (string) => number
+ * @property {function(string):*} regexp (string) => RegExp
+ * @property {function(string):*} object (string) => Object
+ * @property {function(string):*} function (string) => Function
  */
-export const CONVERSION_FUNCTIONS: CONVERSION_FUNCTIONS_OBJ = {
+export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: Function} = {
     string: stringToString,
     boolean: stringToBoolean,
     number: stringToNumber,
@@ -761,9 +756,9 @@ function parseInnerHeader (
  * turn receives from the recipe used to parse a *sub-*object.
  * @static
  * @param {string} html The full original HTML string
- * @param {?Set&lt;OneObjectTypeNames|"*">} [expectedType] Expect certain type strings, or '*' if
- * we should accept any ONE object type that we have a recipe for. For included sub-objects this
- * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
+ * @param {Set&lt;OneObjectTypeNames|"*">} [expectedType] Expect certain type strings, or '*' if we
+ * should accept any ONE object type that we have a recipe for. For included sub-objects this is
+ * set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
@@ -977,7 +972,7 @@ export function convert&lt;T: OneObjectTypes> (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

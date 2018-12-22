@@ -173,7 +173,7 @@ mandatory.</p>
 
         
             
-<h4 class="name" id=".ID_OBJECT_ATTR"><span class="type-signature">(static) </span>ID_OBJECT_ATTR<span class="type-signature"> :'data-id-object="true"'</span></h4>
+<h4 class="name" id=".ID_OBJECT_ATTR"><span class="type-signature">(static, constant) </span>ID_OBJECT_ATTR<span class="type-signature"> :'data-id-object="true"'</span></h4>
 
 
 
@@ -264,7 +264,7 @@ the same as its ID hash.</p>
     
 
     
-    <h4 class="name" id=".convert"><span class="type-signature">(static) </span>convert<span class="signature">(obj, makeIdObject<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {string}</span></h4>
+    <h4 class="name" id=".escapeForHtml"><span class="type-signature">(static) </span>escapeForHtml<span class="signature">(value)</span><span class="type-signature"> &rarr; {string}</span></h4>
     
 
     
@@ -272,11 +272,13 @@ the same as its ID hash.</p>
 
 
 <div class="description">
-    <p>Convert the Javascript object representation of a ONE object to microdata following the
-rules in object-recipes.js. An exception is thrown if there is a problem during the conversion.
-<strong>Note</strong> Any property not found in a rule is ignored - we iterate over the rules and
-then check for a property on the object. Also, any rule for which there is no data is ignored
-unless it is an ID rule, since properties identifying the object cannot be missing.</p>
+    <p>If we save random user/3rd party supplied strings within an HTML document we must escape
+characters that would cause problems with HTML parsing. The reverse is done in the module
+doing the opposite conversion from microdata to (Javascript) object.</p>
+<p>The strings go between HTML tags, for attributes inside HTML tags we would also have to
+change single and double quote characters because both could be used to enclose the attribute
+string. Something to keep in mind should ONE microdata ever use attributes.</p>
+<p>See <a href="https://stackoverflow.com/a/7279035/544779">https://stackoverflow.com/a/7279035/544779</a></p>
 </div>
 
 
@@ -300,11 +302,7 @@ unless it is an ID rule, since properties identifying the object cannot be missi
         <th>Type</th>
 
         
-        <th>Attributes</th>
-        
 
-        
-        <th>Default</th>
         
 
         <th class="last">Description</th>
@@ -316,78 +314,24 @@ unless it is an ID rule, since properties identifying the object cannot be missi
 
         <tr>
             
-                <td class="name"><code>obj</code></td>
+                <td class="name"><code>value</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#OneObjectTypes">OneObjectTypes</a></span>
+<span class="param-type">string</span>
 
 
             
             </td>
 
             
-                <td class="attributes">
-                
-
-                
-
-                
-                </td>
-            
 
             
-                <td class="default">
-                
-                </td>
-            
 
-            <td class="description last"><p>A Javascript object describing a ONE object</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>makeIdObject</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">boolean</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-
-                
-                </td>
-            
-
-            
-                <td class="default">
-                
-                    false
-                
-                </td>
-            
-
-            <td class="description last"><p>If set to true only rules marked as ID-object rules are
-used, so the resulting microdata can be used to calculate an ID hash. This also adds an
-additional attribute <code>data-id-object=&quot;true&quot;</code> to the opening outer <code>&lt;span&gt;</code> tag so that we get
-a different SHA-256 compared to the one we would get for the same object, with the same
-data properties, but as a normal (non-ID) ONE object.</p></td>
+            <td class="description last"><p>The raw string of a ONE object property value potentially containing
+characters that would break the HTML parsing of the microdata</p></td>
         </tr>
 
     
@@ -428,7 +372,7 @@ data properties, but as a normal (non-ID) ONE object.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-to-microdata.js.html">object-to-microdata.js</a>, <a href="object-to-microdata.js.html#line545">line 545</a>
+        <a href="object-to-microdata.js.html">object-to-microdata.js</a>, <a href="object-to-microdata.js.html#line103">line 103</a>
     </li></ul></dd>
     
 
@@ -449,45 +393,14 @@ data properties, but as a normal (non-ID) ONE object.</p></td>
 
 
 
-<h5>Throws:</h5>
-
-        
-
-<dl>
-    <dt>
-        <div class="param-desc">
-        <p>Throws a <code>TypeError</code> if the mandatory object parameter is missing</p>
-        </div>
-    </dt>
-    <dd></dd>
-    <dt>
-        <dl>
-            <dt>
-                Type
-            </dt>
-            <dd>
-                
-<span class="param-type">Error</span>
-|
-
-<span class="param-type">TypeError</span>
-
-
-            </dd>
-        </dl>
-    </dt>
-    <dd></dd>
-</dl>
-
-
-    
 
 
 <h5>Returns:</h5>
 
         
 <div class="param-desc">
-    <p>Microdata representation of the object</p>
+    <p>Returns the string with &quot;&lt;&quot;, &quot;&gt;&quot; and &quot;&amp;&quot; characters replaced by their
+respective HTML entities</p>
 </div>
 
 
@@ -678,7 +591,7 @@ array so that the SHA-256 hash of the microdata string representation always is 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-to-microdata.js.html">object-to-microdata.js</a>, <a href="object-to-microdata.js.html#line125">line 125</a>
+        <a href="object-to-microdata.js.html">object-to-microdata.js</a>, <a href="object-to-microdata.js.html#line126">line 126</a>
     </li></ul></dd>
     
 
@@ -729,6 +642,258 @@ array so that the SHA-256 hash of the microdata string representation always is 
 
 
         
+            
+
+    
+
+    
+    <h4 class="name" id=".convert"><span class="type-signature">(static) </span>convert<span class="signature">(obj, makeIdObject<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {string}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Convert the Javascript object representation of a ONE object to microdata following the
+rules in object-recipes.js. An exception is thrown if there is a problem during the conversion.
+<strong>Note</strong> Any property not found in a rule is ignored - we iterate over the rules and
+then check for a property on the object. Also, any rule for which there is no data is ignored
+unless it is an ID rule, since properties identifying the object cannot be missing.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>obj</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#OneObjectTypes">OneObjectTypes</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>A Javascript object describing a ONE object</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>makeIdObject</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    false
+                
+                </td>
+            
+
+            <td class="description last"><p>If set to true only rules marked as ID-object rules are
+used, so the resulting microdata can be used to calculate an ID hash. This also adds an
+additional attribute <code>data-id-object=&quot;true&quot;</code> to the opening outer <code>&lt;span&gt;</code> tag so that we get
+a different SHA-256 compared to the one we would get for the same object, with the same
+data properties, but as a normal (non-ID) ONE object.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="object-to-microdata.js.html">object-to-microdata.js</a>, <a href="object-to-microdata.js.html#line550">line 550</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>Throws a <code>TypeError</code> if the mandatory object parameter is missing</p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">Error</span>
+|
+
+<span class="param-type">TypeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Microdata representation of the object</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">string</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
     
 
     
@@ -744,7 +909,7 @@ array so that the SHA-256 hash of the microdata string representation always is 
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

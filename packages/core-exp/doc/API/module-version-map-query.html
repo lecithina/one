@@ -152,16 +152,12 @@ timestamp,planHash,objectHash
     
 
     
-    <h4 class="name" id=".getAllEntries"><span class="type-signature">(static) </span>getAllEntries<span class="signature">(idHash)</span><span class="type-signature"> &rarr; {Promise.&lt;Array.&lt;<a href="global.html#VersionMapEntry">VersionMapEntry</a>>>}</span></h4>
+    <h4 class="name" id=".getNthHash"><span class="type-signature">(static) </span>getNthHash<span class="signature">(idHash, index<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>>}</span></h4>
     
 
     
 
 
-
-<div class="description">
-    <p>Reads the version map with the given ID hash</p>
-</div>
 
 
 
@@ -184,7 +180,11 @@ timestamp,planHash,objectHash
         <th>Type</th>
 
         
+        <th>Attributes</th>
+        
 
+        
+        <th>Default</th>
         
 
         <th class="last">Description</th>
@@ -209,11 +209,66 @@ timestamp,planHash,objectHash
             </td>
 
             
+                <td class="attributes">
+                
 
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
             
 
             <td class="description last"><p>The filename of the map to be loaded, which is the ID hash of a
 versioned object</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>index</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    -1
+                
+                </td>
+            
+
+            <td class="description last"><p>The zero-based integer index (0, 1,...) in the version map from
+which the object hash should be returned. If the index is <em>negative</em> the count starts at
+the end of the list of versions. For example, to get the latest entry you can use an index of
+-1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
+version.</p></td>
         </tr>
 
     
@@ -254,7 +309,7 @@ versioned object</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="version-map-query.js.html">version-map-query.js</a>, <a href="version-map-query.js.html#line202">line 202</a>
+        <a href="version-map-query.js.html">version-map-query.js</a>, <a href="version-map-query.js.html#line123">line 123</a>
     </li></ul></dd>
     
 
@@ -281,7 +336,7 @@ versioned object</p></td>
 
         
 <div class="param-desc">
-    <p>Returns an array VersionMapEntry objects</p>
+    <p>Returns the SHA-256 object hash stored for the given index</p>
 </div>
 
 
@@ -292,7 +347,7 @@ versioned object</p></td>
     </dt>
     <dd>
         
-<span class="param-type">Promise.&lt;Array.&lt;<a href="global.html#VersionMapEntry">VersionMapEntry</a>>></span>
+<span class="param-type">Promise.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
 
 
     </dd>
@@ -523,12 +578,16 @@ version.</p></td>
     
 
     
-    <h4 class="name" id=".getNthHash"><span class="type-signature">(static) </span>getNthHash<span class="signature">(idHash, index<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>>}</span></h4>
+    <h4 class="name" id=".getAllEntries"><span class="type-signature">(static) </span>getAllEntries<span class="signature">(idHash)</span><span class="type-signature"> &rarr; {Promise.&lt;Array.&lt;<a href="global.html#VersionMapEntry">VersionMapEntry</a>>>}</span></h4>
     
 
     
 
 
+
+<div class="description">
+    <p>Reads the version map with the given ID hash</p>
+</div>
 
 
 
@@ -551,11 +610,7 @@ version.</p></td>
         <th>Type</th>
 
         
-        <th>Attributes</th>
-        
 
-        
-        <th>Default</th>
         
 
         <th class="last">Description</th>
@@ -580,66 +635,11 @@ version.</p></td>
             </td>
 
             
-                <td class="attributes">
-                
 
-                
-
-                
-                </td>
-            
-
-            
-                <td class="default">
-                
-                </td>
             
 
             <td class="description last"><p>The filename of the map to be loaded, which is the ID hash of a
 versioned object</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>index</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-
-                
-                </td>
-            
-
-            
-                <td class="default">
-                
-                    -1
-                
-                </td>
-            
-
-            <td class="description last"><p>The zero-based integer index (0, 1,...) in the version map from
-which the object hash should be returned. If the index is <em>negative</em> the count starts at
-the end of the list of versions. For example, to get the latest entry you can use an index of
--1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
-version.</p></td>
         </tr>
 
     
@@ -680,7 +680,7 @@ version.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="version-map-query.js.html">version-map-query.js</a>, <a href="version-map-query.js.html#line123">line 123</a>
+        <a href="version-map-query.js.html">version-map-query.js</a>, <a href="version-map-query.js.html#line202">line 202</a>
     </li></ul></dd>
     
 
@@ -707,7 +707,7 @@ version.</p></td>
 
         
 <div class="param-desc">
-    <p>Returns the SHA-256 object hash stored for the given index</p>
+    <p>Returns an array VersionMapEntry objects</p>
 </div>
 
 
@@ -718,7 +718,7 @@ version.</p></td>
     </dt>
     <dd>
         
-<span class="param-type">Promise.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
+<span class="param-type">Promise.&lt;Array.&lt;<a href="global.html#VersionMapEntry">VersionMapEntry</a>>></span>
 
 
     </dd>
@@ -746,7 +746,7 @@ version.</p></td>
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

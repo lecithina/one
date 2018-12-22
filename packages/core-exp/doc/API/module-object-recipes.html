@@ -144,83 +144,7 @@ module <a href="module-core-types.html">core-types</a>.</p>
 
         
             
-<h4 class="name" id=".BINARY"><span class="type-signature">(static) </span>BINARY<span class="type-signature"> :'UTF8'</span></h4>
-
-
-
-
-<div class="description">
-    <p>In addition to ONE object type names declared in recipes we have one type with the meaning of
-&quot;everything UTF-8 but not a ONE object&quot;. For example, it is used during Chum synchronization to
-inform a remote instance about the type behind a hash to select the right method (utf-8 based
-websocket stream transfer) to obtain the file. We define it as a string constant in one place
-to be sure there is only one such string in the code and only one place to change it.</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">'UTF8'</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line51">line 51</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-        
-            
-<h4 class="name" id="~BINARY"><span class="type-signature">(inner) </span>BINARY<span class="type-signature"> :'BINARY'</span></h4>
+<h4 class="name" id=".BINARY"><span class="type-signature">(static, constant) </span>BINARY<span class="type-signature"> :'BINARY'</span></h4>
 
 
 
@@ -295,10 +219,246 @@ is only one such string in the code and only one place to change it.</p>
 
 
         
+            
+<h4 class="name" id=".UTF8"><span class="type-signature">(static, constant) </span>UTF8<span class="type-signature"> :'UTF8'</span></h4>
+
+
+
+
+<div class="description">
+    <p>In addition to ONE object type names declared in recipes we have one type with the meaning of
+&quot;everything UTF-8 but not a ONE object&quot;. For example, it is used during Chum synchronization to
+inform a remote instance about the type behind a hash to select the right method (utf-8 based
+websocket stream transfer) to obtain the file. We define it as a string constant in one place
+to be sure there is only one such string in the code and only one place to change it.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">'UTF8'</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line51">line 51</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
     
 
     
         <h3 class="subsection-title">Methods</h3>
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".hasRecipe"><span class="type-signature">(static) </span>hasRecipe<span class="signature">(type)</span><span class="type-signature"> &rarr; {boolean}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Check if we have a recipe <em>in memory</em> for the given type string. The recipe must have been
+registered with the instance and loaded into memory, the function does not check for
+<a href="global.html#RecipeObj">Recipe objects</a> in storage.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Any string</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line104">line 104</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns true if the given string is the name of a type that we have a
+recipe consisting of an array of rules for.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">boolean</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
 
         
             
@@ -480,6 +640,818 @@ type that we have a recipe consisting of an array of rules for.</p>
     <dd>
         
 <span class="param-type"><a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".getRecipe"><span class="type-signature">(static) </span>getRecipe<span class="signature">(type)</span><span class="type-signature"> &rarr; {<a href="global.html#RecipeObj">RecipeObj</a>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Returns the <a href="global.html#RecipeObj">RecipeObj</a> object describing how a ONE object of the given type looks like.</p>
+<h3 id="example">Example</h3>
+<p>See <a href="module-object-recipes.html#.temporarilyAddRecipeToRuntime">temporarilyAddRecipeToRuntime</a>
+for an example of a definition of a versioned ONE object. Using that example of a <code>Mailbox</code>
+object the following code</p>
+<pre class="prettyprint source"><code>console.log(
+    ObjectRecipes.getRecipe('Mailbox')
+);</code></pre><p>might produce output that looks like this:</p>
+<pre class="prettyprint source"><code>{
+    type: 'Recipe',
+    name: 'Mailbox',
+    rule: [
+        {
+           itemprop: 'account',
+           isId: true
+        },
+        {
+            itemprop: 'name',
+            isId: true
+        },
+        {
+            itemprop: 'uidEmailBlobMap',
+            valueType: 'object'
+        }
+    ]
+}</code></pre>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a></span>
+|
+
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The name of a ONE object type for which we have a recipe</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line137">line 137</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>If the given type is unknown</p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">TypeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>returns a Recipe object describing the ONE object type</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type"><a href="global.html#RecipeObj">RecipeObj</a></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".temporarilyAddRecipeToRuntime"><span class="type-signature">(static) </span>temporarilyAddRecipeToRuntime<span class="signature">(uncheckedRecipe)</span><span class="type-signature"> &rarr; {undefined}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Add a recipe to working memory. The &quot;Recipe&quot; object may or may not exist in storage.</p>
+<p>A recipe consists of an array of objects of type RecipeRule for the given type (&quot;name&quot;)
+string. The recipe's rules are checked for the property names and the corresponding types but
+no further: For example, if you forget &quot;itemprop&quot; (mandatory, a string) in a rule, or if you
+have the wrong type of item on a rule property a TypeError is thrown. However, for &quot;type&quot; and
+a rule's &quot;itemprop&quot; string property we only guard against HTML-breaking &quot;&lt;&quot; and &quot;&gt;&quot; and
+against whitespace, and we don't check if any other recipes you refer to exist and a wide
+range of conceivable problems.</p>
+<p>A recipe for a ONE object type consists of arrays of objects describing the data properties.
+Allowed rule properties are explained in <a href="global.html#RecipeRule">RecipeRule</a>, short summary:</p>
+<p>Mandatory:</p>
+<ul>
+<li>itemprop: string</li>
+</ul>
+<p>Optional:</p>
+<ul>
+<li>makeHref: boolean</li>
+<li>referenceTo: Set<OneObjectTypeNames | '*'>  // '*' means any known ONE object type</li>
+<li>isId: boolean</li>
+<li>list: undefined|'orderedByONE'|'orderedByApp'</li>
+<li>hashLink: boolean -- object link (plain hash)</li>
+<li>idLink: boolean -- object ID link (plain hash)</li>
+<li>clobLink: boolean -- CLOB file link (plain hash)</li>
+<li>blobLink: boolean -- BLOB file link (plain hash)</li>
+<li>valueType: ValueTypeStrings ('string' | 'boolean' | 'number' | 'object')</li>
+</ul>
+<h3 id="example">Example</h3>
+<p>The following code adds a recipe for a ONE object type &quot;Mailbox&quot;:</p>
+<pre class="prettyprint source"><code>const ObjectRecipes from 'one/lib/object-recipes.js');
+
+if (!ObjectRecipes.hasRecipe('Mailbox')) {
+    ObjectRecipes.temporarilyAddRecipeToRuntime({
+        type: 'Recipe',
+        name: 'Mailbox',
+        rule: [
+            // SHA-256 hash pointing to OneTest$ImapAccount object that mailbox belongs to.
+            // Both the account and the name are the ID attributes of this VERSIONED object,
+            // meaning any Mailbox object with the same account and name will be a version of
+            // the same object, varying only in the data properties not marked as &quot;isID:true&quot;.
+            { itemprop: 'account', isId: true, referenceTo: new Set(['Account']) },
+            { itemprop: 'name', isId: true },
+            // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
+            // still valid. This 32 bit integer can be fully represented by a Javascript number.
+            { itemprop: 'uidValidity', valueType: 'number' },
+            // A JSON-stringified UID => OneTest$Email-BLOB-hash map
+            { itemprop: 'uidEmailBlobMap', valueType: 'object' },
+        ]
+    });
+}</code></pre><p>A ONE object created using this recipe would look like this (indentation and newlines added
+fore readability, not present in the actual microdata):</p>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Mailbox&quot;>
+  &lt;span itemprop=&quot;account&quot;>8296cf598c1af767b5287....2bd96eae03448da3066aa&lt;/span>
+  &lt;span itemprop=&quot;name&quot;>INBOX&lt;/span>
+  &lt;span itemprop=&quot;uidValidity&quot;>1455785767&lt;/span>
+  &lt;span itemprop=&quot;uidEmailBlobMap&quot;>...[JSON]....&lt;/span>
+&lt;/span></code></pre>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>uncheckedRecipe</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#RecipeObj">RecipeObj</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>(Hopefully) a <a href="global.html#RecipeObj">ONE "Recipe" object</a></p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line190">line 190</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>Throws a TypeError when there is an error in the recipe that our
+(incomplete) tests detect</p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">TypeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns nothing, but if a type with the given name already exists it
+throws an error, also if the given recipe does not pass a few basic tests</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">undefined</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".removeRecipeFromWorkingMemory"><span class="type-signature">(static) </span>removeRecipeFromWorkingMemory<span class="signature">(type)</span><span class="type-signature"> &rarr; {boolean}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Remove a recipe from memory. ONE core types are not removable.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>ONE object type name of the recipe</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line299">line 299</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns true if the recipe existed and has been removed, or false if the
+recipe does not exist or if it is a core type that must not be removed.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">boolean</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".isVersionedObjectType"><span class="type-signature">(static) </span>isVersionedObjectType<span class="signature">(type)</span><span class="type-signature"> &rarr; {boolean}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Any ONE object with a recipe where any one rule is for a property where <code>isId: true</code> is a
+<em>versioned object</em> with an idHash common to all versions, a version map (stored using
+the idHash) pointing to all versions.</p>
+<h3 id="example">Example</h3>
+<p>See <a href="module-object-recipes.html#.temporarilyAddRecipeToRuntime">temporarilyAddRecipeToRuntime</a>
+for an example of a definition of a versioned ONE object. Using that example of a <code>Mailbox</code>
+object the following call would return <code>true</code> and the output would be <code>&quot;Mailbox&quot; is a
+versioned type</code>:</p>
+<pre class="prettyprint source"><code>if (ObjectRecipes.isVersionedObjectType('Mailbox')) {
+    console.log('&quot;Mailbox&quot; is a versioned type');
+}</code></pre>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>A ONE object type string (or any string really)</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line314">line 314</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>If the given type is unknown</p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">TypeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>True if the given type is the type name of a versioned ONE object, false
+otherwise.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">boolean</span>
 
 
     </dd>
@@ -796,735 +1768,6 @@ ONE object types.</p>
     
 
     
-    <h4 class="name" id=".getRecipe"><span class="type-signature">(static) </span>getRecipe<span class="signature">(type)</span><span class="type-signature"> &rarr; {<a href="global.html#RecipeObj">RecipeObj</a>}</span></h4>
-    
-
-    
-
-
-
-<div class="description">
-    <p>Returns the <a href="global.html#RecipeObj">RecipeObj</a> object describing how a ONE object of the given type looks like.</p>
-<h3 id="example">Example</h3>
-<p>See <a href="module-object-recipes.html#.temporarilyAddRecipeToRuntime">temporarilyAddRecipeToRuntime</a>
-for an example of a definition of a versioned ONE object. Using that example of a <code>Mailbox</code>
-object the following code</p>
-<pre class="prettyprint source"><code>console.log(
-    ObjectRecipes.getRecipe('Mailbox')
-);</code></pre><p>might produce output that looks like this:</p>
-<pre class="prettyprint source"><code>{
-    type: 'Recipe',
-    name: 'Mailbox',
-    rule: [
-        {
-           itemprop: 'account',
-           isId: true
-        },
-        {
-            itemprop: 'name',
-            isId: true
-        },
-        {
-            itemprop: 'uidEmailBlobMap',
-            valueType: 'object'
-        }
-    ]
-}</code></pre>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
-    
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>type</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a></span>
-|
-
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>The name of a ONE object type for which we have a recipe</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line137">line 137</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-<h5>Throws:</h5>
-
-        
-
-<dl>
-    <dt>
-        <div class="param-desc">
-        <p>If the given type is unknown</p>
-        </div>
-    </dt>
-    <dd></dd>
-    <dt>
-        <dl>
-            <dt>
-                Type
-            </dt>
-            <dd>
-                
-<span class="param-type">TypeError</span>
-
-
-            </dd>
-        </dl>
-    </dt>
-    <dd></dd>
-</dl>
-
-
-    
-
-
-<h5>Returns:</h5>
-
-        
-<div class="param-desc">
-    <p>returns a Recipe object describing the ONE object type</p>
-</div>
-
-
-
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
-<span class="param-type"><a href="global.html#RecipeObj">RecipeObj</a></span>
-
-
-    </dd>
-</dl>
-
-    
-
-
-
-
-
-        
-            
-
-    
-
-    
-    <h4 class="name" id=".hasRecipe"><span class="type-signature">(static) </span>hasRecipe<span class="signature">(type)</span><span class="type-signature"> &rarr; {boolean}</span></h4>
-    
-
-    
-
-
-
-<div class="description">
-    <p>Check if we have a recipe <em>in memory</em> for the given type string. The recipe must have been
-registered with the instance and loaded into memory, the function does not check for
-<a href="global.html#RecipeObj">Recipe objects</a> in storage.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
-    
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>type</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Any string</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line104">line 104</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-
-
-<h5>Returns:</h5>
-
-        
-<div class="param-desc">
-    <p>Returns true if the given string is the name of a type that we have a
-recipe consisting of an array of rules for.</p>
-</div>
-
-
-
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
-<span class="param-type">boolean</span>
-
-
-    </dd>
-</dl>
-
-    
-
-
-
-
-
-        
-            
-
-    
-
-    
-    <h4 class="name" id=".isVersionedObjectType"><span class="type-signature">(static) </span>isVersionedObjectType<span class="signature">(type)</span><span class="type-signature"> &rarr; {boolean}</span></h4>
-    
-
-    
-
-
-
-<div class="description">
-    <p>Any ONE object with a recipe where any one rule is for a property where <code>isId: true</code> is a
-<em>versioned object</em> with an idHash common to all versions, a version map (stored using
-the idHash) pointing to all versions.</p>
-<h3 id="example">Example</h3>
-<p>See <a href="module-object-recipes.html#.temporarilyAddRecipeToRuntime">temporarilyAddRecipeToRuntime</a>
-for an example of a definition of a versioned ONE object. Using that example of a <code>Mailbox</code>
-object the following call would return <code>true</code> and the output would be <code>&quot;Mailbox&quot; is a
-versioned type</code>:</p>
-<pre class="prettyprint source"><code>if (ObjectRecipes.isVersionedObjectType('Mailbox')) {
-    console.log('&quot;Mailbox&quot; is a versioned type');
-}</code></pre>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
-    
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>type</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>A ONE object type string (or any string really)</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line314">line 314</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-<h5>Throws:</h5>
-
-        
-
-<dl>
-    <dt>
-        <div class="param-desc">
-        <p>If the given type is unknown</p>
-        </div>
-    </dt>
-    <dd></dd>
-    <dt>
-        <dl>
-            <dt>
-                Type
-            </dt>
-            <dd>
-                
-<span class="param-type">TypeError</span>
-
-
-            </dd>
-        </dl>
-    </dt>
-    <dd></dd>
-</dl>
-
-
-    
-
-
-<h5>Returns:</h5>
-
-        
-<div class="param-desc">
-    <p>True if the given type is the type name of a versioned ONE object, false
-otherwise.</p>
-</div>
-
-
-
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
-<span class="param-type">boolean</span>
-
-
-    </dd>
-</dl>
-
-    
-
-
-
-
-
-        
-            
-
-    
-
-    
-    <h4 class="name" id=".removeRecipeFromWorkingMemory"><span class="type-signature">(static) </span>removeRecipeFromWorkingMemory<span class="signature">(type)</span><span class="type-signature"> &rarr; {boolean}</span></h4>
-    
-
-    
-
-
-
-<div class="description">
-    <p>Remove a recipe from memory. ONE core types are not removable.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
-    
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>type</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>ONE object type name of the recipe</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line299">line 299</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-
-
-<h5>Returns:</h5>
-
-        
-<div class="param-desc">
-    <p>Returns true if the recipe existed and has been removed, or false if the
-recipe does not exist or if it is a core type that must not be removed.</p>
-</div>
-
-
-
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
-<span class="param-type">boolean</span>
-
-
-    </dd>
-</dl>
-
-    
-
-
-
-
-
-        
-            
-
-    
-
-    
     <h4 class="name" id=".resolveRuleInheritance"><span class="type-signature">(static) </span>resolveRuleInheritance<span class="signature">(source)</span><span class="type-signature"> &rarr; {<a href="global.html#RecipeRule">RecipeRule</a>}</span></h4>
     
 
@@ -1682,249 +1925,6 @@ rule to inherit from, otherwise returns the source rule itself</p>
 
 
         
-            
-
-    
-
-    
-    <h4 class="name" id=".temporarilyAddRecipeToRuntime"><span class="type-signature">(static) </span>temporarilyAddRecipeToRuntime<span class="signature">(uncheckedRecipe)</span><span class="type-signature"> &rarr; {undefined}</span></h4>
-    
-
-    
-
-
-
-<div class="description">
-    <p>Add a recipe to working memory. The &quot;Recipe&quot; object may or may not exist in storage.</p>
-<p>A recipe consists of an array of objects of type RecipeRule for the given type (&quot;name&quot;)
-string. The recipe's rules are checked for the property names and the corresponding types but
-no further: For example, if you forget &quot;itemprop&quot; (mandatory, a string) in a rule, or if you
-have the wrong type of item on a rule property a TypeError is thrown. However, for &quot;type&quot; and
-a rule's &quot;itemprop&quot; string property we only guard against HTML-breaking &quot;&lt;&quot; and &quot;&gt;&quot; and
-against whitespace, and we don't check if any other recipes you refer to exist and a wide
-range of conceivable problems.</p>
-<p>A recipe for a ONE object type consists of arrays of objects describing the data properties.
-Allowed rule properties are explained in <a href="global.html#RecipeRule">RecipeRule</a>, short summary:</p>
-<p>Mandatory:</p>
-<ul>
-<li>itemprop: string</li>
-</ul>
-<p>Optional:</p>
-<ul>
-<li>makeHref: boolean</li>
-<li>referenceTo: Set<OneObjectTypeNames | '*'>  // '*' means any known ONE object type</li>
-<li>isId: boolean</li>
-<li>list: undefined|'orderedByONE'|'orderedByApp'</li>
-<li>hashLink: boolean -- object link (plain hash)</li>
-<li>idLink: boolean -- object ID link (plain hash)</li>
-<li>clobLink: boolean -- CLOB file link (plain hash)</li>
-<li>blobLink: boolean -- BLOB file link (plain hash)</li>
-<li>valueType: ValueTypeStrings ('string' | 'boolean' | 'number' | 'object')</li>
-</ul>
-<h3 id="example">Example</h3>
-<p>The following code adds a recipe for a ONE object type &quot;Mailbox&quot;:</p>
-<pre class="prettyprint source"><code>const ObjectRecipes from 'one/lib/object-recipes.js');
-
-if (!ObjectRecipes.hasRecipe('Mailbox')) {
-    ObjectRecipes.temporarilyAddRecipeToRuntime({
-        type: 'Recipe',
-        name: 'Mailbox',
-        rule: [
-            // SHA-256 hash pointing to OneTest$ImapAccount object that mailbox belongs to.
-            // Both the account and the name are the ID attributes of this VERSIONED object,
-            // meaning any Mailbox object with the same account and name will be a version of
-            // the same object, varying only in the data properties not marked as &quot;isID:true&quot;.
-            { itemprop: 'account', isId: true, referenceTo: new Set(['Account']) },
-            { itemprop: 'name', isId: true },
-            // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
-            // still valid. This 32 bit integer can be fully represented by a Javascript number.
-            { itemprop: 'uidValidity', valueType: 'number' },
-            // A JSON-stringified UID => OneTest$Email-BLOB-hash map
-            { itemprop: 'uidEmailBlobMap', valueType: 'object' },
-        ]
-    });
-}</code></pre><p>A ONE object created using this recipe would look like this (indentation and newlines added
-fore readability, not present in the actual microdata):</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Mailbox&quot;>
-  &lt;span itemprop=&quot;account&quot;>8296cf598c1af767b5287....2bd96eae03448da3066aa&lt;/span>
-  &lt;span itemprop=&quot;name&quot;>INBOX&lt;/span>
-  &lt;span itemprop=&quot;uidValidity&quot;>1455785767&lt;/span>
-  &lt;span itemprop=&quot;uidEmailBlobMap&quot;>...[JSON]....&lt;/span>
-&lt;/span></code></pre>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
-    
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>uncheckedRecipe</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#RecipeObj">RecipeObj</a></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>(Hopefully) a <a href="global.html#RecipeObj">ONE "Recipe" object</a></p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line190">line 190</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-<h5>Throws:</h5>
-
-        
-
-<dl>
-    <dt>
-        <div class="param-desc">
-        <p>Throws a TypeError when there is an error in the recipe that our
-(incomplete) tests detect</p>
-        </div>
-    </dt>
-    <dd></dd>
-    <dt>
-        <dl>
-            <dt>
-                Type
-            </dt>
-            <dd>
-                
-<span class="param-type">TypeError</span>
-
-
-            </dd>
-        </dl>
-    </dt>
-    <dd></dd>
-</dl>
-
-
-    
-
-
-<h5>Returns:</h5>
-
-        
-<div class="param-desc">
-    <p>Returns nothing, but if a type with the given name already exists it
-throws an error, also if the given recipe does not pass a few basic tests</p>
-</div>
-
-
-
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
-<span class="param-type">undefined</span>
-
-
-    </dd>
-</dl>
-
-    
-
-
-
-
-
-        
     
 
     
@@ -1940,7 +1940,7 @@ throws an error, also if the given recipe does not pass a few basic tests</p>
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
