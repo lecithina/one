@@ -23,7 +23,7 @@ import type {
     WriteStorageApi
 } from './storage.js';
 import type {AccessibleObjectsRequestOptions} from './chum-base.js';
-import type {Void} from './type-checks.js';
+import type {Void} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 /**
@@ -53,7 +53,7 @@ import {temporarilyAddRecipeToRuntime} from './object-recipes.js';
 import {createTrackingPromise} from './util/promise.js';
 import {exists} from './system/storage-base.js';
 import {USE_BASE64} from './system/storage-streams.js';
-import {isFileCreationResult} from './type-checks.js';
+import {isFileCreationResult} from './util/type-checks.js';
 import {MESSAGE_TYPES} from './chum-base.js';
 
 /**

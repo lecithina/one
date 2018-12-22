@@ -19,7 +19,7 @@
 
 import type {FileCreation, ObjectCreationStatus} from './storage.js';
 import type {WebsocketStatistics} from './websocket-promisifier.js';
-import type {Void} from './type-checks.js';
+import type {Void} from './util/type-checks.js';
 
 /**
  * Create an alias for "string" that nevertheless to human readers of the code better shows the

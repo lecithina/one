@@ -168,7 +168,7 @@ import type {
     OneObjectTypes,
     RecipeRule
 } from './core-types.js';
-import type {Void} from './type-checks.js';
+import type {Void} from './util/type-checks.js';
 
 /**
  * This type is used in the ONE microdata parsing modules. It is used to return the value that a
@@ -184,7 +184,7 @@ export type ValueAndPosition<+T> = {|
 |};
 
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
-import {isHash, isString} from './type-checks.js';
+import {isHash, isString} from './util/type-checks.js';
 
 /**
  * Strings saved inside microdata had to have some special characters replaced (see

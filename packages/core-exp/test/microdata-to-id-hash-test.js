@@ -5,7 +5,7 @@
 
 /*::
 import type {IteratorCbParam} from '../lib/object-graph-iterator.js.flow';
-import type {Null} from '../lib/type-checks.js.flow';
+import type {Null} from '../lib/util/type-checks.js.flow';
 import type {WriteStorageApi} from '../lib/storage.js.flow';
  */
 

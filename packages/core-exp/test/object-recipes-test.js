@@ -12,7 +12,7 @@ const ObjectToMicrodata = require('../lib/object-to-microdata.js');
 const MicrodataToObject = require('../lib/microdata-to-object.js');
 const TestTypes = require('./_register-types.js');
 // const ObjectRecipes = require('../lib/object-recipes.js');
-const TypeChecks = require('../lib/type-checks.js');
+const TypeChecks = require('../lib/util/type-checks.js');
 
 const stringify = require('../lib/util/sorted-stringify.js').stringify;
 

@@ -23,7 +23,7 @@ import type {
 } from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {VersionedObjectResult, WriteStorageApi} from './storage.js';
-import type {Null, Void} from './type-checks.js';
+import type {Null, Void} from './util/type-checks.js';
 
 import {create as createMB} from './message-bus.js';
 import {

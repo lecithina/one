@@ -17,7 +17,7 @@ import type {MessageRequestHandler} from './websocket-request-handler.js';
 import type {BinaryMessageHandler, MessageResponseHandler} from './websocket-response-handler.js';
 import type {WriteStorageApi} from './storage.js';
 import type {TrackingPromiseObj} from './util/promise.js';
-import type {Null, Void} from './type-checks.js';
+import type {Null, Void} from './util/type-checks.js';
 
 /**
  * The numbers are without network overhead. The number of sent requests always includes the
@@ -151,7 +151,7 @@ export type WebsocketError = Error & {
 import {create as createMB} from './message-bus.js';
 import {createTrackingPromise} from './util/promise.js';
 import {createReadonlyTrackingObj} from './util/object.js';
-import {isObject, isNumber} from './type-checks.js';
+import {isObject, isNumber} from './util/type-checks.js';
 import {create as createWebsocket} from './system/websocket.js';
 import {createHandler as createWSRequestHandler} from './websocket-request-handler.js';
 import {createHandler as createWSResponseHandler} from './websocket-response-handler.js';

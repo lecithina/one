@@ -16,7 +16,7 @@
  * @module
  */
 
-import {isObject} from '../type-checks.js';
+import {isObject} from './type-checks.js';
 
 /**
  * Method for deep-cloning a Javascript object

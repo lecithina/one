@@ -40,7 +40,7 @@ import type {
     VersionedObjectResult,
     WriteStorageApi
 } from './storage.js';
-import type {Null} from './type-checks.js';
+import type {Null} from './util/type-checks.js';
 
 import {create as createMB} from './message-bus.js';
 import {CREATION_STATUS} from './storage-base-common.js';

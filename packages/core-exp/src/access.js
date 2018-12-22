@@ -21,7 +21,7 @@ import type {
 } from './core-types.js';
 import type {IteratorCbParam} from './object-graph-iterator.js';
 import type {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage.js';
-import type {Void} from './type-checks.js';
+import type {Void} from './util/type-checks.js';
 
 /**
  * Pair of arrays of ID object references `[Array<ReferenceToIdObj>, Array<ReferenceToIdObj>]`
@@ -35,7 +35,7 @@ import {
     ensureReferenceObject,
     ensureReferenceToIdObject,
     isReferenceToIdObject
-} from './type-checks.js';
+} from './util/type-checks.js';
 
 import {SET_ACCESS_MODE} from './storage-base-common.js';
 

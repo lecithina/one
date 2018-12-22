@@ -31,14 +31,14 @@ import type {PersonObj} from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {SimpleReadStream} from './storage-base-common.js';
 import type {VersionedObjectResult} from './storage.js';
-import type {Void} from './type-checks.js';
+import type {Void} from './util/type-checks.js';
 
 import {create as createMB} from './message-bus.js';
 import {calculateIdHashOfObj, MICRODATA_START} from './util/object.js';
 import {readUTF8TextFile} from './system/storage-base.js';
 import {createFileReadStream} from './system/storage-streams.js';
 import {getObjectByIdHash} from './storage-versioned-objects.js';
-import {isObject, ensureArrayOfSHA256Hash, ensureHash} from './type-checks.js';
+import {isObject, ensureArrayOfSHA256Hash, ensureHash} from './util/type-checks.js';
 import {getNthHash as getNthVersionMapHash} from './version-map-query.js';
 
 const MessageBus: MessageBusObj = createMB('chum-exporter-service-functions');

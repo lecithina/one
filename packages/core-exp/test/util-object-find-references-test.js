@@ -10,7 +10,7 @@ const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const ObjectFindReferences = require('../lib/util/object-find-links.js');
 const StorageUnversionedObjects = require('../lib/storage-unversioned-objects.js');
 
-const ensureHash = require('../lib/type-checks.js').ensureHash;
+const ensureHash = require('../lib/util/type-checks.js').ensureHash;
 
 const TestTypes = require('./_register-types.js');
 

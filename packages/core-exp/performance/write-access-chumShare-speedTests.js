@@ -46,7 +46,7 @@ const PromiseHelpers = require('../lib/util/promise.js');
 const Storage = require('../lib/storage.js');
 const StorageBaseCommon = require('../lib/storage-base-common.js');
 const StorageHelpers = require('../test/_storage-helpers.js');
-const TypeChecks = require('../lib/type-checks.js');
+const TypeChecks = require('../lib/util/type-checks.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isObject = TypeChecks.isObject;

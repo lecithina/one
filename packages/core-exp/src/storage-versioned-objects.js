@@ -26,7 +26,7 @@ import type {
     VersionMapEntry,
     VersionUpdatePolicyValues
 } from './storage.js';
-import type {Void} from './type-checks.js';
+import type {Void} from './util/type-checks.js';
 
 /**
  * This is the type of the callback function when you subscribe to "new versioned object" events
@@ -53,7 +53,7 @@ import {calculateIdHashOfObj} from './util/object.js';
 import {convert as convertObjToMicrodata} from './object-to-microdata.js';
 import {hasRecipe, isVersionedObjectType} from './object-recipes.js';
 import {setIdHash} from './storage-id-hash-cache.js';
-import {isObject} from './type-checks.js';
+import {isObject} from './util/type-checks.js';
 import {getNthEntry as getNthVersionMapEntry} from './version-map-query.js';
 import {createMapOrAppendEntry as createVersionMapOrAppendEntry} from './version-map-updater.js';
 import {clone} from './util/clone-object.js';

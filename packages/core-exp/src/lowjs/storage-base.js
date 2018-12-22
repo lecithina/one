@@ -44,7 +44,7 @@ import {
 import {join} from 'path';
 import {createCryptoHash} from './crypto-helpers.js';
 import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
-import {isHash} from '../type-checks.js';
+import {isHash} from '../util/type-checks.js';
 import {getTypeFromMicrodata, MICRODATA_START} from '../util/object.js';
 import {BINARY} from '../object-recipes.js';
 

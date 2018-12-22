@@ -8,7 +8,7 @@ import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js.flow
 import type {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
 import type {FileCreation, UnversionedObjectResult, WriteStorageApi} from
  '../lib/storage.js.flow';
- import type {Null, Void} from '../lib/type-checks.js.flow';
+ import type {Null, Void} from '../lib/util/type-checks.js.flow';
  */
 
 /*******************************************************************

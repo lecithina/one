@@ -68,7 +68,7 @@
 import type {OneObjectTypeNamesAndBinary, OneUnversionedObjectTypes} from '../core-types.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
 import type {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage.js';
-import type {Null} from '../type-checks.js';
+import type {Null} from '../util/type-checks.js';
 
 /*
  * NOTE ABOUT ERRORS
@@ -85,7 +85,7 @@ import {createCryptoHash} from './crypto-helpers.js';
 import {getTypeFromMicrodata, MICRODATA_START} from '../util/object.js';
 import {convert as convertObjToMicrodata} from '../object-to-microdata.js';
 import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
-import {isHash} from '../type-checks.js';
+import {isHash} from '../util/type-checks.js';
 import {BINARY} from '../object-recipes.js';
 
 type DBObject = {|

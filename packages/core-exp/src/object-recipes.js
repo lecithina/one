@@ -29,12 +29,12 @@ import type {
     RecipeRule
 } from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
-import type {Void} from './type-checks.js';
+import type {Void} from './util/type-checks.js';
 
 import {CORE_RECIPES} from './core-types.js';
 import {create as createMB} from './message-bus.js';
 import {findAllLinkedRules} from './util/recipe-find-linked-rules.js';
-import {ensureRecipeObj} from './type-checks.js';
+import {ensureRecipeObj} from './util/type-checks.js';
 
 const MessageBus: MessageBusObj = createMB('object-recipes');
 

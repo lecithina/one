@@ -28,7 +28,7 @@ import type {
     ReferenceObj
 } from './core-types.js';
 import type {SimpleWriteStream} from './storage-base-common.js';
-import type {Void} from './type-checks.js';
+import type {Void} from './util/type-checks.js';
 
 // ===========================================================================================
 // Files (UTF-8 text files in general, CLOBs, BLOBs)

@@ -17,7 +17,7 @@ import type {ExporterStats} from './chum-exporter.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import type {TrackingPromiseObj} from './util/promise.js';
-import type {Void} from './type-checks.js';
+import type {Void} from './util/type-checks.js';
 
 import {MESSAGE_TYPES} from './chum-base.js';
 import {createFindAccessibleObjects} from './chum-exporter-find-objects.js';

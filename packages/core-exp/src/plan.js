@@ -30,7 +30,7 @@ import type {
     ObjectCreationStatus,
     PlanOptions
 } from './storage.js';
-import type {Void} from './type-checks.js';
+import type {Void} from './util/type-checks.js';
 
 /**
  * The result of a "Plan" is returned in this form from the helper methods so that the PlanEnd
@@ -89,7 +89,7 @@ import {getObjectWithType, storeUnversionedObject} from './storage-unversioned-o
 import {getPreviousResult} from './plan-existing-results.js';
 import {rollback} from './plan-rollback.js';
 import {referenceObjectsHandler} from './storage-references-handler.js';
-import {isObject} from './type-checks.js';
+import {isObject} from './util/type-checks.js';
 import {calculatePlanEndHash} from './plan-PlanEnd-hash.js';
 import {stringify} from './util/sorted-stringify.js';
 

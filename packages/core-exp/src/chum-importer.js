@@ -17,7 +17,7 @@ import type {RecipeObj} from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {WriteStorageApi} from './storage.js';
 import type {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base.js';
-import type {Void} from './type-checks.js';
+import type {Void} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions.js';
 import type {TrackingPromiseObj} from './util/promise.js';
@@ -29,7 +29,7 @@ import {create as createMB} from './message-bus.js';
 import {createTrackingPromise, serializeWithType} from './util/promise.js';
 import {hasRecipe, BINARY, UTF8} from './object-recipes.js';
 import {exists} from './system/storage-base.js';
-import {ensureArrayOfSHA256Hash, isHash, isObject, isNumber, isString} from './type-checks.js';
+import {ensureArrayOfSHA256Hash, isHash, isObject, isNumber, isString} from './util/type-checks.js';
 import {MESSAGE_TYPES} from './chum-base.js';
 
 const MessageBus: MessageBusObj = createMB('chum-importer');

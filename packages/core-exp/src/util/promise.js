@@ -13,7 +13,7 @@
  */
 
 import type {MessageBusObj} from '../message-bus.js';
-import type {Void} from '../type-checks.js';
+import type {Void} from './type-checks.js';
 
 /**
  * See {@link createTrackingPromise}
@@ -30,7 +30,7 @@ export type TrackingPromiseObj<T> = {|
 |};
 
 import {create as createMB} from '../message-bus.js';
-import {isFunction, isObject} from '../type-checks.js';
+import {isFunction, isObject} from './type-checks.js';
 
 const MessageBus: MessageBusObj = createMB('util/promise');
 

@@ -17,7 +17,7 @@
 
 import type {ModuleObj} from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
-import type {Void} from './type-checks.js';
+import type {Void} from './util/type-checks.js';
 
 /**
  * This is the return value of the
