@@ -25,6 +25,7 @@ import type {
 /**
  * This is a shortcut type so that instead of having to write the lengthy `void | T` one can
  * simply write `Void<T>`. This is better than writing `?T` because that would include `null`.
+ * @private
  * @typedef {undefined|*} Void
  */
 export type Void<T> = void | T;
@@ -32,6 +33,7 @@ export type Void<T> = void | T;
 /**
  * This is a shortcut type so that instead of having to write the lengthy `null | T` one can
  * simply write `Null<T>`. This is better than writing `?T` because that would include `undefined`.
+ * @private
  * @typedef {null|*} Null
  */
 export type Null<T> = null | T;
@@ -242,16 +244,16 @@ export function isHash (thing: mixed): boolean %checks {
  * The function returns the given value after making sure it is a SHA-256 hexadecimal string. It
  * throws a TypeError if this is not the case.
  * @static
- * @param {*} value
+ * @param {*} thing
  * @returns {SHA256Hash}
  * @throws {TypeError}
  */
-export function ensureHash (value: mixed): SHA256Hash {
-    if (isHash(value)) {
-        return ((value: any): SHA256Hash);
+export function ensureHash (thing: mixed): SHA256Hash {
+    if (isHash(thing)) {
+        return ((thing: any): SHA256Hash);
     }
 
-    throw new TypeError(`Value "${stringify(value)}" is not a SHA-256 hash`);
+    throw new TypeError(`Value "${stringify(thing)}" is not a SHA-256 hash`);
 }
 
 /**
@@ -289,32 +291,32 @@ export function isReferenceToIdObject (thing: mixed): boolean %checks {
  * The function returns the given value after making sure it is a ONE Reference object to a
  * concrete versioned or unversioned object. It throws a TypeError if this is not the case.
  * @static
- * @param {*} value
+ * @param {*} thing
  * @returns {ReferenceObj} Returns the ONE Reference object
  * @throws {TypeError}
  */
-export function ensureReferenceObject (value: mixed): ReferenceObj {
-    if (isReferenceObject(value)) {
-        return ((value: any): ReferenceObj);
+export function ensureReferenceObject (thing: mixed): ReferenceObj {
+    if (isReferenceObject(thing)) {
+        return ((thing: any): ReferenceObj);
     }
 
-    throw new TypeError(`Value "${stringify(value)}" is not a ONE Reference object`);
+    throw new TypeError(`Value "${stringify(thing)}" is not a ONE Reference object`);
 }
 
 /**
  * The function returns the given value after making sure it is a ONE ID Reference object. It
  * throws a TypeError if this is not the case.
  * @static
- * @param {*} value
+ * @param {*} thing
  * @returns {ReferenceToIdObj} Returns the ONE ID Reference object
  * @throws {TypeError}
  */
-export function ensureReferenceToIdObject (value: mixed): ReferenceToIdObj {
-    if (isReferenceToIdObject(value)) {
-        return ((value: any): ReferenceToIdObj);
+export function ensureReferenceToIdObject (thing: mixed): ReferenceToIdObj {
+    if (isReferenceToIdObject(thing)) {
+        return ((thing: any): ReferenceToIdObj);
     }
 
-    throw new TypeError(`Value "${stringify(value)}" is not a ONE ID Reference object`);
+    throw new TypeError(`Value "${stringify(thing)}" is not a ONE ID Reference object`);
 }
 
 /**
