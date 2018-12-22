@@ -37,9 +37,8 @@ export type LinkedObjectsList = {|
     clobs: Array<SHA256Hash>
 |};
 
-import * as ObjectRecipes from '../object-recipes.js';
-
-export const MICRODATA_START = '<span itemscope itemtype="http://refin.io/';
+import {getRecipe, resolveRuleInheritance} from '../object-recipes.js';
+import {MICRODATA_START} from './object.js';
 
 /**
  * Belongs to export findLinkedHashesInObject()
@@ -86,7 +85,7 @@ function iterateObjectUsingRecipe (
 
     // Only success is reported from within this loop, failure just falls through.
     for (let i = 0; i < rulesLength; i++) {
-        const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(rules[i]);
+        const actualRule: RecipeRule = resolveRuleInheritance(rules[i]);
 
         // If the expected property actually has a value in the given object:
         if (obj[actualRule.itemprop] !== undefined) {
@@ -142,7 +141,7 @@ function findLinks2 (
     obj: $ReadOnly<OneObjectTypes>,
     linkLists: LinkedObjectsList
 ): LinkedObjectsList {
-    const recipe: RecipeObj = ObjectRecipes.getRecipe(obj.type);
+    const recipe: RecipeObj = getRecipe(obj.type);
 
     iterateObjectUsingRecipe(obj, recipe.rule, linkLists);
 

@@ -37,6 +37,7 @@ import type {Void} from './type-checks.js';
 export type NewVersionedObjectCb<T: OneVersionedObjectTypes> = ($ReadOnly<VersionedObjectResult<T>>) => Void<Promise<void>>;
 
 /**
+ * @private
  * @typedef {undefined | Set<OneVersionedObjectTypeNames>}
  */
 type SubscriptionsTypes = Set<OneVersionedObjectTypeNames>;

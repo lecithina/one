@@ -33,6 +33,7 @@ import type {
 /**
  * This is a helper object to return two items from the function that creates the write API
  * object for every Plan.
+ * @private
  * @typedef {Object} PlanStorageApiAndWriters
  * @property {WriteStorageApi} api The storage API with write methods
  * @property {PlanWritersPromises} writers All collected storage writer promises created by the

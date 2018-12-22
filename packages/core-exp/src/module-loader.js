@@ -27,6 +27,7 @@ import type {Void} from './type-checks.js';
  * of their code. Required dependencies the same - they are available only for ONE modules, we
  * don't know (or care) about dependencies of system modules or core ONE library modules since
  * we won't have hashes for their code anyway and could only collect name strings.
+ * @private
  * @typedef {Object} LoadModule
  * @property {string} name The loaded module's name
  * @property {SHA256Hash} [hash] The loaded module's ONE object hash

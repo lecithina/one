@@ -104,17 +104,20 @@ const LEVEL_COLOR = isBrowser ? {
 type LogLevels = 'debug' | 'info' | 'alert' | 'error';
 
 /**
+ * @private
  * @typedef {Object} Logger
  * @property {Function} debug This function is used to write "debug" messages to the console.
  * @property {Function} info This function is used to write "info" messages to the console.
  * @property {Function} alert This function is used to write "alert" messages to the console.
  * @property {Function} error This function is used to write "error" messages to the console.
  */
+type Logger = {[LogLevels]: (id: string, txt: string) => void};
 
 /**
+ * @private
  * @type {Logger}
  */
-const Log: {[LogLevels]: (id: string, txt: string) => void} = {};
+const Log: Logger = {};
 
 let printInstanceName: boolean = false;
 

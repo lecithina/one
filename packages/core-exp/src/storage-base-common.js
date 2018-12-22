@@ -23,6 +23,7 @@ import type {Null, Void} from './type-checks.js';
  *
  * The storage space for "blobs" is shared across instances, all others belong to a specific
  * Instance ID.
+ * @global
  * @typedef {'objects'|'tmp'|'version-maps'|'reverse-maps'} StorageDirTypes
  */
 export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps';

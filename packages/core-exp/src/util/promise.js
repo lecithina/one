@@ -17,6 +17,7 @@ import type {Void} from '../type-checks.js';
 
 /**
  * See {@link createTrackingPromise}
+ * @global
  * @typedef {Object} TrackingPromiseObj
  * @property {Promise<*>} promise The tracking promise
  * @property {function(*)} resolve The method that resolves the tracking promise

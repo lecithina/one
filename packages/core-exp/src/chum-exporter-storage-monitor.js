@@ -51,14 +51,17 @@ export type FindAccessibleObjectsFn = (
  * objects starting from reference object links in {@link AccessObj|Access[Mutable]} objects.
  * The function collects hashes of accessible objects as well as ID object link hashes. It does
  * not collect created before a cutoff timestamp sent by the remote instance.
+ * @private
  * @typedef {function(IteratorCbParam=):Promise<undefined>} HashesCollectorFn
  */
 type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
 
 /**
+ * This structure is used to return values obtained from parsing the version map of a versioned
+ * object.
  * @typedef {Object} HashAndTimestamp
- * @property {SHA256Hash} hash
- * @property {number} timestamp
+ * @property {SHA256Hash} hash The hash of a concrete version
+ * @property {number} timestamp The creation timestamp of that version
  */
 export type HashAndTimestamp = {|
     hash: SHA256Hash,
@@ -69,16 +72,19 @@ export type HashAndTimestamp = {|
  * Function that receives hash, ID hash and timestamp and starts an object graph iterator
  * starting from this given root object. The return value is that of the iterator functions
  * {@link object-graph-iterator.iterate} function.
+ * @private
  * @typedef {function(HashAndTimestamp):Promise<boolean>}
  */
 type GraphIteratorFn = (HashAndTimestamp) => Promise<boolean>;
 
 /**
+ * @private
  * @typedef {function(Array<HashAndIdHashAndTimestamp>):Promise<boolean>} ProcessNewObjVersionsFn
  */
 type ProcessNewObjVersionsFn = (VersionedObjectResult<OneVersionedObjectTypes>) => Promise<boolean>;
 
 /**
+ * @private
  * @typedef {function(Array<HashAndIdHashAndTimestamp>):Promise<boolean>} ProcessAccessObjsDataFn
  */
 type ProcessAccessObjsDataFn = (Array<HashAndIdHashAndTimestamp>) => Promise<boolean>;

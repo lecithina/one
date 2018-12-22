@@ -59,6 +59,7 @@ import type {OneVersionedObjectTypes} from './core-types.js';
 export type NewVersionMapEntryCb<T: OneVersionedObjectTypes> = ($ReadOnly<VersionedObjectResult<T>>) => Void<Promise<void>>;
 
 /**
+ * @private
  * @typedef {undefined | Set<SHA256Hash>}
  */
 type SubscriptionsIdHashes = Set<SHA256Hash>;

@@ -36,6 +36,7 @@ export type MessageHandlerCB = (src: string, ...messages: Array<mixed>) => void;
  * import {create} from './message-bus.js';
  * const MessageBus = create('some-id-string');
  * ```
+ * @global
  * @typedef {Object} MessageBusObj
  * @property {string} id The ID used on the message bus to identify messages sent through this
  * MessageBus object.

@@ -110,13 +110,14 @@ const BASE_TYPES = new Set(['string', 'number', 'boolean']);
  * string. Something to keep in mind should ONE microdata ever use attributes.
  *
  * See {@link https://stackoverflow.com/a/7279035/544779}
- *
- * @private
- * @param {string} html
- * @returns {string}
+ * @static
+ * @param {string} value The raw string of a ONE object property value potentially containing
+ * characters that would break the HTML parsing of the microdata
+ * @returns {string} Returns the string with "<", ">" and "&" characters replaced by their
+ * respective HTML entities
  */
-function escapeForHtml (html: string): string {
-    return String(html)
+export function escapeForHtml (value: string): string {
+    return String(value)
     .replace(/&/g, '&amp;')  // This must go first! We create new "&" characters next...
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
@@ -358,13 +359,10 @@ function convertValue (
     rule: $ReadOnly<RecipeRule>,
     val: any
 ): string {
-    // Our policy: Keep the function parameter immutable
-    let newVal = val;
-
     // If there is no value for a rule in the recipe then we simply leave out the output for that
     // rule - missing value on the input is reflected in the output. If this is an ID property a
     // missing value is an error.
-    if (newVal === undefined || newVal === null) {
+    if (val === undefined || val === null) {
         // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
         if (rule.isId === true || rule.optional !== true) {
             throw new Error(
@@ -376,9 +374,12 @@ function convertValue (
         return '';
     }
 
-    if (rule.list !== undefined && !Array.isArray(newVal)) {
+    if (rule.list !== undefined && !Array.isArray(val)) {
         throw new Error(`property "${rule.itemprop}" should be an array`);
     }
+
+    // Our policy: Keep the function parameter immutable
+    let newVal = val;
 
     // If value is a single item, make it an array so that it has a "map" function. This way we
     // don't need to differentiate between individual and array values - the output for both is

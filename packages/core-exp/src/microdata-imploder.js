@@ -55,16 +55,29 @@ import {readUTF8TextFile} from './system/storage-base.js';
 import {isString} from './type-checks.js';
 import {getNthEntry} from './version-map-query.js';
 
-// Convenience constant to create only a single Set object when we tell microdata-to-object's
-// parseObject() function to expect a "Reference"
+/**
+ * Convenience constant to create only a single Set object when we tell microdata-to-object's
+ * parseObject() function to expect a "Reference"
+ * @private
+ * @type {Set<'Reference','ReferenceToId'>}
+ */
 const REFERENCE = new Set(['Reference', 'ReferenceToId']);
 
-// Begins with <span itemprop="propertyName" -- we don't know the property name but we try
-// to match beginning with the very first character we can be sure of, which is a '"' just
-// after the property name. This matches both types "Reference" and "ReferenceToId" but needs
-// extra code to ensure it is one of those two (an app could have defined types that too start
-// with "Reference...").
+/**
+ * Begins with <span itemprop="propertyName" -- we don't know the property name but we try
+ * to match beginning with the very first character we can be sure of, which is a '"' just
+ * after the property name. This matches both types "Reference" and "ReferenceToId" but needs
+ * extra code to ensure it is one of those two (an app could have defined types that too start
+ * with "Reference...").
+ * @private
+ * @type {'" itemscope itemtype="http://refin.io/Reference'}
+ */
 const SEARCH_STR: string = '" itemscope itemtype="http://refin.io/Reference';
+
+/**
+ * @private
+ * @type {47}
+ */
 const SEARCH_STR_LENGTH: number = SEARCH_STR.length;
 
 /**

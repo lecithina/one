@@ -183,11 +183,6 @@ export type ValueAndPosition<+T> = {|
     +position: number
 |};
 
-/**
- * @typedef {function(string,?function)} StringToValueConversionFunction
- */
-type StringToValueConversionFunction = (string, Void<(string) => any>) => mixed;
-
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
 import {isHash, isString} from './type-checks.js';
 
@@ -195,7 +190,7 @@ import {isHash, isString} from './type-checks.js';
  * Strings saved inside microdata had to have some special characters replaced (see
  * {@link https://stackoverflow.com/a/7279035/544779}.
  * This is the reverse of what we did when creating microdata strings in function
- * `escapeHtml()` of module object-to-microdata.js
+ * `escapeHtml()` of module {@link module:object-to-microdata|object-to-microdata.js}
  * @static
  * @param {string} html A string that needs to be HTML-escaped
  * @returns {string} Returns the HTML-escaped string
@@ -206,17 +201,6 @@ export function unescapeFromHtml (html: string): string {
     .replace(/&lt;/g, '<')
     .replace(/&amp;/g, '&');
 }
-
-/**
- * @typedef {Object} CONVERSION_FUNCTIONS_OBJ
- * @property {function(string):*} string
- * @property {function(string):*} boolean
- * @property {function(string):*} number
- * @property {function(string):*} regexp
- * @property {function(string):*} object
- * @property {function(string):*} function
- */
-type CONVERSION_FUNCTIONS_OBJ = {[ValueTypeStrings]: StringToValueConversionFunction};
 
 /**
  * @private
@@ -261,8 +245,8 @@ function stringToRegexp (val: string): RegExp {
     return new RegExp(
         // Exclude the leading and trailing "/" slashes
         unescapeFromHtml(val).substring(1, flagsPosition),
-    // Start after the trailing "/" slash
-    unescapeFromHtml(val).substring(flagsPosition + 1)
+        // Start after the trailing "/" slash
+        unescapeFromHtml(val).substring(flagsPosition + 1)
     );
 }
 
@@ -310,9 +294,20 @@ function stringToFunction (val: string): (any => any) {
  * that the latter cannot be optimized by teh JS runtime (compiled) because the types it returns
  * keep changing all the time. The type signatures of these short functions on the other hand
  * are stable.
- * @type {CONVERSION_FUNCTIONS_OBJ}
+ *
+ * The conversion functions each take one string argument of unescaped microdata (i.e. "<", ">"
+ * and "&" characters written as HTML entities), unescape the microdata string to a regular
+ * string with the escaped characters replaced by the actual characters, convert the string to
+ * the respective type, and return the result.
+ * @type {Object}
+ * @property {function(string):*} string (string) => string
+ * @property {function(string):*} boolean (string) => boolean
+ * @property {function(string):*} number (string) => number
+ * @property {function(string):*} regexp (string) => RegExp
+ * @property {function(string):*} object (string) => Object
+ * @property {function(string):*} function (string) => Function
  */
-export const CONVERSION_FUNCTIONS: CONVERSION_FUNCTIONS_OBJ = {
+export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: Function} = {
     string: stringToString,
     boolean: stringToBoolean,
     number: stringToNumber,
@@ -733,9 +728,9 @@ function parseInnerHeader (
  * turn receives from the recipe used to parse a *sub-*object.
  * @static
  * @param {string} html The full original HTML string
- * @param {?Set<OneObjectTypeNames|"*">} [expectedType] Expect certain type strings, or '*' if
- * we should accept any ONE object type that we have a recipe for. For included sub-objects this
- * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
+ * @param {Set<OneObjectTypeNames|"*">} [expectedType] Expect certain type strings, or '*' if we
+ * should accept any ONE object type that we have a recipe for. For included sub-objects this is
+ * set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @returns {ValueAndPosition}
  * @throws {Error}
  */

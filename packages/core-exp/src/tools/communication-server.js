@@ -38,7 +38,7 @@ function log (...args: Array<mixed>): void {
  * @private
  * @param {WebSocket} ws
  * @param {*} msg
- * @returns {?string} Returns the group name or undefined
+ * @returns {undefined|string} Returns the group name or undefined
  */
 function registerNewClient (ws: WebSocket, msg: mixed): Void<string> {
     // NOTE: CLOSE CODES 4001, 4002
