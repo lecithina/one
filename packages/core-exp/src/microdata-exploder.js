@@ -827,8 +827,8 @@ async function parseObject (
  * type or an array of expected type names which if not matched by the microdata leads to a
  * `TypeError` when attempting to parse the microdata. Leaving this parameter undefined or
  * setting it to '*' disables the type check.
- * @returns {AnyObjectCreation} Returns the result of storing the exploded object. All inner
- * objects were stored separately and replaced by Reference objects.
+ * @returns {Promise<AnyObjectCreation>} Returns the result of storing the exploded object. All
+ * inner objects were stored separately and replaced by Reference objects.
  * @throws {(Error|TypeError)}
  */
 export async function explode (
