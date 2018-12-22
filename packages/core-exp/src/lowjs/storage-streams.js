@@ -13,19 +13,24 @@
  * @module
  */
 
+import type {ReadStream, Stats, WriteStream} from 'fs';
 import type {FileCreation, ObjectCreationStatus} from '../storage.js';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.js';
 import type {TrackingPromiseObj} from '../util/promise.js';
 import type {Null} from '../type-checks.js';
 
-import * as path from 'path';
-import * as fs from 'fs';
-import * as crypto from 'crypto';
+import {join} from 'path';
+import {createReadStream, createWriteStream, rename, stat, unlink} from 'fs';
+import {createHash} from 'crypto';
 
-import * as PromiseUtils from '../util/promise.js';
 import * as StorageBase from './storage-base.js';
-import * as StorageBaseDeleteFile from './storage-base-delete-file.js';
-import * as StorageBaseCommon from '../storage-base-common.js';
+import {createTrackingPromise} from '../util/promise.js';
+import {deleteFile} from './storage-base-delete-file.js';
+import {
+    createTempFileName,
+    CREATION_STATUS,
+    decorateAsFileNotFoundError
+} from '../storage-base-common.js';
 
 /**
  * Platform feature detection: This flag can is queried by chum-importers sendGetBlobRequest
@@ -57,20 +62,20 @@ function moveFromTempToObjectSpace (
             throw new TypeError('File name is missing (old, new, or both)');
         }
 
-        const oldWithPath: string = path.join(StorageBase.STORAGE_DIR.tmp, oldName);
-        const newWithPath: string = path.join(StorageBase.STORAGE_DIR.objects, newName);
+        const oldWithPath: string = join(StorageBase.STORAGE_DIR.tmp, oldName);
+        const newWithPath: string = join(StorageBase.STORAGE_DIR.objects, newName);
 
         // If renaming fails because the file already exists we delete the temporary file. The
         // context is the fact that ONE stores files under the SHA-256 of their contents, so if
         // something already exists we conclude the exact same file already exists, and there
         // is therefore no point in keeping the old one around.
-        fs.stat(newWithPath, (err: ?ErrnoError, stats: fs.Stats) => {
+        stat(newWithPath, (err: ?ErrnoError, stats: Stats) => {
             if (err && err.code === 'ENOENT') {
                 // "No such file or directory" - perfect, go ahead.
-                fs.rename(oldWithPath, newWithPath, (err: ?ErrnoError) => {
+                rename(oldWithPath, newWithPath, (err: ?ErrnoError) => {
                     if (err && err.code === 'ENOENT') {
                         reject(
-                            StorageBaseCommon.decorateAsFileNotFoundError(
+                            decorateAsFileNotFoundError(
                                 new Error(),
                                 oldName,
                                 'tmp'
@@ -79,7 +84,7 @@ function moveFromTempToObjectSpace (
                     } else if (err) {
                         reject(err);
                     } else {
-                        resolve(StorageBaseCommon.CREATION_STATUS.NEW);
+                        resolve(CREATION_STATUS.NEW);
                     }
                 });
             } else if (err) {
@@ -87,13 +92,13 @@ function moveFromTempToObjectSpace (
                 reject(err);
             } else if (stats.isFile()) {
                 // The target file already exists (and we assume it is the exact same contents)
-                fs.unlink(oldWithPath, (err: ?ErrnoError) => {
+                unlink(oldWithPath, (err: ?ErrnoError) => {
                     if (err && err.code === 'ENOENT') {
                         // The file we were supposed to rename no longer exists. While this is
                         // seemingly okay since the target already exists so that it seems we've
                         // got what we wanted the disappearance of the file is unexpected.
                         reject(
-                            StorageBaseCommon.decorateAsFileNotFoundError(
+                            decorateAsFileNotFoundError(
                                 new Error(),
                                 oldName,
                                 'tmp'
@@ -103,7 +108,7 @@ function moveFromTempToObjectSpace (
                         err.stack += (new Error()).stack;
                         reject(err);
                     } else {
-                        resolve(StorageBaseCommon.CREATION_STATUS.EXISTS);
+                        resolve(CREATION_STATUS.EXISTS);
                     }
                 });
             }
@@ -143,13 +148,13 @@ export function createFileReadStream (
     }
 
     // node.js default highWaterMark of 64 kb; autoClose default: true
-    const stream: fs.ReadStream = fs.createReadStream(
-        path.join(StorageBase.STORAGE_DIR.objects, hash),
+    const stream: ReadStream = createReadStream(
+        join(StorageBase.STORAGE_DIR.objects, hash),
         {encoding}
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker: TrackingPromiseObj<void> = PromiseUtils.createTrackingPromise();
+    const streamTracker: TrackingPromiseObj<void> = createTrackingPromise();
 
     // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
     streamTracker.promise.catch(ignore => undefined);
@@ -251,7 +256,7 @@ export function createFileReadStream (
     stream.on('error', (err: ErrnoError) => {
         if (err.code === 'ENOENT') {
             streamTracker.reject(
-                StorageBaseCommon.decorateAsFileNotFoundError(new Error(), hash, 'objects')
+                decorateAsFileNotFoundError(new Error(), hash, 'objects')
             );
         } else {
             err.stack += (new Error()).stack;
@@ -286,20 +291,20 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
     // Generate a random name for the temporary file by creating a random number sequence of
     // bytes and converting it to a hex string (string length will be twice the number of
     // bytes).
-    const tmpFile: string = StorageBaseCommon.createTempFileName();
+    const tmpFile: string = createTempFileName();
 
     // By definition ONE saves everything using the crypto-hash over the entire buffer (or
     // string) as identifier. Which crypto hash function is used does not matter as long as
     // it is consistent.
-    const cryptoHashObj: crypto$Hash = crypto.createHash('sha256');
+    const cryptoHashObj: crypto$Hash = createHash('sha256');
 
-    const stream: fs.WriteStream = fs.createWriteStream(
-        path.join(StorageBase.STORAGE_DIR.tmp, tmpFile),
+    const stream: WriteStream = createWriteStream(
+        join(StorageBase.STORAGE_DIR.tmp, tmpFile),
         {encoding}
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker: TrackingPromiseObj<FileCreation> = PromiseUtils.createTrackingPromise();
+    const streamTracker: TrackingPromiseObj<FileCreation> = createTrackingPromise();
 
     // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
     streamTracker.promise.catch(ignore => undefined);
@@ -356,7 +361,7 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
             // Orderly end: Just finish with whatever we got thus far and then remove the
             // temporary stream file
             stream.end((): void => {
-                StorageBaseDeleteFile.deleteFile(tmpFile, 'tmp')
+                deleteFile(tmpFile, 'tmp')
                 .then(() => resolve())
                 .catch((err: Error) => {
                     err.stack += (new Error()).stack;
@@ -447,8 +452,7 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
 
         // Remove the temporary file and ignore errors occurring during that step - that error
         // would be secondary to the one we are already dealing with
-        StorageBaseDeleteFile
-        .deleteFile(tmpFile, 'tmp')
+        deleteFile(tmpFile, 'tmp')
         .catch(ignore => undefined)
         .then((): void => {
             err.stack += (new Error()).stack;
@@ -475,19 +479,19 @@ export function storeNodeJSReadStream (
         // Generate a random name for the temporary file by creating a random number sequence of
         // bytes and converting it to a hex string (string length will be twice the number of
         // bytes).
-        const tmpFile: string = StorageBaseCommon.createTempFileName();
+        const tmpFile: string = createTempFileName();
 
         // Since we will only know the name for the blob to be stored after we have fully
         // received it and have its crypto hash we store the stream under a temporary name, to
         // be moved and renamed afterwards.
-        const writeStream: fs.WriteStream = fs.createWriteStream(
-            path.join(StorageBase.STORAGE_DIR.tmp, tmpFile)
+        const writeStream: WriteStream = createWriteStream(
+            join(StorageBase.STORAGE_DIR.tmp, tmpFile)
         );
 
         // By definition ONE saves everything using the crypto-hash over the entire buffer (or
         // string) as identifier. Which crypto hash function is used does not matter as long as
         // it is consistent.
-        const cryptoHashObj: crypto$Hash = crypto.createHash('sha256');
+        const cryptoHashObj: crypto$Hash = createHash('sha256');
 
         // Each I/O operation can result in an error: the incoming stream, the write stream, and
         // at the end the renaming of the file we have just written.

@@ -17,13 +17,13 @@ import type {ModuleObj} from '../core-types.js';
 import type {VersionedObjectResult} from '../storage.js';
 
 import {join} from 'path';
-import * as fs from 'fs';
+import {readdir as fsReaddir, readFile as fsReadFile} from 'fs';
 import {promisify} from 'util';
 
 import {createSingleObjectThroughPurePlan} from '../plan.js';
 
-const readFile = promisify(fs.readFile);
-const readDir = promisify(fs.readdir);
+const readFile = promisify(fsReadFile);
+const readDir = promisify(fsReaddir);
 
 /**
  * Look at the JS files in the given directory, or under ../modules/ of none is given, and

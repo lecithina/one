@@ -10,6 +10,7 @@
 
 /**
  * **This is a module that is used with a Plan creation function.**
+ * @private
  * @module
  */
 
@@ -22,9 +23,9 @@ import type {
     ReferenceObj
 } from './core-types.js';
 
-import * as StorageVersionedObjects from './storage-versioned-objects.js';
-import * as ObjectUtils from './util/object.js';
+import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects.js';
 import {ensureRecipeObj} from './type-checks.js';
+import {calculateIdHashOfObj} from './util/object.js';
 
 /**
  * Use this module through {@link module:instance.registerRecipes|instance.registerRecipes} for
@@ -50,7 +51,7 @@ export async function createObjects (
     recipes: $ReadOnlyArray<RecipeObj> = [],
     modules: $ReadOnlyArray<ModuleObj> = []
 ): Promise<Array<VersionedObjectResult<InstanceObj | ModuleObj | RecipeObj | PersonObj>>> {
-    const ownerIdHash: SHA256Hash = await ObjectUtils.calculateIdHashOfObj(ownerId);
+    const ownerIdHash: SHA256Hash = await calculateIdHashOfObj(ownerId);
 
     // This is an array for convenience at the end, there will be zero or one elements and it
     // will be much easier to have an empty array than no value
@@ -60,7 +61,7 @@ export async function createObjects (
         // This could be simplified to a version map query to save the seemingly useless loading
         // of the actual object, but this adds an additional type==='Person' check, and this is
         // a rare function call so cost is negligible.
-        await StorageVersionedObjects.getObjectByIdHash(ownerIdHash, 'Person');
+        await getObjectByIdHash(ownerIdHash, 'Person');
     } catch (err) {
         if (err.name === 'FileNotFoundError') {
             try {
@@ -91,7 +92,7 @@ export async function createObjects (
     };
 
     try {
-        ({obj: newInstanceObj} = await StorageVersionedObjects.getObjectByIdObj(newInstanceObj));
+        ({obj: newInstanceObj} = await getObjectByIdObj(newInstanceObj));
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             err.stack += (new Error()).stack;

@@ -21,9 +21,9 @@ import type {
     OneVersionedObjectTypes
 } from '../core-types.js';
 
-import * as CryptoHelpers from '../system/crypto-helpers.js';
-import * as ObjectRecipes from '../object-recipes.js';
-import * as ObjectToMicrodata from '../object-to-microdata.js';
+import {createCryptoHash} from '../system/crypto-helpers.js';
+import {hasRecipe} from '../object-recipes.js';
+import {convert as convertObjToMicrodata} from '../object-to-microdata.js';
 
  /**
  * A string constant containing the string any ONE microdata object would start with.
@@ -46,8 +46,8 @@ export function calculateHashOfObj (
     makeIdObject: boolean = false
 ): Promise<SHA256Hash> {
     // This function will do the TypeError throwing for us if the object is not a valid ONE object
-    const microdata: string = ObjectToMicrodata.convert(obj, makeIdObject);
-    return CryptoHelpers.createCryptoHash(microdata);
+    const microdata: string = convertObjToMicrodata(obj, makeIdObject);
+    return createCryptoHash(microdata);
 }
 
 /**
@@ -80,7 +80,7 @@ export function getTypeFromMicrodata (microdata: string): OneObjectTypeNames {
         microdata.indexOf('">', MICRODATA_START.length)  // to
     );
 
-    if (ObjectRecipes.hasRecipe(type)) {
+    if (hasRecipe(type)) {
         // Forced Flow type casting by going through "any"
         return ((type: any): OneObjectTypeNames);
     }
