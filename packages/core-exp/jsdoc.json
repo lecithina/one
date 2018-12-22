@@ -15,7 +15,9 @@
         "node_modules/jsdoc-babel"
     ],
     "babel": {
-        "plugins": ["@babel/transform-flow-strip-types"]
+        "presets": ["@babel/preset-flow"],
+        "plugins": [],
+        "babelrc": false
     },
     "templates": {
         "default": {
