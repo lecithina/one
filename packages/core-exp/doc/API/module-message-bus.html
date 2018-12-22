@@ -146,324 +146,6 @@ The <a href="module-logger.html"><code>logger</code></a> module is an example fo
     
 
     
-    <h4 class="name" id=".create"><span class="type-signature">(static) </span>create<span class="signature">(moduleId)</span><span class="type-signature"> &rarr; {MessageBusObj}</span></h4>
-    
-
-    
-
-
-
-<div class="description">
-    <p>Creates a MessageBus object associated with the given ID string.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
-    
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>moduleId</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>A string used to identify the source of any messages sent through
-the returned MessageBus object's methods.</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line224">line 224</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-
-
-<h5>Returns:</h5>
-
-        
-<div class="param-desc">
-    <p>An API object that makes several functions available.</p>
-</div>
-
-
-
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
-<span class="param-type">MessageBusObj</span>
-
-
-    </dd>
-</dl>
-
-    
-
-
-
-
-
-        
-            
-
-    
-
-    
-    <h4 class="name" id=".createWithRunningId"><span class="type-signature">(static) </span>createWithRunningId<span class="signature">(moduleId)</span><span class="type-signature"> &rarr; {MessageBusObj}</span></h4>
-    
-
-    
-
-
-
-<div class="description">
-    <p>Frontend to the <a href="module-message-bus.html#.create">create</a> function which adds a number to the
-given <code>moduleId</code> string that increases by one each time the same <code>moduleId</code> string is used.
-This function is for creating MessageBusObj instances for modules that are not
-singletons. The created moduleId that can be used to subscribe to messages from this
-component will be of the form <code>${moduleId}-${number}</code>, for example, if <code>moduleId</code> is
-<code>myModule</code> the actual ID associated with the MessageBusObj API object will be
-<code>myModule-3</code> if this method is called three times with this same <code>moduleId</code>.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
-    
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>moduleId</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>A string used to identify the source of any messages sent through
-the returned MessageBus object's methods. Internally a counter is appended.</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line256">line 256</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-
-
-<h5>Returns:</h5>
-
-        
-
-
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
-<span class="param-type">MessageBusObj</span>
-
-
-    </dd>
-</dl>
-
-    
-
-
-
-
-
-        
-            
-
-    
-
-    
     <h4 class="name" id="~on"><span class="type-signature">(inner) </span>on<span class="signature">(type, fn)</span><span class="type-signature"> &rarr; {undefined}</span></h4>
     
 
@@ -472,7 +154,7 @@ the returned MessageBus object's methods. Internally a counter is appended.</p><
 
 
 <div class="description">
-    <p>This function is available on the MessageBusObj API object returned by the
+    <p>This function is available on the <a href="global.html#MessageBusObj">MessageBusObj</a> API object returned by the
 <a href="module-message-bus.html#.create">create</a> function.</p>
 <p>Note that if you call &quot;on&quot; more than once with the same callback function a) there will be no
 warning (no collision detection), and b) <strong>the callback will still be called just once</strong>.</p>
@@ -606,7 +288,7 @@ registered with on(...) should return a Promise - but I don't check that either.
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line62">line 62</a>
+        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line63">line 63</a>
     </li></ul></dd>
     
 
@@ -666,7 +348,7 @@ registered with on(...) should return a Promise - but I don't check that either.
 
 
 <div class="description">
-    <p>This function is available on the MessageBusObj API object returned by the
+    <p>This function is available on the <a href="global.html#MessageBusObj">MessageBusObj</a> API object returned by the
 <a href="module-message-bus.html#.create">create</a> function.</p>
 <p>Note that unlike with &quot;on&quot;, when you call &quot;once&quot; more than once with the same callback
 function a) just like with &quot;on&quot; there will be no warning, but b) unlike &quot;on&quot; the callback
@@ -787,7 +469,7 @@ each time, of course).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line116">line 116</a>
+        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line117">line 117</a>
     </li></ul></dd>
     
 
@@ -854,7 +536,7 @@ each time, of course).</p>
 
 
 <div class="description">
-    <p>This function is available on the MessageBusObj API object returned by the
+    <p>This function is available on the <a href="global.html#MessageBusObj">MessageBusObj</a> API object returned by the
 <a href="module-message-bus.html#.create">create</a> function.</p>
 </div>
 
@@ -971,7 +653,7 @@ each time, of course).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line138">line 138</a>
+        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line139">line 139</a>
     </li></ul></dd>
     
 
@@ -1018,48 +700,38 @@ each time, of course).</p>
 
 
         
+            
+
+    
+
+    
+    <h4 class="name" id="~send"><span class="type-signature">(inner) </span>send<span class="signature">(src, type, &hellip;messages<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {undefined}</span></h4>
     
 
     
-        <h3 class="subsection-title">Type Definitions</h3>
-
-        
-                
-<h4 class="name" id="~MessageBusObj">MessageBusObj</h4>
-
 
 
 
 <div class="description">
-    <p>An API object that provides several functions bound to a context established by the function
-that created the API object.</p>
-<h3 id="example">Example</h3>
-<pre class="prettyprint source"><code>// Result is a MessageBusObj
-import {create} from './message-bus.js';
-const MessageBus = create('some-id-string');</code></pre>
+    <p>This function is available on the <a href="global.html#MessageBusObj">MessageBusObj</a> API object returned by the
+<a href="module-message-bus.html#.create">create</a> function.</p>
+<p>Listeners are called synchronously in insertion order - but all specific listeners, those who
+specified a source &quot;source:type&quot; in the .on(...) function, are called first. Listeners for
+handlers to be called regardless of the source are next.</p>
 </div>
 
 
 
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Object</span>
-
-
-        </li>
-    </ul>
 
 
 
 
 
-    <h5 class="subsection-title">Properties:</h5>
 
+    <h5>Parameters:</h5>
     
 
-<table class="props">
+<table class="params">
     <thead>
     <tr>
         
@@ -1068,6 +740,8 @@ const MessageBus = create('some-id-string');</code></pre>
 
         <th>Type</th>
 
+        
+        <th>Attributes</th>
         
 
         
@@ -1081,7 +755,7 @@ const MessageBus = create('some-id-string');</code></pre>
 
         <tr>
             
-                <td class="name"><code>id</code></td>
+                <td class="name"><code>src</code></td>
             
 
             <td class="type">
@@ -1094,108 +768,91 @@ const MessageBus = create('some-id-string');</code></pre>
             </td>
 
             
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
 
             
 
-            <td class="description last"><p>The ID used on the message bus to identify messages sent through this
-MessageBus object.</p></td>
+            <td class="description last"></td>
         </tr>
 
     
 
         <tr>
             
-                <td class="name"><code>on</code></td>
+                <td class="name"><code>type</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type">function</span>
+<span class="param-type">string</span>
 
 
             
             </td>
 
             
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
 
             
 
-            <td class="description last"><p>Register a callback for a given type of message</p></td>
+            <td class="description last"></td>
         </tr>
 
     
 
         <tr>
             
-                <td class="name"><code>once</code></td>
+                <td class="name"><code>messages</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type">function</span>
+<span class="param-type">*</span>
 
 
             
             </td>
 
             
-
-            
-
-            <td class="description last"><p>Like <code>on</code> but the callback is removed after it is called</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>remove</code></td>
-            
-
-            <td class="type">
-            
+                <td class="attributes">
                 
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Remove the given callback function</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>send</code></td>
-            
-
-            <td class="type">
-            
+                    &lt;optional><br>
                 
-<span class="param-type">function</span>
 
+                
+
+                
+                    &lt;repeatable><br>
+                
+                </td>
+            
 
             
-            </td>
 
-            
-
-            
-
-            <td class="description last"><p>Send a message</p></td>
+            <td class="description last"></td>
         </tr>
 
     
     </tbody>
 </table>
+
+
 
 
 
@@ -1229,7 +886,7 @@ MessageBus object.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line28">line 28</a>
+        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line155">line 155</a>
     </li></ul></dd>
     
 
@@ -1245,7 +902,357 @@ MessageBus object.</p></td>
 
 
 
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">undefined</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
             
+
+    
+
+    
+    <h4 class="name" id=".create"><span class="type-signature">(static) </span>create<span class="signature">(moduleId)</span><span class="type-signature"> &rarr; {<a href="global.html#MessageBusObj">MessageBusObj</a>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Creates a MessageBus object associated with the given ID string.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>moduleId</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>A string used to identify the source of any messages sent through
+the returned MessageBus object's methods.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line225">line 225</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>An API object that makes several functions available.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type"><a href="global.html#MessageBusObj">MessageBusObj</a></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".createWithRunningId"><span class="type-signature">(static) </span>createWithRunningId<span class="signature">(moduleId)</span><span class="type-signature"> &rarr; {<a href="global.html#MessageBusObj">MessageBusObj</a>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Frontend to the <a href="module-message-bus.html#.create">create</a> function which adds a number to the
+given <code>moduleId</code> string that increases by one each time the same <code>moduleId</code> string is used.
+This function is for creating <a href="global.html#MessageBusObj">MessageBusObj</a> instances for modules that are not
+singletons. The created moduleId that can be used to subscribe to messages from this
+component will be of the form <code>${moduleId}-${number}</code>, for example, if <code>moduleId</code> is
+<code>myModule</code> the actual ID associated with the <a href="global.html#MessageBusObj">MessageBusObj</a> API object will be
+<code>myModule-3</code> if this method is called three times with this same <code>moduleId</code>.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>moduleId</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>A string used to identify the source of any messages sent through
+the returned MessageBus object's methods. Internally a counter is appended.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line257">line 257</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type"><a href="global.html#MessageBusObj">MessageBusObj</a></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+    
+
     
 
     
@@ -1259,7 +1266,7 @@ MessageBus object.</p></td>
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
