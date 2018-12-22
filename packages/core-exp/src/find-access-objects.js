@@ -18,7 +18,7 @@ import type {AccessObj, IdAccessObj, ReferenceToIdObj} from './core-types.js';
 
 import {flat} from './util/function.js';
 import {getAllValuesLinkingMostCurrent} from './reverse-map-query.js';
-import {isHash} from './type-checks.js';
+import {isHash} from './util/type-checks.js';
 
 /**
  * This function checks if an Access[Mutable] object grants access to a given Person ID object

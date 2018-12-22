@@ -4,7 +4,7 @@
 const expect = require('chai').expect;
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
-const TypeChecks = require('../lib/type-checks.js');
+const TypeChecks = require('../lib/util/type-checks.js');
 
 const s1 = [
     /*eslint-disable indent*/ // @formatter:off

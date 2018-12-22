@@ -14,7 +14,7 @@
 
 import type {ReferenceObj, ReferenceToIdObj} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
-import type {Void} from './type-checks.js';
+import type {Void} from './util/type-checks.js';
 import type {ArrayValueMap} from './util/function.js';
 
 /**
@@ -52,7 +52,7 @@ import {MICRODATA_START} from './util/object.js';
 import {getRecipe} from './object-recipes.js';
 import {maybeSortAndCreateString} from './object-to-microdata.js';
 import {readUTF8TextFile} from './system/storage-base.js';
-import {isString} from './type-checks.js';
+import {isString} from './util/type-checks.js';
 import {getNthEntry} from './version-map-query.js';
 
 /**

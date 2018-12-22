@@ -15,7 +15,7 @@
  */
 
 import type {OneObjectTypeNamesAndBinaryAndUTF8, ReferenceObj} from './core-types.js';
-import type {Null} from './type-checks.js';
+import type {Null} from './util/type-checks.js';
 
 /**
  * Options object for Chum importer function

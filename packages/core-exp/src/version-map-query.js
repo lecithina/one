@@ -35,7 +35,7 @@ import type {VersionMapEntry} from './storage.js';
 
 import {serializeWithType} from './util/promise.js';
 import {readUTF8TextFile} from './system/storage-base.js';
-import {ensureHash} from './type-checks.js';
+import {ensureHash} from './util/type-checks.js';
 
 /**
  * Each entry is "timestamp,hash,hash\n" where the timestamp is a fixed-length 16 characters

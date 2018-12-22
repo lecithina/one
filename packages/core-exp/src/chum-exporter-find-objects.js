@@ -55,7 +55,7 @@ import {findForPerson as findAccessObjsForPerson} from './find-access-objects.js
 import {create as createMB} from './message-bus.js';
 import {iterate, iterateAllVersionsOfIdObject} from './object-graph-iterator.js';
 import {getObjectWithType} from './storage-unversioned-objects.js';
-import {isNumber} from './type-checks.js';
+import {isNumber} from './util/type-checks.js';
 
 const MessageBus: MessageBusObj = createMB('chum-exporter-find-objects');
 

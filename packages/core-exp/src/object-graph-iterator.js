@@ -28,7 +28,7 @@
 import type {OneObjectTypes} from './core-types.js';
 import type {VersionMapEntry} from './storage.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
-import type {Void} from './type-checks.js';
+import type {Void} from './util/type-checks.js';
 import type {LinkedObjectsList} from './util/object-find-links.js';
 
 /**

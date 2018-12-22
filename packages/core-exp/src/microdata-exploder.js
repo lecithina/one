@@ -57,11 +57,11 @@ import type {
 } from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
 import type {AnyObjectCreation, WriteStorageApi} from './storage.js';
-import type {Void} from './type-checks.js';
+import type {Void} from './util/type-checks.js';
 
 import {CONVERSION_FUNCTIONS} from './microdata-to-object.js';
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
-import {ensureHash, isHash, isString} from './type-checks.js';
+import {ensureHash, isHash, isString} from './util/type-checks.js';
 
 /**
  * @typedef {Array<OneObjectTypeNames|SHA256Hash>} TypeAndHashAndIdHash

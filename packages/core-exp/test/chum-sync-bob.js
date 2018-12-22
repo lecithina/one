@@ -18,7 +18,7 @@ const ObjectUtils = require('../lib/util/object.js');
 const MessageBus = require('../lib/message-bus.js').create('test:chum-sync-bob');
 const Storage = require('../lib/storage.js');
 const StorageHelpers = require('./_storage-helpers.js');
-const TypeChecks = require('../lib/type-checks.js');
+const TypeChecks = require('../lib/util/type-checks.js');
 
 const FUNCTION = require('./_chum-sync-common.js').FUNCTION;
 const grantAccess = require('./_chum-sync-common.js').grantAccess;

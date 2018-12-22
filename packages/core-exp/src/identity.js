@@ -19,7 +19,7 @@ import type {
 } from './core-types.js';
 import type {AnyObjectCreation, WriteStorageApi} from './storage.js';
 
-import {isObject, isString} from './type-checks.js';
+import {isObject, isString} from './util/type-checks.js';
 
 /**
  * This function merely saves its argument object(s) (which should be one or more ONE objects).

@@ -21,13 +21,13 @@ import type {
     SimpleWriteStream
 } from '../storage-base-common.js';
 import type {TrackingPromiseObj} from '../util/promise.js';
-import type {Null} from '../type-checks.js';
+import type {Null} from '../util/type-checks.js';
 
 import {fromByteArrayToBase64, toByteArrayFromBase64} from 'base64-js';
 import {createCryptoHash} from './crypto-helpers.js';
 import {createTrackingPromise} from '../util/promise.js';
 import {decorateAsFileNotFoundError} from '../storage-base-common.js';
-import {isString} from '../type-checks.js';
+import {isString} from '../util/type-checks.js';
 import {getDbInstance, writeUTF8TextFile} from './storage-base.js';
 // import {create as createMB} from '../message-bus.js';
 

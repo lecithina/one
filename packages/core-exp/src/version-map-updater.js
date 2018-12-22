@@ -47,7 +47,7 @@ import type {
     VersionedObjectResult,
     VersionUpdatePolicyValues
 } from './storage.js';
-import type {Void} from './type-checks.js';
+import type {Void} from './util/type-checks.js';
 import type {OneVersionedObjectTypes} from './core-types.js';
 
 /**

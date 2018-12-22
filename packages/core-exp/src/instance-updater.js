@@ -24,7 +24,7 @@ import type {
 } from './core-types.js';
 
 import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects.js';
-import {ensureRecipeObj} from './type-checks.js';
+import {ensureRecipeObj} from './util/type-checks.js';
 import {calculateIdHashOfObj} from './util/object.js';
 
 /**

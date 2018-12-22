@@ -16,7 +16,7 @@
 
 import type {OneObjectTypeNames, OneObjectTypes, RecipeObj, RecipeRule} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
-import type {Void} from './type-checks.js';
+import type {Void} from './util/type-checks.js';
 
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {parseHeader} from './microdata-to-object.js';

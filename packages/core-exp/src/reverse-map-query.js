@@ -62,7 +62,7 @@
 
 import type {ReverseMapEntry} from './reverse-map-updater';
 import type {VersionMapEntry} from './storage';
-import type {Void} from './type-checks';
+import type {Void} from './util/type-checks';
 import type {ArrayValueMap} from './util/function';
 
 /**
@@ -82,7 +82,7 @@ export type HashAndIdHashAndTimestamp = {|
 import {createArrayValueMap} from './util/function.js';
 import {readUTF8TextFile} from './system/storage-base.js';
 import {getNthEntry as getNthVersionMapEntry} from './version-map-query.js';
-import {ensureHash} from './type-checks.js';
+import {ensureHash} from './util/type-checks.js';
 
 /**
  * Reads the given reverse map and returns only the *values* as a flat array. It collects

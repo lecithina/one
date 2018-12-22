@@ -1,3 +1,10 @@
+/*
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2018
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
 // @flow
 'use strict';
 
@@ -20,7 +27,7 @@ import type {
     ReferenceObj,
     ReferenceToIdObj,
     ValueTypeStrings
-} from './core-types.js';
+} from '../core-types.js';
 
 /**
  * This is a shortcut type so that instead of having to write the lengthy `void | T` one can
@@ -53,11 +60,11 @@ type CachedRuleProperties = {|
     optional: boolean
 |};
 
-import {findAllLinkedRules} from './util/recipe-find-linked-rules.js';
-import {CORE_RECIPES, ORDERED_BY} from './core-types.js';
+import {findAllLinkedRules} from './recipe-find-linked-rules.js';
+import {CORE_RECIPES, ORDERED_BY} from '../core-types.js';
 
 // Used to create debug messages because JSON.stringify shows Set and Map objects as empty objects
-import {stringify} from './util/sorted-stringify.js';
+import {stringify} from './sorted-stringify.js';
 
 // THIS IS FOR FLOW to accept isHash() as type refinement function
 //

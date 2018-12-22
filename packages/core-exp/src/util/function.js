@@ -14,7 +14,7 @@
  * @module
  */
 
-import type {Void} from '../type-checks.js';
+import type {Void} from './type-checks.js';
 
 /*
  * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
@@ -60,7 +60,7 @@ export type ThrottledFunction = {|
     throttled: () => void
 |};
 
-import {isFunction} from '../type-checks.js';
+import {isFunction} from './type-checks.js';
 
 /**
  * Convenience wrapper for "accumulator Map objects" where new entries are added per each key

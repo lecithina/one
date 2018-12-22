@@ -12,7 +12,7 @@ const Storage = require('../lib/storage.js');
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const ObjectUtils = require('../lib/util/object.js');
 const FindAccessObjects = require('../lib/find-access-objects.js');
-const TypeChecks = require('../lib/type-checks.js');
+const TypeChecks = require('../lib/util/type-checks.js');
 
 const isHash = TypeChecks.isHash;
 

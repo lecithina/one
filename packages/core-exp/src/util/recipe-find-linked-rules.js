@@ -13,7 +13,7 @@
  */
 
 import type {RecipeRule} from '../core-types.js';
-import type {Void} from '../type-checks.js';
+import type {Void} from './type-checks.js';
 
 /**
  * @private
