@@ -21,6 +21,7 @@ import type {Void} from './type-checks.js';
 /**
  * The {@link module:chum-exporter.create|Chum exporter module's create function} accepts a single
  * options object parameter of this type
+ * @private
  * @typedef {Object} ChumExporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj Websocket-promisifier API object
  * @property {function(SHA256Hash)} logRemotePersonIdHash Report ID hash used for authentication
@@ -39,6 +40,7 @@ export type ChumExporterOptions = {|
 |};
 
 /**
+ * @private
  * @typedef {Object} ExporterStats
  * @property {SHA256Hash=} remotePersonId The Person object ID hash used by the remote instance
  * for authentication. If the authentication was unsuccessful the value will remain undefined.

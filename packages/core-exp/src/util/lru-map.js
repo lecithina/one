@@ -21,6 +21,7 @@ import type {Void} from '../type-checks.js';
  * object and uses the fact that that object's iterator uses insertion order. Each time a key is
  * accessed - get or set - it is removed and reinserted. That means that at the beginning of the
  * Map iterator there will always be the least recently used item.
+ * @global
  * @typedef {Object} LruMapObj
  * @property {function(*):*} get
  * @property {function(*,*)} set

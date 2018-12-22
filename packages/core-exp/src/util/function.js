@@ -50,6 +50,7 @@ export type ArrayValueMap<K, V> = {|
  * Function helper {@link throttleWithFixedDelay} returns a function to cancel a timer and
  * prevent queued delayed execution of a throttled function, and the throttled function wrapper
  * function itself.
+ * @global
  * @typedef {Object} ThrottledFunction
  * @property {function()} cancel
  * @property {function()} throttled

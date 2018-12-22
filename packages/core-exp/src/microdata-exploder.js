@@ -595,7 +595,7 @@ function parseInnerHeader (
  * turn receives from the recipe used to parse a *sub-*object.
  * @private
  * @param {string} html The full original HTML string
- * @param {?Set<OneObjectTypeNames|"*">} [expectedType] Expect certain type strings, or '*' if
+ * @param {Set<OneObjectTypeNames|"*">} [expectedType] Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @returns {ValueAndPosition}

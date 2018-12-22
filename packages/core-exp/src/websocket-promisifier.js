@@ -172,18 +172,17 @@ const MessageBus: MessageBusObj = createMB('websocket-promisifier');
  * ```
  *
  * That is why we use codes between 4000 and 4999, the range available to applications. See
- * {@link https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent) for the list of codes and
+ * {@link https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent} for the list of codes and
  * code ranges.
  *
- * @type {{
- *   NORMAL: 1000,
- *   NO_STATUS: 1005,
- *   COMM_SERVER_ABNORMAL: 4000,
- *   COMM_SERVER_REGISTRATION_FAILED: 4001,
- *   ERROR: 4010,
- *   PARTNER_DISCONNECT: 4011,
- *   CONNECT_TIMEOUT: 4012
- * }}
+ * @type {Object}
+ * @property {1000} NORMAL 1000
+ * @property {1005} NO_STATUS 1005
+ * @property {4000} COMM_SERVER_ABNORMAL 4000
+ * @property {4001} COMM_SERVER_REGISTRATION_FAILED 4001
+ * @property {4010} ERROR 4010
+ * @property {4011} PARTNER_DISCONNECT 4011,
+ * @property {4012} CONNECT_TIMEOUT 4012
  */
 export const CLOSE_CODES = {
     NORMAL: 1000,
@@ -322,14 +321,14 @@ function handleUnstringifiableValues (key: string, value: mixed): mixed {
  * The function requires a {@link WriteStorageApi} object provided to object-creating functions
  * run through a Plan creation storage method. Write access is only possible through a Plan.
  * @static
- * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
+ * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * made available to modules called through a Plan.
  * @returns {WebsocketPromisifierAPI} Returns a {@link WebsocketPromisifierAPI} object
  */
 export function create (
     WriteStorage: WriteStorageApi
 ): WebsocketPromisifierAPI {
-    // Writing to storage is only allowed if we got a WriteStorageApiObj storage write
+    // Writing to storage is only allowed if we got a WriteStorageApi object as a storage write
     // interface from a Plan-module.
     if (!isObject(WriteStorage)) {
         throw new Error('Mandatory parameter "WriteStorage" is missing');

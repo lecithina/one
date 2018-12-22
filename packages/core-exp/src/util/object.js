@@ -25,9 +25,9 @@ import * as CryptoHelpers from '../system/crypto-helpers.js';
 import * as ObjectRecipes from '../object-recipes.js';
 import * as ObjectToMicrodata from '../object-to-microdata.js';
 
-/**
- * A string constant.
- * @typedef {'<span itemscope itemtype="http://refin.io/'} MICRODATA_START
+ /**
+ * A string constant containing the string any ONE microdata object would start with.
+ * @type {'<span itemscope itemtype="http://refin.io/'}
  */
 export const MICRODATA_START = '<span itemscope itemtype="http://refin.io/';
 
@@ -94,6 +94,7 @@ export function getTypeFromMicrodata (microdata: string): OneObjectTypeNames {
  * These are pure value types, i.e. unlike a reference value pointing to an object guarding just
  * those values is sufficient to protect them from being mutated.
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Data_structures}
+ * @private
  * @typedef {Set<string>} BASIC_TYPES
  */
 const BASIC_TYPES = new Set(['boolean', 'number', 'string', 'symbol']);

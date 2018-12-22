@@ -1135,6 +1135,7 @@ export type ReferenceToIdObj = {|
  * - `ORDERED_BY.APP`: When converting the array of values the order is left as-is. This means
  * that an array of the exact same elements in different order is going to lead to a microdata
  * representation that is different, which leads to a different SHA-256 hash.
+ * @global
  * @typedef {{ONE:'orderedByONE', APP:'orderedByApp'}} ORDERED_BY
  */
 export const ORDERED_BY = {

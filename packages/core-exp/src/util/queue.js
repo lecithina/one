@@ -20,6 +20,7 @@ import type {Null} from '../type-checks.js';
  * A simple general queue implementation using a doubly linked list which accepts any data, as long
  * as it is a single item. Note that none of the API functions need to be bound (they don't use
  * `this`).
+ * @global
  * @typedef {Object} SimpleQueue
  * @property {function(*)} enqueue Add to the head of the queue
  * @property {function(Array<*>)} enqueueN Add n values at once
@@ -42,7 +43,7 @@ export type SimpleQueue<T> = {|
 /**
  * @private
  * @typedef {Object} QueueItem
- * @property {?QueueItem} next Points to the next more recent queue entry
+ * @property {null|QueueItem} next Points to the next more recent queue entry
  * @property {*} data The data put into the queue
  */
 type QueueItem<T> = {|
