@@ -454,7 +454,8 @@ exports.publish = function(taffyData, opts, tutorials) {
     helper.setTutorials(tutorials);
 
     data = helper.prune(data);
-    data.sort('longname, version, since');
+    // EDIT hasenstein@yahoo.com: I want the methods listed in the order they are in the code
+    // data.sort('longname, version, since');
     helper.addEventListeners(data);
 
     data().each(function(doclet) {
