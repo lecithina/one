@@ -38,7 +38,6 @@ export type LinkedObjectsList = {|
 |};
 
 import {getRecipe, resolveRuleInheritance} from '../object-recipes.js';
-import {MICRODATA_START} from './object.js';
 
 /**
  * Belongs to export findLinkedHashesInObject()
