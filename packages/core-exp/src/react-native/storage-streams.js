@@ -18,10 +18,14 @@ import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 import type {TrackingPromiseObj} from '../util/promise';
 import type {Null} from '../type-checks';
 
-import {default as RNFetchBlob} from 'react-native-fetch-blob';
-import * as PromiseUtils from '../util/promise.js';
-import * as StorageBaseCommon from '../storage-base-common.js';
 import * as StorageBase from './storage-base.js';
+import {default as RNFetchBlob} from 'react-native-fetch-blob';
+import {createTrackingPromise} from '../util/promise.js';
+import {
+    CREATION_STATUS,
+    createTempFileName,
+    decorateAsFileNotFoundError
+} from '../storage-base-common.js';
 
 // import {create as createMB} from '../message-bus.js'
 // const MessageBus: MessageBusObj = createMB('react-native/storage-streams');
@@ -82,7 +86,7 @@ export function createFileReadStream (
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker: TrackingPromiseObj<void> = PromiseUtils.createTrackingPromise();
+    const streamTracker: TrackingPromiseObj<void> = createTrackingPromise();
 
     // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
     streamTracker.promise.catch(ignore => undefined);
@@ -90,7 +94,7 @@ export function createFileReadStream (
     stream.onError((err: ErrnoError) => {
         if (err.code === 'ENOENT') {
             streamTracker.reject(
-                StorageBaseCommon.decorateAsFileNotFoundError(new Error(), hash, 'objects')
+                decorateAsFileNotFoundError(new Error(), hash, 'objects')
             );
         } else {
             err.stack += (new Error()).stack;
@@ -199,7 +203,7 @@ export function createFileWriteStream (
     // Generate a random name for the temporary file by creating a random number sequence of
     // bytes and converting it to a hex string (string length will be twice the number of
     // bytes).
-    const tmpFile: string = StorageBaseCommon.createTempFileName();
+    const tmpFile: string = createTempFileName();
 
     // In react-native-fetch-blob write stream object creation is asynchronous
     // https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API
@@ -210,7 +214,7 @@ export function createFileWriteStream (
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker: TrackingPromiseObj<FileCreation> = PromiseUtils.createTrackingPromise();
+    const streamTracker: TrackingPromiseObj<FileCreation> = createTrackingPromise();
 
     // This function may look a little strange - but that is because the platform-independent
     // behavior choice for the write method, based on node.js write stream behavior, was that
@@ -281,8 +285,8 @@ export function createFileWriteStream (
             const result: FileCreation = {
                 hash,
                 status: exists ?
-                    StorageBaseCommon.CREATION_STATUS.EXISTS :
-                    StorageBaseCommon.CREATION_STATUS.NEW
+                    CREATION_STATUS.EXISTS :
+                    CREATION_STATUS.NEW
             };
 
             // Tell 3rd party listeners of the stream promise

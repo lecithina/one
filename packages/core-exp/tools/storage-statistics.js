@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 
-var _interopRequireWildcard = require("@babel/runtime/helpers/interopRequireWildcard");
+var _instance = require("../instance.js");
 
-var Instance = _interopRequireWildcard(require("../instance.js"));
-
-var StorageStatistics = _interopRequireWildcard(require("../storage-statistics.js"));
+var _storageStatistics = require("../storage-statistics.js");
 
 const directory = process.argv[2];
 
@@ -15,13 +13,13 @@ if (!directory) {
 }
 
 async function run() {
-  await Instance.init({
+  await (0, _instance.init)({
     type: 'InstanceOptions',
     email: 'foo@bar.com',
     instanceName: 'Dontcare',
     directory: directory
   });
-  const result = await StorageStatistics.storageObjectsOverview();
+  const result = await (0, _storageStatistics.storageObjectsOverview)();
   const unfinished = result.nrUnfinishedPlans;
   let output = `
 Total nr. of files: ${result.nrFiles}

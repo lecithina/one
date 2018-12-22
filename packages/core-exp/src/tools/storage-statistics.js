@@ -17,8 +17,8 @@
 import type {OneObjectTypeNames} from '../core-types.js';
 import type {StorageObjectsOverview} from '../storage-statistics.js';
 
-import * as Instance from '../instance.js';
-import * as StorageStatistics from '../storage-statistics.js';
+import {init} from '../instance.js';
+import {storageObjectsOverview} from '../storage-statistics.js';
 
 const directory = process.argv[2];
 
@@ -35,14 +35,14 @@ if (!directory) {
  * @returns {Promise<void>}
  */
 async function run () {
-    await Instance.init({
+    await init({
         type: 'InstanceOptions',
         email: 'foo@bar.com',
         instanceName: 'Dontcare',
         directory: directory
     });
 
-    const result: StorageObjectsOverview = await StorageStatistics.storageObjectsOverview();
+    const result: StorageObjectsOverview = await storageObjectsOverview();
 
     const unfinished: Array<SHA256Hash> = result.nrUnfinishedPlans;
 

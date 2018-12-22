@@ -32,10 +32,10 @@ import type {Null} from '../type-checks.js';
 
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
 
-import * as CryptoHelpers from './crypto-helpers.js';
-import * as ObjectUtils from '../util/object.js';
-import * as StorageBaseCommon from '../storage-base-common.js';
-import * as TypeChecks from '../type-checks.js';
+import {createCryptoHash} from './crypto-helpers.js';
+import {getTypeFromMicrodata, MICRODATA_START} from '../util/object.js';
+import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
+import {isHash} from '../type-checks.js';
 import {BINARY} from '../object-recipes.js';
 
 /**
@@ -111,7 +111,7 @@ export async function init (
         throw new TypeError('Required parameter "directory" is missing');
     }
 
-    if (!TypeChecks.isHash(instanceIdHash)) {
+    if (!isHash(instanceIdHash)) {
         throw new TypeError('The first parameter is not a hash');
     }
 
@@ -167,7 +167,7 @@ export async function readUTF8TextFile (
         // android/src/main/java/com/RNFetchBlob/RNFetchBlobFS.java and
         // ios/RNFetchBlob/RNFetchBlob.m
         if (err.code === 'ENOENT') {
-            throw StorageBaseCommon.decorateAsFileNotFoundError(new Error(), filename, type);
+            throw decorateAsFileNotFoundError(new Error(), filename, type);
         }
 
         err.stack += (new Error()).stack;
@@ -214,10 +214,10 @@ export async function writeUTF8TextFile (
             throw err;
         }
 
-        return StorageBaseCommon.CREATION_STATUS.EXISTS;
+        return CREATION_STATUS.EXISTS;
     }
 
-    return StorageBaseCommon.CREATION_STATUS.NEW;
+    return CREATION_STATUS.NEW;
 }
 
 /**
@@ -266,7 +266,7 @@ export async function writeUTF8SystemMapFile (
         throw err;
     }
 
-    return StorageBaseCommon.CREATION_STATUS.NEW;
+    return CREATION_STATUS.NEW;
 }
 
 /**
@@ -311,7 +311,7 @@ export async function appendUTF8SystemMapFile (
         throw err;
     }
 
-    return StorageBaseCommon.CREATION_STATUS.NEW;
+    return CREATION_STATUS.NEW;
 }
 
 /**
@@ -430,8 +430,8 @@ export async function getFileType (
         throw err;
     }
 
-    if (firstChars.startsWith(ObjectUtils.MICRODATA_START)) {
-        return ObjectUtils.getTypeFromMicrodata(firstChars);
+    if (firstChars.startsWith(MICRODATA_START)) {
+        return getTypeFromMicrodata(firstChars);
     }
 
     return BINARY;
@@ -455,7 +455,7 @@ export async function storeUTF8Clob (str: string): Promise<FileCreation> {
     }
 
     // The name for the microdata object is the crypto-hash over its text representation
-    const hash: SHA256Hash = await CryptoHelpers.createCryptoHash(str);
+    const hash: SHA256Hash = await createCryptoHash(str);
 
     let status: ObjectCreationStatus;
 
