@@ -218,8 +218,8 @@ function convertIncludedObject (
  * @param {ValueTypeStrings} [valueType='string']
  * @returns {boolean}
  */
-function isTypeCorrect (newVal: any, valueType?: ValueTypeStrings = 'string'): boolean {
-    // This should work on anything
+function isTypeCorrect (newVal: mixed, valueType?: ValueTypeStrings = 'string'): boolean {
+    // This should work on anything since the value is stringified (using our sorted-stringified)
     if (valueType === 'object') {
         return true;
     }
@@ -232,8 +232,8 @@ function isTypeCorrect (newVal: any, valueType?: ValueTypeStrings = 'string'): b
         return true;
     }
 
-    // Generously accept that the automatic conversion inside our back-tick-string to a string
-    // works for those types
+    // Generously accept that the automatic toString() conversion performed by Javascript works
+    // for those types when we create our microdata string and put this value in there
     if (
         valueType === 'string' &&
         (
@@ -246,7 +246,7 @@ function isTypeCorrect (newVal: any, valueType?: ValueTypeStrings = 'string'): b
     }
 
     // The basic types can be checked with "typeof"
-    // noinspection RedundantIfStatementJS
+    // noinspection RedundantIfStatementJS - For more code clarity
     if (BASE_TYPES.has(valueType) && typeof newVal === valueType) {
         return true;
     }
@@ -270,21 +270,25 @@ function convertBasicType (
 ): string {
     return maybeSortAndCreateString(
         values.map((val: any): string => {
-            // Our policy: Keep the function parameter immutable
-            let newVal = val;
-
-            if (!isTypeCorrect(newVal, rule.valueType)) {
+            // After this check we don't need to look at the actual type of the value any more,
+            // because we will already have established that they are of the type expected for
+            // the given rule (the given itemprop)
+            if (!isTypeCorrect(val, rule.valueType)) {
                 throw new TypeError(
                     `Value for itemprop "${rule.itemprop}" should be type "` +
                     (rule.valueType ? rule.valueType : 'string') +
-                    '", Value: ' + stringify(newVal)
+                    '", Value: ' + stringify(val)
                 );
             }
 
+            // Our policy: Keep the function parameter immutable
+            let newVal = val;
+
+            // The rule must say this is an object (or the isTypeCorrect check above failed) -
+            // but it must also actually BE an object. If it's just a regular type let its
+            // implicitly called toString() method do the job.
             if (typeof newVal === 'object' && newVal !== null) {
                 if (rule.valueType === 'object') {
-                    // The rule must say this is an object - but it must also actually BE an
-                    // object. If it's just a regular type let its toString() method do the job.
                     // Note: We need a deterministic stringify that produces the exact same
                     // string for similar objects, regardless of object property insertion order.
                     newVal = stringify(newVal);
