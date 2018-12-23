@@ -26,7 +26,7 @@ const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === 
 // THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
 // those modules when it looks for imported modules with static parsing. The comm.server has to
 // be started manually on localhost:8000 when running this test on the browser.
-const commServerModule = '../tools/communication-server.js';
+const commServerModule = '../lib/tools/communication-server.js';
 const CommunicationServer = isBrowser ? undefined : require(commServerModule);
 
 // const MessageBus = require('../lib/message-bus.js');

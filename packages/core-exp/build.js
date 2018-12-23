@@ -1,16 +1,17 @@
 #!/usr/bin/env node
+// @flow
 'use strict';
 
-/* eslint-disable no-console */
+/* eslint-disable no-await-in-loop, no-console, require-jsdoc */
 
 /**
  * @file Build project files for node.js, React-Native or for browsers, and strip Flow type
  * annotations.
  */
 
-const path = require('path');
 const fs = require('fs');
-const promisify = require('util').promisify;
+const {join} = require('path');
+const {promisify} = require('util');
 
 const babel = require('@babel/core');
 
@@ -32,7 +33,16 @@ const BABEL_OPTS = {
     comments: false
 };
 
-const transform = (code, options) => {
+const chmod = promisify(fs.chmod);
+const unlink = promisify(fs.unlink);
+const lstat = promisify(fs.lstat);
+const mkDir = promisify(fs.mkdir);
+const rmDir = promisify(fs.rmdir);
+const readDir = promisify(fs.readdir);
+const readFile = promisify(fs.readFile);
+const writeFile = promisify(fs.writeFile);
+
+function transform (code, options) {
     return new Promise((resolve, reject) => {
         babel.transform(code, options, (err, result) => {
             if (err) {
@@ -42,9 +52,9 @@ const transform = (code, options) => {
             resolve(result.code);
         });
     });
-};
+}
 
-const usage = () => {
+function usage () {
     console.log(`
 Usage: node build.js or ./build.js [node|browser|rn] [-f script.js]
 
@@ -70,25 +80,18 @@ Options:
   Arguments: build.js -f $/FilePathRelativeToProjectRoot$ node`
     );
     process.exit(0);
-};
+}
 
-const chmod = promisify(fs.chmod);
-const unlink = promisify(fs.unlink);
-const lstat = promisify(fs.lstat);
-const mkDir = promisify(fs.mkdir);
-const rmDir = promisify(fs.rmdir);
-const readDir = promisify(fs.readdir);
-const readFile = promisify(fs.readFile);
-const writeFile = promisify(fs.writeFile);
+function mkDirExistOkay (dir) {
+    return mkDir(dir).catch(err => {
+        if (err.code !== 'EEXIST') {
+            throw err;
+        }
+    });
+}
 
-const mkDirExistOkay = dir => mkDir(dir).catch(err => {
-    if (err.code !== 'EEXIST') {
-        throw err;
-    }
-});
-
-const deleteFile = async (dir/*: string*/, file/*: string*/) => {
-    const filePath = path.join(dir, file);
+async function deleteFile (dir/*: string*/, file/*: string*/) {
+    const filePath = join(dir, file);
     const stats = await lstat(filePath);
 
     if (stats.isDirectory()) {
@@ -96,9 +99,9 @@ const deleteFile = async (dir/*: string*/, file/*: string*/) => {
     } else {
         return unlink(filePath);
     }
-};
+}
 
-const deleteDirectory = async dir/*: string*/ => {
+async function deleteDirectory (dir/*: string*/) {
     let files;
 
     try {
@@ -117,159 +120,144 @@ const deleteDirectory = async dir/*: string*/ => {
     );
 
     await rmDir(dir);
-};
-
-let system;
-
-if (process.argv.includes('node') | process.argv.includes('nodejs')) {
-    system = 'nodejs';
-} else if (process.argv.includes('low')) {
-    system = 'lowjs';
-} else if (process.argv.includes('browser')) {
-    system = 'browser';
-} else if (process.argv.includes('rn') | process.argv.includes('react-native')) {
-    system = 'react-native';
-} else {
-    usage();
 }
 
-console.log(`
+async function mkAllDestDirs (directories/*: Array<string>*/, clean/*: boolean*/ = false) {
+    const LIBSUBDIRS = ['system', ...directories.filter(dir => !dir.includes('system-'))];
+
+    if (clean) {
+        await deleteDirectory(join(__dirname, 'lib'));
+    }
+
+    await mkDirExistOkay(join(__dirname, 'lib'));
+
+    for (const dir of LIBSUBDIRS) {
+        if (clean) {
+            await deleteDirectory(join(__dirname, 'lib', dir));
+        }
+
+        await mkDirExistOkay(join(__dirname, 'lib', dir));
+    }
+}
+
+async function processOneJsFile (folder/*: string*/, file/*: string*/) {
+    const code = await readFile(join(__dirname, 'src', folder, file), 'utf8');
+
+    if (!code) {
+        return console.warn(`WARNING: empty file ${file}`);
+    }
+
+    const destination = folder.includes('system-') ?
+        join(__dirname, 'lib', 'system', file) :
+        join(__dirname, 'lib', folder, file);
+
+    console.log(`Processing file ${join(__dirname, 'src', folder, file)} => ${destination}`);
+
+    try {
+        const transformedCode = await transform(code, BABEL_OPTS);
+        await writeFile(destination, transformedCode, {flag: 'w'});
+    } catch (err) {
+        return console.error(`Error processing ${file}:\n`, err);
+    }
+
+    if (destination.endsWith(join('tools', file))) {
+        await chmod(destination, '755');
+    } else {
+        await writeFile(destination + '.flow', code, {flag: 'w'});
+    }
+
+    console.log(`Wrote ${destination}[.flow]`);
+}
+
+// This is used when called with "-f" and a single file as argument e.g. by watcher process
+async function processOneFile (file/*: string*/, system/*: string*/) {
+    if (file.startsWith('src/')) {
+        const filePath = file.split('/');
+
+        if (filePath.length === 2) {
+            // e.g. [ 'src', 'plan.js' ]
+            await processOneJsFile('', filePath[1]);
+        } else if (filePath.length === 3) {
+            if (filePath[1] === 'system') {
+                // Those dummy files are never written to lib/
+                return;
+            }
+
+            if (['util', 'storage', 'tools', 'chum', 'plan'].includes(filePath[1])) {
+                // e.g. [ 'src', 'util', 'function.js' ]
+                await processOneJsFile(join(filePath[1]), filePath[2]);
+            } else {
+                // e.g. [ 'src', 'system-nodejs', 'storage-base.js' ]
+                await processOneJsFile(filePath[1], filePath[2]);
+            }
+        }
+    }
+}
+
+async function processAllFiles (system/*: string*/) {
+    const DIRS = [];
+
+    for (const file of await readDir(join(__dirname, 'src'))) {
+        const stats = await lstat(join(__dirname, 'src', file));
+
+        if (
+            stats.isDirectory() &&
+            (!file.includes('system-') || file.includes('system-' + system))
+        ) {
+            DIRS.push(file);
+        }
+    }
+
+    await mkAllDestDirs(DIRS, true);
+
+    for (const dir of ['', ...DIRS]) {
+        console.log(`Processing directory ${join('src', dir)}...`);
+
+        await Promise.all(
+            (await readDir(join(__dirname, 'src', dir)))
+            .filter(file => file.endsWith('.js'))
+            .map(file => processOneJsFile(join('.', dir), file))
+        );
+    }
+
+    console.log(`\nDone (target ${system}).`);
+}
+
+async function run () {
+    let system = 'nodejs';
+
+    if (process.argv.includes('node') || process.argv.includes('nodejs')) {
+        system = 'nodejs';
+    } else if (process.argv.includes('low') || process.argv.includes('lowjs')) {
+        system = 'lowjs';
+    } else if (process.argv.includes('browser')) {
+        system = 'browser';
+    } else if (process.argv.includes('rn') || process.argv.includes('react-native')) {
+        system = 'react-native';
+    } else {
+        usage();
+    }
+
+    console.log(`
 ----------------------------
  Building for: ${system}
 ----------------------------
 `);
 
-const processOneJsFile = async (folder/*: string*/, file/*: string*/) => {
-    let code = await readFile(path.join(__dirname, 'src', folder, file), 'utf8');
+    // Called by a watcher process for a single file?
+    const index = process.argv.findIndex(arg => arg.startsWith('-f'));
 
-    let destination;
+    if (index >= 0) {
+        const file = process.argv[index + 1];
 
-    if (folder === 'tools') {
-        destination = path.join(folder, file);
-    } else if (folder === '.') {
-        destination = path.join('lib', file);
-    } else if (folder === path.join('.', 'util')) {
-        destination = path.join('lib', 'util', file);
-    } else {  // 'browser', 'nodejs', 'lowjs', 'react-native'
-        destination = path.join('lib', 'system', file);
-    }
-
-    if (code) {
-        if (folder === 'tools') {
-            code = code.replace(/require\('\.\./g, 'require(\'../lib');
+        if (typeof file === 'string') {
+            await processOneFile(file, system);
         }
 
-        const dest = path.join(__dirname, destination);
-
-        try {
-            const transformedCode = await transform(code, BABEL_OPTS);
-
-            // await writeFile(dest, flowRemoveTypes(code), {flag: 'w'});
-            await writeFile(dest, transformedCode, {flag: 'w'});
-        } catch (err) {
-            console.error(`Error processing ${file}:\n`, err);
-        }
-
-        if (folder === 'tools') {
-            await chmod(dest, '755');
-        }
-
-        if (folder !== 'tools') {
-            await writeFile(path.join(__dirname, destination) + '.flow', code, {flag: 'w'});
-        }
+        throw Error('Option -f detected but no filename');
     } else {
-        console.warn(`WARNING: empty file ${file}`);
+        await processAllFiles(system);
     }
-
-    console.log(`Wrote ${destination}[.flow]`);
-};
-
-// This is used when called with a single file as argument (e.g. by directory watcher process)
-const processOneFile = async oneFile/*: string*/ => {
-    await mkDirExistOkay(path.join(__dirname, 'lib'));
-    await mkDirExistOkay(path.join(__dirname, 'lib', 'system'));
-    await mkDirExistOkay(path.join(__dirname, 'lib', 'util'));
-
-    if (oneFile.startsWith('src/')) {
-        const filePath = oneFile.split('/');
-
-        if (filePath.length === 2) {
-            // [ 'src', 'plan-rollback.js' ]
-            await processOneJsFile('.', filePath[1]);
-        } else if (filePath.length === 3) {
-            if (filePath[1] === 'util') {
-                // [ 'src', 'util', 'function.js' ]
-                console.log(1, path.join('.', filePath[1]), filePath[2]);
-                await processOneJsFile(path.join('.', filePath[1]), filePath[2]);
-            } else if (filePath[1] === 'tools') {
-                // [ 'src', 'tools', 'storage-statistics.js' ]
-                await processOneJsFile(filePath[1], filePath[2]);
-            } else {
-                // [ 'src', 'nodejs', 'storage-base.js' ]
-                await processOneJsFile(system, filePath[2]);
-            }
-        }
-    }
-};
-
-const processAllFiles = async () => {
-    const filesSrc = await readDir(path.join(__dirname, 'src'));
-    const utilFiles = await readDir(path.join(__dirname, 'src', 'util'));
-    const toolFiles = await readDir(path.join(__dirname, 'src', 'tools'));
-
-    await deleteDirectory(path.join(__dirname, 'lib'));
-    await deleteDirectory(path.join(__dirname, 'tools'));
-
-    await mkDirExistOkay(path.join(__dirname, 'lib'));
-    await mkDirExistOkay(path.join(__dirname, 'lib', 'util'));
-    await mkDirExistOkay(path.join(__dirname, 'tools'));
-
-    await Promise.all(
-        filesSrc
-        .filter(file => file.endsWith('.js'))
-        .map(file => processOneJsFile('.', file))
-    );
-
-    await Promise.all(
-        utilFiles
-        .filter(file => file.endsWith('.js'))
-        .map(file => processOneJsFile(path.join('.', 'util'), file))
-    );
-
-    await Promise.all(
-        toolFiles
-        .filter(file => file.endsWith('.js'))
-        .map(file => processOneJsFile('tools', file))
-    );
-
-    // Only remove Flow types, nothing will be replaced because those files don't have any
-    // './nodejs/...' includes - the node.js specific files themselves just use '.' for the
-    // directory and the browser- or react-native files have no reason to include anything from
-    // the (from their relative location) '../node.js/...' directory (heaven forbid if this
-    // happens).
-    const systemFiles = await readDir(path.join(__dirname, 'src', system));
-
-    await mkDirExistOkay(path.join(__dirname, 'lib', 'system'));
-
-    await Promise.all(
-        systemFiles
-        .filter(file => file.endsWith('.js'))
-        .map(file => processOneJsFile(system, file))
-    );
-
-    console.log(`\nDone (target ${system}).`);
-};
-
-const index = process.argv.findIndex(arg => arg.startsWith('-f'));
-
-if (index >= 0) {
-    const oneFile = process.argv[index + 1];
-
-    if (typeof oneFile === 'string') {
-        processOneFile(oneFile)
-        .catch(console.log);
-    }
-} else {
-    processAllFiles()
-    .catch(console.log);
 }
+
+run().catch(console.log);
