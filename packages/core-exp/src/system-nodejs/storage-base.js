@@ -51,14 +51,28 @@ import {BINARY} from '../object-recipes.js';
 /**
  * Points to the sub-directories used to store data. The init() method sets the concrete values
  * and prepends the parent directory received from the outside.
+ * @private
  * @type {Object}
  */
-export const STORAGE_DIR = {
+const STORAGE_DIR = {
     objects: '',
     tmp: '',
     'reverse-maps': '',
     'version-maps': ''
 };
+
+/**
+ * @static
+ * @returns {StorageDirTypes} Returns the storage directory for the given storage type
+ * @throws {Error} Throws an error if the database has not yet been initialized
+ */
+export function getStorageDirs (type: StorageDirTypes): string {
+    if (STORAGE_DIR.objects === '') {
+        throw new Error('DB not initialized');
+    }
+
+    return STORAGE_DIR[type];
+}
 
 /**
  * This function removes temporary files created when receiving streaming data: We can't

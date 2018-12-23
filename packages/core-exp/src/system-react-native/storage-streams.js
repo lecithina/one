@@ -18,7 +18,7 @@ import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 import type {TrackingPromiseObj} from '../util/promise';
 import type {Null} from '../util/type-checks';
 
-import * as StorageBase from './storage-base.js';
+import {getStorageDirs} from './storage-base.js';
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
 import {createTrackingPromise} from '../util/promise.js';
 import {
@@ -76,7 +76,7 @@ export function createFileReadStream (
 
     // The function throws an error if it gets no or a wrong encoding
     const stream: typeof RNFetchBlob = RNFetchBlob.fs.readStream(
-        StorageBase.STORAGE_DIR.objects + '/' + hash,
+        getStorageDirs('objects') + '/' + hash,
         encoding,
         // Fixed reading rate formula: BufferSize * (1000 / milliseconds)
         // 64 kB * (1000/10) = 6,480 kB/s = 6,25 MB/s
@@ -209,7 +209,7 @@ export function createFileWriteStream (
     // https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API
     // RNFetchBlobReadStream
     const stream: typeof RNFetchBlob = RNFetchBlob.fs.writeStream(
-        StorageBase.STORAGE_DIR.tmp + '/' + tmpFile,
+        getStorageDirs('tmp') + '/' + tmpFile,
         encoding
     );
 
@@ -231,7 +231,7 @@ export function createFileWriteStream (
             // whether the others succeeded or not, and because we only report the primary error.
             stream.close()
             .catch(ignore => undefined)
-            .then(() => RNFetchBlob.fs.unlink(StorageBase.STORAGE_DIR.tmp + '/' + tmpFile))
+            .then(() => RNFetchBlob.fs.unlink(getStorageDirs('tmp') + '/' + tmpFile))
             .catch(ignore => undefined)
             .then(() => {
                 // Send the notifications only now after cleanup
@@ -251,7 +251,7 @@ export function createFileWriteStream (
             // stream file
             await stream.close();
 
-            await RNFetchBlob.fs.unlink(StorageBase.STORAGE_DIR.tmp + '/' + tmpFile);
+            await RNFetchBlob.fs.unlink(getStorageDirs('tmp') + '/' + tmpFile);
         } catch (err) {
             err.stack += (new Error()).stack;
             throw err;
@@ -263,22 +263,22 @@ export function createFileWriteStream (
             await stream.close();
 
             const hash: SHA256Hash = await RNFetchBlob.fs.hash(
-                StorageBase.STORAGE_DIR.tmp + '/' + tmpFile, 'sha256'
+                getStorageDirs('tmp') + '/' + tmpFile, 'sha256'
             );
 
             // The RNFetchBlob.fs.mv command is unreliable as far as errors go, and since we rely
             // on being able to tell if a destination file (SHA-256 hash) already exists we add
             // this check
             const exists: boolean = await RNFetchBlob.fs.exists(
-                StorageBase.STORAGE_DIR.objects + '/' + hash
+                getStorageDirs('objects') + '/' + hash
             );
 
             if (exists) {
-                await RNFetchBlob.fs.unlink(StorageBase.STORAGE_DIR.tmp + '/' + tmpFile);
+                await RNFetchBlob.fs.unlink(getStorageDirs('tmp') + '/' + tmpFile);
             } else {
                 await RNFetchBlob.fs.mv(
-                    StorageBase.STORAGE_DIR.tmp + '/' + tmpFile,
-                    StorageBase.STORAGE_DIR.objects + '/' + hash
+                    getStorageDirs('tmp') + '/' + tmpFile,
+                    getStorageDirs('objects') + '/' + hash
                 );
             }
 

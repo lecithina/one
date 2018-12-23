@@ -16,12 +16,9 @@
 
 import type {StorageDirTypes} from '../storage-base-common';
 
-// Yes that module is not available, it's okay...
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
 
-// WARNING: NO DIRECT IMPORT!!! We need to import the "exports" object in its entirety.
-// We want STORAGE_DIR which is only set during runtime. During module import it is not yet set!
-import * as SB from './storage-base.js';
+import {getStorageDirs} from './storage-base.js';
 
 /**
  * Interface to react-native-fetch-blob's method unlink()
@@ -45,13 +42,13 @@ export async function deleteFile (
         throw new TypeError('No filename given');
     }
 
+    const file: string = getStorageDirs(type) + '/' + filename;
+
     try {
         // The "await" enables the try/catch for this promise.
-        return await RNFetchBlob.fs.unlink(SB.STORAGE_DIR[type] + '/' + filename);
+        return await RNFetchBlob.fs.unlink(file);
     } catch (err) {
-        const exists: boolean = await RNFetchBlob.fs.exists(
-            SB.STORAGE_DIR[type] + '/' + filename
-        );
+        const exists: boolean = await RNFetchBlob.fs.exists(file);
 
         // Ignore errors if the file does not exist.
         if (exists) {

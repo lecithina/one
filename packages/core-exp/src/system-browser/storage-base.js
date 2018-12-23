@@ -88,15 +88,7 @@ import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-comm
 import {isHash} from '../util/type-checks.js';
 import {BINARY} from '../object-recipes.js';
 
-type DBObject = {|
-    database: Null<IDBDatabase>,
-    name: string
-|};
-
-export const db: DBObject = {
-    database: null,
-    name: 'ONE'
-};
+let database: Null<IDBDatabase> = null;
 
 /**
  * @static
@@ -104,11 +96,11 @@ export const db: DBObject = {
  * @throws {Error} Throws an error if the database has not yet been initialized
  */
 export function getDbInstance (): IDBDatabase {
-    if (db.database === null) {
+    if (database === null) {
         throw new Error('DB not initialized');
     }
 
-    return db.database;
+    return database;
 }
 
 /**
@@ -130,19 +122,16 @@ export function init (
         }
 
         // This init() call is a re-initialization of the instance: First close the old database
-        if (db.database !== null) {
-            db.database.close();
+        if (database !== null) {
+            database.close();
         }
 
-        // Remember throughout the lifetime of this module instance.
-        db.name = name;
-
-        const request: IDBOpenDBRequest = window.indexedDB.open(db.name, 1);
+        const request: IDBOpenDBRequest = window.indexedDB.open(name, 1);
 
         request.onerror = (): void => reject(request.error);
 
         request.onblocked = (): void => reject(
-            new Error(`Upgrade of database "${db.name}" blocked by open connections`)
+            new Error(`Upgrade of database "${name}" blocked by open connections`)
         );
 
         // Create the ObjectStores. If the event handler exits successfully, the success-handler
@@ -150,22 +139,22 @@ export function init (
         // See https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB
         // Section "Creating or updating the version of the database"
         request.onupgradeneeded = (event: IDBVersionChangeEvent): void => {
-            const database: IDBDatabase = request.result;
+            const db: IDBDatabase = request.result;
 
             // See https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/onerror
-            database.onerror = () => reject(
-                new Error(`Error opening database "${database.name}"`)
+            db.onerror = () => reject(
+                new Error(`Error opening database "${db.name}"`)
             );
-            database.onabort = () => reject(
-                new Error(`Opening of database "${database.name}" aborted`)
+            db.onabort = () => reject(
+                new Error(`Opening of database "${db.name}" aborted`)
             );
 
             // $FlowIssue - no entry for "onclose" in interface IDBDatabase
-            database.onclose = event => undefined;
+            db.onclose = event => undefined;
 
-            database.onversionchange = (event: IDBVersionChangeEvent) => {
+            db.onversionchange = (event: IDBVersionChangeEvent) => {
                 if (event.newVersion === null) {
-                    db.database = null;
+                    database = null;
                 }
             };
 
@@ -173,18 +162,18 @@ export function init (
             // Unused because the onsuccess handler is automatically called.
             // request.transaction.oncomplete = event => {};
             for (const type: string of ['objects', 'tmp', 'version-maps', 'reverse-maps']) {
-                if (!database.objectStoreNames.contains(type)) {
+                if (!db.objectStoreNames.contains(type)) {
                     // We don't have keys (or structured data), nor indexes, so we do not need the
                     // IDBObjectStore object returned by the function. See
                     // https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/createObjectStore#Example
                     // const objectStore: IDBObjectStore =
-                    database.createObjectStore(type);
+                    db.createObjectStore(type);
                 }
             }
         };
 
         request.onsuccess = (): void => {
-            db.database = request.result;
+            database = request.result;
             resolve();
         };
     });
