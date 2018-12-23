@@ -34,9 +34,7 @@ import type {StorageDirTypes} from '../storage-base-common.js';
 import {unlink} from 'fs';
 import {join} from 'path';
 
-// WARNING: NO DIRECT IMPORT!!!
-// We want STORAGE_DIR which is only set during runtime. During module import it is not yet set!
-import * as SB from './storage-base.js';
+import {getStorageDirs} from './storage-base.js';
 
 /**
  * This method removes a file from storage. If the file does not exist nothing happens, no error
@@ -57,7 +55,7 @@ export function deleteFile (
             throw new TypeError('No filename given');
         }
 
-        const fileWithPath = join(SB.STORAGE_DIR[type], filename);
+        const fileWithPath = join(getStorageDirs(type), filename);
 
         unlink(fileWithPath, (err: ?ErrnoError) => {
             if (err && err.code === 'ENOENT') {

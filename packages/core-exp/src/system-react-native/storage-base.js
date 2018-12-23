@@ -41,15 +41,28 @@ import {BINARY} from '../object-recipes.js';
 /**
  * This sets the names for the sub-directories - the init() method prepends the parent-level
  * storage directory.
- * @static
+ * @private
  * @type {Object}
  */
-export const STORAGE_DIR = {
+const STORAGE_DIR = {
     objects: '',
     tmp: '',
     'reverse-maps': '',
     'version-maps': ''
 };
+
+/**
+ * @static
+ * @returns {StorageDirTypes} Returns the storage directory for the given storage type
+ * @throws {Error} Throws an error if the database has not yet been initialized
+ */
+export function getStorageDirs (type: StorageDirTypes): string {
+    if (STORAGE_DIR.objects === '') {
+        throw new Error('DB not initialized');
+    }
+
+    return STORAGE_DIR[type];
+}
 
 /**
  * The reason for wrapping the existing RNFetchBlob.fs.mkdir function is to create a version

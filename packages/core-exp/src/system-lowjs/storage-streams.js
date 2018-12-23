@@ -23,7 +23,7 @@ import {join} from 'path';
 import {createReadStream, createWriteStream, rename, stat, unlink} from 'fs';
 import {createHash} from 'crypto';
 
-import * as StorageBase from './storage-base.js';
+import {getStorageDirs} from './storage-base.js';
 import {createTrackingPromise} from '../util/promise.js';
 import {deleteFile} from './storage-base-delete-file.js';
 import {
@@ -62,8 +62,8 @@ function moveFromTempToObjectSpace (
             throw new TypeError('File name is missing (old, new, or both)');
         }
 
-        const oldWithPath: string = join(StorageBase.STORAGE_DIR.tmp, oldName);
-        const newWithPath: string = join(StorageBase.STORAGE_DIR.objects, newName);
+        const oldWithPath: string = join(getStorageDirs('tmp'), oldName);
+        const newWithPath: string = join(getStorageDirs('objects'), newName);
 
         // If renaming fails because the file already exists we delete the temporary file. The
         // context is the fact that ONE stores files under the SHA-256 of their contents, so if
@@ -149,7 +149,7 @@ export function createFileReadStream (
 
     // node.js default highWaterMark of 64 kb; autoClose default: true
     const stream: ReadStream = createReadStream(
-        join(StorageBase.STORAGE_DIR.objects, hash),
+        join(getStorageDirs('objects'), hash),
         {encoding}
     );
 
@@ -299,7 +299,7 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
     const cryptoHashObj: crypto$Hash = createHash('sha256');
 
     const stream: WriteStream = createWriteStream(
-        join(StorageBase.STORAGE_DIR.tmp, tmpFile),
+        join(getStorageDirs('tmp'), tmpFile),
         {encoding}
     );
 
@@ -485,7 +485,7 @@ export function storeNodeJSReadStream (
         // received it and have its crypto hash we store the stream under a temporary name, to
         // be moved and renamed afterwards.
         const writeStream: WriteStream = createWriteStream(
-            join(StorageBase.STORAGE_DIR.tmp, tmpFile)
+            join(getStorageDirs('tmp'), tmpFile)
         );
 
         // By definition ONE saves everything using the crypto-hash over the entire buffer (or
