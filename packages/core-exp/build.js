@@ -2,7 +2,7 @@
 // @flow
 'use strict';
 
-/* eslint-disable no-await-in-loop, no-console, require-jsdoc */
+/* eslint-disable global-require, no-await-in-loop, no-console, require-jsdoc */
 
 /**
  * @file Build project files for node.js, React-Native or for browsers, and strip Flow type
@@ -140,18 +140,20 @@ async function mkAllDestDirs (directories/*: Array<string>*/, clean/*: boolean*/
     }
 }
 
-async function processOneJsFile (folder/*: string*/, file/*: string*/) {
+async function transformAndWriteJsFile (folder/*: string*/, file/*: string*/) {
     const code = await readFile(join(__dirname, 'src', folder, file), 'utf8');
 
     if (!code) {
         return console.warn(`WARNING: empty file ${file}`);
     }
 
-    const destination = folder.includes('system-') ?
-        join(__dirname, 'lib', 'system', file) :
-        join(__dirname, 'lib', folder, file);
+    const relDestination = folder.includes('system-') ?
+        join('lib', 'system', file) :
+        join('lib', folder, file);
 
-    console.log(`Processing file ${join(__dirname, 'src', folder, file)}  ⇒  ${destination}[.flow]`);
+    console.log(`Processing file ${join('src', folder, file)}  ⇒  ${relDestination}[.flow]`);
+
+    const destination = join(__dirname, relDestination);
 
     try {
         const transformedCode = await transform(code, BABEL_OPTS);
@@ -168,31 +170,35 @@ async function processOneJsFile (folder/*: string*/, file/*: string*/) {
 }
 
 // This is used when called with "-f" and a single file as argument e.g. by watcher process
+// Expecting "file" to get relative paths starting with the folder directly (not with "./")
 async function processOneFile (file/*: string*/, system/*: string*/) {
-    if (file.startsWith('src/')) {
-        const filePath = file.split('/');
+    const filePath = file.split('/');
 
-        if (filePath.length === 2) {
-            // e.g. [ 'src', 'plan.js' ]
-            await processOneJsFile('', filePath[1]);
-        } else if (filePath.length === 3) {
-            if (filePath[1] === 'system') {
-                // Those dummy files are never written to lib/
-                return;
-            }
-
-            if (['util', 'storage', 'tools', 'chum', 'plan'].includes(filePath[1])) {
-                // e.g. [ 'src', 'util', 'function.js' ]
-                await processOneJsFile(join(filePath[1]), filePath[2]);
-            } else {
-                // e.g. [ 'src', 'system-nodejs', 'storage-base.js' ]
-                await processOneJsFile(filePath[1], filePath[2]);
-            }
+    if (filePath.length === 2) {
+        // e.g. [ 'src', 'plan.js' ]
+        await transformAndWriteJsFile('', filePath[1]);
+    } else if (filePath.length === 3) {
+        // Ignore any system files unless they belong to the currently targeted platform
+        if (filePath[1].startsWith('system') && filePath[1] !== `system-${system}`) {
+            console.log(`Ignoring ${file}, since the target platform is ${system}`);
+            return;
         }
+
+        // For example, [ 'src', 'util', 'function.js' ], or
+        // [ 'src', 'system-nodejs', 'storage-base.js' ] if system === 'nodejs'
+        await transformAndWriteJsFile(filePath[1], filePath[2]);
+    } else {
+        throw new Error('Path has more parts than the expected 2 or 3: ' + file);
     }
 }
 
 async function processAllFiles (system/*: string*/) {
+    console.log(`
+----------------------------
+ Building all for ${system}
+----------------------------
+`);
+
     const DIRS = [];
 
     for (const file of await readDir(join(__dirname, 'src'))) {
@@ -214,7 +220,7 @@ async function processAllFiles (system/*: string*/) {
         await Promise.all(
             (await readDir(join(__dirname, 'src', dir)))
             .filter(file => file.endsWith('.js'))
-            .map(file => processOneJsFile(join('.', dir), file))
+            .map(file => transformAndWriteJsFile(join('.', dir), file))
         );
     }
 
@@ -236,23 +242,19 @@ async function run () {
         usage();
     }
 
-    console.log(`
-----------------------------
- Building for: ${system}
-----------------------------
-`);
-
     // Called by a watcher process for a single file?
     const index = process.argv.findIndex(arg => arg.startsWith('-f'));
 
     if (index >= 0) {
         const file = process.argv[index + 1];
 
-        if (typeof file === 'string') {
-            await processOneFile(file, system);
+        if (typeof file !== 'string') {
+            throw Error('Option -f detected but no filename');
         }
 
-        throw Error('Option -f detected but no filename');
+        if (file.startsWith('src/')) {
+            await processOneFile(file, system);
+        }
     } else {
         await processAllFiles(system);
     }
