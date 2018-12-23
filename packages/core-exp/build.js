@@ -151,7 +151,7 @@ async function processOneJsFile (folder/*: string*/, file/*: string*/) {
         join(__dirname, 'lib', 'system', file) :
         join(__dirname, 'lib', folder, file);
 
-    console.log(`Processing file ${join(__dirname, 'src', folder, file)} => ${destination}`);
+    console.log(`Processing file ${join(__dirname, 'src', folder, file)}  ⇒  ${destination}[.flow]`);
 
     try {
         const transformedCode = await transform(code, BABEL_OPTS);
@@ -165,8 +165,6 @@ async function processOneJsFile (folder/*: string*/, file/*: string*/) {
     } else {
         await writeFile(destination + '.flow', code, {flag: 'w'});
     }
-
-    console.log(`Wrote ${destination}[.flow]`);
 }
 
 // This is used when called with "-f" and a single file as argument e.g. by watcher process
@@ -202,7 +200,7 @@ async function processAllFiles (system/*: string*/) {
 
         if (
             stats.isDirectory() &&
-            (!file.includes('system-') || file.includes('system-' + system))
+            (!file.includes('system') || file.includes('system-' + system))
         ) {
             DIRS.push(file);
         }
@@ -211,7 +209,7 @@ async function processAllFiles (system/*: string*/) {
     await mkAllDestDirs(DIRS, true);
 
     for (const dir of ['', ...DIRS]) {
-        console.log(`Processing directory ${join('src', dir)}...`);
+        console.log(`\n=> Processing directory ${join('src', dir)}...`);
 
         await Promise.all(
             (await readDir(join(__dirname, 'src', dir)))
