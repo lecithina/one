@@ -282,8 +282,7 @@ async function loadModule (name: string): Promise<LoadModule> {
                     // The leading './' is needed to prevent single words like "identity", which on
                     // node.js at least would not find './identity.js'.
                     './' +
-                    // 'system' for platform-dependent modules, or 'nodejs', 'browser',
-                    // 'react-native'
+                    // 'system' for platform-dependent modules, or 'util', 'storage', etc.
                     (path[1] ? path[1] + '/' : '') +
                     // Platforms like the browser, which may have to download a module via HTTP, may
                     // not find the module without the ".js" ending
