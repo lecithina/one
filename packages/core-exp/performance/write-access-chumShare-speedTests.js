@@ -39,7 +39,7 @@ const FUNCTION = require('../test/_chum-sync-common.js').FUNCTION;
 
 // Just requiring the module starts the server at it's default values so that it can run as a
 // standalone script as well.
-const CommunicationServer = require('../tools/communication-server.js');
+const CommunicationServer = require('../lib/tools/communication-server.js');
 
 const MessageBus = require('../lib/message-bus.js').create('test:chum-sync-alice');
 const PromiseHelpers = require('../lib/util/promise.js');
