@@ -37,7 +37,6 @@
     "flow-bin": "*",
     "jsdoc": "*",
     "jsdoc-babel": "*",
-    "jsdoc-strip-async-await": "*",
     "mocha": "*",
     "sinon": "*"
   }
