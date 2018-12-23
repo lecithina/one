@@ -51,6 +51,7 @@ import {BINARY} from '../object-recipes.js';
 /**
  * Points to the sub-directories used to store data. The init() method sets the concrete values
  * and prepends the parent directory received from the outside.
+ * @type {Object}
  */
 export const STORAGE_DIR = {
     objects: '',
