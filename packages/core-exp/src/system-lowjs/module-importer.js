@@ -52,7 +52,7 @@ export async function importJsModulesFromFs (
                     // Async. error stacktrace creation is handled by the outer function
                     return createSingleObjectThroughPurePlan(
                         {
-                            module: 'lib/module-importer'
+                            module: '@one/module-importer'
                         },
                         {
                             moduleName: filename,

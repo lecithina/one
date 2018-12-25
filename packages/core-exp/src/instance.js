@@ -133,7 +133,7 @@ export async function init ({
         [{obj: Instance}] = (
             (await createManyObjectsThroughPurePlan(
                 {
-                    module: 'lib/instance-updater',
+                    module: '@one/instance-updater',
                     versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
                 },
                 instanceName,
@@ -261,7 +261,7 @@ export async function registerRecipes (
             // Flow type cast - createManyObjects() returns "any"
             await planFn(
                 {
-                    module: 'lib/instance-updater',
+                    module: '@one/instance-updater',
                     versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
                 },
                 Instance.name,

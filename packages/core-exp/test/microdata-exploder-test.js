@@ -45,7 +45,7 @@ const createIdRefObj = (
 
 // Plan options to call the "identity" Plan module that stores the given objects
 const identity = {
-    module: 'lib/identity',
+    module: '@one/identity',
     versionMapPolicy: {'Person': Storage.VERSION_UPDATES.NONE}
 };
 
@@ -188,8 +188,8 @@ describe('Microdata Exploder tests', () => {
         );
 
         const moduleCode = '"use strict;"\n' +
-            'const MicrodataExploder = require(\'lib/microdata-exploder.js\');\n' +
-            'const ObjectToMicrodata = require(\'lib/object-to-microdata.js\');;\n' +
+            'const MicrodataExploder = require(\'@one/microdata-exploder.js\');\n' +
+            'const ObjectToMicrodata = require(\'@one/object-to-microdata.js\');;\n' +
             'module.exports.createObjects = ' +
             await explode.toString();
 
@@ -199,7 +199,7 @@ describe('Microdata Exploder tests', () => {
         expect(codeCreationResult.obj.type).to.equal('Module');
         expect(codeCreationResult.obj.name).to.equal('@module/ExplodeObj');
         expect(codeCreationResult.obj.requires).to.deep
-        .equal(['lib/microdata-exploder.js', 'lib/object-to-microdata.js']);
+        .equal(['@one/microdata-exploder.js', '@one/object-to-microdata.js']);
         expect(codeCreationResult.obj.code).to.equal(
             await CryptoHelpers.createCryptoHash(moduleCode)
         );
@@ -225,7 +225,7 @@ describe('Microdata Exploder tests', () => {
                 type: 'Reference',
                 hash: codeCreationResult.hash
             },
-            namedDependency: ['lib/microdata-exploder', 'lib/object-to-microdata']
+            namedDependency: ['@one/microdata-exploder', '@one/object-to-microdata']
         };
 
         expectedPlanObjHash = await ObjectUtils.calculateHashOfObj(expectedPlanObj);
@@ -259,7 +259,7 @@ describe('Microdata Exploder tests', () => {
                 type: 'Reference',
                 hash: codeCreationResult.hash
             },
-            namedDependency: ['lib/microdata-exploder', 'lib/object-to-microdata']
+            namedDependency: ['@one/microdata-exploder', '@one/object-to-microdata']
         };
 
         expectedPlanObjHash = await ObjectUtils.calculateHashOfObj(expectedPlanObj);

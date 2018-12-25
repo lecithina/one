@@ -158,7 +158,7 @@ describe('Find accessible objects test', () => {
 
             await Storage.createManyObjectsThroughPurePlan(
                 {
-                    module: 'lib/identity',
+                    module: '@one/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
                 },
                 person1,
@@ -172,7 +172,7 @@ describe('Find accessible objects test', () => {
 
             const refObjResult = await Storage.createSingleObjectThroughPurePlan(
                 {
-                    module: 'lib/identity',
+                    module: '@one/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
                 },
                 {
@@ -224,7 +224,7 @@ describe('Find accessible objects test', () => {
     it('should create access rights', async () => {
         const accessResult = await Storage.createManyObjectsThroughPurePlan(
             {
-                module: 'lib/access',
+                module: '@one/access',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
             },
             [
@@ -535,7 +535,7 @@ describe('Find accessible objects test', () => {
 
         const groupResult = await Storage.createSingleObjectThroughPurePlan(
             {
-                module: 'lib/identity',
+                module: '@one/identity',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
             },
             group
@@ -552,7 +552,7 @@ describe('Find accessible objects test', () => {
 
         const accessResult = await Storage.createSingleObjectThroughPurePlan(
             {
-                module: 'lib/access',
+                module: '@one/access',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
             },
             [

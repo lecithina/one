@@ -48,7 +48,7 @@ module.exports.grantAccess = async (o/*: SetAccessParam*/) => {
     try {
         // const result/*: Array<VersionedObjectResult<AccessObj>>*/ =
         return await Storage.createManyObjectsThroughPurePlan(
-            {module: 'lib/access'},
+            {module: '@one/access'},
             [o]
         );
     } catch (err) {

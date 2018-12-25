@@ -70,7 +70,7 @@ export function translateRealToVirtualPath (name: string): string {
         // 'one/lib/...' is used to import core ONE files into an app that has ONE in
         // node_modules/One/. We don't use that path component, we only deal with our own relative
         // "directory space", i.e. "lib/".
-        return name.replace(/^one\//, '');
+        return name.replace(/^one\/lib/, '@one');
     } else if (name.startsWith('./')) {
         // Used between interacting ONE storage modules during development, in the source code,
         // when they are all in directories and the IDE and static code analysis tools have to
@@ -107,14 +107,6 @@ const REQUIRE_PLATFORM_REGEXP: RegExp = new RegExp(/require\s*\(\s*["']([^"']+)[
  * to more generic implementation-independent strings before storing them in (immutable)
  * Module files. When using this information to load the dependencies the reverse mechanism
  * takes place in module-loader.js
- *
- * Possible module names examples (Note: we only examine JS code of modules that are to be
- * stored in ONE as dynamic modules, so the paths are all relative to their original
- * source code location):
- *
- * 1) `name`, `name.js` for node modules
- * 2) `../lib/name`, `../lib/name.js` for core ONE modules
- * 3) `./name`, `./name.js` for other dynamic modules
  * @private
  * @param {string} jsModuleCode Javascript source code for a module
  * @returns {Array<string>} Returns an array of strings with names of modules imported by

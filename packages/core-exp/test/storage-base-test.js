@@ -67,7 +67,7 @@ describe('Storage base test', () => {
             '<span itemprop="parameters">' +
             '["test",{"email":"test@test.com","type":"Person"}]' +
             '</span>' +
-            '<span itemprop="moduleName">lib/instance-updater</span>' +
+            '<span itemprop="moduleName">@one/instance-updater</span>' +
             '</span>'
         );
 
@@ -132,7 +132,7 @@ describe('Storage base test', () => {
         expect(planObj).to.deep.equal({
             type: 'Plan',
             parameters: '["test",{"email":"test@test.com","type":"Person"}]',
-            moduleName: 'lib/instance-updater'
+            moduleName: '@one/instance-updater'
         });
         // We don't know the exact timestamp, checking for "number" should be enough
         expect(typeof planEndObj.startTime).to.equal('number');
@@ -179,10 +179,10 @@ describe('Storage base test', () => {
         expect(
             (await StorageBase.listAllObjectHashes()).sort()
         ).to.deep.equal([
-            '0d54c579b1d9deffca9bbbfa1c5be38e8036b787e35976128e0c7f61a9adaa8b',
+            '28cf2e0b8f149f4e93546df7cf3068feacd9823c38b5bfd5dd680470cd2378de',
             '3a5cf86b9cc5903a2bd0bc0e3a9d3f3a6967ab67c197b01fcfc4a50b021f906c',
-            '79876b68e1abe68d8e7558d8f91fce0044b988c18074c040e3bc67787a9d6944',
-            '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b'
+            '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b',
+            'ad07b2746d78de31a5144e0da013cca1e0ac23850e4cdfe2e7a76fd8cbd5acdf'
         ]);
         expect(
             (await StorageBase.listAllIdHashes()).sort()
@@ -501,7 +501,7 @@ describe('Storage base test', () => {
                 // Without serialization the order would be random because it depends on I/O.
                 PromiseUtils.serializeWithType(
                     'storage-test',
-                    () => Storage.createSingleObjectThroughPurePlan({module: 'lib/identity'}, obj)
+                    () => Storage.createSingleObjectThroughPurePlan({module: '@one/identity'}, obj)
                 )
             )
         );
@@ -536,12 +536,12 @@ describe('Storage base test', () => {
         };
 
         await Promise.all([
-            Storage.createSingleObjectThroughPurePlan({module: 'lib/identity'}, obj),
-            Storage.createSingleObjectThroughPurePlan({module: 'lib/identity'}, obj),
-            Storage.createSingleObjectThroughPurePlan({module: 'lib/identity'}, obj),
-            Storage.createSingleObjectThroughPurePlan({module: 'lib/identity'}, obj),
-            Storage.createSingleObjectThroughPurePlan({module: 'lib/identity'}, obj),
-            Storage.createSingleObjectThroughPurePlan({module: 'lib/identity'}, obj)
+            Storage.createSingleObjectThroughPurePlan({module: '@one/identity'}, obj),
+            Storage.createSingleObjectThroughPurePlan({module: '@one/identity'}, obj),
+            Storage.createSingleObjectThroughPurePlan({module: '@one/identity'}, obj),
+            Storage.createSingleObjectThroughPurePlan({module: '@one/identity'}, obj),
+            Storage.createSingleObjectThroughPurePlan({module: '@one/identity'}, obj),
+            Storage.createSingleObjectThroughPurePlan({module: '@one/identity'}, obj)
         ]);
 
         const versions = await Storage.listVersionsByIdObj(obj);
@@ -563,10 +563,10 @@ describe('Storage base test', () => {
             name: 'Different Guy'
         };
 
-        await Storage.createSingleObjectThroughPurePlan({module: 'lib/identity'}, obj);
-        await Storage.createSingleObjectThroughPurePlan({module: 'lib/identity'}, obj);
-        await Storage.createSingleObjectThroughPurePlan({module: 'lib/identity'}, obj);
-        await Storage.createSingleObjectThroughPurePlan({module: 'lib/identity'}, obj);
+        await Storage.createSingleObjectThroughPurePlan({module: '@one/identity'}, obj);
+        await Storage.createSingleObjectThroughPurePlan({module: '@one/identity'}, obj);
+        await Storage.createSingleObjectThroughPurePlan({module: '@one/identity'}, obj);
+        await Storage.createSingleObjectThroughPurePlan({module: '@one/identity'}, obj);
 
         const versions = await Storage.listVersionsByIdObj(obj);
 
@@ -598,7 +598,7 @@ describe('Storage base test', () => {
             };
 
             const obj1Result = await Storage.createSingleObjectThroughPurePlan({
-                module: 'lib/identity',
+                module: '@one/identity',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
             }, obj1);
 
@@ -610,7 +610,7 @@ describe('Storage base test', () => {
             };
 
             const obj2Result = await Storage.createSingleObjectThroughPurePlan({
-                module: 'lib/identity',
+                module: '@one/identity',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
             }, obj2);
 
@@ -635,7 +635,7 @@ describe('Storage base test', () => {
         // Create a starting point for the tests so that the object already exists
         const obj1 = {type: 'Person', email: 'versionMapPoliciesTest@demo.com', name: 'The Name'};
         const obj1Result = await Storage.createSingleObjectThroughPurePlan(
-            {module: 'lib/identity'}, obj1
+            {module: '@one/identity'}, obj1
         );
 
         // PLAN #2
@@ -643,7 +643,7 @@ describe('Storage base test', () => {
         // version is not the only one
         const obj2 = Object.assign({}, obj1, {name: 'The Other Name'});
         const obj2Result = await Storage.createSingleObjectThroughPurePlan(
-            {module: 'lib/identity'}, obj2
+            {module: '@one/identity'}, obj2
         );
 
         // Check the precondition
@@ -654,7 +654,7 @@ describe('Storage base test', () => {
 
         // Should NOT create a new entry
         await Storage.createSingleObjectThroughPurePlan({
-            module: 'lib/identity',
+            module: '@one/identity',
             versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
         }, obj1);
         versions = await Storage.listVersionsByIdObj(obj1);
@@ -664,7 +664,7 @@ describe('Storage base test', () => {
 
         // Should NOT create a new entry
         await Storage.createSingleObjectThroughPurePlan({
-            module: 'lib/identity',
+            module: '@one/identity',
             versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
         }, obj2);
         versions = await Storage.listVersionsByIdObj(obj1);
@@ -674,7 +674,7 @@ describe('Storage base test', () => {
 
         // Should create a new entry
         await Storage.createSingleObjectThroughPurePlan({
-            module: 'lib/identity',
+            module: '@one/identity',
             versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
         }, obj1);
         versions = await Storage.listVersionsByIdObj(obj1);
@@ -685,7 +685,7 @@ describe('Storage base test', () => {
 
         // Should NOT create a new entry
         await Storage.createSingleObjectThroughPurePlan({
-            module: 'lib/identity',
+            module: '@one/identity',
             versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_CREATED_BY_PLAN}
         }, obj1);
         versions = await Storage.listVersionsByIdObj(obj1);
@@ -696,7 +696,7 @@ describe('Storage base test', () => {
 
         // Should NOT create a new entry
         await Storage.createSingleObjectThroughPurePlan({
-            module: 'lib/identity',
+            module: '@one/identity',
             versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_CREATED_BY_PLAN}
         }, obj2);
         versions = await Storage.listVersionsByIdObj(obj1);
@@ -707,7 +707,7 @@ describe('Storage base test', () => {
 
         // Should NOT create a new entry
         await Storage.createSingleObjectThroughPurePlan({
-            module: 'lib/identity',
+            module: '@one/identity',
             versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN}
         }, obj1);
         versions = await Storage.listVersionsByIdObj(obj1);
@@ -718,7 +718,7 @@ describe('Storage base test', () => {
 
         // Should create a new entry
         await Storage.createSingleObjectThroughPurePlan({
-            module: 'lib/identity',
+            module: '@one/identity',
             versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN}
         }, obj2);
         versions = await Storage.listVersionsByIdObj(obj1);
@@ -732,7 +732,7 @@ describe('Storage base test', () => {
     const moduleCodeForRandomPersonObj = `
 'use strict;'
 
-const createRandomHexString = require('lib/system/crypto-helpers.js').createRandomHexString;
+const createRandomHexString = require('@one/system/crypto-helpers.js').createRandomHexString;
 
 module.exports.createObjects = function (WriteStorage, name) {
     return WriteStorage.storeVersionedObject({
@@ -752,7 +752,7 @@ module.exports.createObjects = function (WriteStorage, name) {
 
             expect(result.obj.type).to.equal('Module');
             expect(result.obj.name).to.equal('@module/CreateRandomPerson');
-            expect(result.obj.requires).to.deep.equal(['lib/system/crypto-helpers.js']);
+            expect(result.obj.requires).to.deep.equal(['@one/system/crypto-helpers.js']);
             expect(result.obj.code).to.equal(
                 await CryptoHelpers.createCryptoHash(moduleCodeForRandomPersonObj)
             );
@@ -816,7 +816,7 @@ module.exports.createObjects = function (WriteStorage, name) {
             // only removes the latest version but not all of them. This ensures that the new
             // version map _entry_ is removed but not the entire map.
             await Storage.createSingleObjectThroughPurePlan(
-                {module: 'lib/identity'}, {
+                {module: '@one/identity'}, {
                     type: 'Person',
                     email: 'from@plan.com',
                     name: 'First Version of Mr. From'

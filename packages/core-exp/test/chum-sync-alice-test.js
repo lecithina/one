@@ -115,7 +115,7 @@ describe('ChumSync Alice tests', () => {
         // need to store both users for the authentication to work
         const [alice, bob] = await Storage.createManyObjectsThroughPurePlan(
             {
-                module: 'lib/identity',
+                module: '@one/identity',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
             },
             Conf.alice.person,
@@ -189,7 +189,7 @@ describe('ChumSync Alice tests', () => {
 
         try {
             await Storage.createSingleObjectThroughImpurePlan(
-                {module: 'lib/chum-sync'},
+                {module: '@one/chum-sync'},
                 defaultInitialChumObj,
                 Conf.alice.instance.name
             );
@@ -220,7 +220,7 @@ describe('ChumSync Alice tests', () => {
 
             try {
                 await Storage.createSingleObjectThroughImpurePlan(
-                    {module: 'lib/chum-sync'},
+                    {module: '@one/chum-sync'},
                     defaultInitialChumObj,
                     Conf.alice.instance.name
                 );
@@ -255,7 +255,7 @@ describe('ChumSync Alice tests', () => {
         const testRes/*: VersionedObjectResult<PersonObj>*/ =
             await Storage.createSingleObjectThroughPurePlan(
                 {
-                    module: 'lib/identity',
+                    module: '@one/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
                 },
                 testPersonObj
@@ -281,7 +281,7 @@ describe('ChumSync Alice tests', () => {
 
         const alice/*: VersionedObjectResult<ChumObj>*/ =
             await Storage.createSingleObjectThroughImpurePlan(
-                {module: 'lib/chum-sync'},
+                {module: '@one/chum-sync'},
                 defaultInitialChumObj,
                 Conf.alice.instance.name
             );
@@ -318,7 +318,7 @@ describe('ChumSync Alice tests', () => {
             const testPersonObjResult/*: VersionedObjectResult<PersonObj>*/ = await
                 Storage.createSingleObjectThroughPurePlan(
                     {
-                        module: 'lib/identity',
+                        module: '@one/identity',
                         versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
                     },
                     {
@@ -399,7 +399,7 @@ describe('ChumSync Alice tests', () => {
 
             const alicePromise/*: Promise<VersionedObjectResult<ChumObj>>*/ =
                 Storage.createSingleObjectThroughImpurePlan(
-                    {module: 'lib/chum-sync'},
+                    {module: '@one/chum-sync'},
                     Object.assign(
                         {},
                         defaultInitialChumObj,
@@ -445,7 +445,7 @@ describe('ChumSync Alice tests', () => {
             const altVersionObjRes/*: VersionedObjectResult<PersonObj>*/ = await
                 Storage.createSingleObjectThroughPurePlan(
                     {
-                        module: 'lib/identity',
+                        module: '@one/identity',
                         versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
                     },
                     {
@@ -552,7 +552,7 @@ describe('ChumSync Alice tests', () => {
             const testPersonObjResult/*: VersionedObjectResult<PersonObj>*/ = await
                 Storage.createSingleObjectThroughPurePlan(
                     {
-                        module: 'lib/identity',
+                        module: '@one/identity',
                         versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
                     },
                     {
@@ -591,7 +591,7 @@ describe('ChumSync Alice tests', () => {
 
             const alicePromise/*: Promise<VersionedObjectResult<ChumObj>>*/ =
                 Storage.createSingleObjectThroughImpurePlan(
-                    {module: 'lib/chum-sync'},
+                    {module: '@one/chum-sync'},
                     Object.assign(
                         {},
                         defaultInitialChumObj,
@@ -646,7 +646,7 @@ describe('ChumSync Alice tests', () => {
 
             const clobAttachmentRes = await Storage.createSingleObjectThroughPurePlan(
                 {
-                    module: 'lib/identity',
+                    module: '@one/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
                 },
                 clobAttachment
@@ -689,7 +689,7 @@ describe('ChumSync Alice tests', () => {
 
             const blobAttachmentRes = await Storage.createSingleObjectThroughPurePlan(
                 {
-                    module: 'lib/identity',
+                    module: '@one/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
                 },
                 blobAttachment
@@ -731,7 +731,7 @@ describe('ChumSync Alice tests', () => {
 
             const bigBlobAttachmentRes = await Storage.createSingleObjectThroughPurePlan(
                 {
-                    module: 'lib/identity',
+                    module: '@one/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
                 },
                 bigBlobAttachment
@@ -822,7 +822,7 @@ describe('ChumSync Alice tests', () => {
             let stopChum/*: ?Function*/;
 
             const alicePromise = Storage.createSingleObjectThroughImpurePlan(
-                {module: 'lib/chum-sync'},
+                {module: '@one/chum-sync'},
                 Object.assign(
                     {},
                     defaultInitialChumObj,
@@ -851,7 +851,7 @@ describe('ChumSync Alice tests', () => {
             const testObjResult/*: VersionedObjectResult<PersonObj>*/ = await
                 Storage.createSingleObjectThroughPurePlan(
                     {
-                        module: 'lib/identity',
+                        module: '@one/identity',
                         versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
                     },
                     {

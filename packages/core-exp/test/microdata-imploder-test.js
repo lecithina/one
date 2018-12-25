@@ -38,7 +38,7 @@ const createIdRefObj = (
 
 // Shortcut to call the identity Plan module
 const identity = {
-    module: 'lib/identity',
+    module: '@one/identity',
     versionMapPolicy: {'Person': Storage.VERSION_UPDATES.NONE}
 };
 
