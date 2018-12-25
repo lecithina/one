@@ -46,7 +46,7 @@ import {isObject, isString} from './util/type-checks.js';
  *         name: 'Foo Bar'
  *     };
  *     return Storage.createSingleObjectThroughPlan(
- *         {module: 'lib/identity'},
+ *         {module: '@one/identity'},
  *         personObj
  *     );
  * }

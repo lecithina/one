@@ -227,7 +227,7 @@ async function setAccessForOneObject (
  * // Result: Array with two VersionedObjectResult<AccessObj> objects
  * const access: ObjectCreation = await Storage.createManyObjectsThroughPlan(
  *     {
- *         module: 'lib/access',
+ *         module: '@one/access',
  *         versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
  *     },
  *     [

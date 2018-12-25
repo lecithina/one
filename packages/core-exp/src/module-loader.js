@@ -272,7 +272,7 @@ async function loadModule (name: string): Promise<LoadModule> {
     switch (path[0]) {
 
         // ONE core modules (via node.js) - we are in ./lib/ already right now.
-        case 'lib': {
+        case '@one': {
             // "await" because on SOME platforms this is asynchronous, and it works with
             // synchronous results too
             let moduleExports;

@@ -550,8 +550,8 @@ export type InstanceOptionsIdObj = {|
  *     version: '1.0',
  *     requires: [
  *         '@module/imap-promisifier.js',
- *         'lib/message-bus.js',
- *         'lib/storage.js'
+ *         '@one/message-bus.js',
+ *         '@one/storage.js'
  *     ],
  *     code: clobHash
  * };
@@ -662,7 +662,7 @@ export type PersonIdObj = {|
  *         type: 'Reference',
  *         hash: hash
  *     },
- *     namedDependency: ['lib/system/storage-streams.js', 'mailparser'],
+ *     namedDependency: ['@one/system/storage-streams.js', 'mailparser'],
  * };
  * ```
  *

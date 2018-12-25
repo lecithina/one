@@ -380,8 +380,8 @@ describe('Object graph iterator test', () => {
 
     it('Should create test object graph', async () => {
         const moduleCode = '"use strict;"\n' +
-            'const clone = require(\'lib/util/clone-object.js\').clone;\n' +
-            'const ObjectUtils = require(\'lib/util/object.js\');\n' +
+            'const clone = require(\'@one/util/clone-object.js\').clone;\n' +
+            'const ObjectUtils = require(\'@one/util/object.js\');\n' +
             'module.exports.createObjects = ' +
             await createTestObjects.toString();
 
@@ -391,7 +391,7 @@ describe('Object graph iterator test', () => {
         expect(result.obj.type).to.equal('Module');
         expect(result.obj.name).to.equal('@module/CreateTestObjects');
         expect(result.obj.requires).to.deep
-        .equal(['lib/util/clone-object.js', 'lib/util/object.js']);
+        .equal(['@one/util/clone-object.js', '@one/util/object.js']);
         expect(result.obj.code).to.equal(
             await CryptoHelpers.createCryptoHash(moduleCode)
         );

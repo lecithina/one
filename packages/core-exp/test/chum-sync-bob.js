@@ -54,7 +54,7 @@ const init = async ()/*: Promise<void>*/ => {
     // need to store both users for the authentication to work
     await Storage.createManyObjectsThroughPurePlan(
         {
-            module: 'lib/identity',
+            module: '@one/identity',
             versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
         },
         Conf.alice.person,
@@ -86,7 +86,7 @@ const emptyChum = async ()/*: Promise<VersionedObjectResult<ChumObj>>*/ => {
 
     try {
         return Storage.createSingleObjectThroughImpurePlan(
-            {module: 'lib/chum-sync'},
+            {module: '@one/chum-sync'},
             initialChumObj,
             Conf.bob.instance.name
         );
@@ -100,7 +100,7 @@ const onGoingChum = async ()/*: Promise<VersionedObjectResult<ChumObj>>*/ => {
     MessageBus.send('log', 'Running "onGoingChum"');
 
     return Storage.createSingleObjectThroughImpurePlan(
-        {module: 'lib/chum-sync'},
+        {module: '@one/chum-sync'},
         {
             commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
             commServerGroupName: `${Conf.alice.person.name}:${Conf.bob.person.name}`,
@@ -141,7 +141,7 @@ const createObj = async (object)/*: Promise<AnyObjectCreation>*/ => {
     try {
         return await Storage.createSingleObjectThroughPurePlan(
             {
-                module: 'lib/identity',
+                module: '@one/identity',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
             },
             object
