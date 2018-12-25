@@ -13,7 +13,12 @@
  * @module
  */
 
-import {default as WebSocket} from 'ws';
+// This leads to a @babel translation to CommonJS require() that is compatible with the original
+// default export semantics of CommonJS used by the (node.js-only!) "ws" package. Anything else
+// leads to @babel adding in its runtime helper _interopRequireDefault(). With this ES 2015
+// import syntax _only_ do we get @babel to produce the same coe that we would get if we wrote
+// this with CommonJS require() ourselves.
+import * as WebSocket from 'ws';
 
 /**
  * Create a WebSocket object.
