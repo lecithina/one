@@ -322,12 +322,12 @@ describe('WebSocket promisifier and Streams tests', () => {
 
         const fileStreamResults = await Promise.all(fileStreams);
 
-        fileStreamResults.forEach(result =>
+        fileStreamResults.forEach(result => {
             expect(result).to.deep.equal({
                 'hash': fileCreationResult.obj.blob[0],
                 'status': 'exists'
-            })
-        );
+            });
+        });
 
         // Creates an array with n elements and ascending values ranging from 0..n
         const range = n => Array.from({length: n}, (value, key) => key);

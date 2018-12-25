@@ -30,13 +30,21 @@ module.exports.deleteTestDB = isBrowser ?
         return new Promise((resolve, reject) => {
             Instance.close();
 
-            // After tests the database still is open and must be closed. Before tests the value
-            // is "null".
-            if (StorageBaseBrowser.db.database !== null) {
-                StorageBaseBrowser.db.database.close();
+            let database = null;
+
+            try {
+                database = StorageBaseBrowser.getDbInstance();
+            } catch (ignore) {
+                // ignore
             }
 
-            const request = window.indexedDB.deleteDatabase(StorageBaseBrowser.db.name || dbKey);
+            // After tests the database still is open and must be closed. Before tests the value
+            // is "null".
+            if (database !== null) {
+                database.close();
+            }
+
+            const request = window.indexedDB.deleteDatabase(dbKey);
 
             request.onerror = event => {
                 reject(event);
