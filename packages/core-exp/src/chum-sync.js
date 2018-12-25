@@ -156,17 +156,12 @@ const createLogSentBlobFn = (
  * @param {ChumObj} chumObj
  * @returns {number} Returns total number of transfers logged in the Chum object
  */
-const nrOfTotalLoggedTransfers = (chumObj: $ReadOnly<ChumObj>): number => {
-    return [
-        'AtoBObjects',
-        'BtoAObjects',
-        'AtoBOther',
-        'BtoAOther'
-    ].reduce(
+function nrOfTotalLoggedTransfers (chumObj: $ReadOnly<ChumObj>): number {
+    return ['AtoBObjects', 'BtoAObjects', 'AtoBOther', 'BtoAOther'].reduce(
         (sum: number, prop: string): number => sum + chumObj[prop].length,
         0  // Initial value
     );
-};
+}
 
 /**
  * **Must be called through a Plan.**
