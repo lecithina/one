@@ -68,7 +68,7 @@ const MessageBus = createMB('module-importer');
 export function translateRealToVirtualPath (name: string): string {
     if (name.startsWith('one/lib/')) {
         // 'one/lib/...' is used to import core ONE files into an app that has ONE in
-        // node_modules/One/. We don't use that path component, we only deal with our own relative
+        // node_modules/one/. We don't use that path component, we only deal with our own relative
         // "directory space", i.e. "lib/".
         return name.replace(/^one\/lib/, '@one');
     } else if (name.startsWith('./')) {
