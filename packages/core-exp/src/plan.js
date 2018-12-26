@@ -245,8 +245,6 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
  * @param {SHA256Hash} planHash The SHA-256 of the Plan object for this Plan.
  * @param {number} planStartTime The (millisecond) timestamp the Plan was started.
  * @param {Array<*>} args Arguments for the object-creation function of the given module.
- * @param {string} sArgs Previously stringified arguments array "args", so that we don't have to
- * do it again just for the debug output
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
  * VersionedObjectResult objects plus the PlanEnd object.
  */
@@ -254,14 +252,8 @@ async function createNewPlanResult (
     planOptions: PlanOptions,
     planHash: SHA256Hash,
     planStartTime: number,
-    args: $ReadOnlyArray<any>,
-    sArgs: string
+    args: $ReadOnlyArray<any>
 ): Promise<PlanResult> {
-    MessageBus.send(
-        'debug',
-        'Run Plan [' + planOptions.module + '] ' + sArgs.substr(0, 420)
-    );
-
     // Function given to the module which it can use to store objects. It lets us keep track of all
     // object creation actions of the module.
     const {api: writeStorageApi, writers}: PlanStorageApiAndWriters = createPlanStorageApi(
@@ -311,7 +303,9 @@ async function createNewPlanResult (
         // the writers will all have finished and we don't miss anything that needs to be
         // considered in the rolling back of the Plan.
 
-        // The "await" only is for synchronization, right here we don't care about the result
+        // The "await" only is for synchronization and also to prevent "uncaught promise
+        // rejection" errors. Right here we don't care about the result. If we don't wait the
+        // Plan may create more objects that the rollback would not be able to deal with.
         try {
             await objectCreatingPromise;
         } catch (ignore) {
@@ -387,9 +381,7 @@ async function createNewPlanResult (
         // NOTE: We assume that unlike the collected results above the order of the results
         // actually returned by the object-creating function matters. This property has
         // "list:'orderedByApp'" set in the PlanEnd recipe (i.e. it is ordered).
-        returns: returnedObjResults.map(
-            (o: AnyObjectCreation): SHA256Hash => o.hash
-        )
+        returns: returnedObjResults.map((o: AnyObjectCreation): SHA256Hash => o.hash)
     };
 
     // Keep this synchronous call out of the try/catch for the asynchronous function calls
@@ -405,7 +397,8 @@ async function createNewPlanResult (
         // The PlanEnd object is stored under a fixed hash that only depends on the Plan hash but
         // not the contents.
         const status: ObjectCreationStatus = await writeUTF8TextFile(
-            planEndObjMicrodata, planEndHash
+            planEndObjMicrodata,
+            planEndHash
         );
 
         // Since the PlanEnd object contains Reference objects we need to call the handler that
@@ -434,13 +427,11 @@ async function createNewPlanResult (
  * @private
  * @param {SHA256Hash} hash
  * @param {PlanOptions} planOptions
- * @param {string} sArgs
  * @returns {Promise<PlanResult>}
  */
 async function handleExistingPurePlan (
     hash: SHA256Hash,
-    planOptions: PlanOptions,
-    sArgs: string
+    planOptions: PlanOptions
 ): Promise<PlanResult> {
     // At this point the exact same Plan either
     //  - Already ran and we can simply return the previous results,
@@ -471,12 +462,6 @@ async function handleExistingPurePlan (
         }
     }
 
-    // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
-    MessageBus.send(
-        'debug',
-        'Get existing Plan [' + planOptions.module + '] ' + sArgs.substr(0, 420)
-    );
-
     // We found a PlanEnd object, because if not an Error would be thrown; "force:true" is
     // useless if a Plan has no previous PlanEnd object.
 
@@ -498,16 +483,16 @@ async function handleExistingPurePlan (
  * @private
  * @param {PlanOptions} planOptions
  * @param {boolean} pure `true` for pure (idempotent) Plans, `false`for impure Plans
- * @param {string} sArgs sorted-stringified version of the arguments
  * @param {Array<*>} args
+ * @param {string} sArgs sorted-stringified version of the arguments
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
  * VersionedObjectResult objects plus the PlanEnd object.
  */
 async function createObjectsWithPlan (
     planOptions: PlanOptions,
     pure: boolean,
-    sArgs: string,
-    args: $ReadOnlyArray<any>
+    args: $ReadOnlyArray<any>,
+    sArgs: string
     // Flow return type contains "any" to prevent checking of the exact type of
     // "VersionedObjectResult". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
@@ -578,26 +563,29 @@ async function createObjectsWithPlan (
     let planStatus: FileCreationStatus;
     let planHash: SHA256Hash;
 
+    // If the Plan object already exists the "status" property of the creation result will be
+    // CREATION_STATUS.EXISTS, meaning the exact same Plan already ran.
+    // Note: "Existing Plan" !== "currently running Plan", which is why we have the additional
+    // check in the calling function. But there is overlap, but the "same Plan is currently
+    // running?" check takes precedence (it's in the calling function).
     try {
-        // If the Plan object already exists the "status" property of the creation result will be
-        // StorageUnversionedObjects.CREATION_STATUS.EXISTS, meaning the exact same Plan already
-        // ran.
-        (
-            {hash: planHash, status: planStatus} =
-                await storeUnversionedObject(planObj)
-        );
+        ({hash: planHash, status: planStatus} = await storeUnversionedObject(planObj));
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    // status is StorageUnversionedObjects.CREATION_STATUS.NEW - This particular Plan does not
-    // exist yet and needs to be run.
+    MessageBus.send(
+        'debug',
+        (pure && planStatus === CREATION_STATUS.EXISTS ? 'Run' : 'Get existing') +
+        ' Plan [' + planOptions.module + '] ' + sArgs.substr(0, 420)
+    );
+
     try {
         // The "await" enables the try/catch for this promise.
         return pure && planStatus === CREATION_STATUS.EXISTS ?
-            await handleExistingPurePlan(planHash, planOptions, sArgs) :
-            await createNewPlanResult(planOptions, planHash, planStartTime, args, sArgs);
+            await handleExistingPurePlan(planHash, planOptions) :
+            await createNewPlanResult(planOptions, planHash, planStartTime, args);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -620,8 +608,6 @@ async function callPlan (
         throw new TypeError('Mandatory paremeter "planOptions" (object) is missing');
     }
 
-    // If there is a version map policy it must be an object. The keys must be valid (known) ONE
-    // object types or '*' for a default policy.
     if (
         planOptions.versionMapPolicy !== undefined &&
         (
@@ -645,10 +631,19 @@ async function callPlan (
     // Plan-creating function.
     const sArgs: string = stringify(args);
 
-    // This does not consider different versions of modules. It does not need to since this is
-    // about Plans running right now. They will all get the same modules, and if module version
-    // information becomes part of the Plan creation we only need to add the parameter, not the
-    // actual versions (hashes of code modules) because again all Plan creations running in
+    // Create an ephemeral ID used to prevent running the same Plan, i.e. the exact same code
+    // with the exact same arguments, more than once at the same time. Once a Plan's Plan is
+    // finished the code in createObjectsWithPlan() takes care of it, so this is only for
+    // currently _running_ Plans.
+    // This doesn't rely on the detection of existing Plan objects in createObjectsWithPlan()
+    // because Plan creation can be concurrent and since that check is asynchronous it would not
+    // be completely reliable to detect an already running Plan.
+    // The purity parameter is not used since it does not influence code or arguments used by
+    // the code.
+    // This does not consider different versions of the code modules. It does not need to since
+    // this is about Plans running right now. They will all get the same modules, and if module
+    // version information becomes part of the Plan creation we only need to add the parameter,
+    // not the actual versions (hashes of code modules) because again all Plan creations running in
     // parallel will get the same modules if they provide the same arguments. This would only
     // change over time, for example if module version is "Latest" and modules get updated.
     const stringPlanId = `[${planOptions.module}](${sArgs})`;
@@ -656,19 +651,15 @@ async function callPlan (
     const running: Void<Promise<PlanResult>> = runningPlans.get(stringPlanId);
 
     if (running instanceof Promise) {
-        MessageBus.send(
-            'alert',
-            `Same Plan is already running: [${planOptions.module}](${sArgs.substr(0, 420)})`
-        );
-
+        MessageBus.send('alert', `Same Plan is already running: ${stringPlanId})`);
         return running;
     }
 
     const planPromise: Promise<PlanResult> = createObjectsWithPlan(
         planOptions,
         pure,
-        sArgs,
-        args
+        args,
+        sArgs
     );
 
     runningPlans.set(stringPlanId, planPromise);
