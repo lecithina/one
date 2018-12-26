@@ -250,30 +250,27 @@ describe('Sorted-stringify tests', () => {
         expect(true).to.equal(false);
     });
 
-    it('Should not stringify special values', () => {
-        // Individually
-        expect(sortedStringify(undefined)).to.equal(JSON.stringify(undefined));
-        expect(sortedStringify(null)).to.equal(JSON.stringify(null));
-        expect(sortedStringify(NaN)).to.equal(JSON.stringify(null));
-        expect(sortedStringify(Symbol.for('demo'))).to.equal(JSON.stringify(null));
-        expect(sortedStringify(Infinity)).to.equal(JSON.stringify(null));
+    it('Should treat special values like JSON.stringify does', () => {
+        const vals = [undefined, null, NaN, Infinity, -Infinity, +Infinity, -0, +0];
 
-        // Part of an array
-        const m = [Infinity, NaN, undefined, null, Symbol.for('demo')];
-        const jsonA = sortedStringify(m);
-        expect(jsonA).to.equal(JSON.stringify(m));
+        // Single values and values as array items are sometimes different for JSON.stringify,
+        // e.g. undefined can result in undefined as value or null as array item.
+        vals.forEach(value => {
+            // As an individual value, or...
+            expect(sortedStringify(value), `Testing value ${String(value)}`)
+            .to.equal(JSON.stringify(value));
+            // ...as part of an array
+            expect(sortedStringify([value]), `Testing value ${String(value)}`)
+            .to.equal(JSON.stringify([value]));
+        });
 
-        // Part of an object
-        const o = {
-            v1: Infinity,
-            v2: -Infinity,
-            v3: NaN,
-            v4: undefined,
-            v5: null,
-            v6: Symbol.for('demo')
-        };
-        const jsonO = sortedStringify(o);
-        expect(jsonO).to.equal(JSON.stringify(o));
+        // ...or as part of an object value
+        const o = vals.reduce((acc, val, idx) => {
+            // JS converts keys to strings, always, so no use testing those, only the values
+            acc[`v${idx}`] = val;
+            return acc;
+        }, {});
+        expect(sortedStringify(o)).to.equal(JSON.stringify(o));
     });
 
     it('Should stringify Map objects', () => {
@@ -327,5 +324,11 @@ describe('Sorted-stringify tests', () => {
         ).to.equal(
             JSON.stringify(person)
         );
+    });
+
+    it('Should not stringify symbols', () => {
+        expect(
+            () => sortedStringify(Symbol.for('test'))
+        ).to.throw(Error, 'Encountered symbol Symbol(test): Symbols are not allowed');
     });
 });
