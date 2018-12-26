@@ -41,7 +41,10 @@ const buildObjString = (
             // $FlowIssue - https://github.com/facebook/flow/issues/1015 ("symbol")
             typeof obj[keys[i]] !== 'symbol'
         ) {
-            if (i > 0) {
+            // If a property is undefined it is skipped, so checking what we added to the JSON
+            // string thus far is a better option than the others that I thought of, including
+            // building an array and then calling join(',') on it (wasted memory allocation).
+            if (!jsonStr.endsWith('{') && !jsonStr.endsWith(',')) {
                 jsonStr += ',';
             }
 
@@ -145,12 +148,14 @@ function actualStringify (obj: any, seenObjects: Set<Object>): string {
             return actualStringify([...obj], seenObjects);
 
         case '[object Undefined]':
-            // Same as JSON.stringify for compatibility
+            // Same as JSON.stringify for compatibility. The special case when stringify gets
+            // "undefined" as its only input is handled in the exported parent function, the
+            // case where object property values are undefined is handled in buildObjString()
             return 'null';
 
         case '[object Symbol]':
             // Same as JSON.stringify for compatibility
-            return 'null';
+            throw new Error(`Encountered symbol ${String(obj)}: Symbols are not allowed`);
 
         default:
             return JSON.stringify(obj);
@@ -162,15 +167,23 @@ function actualStringify (obj: any, seenObjects: Set<Object>): string {
  * same data. It also handles Map and Set objects for which the native method returns an empty
  * object "{}" by converting them to arrays.
  *
- * ## Features:
+ * ## Features
  *
- * - Circle detection
+ * - Circle detection (results in an error)
  * - Determinism is achieved by sorting object keys instead of using the natural Javascript
  *   iteration sequence determined by property insertion order.
- * - Supports everything native `JSON.stringify` does
- * - In addition stringifies functions, `Map` and `Set` objects, `Error` objects. To recreate the
- *   original objects a _reviver_ function fill be needed for `JSON.parse` for these non-standard
- *   objects.
+ * - Supports everything native `JSON.stringify` does, except that...
+ * - Like `JSON.stringify`, ES 2015 symbols are not supported, but unlike the standard method ours
+ *   will throw an error when encountering a symbol instead of quietly treating it as `undefined`.
+ * - In addition stringifies functions (relying on function object's `toString()` method), `Map`
+ *   and `Set` objects, `Error` objects. To recreate the original objects a _reviver_ function
+ *   fill be needed for `JSON.parse` for these non-standard objects.
+ * - `Map` and `Set` objects are simply represented as arrays, so the reviver function will have
+ *   to know which properties are of those types. This stringifier does not add any meta
+ *   information that a reviver could use to learn about such types. Since the main purpose of
+ *   this function is to stringify values of ONE objects for microdata representation this is
+ *   good enough. The reviver can (and does) use the type information in the ONE object recipes.
+ * - Just like `JSON.stringify`, only enumerable properties are included.
  *
  * ## Performance
  *
