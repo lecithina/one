@@ -56,11 +56,11 @@ function transform (code, options) {
 
 function usage () {
     console.log(`
-Usage: node build.js or ./build.js [node|browser|rn] [-f script.js]
+Usage: node build.js or ./build.js [help] [node|browser|rn] [-f script.js]
 
 Options:
 
-  help       This usage text.
+  h | help | -h | --help   Show this usage text.
 
   Target:
 
@@ -76,9 +76,12 @@ Options:
   Example for how to use it to build for the "node.js" target in a WebStorm watcher process that
   watches source files for changes and calls build.js when it detects a change: 
 
-  Program:   path/to/node (on Windows use flow-node.cmd and not flow.exe)
-  Arguments: build.js -f $/FilePathRelativeToProjectRoot$ node`
-    );
+  Program:   build.js
+  Arguments: -f $/FilePathRelativeToProjectRoot$ node
+  File Type: "Javascript"
+  Scope: "Current File" (with any scope that contains more than one file build.js will be 
+         called for every file in that scope, even if only one file changed)
+    `);
     process.exit(0);
 }
 
@@ -228,6 +231,13 @@ async function processAllFiles (system/*: string*/) {
 }
 
 async function run () {
+    if (
+        process.argv.includes('h') || process.argv.includes('-h') ||
+        process.argv.includes('help') || process.argv.includes('--help')
+    ) {
+        usage();
+    }
+
     let system = 'nodejs';
 
     if (process.argv.includes('node') || process.argv.includes('nodejs')) {
