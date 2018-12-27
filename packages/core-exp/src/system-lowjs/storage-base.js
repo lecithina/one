@@ -101,6 +101,7 @@ function cleanTempFiles (): Promise<void> {
             // while it won't be resolved until the last unlink() completes and not a single
             // error was encountered.
             files.forEach((file: string): void => {
+                // TODO Check if the issue was patched
                 // low.js issue: https://github.com/neonious/lowjs/issues/38
                 if (file === '.' || file === '..') {
                     return;
