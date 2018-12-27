@@ -8,4 +8,7 @@
  * @module
  */
 
+/*::
 declare export default {NativeModules: Object};
+*/
+
