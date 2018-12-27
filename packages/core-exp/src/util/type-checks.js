@@ -197,6 +197,16 @@ export function isString (thing: mixed): boolean %checks {
  * @param {*} thing
  * @returns {boolean}
  */
+export function isSymbol (thing: mixed): boolean %checks {
+    // $FlowIssue https://github.com/facebook/flow/issues/1015
+    return typeof thing === 'symbol';
+}
+
+/**
+ * @static
+ * @param {*} thing
+ * @returns {boolean}
+ */
 export function isNumber (thing: mixed): boolean %checks {
     return typeof thing === 'number';
 }
