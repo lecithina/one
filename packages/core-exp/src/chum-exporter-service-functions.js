@@ -27,11 +27,10 @@
  * @module
  */
 
-import type {PersonObj} from './core-types.js';
+import type {PersonObj, Void} from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {SimpleReadStream} from './storage-base-common.js';
 import type {VersionedObjectResult} from './storage.js';
-import type {Void} from './util/type-checks.js';
 
 import {create as createMB} from './message-bus.js';
 import {calculateIdHashOfObj, MICRODATA_START} from './util/object.js';

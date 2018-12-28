@@ -17,7 +17,8 @@ import type {
     OneObjectTypes,
     OneVersionedIdObjectTypes,
     OneVersionedObjectTypeNames,
-    OneVersionedObjectTypes
+    OneVersionedObjectTypes,
+    Void
 } from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {
@@ -26,7 +27,6 @@ import type {
     VersionMapEntry,
     VersionUpdatePolicyValues
 } from './storage.js';
-import type {Void} from './util/type-checks.js';
 
 /**
  * This is the type of the callback function when you subscribe to "new versioned object" events

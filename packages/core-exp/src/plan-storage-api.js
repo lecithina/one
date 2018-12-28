@@ -14,6 +14,8 @@
  * @module
  */
 
+import type {ReadStream} from 'fs';
+
 import type {
     OneObjectTypes,
     OneUnversionedObjectTypes,
@@ -231,7 +233,7 @@ export function create (
             return stream;
         },
         storeNodeJSReadStream: typeof storeNodeJSReadStream === 'function' ?
-            function (readStream: Object): Promise<FileCreation> {
+            function (readStream: ReadStream): Promise<FileCreation> {
                 const stream: Promise<FileCreation> = storeNodeJSReadStream(
                     readStream
                 );

@@ -14,6 +14,7 @@
  */
 
 // import type {MessageBusObj} from '../message-bus.js';
+import type {Null} from '../core-types.js';
 import type {FileCreation, FileCreationStatus} from '../storage.js';
 import type {
     ReadStreamOnDataFn,
@@ -21,7 +22,6 @@ import type {
     SimpleWriteStream
 } from '../storage-base-common.js';
 import type {TrackingPromiseObj} from '../util/promise.js';
-import type {Null} from '../util/type-checks.js';
 
 // import * as Base64 from 'base64-js';
 import {

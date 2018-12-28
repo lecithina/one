@@ -13,9 +13,8 @@
  * @module
  */
 
-import type {OneObjectTypes} from './core-types.js';
+import type {OneObjectTypes, Void} from './core-types.js';
 import type {FileCreation} from './storage.js';
-import type {Void} from './util/type-checks.js';
 import type {LinkedObjectsList} from './util/object-find-links.js';
 
 import {CREATION_STATUS} from './storage-base-common.js';

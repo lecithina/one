@@ -63,12 +63,14 @@
  */
 
 import type {
-    ValueTypeStrings,
+    AnyObject,
     OneObjectTypes,
     RecipeRule,
-    OneVersionedIdObjectTypes, OneObjectTypeNames
+    OneVersionedIdObjectTypes,
+    OneObjectTypeNames,
+    ValueTypeStrings,
+    Void
 } from './core-types.js';
-import type {Void} from './util/type-checks.js';
 
 import {ORDERED_BY} from './core-types.js';
 import {getRecipe, resolveRuleInheritance} from './object-recipes.js';
@@ -437,7 +439,7 @@ function convertNestedObjects (
     sort?: boolean
 ): string {
     return maybeSortAndCreateString(
-        objects.map((obj: Object): string => {
+        objects.map((obj: AnyObject): string => {
             return `<span itemprop="${itemprop}">${
                 // The string between the enclosing <span ....>...</span> tags with the actual
                 // data.

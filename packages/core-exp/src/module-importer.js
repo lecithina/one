@@ -34,13 +34,12 @@
  * @module
  */
 
-import type {ModuleObj} from './core-types.js';
+import type {ModuleObj, Null} from './core-types.js';
 import type {
     FileCreation,
     VersionedObjectResult,
     WriteStorageApi
 } from './storage.js';
-import type {Null} from './util/type-checks.js';
 
 import {create as createMB} from './message-bus.js';
 import {CREATION_STATUS} from './storage-base-common.js';

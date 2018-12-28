@@ -14,8 +14,8 @@
  * @module
  */
 
+import type {Null, Void} from './core-types.js';
 import type {FileCreation} from './storage.js';
-import type {Null, Void} from './util/type-checks.js';
 
 /**
  * One of these fixed strings:

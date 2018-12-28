@@ -13,9 +13,9 @@
  * @module
  */
 
+import type {Void} from './core-types.js';
 import type {ThrottledFunction} from './util/function.js';
 import type {IteratorCbParam} from './object-graph-iterator.js';
-import type {Void} from './util/type-checks.js';
 import type {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base.js';
 import type {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects.js';
 import type {TrackingPromiseObj} from './util/promise.js';

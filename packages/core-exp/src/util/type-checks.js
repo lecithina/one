@@ -22,28 +22,14 @@
  */
 
 import type {
+    AnyObject,
     RecipeObj,
     RecipeRule,
     ReferenceObj,
     ReferenceToIdObj,
-    ValueTypeStrings
+    ValueTypeStrings,
+    Void
 } from '../core-types.js';
-
-/**
- * This is a shortcut type so that instead of having to write the lengthy `void | T` one can
- * simply write `Void<T>`. This is better than writing `?T` because that would include `null`.
- * @private
- * @typedef {undefined|*} Void
- */
-export type Void<T> = void | T;
-
-/**
- * This is a shortcut type so that instead of having to write the lengthy `null | T` one can
- * simply write `Null<T>`. This is better than writing `?T` because that would include `undefined`.
- * @private
- * @typedef {null|*} Null
- */
-export type Null<T> = null | T;
 
 /**
  * Type of values in a dynamically created Map of possible rule property names as keys and the
@@ -162,7 +148,7 @@ const FILE_CREATION_STATUS_VALUES: Set<string> = new Set(['new', 'exists']);
  * @param {Object} o
  * @returns {number}
  */
-function countProperties (o: Object): number {
+function countProperties (o: AnyObject): number {
     let count: number = 0;
 
     for (const prop in o) {

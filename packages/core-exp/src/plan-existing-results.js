@@ -16,8 +16,9 @@
 import type {
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
+    ObjectCreationResult,
     PlanEndObj,
-    ObjectCreationResult
+    Void
 } from './core-types.js';
 import type {PlanResult} from './plan.js';
 import type {
@@ -27,7 +28,6 @@ import type {
     VersionedObjectResult,
     VersionMapUpdatePolicy
 } from './storage.js';
-import type {Void} from './util/type-checks.js';
 
 import {ensureVersionedObjectTypeName, isVersionedObjectType} from './object-recipes.js';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common.js';

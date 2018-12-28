@@ -4,8 +4,8 @@
 /* eslint-disable no-console, no-await-in-loop, arrow-parens */
 
 /*::
+import type {Null} from '../lib/core-types.js.flow';
 import type {IteratorCbParam} from '../lib/object-graph-iterator.js.flow';
-import type {Null} from '../lib/util/type-checks.js.flow';
  */
 
 const chai = require('chai');

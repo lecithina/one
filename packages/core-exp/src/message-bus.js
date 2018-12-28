@@ -17,7 +17,7 @@
  * @module
  */
 
-import type {Void} from './util/type-checks.js';
+import type {Void} from './core-types.js';
 
 /**
  * Callback function definition for message bus event handlers

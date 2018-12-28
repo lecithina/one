@@ -14,7 +14,7 @@
  * @module
  */
 
-import type {Void} from './type-checks.js';
+import type {AnyFunction, Void} from '../core-types.js';
 
 /*
  * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
@@ -208,7 +208,7 @@ export function flat<T, X> (
  * The structure of this function is a function that returns a function that returns a function:
  *
  * ```js
- * ((Error) => void, ?boolean) => (Function) => (...args) => any
+ * ((Error) => void, ?boolean) => (Function) => (...args: Array<any>) => any
  * ```
  *
  * The first function takes a callback to be invoked each time there is an error, which receives
@@ -293,7 +293,7 @@ export function flat<T, X> (
 export const createAsyncErrorWrapper = (
     onError: (Error) => void,
     rethrow: boolean = false
-) => <T: Function> (
+) => <T: AnyFunction> (
     fn: T
 ) => async (
     ...args: $ReadOnlyArray<mixed>
@@ -324,7 +324,7 @@ export const createAsyncErrorWrapper = (
  * @returns {Function} Returns a function that returns the cached result if it is available,
  * otherwise it runs the supplied function
  */
-export function memoize<T: Function> (
+export function memoize<T: AnyFunction> (
     fn: T,
     keyFunc: ($ReadOnlyArray<mixed>) => mixed = args => args[0]
 ): T {
@@ -379,8 +379,8 @@ export function memoize<T: Function> (
  * @returns {ThrottledFunction} Returns an object with the throttled function and a function to
  * cancel the timer if it is running.
  */
-export function throttleWithFixedDelay<T: Function> (
-    fn: T,
+export function throttleWithFixedDelay (
+    fn: AnyFunction,
     delay: number,
     onError?: (Error) => void
 ): ThrottledFunction {

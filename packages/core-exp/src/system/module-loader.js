@@ -12,6 +12,8 @@
  * @module
  */
 
+import type {AnyFunction, AnyObject} from '../core-types.js';
+
 /**
  * @param {string} name
  * @returns {Promise<LoadModule>} The function resolves with the hashes of the ONE Module
@@ -20,6 +22,6 @@
  */
 export function load (
     name: string
-): Object | Function {
+): AnyObject | AnyFunction {
     throw new Error('dummy');
 }

@@ -19,7 +19,6 @@
 
 import type {FileCreation, ObjectCreationStatus} from './storage.js';
 import type {WebsocketStatistics} from './websocket-promisifier.js';
-import type {Void} from './util/type-checks.js';
 
 /**
  * Create an alias for "string" that nevertheless to human readers of the code better shows the
@@ -31,6 +30,38 @@ import type {Void} from './util/type-checks.js';
 // opaque within this file itself, which causes issues. So we would have to put it into an extra
 // file in any case, so I decided to just make it global.
 // export opaque type SHA256Hash: string = string;
+
+/**
+ * For Flow: The generic type "Function" was deprecated, but having a simple word is much more
+ * readable than the complex Flow syntax that is supposed to be used instead. That is why we
+ * create our own alias name.
+ * @typedef {Function} AnyFunction
+ */
+export type AnyFunction = (...args: any) => any;
+
+/**
+ * For Flow: The generic type "Object" was deprecated, but having a simple word is much more
+ * readable than the complex Flow syntax that is supposed to be used instead. That is why we
+ * create our own alias name.
+ * @typedef {Object} AnyObject
+ */
+export type AnyObject = {[key: string]: any};
+
+/**
+ * This is a shortcut type so that instead of having to write the lengthy `void | T` one can
+ * simply write `Void<T>`. This is better than writing `?T` because that would include `null`.
+ * @private
+ * @typedef {undefined|*} Void
+ */
+export type Void<T> = void | T;
+
+/**
+ * This is a shortcut type so that instead of having to write the lengthy `null | T` one can
+ * simply write `Null<T>`. This is better than writing `?T` because that would include `undefined`.
+ * @private
+ * @typedef {null|*} Null
+ */
+export type Null<T> = null | T;
 
 /**
  * A list of all string constants for all ONE object types for which we have a recipe.

@@ -13,10 +13,10 @@
  * @module
  */
 
+import type {Void} from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import type {TrackingPromiseObj} from './util/promise.js';
-import type {Void} from './util/type-checks.js';
 
 /**
  * The {@link module:chum-exporter.create|Chum exporter module's create function} accepts a single

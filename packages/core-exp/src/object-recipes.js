@@ -26,10 +26,10 @@ import type {
     OneObjectTypeNames,
     OneVersionedObjectTypeNames,
     RecipeObj,
-    RecipeRule
+    RecipeRule,
+    Void
 } from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
-import type {Void} from './util/type-checks.js';
 
 import {CORE_RECIPES} from './core-types.js';
 import {create as createMB} from './message-bus.js';
