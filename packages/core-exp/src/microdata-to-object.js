@@ -163,12 +163,13 @@
  */
 
 import type {
+    AnyFunction,
     ValueTypeStrings,
     OneObjectTypeNames,
     OneObjectTypes,
-    RecipeRule
+    RecipeRule,
+    Void
 } from './core-types.js';
-import type {Void} from './util/type-checks.js';
 
 /**
  * This type is used in the ONE microdata parsing modules. It is used to return the value that a
@@ -257,12 +258,12 @@ function stringToRegexp (val: string): RegExp {
  * @private
  * @param {string} val
  * @param {function(string)} [parser] An optional parser function for JSON.parse
- * @returns {Object}
+ * @returns {*} The returned value is the value encoded in the JSON string
  */
 function stringToObject (
     val: string,
     parser?: (string) => mixed = (json: string): mixed => JSON.parse(json)
-): Object {
+): mixed {
     return parser(unescapeFromHtml(val));
 }
 
@@ -277,7 +278,7 @@ function stringToObject (
  * @param {string} val
  * @returns {Function}
  */
-function stringToFunction (val: string): (any => any) {
+function stringToFunction (val: string): AnyFunction {
     return (0, eval)('[function () { return ' + unescapeFromHtml(val) + ';}]')[0]();
 }
 
@@ -307,7 +308,7 @@ function stringToFunction (val: string): (any => any) {
  * @property {function(string):*} object (string) => Object
  * @property {function(string):*} function (string) => Function
  */
-export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: Function} = {
+export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: (string, Void<Function>) => mixed} = {
     string: stringToString,
     boolean: stringToBoolean,
     number: stringToNumber,

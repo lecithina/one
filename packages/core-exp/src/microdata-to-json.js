@@ -29,9 +29,8 @@
  *
  * ********************************************************************************************* */
 
-import type {ValueTypeStrings, RecipeRule, OneObjectTypeNames} from './core-types.js';
+import type {ValueTypeStrings, RecipeRule, OneObjectTypeNames, Void} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
-import type {Void} from './util/type-checks.js';
 
 import {unescapeFromHtml} from './microdata-to-object.js';
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';

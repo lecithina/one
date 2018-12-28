@@ -13,7 +13,7 @@
  * @module
  */
 
-import type {RecipeObj} from './core-types.js';
+import type {RecipeObj, Void} from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {WriteStorageApi} from './storage.js';
 import type {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base.js';

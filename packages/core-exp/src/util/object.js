@@ -15,6 +15,7 @@
  */
 
 import type {
+    AnyObject,
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedIdObjectTypes,
@@ -25,7 +26,7 @@ import {createCryptoHash} from '../system/crypto-helpers.js';
 import {hasRecipe} from '../object-recipes.js';
 import {convert as convertObjToMicrodata} from '../object-to-microdata.js';
 
- /**
+/**
  * A string constant containing the string any ONE microdata object would start with.
  * @type {'<span itemscope itemtype="http://refin.io/'}
  */
@@ -36,7 +37,7 @@ export const MICRODATA_START = '<span itemscope itemtype="http://refin.io/';
  * format and then calculates and returns the crypto-hash over that string.
  * @static
  * @param {OneObjectTypes} obj A ONE object in Javascript object format (if it was microdata
- * format one could caclulate the hash directly)
+ * format one could calculate the hash directly)
  * @param {boolean} [makeIdObject] If set to true only rules marked as ID-object rules are
  * used, so the resulting microdata can be used to calculate an ID hash.
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash
@@ -114,29 +115,32 @@ const BASIC_TYPES = new Set(['boolean', 'number', 'string', 'symbol']);
  * @returns {Object} A read-only object whose top-level properties track the values of the
  * top-level properties of the given object
  */
-export function createReadonlyTrackingObj<T: Object> (
+export function createReadonlyTrackingObj<T: AnyObject> (
     obj: $ReadOnly<T>,
     includeMutableReferences?: boolean = false
 ): $ReadOnly<T> {
     return Object.create(
         null,
-        (Object.keys(obj).reduce((conf: Object, key: string) => {
-            conf[key] = {
-                enumerable: true,
-                configurable: false,
-                get: () => {
-                    if (BASIC_TYPES.has(typeof obj[key]) || includeMutableReferences) {
-                        return obj[key];
+        (Object.keys(obj).reduce(
+            (conf: AnyObject, key: string) => {
+                conf[key] = {
+                    enumerable: true,
+                    configurable: false,
+                    get: () => {
+                        if (BASIC_TYPES.has(typeof obj[key]) || includeMutableReferences) {
+                            return obj[key];
+                        }
+
+                        throw new Error(`Access to "${key}" denied: Reference to a mutable object`);
+                    },
+                    set: () => {
+                        throw new Error(`Write access to "${key}" denied`);
                     }
+                };
 
-                    throw new Error(`Access to "${key}" denied: Reference to a mutable object`);
-                },
-                set: () => {
-                    throw new Error(`Write access to "${key}" denied`);
-                }
-            };
-
-            return conf;
-        }, {}): Object)
+                return conf;
+            },
+            {}
+        ): AnyObject)
     );
 }

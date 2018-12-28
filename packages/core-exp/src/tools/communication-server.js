@@ -10,7 +10,7 @@
 
 /* eslint-disable no-console */
 
-import type {Void} from '../util/type-checks.js';
+import type {Void} from '../core-types.js';
 import type {MsgRequestObject} from '../websocket-promisifier.js';
 
 import {Server as WebSocketServer} from 'ws';

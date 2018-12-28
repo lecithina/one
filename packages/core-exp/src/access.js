@@ -17,11 +17,11 @@ import type {
     AccessObj,
     IdAccessObj,
     ReferenceObj,
-    ReferenceToIdObj
+    ReferenceToIdObj,
+    Void
 } from './core-types.js';
 import type {IteratorCbParam} from './object-graph-iterator.js';
 import type {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage.js';
-import type {Void} from './util/type-checks.js';
 
 /**
  * Pair of arrays of ID object references `[Array<ReferenceToIdObj>, Array<ReferenceToIdObj>]`

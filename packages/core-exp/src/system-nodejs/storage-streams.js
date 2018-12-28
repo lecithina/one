@@ -13,11 +13,11 @@
  * @module
  */
 
+import type {Null} from '../core-types.js';
 import type {ReadStream, Stats, WriteStream} from 'fs';
 import type {FileCreation, ObjectCreationStatus} from '../storage.js';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.js';
 import type {TrackingPromiseObj} from '../util/promise.js';
-import type {Null} from '../util/type-checks.js';
 
 import {join} from 'path';
 import {createReadStream, createWriteStream, rename, stat, unlink} from 'fs';

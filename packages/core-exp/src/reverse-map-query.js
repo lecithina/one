@@ -60,10 +60,10 @@
  * @module
  */
 
-import type {ReverseMapEntry} from './reverse-map-updater';
-import type {VersionMapEntry} from './storage';
-import type {Void} from './util/type-checks';
-import type {ArrayValueMap} from './util/function';
+import type {Void} from './core-types.js';
+import type {ReverseMapEntry} from './reverse-map-updater.js';
+import type {VersionMapEntry} from './storage.js';
+import type {ArrayValueMap} from './util/function.js';
 
 /**
  * A concrete version hash of a versioned object identified by an ID hash, and the timestamp of

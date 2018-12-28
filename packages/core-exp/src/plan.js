@@ -17,10 +17,12 @@
 import type {MessageBusObj} from './message-bus.js';
 import type {LoadModule} from './module-loader.js';
 import type {
+    AnyObject,
+    ObjectCreationResult,
     PlanEndObj,
     PlanObj,
-    ObjectCreationResult,
-    ReferenceObj
+    ReferenceObj,
+    Void
 } from './core-types.js';
 import type {PlanStorageApiAndWriters} from './plan-storage-api.js';
 import type {
@@ -30,7 +32,6 @@ import type {
     ObjectCreationStatus,
     PlanOptions
 } from './storage.js';
-import type {Void} from './util/type-checks.js';
 
 /**
  * The result of a "Plan" is returned in this form from the helper methods so that the PlanEnd
@@ -262,7 +263,7 @@ async function createNewPlanResult (
 
     // Synchronous, modules are be pre-loaded. This happened below at the beginning of
     // createObjectsWithPlan().
-    const moduleExports: Object = requireModule(planOptions.module);
+    const moduleExports: AnyObject = requireModule(planOptions.module);
 
     if (typeof moduleExports.createObjects !== 'function') {
         throw new Error(`Module ${planOptions.module} has no createObjects() function`);

@@ -15,9 +15,8 @@
  * @module
  */
 
-import type {ModuleObj} from './core-types.js';
+import type {AnyFunction, AnyObject, ModuleObj, Void} from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
-import type {Void} from './util/type-checks.js';
 
 /**
  * This is the return value of the
@@ -72,7 +71,7 @@ const scriptLoaderCache: Map<SHA256Hash, Promise<void>> = new Map();
  * @private
  * @type {Map<string,(Object|Function)>}
  */
-const loadedModulesExports: Map<string, Object | Function> = new Map();
+const loadedModulesExports: Map<string, AnyObject | AnyFunction> = new Map();
 
 /**
  * The function is given to dynamically created ONE modules (loaded from ONE storage below) to
@@ -105,7 +104,7 @@ const loadedModulesExports: Map<string, Object | Function> = new Map();
  * CommonJs require() statements
  * @returns {(Object|*)} The export(s) of the module
  */
-export function requireModule (name: string): Object {
+export function requireModule (name: string): AnyObject | AnyFunction {
     const translatedPath: string = translateRealToVirtualPath(name);
 
     // The function uses the 2nd cache. We used the js-ending-stripped version of the name when
@@ -144,7 +143,7 @@ const loadAndCompile = async (moduleCodeHash: SHA256Hash, moduleName: string): P
     // The eval is wrapped in a comma expression so that it is created in global scope and not
     // in the scope of this function - see http://stackoverflow.com/a/9107367/544779
     //noinspection CommaExpressionJS
-    const compiled: Function = (0, eval)(
+    const compiled: (AnyObject, (string) => any, typeof moduleObj) => void = (0, eval)(
         // No newline in front of "script" because that would shift line numbers. An
         // explanation of "sourceURL" can be found here:
         // https://www.html5rocks.com/en/tutorials/developertools/sourcemaps/#toc-sourceurl

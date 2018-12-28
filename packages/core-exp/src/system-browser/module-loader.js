@@ -13,6 +13,8 @@
  * @module
  */
 
+import type {AnyFunction, AnyObject} from '../core-types.js';
+
 /**
  * @static
  * @param {string} name
@@ -20,7 +22,7 @@
  * objects that were loaded - the module directly named when calling this function as well as
  * all its dependencies.
  */
-export function load (name: string): Object | Function {
+export function load (name: string): AnyObject | AnyFunction {
     const file = name.replace(/^\.\//, '');
 
     // We assume that we *either* run in an environment with SystemJS loaded globally

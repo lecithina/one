@@ -12,9 +12,8 @@
  * @module
  */
 
-import type {ReferenceObj, ReferenceToIdObj} from './core-types.js';
+import type {ReferenceObj, ReferenceToIdObj, Void} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
-import type {Void} from './util/type-checks.js';
 import type {ArrayValueMap} from './util/function.js';
 
 /**

@@ -14,7 +14,7 @@
  * @module
  */
 
-import type {Null} from './type-checks.js';
+import type {Null} from '../core-types.js';
 
 /**
  * A simple general queue implementation using a doubly linked list which accepts any data, as long

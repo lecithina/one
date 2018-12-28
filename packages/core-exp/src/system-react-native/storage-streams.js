@@ -13,10 +13,10 @@
  * @module
  */
 
-import type {FileCreation} from '../storage';
-import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
-import type {TrackingPromiseObj} from '../util/promise';
-import type {Null} from '../util/type-checks';
+import type {Null} from '../core-types.js';
+import type {FileCreation} from '../storage.js';
+import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.js';
+import type {TrackingPromiseObj} from '../util/promise.js';
 
 import {getStorageDirs} from './storage-base.js';
 import {default as RNFetchBlob} from 'react-native-fetch-blob';

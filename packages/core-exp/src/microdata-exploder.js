@@ -53,11 +53,13 @@
 import type {
     OneObjectTypeNames,
     OneObjectTypes,
-    RecipeRule, ReferenceObj, ReferenceToIdObj
+    RecipeRule,
+    ReferenceObj,
+    ReferenceToIdObj,
+    Void
 } from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
 import type {AnyObjectCreation, WriteStorageApi} from './storage.js';
-import type {Void} from './util/type-checks.js';
 
 import {CONVERSION_FUNCTIONS} from './microdata-to-object.js';
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
