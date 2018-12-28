@@ -12,8 +12,8 @@
  * @module
  */
 
+import type {Void} from '../core-types.js';
 import type {MessageBusObj} from '../message-bus.js';
-import type {Void} from './type-checks.js';
 
 /**
  * See {@link createTrackingPromise}
@@ -164,7 +164,7 @@ export async function timeout<T> (
  * .then(..) to the returned promise is guaranteed to execute only after everything in the chain
  * has been executed.
  */
-function serialize<T> (...functions: Array<(...args: any) => Promise<T>>): Promise<T> {
+function serialize<T> (...functions: Array<(...args: Array<any>) => Promise<T>>): Promise<T> {
     // Get and EXECUTE the first function to make it the start of the chain. If it does not return
     // a promise the returned value will be turned into one below.
     // No try/catch plus "await" here even though we expect this to be an async function: This
@@ -242,7 +242,7 @@ const promiseTypes: Map<string, Promise<any>> = new Map();
  */
 export async function serializeWithType<T> (
     type: string,
-    ...functions: $ReadOnlyArray<(...args: any) => Promise<T>>
+    ...functions: $ReadOnlyArray<(...args: Array<any>) => Promise<T>>
 ): Promise<T> {
     let p: Void<Promise<T>> = promiseTypes.get(type);
 
@@ -307,6 +307,36 @@ export function settleParallel<T> (
 }
 
 /**
+ * @private
+ * @param {Function} fn A function returning a promise
+ * @param {number} [delay=600] Delay between retries in milliseconds
+ * @param {number} [delayMultiplier=2] The delay is multiplied by this number at each attempt
+ * @param {number} [retries=3] How many times to retry
+ * @returns {Promise<*>}
+ */
+async function retryFn<T> (
+    fn: (...args: Array<any>) => Promise<T>,
+    delay: number,
+    delayMultiplier: number,
+    retries: number
+): Promise<T> {
+    try {
+        return await fn();
+    } catch (err) {
+        if (retries > 0) {
+            MessageBus.send('debug', 'Retries left: ' + String(retries), err);
+
+            await wait(delay * delayMultiplier);
+
+            return retryFn(fn, delay * delayMultiplier, delayMultiplier, retries - 1);
+        }
+
+        // Async. stack trace info is added in the outer "retry" function
+        throw err;
+    }
+}
+
+/**
  * The function returning a promise is executed again when the promise rejects until it either
  * resolves or the maximum number of retries is reached.
  * @static
@@ -317,7 +347,7 @@ export function settleParallel<T> (
  * @returns {Promise<*>} Resolves with whatever the given function fn returns
  */
 export async function retry<T> (
-    fn: (...args: any) => Promise<T>,
+    fn: (...args: Array<any>) => Promise<T>,
     {
         // Defaults when an object is provided but not all properties
         delay = 600,
@@ -332,30 +362,13 @@ export async function retry<T> (
 ): Promise<T> {
     // Deliberately outside the promise: This should happen during development only because this
     // is "static", not dependent on user data, and a forgotten catch() could lead to an error
-    // raised inside the promise to be silently dropped.
+    // raised inside the promise to be silently dropped depending on how the code was written.
     if (!isFunction(fn)) {
         throw new TypeError(`Parameter must be a function but is ${typeof fn}`);
     }
 
-    const retryFn = async (delay: number, retries: number): Promise<T> => {
-        try {
-            return await fn();
-        } catch (err) {
-            if (retries > 0) {
-                MessageBus.send('debug', 'Retries left: ' + String(retries), err);
-
-                await wait(delay * delayMultiplier);
-
-                return retryFn(delay * delayMultiplier, retries - 1);
-            }
-
-            // Async. stack trace info is added in the outer "retry" function
-            throw err;
-        }
-    };
-
     try {
-        return await retryFn(delay, retries);
+        return await retryFn(fn, delay, delayMultiplier, retries);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
