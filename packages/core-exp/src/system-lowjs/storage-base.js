@@ -13,7 +13,7 @@
  * @module
  */
 
-import type {OneObjectTypeNamesAndBinary, OneUnversionedObjectTypes} from '../core-types.js';
+import type {OneUnversionedObjectTypes} from '../core-types.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
 import type {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage.js';
 
@@ -45,8 +45,7 @@ import {join} from 'path';
 import {createCryptoHash} from './crypto-helpers.js';
 import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
 import {isHash} from '../util/type-checks.js';
-import {getTypeFromMicrodata, MICRODATA_START} from '../util/object.js';
-import {BINARY} from '../object-recipes.js';
+import {getTypeFromMicrodata} from '../util/object.js';
 
 /**
  * Points to the sub-directories used to store data. The init() method sets the concrete values
@@ -567,13 +566,12 @@ export function listAllReverseMapNames (): Promise<Array<string>> {
  * object it simply returns "BINARY".
  * @static
  * @param {SHA256Hash} hash Hash identifying a ONE object in storage
- * @returns {Promise<OneObjectTypeNamesAndBinary>} The type string of the given object
- * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
- * identifier for a recipe (that we know about)
+ * @returns {Promise<string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
+ * if the given string does not look like ONE object microdata
  */
 export async function getFileType (
     hash: SHA256Hash
-): Promise<OneObjectTypeNamesAndBinary> {
+): Promise<string | 'BINARY'> {
     let firstChars: string;
 
     try {
@@ -583,11 +581,7 @@ export async function getFileType (
         throw err;
     }
 
-    if (firstChars.startsWith(MICRODATA_START)) {
-        return getTypeFromMicrodata(firstChars);
-    }
-
-    return BINARY;
+    return getTypeFromMicrodata(firstChars);
 }
 
 /**

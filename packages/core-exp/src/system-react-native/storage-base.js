@@ -14,7 +14,7 @@
  * @module
  */
 
-import type {Null, OneObjectTypeNamesAndBinary, OneUnversionedObjectTypes} from '../core-types.js';
+import type {Null, OneUnversionedObjectTypes} from '../core-types.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
 import type {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage.js';
 
@@ -32,10 +32,9 @@ import type {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
 
 import {createCryptoHash} from './crypto-helpers.js';
-import {getTypeFromMicrodata, MICRODATA_START} from '../util/object.js';
+import {getTypeFromMicrodata} from '../util/object.js';
 import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
 import {isHash} from '../util/type-checks.js';
-import {BINARY} from '../object-recipes.js';
 
 /**
  * This sets the names for the sub-directories - the init() method prepends the parent-level
@@ -426,13 +425,12 @@ export async function listAllReverseMapNames (): Promise<Array<string>> {
  * object it simply returns "BINARY".
  * @static
  * @param {SHA256Hash} hash Hash identifying a ONE object in storage
- * @returns {Promise<OneObjectTypeNamesAndBinary>} The type string of the given object
- * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
- * identifier for a recipe (that we know about)
+ * @returns {Promise<string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
+ * if the given string does not look like ONE object microdata
  */
 export async function getFileType (
     hash: SHA256Hash
-): Promise<OneObjectTypeNamesAndBinary> {
+): Promise<string | 'BINARY'> {
     let firstChars: string;
 
     try {
@@ -442,11 +440,7 @@ export async function getFileType (
         throw err;
     }
 
-    if (firstChars.startsWith(MICRODATA_START)) {
-        return getTypeFromMicrodata(firstChars);
-    }
-
-    return BINARY;
+    return getTypeFromMicrodata(firstChars);
 }
 
 /**
