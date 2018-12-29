@@ -9,15 +9,12 @@
  */
 
 /**
- * An optional module that provides a method to check ONE object storage.
+ * An optional module that thus far only provides a method to check ONE object storage for
+ * aborted plans.
  * @module
  */
 
-import type {
-    OneObjectTypeNames,
-    OneObjectTypeNamesAndBinary,
-    PlanEndObj
-} from './core-types.js';
+import type {PlanEndObj} from './core-types.js';
 
 /**
  * @typedef {Object<OneObjectTypeNames, number>} StorageObjectsOverview
@@ -28,7 +25,7 @@ export type StorageObjectsOverview = {
     nrFiles: number,
     nrUnfinishedPlans: Array<SHA256Hash>,
     typeCounts: {
-        [OneObjectTypeNames]: number
+        [string | 'BINARY']: number
     }
 };
 
@@ -41,10 +38,10 @@ import {calculatePlanEndHash} from './plan-PlanEnd-hash.js';
  * Checks the entire storage for aborted Plans (Plan object exists but no PlanEnd object). If a
  * Plan hash is given only that Plan is checked.
  * @static
- * @returns {Promise<Array<SHA256Hash>>}
+ * @returns {Promise<StorageObjectsOverview>}
  */
 export async function storageObjectsOverview (): Promise<StorageObjectsOverview> {
-    let allHashes: SHA256Hash[];
+    let allHashes: Array<SHA256Hash>;
 
     try {
         allHashes = await listAllObjectHashes();
@@ -53,35 +50,25 @@ export async function storageObjectsOverview (): Promise<StorageObjectsOverview>
         throw err;
     }
 
-    // "settleParallel" because there may be unknown types for which we don't know the recipes,
-    // which is okay because we only care about Plan/PlanEnd objects but they cause a rejected
-    // promise.
-    // NO try/catch BECAUSE settleParallel() NEVER REJECTS
-    const types: Array<OneObjectTypeNamesAndBinary | Error> = await settleParallel(
-        // We assume it's okay to start a huge amount of I/O requests in parallel, that the
-        // OS is going to make sense of it. If it's not okay just wrap getFileType in
-        // PromiseUtils.serializeWithType(
-        //   'getFileType', () => StorageBaseCommon.getFileType(hash)
-        // )
-        allHashes.map((hash: SHA256Hash): Promise<OneObjectTypeNamesAndBinary> =>
-            getFileType(hash)
-        )
-    );
+    // This array is laid out "parallel" to allHashes, i.e. each element in this array corresponds
+    // to the element in allHashes.
+    let types: Array<string>;
 
-    const typeCounts: {[OneObjectTypeNames]: number} = types.reduce(
-        (counts: Object, detectedType: OneObjectTypeNamesAndBinary | Error) => {
-            let type: string;
+    try {
+        types = await Promise.all(
+            // We assume it's okay to start a huge amount of I/O requests in parallel, that the
+            // OS is going to make sense of it. If it's not okay just wrap getFileType in
+            // PromiseUtils.serializeWithType('getFileType', () => getFileType(hash))
+            allHashes.map((hash: SHA256Hash): Promise<string> => getFileType(hash))
+        );
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
-            if (typeof detectedType === 'string') {
-                type = detectedType;
-            } else {
-                const match = detectedType.message.match(/[^"]*"([^"]+).*/);
-
-                if (match) {
-                    type = match[1];
-                }
-            }
-
+    // The key (string) is a ONE object type name or 'BINARY'
+    const typeCounts: {[string]: number} = types.reduce(
+        (counts: {[string]: number}, type: string) => {
             if (counts[type]) {
                 counts[type] += 1;
             } else {
@@ -95,7 +82,7 @@ export async function storageObjectsOverview (): Promise<StorageObjectsOverview>
 
     // COMBINE INFORMATION FROM "allHashes" AND "types":
     // Find all hashes that are Plan objects (Error values from unknown types can simply be ignored)
-    const planHashes: SHA256Hash[] = allHashes.filter(
+    const planHashes: Array<SHA256Hash> = allHashes.filter(
         // Array "types" was created 1:1 from "allHashes", i.e. we can simply use the current
         // index to see the type for "hash" in that array.
         (hash: SHA256Hash, index: number) => types[index] === 'Plan'
@@ -106,10 +93,10 @@ export async function storageObjectsOverview (): Promise<StorageObjectsOverview>
     // NO try/catch BECAUSE settleParallel() NEVER REJECTS
     const planEndObjects: Array<PlanEndObj | Error> = await settleParallel(
         planHashes.map(
-            async (planHash: SHA256Hash) =>
-                // Not using StorageBase.exists(planHash) to additionally check the validity of
-                // the PlanEnd objects by reading and sending them through the parser and also
-                // checking the type string
+            async (planHash: SHA256Hash): Promise<PlanEndObj> =>
+                // Not using StorageBase.exists(planHash), instead be even more stringent by
+                // checking the validity of the PlanEnd objects by reading and sending them
+                // through the parser (done by getObjectWithType) and also checking the type
                 getObjectWithType(
                     await calculatePlanEndHash(planHash),
                     'PlanEnd'
