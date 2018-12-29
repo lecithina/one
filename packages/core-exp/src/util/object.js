@@ -16,14 +16,13 @@
 
 import type {
     AnyObject,
-    OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedIdObjectTypes,
     OneVersionedObjectTypes
 } from '../core-types.js';
 
 import {createCryptoHash} from '../system/crypto-helpers.js';
-import {hasRecipe} from '../object-recipes.js';
+import {BINARY} from '../object-recipes.js';
 import {convert as convertObjToMicrodata} from '../object-to-microdata.js';
 
 /**
@@ -69,11 +68,19 @@ export function calculateIdHashOfObj (
 /**
  * This function extracts the ONE object type name string from the "itemtype" attribute of the
  * span tag surrounding ONE object data in its microdata HTML string representation.
+ * The function does <i>not</i> check if the type has a known recipe in the current runtime! That
+ * is why the return type only is `string` and not the much stronger `OneObjectTypeNames`.
  * @static
- * @param {string} microdata
- * @returns {OneObjectTypeNames} The type string of the given object
+ * @param {string} microdata A ONE microdata object, or the part of it at the beginning. Only
+ * the full opening <span> tag up to and including its ">" closing character are needed and used.
+ * @returns {(string|'BINARY')} The type string of the given microdata object, or 'BINARY' if the
+ * given string does not look like ONE object microdata
  */
-export function getTypeFromMicrodata (microdata: string): OneObjectTypeNames {
+export function getTypeFromMicrodata (microdata: string): string | 'BINARY' {
+    if (!microdata.startsWith(MICRODATA_START)) {
+        return BINARY;
+    }
+
     // Extracts the TYPE string from the opening span tag:
     // <span itemscope itemtype="http://refin.io/TYPE">
     const type: string = microdata.slice(
@@ -81,12 +88,11 @@ export function getTypeFromMicrodata (microdata: string): OneObjectTypeNames {
         microdata.indexOf('">', MICRODATA_START.length)  // to
     );
 
-    if (hasRecipe(type)) {
-        // Forced Flow type casting by going through "any"
-        return ((type: any): OneObjectTypeNames);
+    if (type === '') {
+        throw new TypeError(`No type detected in ${microdata}`);
     }
 
-    throw new TypeError(`Detected type "${type}" is not in recipes`);
+    return type;
 }
 
 /**
