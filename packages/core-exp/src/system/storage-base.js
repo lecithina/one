@@ -181,11 +181,10 @@ export function listAllReverseMapNames (): Promise<Array<string>> {
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
  * object it simply returns "BINARY".
  * @param {SHA256Hash} hash Hash identifying a ONE object in storage
- * @returns {Promise<OneObjectTypeNamesAndBinary>} The type string of the given object
- * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
- * identifier for a recipe (that we know about)
+ * @returns {Promise<string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
+ * if the given string does not look like ONE object microdata
  */
-export function getFileType (hash: SHA256Hash): Promise<OneObjectTypeNamesAndBinary> {
+export function getFileType (hash: SHA256Hash): Promise<string | 'BINARY'> {
     return Promise.reject(new Error('dummy'));
 }
 
