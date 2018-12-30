@@ -14,7 +14,7 @@
  */
 
 // import type {MessageBusObj} from '../message-bus.js';
-import type {Null} from '../core-types.js';
+import type {AnyObject, Null} from '../core-types.js';
 import type {FileCreation, FileCreationStatus} from '../storage.js';
 import type {
     ReadStreamOnDataFn,
@@ -238,7 +238,7 @@ export function createFileReadStream (
                         ondataFn = null;
                     }
                 }
-            }: Object),
+            }: AnyObject),
             pause: {
                 enumerable: true,
                 configurable: false,
@@ -263,7 +263,7 @@ export function createFileReadStream (
                 writable: false,
                 value: streamTracker.promise
             }
-        }: Object)
+        }: AnyObject)
     );
 }
 
@@ -469,7 +469,7 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
                 writable: false,
                 value: streamTracker.promise
             }
-        }: Object)
+        }: AnyObject)
     );
 }
 
