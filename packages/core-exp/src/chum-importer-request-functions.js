@@ -13,6 +13,7 @@
  * @module
  */
 
+import type {AccessibleObjectsRequestOptions} from './chum-base.js';
 import type {OneObjectTypes, RecipeObj, Void} from './core-types.js';
 import type {LinkedObjectsList} from './util/object-find-links.js';
 import type {TrackingPromiseObj} from './util/promise.js';
@@ -22,8 +23,6 @@ import type {
     VersionedObjectResult,
     WriteStorageApi
 } from './storage.js';
-import type {AccessibleObjectsRequestOptions} from './chum-base.js';
-import type {Void} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 /**
