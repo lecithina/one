@@ -16,6 +16,23 @@ import type {Void} from '../core-types.js';
 import type {MessageBusObj} from '../message-bus.js';
 
 /**
+ * Type describing the resolve() callback function received by the new Promise() creation
+ * callback function.
+ * See {@link https://github.com/facebook/flow/blob/v0.89/lib/core.js#L614}
+ * @typedef {function(*)} PromiseResolveCb
+ */
+export type PromiseResolveCb<R> = (result: Promise<R> | R) => void;
+
+/**
+ * Type describing the reject() callback function received by the new Promise() creation
+ * callback function.
+ * See {@link https://github.com/facebook/flow/blob/v0.89/lib/core.js#L615}, but our version is
+ * more strict, we demand that the argument always is an `Error` object.
+ * @typedef {function(Error)} PromiseRejectCb
+ */
+export type PromiseRejectCb = (error: Error) => void;
+
+/**
  * See {@link createTrackingPromise}
  * @global
  * @typedef {Object} TrackingPromiseObj
@@ -25,8 +42,8 @@ import type {MessageBusObj} from '../message-bus.js';
  */
 export type TrackingPromiseObj<T> = {|
     promise: Promise<T>,
-    resolve: (result: Promise<T> | T) => void,
-    reject: (error: Error) => void
+    resolve: PromiseResolveCb<T>,
+    reject: PromiseRejectCb
 |};
 
 import {create as createMB} from '../message-bus.js';
@@ -445,8 +462,8 @@ export function createTrackingPromise<T> (): TrackingPromiseObj<T> {
     // asynchronous. If we were to wait for the resolution of the promise it would not happen in
     // this "tick" of the Javascript runtime even if the promise contained no asynchronous code,
     // but the promise function itself is run synchronously in the current tick!
-    let resolver: (result: Promise<T> | T) => void;
-    let rejecter: (error: Error) => void;
+    let resolver: PromiseResolveCb<T>;
+    let rejecter: PromiseRejectCb;
 
     // TRACKING PROMISE (passive)
     // Note that the promise is "bare metal", it does not have any code apart from what is
