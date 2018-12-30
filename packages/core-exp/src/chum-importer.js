@@ -13,14 +13,13 @@
  * @module
  */
 
+import type {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base.js';
+import type {ImporterRequestFunctions} from './chum-importer-request-functions.js';
 import type {RecipeObj, Void} from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {WriteStorageApi} from './storage.js';
-import type {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base.js';
-import type {Void} from './util/type-checks.js';
-import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
-import type {ImporterRequestFunctions} from './chum-importer-request-functions.js';
 import type {TrackingPromiseObj} from './util/promise.js';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 import {createRequestFunctions} from './chum-importer-request-functions.js';
 import {registerRecipes} from './instance.js';
