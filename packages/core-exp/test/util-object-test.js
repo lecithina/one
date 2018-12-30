@@ -2,6 +2,7 @@
 'use strict';
 
 /*::
+import type {AnyObject} from '../lib/core-types.js';
 import type {LinkedObjectsList} from '../lib/util/object-find-links.js.flow';
  */
 
@@ -169,7 +170,7 @@ describe('Object helpers tests', () => {
     });
 
     it('should create a read-only real-time tracking object of an object', () => {
-        const obj/*: Object*/ = {
+        const obj/*: AnyObject*/ = {
             a: 1,
             b: true,
             c: [1, 2, 3],

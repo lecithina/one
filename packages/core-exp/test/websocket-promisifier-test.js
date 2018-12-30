@@ -4,7 +4,7 @@
 /* eslint-disable no-console, arrow-parens */
 
 /*::
-import type {Null, Void} from '../lib/core-types.js.flow';
+import type {AnyObject, Null, Void} from '../lib/core-types.js.flow';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js.flow';
 import type {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
 import type {FileCreation, UnversionedObjectResult, WriteStorageApi} from
@@ -123,7 +123,7 @@ describe('WebSocket promisifier and Streams tests', () => {
     const commServerUrl = 'ws://127.0.0.1:8000/';
     const commServerGroupName = 'tests-' + UUID;
 
-    const fakeWritestorageApiObj/*: Object*/ = {
+    const fakeWritestorageApiObj/*: AnyObject*/ = {
         createFileWriteStream: StorageStreams.createFileWriteStream
     };
 
