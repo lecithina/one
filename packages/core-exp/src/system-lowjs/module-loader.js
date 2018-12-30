@@ -13,6 +13,8 @@
  * @module
  */
 
+import type {AnyObject} from '../core-types.js';
+
 import {join} from 'path';
 
 /**
@@ -30,7 +32,7 @@ import {join} from 'path';
  * objects that were loaded - the module directly named when calling this function as well as
  * all its dependencies.
  */
-export function load (name: string): Object | Function {
+export function load (name: string): AnyObject | Function {
     // eslint-disable-next-line global-require
     return require(
         name.includes('/') ?
