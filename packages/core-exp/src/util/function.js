@@ -119,9 +119,9 @@ export function createArrayValueMap<K, V> (
  * We have found that for small arrays Array.prototype.concat.apply is the fastest, but it fails
  * on large arrays with "RangeError: Maximum call stack size exceeded". This loop is only
  * slightly slower but won't fail for large arrays. push(...arr) worked even for very large
- * arrays but was slightly slower than this loop for on Chrome and Firefox for all tested array
- * sizes.
- *
+ * arrays. Using concat() would create a new array and is exactly what we want to avoid (even
+ * though inside the JS runtime engine a new array may very well have to be allocated if the
+ * reserved space is exhausted, still, this was faster in our tests).
  * @private
  * @param {Array<*>} arr
  * @param {number} depth
@@ -154,7 +154,7 @@ function flatten<T, X> (
  * Flatten an array that contains values and arrays. Default behavior is to flatten a single
  * level deep.
  * @static
- * @param {Array<*>} arr
+ * @param {Array<*>} arr The array to be flattened remains unchanged
  * @param {number} [depth=1]
  * @returns {Array<*>} Returns a new array that is the flattened version of the input array
  */
@@ -166,7 +166,7 @@ export function flat<T, X> (
     // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flat
     // $FlowExpectedError - Flow does not know about flat() yet
     if (isFunction(Array.prototype.flat)) {
-        // $FlowExpectedError
+        // $FlowExpectedError - "flat" is missing in $ReadOnlyArray
         return arr.flat(depth);
     }
 
