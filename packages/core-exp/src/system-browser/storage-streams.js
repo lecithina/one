@@ -211,7 +211,7 @@ export function createFileReadStream (
     };
 
     return Object.create(
-        null,
+        Object.prototype,
         ({
             encoding: {
                 enumerable: true,
@@ -442,35 +442,12 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
         return result;
     };
 
-    return Object.create(
-        null,
-        ({
-            write: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: writeFn
-            },
-            cancel: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: cancelFn
-            },
-            end: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: endFn
-            },
-            promise: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: streamTracker.promise
-            }
-        }: AnyObject)
-    );
+    return {
+        write: writeFn,
+        cancel: cancelFn,
+        end: endFn,
+        promise: streamTracker.promise
+    };
 }
 
 /**

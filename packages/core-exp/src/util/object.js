@@ -126,7 +126,7 @@ export function createReadonlyTrackingObj<T: AnyObject> (
     includeMutableReferences?: boolean = false
 ): $ReadOnly<T> {
     return Object.create(
-        null,
+        Object.prototype,
         (Object.keys(obj).reduce(
             (conf: AnyObject, key: string) => {
                 conf[key] = {
