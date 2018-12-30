@@ -160,7 +160,7 @@ export function createFileReadStream (
     streamTracker.promise.catch(ignore => undefined);
 
     const API: SimpleReadStream = Object.create(
-        null,
+        Object.prototype,
         ({
             encoding: {
                 enumerable: true,
@@ -408,35 +408,12 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
         });
     };
 
-    const API: SimpleWriteStream = Object.create(
-        null,
-        ({
-            write: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: writeFn
-            },
-            cancel: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: cancelFn
-            },
-            end: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: endFn
-            },
-            promise: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: streamTracker.promise
-            }
-        }: AnyObject)
-    );
+    const API: SimpleWriteStream = {
+        write: writeFn,
+        cancel: cancelFn,
+        end: endFn,
+        promise: streamTracker.promise
+    };
 
     stream.once('error', (err: Error): void => {
         // According to node.js 8.x API docs at
