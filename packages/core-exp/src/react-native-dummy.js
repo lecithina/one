@@ -9,6 +9,7 @@
  */
 
 /*::
-declare export default {NativeModules: Object};
-*/
+import type {AnyObject} from './core-types.js';
 
+declare export default {NativeModules: AnyObject};
+*/

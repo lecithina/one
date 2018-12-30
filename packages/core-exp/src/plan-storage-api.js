@@ -233,7 +233,7 @@ export function create (
             return stream;
         },
         storeNodeJSReadStream: typeof storeNodeJSReadStream === 'function' ?
-            function (readStream: ReadStream): Promise<FileCreation> {
+            function (readStream: stream$Readable): Promise<FileCreation> {
                 const stream: Promise<FileCreation> = storeNodeJSReadStream(
                     readStream
                 );

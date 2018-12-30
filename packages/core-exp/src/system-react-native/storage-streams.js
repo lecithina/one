@@ -13,7 +13,7 @@
  * @module
  */
 
-import type {Null} from '../core-types.js';
+import type {AnyObject, Null} from '../core-types.js';
 import type {FileCreation} from '../storage.js';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.js';
 import type {TrackingPromiseObj} from '../util/promise.js';
@@ -147,7 +147,7 @@ export function createFileReadStream (
                         stream.onData(null);
                     }
                 }
-            }: Object),
+            }: AnyObject),
             pause: {
                 enumerable: true,
                 configurable: false,
@@ -178,7 +178,7 @@ export function createFileReadStream (
                 writable: false,
                 value: streamTracker.promise
             }
-        }: Object)
+        }: AnyObject)
     );
 }
 
@@ -328,7 +328,7 @@ export function createFileWriteStream (
                 writable: false,
                 value: streamTracker.promise
             }
-        }: Object)
+        }: AnyObject)
     );
 }
 
