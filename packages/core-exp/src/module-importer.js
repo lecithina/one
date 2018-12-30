@@ -20,7 +20,7 @@
  *
  * - The code uses CommonJS `require(moduleName)`
  * - Core ONE library files imported by the code are located in
- *   `<PROJECT_HOME>/node_modules/one/lib/`
+ *   `<PROJECT_HOME>/node_modules/one.core/lib/`
  * - Other modules that during runtime will be loaded from ONE storage and used by the current
  *   module being processed are either<br>
  *   a) located in the same directory, i.e their import filename is something like
@@ -65,11 +65,11 @@ const MessageBus = createMB('module-importer');
  * @returns {string} Returns the translated path.
  */
 export function translateRealToVirtualPath (name: string): string {
-    if (name.startsWith('one/lib/')) {
-        // 'one/lib/...' is used to import core ONE files into an app that has ONE in
+    if (name.startsWith('one.core/lib/')) {
+        // 'one.core/lib/...' is used to import core ONE files into an app that has ONE in
         // node_modules/one/. We don't use that path component, we only deal with our own relative
         // "directory space", i.e. "lib/".
-        return name.replace(/^one\/lib/, '@one');
+        return name.replace(/^one\.core\/lib/, '@one');
     } else if (name.startsWith('./')) {
         // Used between interacting ONE storage modules during development, in the source code,
         // when they are all in directories and the IDE and static code analysis tools have to

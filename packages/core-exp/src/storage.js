@@ -390,7 +390,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * ## Syntax
  *
  * ```
- * const Storage from 'one/lib/storage.js');
+ * const Storage from 'one.core/lib/storage.js');
  *
  * const myVersionPolicy = {
  *    // The policy is one of

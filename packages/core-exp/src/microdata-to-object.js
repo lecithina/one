@@ -22,7 +22,7 @@
  * below:
  *
  * ```javascript
- * const MicrodataToObject from 'one/lib/microdata-to-object.js');
+ * const MicrodataToObject from 'one.core/lib/microdata-to-object.js');
  *
  * console.log(
  *   MicrodataToObject.convert(
@@ -112,7 +112,7 @@
  * ```
  *
  * ```javascript
- * const MicrodataToObject from 'one/lib/microdata-to-object.js');
+ * const MicrodataToObject from 'one.core/lib/microdata-to-object.js');
  *
  * // The parser requires the recipes used to construct the ONE objects
  * const ObjectRecipes from './object-recipes.js');
