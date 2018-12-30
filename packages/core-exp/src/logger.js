@@ -22,11 +22,11 @@
  * Example
  *
  * ```
- * const logger from 'one/lib/logger.js');
+ * const logger from 'one.core/lib/logger.js');
  * logger.start();
  *
  * // Or more simply
- * require('one/lib/logger.js').start();
+ * require('one.core/lib/logger.js').start();
  * ```
  * @private
  * @module

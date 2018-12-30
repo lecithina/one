@@ -37,5 +37,5 @@ export function load (name: string): AnyObject | AnyFunction {
 
     // If we run from within a webpack bundle webpack will add all files that
     // match the fixed part of the following "require" statement to the bundle.
-    return require('one/lib/' + file); // eslint-disable-line global-require
+    return require('one.core/lib/' + file); // eslint-disable-line global-require
 }

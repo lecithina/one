@@ -189,7 +189,7 @@ export async function init ({
  * The following code adds a recipe for a ONE object type "Mailbox":
  *
  * ```
- * const ObjectRecipes from 'one/lib/object-recipes.js');
+ * const ObjectRecipes from 'one.core/lib/object-recipes.js');
  *
  * if (!ObjectRecipes.hasRecipe('Mailbox')) {
  *     ObjectRecipes.temporarilyAddRecipeToRuntime({
