@@ -13,7 +13,7 @@
  * @module
  */
 
-import type {Null} from '../core-types.js';
+import type {AnyObject, Null} from '../core-types.js';
 import type {ReadStream, Stats, WriteStream} from 'fs';
 import type {FileCreation, ObjectCreationStatus} from '../storage.js';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.js';
@@ -216,7 +216,7 @@ export function createFileReadStream (
                         stream.pause();
                     }
                 }
-            }: Object),
+            }: AnyObject),
             pause: {
                 enumerable: true,
                 configurable: false,
@@ -248,7 +248,7 @@ export function createFileReadStream (
                 writable: false,
                 value: streamTracker.promise
             }
-        }: Object)
+        }: AnyObject)
     );
 
     // No need to close the underlying platform stream since "autoClose" is true by default
@@ -434,7 +434,7 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
                 writable: false,
                 value: streamTracker.promise
             }
-        }: Object)
+        }: AnyObject)
     );
 
     stream.once('error', (err: Error): void => {
