@@ -4,7 +4,7 @@
 /* eslint-disable no-console */
 
 /*::
-import type {InstanceObj} from '../lib/core-types.js.flow';
+import type {AnyObject, InstanceObj} from '../lib/core-types.js.flow';
  */
 
 const Instance = require('../lib/instance.js');
@@ -22,7 +22,7 @@ const defaultDbName = 'testDb';
 // that we use the inline Flow type annotation and to make the intention completely clear we
 // include the isBrowser switch to prevent loading any other storage-base module but the one for
 // the browser.
-const StorageBaseBrowser/*: Object*/ = isBrowser ? require('../lib/system/storage-base.js') : {};
+const StorageBaseBrowser/*: AnyObject*/ = isBrowser ? require('../lib/system/storage-base.js') : {};
 
 module.exports.deleteTestDB = isBrowser ?
 
