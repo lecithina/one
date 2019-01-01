@@ -278,7 +278,7 @@ async function implodeMicrodata (
     const getFile = createGetFile(idReferenceCallback);
     const mapFn = createMapFn(objType, microdata, getFile);
 
-    const loadedRefs: Map<string, ImploderSectionWithMicrodata> = await refs.asyncMap(mapFn);
+    const loadedRefs: Map<string, ImploderSectionWithMicrodata> = await refs.mapAsync(mapFn);
 
     let imploadedMicrodata: string = '';
     let lastPosition: number = 0;
