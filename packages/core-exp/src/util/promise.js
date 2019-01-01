@@ -19,7 +19,9 @@ import type {MessageBusObj} from '../message-bus.js';
  * Type describing the resolve() callback function received by the new Promise() creation
  * callback function.
  * See {@link https://github.com/facebook/flow/blob/v0.89/lib/core.js#L614}
- * @typedef {function(*)} PromiseResolveCb
+ * @typedef {Function} PromiseResolveCb
+ * @param {Promise<*>|*} result
+ * @returns {undefined} Returns `undefined`
  */
 export type PromiseResolveCb<R> = (result: Promise<R> | R) => void;
 
@@ -28,7 +30,9 @@ export type PromiseResolveCb<R> = (result: Promise<R> | R) => void;
  * callback function.
  * See {@link https://github.com/facebook/flow/blob/v0.89/lib/core.js#L615}, but our version is
  * more strict, we demand that the argument always is an `Error` object.
- * @typedef {function(Error)} PromiseRejectCb
+ * @typedef {Function} PromiseRejectCb
+ * @param {Error} error
+ * @returns {undefined} Returns `undefined`
  */
 export type PromiseRejectCb = (error: Error) => void;
 
