@@ -13,10 +13,12 @@
  * @module
  */
 
-import type {Void} from './core-types.js';
+import type {FindAccessibleObjectsFn} from './chum-exporter-storage-monitor.js';
+import type {AnyFunction, Void} from './core-types.js';
 import type {ExporterStats} from './chum-exporter.js';
 import type {MessageBusObj} from './message-bus.js';
-import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
+import type {NeverFailAsyncErrorWrappedFn, NeverFailAsyncErrorWrapper} from './util/function.js';
+import type {WebsocketChannelAPI} from './websocket-promisifier.js';
 import type {TrackingPromiseObj} from './util/promise.js';
 
 import {MESSAGE_TYPES} from './chum-base.js';
@@ -28,7 +30,10 @@ import {
     createSendObjectFn,
     createSendRecipeFn
 } from './chum-exporter-service-functions.js';
-import {createAsyncErrorWrapper} from './util/function.js';
+import {
+    createNeverFailAsyncErrorWrapper,
+    createRethrowingAsyncErrorWrapper
+} from './util/function.js';
 import {create as createMB} from './message-bus.js';
 
 const MessageBus: MessageBusObj = createMB('chum-exporter');
@@ -171,9 +176,7 @@ export const createOnAuthenticatedFn = ({
     // are invoked by the remote instance through the websocket-promisifier connection. The
     // actual caller only gets a generic error message, the place where the error must be
     // handled is here, however.
-    const serviceFnErrorWrapper: (Function) => Function = createAsyncErrorWrapper(
-        onServiceError, true  // rethrow=true to rethrow the intercepted error
-    );
+    const serviceFnErrorWrapper = createRethrowingAsyncErrorWrapper(onServiceError);
 
     const onIteratorError = (err: Error): void => {
         logError(err);
@@ -185,14 +188,13 @@ export const createOnAuthenticatedFn = ({
     // A second error wrapper function that prevents exceptions from being thrown. This is
     // for fully detached functions started by service functions, whose exceptions would
     // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
-    const iteratorErrorWrapper: (Function) => Function = createAsyncErrorWrapper(
-        onIteratorError, false  // rethrow=false
-    );
+    const iteratorErrorWrapper: NeverFailAsyncErrorWrapper = createNeverFailAsyncErrorWrapper(
+        onIteratorError);
 
     // The main part of the MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST event handler
     // runs decoupled from the actual event handler through setTimeout. Since that means the
     // service function loses control
-    const detachedFindAccessibleObjFn = iteratorErrorWrapper(
+    const detachedFindAccessibleObjFn: NeverFailAsyncErrorWrappedFn<FindAccessibleObjectsFn> = iteratorErrorWrapper(
         createFindAccessibleObjects(
             WebsocketObj,
             addAccessible,
@@ -241,7 +243,7 @@ export const createOnAuthenticatedFn = ({
             )
         ]
     ]
-    .forEach(([id, fn]: [number, Function]): void => WebsocketObj.addService(
+    .forEach(([id, fn]: [number, AnyFunction]): void => WebsocketObj.addService(
         id,
         serviceFnErrorWrapper(fn)
     ));
