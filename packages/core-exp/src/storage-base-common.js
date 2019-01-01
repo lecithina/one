@@ -30,7 +30,9 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
 
 /**
  * The type for the callback function for {@link SimpleReadStream} for data events
- * @typedef {function((string|ArrayBuffer))} ReadStreamOnDataFn
+ * @typedef {Function} ReadStreamOnDataFn
+ * @param {(string|ArrayBuffer)} data
+ * @returns {*}
  */
 export type ReadStreamOnDataFn = (data: string | ArrayBuffer) => mixed;
 

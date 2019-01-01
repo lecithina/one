@@ -53,7 +53,10 @@ import type {OneVersionedObjectTypes, Void} from './core-types.js';
  * This is the type of the callback function when you subscribe to "new version map entry" events
  * using {@link module:version-map-updater|version-map-updater's} function
  * `subscribeToNewEntryEvents`.
- * @typedef {function(VersionedObjectResult):?Promise<undefined>}
+ * @typedef {Function} NewVersionMapEntryCb
+ * @param {VersionedObjectResult} versionedObjectResult
+ * @returns {undefined|Promise<undefined>} Returns `undefined` or a promise that resolves with
+ * `undefined`
  */
 export type NewVersionMapEntryCb<T: OneVersionedObjectTypes> = ($ReadOnly<VersionedObjectResult<T>>) => Void<Promise<void>>;
 

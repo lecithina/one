@@ -32,7 +32,10 @@ import type {
  * This is the type of the callback function when you subscribe to "new versioned object" events
  * using {@link module:storage-versioned-object|storage-versioned-object's} function
  * `subscribeToNewObjectEvents`.
- * @typedef {function(VersionedObjectResult):?Promise<undefined>}
+ * @typedef {Function} NewVersionedObjectCb
+ * @param {VersionedObjectResult} versionedObjectResult
+ * @returns {(undefined|Promise<undefined>)} Returns undefined or a promise that resolves with
+ * undefined
  */
 export type NewVersionedObjectCb<T: OneVersionedObjectTypes> = ($ReadOnly<VersionedObjectResult<T>>) => Void<Promise<void>>;
 
