@@ -40,6 +40,13 @@ import type {WebsocketStatistics} from './websocket-promisifier.js';
 export type AnyFunction = (...args: any) => any;
 
 /**
+ * The same as {@link AnyFunction} but the function must return a promise.
+ * @typedef {Function} AnyAsyncFunction
+ * @returns {Promise<*>} Returns a promise
+ */
+export type AnyAsyncFunction = (...args: any) => Promise<any>;
+
+/**
  * For Flow: The generic type "Object" was deprecated, but having a simple word is much more
  * readable than the complex Flow syntax that is supposed to be used instead. That is why we
  * create our own alias name.
@@ -62,6 +69,68 @@ export type Void<T> = void | T;
  * @typedef {null|*} Null
  */
 export type Null<T> = null | T;
+
+/**
+ * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
+ * See
+ * - {@link https://github.com/facebook/flow/issues/4672}
+ * - {@link https://github.com/facebook/flow/issues/854}
+ * @typedef {Function} ExtractArguments
+ */
+type ExtractArguments =
+    & (<V>((...args: V) => any) => (V & V))
+    & (<A, V: []>((...args: V) => any) => ([]))
+    & (<A, V: [A]>((...args: V) => any) => ([A]))
+    & (<A, B, V: [A, B]>((...args: V) => any) => ([A, B]))
+    & (<A, B, C, V: [A, B, C]>((...args: V) => any) => ([A, B, C]))
+    & (<A, B, C, D, V: [A, B, C, D]>((...args: V) => any) => ([A, B, C, D]))
+    & (<A, B, C, D, E, V: [A, B, C, D, E]>((...args: V) => any) => ([A, B, C, D, E]))
+    & (<A, B, C, D, E, F, V: [A, B, C, D, E, F]>((...args: V) => any) => ([A, B, C, D, E, F]));
+
+/**
+ * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
+ * Uses the {@link ExtractArguments} Flow helper and Flow's `$Call` to extract arguments of a
+ * function into an array (limited to max. 6 parameters).
+ * @typedef {Function} Arguments
+ * @param {FlowFunctionType} F
+ * @returns {Array<FlowTypes>} Returns the types of the function's parameters as an array
+ */
+export type Arguments<T> = $Call<ExtractArguments, T>;
+
+/**
+ * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
+ * Source: https://flow.org/en/docs/types/utilities/
+ * Takes a function type, and returns its return type. This is useful if you want to get the
+ * return type of some function without actually calling it at runtime.
+ * @typedef {Function} ExtractReturnType
+ */
+type ExtractReturnType = <R, A>((...args: Array<A>) => R) => R;
+
+/**
+ * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
+ * @typedef {Function} ReturnType
+ * @param {FlowFunctionType} F
+ * @returns {FlowType} Returns the type of the return value of the function
+ */
+export type ReturnType<F> = $Call<ExtractReturnType, F>;
+
+/**
+ * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
+ * Source: https://flow.org/en/docs/types/utilities/
+ * Takes a function type, and returns its return type. This is useful if you want to get the
+ * return type of some function without actually calling it at runtime.
+ * @typedef {Function} ExtractPromiseReturnType
+ */
+type ExtractPromiseReturnType = <R, A>((...args: Array<A>) => Promise<R>) => R;
+
+/**
+ * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
+ * @typedef {Function} PromiseReturnType
+ * @param {FlowFunctionType} F
+ * @returns {FlowType} Returns the type of the return value of the function, unwrapped from the
+ * promise
+ */
+export type PromiseReturnType<F> = $Call<ExtractPromiseReturnType, F>;
 
 /**
  * A list of all string constants for all ONE object types for which we have a recipe.
