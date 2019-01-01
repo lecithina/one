@@ -18,12 +18,12 @@ import type {AccessObj, GroupObj, IdAccessObj, OneVersionedObjectTypes} from './
 import type {MessageBusObj} from './message-bus.js';
 import type {IteratorCbParam, ObjectGraphIteratorOptions} from './object-graph-iterator.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
-import type {NewVersionedObjectCb} from './storage-versioned-objects.js';
 import type {VersionedObjectResult} from './storage.js';
-import type {NewVersionMapEntryCb} from './version-map-updater.js';
+import type {NeverFailAsyncErrorWrappedFn, NeverFailAsyncErrorWrapper} from './util/function.js';
 
 /**
- * @typedef {function():Promise<undefined>} WaitForRemoteToCatchUpFn
+ * @typedef {Function} WaitForRemoteToCatchUpFn
+ * @returns {Promise<undefined>}
  */
 export type WaitForRemoteToCatchUpFn = () => Promise<void>;
 
@@ -36,7 +36,12 @@ export type WaitForRemoteToCatchUpFn = () => Promise<void>;
  * 4. `maxNotificationDelay: number`
  *
  * The function returns a promise that resolves with `undefined`.
- * @typedef {function(number,boolean,boolean,number):Promise<undefined>} FindAccessibleObjectsFn
+ * @typedef {Function} FindAccessibleObjectsFn
+ * @param {number} createdAfter
+ * @param {boolean} idObjectsLatestOnly
+ * @param {boolean} keepRunning
+ * @param {number} maxNotificationDelay
+ * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
  */
 export type FindAccessibleObjectsFn = (
     createdAfter: number,
@@ -52,7 +57,9 @@ export type FindAccessibleObjectsFn = (
  * The function collects hashes of accessible objects as well as ID object link hashes. It does
  * not collect created before a cutoff timestamp sent by the remote instance.
  * @private
- * @typedef {function(IteratorCbParam=):Promise<undefined>} HashesCollectorFn
+ * @typedef {Function} HashesCollectorFn
+ * @param {IteratorCbParam} [iteratorCbParam]
+ * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
  */
 type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
 
@@ -73,19 +80,41 @@ export type HashAndTimestamp = {|
  * starting from this given root object. The return value is that of the iterator functions
  * {@link object-graph-iterator.iterate} function.
  * @private
- * @typedef {function(HashAndTimestamp):Promise<boolean>}
+ * @typedef {Function} GraphIteratorFn
+ * @param {HashAndTimestamp} hashAndTimestamp
+ * @returns {Promise<boolean>} Returns a promise that resolves with `true` or `false`
  */
 type GraphIteratorFn = (HashAndTimestamp) => Promise<boolean>;
 
 /**
  * @private
- * @typedef {function(Array<HashAndIdHashAndTimestamp>):Promise<boolean>} ProcessNewObjVersionsFn
+ * @typedef {Function} ProcessNewObjVersionsFn
+ * @param {}
+ * @returns {Promise<boolean>} Returns a promise that resolves with `true` or `false`
  */
-type ProcessNewObjVersionsFn = (VersionedObjectResult<OneVersionedObjectTypes>) => Promise<boolean>;
+type ProcessNewObjVersionsFn = ($ReadOnly<VersionedObjectResult<OneVersionedObjectTypes>>) => Promise<boolean>;
 
 /**
  * @private
- * @typedef {function(Array<HashAndIdHashAndTimestamp>):Promise<boolean>} ProcessAccessObjsDataFn
+ * @typedef {Function} ProcessNewGroupObjFn
+ * @param {}
+ * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
+ */
+type ProcessNewGroupObjFn = ($ReadOnly<VersionedObjectResult<GroupObj>>) => Promise<void>;
+
+/**
+ * @private
+ * @typedef {Function} ProcessNewAccessObjFn
+ * @param {}
+ * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
+ */
+type ProcessNewAccessObjFn = ($ReadOnly<VersionedObjectResult<AccessObj | IdAccessObj>>) => Promise<void>;
+
+/**
+ * @private
+ * @typedef {Function} ProcessAccessObjsDataFn
+ * @param {Array<HashAndIdHashAndTimestamp>} hashAndIdHashAndTimestamp
+ * @returns {Promise<boolean>} Returns a promise that resolves with `true` or `false`
  */
 type ProcessAccessObjsDataFn = (Array<HashAndIdHashAndTimestamp>) => Promise<boolean>;
 
@@ -93,7 +122,7 @@ import {
     isAccessObjectForPerson,
     findForGroup as findAccessForGroup
 } from './find-access-objects.js';
-import {createAsyncErrorWrapper} from './util/function.js';
+import {createNeverFailAsyncErrorWrapper} from './util/function.js';
 import {create as createMB} from './message-bus.js';
 import {iterate} from './object-graph-iterator.js';
 import {
@@ -175,7 +204,7 @@ const createOnVersionMapUpdatesFn = (
     addIdLinkHashes: (Array<SHA256Hash>) => void,
     idObjectsLatestOnly: boolean
 ): ProcessNewObjVersionsFn => (
-    newObjectData: VersionedObjectResult<OneVersionedObjectTypes>
+    newObjectData: $ReadOnly<VersionedObjectResult<OneVersionedObjectTypes>>
 ): Promise<boolean> => {
     MessageBus.send('log', 'onVersionMapUpdatesFn: ' + JSON.stringify(newObjectData));
 
@@ -202,8 +231,8 @@ const createOnVersionMapUpdatesFn = (
 const createOnNewGroupObjectFn = (
     personIdUsedByRemote: SHA256Hash,
     processAccessObjData: ProcessAccessObjsDataFn
-) => async (
-    newObjectData: VersionedObjectResult<GroupObj>
+): ProcessNewGroupObjFn => async (
+    newObjectData: $ReadOnly<VersionedObjectResult<GroupObj>>
 ): Promise<void> => {
     MessageBus.send('log', 'onNewGroupObjectFn: ' + JSON.stringify(newObjectData));
 
@@ -233,8 +262,8 @@ const createOnNewGroupObjectFn = (
 const createOnNewAccessObjectFn = (
     personIdUsedByRemote: SHA256Hash,
     processAccessObjData: ProcessAccessObjsDataFn
-) => async (
-    newObjectData: VersionedObjectResult<AccessObj | IdAccessObj>
+): ProcessNewAccessObjFn => async (
+    newObjectData: $ReadOnly<VersionedObjectResult<AccessObj | IdAccessObj>>
 ): Promise<void> => {
     try {
         const isForPerson: boolean = await isAccessObjectForPerson(
@@ -305,7 +334,7 @@ export const init = (
         return () => undefined;
     }
 
-    const errorWrapper = createAsyncErrorWrapper(onError);
+    const errorWrapper: NeverFailAsyncErrorWrapper = createNeverFailAsyncErrorWrapper(onError);
 
     // While we are connected any new objects created by this instance that are accessible to
     // the remote instance trigger a notification sent to the other instance, which can then
@@ -315,7 +344,7 @@ export const init = (
     // hashes collection mixed with those coming from the iterator(s).
     // These functions must not throw an error or reject their promise since that would end up
     // in the wrong context and not in this one right here, hence the wrapper.
-    const onVersionMapUpdate: NewVersionMapEntryCb<OneVersionedObjectTypes> = errorWrapper(
+    const onVersionMapUpdate: NeverFailAsyncErrorWrappedFn<ProcessNewObjVersionsFn> = errorWrapper(
         createOnVersionMapUpdatesFn(
             onIteratorObject,
             addIdLinkHashes,
@@ -323,14 +352,14 @@ export const init = (
         )
     );
 
-    const onNewGroupObject: NewVersionedObjectCb<GroupObj> = errorWrapper(
+    const onNewGroupObject: NeverFailAsyncErrorWrappedFn<ProcessNewGroupObjFn> = errorWrapper(
         createOnNewGroupObjectFn(
             personIdUsedByRemote,
             processAccessObjData
         )
     );
 
-    const onNewAccessObject: NewVersionedObjectCb<AccessObj> = errorWrapper(
+    const onNewAccessObject: NeverFailAsyncErrorWrappedFn<ProcessNewAccessObjFn> = errorWrapper(
         createOnNewAccessObjectFn(
             personIdUsedByRemote,
             processAccessObjData
