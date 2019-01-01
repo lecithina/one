@@ -27,12 +27,14 @@
  * @module
  */
 
-import type {PersonObj, Void} from './core-types.js';
+import type {FindAccessibleObjectsFn} from './chum-exporter-storage-monitor.js';
+import type {Arguments, PersonObj, Void} from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {SimpleReadStream} from './storage-base-common.js';
 import type {VersionedObjectResult} from './storage.js';
 
 import {create as createMB} from './message-bus.js';
+import type {NeverFailAsyncErrorWrappedFn} from './util/function.js';
 import {calculateIdHashOfObj, MICRODATA_START} from './util/object.js';
 import {readUTF8TextFile} from './system/storage-base.js';
 import {createFileReadStream} from './system/storage-streams.js';
@@ -100,7 +102,7 @@ const DEFAULT_MAX_NOTIFICATION_DELAY = 500;
  * If parameter "keepRunning" is set to true the Chum exporter will send `ACCESSIBLE_OBJECTS_EVENT`
  * events whenever new objects are created by this instance that are accessible to the connected
  * instance during the lifetime of the websocket connection.
- * @param {function(SHA256Hash,number,boolean)} findAccessibleObjectsDETACHED A function that is
+ * @param {FindAccessibleObjectsFn} findAccessibleObjectsDETACHED A function that is
  * decoupled from the context of this function by being run through `setTimeout`. The function
  * was WRAPPED before it was given to us here and reports all its errors to
  * {@link module:chum-exporter.create|chum-exporter's create() function} where it was created.
@@ -112,7 +114,7 @@ const DEFAULT_MAX_NOTIFICATION_DELAY = 500;
  * single argument (received over the network), which is type-checked before use.
  */
 export const createFindAccessibleObjectsFn = (
-    findAccessibleObjectsDETACHED: (number, boolean) => Void<Promise<void>>,
+    findAccessibleObjectsDETACHED: NeverFailAsyncErrorWrappedFn<FindAccessibleObjectsFn>,
     keepRunningLocalSetting: boolean
 ) => (
     options: mixed
