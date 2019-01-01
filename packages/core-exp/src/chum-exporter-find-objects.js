@@ -14,6 +14,7 @@
  */
 
 import type {AddHashToCollectionAndWait, HashesCollectionApi} from './chum-exporter-collector.js';
+import type {FindAccessibleObjectsFn} from './chum-exporter-storage-monitor.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
 import type {TrackingPromiseObj} from './util/promise.js';
@@ -22,7 +23,8 @@ import type {AccessObj, IdAccessObj} from './core-types.js';
 import type {IteratorCbParam, ObjectGraphIteratorOptions} from './object-graph-iterator.js';
 
 /**
- * @typedef {function():Promise<undefined>} WaitForRemoteToCatchUpFn
+ * @typedef {Function} WaitForRemoteToCatchUpFn
+ * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
  */
 export type WaitForRemoteToCatchUpFn = () => Promise<void>;
 
@@ -32,7 +34,9 @@ export type WaitForRemoteToCatchUpFn = () => Promise<void>;
  * objects starting from reference object links in {@link AccessObj|Access[Mutable]} objects.
  * The function collects hashes of accessible objects as well as ID object link hashes. It does
  * not collect created before a cutoff timestamp sent by the remote instance.
- * @typedef {function(IteratorCbParam=):Promise<undefined>} HashesCollectorFn
+ * @typedef {Function(IteratorCbParam=):Promise<undefined>} HashesCollectorFn
+ * @param {IteratorCbParam} iteratorCbParam
+ * @returns {undefined} Returns a promise that resolves with `undefined`
  */
 type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
 
@@ -40,12 +44,16 @@ type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
  * Function that receives hash, ID hash and timestamp and starts an object graph iterator
  * starting from this given root object. The return value is that of the iterator functions
  * {@link object-graph-iterator.iterate} function.
- * @typedef {function(HashAndIdHashAndTimestamp):Promise<boolean>}
+ * @typedef {Function} GraphIteratorFn
+ * @param {HashAndIdHashAndTimestamp} hashAndIdHashAndTimestamp
+ * @returns {undefined} Returns a promise that resolves with `true` or `false`
  */
 type GraphIteratorFn = (HashAndIdHashAndTimestamp) => Promise<boolean>;
 
 /**
- * @typedef {function(Array<HashAndIdHashAndTimestamp>):Promise<boolean>} ProcessAccessObjsDataFn
+ * @typedef {Function} ProcessAccessObjsDataFn
+ * @param {HashAndIdHashAndTimestamp} hashAndIdHashAndTimestamp
+ * @returns {Promise<boolean>} Returns a promise that resolves with `true` or `false`
  */
 type ProcessAccessObjsDataFn = ($ReadOnlyArray<HashAndIdHashAndTimestamp>) => Promise<boolean>;
 
@@ -299,7 +307,7 @@ export const createFindAccessibleObjects = (
     exporterTracker: TrackingPromiseObj<void>,
     findObjectsTracker: TrackingPromiseObj<void>,
     logError: (error: Error) => void
-) => async (
+): FindAccessibleObjectsFn => async (
     createdAfter: number,
     idObjectsLatestOnly: boolean,
     keepRunning: boolean,
