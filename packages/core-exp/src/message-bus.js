@@ -21,7 +21,10 @@ import type {Void} from './core-types.js';
 
 /**
  * Callback function definition for message bus event handlers
- * @typedef {function(string,...*)}
+ * @typedef {Function} MessageHandlerCB
+ * @param {string} src
+ * @param {...*} messages
+ * @returns {undefined} Returns undefined
  */
 export type MessageHandlerCB = (src: string, ...messages: Array<mixed>) => void;
 
@@ -85,6 +88,7 @@ const handlers: Map<string, Set<MessageHandlerCB>> = new Map();
  *
  * Sent by an ImapMailboxRetriever instance after closing the IMAP connection
  * `imap-mailbox-retriever:end`
+ * @instance
  * @param {string} type String format "source:type" or only "type" for all handlers from any
  * source. Request types should end in "-request", but I won't add code to check it. Handlers
  * registered with on(...) should return a Promise - but I don't check that either.
@@ -123,6 +127,7 @@ function on (type: string, fn: MessageHandlerCB): void {
  * function will be called as many times as you called "once" to register it (albeit just once
  * each time, of course).
  * @see {@link module:message-bus~on|on}
+ * @instance
  * @param {string} type String format "source:type" or only "type" for all handlers from any source.
  * @param {MessageHandlerCB} fn
  * @returns {undefined}
@@ -139,7 +144,7 @@ function once (type: string, fn: MessageHandlerCB) {
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
  * {@link module:message-bus.create|create} function.
- *
+ * @instance
  * @param {string} type
  * @param {MessageHandlerCB} fn
  * @returns {undefined}
@@ -159,6 +164,7 @@ function remove (type: string, fn: MessageHandlerCB): void {
  * Listeners are called synchronously in insertion order - but all specific listeners, those who
  * specified a source "source:type" in the .on(...) function, are called first. Listeners for
  * handlers to be called regardless of the source are next.
+ * @instance
  * @param {string} src
  * @param {string} type
  * @param {...*} [messages]
@@ -199,6 +205,7 @@ function send (src: string, type: string, ...messages: $ReadOnlyArray<mixed>): v
  * usually are served by asynchronous functions, and two, the function making the request wants
  * a response specifically for that request, so a response should be attached to the request
  * which Promises do very well and automatically.
+ * @instance
  * @param {string} type type of request - by convention ends with "-request"
  * @param {...*} [args] Arguments to add to the request
  * @returns {Promise<*>}
