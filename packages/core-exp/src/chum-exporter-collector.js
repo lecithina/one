@@ -25,13 +25,17 @@ type AccessibleObjectsEventFn = (AccessibleObjectsEventData) => Promise<void>;
 
 /**
  * Type of function in {@link HashesCollectionApi} to add hashes to the collection
- * @typedef {function(IteratorCbParam)}
+ * @typedef {Function} AddHashToCollection
+ * @param {IteratorCbParam} iteratorCbParam
+ * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
  */
 export type AddHashToCollection = (IteratorCbParam) => void;
 
 /**
  * Type of function in {@link HashesCollectionApi} to add hashes to the collection
- * @typedef {function(IteratorCbParam):Promise<undefined>}
+ * @typedef {Function}
+ * @param {IteratorCbParam} iteratorCbParam
+ * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
  */
 export type AddHashToCollectionAndWait = (IteratorCbParam) => Promise<void>;
 
