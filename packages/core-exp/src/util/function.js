@@ -14,36 +14,91 @@
  * @module
  */
 
-import type {AnyFunction, Void} from '../core-types.js';
-
-/*
- * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
- * Source: https://flow.org/en/docs/types/utilities/
- * Takes a function type, and returns its return type. This is useful if you want to get the
- * return type of some function without actually calling it at runtime.
- */
-export type ExtractReturnType = <V>(() => V) => V;
+import type {
+    AnyAsyncFunction,
+    AnyFunction,
+    Arguments, PromiseReturnType,
+    ReturnType,
+    Void
+} from '../core-types.js';
 
 /**
- * An API object interface created  by
- * {@link module:function.createArrayValueMap|function.createArrayValueMap}
- * to a Map object whose values are arrays of entries. Provides a function to add individual
- * entries.
+ * The function returned by calling the {@link NeverFailAsyncErrorWrapper} function returned by
+ * {@link module:function.createNeverFailAsyncErrorWrapper|`createNeverFailAsyncErrorWrapper`}. For an in-depth explanation see
+ * {@link module:function.createNeverFailAsyncErrorWrapper|`createNeverFailAsyncErrorWrapper`}
+ * @global
+ * @typedef {Function} NeverFailAsyncErrorWrappedFn
+ * @returns {Promise<undefined>} Returns a promise that always resolves with `undefined` and
+ * *never rejects*.
+ */
+export type NeverFailAsyncErrorWrappedFn<F: AnyAsyncFunction> = (...args: Arguments<F>) => Promise<void>;
+
+/**
+ * The function returned by
+ * {@link module:function.createNeverFailAsyncErrorWrapper|`createNeverFailAsyncErrorWrapper`} For an in-depth explanation see
+ * {@link module:function.createNeverFailAsyncErrorWrapper|`createNeverFailAsyncErrorWrapper`}
+ * @global
+ * @typedef {Function} NeverFailAsyncErrorWrapper
+ * @param {Function} fn
+ * @returns {NeverFailAsyncErrorWrappedFn} Returns a {@link NeverFailAsyncErrorWrappedFn} function
+ * that takes a function and wraps it
+ */
+export type NeverFailAsyncErrorWrapper = <F: AnyAsyncFunction> (fn: F) => NeverFailAsyncErrorWrappedFn<F>;
+
+/**
+ * The function returned by calling the {@link RethrowingAsyncErrorWrapper} function returned by
+ * {@link module:function.createRethrowingAsyncErrorWrapper|`createRethrowingAsyncErrorWrapper`}.
+ * For an in-depth explanation see
+ * {@link module:function.createRethrowingAsyncErrorWrapper|`createRethrowingAsyncErrorWrapper`}
+ * @global
+ * @typedef {Function} RethrowingAsyncErrorWrappedFn
+ * @returns {Promise<*>} Returns a promise that resolves either with the return value of the
+ * wrapped function, or it resolves with `undefined` if an error was thrown.
+ */
+export type RethrowingAsyncErrorWrappedFn<F: AnyAsyncFunction> = (Arguments<F>) => Promise<Void<PromiseReturnType<F>>>;
+
+/**
+ * The function returned by
+ * {@link module:function.createRethrowingAsyncErrorWrapper|`createRethrowingAsyncErrorWrapper`}
+ * For an in-depth explanation see
+ * {@link module:function.createRethrowingAsyncErrorWrapper|`createRethrowingAsyncErrorWrapper`}
+ * @global
+ * @typedef {Function} RethrowingAsyncErrorWrapper
+ * @param {Function} fn
+ * @returns {RethrowingAsyncErrorWrappedFn} Returns a {@link RethrowingAsyncErrorWrappedFn} function
+ * that takes a function and wraps it
+ */
+export type RethrowingAsyncErrorWrapper = <F: AnyAsyncFunction> (fn: F) => RethrowingAsyncErrorWrappedFn<F>;
+
+/**
+ * An API object interface to a `Map<K, Array<V>>` object created by
+ * {@link module:util/function.createArrayValueMap|`createArrayValueMap`} (also see the
+ * description there) whose values are arrays of values of type `<V>`. Provides a function to
+ * add values to the array identified by a given key.
+ * The purpose is to serve as an accumulator of values under a set of keys, with 1...n values
+ * per key (0 values means no entry, i.e. no key, there is no key with no value).
  * @global
  * @typedef {Object} ArrayValueMap
- * @property {Map<*,Array<*>>} mapObj The Map object
- * @property {function(*,*)} add Add a new entry for a key
- * @property {function(function(*,*)):Map} map Create a new Map with the same keys by applying the
- * given callback function to each value in the map
- * @property {function(function(*,*):Promise<*>):Promise<Map>} asyncMap Same as the `map`
- * function but for callback functions that return a promise, and the new Map object is
- * available through a promise too
+ * @property {Map<*,Array<*>>} mapObj The underlying Map object exposed - the `ArrayValueMap` is
+ * not meant to be an encapsulating abstraction but a convenience function layer providing two
+ * additional functions for `Map` objects
+ * @property {function(*,*)} add Add a new value for a given key. If there is no entry in the
+ * `Map` for this key yet, a new Array with the new value in it is created for the key. If there
+ * already is an entry - which is an Array - the value is added to it.
+ * @property {function(function(*,*)):Map} map A function of type `<U> (fn: (K, Array<V>) => U):
+ * Map<K, U>` that creates a `Map` object with the same keys by applying the given callback
+ * function to each value in the map. The callback function receives the key and the array of
+ * values as arguments. The key and the value returned by the callback are used to build the new
+ * `Map` object (not wrapped as `ArrayValueMap`, just the plain `Map`).
+ * @property {function(function(*,*):Promise<*>):Promise<Map>} mapAsync Same as the `map`
+ * function but for callback functions that return a promise. The new (plain) `Map` object is
+ * available through the returned promise.
  */
 export type ArrayValueMap<K, V> = {|
     mapObj: Map<K, Array<V>>,
     add: (K, V) => void,
     map: <U> ((K, Array<V>) => U) => Map<K, U>,
-    asyncMap: <U> ((K, Array<V>) => Promise<U>) => Promise<Map<K, U>>
+    mapAsync: <U> ((K, Array<V>) => Promise<U>) => Promise<Map<K, U>>
 |};
 
 /**
@@ -52,8 +107,8 @@ export type ArrayValueMap<K, V> = {|
  * function itself.
  * @global
  * @typedef {Object} ThrottledFunction
- * @property {function()} cancel
- * @property {function()} throttled
+ * @property {function()} cancel Cancel any active timers that will run the throttled function.
+ * @property {function()} throttled The original function wrapped into a throttled function.
  */
 export type ThrottledFunction = {|
     cancel: () => void,
@@ -63,6 +118,164 @@ export type ThrottledFunction = {|
 import {isFunction} from './type-checks.js';
 
 /**
+ * This function creates an asynchronous wrapper (function) that catches exceptions thrown by the
+ * function and reports them through a callback function. Optionally it rethrows the intercepted
+ * exception.
+ *
+ * ## Two different use cases
+ *
+ * 1. A t-pipe (like
+ *    [the "tee" Unix command]{@link https://en.wikipedia.org/wiki/Tee_(command)})
+ *    where we intercept the exception to send it to a 3rd party that otherwise would not see the
+ *    error through a callback function, but then rethrow the exception so that the function's
+ *    parent (caller) does not notice the interception.
+ *
+ * 2. Functions that run decoupled from the code that started the, for example through
+ *    `setTimeout`. They have no parent, if they throw the exception would immediately end up
+ *    with the runtime. The wrapper catches the exception and redirects the error object to a
+ *    callback.
+ *
+ * ## Explanation
+ *
+ * The structure of this function is a function that returns a function that returns a function:
+ *
+ * ```js
+ * ((Error) => void, ?boolean) => (Function) => (...args: Array<any>) => any
+ * ```
+ *
+ * The first function takes a callback to be invoked each time there is an error, which receives
+ * the `Error` object as its single argument.
+ *
+ * 1. The second function receives the function that should be wrapped.
+ *
+ * 2. The first function is the wrapped function, which is used in place of the original function.
+ *
+ * 3. Those three steps are potentially located in very different places/modules.
+ *
+ * Functions returning functions are a method to cross-connect different places in modules
+ * independent of their lexical hierarchy. Imagine a traveler wandering to many different
+ * places, collecting data and learning new methods, and at the end, after coming back home,
+ * putting it all together, using the new methods learned on the journey and the information
+ * collected in the many places they visited to create something new in the final location.
+ *
+ * Our scenario is that you have one error callback function to collect errors from several
+ * functions that you don't invoke but that you control (for example, our chum-exporter service
+ * functions are even invoked from an external 3rd party, but the exporter as the "manager" of
+ * the "employees" (the service functions) should be informed, not the "customer" who placed
+ * an order (the remote instance).
+ *
+ * That single callback is used to collect errors from several functions, and each of the
+ * functions are expected to be called many times.
+ *
+ * Our scenario would look like this:
+ *
+ * 1. ONE TIME: The onError callback is provided (you get a new function for step 2). Since this
+ *    step is performed only once you get one partially applied function back that can now be
+ *    used for all service functions.
+ *
+ *    ```js
+ *    // Create a wrapper and an error callback function one time
+ *    const errorWrapper = FunctionUtils.createNeverFailAsyncErrorWrapper(
+ *        error => console.log(error)
+ *    );
+ *    ```
+ *
+ * 2. MANY TIMES: You can use the error wrapper function created in step 1. many times, for as
+ *    many functions as you like. The function that is to be watched for errors is provided as
+ *    the single argument for the 2nd step. This yields a wrapped function that functions just
+ *    like an unwrapped one, except that errors are sent to the `onError` function provided in
+ *    step 1., after which they are rethrown if `rethrow` was set to `true`.
+ *
+ *    ```js
+ *    // Apply the wrapper to many functions
+ *    const wrappedFunction1 = errorWrapper(myFunction1);
+ *    const wrappedFunction2 = errorWrapper(myFunction2);
+ *    ```
+ *
+ * 3. MANY MANY(!) TIMES: The respective wrapped function is called many times (in our
+ *    chum-exporter service function example, to respond to requests by the remote instance,
+ *    e.g. to send a file). Only if there is an error does the presence of the wrapper around the
+ *    original function have any impact.
+ *
+ *    ```js
+ *    // Use the wrapped functions many, many times
+ *    myArray1.map(val => wrappedFunction1(val));
+ *    ...
+ *    const someResult1 = wrappedFunction2(...arguments1);
+ *    const someResult2 = wrappedFunction2(...arguments2);
+ *    ```
+ *
+ * ## Example of usage in One
+ *
+ * Module {@link module:chum-exporter|chum-exporter's} service functions provided to a remote
+ * instance through a websocket-promisifier controlled connection. The caller of the function is
+ * the websocket-promisifier, which when it gets a rejected promise returns a generic error message
+ * to the remote instance. We create a T-pipe like mechanism to also send the error to the main
+ * exporter function's promise, which in turn is used to inform the overall Chum parent module
+ * that a service requested by the remote instance had a problem.
+ *
+ * @static
+ * @function
+ * @param {function(Error)} onError Callback function to receive the error object
+ * @returns {NeverFailAsyncErrorWrapper} Returns an {@link NeverFailAsyncErrorWrapper} function
+ *     that takes a function as argument, which is then wrapped by a try/catch and returns an
+ * {@link NeverFailAsyncErrorWrappedFn} function. The wrapped function returns the return value of
+ * the function it wraps **or `undefined`** in case of an error, unless `rethrow` is `true`.
+ */
+export const createNeverFailAsyncErrorWrapper = (
+    onError: (Error) => void
+): NeverFailAsyncErrorWrapper => <F: AnyAsyncFunction> (
+    fn: F
+): NeverFailAsyncErrorWrappedFn<F> => async (
+    ...args: $ReadOnlyArray<mixed>
+) => {
+    try {
+        // The "await" enables the try/catch for the promise
+        await fn(...args);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        onError(err);
+    }
+};
+
+/**
+ * This function is *almost* the same as {@link createNeverFailAsyncErrorWrapper} --
+ * but the vital difference is that this wrapper 1) rethrows the error and 2) on success returns
+ * the value returned by the wrapped function, instead of always returning `undefined` no matter
+ * what.
+ *
+ * This version of the error wrapper is meant for scenarios where the error handling and the
+ * invocation belong to different scopes. An example is the chum-exporter: It's service
+ * functions are invoked by the websocket-promisifier reacting to network requests, but exceptions
+ * should be handled in the context of the chum-exporter. The calling modules still wants to
+ * receive all the values, and at least know if there is an exception to inform the remote
+ * instance, even if it does not do any error handling for it.
+ * @static
+ * @function
+ * @param {function(Error)} onError Callback function to receive the error object
+ * @returns {RethrowingAsyncErrorWrapper} Returns an {@link RethrowingAsyncErrorWrapper} function
+ * that takes a function as argument, which is then wrapped by a try/catch and returns an
+ * {@link NeverFailAsyncErrorWrappedFn} function. The wrapped function returns the return value of
+ * the function it wraps **or `undefined`** in case of an error, unless `rethrow` is `true`.
+ */
+export const createRethrowingAsyncErrorWrapper = (
+    onError: (Error) => void
+): RethrowingAsyncErrorWrapper => <F: AnyAsyncFunction> (
+    fn: F
+): RethrowingAsyncErrorWrappedFn<F> => async (
+    ...args: $ReadOnlyArray<mixed>
+) => {
+    try {
+        // The "await" enables the try/catch for the promise
+        return await fn(...args);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        onError(err);
+        throw err;
+    }
+};
+
+/**
  * Convenience wrapper for "accumulator Map objects" where new entries are added per each key
  * into an array to accumulate the entries for that key. Since this is only for conveniently
  * adding entries the underlying Map object is fully exposed and only an "add" method is
@@ -70,42 +283,51 @@ import {isFunction} from './type-checks.js';
  * function that creates a new `Map` object by applying a given callback function to each array
  * value. This can be used to condense the array to a single value, for example.
  * @static
- * @param {Map<*,Array<*>>} [mapObj] An existing Map object can be provided, if not a new one
+ * @param {Map<*,Array<*>>} [mapObj] An existing `Map` object can be provided, if not a new one
  * is created
  * @returns {ArrayValueMap} Returns an {@link ArrayValueMap} API object
  */
 export function createArrayValueMap<K, V> (
     mapObj?: Map<K, Array<V>> = new Map()
 ): ArrayValueMap<K, V> {
-    return {
-        mapObj: mapObj,
-        add: function (itemprop: K, newEntry: V): void {
-            const entry: Void<Array<V>> = mapObj.get(itemprop);
+    /** See {@link ArrayValueMap}*/
+    function add (itemprop: K, newValue: V): void {
+        const arrayOfValues: Void<Array<V>> = mapObj.get(itemprop);
 
-            if (entry === undefined) {
-                mapObj.set(itemprop, [newEntry]);
-            } else {
-                entry.push(newEntry);
-            }
-        },
-        map: function <U> (fn: (K, Array<V>) => U): Map<K, U> {
-            return new Map(
-                [...mapObj.entries()].map(
-                    ([key, values]: [K, Array<V>]): [K, U] =>
-                        [key, fn(key, values)]
-                )
-            );
-        },
-        asyncMap: async function <U> (fn: (K, Array<V>) => Promise<U>): Promise<Map<K, U>> {
-            return new Map(
-                await Promise.all(
-                    [...mapObj.entries()].map(
-                        async ([key, values]: [K, Array<V>]): Promise<[K, U]> =>
-                            [key, await fn(key, values)]
-                    )
-                )
-            );
+        if (arrayOfValues === undefined) {
+            mapObj.set(itemprop, [newValue]);
+        } else {
+            arrayOfValues.push(newValue);
         }
+    }
+
+    /** See {@link ArrayValueMap}*/
+    function map<U> (fn: (K, Array<V>) => U): Map<K, U> {
+        return new Map(
+            [...mapObj.entries()].map(
+                ([key, values]: [K, Array<V>]): [K, U] =>
+                    [key, fn(key, values)]
+            )
+        );
+    }
+
+    /** See {@link ArrayValueMap}*/
+    async function mapAsync<U> (fn: (K, Array<V>) => Promise<U>): Promise<Map<K, U>> {
+        return new Map(
+            await Promise.all(
+                [...mapObj.entries()].map(
+                    async ([key, values]: [K, Array<V>]): Promise<[K, U]> =>
+                        [key, await fn(key, values)]
+                )
+            )
+        );
+    }
+
+    return {
+        mapObj,
+        add,
+        map,
+        mapAsync
     };
 }
 
@@ -186,133 +408,6 @@ export function flat<T, X> (
 }
 
 /**
- * This function creates an asynchronous wrapper (function) that catches exceptions thrown by the
- * function and reports them through a callback function. Optionally it rethrows the intercepted
- * exception.
- *
- * ## Two different use cases
- *
- * 1. A t-pipe (like
- *    [the "tee" Unix command]{@link https://en.wikipedia.org/wiki/Tee_(command)})
- *    where we intercept the exception to send it to a 3rd party that otherwise would not see the
- *    error through a callback function, but then rethrow the exception so that the function's
- *    parent (caller) does not notice the interception.
- *
- * 2. Functions that run decoupled from the code that started the, for example through
- *    `setTimeout`. They have no parent, if they throw the exception would immediately end up
- *    with the runtime. The wrapper catches the exception and redirects the error object to a
- *    callback.
- *
- * ## Explanation
- *
- * The structure of this function is a function that returns a function that returns a function:
- *
- * ```js
- * ((Error) => void, ?boolean) => (Function) => (...args: Array<any>) => any
- * ```
- *
- * The first function takes a callback to be invoked each time there is an error, which receives
- * the `Error` object as its single argument.
- *
- * 1. The second function receives the function that should be wrapped.
- *
- * 2. The first function is the wrapped function, which is used in place of the original function.
- *
- * 3. Those three steps are potentially located in very different places/modules.
- *
- * Functions returning functions are a method to cross-connect different places in modules
- * independent of their lexical hierarchy. Imagine a traveler wandering to many different
- * places, collecting data and learning new methods, and at the end, after coming back home,
- * putting it all together, using the new methods learned on the journey and the information
- * collected in the many places they visited to create something new in the final location.
- *
- * Our scenario is that you have one error callback function to collect errors from several
- * functions that you don't invoke but that you control (for example, our chum-exporter service
- * functions are even invoked from an external 3rd party, but the exporter as the "manager" of
- * the "employees" (the service functions) should be informed, not the "customer" who placed
- * an order (the remote instance).
- *
- * That single callback is used to collect errors from several functions, and each of the
- * functions are expected to be called many times.
- *
- * Our scenario would look like this:
- *
- * 1. ONE TIME: The onError callback is provided (you get a new function for step 2). Since this
- *    step is performed only once you get one partially applied function back that can now be
- *    used for all service functions.
- *
- *    ```js
- *    // Create a wrapper and an error callback function one time
- *    const errorWrapper = FunctionUtils.createAsyncErrorWrapper(
- *        error => console.log(error)
- *    );
- *    ```
- *
- * 2. MANY TIMES: You can use the error wrapper function created in step 1. many times, for as
- *    many functions as you like. The function that is to be watched for errors is provided as
- *    the single argument for the 2nd step. This yields a wrapped function that functions just
- *    like an unwrapped one, except that errors are sent to the `onError` function provided in
- *    step 1., after which they are rethrown if `rethrow` was set to `true`.
- *
- *    ```js
- *    // Apply the wrapper to many functions
- *    const wrappedFunction1 = errorWrapper(myFunction1);
- *    const wrappedFunction2 = errorWrapper(myFunction2);
- *    ```
- *
- * 3. MANY MANY(!) TIMES: The respective wrapped function is called many times (in our
- *    chum-exporter service function example, to respond to requests by the remote instance,
- *    e.g. to send a file). Only if there is an error does the presence of the wrapper around the
- *    original function have any impact.
- *
- *    ```js
- *    // Use the wrapped functions many, many times
- *    myArray1.map(val => wrappedFunction1(val));
- *    ...
- *    const someResult1 = wrappedFunction2(...arguments1);
- *    const someResult2 = wrappedFunction2(...arguments2);
- *    ```
- *
- * ## Example of usage in One
- *
- * Module {@link module:chum-exporter|chum-exporter's} service functions provided to a remote
- * instance through a websocket-promisifier controlled connection. The caller of the function is
- * the websocket-promisifier, which when it gets a rejected promise returns a generic error message
- * to the remote instance. We create a T-pipe like mechanism to also send the error to the main
- * exporter function's promise, which in turn is used to inform the overall Chum parent module
- * that a service requested by the remote instance had a problem.
- *
- * @static
- * @param {function(Error)} onError Callback function to receive the error object
- * @param {boolean} [rethrow=false] Should the error be rethrown after the interception?
- * @returns {function(Function):function(*):Promise<*>} Returns a function that takes a
- * function (synchronous or asynchronous) as argument, which is then wrapped by a try/catch. The
- * wrapped function returns the return value of the function it wraps **or `undefined`** in case
- * of an error, unless `rethrow` is `true`.
- */
-export const createAsyncErrorWrapper = (
-    onError: (Error) => void,
-    rethrow: boolean = false
-) => <T: AnyFunction> (
-    fn: T
-) => async (
-    ...args: $ReadOnlyArray<mixed>
-): Promise<Void<$Call<ExtractReturnType, T>>> => {
-    try {
-        // The "await" enables the try/catch for the promise
-        // Returns the function's result or "undefined" if rethrow is false
-        return await fn(...args);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        onError(err);
-
-        if (rethrow) {
-            throw err;
-        }
-    }
-};
-
-/**
  * Takes a function and returns a wrapped function that caches the results of the given function.
  * @static
  * @param {Function} fn The function whose results are to be cached
@@ -328,7 +423,7 @@ export function memoize<T: AnyFunction> (
     fn: T,
     keyFunc: ($ReadOnlyArray<mixed>) => mixed = args => args[0]
 ): T {
-    const cache: Map<mixed, $Call<ExtractReturnType, T>> = new Map();
+    const cache: Map<mixed, ReturnType<T>> = new Map();
 
     // Flow type cast to the exact type of the memoized function
     return (
