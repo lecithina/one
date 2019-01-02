@@ -63,11 +63,11 @@ import {stringify} from './sorted-stringify.js';
 // Purpose: FLow now accepts that the isHash() function is a type refinement for "string". There
 // is no need to include that there also is a RegEx check of the string.
 /*::
-declare function isObject(x: mixed): boolean %checks(typeof x === "object" && x !== null);
-declare function isString(x: mixed): boolean %checks(typeof x === "string");
-declare function isNumber(x: mixed): boolean %checks(typeof x === "number");
-declare function isFunction(x: mixed): boolean %checks(typeof x === "function");
-declare function isHash(x: mixed): boolean %checks(typeof x === "string");
+declare function isObject(x: mixed): boolean %checks(typeof x === 'object' && x !== null);
+declare function isString(x: mixed): boolean %checks(typeof x === 'string');
+declare function isNumber(x: mixed): boolean %checks(typeof x === 'number');
+declare function isFunction(x: mixed): boolean %checks(typeof x === 'function');
+declare function isHash(x: mixed): boolean %checks(typeof x === 'string');
 declare function isReferenceObj(x: mixed): boolean %checks(
     typeof x === 'object' && x !== null && x.type === 'Reference' &&
     x.idHash === undefined && typeof x.hash === 'string'
@@ -86,7 +86,7 @@ declare function isSimpleReadStream(x: mixed): boolean %checks (
 );
 declare function isFileCreationResult(x: mixed): boolean %checks (
     typeof x === 'object' && x !== null &&
-    typeof x === "string" &&
+    typeof x === 'string' &&
     (x.status === 'exists' || x.status === 'new')
 );
 */
