@@ -11,9 +11,35 @@
 /* eslint-disable no-console */
 
 import type {Void} from '../core-types.js';
-import type {MsgRequestObject} from '../websocket-promisifier.js';
+import type {MsgResponseObject} from '../websocket-promisifier.js';
+
+/**
+ * @private
+ * @typedef {Object} RegistrationRequestMsg
+ * @property {0} channel
+ * @property {number} requestId
+ * @property {0} type
+ * @property {Array<string>} args
+ */
+type RegistrationRequestMsg = {|
+    channel: 0,
+    requestId: number,
+    type: 0,
+    args: [string]
+|};
 
 import {Server as WebSocketServer} from 'ws';
+
+import {isObject, isNumber, isString} from '../util/type-checks.js';
+
+/**
+ * A shortcut for JSON.stringify with a type overlay that replaces and restricts the built-in
+ * type for JSON.stringify. This lets us enforce the types of values allowed to be stringified
+ * for Websocket transmission.
+ * @private
+ * @type {Function}
+ */
+const stringifyResponseMsg: (msg: MsgResponseObject) => string = JSON.stringify;
 
 /**
  * Keys are the names of the communication groups and values are their respective members'
@@ -36,6 +62,37 @@ function log (...args: Array<mixed>): void {
 
 /**
  * @private
+ * @param {*} thing
+ * @returns {RegistrationRequestMsg}
+ * @throws {TypeError} Throws an error if the given thing is not an object of type
+ * RegistrationRequestMsg
+ */
+function ensureRegistrationMsg (thing: mixed): RegistrationRequestMsg {
+    if (!isObject(thing)) {
+        throw new TypeError('Received data is not an object');
+    }
+
+    if (thing.channel !== 0) {
+        throw new TypeError('Expected channel to be 0');
+    }
+
+    if (!isNumber(thing.requestId)) {
+        throw new TypeError('Expected requestId to be a number');
+    }
+
+    if (thing.type !== 0) {
+        throw new TypeError('Expected type to be 0 (registration request)');
+    }
+
+    if (!Array.isArray(thing.args) || thing.args.length !== 1 || !isString(thing.args[0])) {
+        throw new TypeError('Expected args to be a one-string array with the group name');
+    }
+
+    return (((thing): any): RegistrationRequestMsg);
+}
+
+/**
+ * @private
  * @param {WebSocket} ws
  * @param {*} msg
  * @returns {undefined|string} Returns the group name or undefined
@@ -45,29 +102,26 @@ function registerNewClient (ws: WebSocket, msg: mixed): Void<string> {
     // These magic numbers are used in ONE's websocket-promisifier module. No import() of the enum
     // used there because the comm.server may not have the ONE source code always available.
 
-    if (typeof msg !== 'string') {
-        return ws.close(4001, 'Invalid message');
+    if (!isString(msg)) {
+        return ws.close(4001, 'Invalid message (expected a JSON string)');
     }
 
-    let msgObj: MsgRequestObject;
+    let msgObj: RegistrationRequestMsg;
 
     try {
-        msgObj = JSON.parse(msg);
+        msgObj = ensureRegistrationMsg(JSON.parse(msg));
     } catch (err) {
+        // JSON.parse throws SyntaxError, ensureRegistrationMsg throws TypeError, so we expect
+        // TypeErrors to come from our own type check function and use its message strings
+        if (err.name === 'TypeError') {
+            return ws.close(4001, err.message);
+        }
+
         return ws.close(4001, 'Invalid JSON');
     }
 
-    // By convention: type 0 is reserved for the initial registration request
-    if (msgObj.type !== 0) {
-        return ws.close(4001, 'Unexpected message type');
-    }
-
     // Saved in a const for Flow's type analysis to accept that it is immutable
-    const groupName: string = msgObj.args;
-
-    if (typeof groupName !== 'string') {
-        return ws.close(4001, 'Missing group name');
-    }
+    const [groupName]: [string] = msgObj.args;
 
     const currentMembers: Void<Set<WebSocket>> = Groups.get(groupName);
 
@@ -92,7 +146,8 @@ function registerNewClient (ws: WebSocket, msg: mixed): Void<string> {
     // responseId to the requestId causes the promise opened by the request to resolve.
     broadcastMessageToGroup(
         groupName,
-        JSON.stringify({
+        stringifyResponseMsg({
+            channel: 0,
             responseId: msgObj.requestId,
             data: {
                 groupSize: currentMembers.size
