@@ -12,7 +12,7 @@
     "build-low": "./build.js low",
     "build-browser": "./build.js browser",
     "build-react-native": "./build.js rn",
-    "make-docs": "rm -r ./doc/API/ && jsdoc --verbose -a undefined -a public -c jsdoc.json"
+    "make-docs": "rm -rf ./doc/API/ && jsdoc --verbose -a undefined -a public -c jsdoc.json"
   },
   "dependencies": {
     "@babel/core": "*",
