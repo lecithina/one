@@ -1,8 +1,8 @@
 <component name="CopyrightManager">
   <settings>
     <module2copyright>
-      <element module="One Source" copyright="Refinio" />
-      <element module="One Tests" copyright="Refinio" />
+      <element module="one.core Source" copyright="Refinio" />
+      <element module="one.core Tests" copyright="Refinio" />
     </module2copyright>
     <LanguageOptions name="ECMAScript 6" />
   </settings>
