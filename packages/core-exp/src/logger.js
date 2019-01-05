@@ -126,7 +126,8 @@ let printInstanceName: boolean = false;
 ['debug', 'info', 'alert', 'error']
 .forEach((level: LogLevels): void => {
     Log[level] = (id: string, ...messages: Array<string>): void => {
-        const name = printInstanceName ? '[' + getInstanceName() + '] ' : '';
+        const instanceName = getInstanceName() || 'n/a';
+        const name = printInstanceName ? '[' + instanceName + '] ' : '';
 
         isBrowser ?
 
