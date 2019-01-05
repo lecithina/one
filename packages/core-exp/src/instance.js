@@ -16,7 +16,6 @@
 import type {
     InstanceObj,
     InstanceOptionsObj,
-    Null,
     OneObjectTypeNames,
     PersonObj,
     RecipeObj,
@@ -43,16 +42,18 @@ import {createManyObjectsThroughPurePlan} from './plan.js';
 const MessageBus: MessageBusObj = createMB('instance');
 
 // GLOBAL INSTANCE VARIABLES
-// The Instance object representing the running instance. There can be only one.
-let Instance: Null<InstanceObj> = null;
-let OwnerId: Null<PersonObj> = null;
+// Remember these Instance object properties representing the running instance.
+let Instance: Void<InstanceObj>;
+let OwnerId: Void<PersonObj>;
 
 /**
  * @static
- * @returns {string} Returns the `name` property of the {@link InstanceObj|Instance object}
+ * @returns {undefined|string} Returns the `name` property of the {@link InstanceObj|Instance
+ * object} of the currently active instance, or `undefined` if the instance has not been
+ * initialized yet
  */
-export function getInstanceName () {
-    return Instance === null ? 'n/a' : Instance.name;
+export function getInstanceName (): Void<string> {
+    return Instance === undefined ? Instance : Instance.name;
 }
 
 /**
@@ -78,7 +79,7 @@ export async function init ({
     // Our architecture is setup so that one Javascript runtime environment can run one
     // instance. It is not possible to have two different ONE instances in the same Javascript
     // environment.
-    if (Instance !== null) {
+    if (Instance !== undefined) {
         throw new Error(`Instance "${Instance.name}" is already active`);
     }
 
@@ -119,8 +120,7 @@ export async function init ({
 
     try {
         // Attempt to load the *latest* version, ignore "file not found"
-        ({obj: Instance} =
-            await getObjectByIdHash(instanceIdHash, 'Instance'));
+        ({obj: Instance} = await getObjectByIdHash(instanceIdHash, 'Instance'));
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             err.stack += (new Error()).stack;
@@ -128,7 +128,7 @@ export async function init ({
         }
     }
 
-    if (Instance === null) {
+    if (Instance === undefined) {
         // Destructuring assignment to "Instance". The Instance object is the first one in the
         // result array - that's how "instance-updater" behaves.
         [{obj: Instance}] = (
@@ -291,5 +291,5 @@ export function close (): void {
         (type: OneObjectTypeNames): boolean => removeRecipeFromWorkingMemory(type)
     );
 
-    Instance = null;
+    Instance = undefined;
 }
