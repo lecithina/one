@@ -23,12 +23,16 @@ import type {Void} from '../core-types.js';
  * Map iterator there will always be the least recently used item.
  * @global
  * @typedef {Object} LruMapObj
+ * @property {function(*):Iterator} $Iterator - The iterator `[Symbol.iterator]` of the
+ * underlying `Map` object
  * @property {function(*):*} get
  * @property {function(*,*)} set
  * @property {function()} clear
- * @property {function():Iterator} entries
+ * @property {function():Iterator} entries - The `entries()` function of the underlying `Map`
+ * object
  */
 export type LruMapObj<K, V> = {|
+    @@iterator(): Iterator<[K, V]>,
     get: (K) => Void<V>,
     set: (K, V) => void,
     clear: () => void,
@@ -39,8 +43,8 @@ export type LruMapObj<K, V> = {|
  * Creates an LRU collection with a given maximum size.
  * Also see {@link LruMapObj}
  * @static
- * @param {number} maxSize The maximum size of the LRU collection
- * @returns {LruMap} Returns an LRU-Map object
+ * @param {number} maxSize - The maximum size of the LRU collection
+ * @returns {LruMapObj} Returns an LRU-Map object
  */
 export function create<K, V> (maxSize: number): LruMapObj<K, V> {
     if (typeof maxSize !== 'number' || maxSize < 2) {
@@ -89,7 +93,11 @@ export function create<K, V> (maxSize: number): LruMapObj<K, V> {
 
     const entries = () => collection.entries();
 
+    // $FlowIssue - https://github.com/facebook/flow/issues/1163#issuecomment-452240248
     return {
+        [Symbol.iterator] () {
+            return collection.entries();
+        },
         get,
         set,
         clear,
