@@ -36,6 +36,7 @@
     "eslint": "*",
     "eslint-plugin-flowtype": "*",
     "eslint-plugin-import": "*",
+    "eslint-plugin-jsdoc": "*",
     "flow-bin": "*",
     "jsdoc": "*",
     "jsdoc-babel": "*",

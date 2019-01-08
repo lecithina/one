@@ -44,31 +44,76 @@ module.exports = {
         'browser': true
     },
     'plugins': [
+        'flowtype',
         'import',
-        'flowtype'
-        //'flowtype-errors'
+        'jsdoc'
     ],
     'rules': {
-        // Flowtype rules
+        'jsdoc/check-examples': 'off',
+        'jsdoc/check-param-names': 'error',
+        'jsdoc/check-tag-names': 'error',
+        'jsdoc/check-types': 'error',
+        'jsdoc/newline-after-description': 'off',
+        'jsdoc/no-undefined-types': 'off',
+        'jsdoc/require-description': 'off',
+        'jsdoc/require-description-complete-sentence': 'off',
+        'jsdoc/require-example': 'off',
+        'jsdoc/require-hyphen-before-param-description': 'warn',
+        'jsdoc/require-param': 'warn',
+        'jsdoc/require-param-description': 'off',
+        'jsdoc/require-param-name': 'error',
+        'jsdoc/require-param-type': 'error',
+        'jsdoc/require-returns': 'off',
+        'jsdoc/require-returns-description': 'off',
+        'jsdoc/require-returns-type': 'warn',
+        'jsdoc/valid-types': 'off',
+
+        'flowtype/array-style-complex-type': ['warn', 'verbose'],
+        'flowtype/array-style-simple-type': ['warn', 'verbose'],
         'flowtype/boolean-style': ['error', 'boolean'],
-        'flowtype/define-flow-type': 'warn',
-        'flowtype/delimiter-dangle': 0,
+        'flowtype/define-flow-type': 'error',
+        'flowtype/delimiter-dangle': 'error',
         'flowtype/generic-spacing': ['error', 'never'],
+        'flowtype/newline-after-flow-annotation': 'off',
         'flowtype/no-dupe-keys': 'error',
-        'flowtype/no-weak-types': 0,
+        'flowtype/no-existential-type': 'off',
+        'flowtype/no-flow-fix-me-comments': 'off',
+        'flowtype/no-mutable-array': 'off',
+        'flowtype/no-primitive-constructor-types': 'error',
+        'flowtype/no-types-missing-file-annotation': 'off',
+        // mocha tests use expect(...) which would trigger this rule
+        'flowtype/no-unused-expressions': 'off',
+        'flowtype/no-weak-types': [
+            'error',
+            {
+                'any': false,
+                'Object': true,
+                'Function': true
+            }
+        ],
+        'flowtype/object-type-delimiter': 'error',
+        'flowtype/require-compound-type-alias': 'off',
+        'flowtype/require-exact-type': 'off',
         'flowtype/require-parameter-type': ['off', {'excludeArrowFunctions': 'expressionsOnly'}],
         'flowtype/require-return-type': ['off', {'excludeArrowFunctions': 'expressionsOnly'}],
-        'flowtype/require-valid-file-annotation': 0,
+        'flowtype/require-types-at-top': 'off',
+        'flowtype/require-valid-file-annotation': [
+            'off',
+            'always',
+            {
+                'annotationStyle': 'line'
+            }
+        ],
+        'flowtype/require-variable-type': 'off',
         'flowtype/semi': 'error',
+        'flowtype/sort-keys': 'off',
         'flowtype/space-after-type-colon': ['error', 'always'],
         'flowtype/space-before-generic-bracket': ['error', 'never'],
         'flowtype/space-before-type-colon': ['error', 'never'],
-        'flowtype/type-id-match': 0,
+        'flowtype/type-id-match': 'off',
+        'flowtype/type-import-style': 'off',
         'flowtype/union-intersection-spacing': ['error', 'always'],
-        'flowtype/use-flow-type': 'warn',
-        'flowtype/valid-syntax': 'warn',
-
-        //'flowtype-errors/show-errors': 'error',
+        'flowtype/use-flow-type': 'error',
 
         'import/no-duplicates': 'error',
 
@@ -104,7 +149,7 @@ module.exports = {
         'curly': ['error', 'all'],
         // Enforce newline before and after dot
         'dot-location': ['error', 'property'],
-        // "allowPattern": "^[a-z]+(_[a-z]+)+$"
+        // 'allowPattern': '^[a-z]+(_[a-z]+)+$'
         'dot-notation': ['warn', {'allowKeywords': true}],
         'eol-last': 'error',
         // Require === and !==
@@ -124,6 +169,8 @@ module.exports = {
         // Require a newline after each call in a method chain
         'newline-per-chained-call': ['error', {'ignoreChainWithDepth': 3}],
         'no-alert': 'error',
+        // Disallow using an async function as a Promise executor
+        'no-async-promise-executor': 'error',
         // Disallow await inside of loops
         'no-await-in-loop': 'error',
         // disallow use of the Buffer() constructor
@@ -144,7 +191,7 @@ module.exports = {
         'no-constant-condition': 'error',
         // Disallow controls characters in regular expressions
         'no-control-regex': 'error',
-        // Disallow "debugger" statement
+        // Disallow 'debugger' statement
         'no-debugger': 'error',
         // Disallow duplicate keys
         'no-dupe-keys': 'error',
@@ -223,6 +270,8 @@ module.exports = {
         ],
         // Disallow unnecessary .call() and .apply()
         'no-useless-call': 'warn',
+        // Disallow unnecessary catch claus
+        'no-useless-catch': 'error',
         // Disallow unnecessary computed property keys on objects
         'no-useless-computed-key': 'error',
         // Disallow unncessary concatenation of strings
@@ -231,7 +280,7 @@ module.exports = {
         'no-useless-escape': 'error',
         // Disallow renaming import, export, and destructured assignments to the same name
         'no-useless-rename': 'error',
-        // Disallow "var" to declare variables
+        // Disallow 'var' to declare variables
         'no-var': 'error',
         // Disallow whitespace before properties
         'no-whitespace-before-property': 'error',
@@ -252,7 +301,7 @@ module.exports = {
         ],
         // Suggest using arrow functions as callbacks
         'prefer-arrow-callback': 'error',
-        // Prefer "const" over "let" for constant variables
+        // Prefer 'const' over 'let' for constant variables
         'prefer-const': 'error',
         // require using Error objects as Promise rejection reasons
         'prefer-promise-reject-errors': 'error',
@@ -264,12 +313,21 @@ module.exports = {
         'prefer-spread': 'error',
         'quotes': ['error', 'single'],
         'radix': 'error',
+        // Disallow assignments that can lead to race conditions due to usage of await or yield
+        'require-atomic-updates': 'error',
         // Disallow async functions which have no await expression
         'require-await': 'warn',
         'require-yield': 'error',
-        // Require JSDoc comment
-        'require-jsdoc': 'error',
         'semi': ['error', 'always'],
+        'sort-imports': [
+            'off',
+            {
+                'ignoreCase': false,
+                'ignoreDeclarationSort': false,
+                'ignoreMemberSort': false,
+                'memberSyntaxSortOrder': ['none', 'all', 'multiple', 'single']
+            }
+        ],
         // Requires or disallows a whitespace (space or tab) beginning a comment
         'spaced-comment': [
             'warn',
@@ -300,22 +358,21 @@ module.exports = {
         'unicode-bom': 'error',
         // Disallow comparisons with the value NaN
         'use-isnan': 'error'
-        //"valid-jsdoc": ["error", {
-        //    "requireParamDescription": false,
-        //    "requireReturnDescription": false,
-        //    "prefer": {"return": "returns"},
-        //    "requireReturn": false,
-        //    "preferType": {
-        //        "String": "string",
-        //        "Number": "number",
-        //        "Boolean": "boolean",
-        //        "object": "Object"
-        //    }
-        //}]
     },
     'settings': {
         'flowtype': {
             'onlyFilesWithFlowAnnotation': false
+        },
+        'jsdoc': {
+            'tagNamePreference': {
+                'function': 'function',
+                'file': 'file',
+                'link': 'link',
+                'property': 'property',
+                'throws': 'throws',
+                'param': 'param',
+                'returns': 'returns'
+            }
         }
     }
 };
