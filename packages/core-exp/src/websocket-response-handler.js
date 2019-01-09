@@ -17,7 +17,7 @@
 import type {MessageBusObj} from './message-bus.js';
 import type {WriteStorageApi} from './storage.js';
 import type {SimpleWriteStream} from './storage-base-common.js';
-import type {Null, Void} from './util/type-checks.js';
+import type {AnyFunction, Null, Void} from './core-types.js';
 import type {MsgResponseObject} from './websocket-promisifier.js';
 
 /**
@@ -50,17 +50,17 @@ const MessageBus: MessageBusObj = createMB('websocket-request-handler');
 
 /**
  * @static
- * @param {WriteStorageApi} WriteStorage Storage API object with write functions
- * @param {Map<number,Array<Function>>} requests Map: Request ID => [resolve,reject]
+ * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
+ * @param {Map<number,Array<Function>>} requests - Map: Request ID => [resolve,reject]
  * function for the promise for the given request
- * @param {WebSocket} ws WebSocket for the connection the handler functions are to be for
+ * @param {WebSocket} ws - WebSocket for the connection the handler functions are to be for
  * @returns {{binaryMsgHandler:Function,jsonMsgHandler:Function,onWsClose:Function}}
  * Returns an object with two message handler functions and a helper function to cancel all open
  * write streams for this connection
  */
 export function createHandler (
     WriteStorage: WriteStorageApi,
-    requests: Map<number, [Function, Function]>,
+    requests: Map<number, [AnyFunction, AnyFunction]>,
     ws: WebSocket
 ): {
     binaryResponseMsgHandler: BinaryMessageHandler,
@@ -81,8 +81,9 @@ export function createHandler (
 
     /**
      * Creates a write stream and saves it in the Map of active write streams.
-     * @param {number} responseId The responseId (and therefore the requestId) the stream belongs to
-     * @param {('base64'|'utf8')} [encoding] 'utf8' for text file streams or 'base64' for base64
+     * @param {number} responseId - The responseId (and therefore the requestId) the stream
+     * belongs to
+     * @param {('base64'|'utf8')} [encoding] - 'utf8' for text file streams or 'base64' for base64
      * encoded string streams, `undefined` for binary streams
      * @returns {SimpleWriteStream}
      */
@@ -146,7 +147,7 @@ export function createHandler (
     };
 
     /**
-     * @param {Object} msg A message object parsed from a JSON string message received on the
+     * @param {Object} msg - A message object parsed from a JSON string message received on the
      * WebSocket
      * @returns {undefined} Websocket message (event) handler function: returns nothing
      */
