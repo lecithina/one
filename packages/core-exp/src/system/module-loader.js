@@ -9,18 +9,18 @@
  */
 
 /**
+ * @private
  * @module
  */
 
 import type {AnyFunction, AnyObject} from '../core-types.js';
 
 /**
- * @param {string} name
- * @returns {Promise<LoadModule>} The function resolves with the hashes of the ONE Module
- * objects that were loaded - the module directly named when calling this function as well as
- * all its dependencies.
+ * @static
+ * @param {string} name - The module to be loaded from the file system
+ * @returns {*} Return with the exports of the requested module
  */
-export function load (
+export function systemLoader (
     name: string
 ): AnyObject | AnyFunction {
     throw new Error('dummy');

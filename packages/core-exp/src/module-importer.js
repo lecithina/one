@@ -107,7 +107,7 @@ const REQUIRE_PLATFORM_REGEXP: RegExp = new RegExp(/require\s*\(\s*["']([^"']+)[
  * Module files. When using this information to load the dependencies the reverse mechanism
  * takes place in module-loader.js
  * @private
- * @param {string} jsModuleCode Javascript source code for a module
+ * @param {string} jsModuleCode - Javascript source code for a module
  * @returns {Array<string>} Returns an array of strings with names of modules imported by
  * this module
  */
@@ -131,12 +131,12 @@ function extractRequires (jsModuleCode: string): Array<string> {
  * code CLOB. Code stored inside ONE this way can be used 1) to create ONE objects through
  * Plan-creating functions, 2) they can be called from other modules stored thus.
  * @static
- * @param {WriteStorageApi} WriteStorage Storage API object with write functions
- * @param {Object} options An object with options
- * @param {string} options.moduleName Name of the module (used by other modules and Plan creation
+ * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
+ * @param {Object} options - An object with options
+ * @param {string} options.moduleName - Name of the module (used by other modules and Plan creation
  * to import it). **It should create a namespace component path!**
- * @param {string} [options.version="1.0"] Version of the module
- * @param {string} options.code The entire Javascript code of the new module object (ready to run)
+ * @param {string} [options.version="1.0"] - Version of the module
+ * @param {string} options.code - The entire Javascript code of the new module object (ready to run)
  * @returns {Promise<VersionedObjectResult>}
  */
 export async function createObjects (

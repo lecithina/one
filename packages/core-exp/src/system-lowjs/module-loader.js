@@ -13,7 +13,7 @@
  * @module
  */
 
-import type {AnyObject} from '../core-types.js';
+import type {AnyFunction, AnyObject} from '../core-types.js';
 
 import {join} from 'path';
 
@@ -27,12 +27,10 @@ import {join} from 'path';
  * We have to provide the first option too since the code doesn't differentiate either, it's all
  * "require()" statements.
  * @static
- * @param {string} name
- * @returns {Promise<LoadModule>} The function resolves with the hashes of the ONE Module
- * objects that were loaded - the module directly named when calling this function as well as
- * all its dependencies.
+ * @param {string} name - The module to be loaded from the file system
+ * @returns {*} Return with the exports of the requested module
  */
-export function load (name: string): AnyObject | Function {
+export function systemLoader (name: string): AnyObject | AnyFunction {
     // eslint-disable-next-line global-require
     return require(
         name.includes('/') ?
