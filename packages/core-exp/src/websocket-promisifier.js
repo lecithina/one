@@ -12,13 +12,12 @@
  * @module
  */
 
-import type {AnyFunction, AnyObject, Null, Void} from './core-types.js';
-import type {MessageBusObj} from './message-bus.js';
-import type {MessageRequestHandler} from './websocket-request-handler.js';
-import type {BinaryMessageHandler, MessageResponseHandler} from './websocket-response-handler.js';
-import type {WriteStorageApi} from './storage.js';
+import type {AnyFunction, Null, Void} from './core-types.js';
 import type {PromiseRejectCb, PromiseResolveCb, TrackingPromiseObj} from './util/promise.js';
-
+import type {MessageBusObj} from './message-bus.js';
+import type {WebsocketRequestHandler} from './websocket-request-handler.js';
+import type {WebsocketResponseHandler} from './websocket-response-handler.js';
+import type {WriteStorageApi} from './storage.js';
 
 /**
  * The numbers are without network overhead. The number of sent requests always includes the
@@ -210,7 +209,7 @@ export const CLOSE_CODES = {
  * (complete) value in the data.
  * Also see {@link encodeUnstringifiableValues} and {@link decodeUnstringifiableValues}
  * @private
- * @type {'$$ONE$$UNDEFINED$$'}
+ * @type {'$__undefined$'}
  */
 const UNDEFINED_STR = '$__undefined$';
 
@@ -334,8 +333,8 @@ const stringifyRequestMsg: (
  * @returns {ObjectMessageHandler} Returns a {@link JsonMessageHandlerFn} function
  */
 const createJsonMessageHandler = (
-    requestHandler: MessageRequestHandler,
-    responseHandler: MessageResponseHandler,
+    requestHandler: $ElementType<WebsocketRequestHandler, 'requestMsgHandler'>,
+    responseHandler: $ElementType<WebsocketResponseHandler, 'jsonResponseMsgHandler'>,
     statistics: WebsocketStatistics
 ) => (
     json: string
@@ -347,10 +346,11 @@ const createJsonMessageHandler = (
     // UNKNOWN NETWORK DATA
     let msg: mixed;
 
+    // POLICY DECISION: Ignore erroneous or unparsable messages
+
     try {
         msg = JSON.parse(json, decodeUnstringifiableValues);
     } catch (err) {
-        // POLICY DECISION: Ignore such messages
         statistics.requestsReceivedInvalid += 1;
         return MessageBus.send('alert', 'Received unparsable message: ' + json);
     }
@@ -363,14 +363,13 @@ const createJsonMessageHandler = (
     // Asynchronous - but no use "await"-ing the result because there is nobody there waiting for
     // it apart from the communication partner that sent the request (in a different environment)
     if (typeof msg.requestId === 'number') {
-        // Requests to us
+        // Requests to us, and client-side stream error notifications
         statistics.requestsReceivedTotal += 1;
         requestHandler(msg);
     } else if (typeof msg.responseId === 'number') {
         // Responses to requests we sent (incl. to the communication server)
         responseHandler(msg);
     } else {
-        // POLICY DECISION: Ignore such messages
         statistics.requestsReceivedInvalid += 1;
         MessageBus.send('alert', 'Received message is invalid:' + json);
     }
@@ -393,14 +392,13 @@ export function create (
         throw new Error('Mandatory parameter "WriteStorage" is missing');
     }
 
-    // These are the services we make available to remote ONE instances. Both importer and
-    // exporter offer services.
+    // These are the services we make available to remote ONE instances.
     const services: Map<number, AnyFunction> = new Map();
 
-    // Internal use to find a service
+    // 1. Internal use to find a service
     const getService = (id: number): Void<AnyFunction> => services.get(id);
 
-    // Exported for external use to control services
+    // 2. Exported for external use to control services
     const addService = (id: number, fn: AnyFunction): void => void services.set(id, fn);
     const removeService = (id: number): void => void services.delete(id);
     const clearServices = (): void => void services.clear();
@@ -410,14 +408,14 @@ export function create (
     // received bytes is obtained in ws.onmessage. Reporting is started in the ws.onopen
     // handler below.
     const statistics: WebsocketStatistics = {
+        // Counted in the wrapper for the original ws.send function
         sent: 0,
-        received: 0,
-        // Increased by 1 for each new message (= request) being sent (not for responses!). The
-        // response should (i.e. will, unless improperly implemented) include this ID. This is
-        // enough for 9,007,199,254,740,991 requests: If we assume 1000 requests per second
-        // there will be duplicate and non-integer request IDs after about 285,616 years:
-        // Number.MAX_SAFE_INTEGER / (1000 * 60 * 60 * 24 * 365)
+        // Counted in the sendFn function
         requestsSentTotal: 0,
+        // Counted in ws.onmessage handler
+        received: 0,
+        // Counted in createJsonMessageHandler (it's always JSON, and ws.onmessage could be
+        // things other than requests)
         requestsReceivedTotal: 0,
         requestsReceivedInvalid: 0
     };
@@ -471,11 +469,14 @@ export function create (
             // These messages will be passed on to the actual communication partner even
             // though we send it to the communication server
             ws.send(
-                stringifyRequestMsg({
-                    requestId,
-                    type,
-                    args
-                })
+                stringifyRequestMsg(
+                    {
+                        requestId,
+                        type,
+                        args
+                    },
+                    encodeUnstringifiableValues
+                )
             );
 
             // The promise is resolved when the onmessage handler receives a message (a
@@ -608,18 +609,12 @@ export function create (
                 jsonResponseMsgHandler,
                 // Helper: Cancel all open write file streams for unfinished requests for files
                 cancelWriteStreamsOnWsClose
-            }: {
-                binaryResponseMsgHandler: BinaryMessageHandler,
-                jsonResponseMsgHandler: MessageResponseHandler,
-                cancelWriteStreamsOnWsClose: () => void
-            } = createWSResponseHandler(
-                WriteStorage, requests, ws
-            );
+            }: WebsocketResponseHandler = createWSResponseHandler(WriteStorage, requests, ws);
 
             const {
                 requestMsgHandler,
                 cancelReadStreamsOnWsClose
-            } = createWSRequestHandler(getService, ws);
+            }: WebsocketRequestHandler = createWSRequestHandler(getService, ws);
 
             // The message handler function creation has to happen outside the "onmessage" event
             // handler using them. We don't want to create a new handler function each time an
@@ -641,8 +636,10 @@ export function create (
                 // This always is a rejected promise regardless of websocket close code since we
                 // don't have the result that was requested
                 requests.forEach(
-                    ([resolveFn, rejectFn]: [PromiseResolveCb<any>, PromiseRejectCb], requestId: number): void =>
-                        rejectFn(error)
+                    (
+                        [resolveFn, rejectFn]: [PromiseResolveCb<any>, PromiseRejectCb],
+                        requestId: number
+                    ): void => rejectFn(error)
                 );
 
                 // Special case: Our registration request is answered with rejection and closing
@@ -706,57 +703,14 @@ export function create (
     // The API object is used to resolve the current promise of connectAndRegisterServices()
     // with - as soon as the communication server sends a response to our request #0 sent by
     // the websocket's "onopen" event handler below.
-    return Object.create(
-        null,
-        ({
-            promise: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: wsTracker.promise
-            },
-            addService: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: addService
-            },
-            removeService: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: removeService
-            },
-            clearServices: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: clearServices
-            },
-            connect: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: connectFn
-            },
-            send: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: sendFn
-            },
-            close: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: closeFn
-            },
-            stats: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: pubStats
-            }
-        }: AnyObject)
-    );
+    return {
+        promise: wsTracker.promise,
+        addService,
+        removeService,
+        clearServices,
+        connect: connectFn,
+        send: sendFn,
+        close: closeFn,
+        stats: pubStats
+    };
 }
