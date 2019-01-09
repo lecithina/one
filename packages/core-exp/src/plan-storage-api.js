@@ -14,8 +14,6 @@
  * @module
  */
 
-import type {ReadStream} from 'fs';
-
 import type {
     OneObjectTypes,
     OneUnversionedObjectTypes,
@@ -60,7 +58,7 @@ import {storeVersionedObject as internalStoreVersionedObjectFn} from './storage-
  * per-Plan write-storage API object for ONE object creating modules to use.
  * @static
  * @param {PlanOptions} planOptions
- * @param {SHA256Hash} planHash The hash of the Plan creating the objects
+ * @param {SHA256Hash} planHash - The hash of the Plan creating the objects
  * @param {function(PlanOptions,Array<*>):Promise<PlanResult>} callPlan
  * @returns {PlanStorageApiAndWriters} A {@link PlanStorageApiAndWriters} object
  */

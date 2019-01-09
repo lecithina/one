@@ -54,6 +54,8 @@ const identity = {
  * microdata in the first place - otherwise we could have made the exploder into a Plan module
  * if we wanted to allow it to be called to do nothing but explode an object. The Plan should
  * encapsulate ALL code though, including the code that lead to the object.
+ * @param {Object} WriteStorage
+ * @param {string} microdata
  * @returns {string}
  */
 function explode (WriteStorage, microdata/*: string*/) {

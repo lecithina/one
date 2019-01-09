@@ -35,12 +35,12 @@ import {findLinkedHashesInObject} from './util/object-find-links.js';
  * the object. So to make that reverse lookup easier we maintain reverse maps for each file
  * which are updated each time it is referenced.
  * @static
- * @param {OneObjectTypes} obj The object is used to find all its references to other objects or
+ * @param {OneObjectTypes} obj - The object is used to find all its references to other objects or
  * ID objects. The referenced objects each become the "from", the object becomes the "to".
- * @param {FileCreation} writeResult Hash and creation status ("new", "exists"). When the object
+ * @param {FileCreation} writeResult - Hash and creation status ("new", "exists"). When the object
  * is new we create a reverse map entry (back) to(!) this hash, from each of the references in
  * the object.
- * @param {SHA256Hash} [objIdHash] **Note: This relies on the caller acting responsibly!** If the
+ * @param {SHA256Hash} [objIdHash] - **Note: This relies on the caller acting responsibly!** If the
  * referencing object `obj` is versioned we get its ID hash too, and it will also be written to the
  * reverse map. This hash represents the version map, which is useful to check if this reference
  * comes from the most current version of the object. This in turn is needed for access checks,

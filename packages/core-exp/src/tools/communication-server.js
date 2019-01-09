@@ -30,7 +30,7 @@ type RegistrationRequestMsg = {|
 
 import {Server as WebSocketServer} from 'ws';
 
-import {isObject, isNumber, isString} from '../util/type-checks.js';
+import {isNumber, isObject, isString} from '../util/type-checks.js';
 
 /**
  * A shortcut for JSON.stringify with a type overlay that replaces and restricts the built-in
@@ -162,7 +162,7 @@ function registerNewClient (ws: WebSocket, msg: mixed): Void<string> {
  * @private
  * @param {string} groupName
  * @param {*} message
- * @param {WebSocket} [msgOriginWs] The WebSocket connection through which we received the
+ * @param {WebSocket} [msgOriginWs] - The WebSocket connection through which we received the
  * message, or undefined if we ourselves are the sender
  * @returns {undefined}
  */
@@ -244,9 +244,10 @@ function onConnection (ws: WebSocket): void {
 /**
  * Start the communication server
  * @static
- * @param {string} host
- * @param {number} port
- * @param {boolean} [silent= false]
+ * @param {Object} [options]
+ * @param {string} options.host
+ * @param {number} options.port
+ * @param {boolean} [options.silent= false]
  * @returns {undefined}
  */
 export function start ({

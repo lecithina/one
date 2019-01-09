@@ -40,8 +40,8 @@ import {getStorageDirs} from './storage-base.js';
  * This method removes a file from storage. If the file does not exist nothing happens, no error
  * is thrown.
  * @static
- * @param {string} filename The name of the file to be deleted
- * @param {StorageDirTypes} [type='objects')]
+ * @param {string} filename - The name of the file to be deleted
+ * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`.
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */

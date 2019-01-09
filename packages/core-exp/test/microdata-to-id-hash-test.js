@@ -19,8 +19,8 @@ const Storage = require('../lib/storage.js');
 const StorageTestInit = require('./_storage-helpers.js');
 
 /**
- * @param WriteStorage
- * @returns {Promise<*[]>}
+ * @param {Object} WriteStorage
+ * @returns {Promise<Array<*>>}
  */
 async function fn (WriteStorage/*: WriteStorageApi*/) {
     const p1 = await WriteStorage.storeVersionedObject(

@@ -177,8 +177,8 @@ async function defaultReferenceToIdCallback (idHash: SHA256Hash): Promise<SHA256
  * top-level span tag in preparation of insertion of this object to take the place of the
  * reference object in the parent object.
  * @private
- * @param {Function(SHA256Hash):SHA256Hash} idReferenceCallback
- * @returns {function(string,ReferenceObj):Promise<null|string>}
+ * @param {function(SHA256Hash):SHA256Hash} idReferenceCallback
+ * @returns {function(string,ReferenceObj):Promise<?string>}
  */
 const createGetFile = (
     idReferenceCallback: (SHA256Hash) => SHA256Hash | Promise<SHA256Hash>
@@ -254,8 +254,8 @@ const createMapFn = (
  * Because it uses RECURSION and the recursion is based on returning microdata while the API for
  * implode() is based on receiving and returning a hash this recursible part is its own function.
  * @private
- * @param {string} microdata ONE microdata object
- * @param {Function(SHA256Hash):SHA256Hash} idReferenceCallback
+ * @param {string} microdata - ONE microdata object
+ * @param {function(SHA256Hash):SHA256Hash} idReferenceCallback
  * @returns {Promise<string>} Resolves with the imploded ONE microdata object
  */
 async function implodeMicrodata (
@@ -305,9 +305,8 @@ async function implodeMicrodata (
  * add a new entry Object map). Imploded microdata is not meant to be stored but for whatever
  * processing and external communication an app wants to perform.
  * @static
- * @param {SHA256Hash} hash SHA-256 hash of a ONE microdata object in storage
- * @param {Function(SHA256Hash):SHA256Hash} [idReferenceCallback]
- * Promise<SHA256Hash>
+ * @param {SHA256Hash} hash - SHA-256 hash of a ONE microdata object in storage
+ * @param {function(SHA256Hash):SHA256Hash} [idReferenceCallback]
  * @returns {Promise<string>} Resolves with the imploded ONE object as a microdata string. It will
  * be the same as the input object's microdata if no ONE objects are referenced in that object or if
  * the options filtered out the existing references.

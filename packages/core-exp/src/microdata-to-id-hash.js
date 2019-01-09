@@ -72,8 +72,8 @@ const ITEMPROP_START = '<span itemprop="';
  * - This function relies on the starting position already being advanced past the initial "<"
  *   character of the opening tag
  * @private
- * @param {string} html The HTML string to search
- * @param {number} position Start searching at this position
+ * @param {string} html - The HTML string to search
+ * @param {number} position - Start searching at this position
  * @returns {number} The position of the character just after the final ">" of the closing tag
  * @throws {Error} Throws an error if no closing tag could be found
  */
@@ -128,8 +128,8 @@ function findEndTag (html: string, position: number): number {
  * imploded form don't influence the ID object of the parent, since they cannot be ID properties
  * (disallowed through the mentioned type-checks.js function).
  * @static
- * @param {string} microdata The full microdata string
- * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] An optional expected
+ * @param {string} microdata - The full microdata string
+ * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] - An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
  * `TypeError` when attempting to parse the microdata. Leaving this parameter undefined or
  * setting it to '*' disables the type check.
@@ -254,11 +254,11 @@ export function extractIdObject<T: OneObjectTypes> (
  * thrown if there is an `expectedType` parameter and the type found in the header is not a match.
  * @static
  * @param {SHA256Hash} hash
- * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] An optional expected
+ * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] - An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
  * `TypeError` when attempting to parse the microdata. Leaving this parameter undefined or
  * setting it to '*' disables the type check.
- * @returns {Promise<undefined | SHA256Hash>} Returns undefined if the hash points to an
+ * @returns {Promise<undefined|SHA256Hash>} Returns undefined if the hash points to an
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
  * hash if it is a versioned object.
  */

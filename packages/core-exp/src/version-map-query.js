@@ -33,9 +33,9 @@
 
 import type {VersionMapEntry} from './storage.js';
 
-import {serializeWithType} from './util/promise.js';
-import {readUTF8TextFile} from './system/storage-base.js';
 import {ensureHash} from './util/type-checks.js';
+import {readUTF8TextFile} from './system/storage-base.js';
+import {serializeWithType} from './util/promise.js';
 
 /**
  * Each entry is "timestamp,hash,hash\n" where the timestamp is a fixed-length 16 characters
@@ -48,9 +48,9 @@ const LINE_LENGTH = 147;
 
 /**
  * @private
- * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
+ * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
  * versioned object
- * @param {number} [index=-1] The zero-based integer index (0, 1,...) in the version map from
+ * @param {number} [index=-1] - The zero-based integer index (0, 1,...) in the version map from
  * which the object hash should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
@@ -93,9 +93,9 @@ async function getNthLine (
 
 /**
  * @private
- * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
+ * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
  * versioned object
- * @param {number} [index=-1] The zero-based integer index (0, 1,...) in the version map from
+ * @param {number} [index=-1] - The zero-based integer index (0, 1,...) in the version map from
  * which the object hash should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
@@ -122,9 +122,9 @@ function getNthLineSerialized (
 
 /**
  * @static
- * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
+ * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
  * versioned object
- * @param {number} [index=-1] The zero-based integer index (0, 1,...) in the version map from
+ * @param {number} [index=-1] - The zero-based integer index (0, 1,...) in the version map from
  * which the object hash should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
@@ -144,9 +144,9 @@ export async function getNthHash (
 
 /**
  * @static
- * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
+ * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
  * versioned object
- * @param {number} [index=-1] The zero-based integer index (0, 1,...) in the version map from
+ * @param {number} [index=-1] - The zero-based integer index (0, 1,...) in the version map from
  * which the object hash should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
@@ -170,7 +170,7 @@ export async function getNthEntry (
 /**
  * Reads the version map with the given ID hash
  * @private
- * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
+ * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @returns {Promise<Array<VersionMapEntry>>} Returns an array VersionMapEntry objects
  */
@@ -202,7 +202,7 @@ async function getAllEntriesFn (
 /**
  * Reads the version map with the given ID hash
  * @static
- * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
+ * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @returns {Promise<Array<VersionMapEntry>>} Returns an array VersionMapEntry objects
  */

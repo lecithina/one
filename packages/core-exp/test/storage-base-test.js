@@ -216,8 +216,8 @@ describe('Storage base test', () => {
      * microdata in the first place - otherwise we could have made the exploder into a Plan module
      * if we wanted to allow it to be called to do nothing but explode an object. The Plan should
      * encapsulate ALL code though, including the code that lead to the object.
-     * @param WriteStorage
-     * @returns {Promise<Promise|Promise<$TupleMap<*[], typeof $await>>>}
+     * @param {Object} WriteStorage
+     * @returns {Promise<Array<Object>>}
      */
     async function objectCreationModule (
         WriteStorage/*: WriteStorageApi*/

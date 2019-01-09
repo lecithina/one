@@ -17,8 +17,7 @@
 import type {MessageBusObj} from './message-bus.js';
 import type {LoadModule} from './module-loader.js';
 import type {
-    AnyObject,
-    ObjectCreationResult,
+    AnyObject, ObjectCreationResult,
     PlanEndObj,
     PlanObj,
     ReferenceObj,
@@ -243,9 +242,9 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
  * get only the files that failed.
  * @private
  * @param {PlanOptions} planOptions
- * @param {SHA256Hash} planHash The SHA-256 of the Plan object for this Plan.
- * @param {number} planStartTime The (millisecond) timestamp the Plan was started.
- * @param {Array<*>} args Arguments for the object-creation function of the given module.
+ * @param {SHA256Hash} planHash - The SHA-256 of the Plan object for this Plan.
+ * @param {number} planStartTime - The (millisecond) timestamp the Plan was started.
+ * @param {Array<*>} args - Arguments for the object-creation function of the given module.
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
  * VersionedObjectResult objects plus the PlanEnd object.
  */
@@ -483,9 +482,9 @@ async function handleExistingPurePlan (
  * Plan.
  * @private
  * @param {PlanOptions} planOptions
- * @param {boolean} pure `true` for pure (idempotent) Plans, `false`for impure Plans
+ * @param {boolean} pure - `true` for pure (idempotent) Plans, `false`for impure Plans
  * @param {Array<*>} args
- * @param {string} sArgs sorted-stringified version of the arguments
+ * @param {string} sArgs - sorted-stringified version of the arguments
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
  * VersionedObjectResult objects plus the PlanEnd object.
  */
@@ -596,8 +595,8 @@ async function createObjectsWithPlan (
 /**
  * @private
  * @param {PlanOptions} planOptions
- * @param {boolean} pure `true` for pure (idempotent) Plans, `false`for impure Plans
- * @param {*} args Arguments for the createObjects() function of the module.
+ * @param {boolean} pure - `true` for pure (idempotent) Plans, `false`for impure Plans
+ * @param {*} args - Arguments for the createObjects() function of the module.
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan and the PlanEnd object
  */
 async function callPlan (
@@ -706,8 +705,9 @@ async function callPlan (
  * arguments to the object creation function).
  * @static
  * @param {PlanOptions} planOptions
- * @param {...*} args Arguments for the createObjects() function of the module. NOTE: The arguments
- * are JSON.stringified, and the string identifies the Plan object. This has two implications:
+ * @param {...*} args - Arguments for the createObjects() function of the module. NOTE: The
+ * arguments are JSON.stringified, and the string identifies the Plan object. This has two
+ * implications:
  * For one, only structures that can be stringified can be used in the parameter list, so the ES
  * 2016 types Map and Set are out, and so are objects with cycles. Second, since Javascript
  * iterates - and therefore stringifies - unordered objects like those of type Object in
@@ -753,8 +753,9 @@ export async function createManyObjectsThroughPurePlan (
  * @see {@link module:plan.createManyObjects|createManyObjects}
  * @static
  * @param {PlanOptions} planOptions
- * @param {...*} args Arguments for the createObjects() function of the module. NOTE: The arguments
- * are JSON.stringified, and the string identifies the Plan object. This has two implications:
+ * @param {...*} args - Arguments for the createObjects() function of the module. NOTE: The
+ * arguments are JSON.stringified, and the string identifies the Plan object. This has two
+ * implications:
  * For one, only structures that can be stringified can be used in the parameter list, so the ES
  * 2016 types Map and Set are out, and so are objects with cycles. Second, since Javascript
  * iterates - and therefore stringifies - unordered objects like those of type Object in
@@ -801,8 +802,9 @@ export async function createSingleObjectThroughPurePlan (
  * @static
  * @see {@link createManyObjectsThroughPurePlan}
  * @param {PlanOptions} planOptions
- * @param {...*} args Arguments for the createObjects() function of the module. NOTE: The arguments
- * are JSON.stringified, and the string identifies the Plan object. This has two implications:
+ * @param {...*} args - Arguments for the createObjects() function of the module. NOTE: The
+ * arguments are JSON.stringified, and the string identifies the Plan object. This has two
+ * implications:
  * For one, only structures that can be stringified can be used in the parameter list, so the ES
  * 2016 types Map and Set are out, and so are objects with cycles. Second, since Javascript
  * iterates - and therefore stringifies - unordered objects like those of type Object in
@@ -844,8 +846,9 @@ export async function createManyObjectsThroughImpurePlan (
  * @static
  * @see {@link createSingleObjectThroughPurePlan}
  * @param {PlanOptions} planOptions
- * @param {...*} args Arguments for the createObjects() function of the module. NOTE: The arguments
- * are JSON.stringified, and the string identifies the Plan object. This has two implications:
+ * @param {...*} args - Arguments for the createObjects() function of the module. NOTE: The
+ * arguments are JSON.stringified, and the string identifies the Plan object. This has two
+ * implications:
  * For one, only structures that can be stringified can be used in the parameter list, so the ES
  * 2016 types Map and Set are out, and so are objects with cycles. Second, since Javascript
  * iterates - and therefore stringifies - unordered objects like those of type Object in

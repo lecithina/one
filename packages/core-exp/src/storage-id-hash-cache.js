@@ -66,7 +66,7 @@ export function setIdHash (hash: SHA256Hash, idHash: SHA256Hash): void {
  * microdata of the given object is loaded, the ID properties are extracted directly from this
  * string, and the SHA-256 of the ID object microdata is calculated.
  * @static
- * @param {SHA256Hash} hash Hash of a ONE object
+ * @param {SHA256Hash} hash - Hash of a ONE object
  * @returns {Promise<undefined | SHA256Hash>} Returns undefined if the hash points to an
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
  * hash if it is a versioned object.

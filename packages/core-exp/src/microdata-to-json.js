@@ -29,7 +29,12 @@
  *
  * ********************************************************************************************* */
 
-import type {ValueTypeStrings, RecipeRule, OneObjectTypeNames, Void} from './core-types.js';
+import type {
+    OneObjectTypeNames,
+    RecipeRule,
+    ValueTypeStrings,
+    Void
+} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
 
 import {unescapeFromHtml} from './microdata-to-object.js';
@@ -39,7 +44,7 @@ import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.
  * To convert the strings we got from the microdata format to JSON format we need to wrap actual
  * "string" types in quotes. Booleans and numbers are not wrapped according to the JSON format.
  * @private
- * @param {string} type Default (if undefined): treat as string
+ * @param {string} type - Default (if undefined): treat as string
  * @param {string} value
  * @returns {string}
  */
@@ -63,9 +68,9 @@ function wrapStringValuesInQuotes (type: ValueTypeStrings = 'string', value: str
  * preceding the last character parsed (matched) by this function.
  * If this function cannot find a match it simply returns no value and the starting position.
  * @private
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule} rule A rule object from ONE object recipes
+ * @param {string} html - The full original HTML string
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {RecipeRule} rule - A rule object from ONE object recipes
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  * @throws {Error}
@@ -91,7 +96,7 @@ function parseValue (
 
     if (Array.isArray(rule.rule)) {
         // An included object.
-        const {value, position: newPosition}: ValueAndPosition<Object> = parseNestedData(
+        const {value, position: newPosition}: ValueAndPosition<Void<string>> = parseNestedData(
             html,
             rule.rule,
             position,
@@ -158,9 +163,9 @@ function parseValue (
  * value is returned, together with the position counter advanced to the character immediately
  * preceding the last character parsed (matched) by this function.
  * @private
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule} rule A rule object from ONE object recipes
+ * @param {string} html - The full original HTML string
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {RecipeRule} rule - A rule object from ONE object recipes
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  */
@@ -195,10 +200,10 @@ function parseArray (
 
 /**
  * @private
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule[]} rules An array of rules corresponding to all rules for a given ONE
+ * @param {string} html - The full original HTML string
+ * @param {RecipeRule[]} rules - An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
+ * @param {number} position - The position within the HTML where this function should start
  * @param {string} itemprop
  * @returns {ValueAndPosition}
  * @throws {Error}
@@ -281,9 +286,9 @@ function parseNestedData (
  * rule ended up finding no matching string (i.e. no matching data value in a span tag with the
  * expected itemprop name).
  * @private
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule[]} rules An array of rules corresponding to all rules for a given ONE
+ * @param {string} html - The full original HTML string
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {RecipeRule[]} rules - An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
  * @returns {ValueAndPosition}
  * @throws {Error}
@@ -348,9 +353,9 @@ function parseData (
  *   working on.
  *
  * @private
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {string} [itemprop] This property is set for included objects assigned to a property
+ * @param {string} html - The full original HTML string
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {string} [itemprop] - This property is set for included objects assigned to a property
  * of a higher-level object.
  * @returns {ValueAndPosition}
  * @throws {Error}
@@ -434,7 +439,7 @@ function parseObject (
  * // {"type":"Person","data":{"email":"winfried@mail.com"}}
  * @see {@link module:microdata-to-object.convert|microdata-to-object.convert}
  * @static
- * @param {string} html One object in HTML (MicroData) representation
+ * @param {string} html - One object in HTML (MicroData) representation
  * @returns {string} Returns the JSON string version of the parsed microdata
  * @throws {(Error|TypeError)}
  */

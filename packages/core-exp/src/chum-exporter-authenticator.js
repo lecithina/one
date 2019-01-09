@@ -40,7 +40,7 @@ const MessageBus: MessageBusObj = createMB('chum-exporter');
 
 /**
  * @static
- * @param {Object} options An object with options
+ * @param {Object} options - An object with options
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
  * @param {TrackingPromiseObj} options.exporterTracker
  * @param {TrackingPromiseObj} options.authenticationTracker

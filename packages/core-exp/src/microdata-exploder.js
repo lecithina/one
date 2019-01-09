@@ -78,9 +78,9 @@ type TypeAndHashAndIdHash = [OneObjectTypeNames, SHA256Hash, Void<SHA256Hash>];
  * If this function cannot find a match it simply returns no value and the starting position.
  * @private
  * @param {WriteStorageApi} WriteStorage
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule} rule A rule object from ONE object recipes
+ * @param {string} html - The full original HTML string
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {RecipeRule} rule - A rule object from ONE object recipes
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  * @throws {Error}
@@ -218,9 +218,9 @@ async function parseValue (
  * preceding the last character parsed (matched) by this function.
  * @private
  * @param {WriteStorageApi} WriteStorage
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule} rule A rule object from ONE object recipes
+ * @param {string} html - The full original HTML string
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {RecipeRule} rule - A rule object from ONE object recipes
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  */
@@ -253,10 +253,10 @@ async function parseArrayOfValues (
 /**
  * @private
  * @param {WriteStorageApi} WriteStorage
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule[]} rules An array of rules corresponding to all rules for a given ONE
+ * @param {string} html - The full original HTML string
+ * @param {RecipeRule[]} rules - An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
+ * @param {number} position - The position within the HTML where this function should start
  * @param {string} itemprop
  * @returns {ValueAndPosition}
  * @throws {Error}
@@ -340,14 +340,14 @@ async function parseNestedData (
  * expected itemprop name).
  * @private
  * @param {WriteStorageApi} WriteStorage
- * @param {OneObjectTypeNames} type The type was already found by the caller. This function
+ * @param {OneObjectTypeNames} type - The type was already found by the caller. This function
  * expects it so that it can insert it into the returned object before any data properties so
  * that in the iteration order of Javascript objects implicitly set (for non-numerical
  * properties) through insertion order it gets the first spot. This is for human readers of raw
  * data output, the code does not care.
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule[]} rules An array of rules corresponding to all rules for a given ONE
+ * @param {string} html - The full original HTML string
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {RecipeRule[]} rules - An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
  * @returns {ValueAndPosition}
  * @throws {Error}
@@ -400,12 +400,12 @@ async function parseData (
 
 /**
  * @private
- * @param {string} html The full original HTML string
- * @param {undefined|Set<OneObjectTypeNames|"*">} [expectedType] Expect certain type strings, or
+ * @param {string} html - The full original HTML string
+ * @param {undefined|Set<OneObjectTypeNames|"*">} [expectedType] - Expect certain type strings, or
  * '*' if we should accept any ONE object type that we have a recipe for. For included
  * sub-objects this is set to the Set object of the recipe rule, for top-level objects this is
  * set by the caller.
- * @param {number} position The position within the HTML where this function should start
+ * @param {number} position - The position within the HTML where this function should start
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
@@ -504,12 +504,12 @@ function parseIdHashAttribute (
 
 /**
  * @private
- * @param {string} html The full original HTML string
- * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
+ * @param {string} html - The full original HTML string
+ * @param {Set<OneObjectTypeNames|"*">} expectedType - Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
- * @param {number} position The position within the HTML where this function should start
- * @param {string} itemprop This property is set for included objects assigned to a property
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
  * @returns {ValueAndPosition}
  * @throws {Error}
@@ -596,8 +596,8 @@ function parseInnerHeader (
  * to make it more flexible to accommodate `parseObject`, which also uses a `Set` that it in
  * turn receives from the recipe used to parse a *sub-*object.
  * @private
- * @param {string} html The full original HTML string
- * @param {Set<OneObjectTypeNames|"*">} [expectedType] Expect certain type strings, or '*' if
+ * @param {string} html - The full original HTML string
+ * @param {Set<OneObjectTypeNames|"*">} [expectedType] - Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @returns {ValueAndPosition}
@@ -623,12 +623,12 @@ function parseHeader (
  * when it does not find the expected object instead of throwing an error.
  * @private
  * @param {WriteStorageApi} WriteStorage
- * @param {string} html The full original HTML string
- * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
+ * @param {string} html - The full original HTML string
+ * @param {Set<OneObjectTypeNames|"*">} expectedType - Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule} [rule] Included objects have a rule associated with the `itemprop`
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {RecipeRule} [rule] - Included objects have a rule associated with the `itemprop`
  * property they are assigned to. The rule **should have inheritance already resolved** (property
  * `inheritFromNamedRule`), which should be the case because this parameter is only used by the
  * calling function parseValue() which has passes its `rule` parameter through, which has the
@@ -740,8 +740,8 @@ async function parseInnerObject (
  * `Set` object.
  * @private
  * @param {WriteStorageApi} WriteStorage
- * @param {string} html The full original HTML string
- * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
+ * @param {string} html - The full original HTML string
+ * @param {Set<OneObjectTypeNames|"*">} expectedType - Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @returns {ValueAndPosition}
@@ -820,12 +820,12 @@ async function parseObject (
  * checks, if the code continues to run we know everything is fine.
  *
  * @static
- * @param {WriteStorageApi} WriteStorage Since this function writes to storage it needs to be
+ * @param {WriteStorageApi} WriteStorage - Since this function writes to storage it needs to be
  * called from a module that is run through a {@link module:plan|Plan}. The
  * `createObjects` function of that Plan module receives a {@link WriteStorageApi} object with
  * functions that allow writes to ONE storage.
- * @param {string} html One object in HTML (MicroData) representation
- * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] An optional expected
+ * @param {string} html - One object in HTML (MicroData) representation
+ * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] - An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
  * `TypeError` when attempting to parse the microdata. Leaving this parameter undefined or
  * setting it to '*' disables the type check.

@@ -164,10 +164,10 @@
 
 import type {
     AnyFunction,
-    ValueTypeStrings,
     OneObjectTypeNames,
     OneObjectTypes,
     RecipeRule,
+    ValueTypeStrings,
     Void
 } from './core-types.js';
 
@@ -193,7 +193,7 @@ import {isHash, isString} from './util/type-checks.js';
  * This is the reverse of what we did when creating microdata strings in function
  * `escapeHtml()` of module {@link module:object-to-microdata|object-to-microdata.js}
  * @static
- * @param {string} html A string that needs to be HTML-escaped
+ * @param {string} html - A string that needs to be HTML-escaped
  * @returns {string} Returns the HTML-escaped string
  */
 export function unescapeFromHtml (html: string): string {
@@ -257,7 +257,7 @@ function stringToRegexp (val: string): RegExp {
  * wrong data in the first place.
  * @private
  * @param {string} val
- * @param {function(string)} [parser] An optional parser function for JSON.parse
+ * @param {function(string)} [parser] - An optional parser function for JSON.parse
  * @returns {*} The returned value is the value encoded in the JSON string
  */
 function stringToObject (
@@ -308,7 +308,7 @@ function stringToFunction (val: string): AnyFunction {
  * @property {function(string):*} object (string) => Object
  * @property {function(string):*} function (string) => Function
  */
-export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: (string, Void<Function>) => mixed} = {
+export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: (string, Void<AnyFunction>) => mixed} = {
     string: stringToString,
     boolean: stringToBoolean,
     number: stringToNumber,
@@ -324,9 +324,9 @@ export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: (string, Void<Function>)
  * preceding the last character parsed (matched) by this function.
  * If this function cannot find a match it simply returns no value and the starting position.
  * @static
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule} rule A rule object from ONE object recipes
+ * @param {string} html - The full original HTML string
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {RecipeRule} rule - A rule object from ONE object recipes
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  * @throws {Error}
@@ -454,9 +454,9 @@ export function parseValue (
  * value is returned, together with the position counter advanced to the character immediately
  * preceding the last character parsed (matched) by this function.
  * @static
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule} rule A rule object from ONE object recipes
+ * @param {string} html - The full original HTML string
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {RecipeRule} rule - A rule object from ONE object recipes
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  */
@@ -487,10 +487,10 @@ export function parseArrayOfValues (
 
 /**
  * @private
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule[]} rules An array of rules corresponding to all rules for a given ONE
+ * @param {string} html - The full original HTML string
+ * @param {RecipeRule[]} rules - An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
+ * @param {number} position - The position within the HTML where this function should start
  * @param {string} itemprop
  * @returns {ValueAndPosition}
  * @throws {Error}
@@ -572,14 +572,14 @@ function parseNestedData (
  * rule ended up finding no matching string (i.e. no matching data value in a span tag with the
  * expected itemprop name).
  * @static
- * @param {OneObjectTypeNames} type The type was already found by the caller. This function
+ * @param {OneObjectTypeNames} type - The type was already found by the caller. This function
  * expects it so that it can insert it into the returned object before any data properties so
  * that in the iteration order of Javascript objects implicitly set (for non-numerical
  * properties) through insertion order it gets the first spot. This is for human readers of raw
  * data output, the code does not care.
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule[]} rules An array of rules corresponding to all rules for a given ONE
+ * @param {string} html - The full original HTML string
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {RecipeRule[]} rules - An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
  * @returns {ValueAndPosition}
  * @throws {Error}
@@ -631,12 +631,12 @@ export function parseData<T: OneObjectTypes> (
 
 /**
  * @private
- * @param {string} html The full original HTML string
- * @param {undefined|Set<OneObjectTypeNames|"*">} [expectedType] Expect certain type strings, or
+ * @param {string} html - The full original HTML string
+ * @param {undefined|Set<OneObjectTypeNames|"*">} [expectedType] - Expect certain type strings, or
  * '*' if we should accept any ONE object type that we have a recipe for. For included
  * sub-objects this is set to the Set object of the recipe rule, for top-level objects this is
  * set by the caller.
- * @param {number} position The position within the HTML where this function should start
+ * @param {number} position - The position within the HTML where this function should start
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
@@ -671,12 +671,12 @@ function parseHeaderMain (
 
 /**
  * @private
- * @param {string} html The full original HTML string
- * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
+ * @param {string} html - The full original HTML string
+ * @param {Set<OneObjectTypeNames|"*">} expectedType - Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
- * @param {number} position The position within the HTML where this function should start
- * @param {string} itemprop This property is set for included objects assigned to a property
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
  * @returns {ValueAndPosition}
  * @throws {Error}
@@ -728,8 +728,8 @@ function parseInnerHeader (
  * to make it more flexible to accommodate `parseObject`, which also uses a `Set` that it in
  * turn receives from the recipe used to parse a *sub-*object.
  * @static
- * @param {string} html The full original HTML string
- * @param {Set<OneObjectTypeNames|"*">} [expectedType] Expect certain type strings, or '*' if we
+ * @param {string} html - The full original HTML string
+ * @param {Set<OneObjectTypeNames|"*">} [expectedType] - Expect certain type strings, or '*' if we
  * should accept any ONE object type that we have a recipe for. For included sub-objects this is
  * set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @returns {ValueAndPosition}
@@ -758,9 +758,9 @@ export function parseHeader (
  * function is called we found the expected header for the expected type of object, so this
  * function always either returns the fully parsed object or throws an error.
  * @private
- * @param {string} html The full original HTML string
- * @param {OneObjectTypeNames} type The already detected type of the object
- * @param {number} position The position within the HTML where this function should start
+ * @param {string} html - The full original HTML string
+ * @param {OneObjectTypeNames} type - The already detected type of the object
+ * @param {number} position - The position within the HTML where this function should start
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
@@ -806,12 +806,12 @@ function parseObjectMain<T: OneObjectTypes> (
  * values (here: included ONE objects) to parse, this function may return `undefined` as value
  * when it does not find the expected object instead of throwing an error.
  * @static
- * @param {string} html The full original HTML string
- * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
+ * @param {string} html - The full original HTML string
+ * @param {Set<OneObjectTypeNames|"*">} expectedType - Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
- * @param {number} position The position within the HTML where this function should start
- * @param {string} itemprop This property is set for included objects assigned to a property
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
  * @returns {ValueAndPosition}
  */
@@ -859,8 +859,8 @@ export function parseInnerObject<T: OneObjectTypes> (
  * because it needs to be more flexible: It uses the recipe rule's `type` property which is a
  * `Set` object.
  * @static
- * @param {string} html The full original HTML string
- * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
+ * @param {string} html - The full original HTML string
+ * @param {Set<OneObjectTypeNames|"*">} expectedType - Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @returns {ValueAndPosition}
@@ -903,8 +903,8 @@ export function parseObject<T: OneObjectTypes> (
  * checks, if the code continues to run we know everything is fine.
  *
  * @static
- * @param {string} html One object in HTML (MicroData) representation
- * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] An optional expected
+ * @param {string} html - One object in HTML (MicroData) representation
+ * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] - An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
  * `TypeError` when attempting to parse the microdata. Leaving this parameter undefined or
  * setting it to '*' disables the type check.

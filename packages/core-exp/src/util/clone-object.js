@@ -56,7 +56,7 @@ import {isObject} from './type-checks.js';
  * {@link https://stackoverflow.com/q/728360/544779|SO: How do I correctly clone a JavaScript object?}
  *
  * @static
- * @param {Object} objectToBeCloned The object to be cloned is not changed by this function
+ * @param {Object} objectToBeCloned - The object to be cloned is not changed by this function
  * @returns {Object} Returns a new object which is a clone of the given object's enumerable
  * properties
  */

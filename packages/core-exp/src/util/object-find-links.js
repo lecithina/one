@@ -48,7 +48,7 @@ import {getRecipe, resolveRuleInheritance} from '../object-recipes.js';
  * have been replaced with the actual objects.
  * @private
  * @param {OneObjectTypes} subObj
- * @param {LinkedObjectsList} linkLists MUTATED (IN-OUT PARAMETER) for efficiency
+ * @param {LinkedObjectsList} linkLists - MUTATED (IN-OUT PARAMETER) for efficiency
  * @returns {Promise<undefined>}
  */
 const findLinksInIncludedOneObj = (
@@ -72,7 +72,7 @@ const findLinksInIncludedOneObj = (
  * @private
  * @param {OneObjectTypes} obj
  * @param {Array<RecipeRule>} rules
- * @param {LinkedObjectsList} linkLists MUTATED (IN-OUT PARAMETER) for efficiency
+ * @param {LinkedObjectsList} linkLists - MUTATED (IN-OUT PARAMETER) for efficiency
  * @returns {undefined}
  */
 function iterateObjectUsingRecipe (
@@ -132,8 +132,8 @@ function iterateObjectUsingRecipe (
 /**
  * The inner function is used to hide the second (mutable in-out) parameter.
  * @private
- * @param {OneObjectTypes} obj A ONE object
- * @param {LinkedObjectsList} linkLists MUTATED (IN-OUT PARAMETER) for efficiency
+ * @param {OneObjectTypes} obj - A ONE object
+ * @param {LinkedObjectsList} linkLists - MUTATED (IN-OUT PARAMETER) for efficiency
  * @returns {LinkedObjectsList}
  */
 function findLinks2 (
@@ -154,7 +154,7 @@ function findLinks2 (
  * i.e. it is deterministic and independent of things like insertion order of the properties,
  * which is usually used when iterating over a Javascript object.
  * @static
- * @param {OneObjectTypes} obj A ONE object
+ * @param {OneObjectTypes} obj - A ONE object
  * @returns {LinkedObjectsList} An object pointing to arrays of SHA-256 hashes for all references,
  * ID references, and all CLOB and BLOB links found in the object
  */

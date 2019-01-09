@@ -66,7 +66,7 @@ export function getInstanceName (): Void<string> {
  * - Instance object, incl. Object map and Plan (4)
  *
  * @static
- * @param {InstanceOptionsObj} options An object with options properties
+ * @param {InstanceOptionsObj} options - An object with options properties
  * @returns {Promise<InstanceObj>} Returns the Instance object
  */
 export async function init ({
@@ -225,9 +225,9 @@ export async function init ({
  * </span>
  * ```
  * @static
- * @param {Array<RecipeObj>} recipes Array of {@link RecipeObj|ONE "Recipe" objects} to add to the
- * currently active instance **permanently**
- * @param {WriteStorageApi} [WriteAPI] Optional storage API object with write
+ * @param {Array<RecipeObj>} recipes - Array of {@link RecipeObj|ONE "Recipe" objects} to add to
+ * the currently active instance **permanently**
+ * @param {WriteStorageApi} [WriteAPI] - Optional storage API object with write
  * functions, supplied when the calling code is executed from a Plan and wants the Instance
  * object update to appear in that Plan. If not present the function executes its own Plan
  * @returns {Array<ObjectCreation>} Returns the result of creating the new Instance object

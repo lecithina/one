@@ -44,8 +44,8 @@
 
 import type {
     FileCreationStatus,
-    VersionedObjectResult,
-    VersionUpdatePolicyValues
+    VersionUpdatePolicyValues,
+    VersionedObjectResult
 } from './storage.js';
 import type {OneVersionedObjectTypes, Void} from './core-types.js';
 
@@ -66,13 +66,13 @@ export type NewVersionMapEntryCb<T: OneVersionedObjectTypes> = ($ReadOnly<Versio
  */
 type SubscriptionsIdHashes = Set<SHA256Hash>;
 
+import {serializeWithType} from './util/promise.js';
 import {
     appendUTF8SystemMapFile,
     readUTF8TextFile,
     writeUTF8SystemMapFile
 } from './system/storage-base.js';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common.js';
-import {serializeWithType} from './util/promise.js';
 
 /**
  * Each callback function comes with a different Set of ID hashes to monitor. The Sets are
@@ -96,9 +96,9 @@ const subscriptions: Map<NewVersionMapEntryCb<any>, Void<SubscriptionsIdHashes>>
  * In the {@link VersionedObjectResult} object given to the callback function property
  * `status` can be anything. Property `timestamp` will always be a number.
  * @static
- * @param {function(VersionedObjectResult)} onVersionMapUpdate A callback function to invoke
+ * @param {function(VersionedObjectResult)} onVersionMapUpdate - A callback function to invoke
  * whenever one of the given version maps changes
- * @param {Set<SHA256Hash>} [idHashes] Optional set of hashes of version maps for which updates
+ * @param {Set<SHA256Hash>} [idHashes] - Optional set of hashes of version maps for which updates
  * should trigger the calling of the callback function. If this parameter is left out the
  * callback will be called for every update. The subscriber can update the Set at any time,
  * which is why we don't clone the contents but keep a reference to the Set object.
@@ -123,7 +123,7 @@ export function subscribeToNewEntryEvents<T: OneVersionedObjectTypes> (
 /**
  * You must use the exact function that was used to subscribe in order to unsubscribe.
  * @static
- * @param {function(VersionedObjectResult)} onVersionMapUpdate A callback function that was
+ * @param {function(VersionedObjectResult)} onVersionMapUpdate - A callback function that was
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function is not in the map of subscribed functions
  */
@@ -145,7 +145,7 @@ export function unsubscribeFromNewEntryEvents<T: OneVersionedObjectTypes> (
 function informSubscribers (o: VersionedObjectResult<OneVersionedObjectTypes>): void {
     // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
     // b) the list can be updated by the subscriber at any time
-    for (const [fn, hashes]: [NewVersionMapEntryCb<OneVersionedObjectTypes>, Void<SubscriptionsIdHashes>] of subscriptions.entries()) {
+    for (const [fn, hashes]: [NewVersionMapEntryCb<OneVersionedObjectTypes>, Void<SubscriptionsIdHashes>] of subscriptions) {
         if (hashes === undefined || hashes.has(o.idHash)) {
             fn(o);
         }
@@ -171,7 +171,7 @@ function looksLikeHash (s: mixed): boolean {
  * checks since this is only called from other ONE code so its pretty static and errors
  * unlikely, c) these are the core parameters with meta data ending up in critical system files
  * @private
- * @param {SHA256Hash} idHash The filename of the version map, which is an ID hash
+ * @param {SHA256Hash} idHash - The filename of the version map, which is an ID hash
  * @param {SHA256Hash} planHash
  * @param {SHA256Hash} objectHash
  * @returns {undefined} Returns nothing
@@ -192,7 +192,7 @@ function checkHashParameters (
 
 /**
  * @private
- * @param {SHA256Hash} idHash The filename of the version map, which is an ID hash
+ * @param {SHA256Hash} idHash - The filename of the version map, which is an ID hash
  * @param {SHA256Hash} planHash
  * @param {SHA256Hash} objectHash
  * @param {OneVersionedObjectTypes} object
@@ -329,11 +329,11 @@ async function serializedAppendEntry (
 /**
  * This is a method to append to internal version maps.
  * @static
- * @param {SHA256Hash} idHash The filename of the version map to append to, which should be an
+ * @param {SHA256Hash} idHash - The filename of the version map to append to, which should be an
  * ID hash
- * @param {SHA256Hash} planHash Hash of the Plan (object) that created the object
- * @param {SHA256Hash} objectHash The hash of the object itself
- * @param {OneVersionedObjectTypes} object The object for which we are updating the version map
+ * @param {SHA256Hash} planHash - Hash of the Plan (object) that created the object
+ * @param {SHA256Hash} objectHash - The hash of the object itself
+ * @param {OneVersionedObjectTypes} object - The object for which we are updating the version map
  * @param {FileCreationStatus} status
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=VERSION_UPDATES.ALWAYS]
  * @returns {Promise<number=>} Returns the timestamp for the version map entry or undefined if
@@ -373,7 +373,7 @@ export function createMapOrAppendEntry (
 
 /**
  * @private
- * @param {SHA256Hash} idHash The filename of the version map
+ * @param {SHA256Hash} idHash - The filename of the version map
  * @param {SHA256Hash} planHash
  * @param {SHA256Hash} objectHash
  * @returns {Promise<boolean>}
@@ -426,10 +426,10 @@ async function serializedRemoveEntry (
  * look for. The key does not matter, entries for _any_ key should be removed if they point to
  * the object that is about to be removed.
  * @static
- * @param {SHA256Hash} idHash The filename of the version map to remove the entry from, which
+ * @param {SHA256Hash} idHash - The filename of the version map to remove the entry from, which
  * should be an ID hash.
- * @param {SHA256Hash} planHash A key already converted to a string.
- * @param {SHA256Hash} objectHash A value already converted to a string.
+ * @param {SHA256Hash} planHash - A key already converted to a string.
+ * @param {SHA256Hash} objectHash - A value already converted to a string.
  * @returns {Promise<boolean>} A promise that resolves with `true` if the given entry was
  * removed and with `false` if it could not be found and therefore not be removed.
  * @throws {TypeError} Throws a `TypeError` if any of the three required parameters are missing

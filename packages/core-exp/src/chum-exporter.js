@@ -63,7 +63,7 @@ export type ExporterStats = {|
 import {MESSAGE_TYPES} from './chum-base.js';
 import {createOnAuthenticatedFn} from './chum-exporter-authenticator.js';
 import {createAuthenticateFn} from './chum-exporter-service-functions.js';
-import {createAsyncErrorWrapper} from './util/function.js';
+import {createRethrowingAsyncErrorWrapper} from './util/function.js';
 import {create as createMB} from './message-bus.js';
 import {createTrackingPromise} from './util/promise.js';
 
@@ -157,9 +157,7 @@ export async function create (
     // are invoked by the remote instance through the websocket-promisifier connection. The
     // actual caller only gets a generic error message, the place where the error must be
     // handled is here, however.
-    const authServiceFnErrorWrapper: (Function) => Function = createAsyncErrorWrapper(
-        authenticationTracker.reject, true  // rethrow=true to rethrow the intercepted error
-    );
+    const authServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(authenticationTracker.reject);
 
     const onAuthenticated: (SHA256Hash) => void = createOnAuthenticatedFn({
         WebsocketObj,

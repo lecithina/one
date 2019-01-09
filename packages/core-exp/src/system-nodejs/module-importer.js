@@ -17,7 +17,7 @@ import type {ModuleObj} from '../core-types.js';
 import type {VersionedObjectResult} from '../storage.js';
 
 import {join} from 'path';
-import {readdir as fsReaddir, readFile as fsReadFile} from 'fs';
+import {readFile as fsReadFile, readdir as fsReaddir} from 'fs';
 import {promisify} from 'util';
 import {createSingleObjectThroughPurePlan} from '../plan.js';
 

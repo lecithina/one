@@ -23,9 +23,9 @@ import type {
 import type {MessageBusObj} from './message-bus.js';
 import type {
     FileCreation,
-    VersionedObjectResult,
     VersionMapEntry,
-    VersionUpdatePolicyValues
+    VersionUpdatePolicyValues,
+    VersionedObjectResult
 } from './storage.js';
 
 /**
@@ -80,9 +80,9 @@ const subscriptions: Map<NewVersionedObjectCb<any>, SubscriptionsTypes> = new Ma
  * will always be "new". Property `timestamp` will always be a number since for new objects a
  * version map entry always is created.
  * @static
- * @param {function(VersionedObjectResult)} onNewObject A callback function to invoke whenever
+ * @param {function(VersionedObjectResult)} onNewObject - A callback function to invoke whenever
  * a new versioned object was created
- * @param {Set<OneVersionedObjectTypeNames>} [types] An optional Set object with versioned ONE
+ * @param {Set<OneVersionedObjectTypeNames>} [types] - An optional Set object with versioned ONE
  * object types for which you want notifications
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function already is in the map of subscribed functions
@@ -103,7 +103,7 @@ export function subscribeToNewObjectEvents<T: OneVersionedObjectTypes> (
 /**
  * You must use the exact function that was used to subscribe in order to unsubscribe.
  * @static
- * @param {function(VersionedObjectResult)} onNewObject A callback function that was
+ * @param {function(VersionedObjectResult)} onNewObject - A callback function that was
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function is not in the map of subscribed functions
  */
@@ -157,11 +157,11 @@ function informSubscribers (o: VersionedObjectResult<OneVersionedObjectTypes>): 
  *
  * **Note:** This function is "serialized" by its caller (Plan) createPlanResult.
  * @static
- * @param {OneVersionedObjectTypes} obj A versioned ONE object **which is cloned** to not be
+ * @param {OneVersionedObjectTypes} obj - A versioned ONE object **which is cloned** to not be
  * affected if the calling code mutates the object later. This is especially important because
  * the (cloned) object (reference) is included in the result returned by this function. Cloning
  * ensures the hash data matches the object even if the original object is mutated.
- * @param {SHA256Hash} planHash The hash of the Plan this object was created with. If a Plan
+ * @param {SHA256Hash} planHash - The hash of the Plan this object was created with. If a Plan
  * fails we don't need the then non-existing PlanEnd object and the reverse map pointing to it
  * to be able to tell the Plan and we can roll the failed Plan back.
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=1]
@@ -284,12 +284,12 @@ export async function storeVersionedObject<T: OneVersionedObjectTypes> (
  * Returns the latest version of the object specified by the ID hash or the version specified by
  * the optional planHash parameter, or a rejected promise if there is no such object.
  * @static
- * @param {SHA256Hash} idHash Hash of a ONE ID object
- * @param {OneVersionedObjectTypeNames} [type='*'] Optional: Any one of the type string constant
- * from ONE object recipes for a versioned object. If a type is provided the object must be of
+ * @param {SHA256Hash} idHash - Hash of a ONE ID object
+ * @param {OneVersionedObjectTypeNames} [type='*'] - Any one of the type string constant from
+ * ONE object recipes for a versioned object. If a type is provided the object must be of
  * this type or a `TypeError` will be thrown, if the parameter is left undefined or set to '*'
  * (the default) no type check will be performed.
- * @param {number} [index=-1] An optional zero-based integer index (0, 1,...) in the version map
+ * @param {number} [index=-1] - An optional zero-based integer index (0, 1,...) in the version map
  * from which the object should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
@@ -328,10 +328,10 @@ export async function getObjectByIdHash<T: OneVersionedObjectTypes> (
  * function {@link module:storage-versioned-objects.getObjectByIdHash|getObjectByIdHash} is not
  * needed because we can use the `type` property of the given object.
  * @static
- * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID
+ * @param {OneVersionedObjectTypes} obj - A versioned ONE object which is used to create its ID
  * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
  * just ID properties, they will be ignored.
- * @param {number} [index=-1] An optional zero-based integer index (0, 1,...) in the version map
+ * @param {number} [index=-1] - An optional zero-based integer index (0, 1,...) in the version map
  * from which the object should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
@@ -364,7 +364,7 @@ export async function getObjectByIdObj<T: OneVersionedObjectTypes> (
  * instead! The use case for `getVersionedObjectByHash` is when you expect a versioned object
  * type in general, but not any specific type.
  * @static
- * @param {SHA256Hash} hash A versioned ONE object hash
+ * @param {SHA256Hash} hash - A versioned ONE object hash
  * @returns {Promise<OneVersionedObjectTypes>} Resolves with a *versioned* ONE object created
  * from the contents of the file referenced by "hash" - if possible. The promise is rejected with
  * an Error whose name property is set to "FileNotFoundError" if the object does not exist.

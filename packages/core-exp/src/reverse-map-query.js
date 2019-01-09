@@ -98,7 +98,7 @@ import {ensureHash} from './util/type-checks.js';
  *   Hash-of-object-the-map-is-for.[H|I].to.ReferencingOneObjectTypeName
  * and a `TypeError` is thrown if the pattern does not fit.
  * @static
- * @param {string} mapName The filename of the reverse map
+ * @param {string} mapName - The filename of the reverse map
  * @returns {Promise<Array<Array<SHA256Hash>>>} Returns an array of pairs of hashes and ID
  * hashes (undefined for unversioned object hashes) of objects referencing the object(s) the
  * reverse map is for. If the map file does not exist an empty array is returned.
@@ -150,8 +150,8 @@ export async function getAllValues (
  * This function only works for reverse maps pointing to versioned objects, since it reads the
  * version maps.
  * @private
- * @param {Array<ReverseMapEntry>} values The raw values of a reverse map (hash and ID hash pairs)
- * @param {number} [createdAfter] Optional timestamp: The most current object is included
+ * @param {Array<ReverseMapEntry>} values - The raw values of a reverse map (hash and ID hash pairs)
+ * @param {number} [createdAfter] - Optional timestamp: The most current object is included
  * into the final result only if it has a version map timestamp *after* this time
  * @returns {Array<HashAndIdHashAndTimestamp>} Array of triples hash, ID hash and a creation
  * timestamp. Both the hashes as well as the ID hashes will be unique by themselves, because
@@ -247,8 +247,8 @@ async function filterNonCurrentLinks (
  * group but is not a member in the latest version of the group they should not get access.
  * Similar for Access objects which revoke a previously granted right.
  * @static
- * @param {string} mapName The filename of the reverse map
- * @param {number} [createdAfter] Optional timestamp: The most current object is included
+ * @param {string} mapName - The filename of the reverse map
+ * @param {number} [createdAfter] - Optional timestamp: The most current object is included
  * into the final result only if it has a version map timestamp *after* this time
  * @returns {Promise<Array<HashAndIdHashAndTimestamp>>} Returns an array of pairs of hashes and
  * ID hashes of versioned objects referencing the object(s) the reverse map is for. Note that this
@@ -284,7 +284,7 @@ export async function getAllValuesLinkingMostCurrent (
  *   Hash-of-object-the-map-is-for.[H|I].to.ReferencingOneObjectTypeName
  * and a `TypeError` is thrown if the pattern does not fit.
  * @static
- * @param {string} mapName The filename of the reverse map to be loaded
+ * @param {string} mapName - The filename of the reverse map to be loaded
  * @returns {Promise<Map<SHA256Hash, Array<Array<SHA256Hash>>>>} Returns a Map object where the
  * keys are object hashes of all object versions the given map is for (exactly one for the reverse
  * map for an unversioned object). The values are arrays of pairs of hashes and ID hashes

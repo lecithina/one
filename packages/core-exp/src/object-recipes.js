@@ -106,7 +106,7 @@ const versioneObjects: Set<string> = new Set();
  * registered with the instance and loaded into memory, the function does not check for
  * {@link RecipeObj|Recipe objects} in storage.
  * @static
- * @param {string} type Any string
+ * @param {string} type - Any string
  * @returns {boolean} Returns true if the given string is the name of a type that we have a
  * recipe consisting of an array of rules for.
  */
@@ -121,7 +121,7 @@ export function hasRecipe (type: string): boolean {
  * {@link RecipeObj|Recipe objects} in storage. If we have the recipe the function returns the
  * string, but now tagged as "OneObjectTypeNames" instead of as generic "string".
  * @static
- * @param {string} type Any string
+ * @param {string} type - Any string
  * @returns {OneObjectTypeNames} Returns the given type string if the given string is the name of a
  * type that we have a recipe consisting of an array of rules for.
  * @throws {Error} Throws an error if the given type string is not a recipe we know about
@@ -170,7 +170,7 @@ export function ensureRecipe (type: string): OneObjectTypeNames {
  * }
  * ```
  * @static
- * @param {OneObjectTypeNames|string} type The name of a ONE object type for which we have a recipe
+ * @param {OneObjectTypeNames|string} type - The name of a ONE object type for which we have a recipe
  * @returns {RecipeObj} returns a Recipe object describing the ONE object type
  * @throws {TypeError} If the given type is unknown
  */
@@ -257,7 +257,7 @@ export function getRecipe (type: string): RecipeObj {
  * </span>
  * ```
  * @static
- * @param {RecipeObj} uncheckedRecipe (Hopefully) a {@link RecipeObj|ONE "Recipe" object}
+ * @param {RecipeObj} uncheckedRecipe - (Hopefully) a {@link RecipeObj|ONE "Recipe" object}
  * @returns {undefined} Returns nothing, but if a type with the given name already exists it
  * throws an error, also if the given recipe does not pass a few basic tests
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
@@ -299,7 +299,7 @@ export function temporarilyAddRecipeToRuntime (
 /**
  * Remove a recipe from memory. ONE core types are not removable.
  * @static
- * @param {string} type ONE object type name of the recipe
+ * @param {string} type - ONE object type name of the recipe
  * @returns {boolean} Returns true if the recipe existed and has been removed, or false if the
  * recipe does not exist or if it is a core type that must not be removed.
  */
@@ -328,7 +328,7 @@ export function removeRecipeFromWorkingMemory (type: string): boolean {
  * }
  * ```
  * @static
- * @param {string} type A ONE object type string (or any string really)
+ * @param {string} type - A ONE object type string (or any string really)
  * @returns {boolean} True if the given type is the type name of a versioned ONE object, false
  * otherwise.
  * @throws {TypeError} If the given type is unknown
@@ -346,7 +346,7 @@ export function isVersionedObjectType (type: string): boolean {
  * A dynamic type check which is also accepted by Flow to turn a `string` into a
  * {@link OneVersionedObjectTypeNames}.
  * @static
- * @param {string} type A ONE object type string (or any string really)
+ * @param {string} type - A ONE object type string (or any string really)
  * @returns {OneVersionedObjectTypeNames} Returns the input string but now typed as
  * {@link OneVersionedObjectTypeNames}
  * @throws {TypeError} If the given type is unknown
@@ -381,7 +381,7 @@ export function getKnownTypes (): Array<OneObjectTypeNames> {
  * properties defined in the linking rule override or add to what is inherited from the linked
  * rule.
  * @static
- * @param {RecipeRule} source A rule that may or may not have an "`inheritFromNamedRule`"
+ * @param {RecipeRule} source - A rule that may or may not have an "`inheritFromNamedRule`"
  * property to inherit properties of the linked named rule
  * @returns {RecipeRule} Returns a new {@link RecipeRule} if the source rule links to a named
  * rule to inherit from, otherwise returns the source rule itself
