@@ -52,11 +52,13 @@ export type WebsocketRequestHandler = {|
 type ReadStreamHandler = (msg: MsgRequestObject, stream: SimpleReadStream) => void;
 
 /**
- * A shortcut for JSON.stringify with a type overlay that replaces and restricts the built-in
+ * FLOW-TYPED ALIAS FOR JSON.stringify with a type overlay that replaces and restricts the built-in
  * type for JSON.stringify. This lets us enforce the types of values allowed to be stringified
  * for Websocket transmission.
  * @private
  * @type {Function}
+ * @param {MsgResponseObject} msg
+ * @returns {string}
  */
 const stringifyResponseMsg: (msg: MsgResponseObject) => string = JSON.stringify;
 
@@ -136,6 +138,7 @@ const createReadStreamHandler = (
         if (typeof chunk === 'string') {
             ws.send(
                 stringifyResponseMsg({
+                    channel: 0,
                     responseId: msg.requestId,
                     encoding: encodingSent ?
                         undefined :
@@ -171,6 +174,7 @@ const createReadStreamHandler = (
 
         ws.send(
             stringifyResponseMsg({
+                channel: 0,
                 responseId: msg.requestId,
                 error: 'Error while reading the file stream'
             })
@@ -182,6 +186,7 @@ const createReadStreamHandler = (
 
         ws.send(
             stringifyResponseMsg({
+                channel: 0,
                 responseId: msg.requestId,
                 chunk: null
             })
@@ -233,6 +238,7 @@ const createRequestMsgHandler = (
     if (typeof fn !== 'function') {
         return ws.send(
             stringifyResponseMsg({
+                channel: 0,
                 responseId: msg.requestId,
                 error: `Unknown service ${String(msg.type)} [${typeof msg.type}]`
             })
@@ -265,6 +271,7 @@ const createRequestMsgHandler = (
             );
             ws.send(
                 stringifyResponseMsg({
+                    channel: 0,
                     responseId: msg.requestId,
                     error: 'INTERNAL ERROR: Binary data must be sent from a SimpleReadStream'
                 })
@@ -272,6 +279,7 @@ const createRequestMsgHandler = (
         } else {
             ws.send(
                 stringifyResponseMsg({
+                    channel: 0,
                     responseId: msg.requestId,
                     data
                 })
@@ -285,6 +293,7 @@ const createRequestMsgHandler = (
 
         ws.send(
             stringifyResponseMsg({
+                channel: 0,
                 responseId: msg.requestId,
                 // We don't reveal any details to strangers
                 error: 'ERROR'
