@@ -18,7 +18,7 @@ import type {AnyFunction, Void} from './core-types.js';
 import type {ExporterStats} from './chum-exporter.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {NeverFailAsyncErrorWrappedFn, NeverFailAsyncErrorWrapper} from './util/function.js';
-import type {WebsocketChannelAPI} from './websocket-promisifier.js';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import type {TrackingPromiseObj} from './util/promise.js';
 
 import {MESSAGE_TYPES} from './chum-base.js';

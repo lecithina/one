@@ -23,7 +23,7 @@ import type {
     VersionedObjectResult,
     WriteStorageApi
 } from './storage.js';
-import type {WebsocketChannelAPI} from './websocket-promisifier.js';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 /**
  * Type for transfer functions used to request an item from the remote instance. The first

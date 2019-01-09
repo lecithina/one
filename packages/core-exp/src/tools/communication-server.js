@@ -16,13 +16,11 @@ import type {MsgResponseObject} from '../websocket-promisifier.js';
 /**
  * @private
  * @typedef {Object} RegistrationRequestMsg
- * @property {0} channel
  * @property {number} requestId
  * @property {0} type
  * @property {Array<string>} args
  */
 type RegistrationRequestMsg = {|
-    channel: 0,
     requestId: number,
     type: 0,
     args: [string]
@@ -70,10 +68,6 @@ function log (...args: Array<mixed>): void {
 function ensureRegistrationMsg (thing: mixed): RegistrationRequestMsg {
     if (!isObject(thing)) {
         throw new TypeError('Received data is not an object');
-    }
-
-    if (thing.channel !== 0) {
-        throw new TypeError('Expected channel to be 0');
     }
 
     if (!isNumber(thing.requestId)) {
@@ -147,7 +141,6 @@ function registerNewClient (ws: WebSocket, msg: mixed): Void<string> {
     broadcastMessageToGroup(
         groupName,
         stringifyResponseMsg({
-            channel: 0,
             responseId: msgObj.requestId,
             data: {
                 groupSize: currentMembers.size
