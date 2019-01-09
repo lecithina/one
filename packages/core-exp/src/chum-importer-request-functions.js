@@ -23,7 +23,20 @@ import type {
     VersionedObjectResult,
     WriteStorageApi
 } from './storage.js';
-import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
+import type {WebsocketChannelAPI} from './websocket-promisifier.js';
+
+/**
+ * Type for transfer functions used to request an item from the remote instance. The first
+ * argument always is the hash of teh object to be retrieved, the second parameter, if it
+ * exists, is different depending on the object that is requested.
+ * @private
+ * @typedef {Function} MemoizedTransferFn
+ * @param {SHA256Hash} hash
+ * @param {*} [optionalParam]
+ * @returns {Promise<AnyObjectCreation|FileCreation>} Returns a promise that resolves with a
+ * file or object creation result
+ */
+type MemoizedTransferFn = (SHA256Hash, any) => Promise<AnyObjectCreation | FileCreation>;
 
 /**
  * @typedef {Object} ImporterRequestFunctions
@@ -45,6 +58,7 @@ export type ImporterRequestFunctions = {|
     getRecipe: (string) => Promise<VersionedObjectResult<RecipeObj>>
 |};
 
+import {MESSAGE_TYPES} from './chum-base.js';
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {convert as convertMicrodataToObject} from './microdata-to-object.js';
 import {findLinkedHashesInObject} from './util/object-find-links.js';
@@ -53,7 +67,6 @@ import {createTrackingPromise} from './util/promise.js';
 import {exists} from './system/storage-base.js';
 import {USE_BASE64} from './system/storage-streams.js';
 import {isFileCreationResult} from './util/type-checks.js';
-import {MESSAGE_TYPES} from './chum-base.js';
 
 /**
  * @static
@@ -78,7 +91,7 @@ export function createRequestFunctions (
      * @param {function(SHA256Hash,*):Promise<AnyObjectCreation|FileCreation>} fn
      * @returns {function(SHA256Hash,*):Promise<AnyObjectCreation|FileCreation>}
      */
-    const memoizeTransfer = <T: (SHA256Hash, any) => Promise<AnyObjectCreation | FileCreation>> (fn: T): T => {
+    const memoizeTransfer = <T: MemoizedTransferFn> (fn: T): T => {
         return (
             ((hash: SHA256Hash, ...otherArgs): Promise<AnyObjectCreation | FileCreation> => {
                 let transfer: Void<Promise<AnyObjectCreation | FileCreation>> = objectTransfers.get(
@@ -249,7 +262,7 @@ export function createRequestFunctions (
 
     /**
      * Get a ONE "Recipe" object for a ONE object type that this instance does not yet know.
-     * @param {string} type Name of a ONE object type not yet known to this instance
+     * @param {string} type - Name of a ONE object type not yet known to this instance
      * @returns {Promise<VersionedObjectResult>}
      */
     async function sendGetRecipeRequest (
@@ -299,7 +312,7 @@ export function createRequestFunctions (
      * been received and saved, and apps waiting for certain objects to be saved can be sure
      * that the complete subtree for which the current object is the root is available.
      * @param {SHA256Hash} hash
-     * @param {Array<SHA256Hash>} hashesForIdReferences Hashes of versioned objects accessible
+     * @param {Array<SHA256Hash>} hashesForIdReferences - Hashes of versioned objects accessible
      * through ID references in the object this function downloads. They were sent by the
      * remote exporter, on the importer side we only see the ID reference (ID hash) in the
      * object, but we have no way of knowing what the concrete object hashes are of the accessible
@@ -426,7 +439,7 @@ export function createRequestFunctions (
      * After they have been fully written to disk by the Chum importer use this function to
      * acknowledge receipt of ONE objects and BLOBs to the Chum exporter.
      * @param {Array<SHA256Hash>} list
-     * @returns {Promise<void>}
+     * @returns {Promise<undefined>}
      */
     async function sendAcknowledgement (list: $ReadOnlyArray<SHA256Hash>): Promise<void> {
         let response: mixed;

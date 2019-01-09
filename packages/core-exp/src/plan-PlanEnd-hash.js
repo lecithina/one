@@ -31,7 +31,7 @@ import {createCryptoHash} from './system/crypto-helpers.js';
  * {@link PlanEndObj|PlanEnd} object under. We could use any string at all, as long as its only
  * variable part is the Plan object's hash.
  * @static
- * @param {SHA256Hash} planHash Hash of the Plan that the PlanEnd object belongs to.
+ * @param {SHA256Hash} planHash - Hash of the Plan that the PlanEnd object belongs to.
  * @returns {Promise<SHA256Hash>} Hash under which a PlanEnd object is stored
  */
 export function calculatePlanEndHash (planHash: SHA256Hash): Promise<SHA256Hash> {

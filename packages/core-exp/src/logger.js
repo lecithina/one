@@ -34,6 +34,7 @@
 
 /* eslint-disable no-console */
 
+import type {AnyObject} from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
 
 import {getInstanceName} from './instance.js';
@@ -175,7 +176,7 @@ function log (level: LogLevels, src: string, messages: $ReadOnlyArray<mixed>): v
                 // DETECTS ALL DUPLICATE REFERENCES - not just circles. Actually dealing with
                 // loops would take quite a bit more code, not worth it for this logging
                 // function.
-                const seenObjects: Set<Object> = new Set();
+                const seenObjects: Set<AnyObject> = new Set();
 
                 return JSON.stringify(msg, (key: string, value: mixed): mixed => {
                     if (typeof value === 'object' && value !== null) {

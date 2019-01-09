@@ -14,9 +14,9 @@
  */
 
 import type {
+    ObjectCreationResult,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
-    ObjectCreationResult,
     PlanEndObj,
     Void
 } from './core-types.js';
@@ -25,8 +25,8 @@ import type {
     AnyObjectCreation,
     PlanOptions,
     UnversionedObjectResult,
-    VersionedObjectResult,
-    VersionMapUpdatePolicy
+    VersionMapUpdatePolicy,
+    VersionedObjectResult
 } from './storage.js';
 
 import {ensureVersionedObjectTypeName, isVersionedObjectType} from './object-recipes.js';
@@ -41,7 +41,7 @@ import {createMapOrAppendEntry as createVersionMapMapOrAppendEntry} from './vers
  * function ran for this Plan as part of an array of returned (versioned an/or unversioned)
  * object creation results.
  * @private
- * @param {ObjectCreationResult} previousResult The previous result with a reference to
+ * @param {ObjectCreationResult} previousResult - The previous result with a reference to
  * the object instead of the object itself
  * @returns {Promise<UnversionedObjectResult>}
  */
@@ -81,7 +81,7 @@ const createPreviousUnversionedObjectResult = async (
  * usually to make the respective object the most current version, here we also update the
  * {@link VersionMapObj|VersionMap}.
  * @private
- * @param {ObjectCreationResult} previousResult The previous result with a reference to
+ * @param {ObjectCreationResult} previousResult - The previous result with a reference to
  * the object instead of the object itself
  * @param {PlanEndObj} planEndObj
  * @param {VersionMapUpdatePolicy} versionMapPolicy

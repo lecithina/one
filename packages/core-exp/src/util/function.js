@@ -122,7 +122,7 @@ import {isFunction} from './type-checks.js';
  * function and reports them through a callback function. Optionally it rethrows the intercepted
  * exception.
  *
- * ## Two different use cases
+ * ### Two different use cases
  *
  * 1. A t-pipe (like
  *    [the "tee" Unix command]{@link https://en.wikipedia.org/wiki/Tee_(command)})
@@ -135,7 +135,7 @@ import {isFunction} from './type-checks.js';
  *    with the runtime. The wrapper catches the exception and redirects the error object to a
  *    callback.
  *
- * ## Explanation
+ * ### Explanation
  *
  * The structure of this function is a function that returns a function that returns a function:
  *
@@ -205,7 +205,7 @@ import {isFunction} from './type-checks.js';
  *    const someResult2 = wrappedFunction2(...arguments2);
  *    ```
  *
- * ## Example of usage in One
+ * ### Example of usage in One
  *
  * Module {@link module:chum-exporter|chum-exporter's} service functions provided to a remote
  * instance through a websocket-promisifier controlled connection. The caller of the function is
@@ -216,9 +216,9 @@ import {isFunction} from './type-checks.js';
  *
  * @static
  * @function
- * @param {function(Error)} onError Callback function to receive the error object
+ * @param {function(Error)} onError - Callback function to receive the error object
  * @returns {NeverFailAsyncErrorWrapper} Returns an {@link NeverFailAsyncErrorWrapper} function
- *     that takes a function as argument, which is then wrapped by a try/catch and returns an
+ * that takes a function as argument, which is then wrapped by a try/catch and returns an
  * {@link NeverFailAsyncErrorWrappedFn} function. The wrapped function returns the return value of
  * the function it wraps **or `undefined`** in case of an error, unless `rethrow` is `true`.
  */
@@ -252,7 +252,7 @@ export const createNeverFailAsyncErrorWrapper = (
  * instance, even if it does not do any error handling for it.
  * @static
  * @function
- * @param {function(Error)} onError Callback function to receive the error object
+ * @param {function(Error)} onError - Callback function to receive the error object
  * @returns {RethrowingAsyncErrorWrapper} Returns an {@link RethrowingAsyncErrorWrapper} function
  * that takes a function as argument, which is then wrapped by a try/catch and returns an
  * {@link NeverFailAsyncErrorWrappedFn} function. The wrapped function returns the return value of
@@ -283,14 +283,19 @@ export const createRethrowingAsyncErrorWrapper = (
  * function that creates a new `Map` object by applying a given callback function to each array
  * value. This can be used to condense the array to a single value, for example.
  * @static
- * @param {Map<*,Array<*>>} [mapObj] An existing `Map` object can be provided, if not a new one
+ * @param {Map<*,Array<*>>} [mapObj] - An existing `Map` object can be provided, if not a new one
  * is created
  * @returns {ArrayValueMap} Returns an {@link ArrayValueMap} API object
  */
 export function createArrayValueMap<K, V> (
     mapObj?: Map<K, Array<V>> = new Map()
 ): ArrayValueMap<K, V> {
-    /** See {@link ArrayValueMap}*/
+    /**
+     * @see ArrayValueMap
+     * @param {*} itemprop
+     * @param {*} newValue
+     * @returns {undefined}
+     */
     function add (itemprop: K, newValue: V): void {
         const arrayOfValues: Void<Array<V>> = mapObj.get(itemprop);
 
@@ -301,21 +306,29 @@ export function createArrayValueMap<K, V> (
         }
     }
 
-    /** See {@link ArrayValueMap}*/
+    /**
+     * @see ArrayValueMap
+     * @param {function(*,Array<*>)} fn
+     * @returns {Map<*,*>}
+     */
     function map<U> (fn: (K, Array<V>) => U): Map<K, U> {
         return new Map(
-            [...mapObj.entries()].map(
+            [...mapObj].map(
                 ([key, values]: [K, Array<V>]): [K, U] =>
                     [key, fn(key, values)]
             )
         );
     }
 
-    /** See {@link ArrayValueMap}*/
+    /**
+     * @see ArrayValueMap
+     * @param {function(*,Array<*>)} fn
+     * @returns {Promise<Map<*,*>>}
+     */
     async function mapAsync<U> (fn: (K, Array<V>) => Promise<U>): Promise<Map<K, U>> {
         return new Map(
             await Promise.all(
-                [...mapObj.entries()].map(
+                [...mapObj].map(
                     async ([key, values]: [K, Array<V>]): Promise<[K, U]> =>
                         [key, await fn(key, values)]
                 )
@@ -376,7 +389,7 @@ function flatten<T, X> (
  * Flatten an array that contains values and arrays. Default behavior is to flatten a single
  * level deep.
  * @static
- * @param {Array<*>} arr The array to be flattened remains unchanged
+ * @param {Array<*>} arr - The array to be flattened remains unchanged
  * @param {number} [depth=1]
  * @returns {Array<*>} Returns a new array that is the flattened version of the input array
  */
@@ -410,8 +423,8 @@ export function flat<T, X> (
 /**
  * Takes a function and returns a wrapped function that caches the results of the given function.
  * @static
- * @param {Function} fn The function whose results are to be cached
- * @param {Function} [keyFunc] An optional function that receives the arguments as an array
+ * @param {Function} fn - The function whose results are to be cached
+ * @param {Function} [keyFunc] - An optional function that receives the arguments as an array
  * parameter to create a key for the cache. By default the first argument to the `fn` function
  * is used. Since the cache is a `Map` object types other than strings can be used, but if the
  * type is an object remember that it must be the exact same object (memory reference) to get
@@ -463,12 +476,12 @@ export function memoize<T: AnyFunction> (
  * provided in the function's lexical scope before the throttled wrapper is created.
  *
  * @static
- * @param {function(*)} fn The function whose calls are to be throttled but with fixed delay
+ * @param {function(*)} fn - The function whose calls are to be throttled but with fixed delay
  * execution guarantee. Its return values, if there are any, are lost.
- * @param {number} delay The fixed "best effort" delay in milliseconds. It is only as accurate as a
- * Javascript timer can be, so slight deviations are to be expected (also depends on how full the
- * Javascript event loop is at the time).
- * @param {function(Error)} [onError] Since the function will be run through `setTimeout` it
+ * @param {number} delay - The fixed "best effort" delay in milliseconds. It is only as accurate
+ * as a Javascript timer can be, so slight deviations are to be expected (also depends on how
+ * full the Javascript event loop is at the time).
+ * @param {function(Error)} [onError] - Since the function will be run through `setTimeout` it
  * should not throw any errors or return a rejected promise. If an `onError` callback function
  * is provided errors will be caught and reported through this callback.
  * @returns {ThrottledFunction} Returns an object with the throttled function and a function to

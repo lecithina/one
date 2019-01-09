@@ -23,19 +23,19 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 import {createRequestFunctions} from './chum-importer-request-functions.js';
 import {registerRecipes} from './instance.js';
-import {createAsyncErrorWrapper} from './util/function.js';
+import {createNeverFailAsyncErrorWrapper} from './util/function.js';
 import {create as createMB} from './message-bus.js';
 import {createTrackingPromise, serializeWithType} from './util/promise.js';
-import {hasRecipe, BINARY, UTF8} from './object-recipes.js';
+import {BINARY, UTF8, hasRecipe} from './object-recipes.js';
 import {exists} from './system/storage-base.js';
-import {ensureArrayOfSHA256Hash, isHash, isObject, isNumber, isString} from './util/type-checks.js';
+import {ensureArrayOfSHA256Hash, isHash, isNumber, isObject, isString} from './util/type-checks.js';
 import {MESSAGE_TYPES} from './chum-base.js';
 
 const MessageBus: MessageBusObj = createMB('chum-importer');
 
 /**
  * @private
- * @param {*} data Network data
+ * @param {*} data - Network data
  * @returns {AccessibleObjectsEventData} Returns the data but now with Flow type
  * "AccessibleObjectsEventData" and after ensuring the data has the correct structure
  * @throws {TypeError}
@@ -152,7 +152,7 @@ const createProcessHashesFn = (
  * 3. Any error ends the importer (incl. errors in detached functions)
  *
  * @static
- * @param {Object} options An object with options
+ * @param {Object} options - An object with options
  * @param {WriteStorageApi} options.WriteStorage
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
  * @param {function(SHA256Hash)} options.logSavedObject
@@ -161,9 +161,9 @@ const createProcessHashesFn = (
  * @param {SHA256Hash} options.personIdForAuthAtRemote
  * @param {number} [options.highestRemoteTimestamp=0]
  * @param {boolean} [options.keepRunning=false]
- * @param {boolean} [options.idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
- * property of the same name
- * @param {number} maxNotificationDelay
+ * @param {boolean} [options.idObjectsLatestOnly=false] - See
+ * {@link AccessibleObjectsRequestOptions} property of the same name
+ * @param {number} [options.maxNotificationDelay]
  * @returns {Promise<number>} Returns the time on the remote instance as milliseconds since
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
@@ -260,8 +260,8 @@ export async function create ({
     // A second error wrapper function that prevents exceptions from being thrown. This is
     // for fully detached functions started by service functions, whose exceptions would
     // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
-    const detachedFnErrorWrapper: (Function) => Function = createAsyncErrorWrapper(
-        onDecoupledProcessingError, false  // rethrow=false
+    const detachedFnErrorWrapper = createNeverFailAsyncErrorWrapper(
+        onDecoupledProcessingError
     );
 
     // Create the function that does the actual work of requesting hashes obtained from

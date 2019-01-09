@@ -12,7 +12,7 @@
  * @module
  */
 
-import type {OneObjectTypeNamesAndBinary, OneUnversionedObjectTypes} from '../core-types.js';
+import type {OneUnversionedObjectTypes} from '../core-types.js';
 import type {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
 
@@ -20,7 +20,7 @@ import type {StorageDirTypes} from '../storage-base-common.js';
  * The arguments are different depending on the concrete platform. React Native and node.js want
  * a directory (string), for example, the browser wants a name of an IndexedDB database.
  * @param {SHA256Hash} instanceIdHash
- * @param {boolean} [createIfMissing] If `true` and the instance does not yet exist it is
+ * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
  * created, including all directories. If `false` and the instance does not exist the promise is
  * rejected with an error.
  * @param {...*} optionalArgs
@@ -59,7 +59,7 @@ export function readUTF8TextFile (
  * the given filename to one function (promise) at a time!**
  *
  * @param {string} contents
- * @param {string} filename Plain filename relative to STORAGE_DIR[type]
+ * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
@@ -87,7 +87,7 @@ export function writeUTF8TextFile (
  * The file is silently created if it does not exist.
  *
  * @param {string} contents
- * @param {string} filename Plain filename relative to STORAGE_DIR[type]
+ * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
  * @param {('version-maps' | 'reverse-maps')} type
  * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
@@ -107,7 +107,7 @@ export function writeUTF8SystemMapFile (
  * files written by ONE are static, and apart from PlanEnd object files saved under the SHA-256
  * hash of their contents.
  * @param {string} contents
- * @param {string} filename Plain filename without directory
+ * @param {string} filename - Plain filename without directory
  * @param {('reverse-maps'|'version-maps')} type
  * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
@@ -144,7 +144,7 @@ export function getNCharacters (
 }
 
 /**
- * @param {string} filename With full path
+ * @param {string} filename - With full path
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<boolean>}
  * @throws {TypeError} Throws a `TypeError` if no filename is given
@@ -159,14 +159,14 @@ export function exists (
 /**
  * @returns {Promise<SHA256Hash[]>}
  */
-export function listAllObjectHashes (): Promise<SHA256Hash[]> {
+export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
     return Promise.reject(new Error('dummy'));
 }
 
 /**
  * @returns {Promise<SHA256Hash[]>}
  */
-export function listAllIdHashes (): Promise<SHA256Hash[]> {
+export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
     return Promise.reject(new Error('dummy'));
 }
 
@@ -180,7 +180,7 @@ export function listAllReverseMapNames (): Promise<Array<string>> {
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
  * object it simply returns "BINARY".
- * @param {SHA256Hash} hash Hash identifying a ONE object in storage
+ * @param {SHA256Hash} hash - Hash identifying a ONE object in storage
  * @returns {Promise<string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
  * if the given string does not look like ONE object microdata
  */
@@ -196,7 +196,7 @@ export function getFileType (hash: SHA256Hash): Promise<string | 'BINARY'> {
  * writes to files using their contents' SHA-256 as filename. That means even if, as part
  * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
  * possible to lose anything.
- * @param {string} str A UTF-8 string
+ * @param {string} str - A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
 export function storeUTF8Clob (str: string): Promise<FileCreation> {
@@ -210,7 +210,7 @@ export function storeUTF8Clob (str: string): Promise<FileCreation> {
  * **No reverse map updates**
  *
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
- * @param {Array<OneUnversionedObjectTypes>} objs Unversioned ONE objects in Javascript object
+ * @param {Array<OneUnversionedObjectTypes>} objs - Unversioned ONE objects in Javascript object
  * form.
  * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
  * creation.

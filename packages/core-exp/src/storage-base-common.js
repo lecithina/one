@@ -172,9 +172,9 @@ export type FileNotFoundError = Error & {
  * }
  * ```
  * @static
- * @param {Error} err MUTATED An `Error` object to be modified
- * @param {string} file The filename, without path, just the file itself
- * @param {StorageDirTypes} type The storage compartment the file was supposed to be in
+ * @param {Error} err - MUTATED An `Error` object to be modified
+ * @param {string} file - The filename, without path, just the file itself
+ * @param {StorageDirTypes} type - The storage compartment the file was supposed to be in
  * @returns {FileNotFoundError} Returns the error object received as input after modifying it to
  * be a FileNotFoundError
  */

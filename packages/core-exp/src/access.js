@@ -41,7 +41,7 @@ import {SET_ACCESS_MODE} from './storage-base-common.js';
 
 /**
  * @private
- * @param {IteratorCbParam} object Data of the current ONE object from the iterator
+ * @param {IteratorCbParam} object - Data of the current ONE object from the iterator
  * @returns {undefined} Returns nothing
  * @throws {Error} If the object has any ID object links  the function throws an error whose name
  * is set to "StopIterator"
@@ -56,7 +56,7 @@ function stopIteratorIfIdLinkFound ({links, obj}: IteratorCbParam): void {
 
 /**
  * @private
- * @param accessRequest
+ * @param {SetAccessParam} accessRequest
  * @returns {Array<Array<ReferenceToIdObj>>} Returns a pair of Array<ReferenceToIdObj> for
  * person and group, defaulting to an empty array if they are missing from the given input
  * parameters
@@ -124,7 +124,7 @@ function checkParams (accessRequest: SetAccessParam): PersonAndGroupIdRefs {
  * object contains any ID links. Such links include *future* versions of objects, making the
  * tree mutable compared to its current state.
  * @private
- * @param {SHA256Hash} hash Hash pointing to a concrete object
+ * @param {SHA256Hash} hash - Hash pointing to a concrete object
  * @returns {Promise<boolean>}
  */
 async function graphHasIdLinks (hash: SHA256Hash): Promise<boolean> {
@@ -267,8 +267,8 @@ async function setAccessForOneObject (
  * );
  *
  * @static
- * @param {WriteStorageApi} WriteStorage Storage API object with write functions
- * @param {Array<SetAccessParam>} accessRequests An array of object/person-references Reference
+ * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
+ * @param {Array<SetAccessParam>} accessRequests - An array of object/person-references Reference
  * objects. For each object access rights are created for the corresponding Person objects.
  * @returns {Promise<Array<VersionedObjectResult>>} Returns the result of writing the Access
  * object.

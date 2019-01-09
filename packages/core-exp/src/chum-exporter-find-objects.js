@@ -89,12 +89,12 @@ const SIMULTANEOUS_ITERATORS = 2;
  * also for version map updated (keepRunning:true mode monitoring of ID object links).
  * @private
  * @param {function():boolean} shouldStop
- * @param {number} cutoffTimestamp Provided by the remote instance that called or exporter's
+ * @param {number} cutoffTimestamp - Provided by the remote instance that called or exporter's
  * `ACCESSIBLE_OBJECTS_EVENTS_REQUEST` service. If missing it is there set to 0, so here we get
  * a number for sure. We only collect the object and send it to the remote instance if it's
  * `createdAtOrBefore` timestamp is later than this cutoff timestamp, because that means it was
  * created after the last synchronization took place.
- * @param {function(SHA256Hash)} addIdLinkHashes The cache used to subscribe to version map
+ * @param {function(SHA256Hash)} addIdLinkHashes - The cache used to subscribe to version map
  * update events
  * @param {function(*)} addHashAndWaitForRemote
  * @returns {HashesCollectorFn} Returns function to collect hash and type from the iterator and
@@ -164,8 +164,8 @@ const createIteratorObjectFn = (
  * @private
  * @param {HashesCollectorFn} collector
  * @param {number} createdAfter
- * @param {function(Array<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
- * update events
+ * @param {function(Array<SHA256Hash>)} addIdLinkHashes - The cache used to subscribe to version
+ * map update events
  * @param {boolean} idObjectsLatestOnly
  * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
  * a promise that resolves when the iteration is over. It resolves with `true` when the
@@ -224,8 +224,8 @@ const createIterateOverAccessibleGraphFn = (
  * @private
  * @param {HashesCollectorFn} onIteratorObject
  * @param {number} createdAfter
- * @param {function(Array<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
- * update events
+ * @param {function(Array<SHA256Hash>)} addIdLinkHashes - The cache used to subscribe to version
+ * map update events
  * @param {boolean} idObjectsLatestOnly
  * @returns {ProcessAccessObjsDataFn} Returns a function that processes Access objects using the
  * object graph iterator and returns a boolean indicating whether the iteration completed or
@@ -285,18 +285,18 @@ const createProcessAccessObjDataFn = (
  * 3. Sending of "accessible objects" events based on what the first process finds
  * @static
  * @param {WebsocketPromisifierAPI} WebsocketObj
- * @param {function(SHA256Hash):boolean} addAccessibleHashToCache The cache is used for access
+ * @param {function(SHA256Hash):boolean} addAccessibleHashToCache - The cache is used for access
  * control for incoming requests
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
- * @param {SHA256Hash} personIdUsedByRemote The remote instance used this Person ID hash for
+ * @param {SHA256Hash} personIdUsedByRemote - The remote instance used this Person ID hash for
  * authentication
- * @param {TrackingPromiseObj} exporterTracker The promise is resolved when a) the iterator
- * @param {TrackingPromiseObj} findObjectsTracker The promise is resolved when a) the iterator
+ * @param {TrackingPromiseObj} exporterTracker - The promise is resolved when a) the iterator
+ * @param {TrackingPromiseObj} findObjectsTracker - The promise is resolved when a) the iterator
  * is done and b) the queue of accessible hashes is empty (everything has been sent). The
  * promise is rejected when there is an exception in this function (caught by the parent function
  * that called us using an error wrapper function) or in the decoupled queue processor function
  * @param {function (Error)} logError
- * @returns {function(number,boolean,boolean,number):Promise<void>} Returns a function that
+ * @returns {function(number,boolean,boolean,number):Promise<undefined>} Returns a function that
  * handles the decoupled part of the remote request to send accessible object events
  */
 export const createFindAccessibleObjects = (

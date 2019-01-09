@@ -35,9 +35,9 @@ export const MICRODATA_START = '<span itemscope itemtype="http://refin.io/';
  * Given a ONE object in JS object notation, this function converts the object to microdata
  * format and then calculates and returns the crypto-hash over that string.
  * @static
- * @param {OneObjectTypes} obj A ONE object in Javascript object format (if it was microdata
+ * @param {OneObjectTypes} obj - A ONE object in Javascript object format (if it was microdata
  * format one could calculate the hash directly)
- * @param {boolean} [makeIdObject] If set to true only rules marked as ID-object rules are
+ * @param {boolean} [makeIdObject] - If set to true only rules marked as ID-object rules are
  * used, so the resulting microdata can be used to calculate an ID hash.
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash
  */
@@ -56,7 +56,7 @@ export function calculateHashOfObj (
  * type of ONE object), converts that into a microdata string, and then calculates the
  * crypto-hash of that string.
  * @static
- * @param {OneVersionedObjectTypes} obj A versioned ONE object
+ * @param {OneVersionedObjectTypes} obj - A versioned ONE object
  * @returns {Promise<SHA256Hash>} ID hash of the given versioned ONE object
  */
 export function calculateIdHashOfObj (
@@ -71,7 +71,7 @@ export function calculateIdHashOfObj (
  * The function does <i>not</i> check if the type has a known recipe in the current runtime! That
  * is why the return type only is `string` and not the much stronger `OneObjectTypeNames`.
  * @static
- * @param {string} microdata A ONE microdata object, or the part of it at the beginning. Only
+ * @param {string} microdata - A ONE microdata object, or the part of it at the beginning. Only
  * the full opening <span> tag up to and including its ">" closing character are needed and used.
  * @returns {(string|'BINARY')} The type string of the given microdata object, or 'BINARY' if the
  * given string does not look like ONE object microdata
@@ -113,9 +113,9 @@ const BASIC_TYPES = new Set(['boolean', 'number', 'string', 'symbol']);
  * values of the respective property of the original object, as a real-time and read-only copy
  * of the object.
  * @static
- * @param {Object} obj An object whose top-level enumerable properties will be made available
+ * @param {Object} obj - An object whose top-level enumerable properties will be made available
  * through a new read-only object
- * @param {boolean} [includeMutableReferences=false] Only the basic types `number`, `boolean` and
+ * @param {boolean} [includeMutableReferences=false] - Only the basic types `number`, `boolean` and
  * `string` can be tracked read-only, because objects are reference values. By default we leave
  * them out of the tracking object because we cannot guarantee the read-only status.
  * @returns {Object} A read-only object whose top-level properties track the values of the

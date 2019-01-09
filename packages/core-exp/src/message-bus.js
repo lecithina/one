@@ -89,7 +89,7 @@ const handlers: Map<string, Set<MessageHandlerCB>> = new Map();
  * Sent by an ImapMailboxRetriever instance after closing the IMAP connection
  * `imap-mailbox-retriever:end`
  * @instance
- * @param {string} type String format "source:type" or only "type" for all handlers from any
+ * @param {string} type - String format "source:type" or only "type" for all handlers from any
  * source. Request types should end in "-request", but I won't add code to check it. Handlers
  * registered with on(...) should return a Promise - but I don't check that either.
  * @param {MessageHandlerCB} fn
@@ -126,9 +126,10 @@ function on (type: string, fn: MessageHandlerCB): void {
  * function a) just like with "on" there will be no warning, but b) unlike "on" the callback
  * function will be called as many times as you called "once" to register it (albeit just once
  * each time, of course).
- * @see {@link module:message-bus~on|on}
+ * @see {@link module:message-bus#on|on}
  * @instance
- * @param {string} type String format "source:type" or only "type" for all handlers from any source.
+ * @param {string} type - String format "source:type" or only "type" for all handlers from any
+ * source.
  * @param {MessageHandlerCB} fn
  * @returns {undefined}
  */
@@ -232,7 +233,7 @@ function send (src: string, type: string, ...messages: $ReadOnlyArray<mixed>): v
 /**
  * Creates a MessageBus object associated with the given ID string.
  * @static
- * @param {string} moduleId A string used to identify the source of any messages sent through
+ * @param {string} moduleId - A string used to identify the source of any messages sent through
  * the returned MessageBus object's methods.
  * @returns {MessageBusObj} An API object that makes several functions available.
  */
@@ -270,7 +271,7 @@ const runningIdStore = new Map();
  * `myModule` the actual ID associated with the {@link MessageBusObj} API object will be
  * `myModule-3` if this method is called three times with this same `moduleId`.
  * @static
- * @param {string} moduleId A string used to identify the source of any messages sent through
+ * @param {string} moduleId - A string used to identify the source of any messages sent through
  * the returned MessageBus object's methods. Internally a counter is appended.
  * @returns {MessageBusObj}
  */

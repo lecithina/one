@@ -1,10 +1,3 @@
-/*
- * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2018
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
- */
-
 // @flow
 'use strict';
 
@@ -236,7 +229,7 @@ export function isFunction (thing: mixed): boolean %checks {
  *
  * With this in place Flow accepts the function as a type refinement for "string"
  * @static
- * @param {*} thing An argument that can be of any type
+ * @param {*} thing - An argument that can be of any type
  * @returns {boolean} True if the argument is a SHA-256 lowercase hexadecimal string, false if not
  */
 export function isHash (thing: mixed): boolean %checks {
@@ -266,7 +259,7 @@ export function ensureHash (thing: mixed): SHA256Hash {
  * FUNCTION: This must be a function declaration or Flow will have issues with "%checks", which
  * declares this a function that does type refinement.
  * @static
- * @param {*} thing Any value
+ * @param {*} thing - Any value
  * @returns {boolean} True if the given value is a ONE Reference object
  */
 export function isReferenceObject (thing: mixed): boolean %checks {
@@ -280,7 +273,7 @@ export function isReferenceObject (thing: mixed): boolean %checks {
  * This is a refinement of the `isReferenceObject` check that also checks that the `id` property
  * but no `hash` property is present.
  * @static
- * @param {*} thing Any value
+ * @param {*} thing - Any value
  * @returns {boolean} True if the given value is a ONE ID Reference object
  */
 export function isReferenceToIdObject (thing: mixed): boolean %checks {
@@ -416,9 +409,9 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
 
 /**
  * @private
- * @param {string} objType The type name of the Recipe the rule belongs to
- * @param {RecipeRule} thing The particular rule to check
- * @param {number} [index=0] The position in the array of rules that is the entire recipe, used
+ * @param {string} objType - The type name of the Recipe the rule belongs to
+ * @param {RecipeRule} thing - The particular rule to check
+ * @param {number} [index=0] - The position in the array of rules that is the entire recipe, used
  * to produce more useful error messages
  * @param {boolean} [isNested]
  * @returns {RecipeRule} Returns the RecipeRule ONE object
@@ -708,7 +701,7 @@ export function ensureRecipeObj (thing: mixed): RecipeObj {
 
 /**
  * @static
- * @param {*} thing Data e.g. from a network connection expected to be of format Array<SHA256Hash>
+ * @param {*} thing - Data e.g. from a network connection expected to be of format Array<SHA256Hash>
  * @returns {Array<SHA256Hash>} Returns the data now confirmed to be of type Array of SHA256Hash
  * @throws {TypeError} Throws a TypeError when the given data is not an array of (only) SHA-256
  * hashes

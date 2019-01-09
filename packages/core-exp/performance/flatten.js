@@ -1,5 +1,6 @@
-/* eslint-disable no-console,no-await-in-loop */
 'use strict';
+
+/* eslint-disable no-console,no-await-in-loop */
 
 /*
   Test different methods to flatten an array of arrays

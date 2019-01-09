@@ -4,7 +4,7 @@
 /* eslint-disable no-console, arrow-parens */
 
 /*::
-import type {AnyObjectCreation} from '../lib/storage.js.flow';
+import type {AnyObjectCreation,WriteStorageApi} from '../lib/storage.js.flow';
 import type {
     InstanceObj,PersonObj,PlanObj,RecipeObj,ReferenceObj,OneUnversionedObjectTypes,
     OneVersionedObjectTypes
@@ -36,10 +36,10 @@ const identity = {
 };
 
 /**
- * @param WriteStorage
- * @returns {Promise<void>}
+ * @param {Object} WriteStorage
+ * @returns {Promise<undefined>}
  */
-async function fn (WriteStorage) {
+async function fn (WriteStorage/*: WriteStorageApi*/) {
     const unversioned = await WriteStorage.storeUnversionedObject({
         type: 'OneTest$KeyValueMap',
         name: 'Demo Map',

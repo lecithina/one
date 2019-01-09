@@ -29,8 +29,8 @@ import {getStorageDirs} from './storage-base.js';
  * File classes `delete()` function which won't complain, and the iOS code contains an explicit
  * check to return silently without error if the file does not exist.
  * @static
- * @param {string} filename Plain filename without directory
- * @param {StorageDirTypes} [type='objects')]
+ * @param {string} filename - Plain filename without directory
+ * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<undefined>} A promise resolving with `undefined`
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */

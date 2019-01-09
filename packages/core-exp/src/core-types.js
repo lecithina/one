@@ -26,7 +26,7 @@ import type {WebsocketStatistics} from './websocket-promisifier.js';
  * @global
  * @typedef {string} SHA256Hash A SHA-256 hash in the form of 64 hexadecimal characters (lowercase)
  */
-// "OUTSOURCED" to global definition in flow-typed/One.js because if we do it here it is not
+// "OUTSOURCED" to global definition in flow-typed/one.core.js because if we do it here it is not
 // opaque within this file itself, which causes issues. So we would have to put it into an extra
 // file in any case, so I decided to just make it global.
 // export opaque type SHA256Hash: string = string;
@@ -35,12 +35,14 @@ import type {WebsocketStatistics} from './websocket-promisifier.js';
  * For Flow: The generic type "Function" was deprecated, but having a simple word is much more
  * readable than the complex Flow syntax that is supposed to be used instead. That is why we
  * create our own alias name.
+ * @private
  * @typedef {Function} AnyFunction
  */
 export type AnyFunction = (...args: any) => any;
 
 /**
  * The same as {@link AnyFunction} but the function must return a promise.
+ * @private
  * @typedef {Function} AnyAsyncFunction
  * @returns {Promise<*>} Returns a promise
  */
@@ -50,6 +52,7 @@ export type AnyAsyncFunction = (...args: any) => Promise<any>;
  * For Flow: The generic type "Object" was deprecated, but having a simple word is much more
  * readable than the complex Flow syntax that is supposed to be used instead. That is why we
  * create our own alias name.
+ * @private
  * @typedef {Object} AnyObject
  */
 export type AnyObject = {[key: string]: any};
@@ -75,6 +78,7 @@ export type Null<T> = null | T;
  * See
  * - {@link https://github.com/facebook/flow/issues/4672}
  * - {@link https://github.com/facebook/flow/issues/854}
+ * @private
  * @typedef {Function} ExtractArguments
  */
 type ExtractArguments =
@@ -91,6 +95,7 @@ type ExtractArguments =
  * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
  * Uses the {@link ExtractArguments} Flow helper and Flow's `$Call` to extract arguments of a
  * function into an array (limited to max. 6 parameters).
+ * @private
  * @typedef {Function} Arguments
  * @param {FlowFunctionType} F
  * @returns {Array<FlowTypes>} Returns the types of the function's parameters as an array
@@ -102,12 +107,14 @@ export type Arguments<T> = $Call<ExtractArguments, T>;
  * Source: https://flow.org/en/docs/types/utilities/
  * Takes a function type, and returns its return type. This is useful if you want to get the
  * return type of some function without actually calling it at runtime.
+ * @private
  * @typedef {Function} ExtractReturnType
  */
 type ExtractReturnType = <R, A>((...args: Array<A>) => R) => R;
 
 /**
  * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
+ * @private
  * @typedef {Function} ReturnType
  * @param {FlowFunctionType} F
  * @returns {FlowType} Returns the type of the return value of the function
@@ -119,12 +126,14 @@ export type ReturnType<F> = $Call<ExtractReturnType, F>;
  * Source: https://flow.org/en/docs/types/utilities/
  * Takes a function type, and returns its return type. This is useful if you want to get the
  * return type of some function without actually calling it at runtime.
+ * @private
  * @typedef {Function} ExtractPromiseReturnType
  */
 type ExtractPromiseReturnType = <R, A>((...args: Array<A>) => Promise<R>) => R;
 
 /**
  * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
+ * @private
  * @typedef {Function} PromiseReturnType
  * @param {FlowFunctionType} F
  * @returns {FlowType} Returns the type of the return value of the function, unwrapped from the
@@ -324,6 +333,7 @@ export type AccessObj = {|
 
 /**
  * The ID object for the {@link AccessObj|Access object} with only the ID properties
+ * @private
  * @typedef {Object} AccessIdObj
  * @property {('Access'|'AccessMutable')} type Fixed string 'Access' or 'AccessMutable'
  * depending on if the directed graph of ONE objects it points to contains any ID object links.
@@ -360,6 +370,7 @@ export type IdAccessObj = {|
 
 /**
  * The ID object for the {@link IdAccessObj|IdAccess object} with only the ID properties
+ * @private
  * @typedef {Object} IdAccessIdObj
  * @property {'IdAccess'} type Fixed string 'IdAccess'
  * depending on if the directed graph of ONE objects it points to contains any ID object links.
@@ -431,6 +442,7 @@ export type ChumObj = {|
 
 /**
  * The ID object for the {@link ChumObj|Chum object} with only the ID properties
+ * @private
  * @typedef {Object} ChumIdObj
  * @property {'Chum'} type Fixed string 'Chum'
  * @property {string} name
@@ -498,6 +510,7 @@ export type GroupObj = {|
 
 /**
  * The ID object for the {@link GroupObj|Group object} with only the ID properties
+ * @private
  * @typedef {Object} GroupIdObj
  * @property {'Group'} type Fixed string 'Group'
  * @property {string} name
@@ -564,6 +577,7 @@ export type InstanceObj = {|
 
 /**
  * The ID object for the {@link InstanceObj|Instance object} with only the ID properties
+ * @private
  * @typedef {Object} InstanceIdObj
  * @property {'Instance'} type Fixed string 'Instance'
  * @property {string} name The name of the instance chosen by the user
@@ -626,7 +640,9 @@ export type InstanceOptionsObj = {
 };
 
 /**
- * The ID object for the {@link InstanceOptionsObj|InstanceOptions object} with only the ID properties
+ * The ID object for the {@link InstanceOptionsObj|InstanceOptions object} with only the ID
+ * properties
+ * @private
  * @typedef {Object} InstanceOptionsIdObj
  * @property {'InstanceOptions'} type Fixed string 'InstanceOptions'
  * @property {string} The email of the instance owner chosen by the user
@@ -635,7 +651,7 @@ export type InstanceOptionsObj = {
 export type InstanceOptionsIdObj = {|
     type: 'InstanceOptions',
     email: string,
-    instanceName: string,
+    instanceName: string
 |};
 
 /**
@@ -690,6 +706,7 @@ export type ModuleObj = {|
 
 /**
  * The ID object for the {@link ModuleObj|Module object} with only the ID properties
+ * @private
  * @typedef {Object} ModuleIdObj
  * @property {'Module'} type Fixed string 'Module'
  * @property {string} name The name of the module
@@ -737,6 +754,7 @@ export type PersonObj = {|
 
 /**
  * The ID object for the {@link PersonObj|Person object} with only the ID properties
+ * @private
  * @typedef {Object} PersonIdObj
  * @property {'Person'} type Fixed string 'Person'
  * @property {string} email The email address of the person
@@ -817,13 +835,11 @@ export type PlanObj = {|
 |};
 
 /**
- * **This is not a ONE object** but part of {@link PlanEndObj|PlanEnd} objects. The objects are
- * created individually and only later added to a {@link PlanEndObj|PlanEnd} object, which is
- * why there is this separate type instead of adding this object to the
- * {@link PlanEndObj|PlanEnd} type.
- *
+ * This is part of {@link PlanEndObj|PlanEnd} objects. The objects are created individually and
+ * only later added to a {@link PlanEndObj|PlanEnd} object, which is why there is this separate
+ * type instead of adding this object to the {@link PlanEndObj|PlanEnd} type.
+ * @private
  * @typedef {Object} ObjectCreationResult
- * @property {'ObjectCreationResult'} type
  * @property {ReferenceObj} reference Instead of the actual object as in
  * {@link VersionedObjectResult} here we have a versioned object reference with the hash
  * and the ID hash
@@ -908,8 +924,20 @@ export type ObjectCreationResult = {|
  * just before writing the PlanEnd object
  * @property {SHA256Hash[]} child Array of hashes pointing to Plan objects of sub-Plans of
  * this Plan.
- * @property {ObjectCreationResult[]} object Array of {@link ObjectCreationResult} objects
- * pointing to all objects created by this Plan.
+ *
+ * @property {Object} object Array of objects pointing to all objects created by this Plan.
+ * @property {ReferenceObj} object.reference Instead of the actual object as in
+ * {@link VersionedObjectResult} here we have a versioned object reference with the hash
+ * and the ID hash
+ * @property {OneObjectTypeNames} object.type Since we don't have the actual object as in
+ * {@link VersionedObjectResult} object.where the type is available on the `type` property the ONE
+ * object type name of the created object is stored in this property
+ * @property {ObjectCreationStatus} object.status The object is completely new (no previous
+ * version either), a new version was created, or the exact same version already existed
+ * @property {SHA256Hash} [object.idHash] The ID hash if it is a versioned object
+ * @property {number} [object.timestamp] Timestamp of the version map entry, if this is data for a
+ * versioned object
+ *
  * @property {SHA256Hash[]} [clob] Array of hashes pointing to all CLOB (UTF-8) text files
  * created by this Plan. **Note:** The order may be randomly determined by the
  * asynchronous object creation.
@@ -1007,6 +1035,7 @@ export type RecipeObj = {|
 
 /**
  * The ID object for the {@link RecipeObj|Recipe object} with only the ID properties
+ * @private
  * @typedef {Object} RecipeIdObj
  * @property {'Recipe'} type Fixed string 'Recipe'
  * @property {string} name The type-name of the recipe
@@ -1524,19 +1553,19 @@ export const CORE_RECIPES: Array<RecipeObj> = [
             },
             {
                 // If `true` and the instance does not yet exist
-                // it is created, including all directories. If `false` and the instance does not exist the
-                // promise is rejected with an error.
-                // <span itemprop="createIfMissing">true-or-false</span>
+                // it is created, including all directories. If `false` and the instance does not
+                // exist the promise is rejected with an error. <span
+                // itemprop="createIfMissing">true-or-false</span>
                 itemprop: 'createIfMissing',
                 valueType: 'boolean',
                 optional: true
             },
             {
                 // For filesystem based storage (node.js) the directory
-                // where this ONE instances can store and read its objects. On browsers the name of the IndexedDB
-                // database, if this is not set a default of "OneDB" is used. This option is unused on mobile
-                // (react-native).
-                // <span itemprop="directory">some-path</span>
+                // where this ONE instances can store and read its objects. On browsers the name of
+                // the IndexedDB database, if this is not set a default of "OneDB" is used. This
+                // option is unused on mobile (react-native). <span
+                // itemprop="directory">some-path</span>
                 itemprop: 'directory',
                 valueType: 'string',
                 optional: true

@@ -23,8 +23,8 @@ import {getDbInstance} from './storage-base.js';
  *
  * **Note:** There will be no error if the file to be deleted does not exist to begin with.
  * @static
- * @param {string} filename The key to be deleted from the database
- * @param {StorageDirTypes} [type='objects')]
+ * @param {string} filename - The key to be deleted from the database
+ * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`.
  * @throws {TypeError} Throws a `TypeError` if no filename is given of the IndexedDB database
  * has not yet been initialized

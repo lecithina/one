@@ -36,9 +36,9 @@ type NamesAndLinks = {|
  *
  * @private
  * @param {Array<RecipeRule>} rules
- * @param {Map<string, RecipeRule>} [names=new Map()] A Map for fast access by name. Key: "name"
+ * @param {Map<string, RecipeRule>} [names=new Map()] - A Map for fast access by name. Key: "name"
  * property of the named rule; Value: the entire named rule object
- * @param {Set<RecipeRule>} [links=new Set()] All rules that inherit from another rule
+ * @param {Set<RecipeRule>} [links=new Set()] - All rules that inherit from another rule
  * @returns {NamesAndLinks}
  */
 function findAllNamesAndLinks (

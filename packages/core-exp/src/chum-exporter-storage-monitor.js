@@ -119,8 +119,8 @@ type ProcessNewAccessObjFn = ($ReadOnly<VersionedObjectResult<AccessObj | IdAcce
 type ProcessAccessObjsDataFn = (Array<HashAndIdHashAndTimestamp>) => Promise<boolean>;
 
 import {
-    isAccessObjectForPerson,
-    findForGroup as findAccessForGroup
+    findForGroup as findAccessForGroup,
+    isAccessObjectForPerson
 } from './find-access-objects.js';
 import {createNeverFailAsyncErrorWrapper} from './util/function.js';
 import {create as createMB} from './message-bus.js';
@@ -148,8 +148,8 @@ const MessageBus: MessageBusObj = createMB('chum-exporter-find-objects');
  * @private
  * @param {HashesCollectorFn} collector
  * @param {number} createdAfter
- * @param {function(Array<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
- * update events
+ * @param {function(Array<SHA256Hash>)} addIdLinkHashes - The cache used to subscribe to version
+ * map update events
  * @param {boolean} idObjectsLatestOnly
  * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
  * a promise that resolves when the iteration is over. It resolves with `true` when the
@@ -193,8 +193,8 @@ const createIterateOverNewObjectVersionFn = (
 /**
  * @private
  * @param {HashesCollectorFn} onIteratorObject
- * @param {function(Array<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
- * update events
+ * @param {function(Array<SHA256Hash>)} addIdLinkHashes - The cache used to subscribe to version
+ * map update events
  * @param {boolean} idObjectsLatestOnly
  * @returns {function(VersionMapUpdateInfo):Promise<boolean>} Returns a function used to
  * subscribe to version map updates
@@ -307,8 +307,8 @@ const createOnNewAccessObjectFn = (
  * @param {boolean} keepRunning
  * @param {function(Error)} onError
  * @param {SHA256Hash} personIdUsedByRemote
- * @param {function(SHA256Hash):boolean} addAccessibleHashToCache The cache is used
- * for access control for incoming requests
+ * @param {function(SHA256Hash):boolean} addAccessibleHashToCache - The cache is used for access
+ * control for incoming requests
  * @param {AddHashToCollectionFn} hashesCollectionAddHash
  * @param {Set<SHA256Hash>} idLinkHashes
  * @param {function(Array<SHA256Hash>)} addIdLinkHashes

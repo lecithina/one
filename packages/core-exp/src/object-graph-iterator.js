@@ -167,9 +167,9 @@ async function getHashesForIdHashes (
  * @private
  * @param {SHA256Hash} hash
  * @param {Array<SHA256Hash>} path
- * @param {function(IteratorCbParam)} cb Callback called for each object
+ * @param {function(IteratorCbParam)} cb - Callback called for each object
  * @param {ObjectGraphIteratorOptions} options
- * @param {Set<SHA256Hash>} seenHashes Internal parameter to avoid duplicates
+ * @param {Set<SHA256Hash>} seenHashes - Internal parameter to avoid duplicates
  * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
@@ -336,13 +336,13 @@ async function walk (
  * causes the iterator promise to reject with that error.
  *
  * @static
- * @param {SHA256Hash} hash The SHA-256 hash of the ONE object in storage that is to be used as
+ * @param {SHA256Hash} hash - The SHA-256 hash of the ONE object in storage that is to be used as
  * root node
- * @param {function(IteratorCbParam):undefined|Promise<undefined>} cb Callback function called
+ * @param {function(IteratorCbParam):undefined|Promise<undefined>} cb - Callback function called
  * for each ONE object node. It receives the ONE object and an object with lists of hash links
  * found in the object as arguments. If the callback function returns a promise the iteration
  * waits until the promise resolves before proceeding. Return values are ignored.
- * @param {ObjectGraphIteratorOptions} [options] An optional options object
+ * @param {ObjectGraphIteratorOptions} [options] - An optional options object
  * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
@@ -386,12 +386,12 @@ export async function iterate (
  * Same as {@link iterate} but it takes an ID hash instead of a hash and calls the iterator for
  * each version of the ID object.
  * @static
- * @param {SHA256Hash} idHash A SHA-256 ID hash of a versioned object
- * @param {function(IteratorCbParam):undefined|Promise<undefined>} cb Callback function called
+ * @param {SHA256Hash} idHash - A SHA-256 ID hash of a versioned object
+ * @param {function(IteratorCbParam):undefined|Promise<undefined>} cb - Callback function called
  * for each ONE object node. It receives the ONE object and an object with lists of hash links
  * found in the object as arguments. If the callback function returns a promise the iteration
  * waits until the promise resolves before proceeding. Return values are ignored.
- * @param {ObjectGraphIteratorOptions} [options] An optional options object
+ * @param {ObjectGraphIteratorOptions} [options] - An optional options object
  * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error

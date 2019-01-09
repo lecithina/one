@@ -51,8 +51,8 @@ import {isObject, isString} from './util/type-checks.js';
  *     );
  * }
  * @static
- * @param {WriteStorageApi} WriteStorage Storage API object with write functions
- * @param {...OneObjectType} objects One or more ONE objects
+ * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
+ * @param {...OneObjectType} objects - One or more ONE objects
  * @returns {Promise<Array<ObjectCreation>>}
  */
 export async function createObjects (

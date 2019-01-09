@@ -62,9 +62,9 @@ const MessageBus: MessageBusObj = createMB('util/promise');
  * retries after disconnects from the IMAP server to avoid triggering an alert on the server for
  * too many and too frequent connections.
  * @static
- * @param {number} delay Delay in milliseconds before the returned promise resolves
- * @param {*} [passThroughArg] Pass-through argument to resolve with, can be used to insert "wait()"
- * in a chain to pass through a value to the next promise function.
+ * @param {number} delay - Delay in milliseconds before the returned promise resolves
+ * @param {*} [passThroughArg] - Pass-through argument to resolve with, can be used to insert
+ * "wait()" in a chain to pass through a value to the next promise function.
  * @returns {Promise<*>}
  */
 export function wait<T> (delay: number, passThroughArg: T): Promise<T> {
@@ -87,11 +87,11 @@ export function wait<T> (delay: number, passThroughArg: T): Promise<T> {
  * returns the rejection from the timeout instead of waiting for the result of the original promise.
  *
  * @static
- * @param {number} [delay=0] Timeout in milliseconds. If the promise from the function has not
+ * @param {number} [delay=0] - Timeout in milliseconds. If the promise from the function has not
  * resolved by then we return a rejected promise. If the value is undefined or 0 the given
  * promise will be returned right away and no timeout will be run to race against the promise.
- * @param {Promise} promise The promise that the timeout (if one is given) is applied to.
- * @param {string} [txt=''] Text to include in the Error message after a timeout
+ * @param {Promise} promise - The promise that the timeout (if one is given) is applied to.
+ * @param {string} [txt=''] - Text to include in the Error message after a timeout
  * @returns {Promise} The given promise
  */
 export async function timeout<T> (
@@ -179,7 +179,7 @@ export async function timeout<T> (
  * *subsequent functions are not impacted and will still be run*! The serializer's function
  * merely is to ensure that none of the given functions are ever being executed at the same time.
  * @private
- * @param {...Function} functions Functions that return promises or values, in the latter case
+ * @param {...Function} functions - Functions that return promises or values, in the latter case
  * the values are wrapped in a promise.
  * @returns {Promise<*>} Returns the last promise added to the chain. Anything attached via
  * .then(..) to the returned promise is guaranteed to execute only after everything in the chain
@@ -253,9 +253,9 @@ const promiseTypes: Map<string, Promise<any>> = new Map();
  * *subsequent functions are not impacted and will still be run*! The serializer's function
  * merely is to ensure that none of the given functions are ever being executed at the same time.
  * @static
- * @param {string} type The given promise-producing functions are serialized together with any
+ * @param {string} type - The given promise-producing functions are serialized together with any
  * other ones we may already have serialized previously under the given `type` string.
- * @param {...Function} functions Functions that return promises or values, in the latter case
+ * @param {...Function} functions - Functions that return promises or values, in the latter case
  * the values are wrapped in a promise to be serializable. **That means synchronous functions will
  * become asynchronous.**
  * @returns {Promise<*>} Returns the last promise added to the chain. Anything attached via
@@ -299,7 +299,7 @@ export async function serializeWithType<T> (
  * promises it received resolved with. The function waits until all promises it was given have
  * resolved or rejected.
  * @static
- * @param {Promise[]} promises An array of Promise objects
+ * @param {Promise[]} promises - An array of Promise objects
  * @returns {Promise<Array<(*|Error)>>} **This promise always resolves** no matter the results
  * of the given promises. It returns resolved as well as rejected promise values as plain values.
  * Rejected promises contribute whatever value they were rejected with - which ideally is an Error
@@ -329,10 +329,10 @@ export function settleParallel<T> (
 
 /**
  * @private
- * @param {Function} fn A function returning a promise
- * @param {number} [delay=600] Delay between retries in milliseconds
- * @param {number} [delayMultiplier=2] The delay is multiplied by this number at each attempt
- * @param {number} [retries=3] How many times to retry
+ * @param {Function} fn - A function returning a promise
+ * @param {number} [delay=600] - Delay between retries in milliseconds
+ * @param {number} [delayMultiplier=2] - The delay is multiplied by this number at each attempt
+ * @param {number} [retries=3] - How many times to retry
  * @returns {Promise<*>}
  */
 async function retryFn<T> (
@@ -361,10 +361,12 @@ async function retryFn<T> (
  * The function returning a promise is executed again when the promise rejects until it either
  * resolves or the maximum number of retries is reached.
  * @static
- * @param {Function} fn A function returning a promise
- * @param {number} [delay=600] Delay between retries in milliseconds
- * @param {number} [retries=3] How many times to retry
- * @param {number} [delayMultiplier=2] The delay is multiplied by this number at each attempt
+ * @param {Function} fn - A function returning a promise
+ * @param {Object} [options]
+ * @param {number} [options.delay=600] - Delay between retries in milliseconds
+ * @param {number} [options.retries=3] - How many times to retry
+ * @param {number} [options.delayMultiplier=2] - The delay is multiplied by this number at each
+ * attempt
  * @returns {Promise<*>} Resolves with whatever the given function fn returns
  */
 export async function retry<T> (

@@ -36,10 +36,10 @@ import {
     mkdir,
     open,
     read,
-    readdir,
     readFile,
-    writeFile,
-    unlink
+    readdir,
+    unlink,
+    writeFile
 } from 'fs';
 import {join} from 'path';
 import {createCryptoHash} from './crypto-helpers.js';
@@ -62,6 +62,7 @@ const STORAGE_DIR = {
 
 /**
  * @static
+ * @param {StorageDirTypes} type
  * @returns {StorageDirTypes} Returns the storage directory for the given storage type
  * @throws {Error} Throws an error if the database has not yet been initialized
  */
@@ -118,7 +119,7 @@ function cleanTempFiles (): Promise<void> {
 /**
  * @private
  * @param {...string} directories
- * @returns {Promise<undefined>)
+ * @returns {Promise<undefined>}
  */
 function mkDirs (...directories: Array<string>): Promise<void> {
     return new Promise((resolve, reject): void => {
@@ -143,7 +144,7 @@ function mkDirs (...directories: Array<string>): Promise<void> {
 }
 
 /**
- * @param {string} file The file with the full path
+ * @param {string} file - The file with the full path
  * @returns {Promise<boolean>}
  */
 function fileExists (file: string): Promise<boolean> {
@@ -177,7 +178,7 @@ function fileExists (file: string): Promise<boolean> {
  * different platform files synchronized. That means no static typing, but there is a runtime
  * check anyway.
  * @param {SHA256Hash} instanceIdHash
- * @param {boolean} [createIfMissing] If `true` and the instance does not yet exist it is
+ * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
  * created, including all directories. If `false` and the instance does not exist the promise is
  * rejected with an error.
  * @param {string} [directory]
@@ -279,7 +280,7 @@ export function readUTF8TextFile (
  * the given filename to one function (promise) at a time!**
  *
  * @param {string} contents
- * @param {string} filename Plain filename relative to STORAGE_DIR
+ * @param {string} filename - Plain filename relative to STORAGE_DIR
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
@@ -330,7 +331,7 @@ export function writeUTF8TextFile (
  * the given filename to one function (promise) at a time!**
  *
  * @param {string} contents
- * @param {string} filename Plain filename relative to STORAGE_DIR
+ * @param {string} filename - Plain filename relative to STORAGE_DIR
  * @param {('version-maps' | 'reverse-maps')} type
  * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
@@ -378,9 +379,9 @@ export function writeUTF8SystemMapFile (
  * **This function is reserved for system internal version-map and reverse-map files.** All other
  * files written by ONE are static, and apart from PlanEnd object files saved under the SHA-256
  * hash of their contents.
- * @see {@link module:system/storage-base.writeUTF8TextFile}
+ * @see module:system/storage-base.writeUTF8TextFile
  * @param {string} contents
- * @param {string} filename Plain filename without directory
+ * @param {string} filename - Plain filename without directory
  * @param {('reverse-maps'|'version-maps')} type
  * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
@@ -480,7 +481,7 @@ export function getNCharacters (
 }
 
 /**
- * @param {string} filename With full path
+ * @param {string} filename - With full path
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<boolean>}
  * @throws {TypeError} Throws a `TypeError` if no filename is given
@@ -555,7 +556,7 @@ export function listAllReverseMapNames (): Promise<Array<string>> {
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
  * object it simply returns "BINARY".
- * @param {SHA256Hash} hash Hash identifying a ONE object in storage
+ * @param {SHA256Hash} hash - Hash identifying a ONE object in storage
  * @returns {Promise<string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
  * if the given string does not look like ONE object microdata
  */
@@ -582,7 +583,7 @@ export async function getFileType (
  * writes to files using their contents' SHA-256 as filename. That means even if, as part
  * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
  * possible to lose anything.
- * @param {string} str A UTF-8 string
+ * @param {string} str - A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
 export async function storeUTF8Clob (str: string): Promise<FileCreation> {
@@ -614,7 +615,7 @@ export async function storeUTF8Clob (str: string): Promise<FileCreation> {
  * **No reverse map updates**
  *
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
- * @param {Array<OneUnversionedObjectTypes>} objs Unversioned ONE objects in Javascript object
+ * @param {Array<OneUnversionedObjectTypes>} objs - Unversioned ONE objects in Javascript object
  * form.
  * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
  * creation.

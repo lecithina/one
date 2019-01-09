@@ -14,16 +14,12 @@
  * @module
  */
 
-import type {AnyObject} from '../core-types.js';
-
 /**
  * @static
- * @param {string} name
- * @returns {Promise<LoadModule>} The function resolves with the hashes of the ONE Module
- * objects that were loaded - the module directly named when calling this function as well as
- * all its dependencies.
+ * @param {string} name - The module to be loaded from the file system
+ * @returns {*} Return with the exports of the requested module
  */
-export function load (name: string): AnyObject | Function {
+export function systemLoader (name: string): any {
     // In react-native it is not possible to implement a dynamic require based on how the
     // packaging in react-native works.
     // That is why it's needed to statically require the ONE core modules.

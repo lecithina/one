@@ -30,7 +30,7 @@ const uint8ArrayToHex = (array: Uint8Array): string => {
  * implementation depends on the platform. This function is asynchronous because the hash
  * function of the crypto API implemented in browsers is asynchronous.
  * @static
- * @param {string} s The input string
+ * @param {string} s - The input string
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
  * input string
  */
@@ -49,7 +49,7 @@ export async function createCryptoHash (s: string): Promise<SHA256Hash> {
 /**
  * Helper function that creates a random string consisting of hexadecimal characters.
  * @static
- * @param {number} [length=80] Length must be an even number
+ * @param {number} [length=80] - Length must be an even number
  * @returns {string} A random string consisting of hexadecimal characters of the given length or 64
  * characters long
  */

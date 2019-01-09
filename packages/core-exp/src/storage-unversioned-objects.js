@@ -31,7 +31,7 @@ const MessageBus: MessageBusObj = createMB('storage-unversioned-objects');
  * Converts the input object to microdata (string) and then calls storeUTF8Clob()
  * @see {@link module:storage-base-common.storeUTF8Clob|storage-base-common.storeUTF8Clob}
  * @static
- * @param {OneObjectTypes} obj An unversioned ONE object **which is cloned** to not be affected if
+ * @param {OneObjectTypes} obj - An unversioned ONE object **which is cloned** to not be affected if
  * the calling code mutates the object later. This is especially important because the (cloned)
  * object (reference) is included in the result returned by this function. Cloning ensures the
  * hash data matches the object even if the original object is mutated.
@@ -96,7 +96,7 @@ export async function storeUnversionedObject<T: OneUnversionedObjectTypes> (
  * Reads the microdata string of a ONE object from storage and converts it to a Javascript
  * representation.
  * @static
- * @param {SHA256Hash} hash A filename
+ * @param {SHA256Hash} hash - A filename
  * @returns {Promise<OneObjectTypes>} Resolves with a ONE object created from the contents of the
  * file referenced by "hash" - if possible. The promise is rejected with an Error whose name
  * property is set to "FileNotFoundError" if the object does not exist.
@@ -127,8 +127,8 @@ export async function getObject (hash: SHA256Hash): Promise<OneObjectTypes> {
  * object it expects from a given hash.
  * @see {@link module:storage-unversioned-objects.getObject|getObject}
  * @static
- * @param {SHA256Hash} hash A filename
- * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} type Any one of the type string
+ * @param {SHA256Hash} hash - A filename
+ * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} type - Any one of the type string
  * constant from ONE object recipes for any ONE object, or an array of those names.
  * @returns {Promise<OneObjectTypes>} Resolves with a ONE object created from the contents of the
  * file referenced by "hash" - if possible. The promise is rejected with an Error whose name

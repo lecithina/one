@@ -237,7 +237,7 @@ export function readUTF8TextFile (
  * the given filename to one function (promise) at a time!**
  * @static
  * @param {string} contents
- * @param {string} filename Plain filename relative to STORAGE_DIR[type]
+ * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
@@ -308,7 +308,7 @@ export function writeUTF8TextFile (
  * the given filename to one function (promise) at a time!**
  * @static
  * @param {string} contents
- * @param {string} filename Plain filename relative to STORAGE_DIR[type]
+ * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
  * @param {('version-maps' | 'reverse-maps')} type
  * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
@@ -370,8 +370,8 @@ export function writeUTF8SystemMapFile (
  * files written by ONE are static, and apart from PlanEnd object files saved under the SHA-256
  * hash of their contents.
  * @static
- * @param {string} contents The string to append
- * @param {string} filename Plain filename
+ * @param {string} contents - The string to append
+ * @param {string} filename - Plain filename
  * @param {('reverse-maps'|'version-maps')} type
  * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
@@ -506,7 +506,7 @@ export function exists (
  * @returns {Promise<Array<string>>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-export function listAllObjectHashes (): Promise<SHA256Hash[]> {
+export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = getDbInstance().transaction('objects');
 
@@ -528,7 +528,7 @@ export function listAllObjectHashes (): Promise<SHA256Hash[]> {
  * @returns {Promise<Array<string>>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-export function listAllIdHashes (): Promise<SHA256Hash[]> {
+export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = getDbInstance().transaction('version-maps');
 
@@ -571,7 +571,7 @@ export function listAllReverseMapNames (): Promise<Array<string>> {
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
  * object it simply returns "BINARY".
  * @static
- * @param {SHA256Hash} hash Hash identifying a ONE object in storage
+ * @param {SHA256Hash} hash - Hash identifying a ONE object in storage
  * @returns {Promise<string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
  * if the given string does not look like ONE object microdata
  */
@@ -599,7 +599,7 @@ export async function getFileType (
  * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
  * possible to lose anything.
  * @static
- * @param {string} str A UTF-8 string
+ * @param {string} str - A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
 export async function storeUTF8Clob (str: string): Promise<FileCreation> {
@@ -638,7 +638,7 @@ type StoreObjTriple<T: OneUnversionedObjectTypes> = [T, string, SHA256Hash];
 
 /**
  * @private
- * @param data
+ * @param {Array<*>} data
  * @returns {Promise<UnversionedObjectResult>}
  */
 function storeObjs<T: OneUnversionedObjectTypes> (
@@ -687,7 +687,7 @@ function storeObjs<T: OneUnversionedObjectTypes> (
  *
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
  * @static
- * @param {Array<OneUnversionedObjectTypes>} objs Unversioned ONE objects in Javascript object
+ * @param {Array<OneUnversionedObjectTypes>} objs - Unversioned ONE objects in Javascript object
  * form.
  * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
  * creation.

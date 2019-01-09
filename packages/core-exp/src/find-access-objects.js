@@ -84,8 +84,8 @@ export async function findForGroup (
  * limit the returned hashes to Access objects created after the given time (by timestamp entry
  * in the Access object's version map).
  * @static
- * @param {SHA256Hash} personIdHash The ID hash of a Person object
- * @param {number} [createdAfter] Optional numeric timestamp to only list Access objects created
+ * @param {SHA256Hash} personIdHash - The ID hash of a Person object
+ * @param {number} [createdAfter] - Optional numeric timestamp to only list Access objects created
  * later than this if they are of type `Access`, i.e. they point to an immutable graph without
  * ID object links. The timestamp is not used for access objects of type 'AccessMutable', since
  * we don't know if a new version was created later than `timestamp` for any ID object link in

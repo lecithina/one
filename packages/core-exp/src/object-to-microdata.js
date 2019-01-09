@@ -64,10 +64,10 @@
 
 import type {
     AnyObject,
-    OneObjectTypes,
-    RecipeRule,
-    OneVersionedIdObjectTypes,
     OneObjectTypeNames,
+    OneObjectTypes,
+    OneVersionedIdObjectTypes,
+    RecipeRule,
     ValueTypeStrings,
     Void
 } from './core-types.js';
@@ -113,7 +113,7 @@ const BASE_TYPES = new Set(['string', 'number', 'boolean']);
  *
  * See {@link https://stackoverflow.com/a/7279035/544779}
  * @static
- * @param {string} value The raw string of a ONE object property value potentially containing
+ * @param {string} value - The raw string of a ONE object property value potentially containing
  * characters that would break the HTML parsing of the microdata
  * @returns {string} Returns the string with "<", ">" and "&" characters replaced by their
  * respective HTML entities
@@ -131,9 +131,9 @@ export function escapeForHtml (value: string): string {
  * rather than an actual sequence. In this case we have to impose an order ourselves so that the
  * same microdata string is created no matter in which (random) order we get the array.
  * @static
- * @param {Array<string>} array MUTATED The string array to be sorted (or not), sorted in place
+ * @param {Array<string>} array - MUTATED The string array to be sorted (or not), sorted in place
  * instead of creating a new array for efficiency
- * @param {boolean} [sort=false] Treat the array as an array and not as an unsorted "bag" of
+ * @param {boolean} [sort=false] - Treat the array as an array and not as an unsorted "bag" of
  * stuff, if the app guarantees that the same data will always be in the exact same order in the
  * array so that the SHA-256 hash of the microdata string representation always is the same
  * @returns {string} Returns a string created from the sorted (or not) array of strings
@@ -154,22 +154,23 @@ export function maybeSortAndCreateString (
  * @param {Array<OneObjectTypes>} objects
  * @returns {TypeError}
  */
-const createError = (
+function createError (
     refType: 'Reference' | 'ReferenceToId',
     type: OneObjectTypeNames,
     objects: $ReadOnlyArray<OneObjectTypes>
-): TypeError =>
-    new TypeError(
+): TypeError {
+    return new TypeError(
         `Expected "${refType}", got "${type}": ${stringify(objects)}\n` +
         'If this is an IMPLODED OBJECT explode it first'
     );
+}
 
 /**
  * Convert an array of ONE object(s) of the type(s) specified in rule.referenceTo (for directly
  * included objects) or in rule.referenceTo (for imploded reference objects) to microdata. Test
  * each value if it violates the types specified in the rule.
  * @private
- * @param {RecipeRule} rule A rule **with inheritance already resolved** (property
+ * @param {RecipeRule} rule - A rule **with inheritance already resolved** (property
  * `inheritFromNamedRule`)
  * @param {Array<OneObjectTypes>} objects
  * @returns {string} microdata (HTML)
@@ -261,9 +262,9 @@ function isTypeCorrect (newVal: mixed, valueType?: ValueTypeStrings = 'string'):
  * Convert basic types - i.e. everything other than included ONE objects or nested objects - to
  * microdata. If a value is an object make sure the rule expects one.
  * @private
- * @param {RecipeRule} rule A rule **with inheritance already resolved** (property
+ * @param {RecipeRule} rule - A rule **with inheritance already resolved** (property
  * `inheritFromNamedRule`)
- * @param {Array<(string|number|object)>} values
+ * @param {Array<(string|number|Object)>} values
  * @returns {string} microdata (HTML)
  * @throws {Error}
  */
@@ -351,9 +352,9 @@ function convertBasicType (
 
 /**
  * @private
- * @param {RecipeRule} rule Link to the recipe to use (defined in this module above). The rule
+ * @param {RecipeRule} rule - Link to the recipe to use (defined in this module above). The rule
  * is expected to **have inheritance already resolved** (property `inheritFromNamedRule`)
- * @param {Array<(string|number|object|OneObjectTypes)>} val
+ * @param {Array<(string|number|Object|OneObjectTypes)>} val
  * @returns {string}
  * @throws {Error}
  */
@@ -423,10 +424,10 @@ function convertValue (
 /**
  * @private
  * @param {OneObjectTypes} objects
- * @param {string} itemprop This property is set for included objects assigned to a property
+ * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
- * @param {RecipeRule[]} rules
- * @param {boolean} [sort] Treat the array as an array and not as an unsorted "bag" of
+ * @param {Array<RecipeRule>} rules
+ * @param {boolean} [sort] - Treat the array as an array and not as an unsorted "bag" of
  * stuff, if the app guarantees that the same data will always be in the exact same order in the
  * array so that the SHA-256 hash of the microdata string representation always is the same
  * @returns {string}
@@ -485,9 +486,9 @@ function convertNestedObjects (
  *
  * @private
  * @param {OneObjectTypes} obj
- * @param {string} itemprop This property is set for included objects assigned to a property
+ * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
- * @param {boolean} [makeIdObject=false] If set to true only rules marked as ID-object rules are
+ * @param {boolean} [makeIdObject=false] - If set to true only rules marked as ID-object rules are
  * used, so the resulting microdata can be used to calculate an ID hash.
  * @returns {string}
  * @throws {(Error|TypeError)}
@@ -556,8 +557,8 @@ function convertObject (
  * then check for a property on the object. Also, any rule for which there is no data is ignored
  * unless it is an ID rule, since properties identifying the object cannot be missing.
  * @static
- * @param {OneObjectTypes} obj A Javascript object describing a ONE object
- * @param {boolean} [makeIdObject=false] If set to true only rules marked as ID-object rules are
+ * @param {OneObjectTypes} obj - A Javascript object describing a ONE object
+ * @param {boolean} [makeIdObject=false] - If set to true only rules marked as ID-object rules are
  * used, so the resulting microdata can be used to calculate an ID hash. This also adds an
  * additional attribute `data-id-object="true"` to the opening outer `<span>` tag so that we get
  * a different SHA-256 compared to the one we would get for the same object, with the same

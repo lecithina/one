@@ -45,8 +45,8 @@ export const USE_BASE64 = true;
  * chunk of the given buffer size is read every given number of milliseconds. It only stops if
  * there is an error or when the file is completely read.
  * @static
- * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
- * @param {('base64'|'utf8')} [encoding] Use 'utf8' for streams of UTF-8 text files if you want
+ * @param {SHA256Hash} hash - Hash (and filename) of a ONE object, CLOB or BLOB
+ * @param {('base64'|'utf8')} [encoding] - Use 'utf8' for streams of UTF-8 text files if you want
  * them streamed as UTF-8 (otherwise they are just treated as binary streams). Everything else is
  * treated as "binary" and can be streamed as pure binary stream (ArrayBuffer, leave this
  * parameter undefined), or as base64 encoded binary stream (the React Native platform does not
@@ -178,7 +178,7 @@ export function createFileReadStream (
                 writable: false,
                 value: streamTracker.promise
             }
-        }: Object)
+        }: AnyObject)
     );
 }
 
@@ -190,7 +190,7 @@ export function createFileReadStream (
  * Have a look at the description of the {@link SimpleWriteStream} object returned by the method
  * for coding style information (purpose of "promise" property, for example).
  * @static
- * @param {('base64'|'utf8')} encoding 'base64' for binary (buffer as input), 'utf8'
+ * @param {('base64'|'utf8')} encoding - 'base64' for binary (buffer as input), 'utf8'
  * for UTF-8 string streams. If undefined on this particular platform "ascii" is used, which is
  * an extremely inefficient type Array<number> that has to be constructed byte by byte. This is
  * due to React Native not supporting the transport of real buffers (areas of memory as-is)

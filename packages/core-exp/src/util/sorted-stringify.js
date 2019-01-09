@@ -12,6 +12,7 @@
  * @module
  */
 
+import type {AnyObject} from '../core-types.js';
 import {PLATFORMS} from '../platforms.js';
 import {platform} from '../system/platform.js';
 
@@ -20,14 +21,14 @@ import {platform} from '../system/platform.js';
  * except for the way to find the object keys, Object.keys() vs. Reflect.ownKeys())
  * @private
  * @param {Object} obj
- * @param {Array<string>} keys MUTATED (sorted in place)
+ * @param {Array<string>} keys - MUTATED (sorted in place)
  * @param {Set<Object>} seenObjects
  * @returns {string}
  */
 const buildObjString = (
-    obj: $ReadOnly<Object>,
+    obj: $ReadOnly<AnyObject>,
     keys: Array<string>,
-    seenObjects: Set<Object>
+    seenObjects: Set<AnyObject>
 ): string => {
     keys.sort();
 
@@ -64,11 +65,11 @@ const buildObjString = (
 /**
  * Inner stringify function: The "seenObjects" parameter is not visible in the public function.
  * @private
- * @param {*} obj A value or an object.
+ * @param {*} obj - A value or an object.
  * @param {Set<Object>} seenObjects
  * @returns {string} Returns a JSON string
  */
-function actualStringify (obj: any, seenObjects: Set<Object>): string {
+function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
     let jsonStr = '';
 
     // Circle detection - Like the native stringify function we do not handle circles, but we want
@@ -198,7 +199,7 @@ function actualStringify (obj: any, seenObjects: Set<Object>): string {
  * See {@link https://abdulapopoola.com/2017/02/27/what-you-didnt-know-about-json-stringify/}
  * for information about some of the idiosyncrasies of JSON conversion in JavaScript.
  * @static
- * @param {*} obj A value or an object.
+ * @param {*} obj - A value or an object.
  * @returns {string} Returns a JSON string
  */
 export function stringify (obj: any): string {

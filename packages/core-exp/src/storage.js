@@ -20,12 +20,12 @@
  */
 
 import type {
-    ReferenceToIdObj,
     OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
     ReferenceObj,
+    ReferenceToIdObj,
     Void
 } from './core-types.js';
 import type {SimpleWriteStream} from './storage-base-common.js';
@@ -564,7 +564,7 @@ export type WriteStorageApi = {
     storeUnversionedObjects: <T: OneUnversionedObjectTypes> (objs: $ReadOnlyArray<T>) => Promise<Array<UnversionedObjectResult<T>>>
 };
 
-import {calculateIdHashOfObj, MICRODATA_START} from './util/object.js';
+import {MICRODATA_START, calculateIdHashOfObj} from './util/object.js';
 import {readUTF8TextFile} from './system/storage-base.js';
 import {getAllEntries} from './version-map-query.js';
 
@@ -594,7 +594,7 @@ export {CREATION_STATUS} from './storage-base-common.js';
  * opposite of function {@link module:storage.getObjectAsMicrodata|`getObjectAsMicrodata`} which
  * returns only ONE microdata but nothing else.
  * @static
- * @param {SHA256Hash} hash Hash of a text file in storage
+ * @param {SHA256Hash} hash - Hash of a text file in storage
  * @returns {Promise<string>} The content of the text file with the given hash
  */
 export async function getTextFile (hash: SHA256Hash): Promise<string> {
@@ -622,7 +622,7 @@ export async function getTextFile (hash: SHA256Hash): Promise<string> {
  * function that returns ONE object microdata specifically. This is the opposite of function
  * {@link module:storage.getCLOB|`getCLOB`} which returns all text files *but* ONE microdata.
  * @static
- * @param {SHA256Hash} hash Hash of a ONE object in storage
+ * @param {SHA256Hash} hash - Hash of a ONE object in storage
  * @returns {Promise<string>} The microdata of the ONE object with the given hash
  */
 export async function getObjectAsMicrodata (hash: SHA256Hash): Promise<string> {
@@ -711,7 +711,7 @@ export {getAllEntries as listVersionsByIdHash} from './version-map-query.js';
  * and object hashes which can then be used to retrieve a specific version.
  * @see {@link module:storage-versioned-objects~listVersionsByIdHash|listVersionsByIdHash}
  * @static
- * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID
+ * @param {OneVersionedObjectTypes} obj - A versioned ONE object which is used to create its ID
  * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
  * just ID properties, they will be ignored.
  * @returns {Promise<VersionMapEntry[]>} A list of objects with the hashes of the Plans that

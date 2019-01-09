@@ -79,12 +79,12 @@ import {serializeWithType} from './util/promise.js';
 
 /**
  * @private
- * @param {string} mapName The filename of the reverse map
- * @param {SHA256Hash} fromHash **From** the target of a reference (hash, or an ID hash if the
+ * @param {string} mapName - The filename of the reverse map
+ * @param {SHA256Hash} fromHash - **From** the target of a reference (hash, or an ID hash if the
  * object is a versioned object and the reference pointing to it is an ID reference)
- * @param {(SHA256Hash|SHA256Hash[])} toHash **To** the object that contains the reference
- * @param {(SHA256Hash|'')} [toIdHash=''] If the referencing object is versioned we get its ID hash
- * too, and it will also be written to the reverse map. This hash represents the version map,
+ * @param {(SHA256Hash|SHA256Hash[])} toHash - **To** the object that contains the reference
+ * @param {(SHA256Hash|'')} [toIdHash=''] - If the referencing object is versioned we get its ID
+ * hash too, and it will also be written to the reverse map. This hash represents the version map,
  * which is useful to check if this reference comes from the most current version of the object.
  * This in turn is needed for access checks, for example, where the versioned object types
  * Access and Group determine access, but only there most current version should be used.
@@ -129,12 +129,12 @@ async function serializedAppendEntry (
 /**
  * Note: There are no duplicate entries. Every entry needs to exist only once.
  * @static
- * @param {string} mapName The filename of the reverse map to append to. It is based on an ID
+ * @param {string} mapName - The filename of the reverse map to append to. It is based on an ID
  * hash if the map is for a versioned object, the concrete hash if it is for an unversioned object.
- * @param {SHA256Hash} fromHash **From** the target of a reference (a hash, or an ID hash if the
+ * @param {SHA256Hash} fromHash - **From** the target of a reference (a hash, or an ID hash if the
  * object is a versioned object and the reference pointing to it is an ID reference)
- * @param {SHA256Hash} toHash **To** the object that contains the reference
- * @param {SHA256Hash} [toIdHash] If the referencing object is versioned we get its ID hash
+ * @param {SHA256Hash} toHash - **To** the object that contains the reference
+ * @param {SHA256Hash} [toIdHash] - If the referencing object is versioned we get its ID hash
  * too, and it will also be written to the reverse map. This hash represents the version map,
  * which is useful to check if this reference comes from the most current version of the object.
  * This in turn is needed for access checks, for example, where the versioned object types
@@ -177,8 +177,8 @@ export function createMapOrAppendEntry (
  * Keys ("from" hashes) are ignored to find (and remove) *all* entries pointing to the given
  * "to" hash.
  * @private
- * @param {string} mapName The filename of the version map
- * @param {SHA256Hash} toHash **To** the object that contains the reference
+ * @param {string} mapName - The filename of the version map
+ * @param {SHA256Hash} toHash - **To** the object that contains the reference
  * @returns {Promise<boolean>}
  */
 async function serializedRemoveEntry (
@@ -228,7 +228,7 @@ async function serializedRemoveEntry (
  * look for. The key does not matter, entries for _any_ key should be removed if they point to
  * the object that is about to be removed.
  * @static
- * @param {string} mapName The filename of the (system) map to append to
+ * @param {string} mapName - The filename of the (system) map to append to
  * @param {SHA256Hash} toHash
  * @returns {Promise<boolean>} A promise that resolves with `true` if the given entry was
  * removed and with `false` if it could not be found and therefore not be removed.

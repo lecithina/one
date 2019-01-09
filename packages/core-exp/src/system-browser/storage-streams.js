@@ -123,8 +123,8 @@ export const USE_BASE64 = undefined;
 
 /**
  * @static
- * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
- * @param {('base64'|'utf8')} [encoding] Use 'utf8' for streams of UTF-8 text files if you want
+ * @param {SHA256Hash} hash - Hash (and filename) of a ONE object, CLOB or BLOB
+ * @param {('base64'|'utf8')} [encoding] - Use 'utf8' for streams of UTF-8 text files if you want
  * them streamed as UTF-8 (otherwise they are just treated as binary streams). Everything else is
  * treated as "binary" and can be streamed as pure binary stream (ArrayBuffer, leave this
  * parameter undefined), or as base64 encoded binary stream (the React Native platform does not
@@ -144,7 +144,6 @@ export const USE_BASE64 = undefined;
  * ENCODING ERROR CONDITIONS: This is why this platform has unique error conditions. On node.js
  * you could deliver a UTF-8 file as binary (buffer), on React Native as base64 encoded binary.
  * On the browser we insist they are only sent with "utf8" encoding to avoid conversions.
- * @static
  * @returns {SimpleReadStream} Returns a simple platform-independent readable stream.
  * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
@@ -269,7 +268,7 @@ export function createFileReadStream (
 
 /**
  * @private
- * @param {Array<ArrayBuffer>} buffers MUTATED: The array is emptied to allow garbage
+ * @param {Array<ArrayBuffer>} buffers - MUTATED: The array is emptied to allow garbage
  * collection (if the runtime wants to), so that the contents does not occupy RAM twice when all is
  * done
  * @returns {ArrayBuffer}
@@ -303,7 +302,7 @@ function concatenateBuffersAndClearArray (buffers: Array<ArrayBuffer>): ArrayBuf
  * Have a look at the description of the {@link SimpleWriteStream} object returned by the method
  * for coding style information (purpose of "promise" property, for example).
  * @static
- * @param {('base64'|'utf8')} [encoding] 'utf8' for text file streams or 'base64' for base64
+ * @param {('base64'|'utf8')} [encoding] - 'utf8' for text file streams or 'base64' for base64
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */

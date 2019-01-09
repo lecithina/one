@@ -28,18 +28,18 @@
  */
 
 import type {FindAccessibleObjectsFn} from './chum-exporter-storage-monitor.js';
-import type {Arguments, PersonObj, Void} from './core-types.js';
+import type {PersonObj, Void} from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {SimpleReadStream} from './storage-base-common.js';
 import type {VersionedObjectResult} from './storage.js';
 
 import {create as createMB} from './message-bus.js';
 import type {NeverFailAsyncErrorWrappedFn} from './util/function.js';
-import {calculateIdHashOfObj, MICRODATA_START} from './util/object.js';
+import {MICRODATA_START, calculateIdHashOfObj} from './util/object.js';
 import {readUTF8TextFile} from './system/storage-base.js';
 import {createFileReadStream} from './system/storage-streams.js';
 import {getObjectByIdHash} from './storage-versioned-objects.js';
-import {isObject, ensureArrayOfSHA256Hash, ensureHash} from './util/type-checks.js';
+import {ensureArrayOfSHA256Hash, ensureHash, isObject} from './util/type-checks.js';
 import {getNthHash as getNthVersionMapHash} from './version-map-query.js';
 
 const MessageBus: MessageBusObj = createMB('chum-exporter-service-functions');
@@ -53,7 +53,8 @@ const MessageBus: MessageBusObj = createMB('chum-exporter-service-functions');
  * for all exceptions the error message actually sent to the other instance is replaced by a
  * generic one, but on our side we log the real error (message-bus "log" service).
  * @static
- * @param {function():undefined} onAuthenticated Can be callback or a
+ * @function
+ * @param {function():undefined} onAuthenticated - Can be callback or a
  * {@link module:promise.createTrackingPromise|tracking-promise's} `resolve` function
  * @returns {function(SHA256Hash,SHA256Hash):Promise<undefined>} Returns a function to handle
  * authentication of the remote Chum importer
@@ -102,11 +103,13 @@ const DEFAULT_MAX_NOTIFICATION_DELAY = 500;
  * If parameter "keepRunning" is set to true the Chum exporter will send `ACCESSIBLE_OBJECTS_EVENT`
  * events whenever new objects are created by this instance that are accessible to the connected
  * instance during the lifetime of the websocket connection.
- * @param {FindAccessibleObjectsFn} findAccessibleObjectsDETACHED A function that is
+ * @static
+ * @function
+ * @param {FindAccessibleObjectsFn} findAccessibleObjectsDETACHED - A function that is
  * decoupled from the context of this function by being run through `setTimeout`. The function
  * was WRAPPED before it was given to us here and reports all its errors to
  * {@link module:chum-exporter.create|chum-exporter's create() function} where it was created.
- * @param {boolean} keepRunningLocalSetting The local instance's `keepRunning` setting to
+ * @param {boolean} keepRunningLocalSetting - The local instance's `keepRunning` setting to
  * compare against the one received from the remote instance. They must be equal because both
  * instances should have the same expectation about the connection.
  * @returns {function({AccessibleObjectsRequestOptions}):number} Returns a function that handles
@@ -168,6 +171,8 @@ export const createFindAccessibleObjectsFn = (
  * if that instance does not have the recipe for that type of object yet. In this case it first
  * has to get (and locally register) the recipe before it can proceed with the processing of the
  * transferred ONE object.
+ * @static
+ * @function
  * @param {function(SHA256Hash):undefined} logSentObject
  * @returns {function(string):string} Returns a function that takes a ONE object type string
  * and returns a ONE Recipe object in microdata form
@@ -216,8 +221,10 @@ export const createSendRecipeFn = (
  * dependencies or possibly their type definition can be obtained and saved first and checks can be
  * performed. BLOBs (actual ones) don't have either and saving the incoming stream always ends
  * in the BLOB object having been created right away on the receiving side.
+ * @static
+ * @function
  * @param {function(SHA256Hash):undefined} logSentBlob
- * @param {function(SHA256Hash):undefined|boolean} getAccessibleHashStatus Any boolean value
+ * @param {function(SHA256Hash):undefined|boolean} getAccessibleHashStatus - Any boolean value
  * means the hash is accessible and the boolean value shows whether the remote instance already
  * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
  * hash in the map of accessible objects.
@@ -287,8 +294,10 @@ export const createSendBlobFn = (
  * dependencies or possibly their type definition can be obtained and saved first and checks can be
  * performed. BLOBs (actual ones) don't have either and saving the incoming stream always ends
  * in the BLOB object having been created right away on the receiving side.
+ * @static
+ * @function
  * @param {function(SHA256Hash):undefined} logSentObject
- * @param {function(SHA256Hash):undefined|boolean} getAccessibleHashStatus Any boolean value
+ * @param {function(SHA256Hash):undefined|boolean} getAccessibleHashStatus - Any boolean value
  * means the hash is accessible and the boolean value shows whether the remote instance already
  * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
  * hash in the map of accessible objects.
@@ -356,7 +365,9 @@ export const createSendObjectFn = (
  * The purpose of the removal from the accessible-hashes-hashes list is to limit the potential
  * size of that list by removing entries that are no longer needed. Once a hash has been
  * acknowledged by the remote Chum importer we expect it to not issue another request for that
- * hash, so whether the remote instance transferred the file or not does not matter.
+ * hash, so whether the remote instance transferred the file or not does not
+ * @static
+ * @function
  * @param {function(Array<SHA256Hash>)} onAcknowledgeMsg
  * @returns {function(Array<SHA256Hash>)} Returns a function that handles ACKNOWLEDGE requests
  */

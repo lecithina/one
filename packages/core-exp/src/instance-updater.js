@@ -35,9 +35,9 @@ import {calculateIdHashOfObj} from './util/object.js';
  * Note that recipes are *not* added to the runtime, since you might be updating an inactive
  * Instance object.
  * @static
- * @param {WriteStorageApi} WriteStorage Storage API object with write functions
- * @param {string} instanceName A name given to the instance by the user
- * @param {PersonObj} ownerId The ID Person object of the instance owner
+ * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
+ * @param {string} instanceName - A name given to the instance by the user
+ * @param {PersonObj} ownerId - The ID Person object of the instance owner
  * @param {Array<RecipeObj>} [recipes=[]]
  * @param {Array<ModuleObj>} [modules=[]]
  * @returns {Promise<Array<ObjectCreation>>} Returns the result of creating the Instance
