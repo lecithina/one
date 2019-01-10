@@ -915,7 +915,7 @@ module.exports.createObjects = function (WriteStorage, name) {
             for (let i = 0; i < objsPromises.length; i++) {
                 objsPromises[i] = WriteStorage.storeUnversionedObject({
                     type: 'OneTest$TestUnversioned',
-                    value: [
+                    data: [
                         'Getting it to work with higher values\n' +
                         'Although most common Unicode values can be represented with one 16-bit' +
                         ' number (as expected early on during JavaScript standardization) and' +
@@ -975,7 +975,7 @@ module.exports.createObjects = function (WriteStorage, name) {
             for (let i = 0; i < objs.length; i++) {
                 objs[i] = {
                     type: 'OneTest$TestUnversioned',
-                    value: [
+                    data: [
                         'Getting it to work with higher values\n' +
                         'Although most common Unicode values can be represented with one 16-bit' +
                         ' number (as expected early on during JavaScript standardization) and' +
