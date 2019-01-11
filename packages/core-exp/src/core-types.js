@@ -1264,8 +1264,10 @@ export type ReferenceToIdObj = {|
  * - `ORDERED_BY.APP`: When converting the array of values the order is left as-is. This means
  * that an array of the exact same elements in different order is going to lead to a microdata
  * representation that is different, which leads to a different SHA-256 hash.
- * @global
- * @typedef {{ONE:'orderedByONE', APP:'orderedByApp'}} ORDERED_BY
+ * @static
+ * @type {Object}
+ * @property {'orderedByONE'} ONE
+ * @property {'orderedByApp'} APP
  */
 export const ORDERED_BY = {
     ONE: 'orderedByONE',
@@ -1283,7 +1285,7 @@ export const ORDERED_BY = {
  * throughout the code because we found issues with using the much more concrete union type. For
  * example, checking if a string we get from a random source (such as storage) is a known type
  * already leads to (type-related) trouble.
- *
+ * @static
  * @type {Array<RecipeObj>}
  */
 export const CORE_RECIPES: Array<RecipeObj> = [

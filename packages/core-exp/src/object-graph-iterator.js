@@ -34,15 +34,15 @@ import type {LinkedObjectsList} from './util/object-find-links.js';
  * The callback function given to the {@link module:object-graph-iterator|object-graph-iterator}
  * to call for each object receives an object of this type as its parameter.
  * @typedef {Object} IteratorCbParam
- * @property {SHA256Hash} hash The hash of the current object
- * @property {OneObjectTypes} obj The current object
- * @property {LinkedObjectsList} links All links in the current object including links to BLOBs and
- * CLOBs in `links.hashes`
- * @property {Array<SHA256Hash>} path The path through the graph taken by the iterator to get
+ * @property {SHA256Hash} hash - The hash of the current object
+ * @property {OneObjectTypes} obj - The current object
+ * @property {LinkedObjectsList} links - All links in the current object including links to
+ * BLOBs and CLOBs in `links.hashes`
+ * @property {Array<SHA256Hash>} path - The path through the graph taken by the iterator to get
  * to this object, starting with the root object hash the iterator was started from
- * @property {Array<SHA256Hash>} hashesForIdReferences When called from walkIdReference() this
+ * @property {Array<SHA256Hash>} hashesForIdReferences - When called from walkIdReference() this
  * is the list of concrete object hashes used for the ID reference
- * @property {number} [createdAtOrBefore] Creation timestamp of either the object itself (only if
+ * @property {number} [createdAtOrBefore] - Creation timestamp of either the object itself (only if
  * it is a version of an ID object link), or of a parent object that was either the root object
  * or an object that we got through following an ID object link. The exact creation time of an
  * object is not important, only that we can set an upper limit on a root object of a partial
@@ -64,9 +64,9 @@ export type IteratorCbParam = {|
  * The options object parameter of the {@link module:object-graph-iterator.iterate|iterate}
  * function.
  * @typedef {Object} ObjectGraphIteratorOptions
- * @property {boolean} [topDown] Invoke callback for root nodes first, or for leave nodes?
- * @property {boolean} [idObjectsLatestOnly] ID object references: Follow latest version or all?
- * @property {number} [rootCreationTimestamp] If a creation timestamp is known it can be given
+ * @property {boolean} [topDown] - Invoke callback for root nodes first, or for leave nodes?
+ * @property {boolean} [idObjectsLatestOnly] - ID object references: Follow latest version or all?
+ * @property {number} [rootCreationTimestamp] - If a creation timestamp is known it can be given
  * to the iterator, which will pass it through to the callback function. Any versioned object
  * has a creation timestamp in its version map. The iterator automatically uses those when it
  * iterates over ID references. The timestamp's purpose is **not** to accurately show the

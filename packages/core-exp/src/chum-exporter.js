@@ -23,12 +23,12 @@ import type {TrackingPromiseObj} from './util/promise.js';
  * options object parameter of this type
  * @private
  * @typedef {Object} ChumExporterOptions
- * @property {WebsocketPromisifierAPI} WebsocketObj Websocket-promisifier API object
- * @property {function(SHA256Hash)} logRemotePersonIdHash Report ID hash used for authentication
- * @property {function(SHA256Hash)} logSentObject Log ONE object transfers
- * @property {function(SHA256Hash)} logSentBlob Log BLOB transfers
- * @property {function(Error)} logError Log Errors
- * @property {boolean} localKeepRunningSetting Keep updating even after a full sync. is done
+ * @property {WebsocketPromisifierAPI} WebsocketObj - Websocket-promisifier API object
+ * @property {function(SHA256Hash)} logRemotePersonIdHash - Report ID hash used for authentication
+ * @property {function(SHA256Hash)} logSentObject - Log ONE object transfers
+ * @property {function(SHA256Hash)} logSentBlob - Log BLOB transfers
+ * @property {function(Error)} logError - Log Errors
+ * @property {boolean} localKeepRunningSetting - Keep updating even after a full sync. is done
  */
 export type ChumExporterOptions = {|
     WebsocketObj: WebsocketPromisifierAPI,
@@ -42,15 +42,15 @@ export type ChumExporterOptions = {|
 /**
  * @private
  * @typedef {Object} ExporterStats
- * @property {SHA256Hash=} remotePersonId The Person object ID hash used by the remote instance
+ * @property {SHA256Hash=} remotePersonId - The Person object ID hash used by the remote instance
  * for authentication. If the authentication was unsuccessful the value will remain undefined.
- * @property {Set<SHA256Hash>} sentWaitingForImporterAck Collect hashes for files we sent and
+ * @property {Set<SHA256Hash>} sentWaitingForImporterAck - Collect hashes for files we sent and
  * when we get the importer's acknowledgement that they were successfully stored on the remote
  * instance remove them. This Set only contains hashes of objects actually requested by and sent
  * to the remote instance.
- * @property {number} nrOfAccessible The total number of unique and concrete (i.e. non ID)
+ * @property {number} nrOfAccessible - The total number of unique and concrete (i.e. non ID)
  * object hashes found while gathering the hashes of all objects accessible to the remote instance
- * @property {number} nrOfAcknowledged The total number of hashes acknowledged as "processed" by
+ * @property {number} nrOfAcknowledged - The total number of hashes acknowledged as "processed" by
  * the remote instance. This should be the same as `nrOfAccessible` at the end of the exchange.
  */
 export type ExporterStats = {|

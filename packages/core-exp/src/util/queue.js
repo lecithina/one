@@ -22,13 +22,13 @@ import type {Null} from '../core-types.js';
  * `this`).
  * @global
  * @typedef {Object} SimpleQueue
- * @property {function(*)} enqueue Add to the head of the queue
- * @property {function(Array<*>)} enqueueN Add n values at once
- * @property {function():*} dequeue Return the oldest entry and remove it from the queue
- * @property {function(number):Array} dequeueN Return n queue items at once
- * @property {function(): number} size Size of the queue
- * @property {function():boolean} isEmpty `true` if the queue is empty, `false` if not
- * @property {function()} clear Removes all elements from this queue
+ * @property {function(*)} enqueue - Add to the head of the queue
+ * @property {function(Array<*>)} enqueueN - Add n values at once
+ * @property {function():*} dequeue - Return the oldest entry and remove it from the queue
+ * @property {function(number):Array} dequeueN - Return n queue items at once
+ * @property {function(): number} size - Size of the queue
+ * @property {function():boolean} isEmpty - `true` if the queue is empty, `false` if not
+ * @property {function()} clear - Removes all elements from this queue
  */
 export type SimpleQueue<T> = {|
     enqueue: (T) => void,
@@ -43,8 +43,8 @@ export type SimpleQueue<T> = {|
 /**
  * @private
  * @typedef {Object} QueueItem
- * @property {null|QueueItem} next Points to the next more recent queue entry
- * @property {*} data The data put into the queue
+ * @property {null|QueueItem} next - Points to the next more recent queue entry
+ * @property {*} data - The data put into the queue
  */
 type QueueItem<T> = {|
     next: Null<QueueItem<T>>,

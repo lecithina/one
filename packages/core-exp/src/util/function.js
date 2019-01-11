@@ -79,18 +79,18 @@ export type RethrowingAsyncErrorWrapper = <F: AnyAsyncFunction> (fn: F) => Rethr
  * per key (0 values means no entry, i.e. no key, there is no key with no value).
  * @global
  * @typedef {Object} ArrayValueMap
- * @property {Map<*,Array<*>>} mapObj The underlying Map object exposed - the `ArrayValueMap` is
+ * @property {Map<*,Array<*>>} mapObj - The underlying Map object exposed - the `ArrayValueMap` is
  * not meant to be an encapsulating abstraction but a convenience function layer providing two
  * additional functions for `Map` objects
- * @property {function(*,*)} add Add a new value for a given key. If there is no entry in the
+ * @property {function(*,*)} add - Add a new value for a given key. If there is no entry in the
  * `Map` for this key yet, a new Array with the new value in it is created for the key. If there
  * already is an entry - which is an Array - the value is added to it.
- * @property {function(function(*,*)):Map} map A function of type `<U> (fn: (K, Array<V>) => U):
+ * @property {function(function(*,*)):Map} map - A function of type `<U> (fn: (K, Array<V>) => U):
  * Map<K, U>` that creates a `Map` object with the same keys by applying the given callback
  * function to each value in the map. The callback function receives the key and the array of
  * values as arguments. The key and the value returned by the callback are used to build the new
  * `Map` object (not wrapped as `ArrayValueMap`, just the plain `Map`).
- * @property {function(function(*,*):Promise<*>):Promise<Map>} mapAsync Same as the `map`
+ * @property {function(function(*,*):Promise<*>):Promise<Map>} mapAsync - Same as the `map`
  * function but for callback functions that return a promise. The new (plain) `Map` object is
  * available through the returned promise.
  */
@@ -107,8 +107,8 @@ export type ArrayValueMap<K, V> = {|
  * function itself.
  * @global
  * @typedef {Object} ThrottledFunction
- * @property {function()} cancel Cancel any active timers that will run the throttled function.
- * @property {function()} throttled The original function wrapped into a throttled function.
+ * @property {function()} cancel - Cancel any active timers that will run the throttled function.
+ * @property {function()} throttled - The original function wrapped into a throttled function.
  */
 export type ThrottledFunction = {|
     cancel: () => void,

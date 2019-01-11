@@ -36,6 +36,7 @@ import {
  * requested. The purpose is to save the React Native chum client, which likely is a mobile
  * system, from doing expensive conversions, which if the other side is a server is better done
  * on the sending side.
+ * @static
  * @type {boolean}
  */
 export const USE_BASE64 = true;
@@ -318,7 +319,6 @@ export function createFileWriteStream (
  * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
  * should not be imported by apps.
  * @static
- * @param {stream$Readable} readStream
- * @returns {Promise<FileCreation>} A promise with the result of the object creation
+ * @type {undefined}
  */
 export const storeNodeJSReadStream = undefined;

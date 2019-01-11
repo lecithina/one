@@ -64,8 +64,8 @@ export type FileCreationStatus = 'new' | 'exists';
 /**
  * @global
  * @typedef {Object} FileCreation
- * @property {SHA256Hash} hash The SHA-256 hash of the contents of a versioned ONE object
- * @property {FileCreationStatus} status A string constant showing whether the file
+ * @property {SHA256Hash} hash - The SHA-256 hash of the contents of a versioned ONE object
+ * @property {FileCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created.
  */
 export type FileCreation = {|
@@ -114,13 +114,13 @@ export type ObjectCreationStatus = FileCreationStatus;
  * read operations of objects directly return the object.
  * @global
  * @typedef {Object} UnversionedObjectResult
- * @property {OneObjectTypes} [obj] The ONE object that was stored. This is only set for ONE
+ * @property {OneObjectTypes} [obj] - The ONE object that was stored. This is only set for ONE
  * objects representable as Javascript objects. It is undefined for CLOBs and BLOBs. This link
  * to the original object is included for easier chaining of promises when the next one in the
  * chain also needs access to the object and not just the result of storing it.
- * @property {SHA256Hash} hash The crypto hash of the microdata representation of the object
+ * @property {SHA256Hash} hash - The crypto hash of the microdata representation of the object
  * and also the filename.
- * @property {ObjectCreationStatus} status A string constant showing whether the file
+ * @property {ObjectCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created.
  */
 export type UnversionedObjectResult<+T: OneUnversionedObjectTypes> = {|
@@ -145,17 +145,17 @@ export type UnversionedObjectResult<+T: OneUnversionedObjectTypes> = {|
  *
  * @global
  * @typedef {Object} VersionedObjectResult
- * @property {OneVersionedObjectTypes} obj The versioned ONE object that was stored. This is only
+ * @property {OneVersionedObjectTypes} obj - The versioned ONE object that was stored. This is only
  * set for ONE objects representable as Javascript objects.
- * @property {SHA256Hash} hash The crypto hash of the microdata representation of the object
+ * @property {SHA256Hash} hash - The crypto hash of the microdata representation of the object
  * and also the filename.
- * @property {SHA256Hash} idHash The crypto hash of the ID-object of the ONE object.
- * @property {number=} timestamp Creation date-time of the version-map entry for the object.
+ * @property {SHA256Hash} idHash - The crypto hash of the ID-object of the ONE object.
+ * @property {number=} timestamp - Creation date-time of the version-map entry for the object.
  * This is not the creation date-time of the object! The timestamp is only provided if a version
  * map entry was made. Version map entries can be made repeatedly for already existing objects
  * to make an already existing object the most current version without creating it (since it
  * already exists...)
- * @property {ObjectCreationStatus} status A string constant showing whether the file
+ * @property {ObjectCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created or if a new version was added.
  */
 export type VersionedObjectResult<+T: OneVersionedObjectTypes> = {|
@@ -445,14 +445,14 @@ export type VersionMapUpdatePolicy = {
 /**
  * @global
  * @typedef {Object} PlanOptions
- * @property {string} module The module whose createObjects() function is to be called
- * @property {number} [timeout] If object creation takes longer than this many milliseconds the
+ * @property {string} module - The module whose createObjects() function is to be called
+ * @property {number} [timeout] - If object creation takes longer than this many milliseconds the
  * promise is rejected with a timeout error. The function called to create the object cannot be
  * stopped by ONE though, the respective application has to implement that itself. That is not a
  * ONE issue, this is why cancelable promises were rejected for Javascript. Only the
  * application knows what kind of asynchronous operation it started and how to stop it - and
  * what to do when it has been canceled.
- * @property {VersionMapUpdatePolicy} [versionMapPolicy] These options can be used to influence
+ * @property {VersionMapUpdatePolicy} [versionMapPolicy] - These options can be used to influence
  * how or if the version map is updated *if the object already exists*. This option is
  * provided as a Javascript object where the keys are ONE object type names or '*' for "any ONE
  * object type" and the value is a string describing the version map update policy for the
@@ -476,20 +476,20 @@ export type SetAccessMode = 'replace' | 'add';
  * module. For an example see {@link module:access.createObjects|"Lib/access"}
  * @global
  * @typedef {Object} SetAccessParam
- * @property {ReferenceObj} [object] A reference to the unversioned or versioned object for which
+ * @property {ReferenceObj} [object] - A reference to the unversioned or versioned object for which
  * access rights are set
- * @property {ReferenceToIdObj} [id] An ID reference to the ID object of a versioned object for
+ * @property {ReferenceToIdObj} [id] - An ID reference to the ID object of a versioned object for
  * which access rights are set *for all current and future versions*
- * @property {('replace'|'add')} mode If there already is an Access object, add to its list of
+ * @property {('replace'|'add')} mode - If there already is an Access object, add to its list of
  * grant hashes or ignore its contents and let the new Access object exclusively use the data
  * from this new set-access request? The parameter is *mandatory* to force developers to add
  * this piece of information each time access is set. This is to prevent errors when the code
  * makes an assumption but during runtime the actual behavior depends on if there is a previous
  * Access object or not.
- * @property {Array<ReferenceToIdObj>} person An array of references to Person ID objects to whom
+ * @property {Array<ReferenceToIdObj>} person - An array of references to Person ID objects to whom
  * access is granted. All versions of A reference Person ID object are granted access - versions
  * in space (Person) vs. versions in time (Group) access.
- * @property {Array<ReferenceToIdObj>} group An array of references to  Group ID objects to whom
+ * @property {Array<ReferenceToIdObj>} group - An array of references to  Group ID objects to whom
  * access is granted. Only the latest version (at the time of actual access attempt) is granted
  * access - versions in space (Person) vs. versions in time (Group) access.
  *
@@ -517,24 +517,24 @@ export type SetAccessParam = {|
  * and store ONE objects, the actual storage functions are then available inside those modules only.
  * @global
  * @typedef {Object} WriteStorageApi
- * @property {Function} storeUTF8Clob `(str:string) => Promise<FileCreation>`
- * @property {Function} createFileWriteStream `(encoding?:'base64'|'utf8') => SimpleWriteStream`
- * @property {Function} storeNodeJSReadStream `(NodeJsReadStream) => Promise<FileCreation>`
+ * @property {Function} storeUTF8Clob - `(str:string) => Promise<FileCreation>`
+ * @property {Function} createFileWriteStream - `(encoding?:'base64'|'utf8') => SimpleWriteStream`
+ * @property {Function} storeNodeJSReadStream - `(NodeJsReadStream) => Promise<FileCreation>`
  *   **AVAILABLE ONLY ON NODE.JS**
- * @property {Function} storeUnversionedObject
+ * @property {Function} storeUnversionedObject -
  *   `(obj:OneObjectTypes) => Promise<UnversionedObjectResult>`
- * @property {Function} storeVersionedObject
+ * @property {Function} storeVersionedObject -
  *   `(obj:OneVersionedObjectTypes) => Promise<VersionedObjectResult>`
- * @property {Function} storeObject `(obj:OneObjectTypes) => Promise<ObjectCreation>` This
+ * @property {Function} storeObject - `(obj:OneObjectTypes) => Promise<ObjectCreation>` This
  * function automatically detects whether the object is versioned or unversioned and selects
  * either `storeUnversionedObject` or `storeVersionedObject`
- * @property {Function} createSingleObjectThroughPureSubPlan
+ * @property {Function} createSingleObjectThroughPureSubPlan -
  * `(planOptions:PlanOptions, ...args:Array) => Promise<VersionedObjectResult>`
- * @property {Function} createManyObjectsThroughPureSubPlan
+ * @property {Function} createManyObjectsThroughPureSubPlan -
  * `(planOptions:PlanOptions, ...args:Array<*>) => Promise<Array<VersionedObjectResult>>`
- * @property {Function} createSingleObjectThroughImpureSubPlan
+ * @property {Function} createSingleObjectThroughImpureSubPlan -
  * `(planOptions:PlanOptions, ...args:Array) => Promise<VersionedObjectResult>`
- * @property {Function} createManyObjectsThroughImpureSubPlan
+ * @property {Function} createManyObjectsThroughImpureSubPlan -
  * `(planOptions:PlanOptions, ...args:Array<*>) => Promise<Array<VersionedObjectResult>>`
  */
 export type WriteStorageApi = {

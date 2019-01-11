@@ -35,8 +35,8 @@ import type {
  * object for every Plan.
  * @private
  * @typedef {Object} PlanStorageApiAndWriters
- * @property {WriteStorageApi} api The storage API with write methods
- * @property {PlanWritersPromises} writers All collected storage writer promises created by the
+ * @property {WriteStorageApi} api - The storage API with write methods
+ * @property {PlanWritersPromises} writers - All collected storage writer promises created by the
  * Plan module using the write API object
  */
 export type PlanStorageApiAndWriters = {|

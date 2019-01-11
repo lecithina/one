@@ -16,9 +16,9 @@ import type {MsgResponseObject} from '../websocket-promisifier.js';
 /**
  * @private
  * @typedef {Object} RegistrationRequestMsg
- * @property {0} channel
+ * @property {0} channel - Always 0
  * @property {number} requestId
- * @property {0} type
+ * @property {0} type - Always 0
  * @property {Array<string>} args
  */
 type RegistrationRequestMsg = {|

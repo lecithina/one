@@ -70,16 +70,16 @@ import type {ExporterStats} from './chum-exporter.js';
 
 /**
  * @typedef {Object} ChumSyncOptions
- * @property {string} commServerUrl Websocket URL of the communication server
- * @property {string} commServerGroupName Name of the group for the communication server
- * @property {number} [connectTimeout=120000] Default:120 seconds
- * @property {string} chumName Name of the Chum
- * @property {string} localInstanceName Name of local instance
- * @property {string} remoteInstanceName Name of remote instance
- * @property {SHA256Hash} personIdForAuthAtRemote Person ID hash to use to authenticate to remote
- * @property {SHA256Hash} secretForAuthAtRemote Secret to use to authenticate to remote
- * @property {boolean} [keepRunning=false] The connection remains until stopped explicitly
- * @property {number} maxNotificationDelay When `keepRunning` is true and the full
+ * @property {string} commServerUrl - Websocket URL of the communication server
+ * @property {string} commServerGroupName - Name of the group for the communication server
+ * @property {number} [connectTimeout=120000] - Default:120 seconds
+ * @property {string} chumName - Name of the Chum
+ * @property {string} localInstanceName - Name of local instance
+ * @property {string} remoteInstanceName - Name of remote instance
+ * @property {SHA256Hash} personIdForAuthAtRemote - Person ID hash to use to authenticate to remote
+ * @property {SHA256Hash} secretForAuthAtRemote - Secret to use to authenticate to remote
+ * @property {boolean} [keepRunning=false] - The connection remains until stopped explicitly
+ * @property {number} maxNotificationDelay - When `keepRunning` is true and the full
  * synchronization is over, what should be the maximum delay between new accessible objects
  * being created and notification events sent to us? The remote instance is going to collect all
  * new accessible hashes and only sends them after waiting this amount of milliseconds. If there

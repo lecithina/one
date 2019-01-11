@@ -284,6 +284,7 @@ const createProcessAccessObjDataFn = (
  *
  * 3. Sending of "accessible objects" events based on what the first process finds
  * @static
+ * @function
  * @param {WebsocketPromisifierAPI} WebsocketObj
  * @param {function(SHA256Hash):boolean} addAccessibleHashToCache - The cache is used for access
  * control for incoming requests

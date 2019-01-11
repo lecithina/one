@@ -27,6 +27,7 @@ import {convert as convertObjToMicrodata} from '../object-to-microdata.js';
 
 /**
  * A string constant containing the string any ONE microdata object would start with.
+ * @static
  * @type {'<span itemscope itemtype="http://refin.io/'}
  */
 export const MICRODATA_START = '<span itemscope itemtype="http://refin.io/';

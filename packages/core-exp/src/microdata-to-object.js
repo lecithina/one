@@ -176,8 +176,8 @@ import type {
  * particular parser sub-function successfully parsed (if any) and up to what position in the
  * microdata string it advanced.
  * @typedef {Object} ValueAndPosition
- * @property {*} value Any value, this is the result of parsing a ONE microdata string.
- * @property {number} position The position in the microdata string up to which parsing got so far
+ * @property {*} value - Any value, this is the result of parsing a ONE microdata string.
+ * @property {number} position - The position in the microdata string up to which parsing got so far
  */
 export type ValueAndPosition<+T> = {|
     +value: T,
@@ -300,13 +300,14 @@ function stringToFunction (val: string): AnyFunction {
  * and "&" characters written as HTML entities), unescape the microdata string to a regular
  * string with the escaped characters replaced by the actual characters, convert the string to
  * the respective type, and return the result.
+ * @static
  * @type {Object}
- * @property {function(string):*} string (string) => string
- * @property {function(string):*} boolean (string) => boolean
- * @property {function(string):*} number (string) => number
- * @property {function(string):*} regexp (string) => RegExp
- * @property {function(string):*} object (string) => Object
- * @property {function(string):*} function (string) => Function
+ * @property {function(string):*} string - (string) => string
+ * @property {function(string):*} boolean - (string) => boolean
+ * @property {function(string):*} number - (string) => number
+ * @property {function(string):*} regexp - (string) => RegExp
+ * @property {function(string):*} object - (string) => Object
+ * @property {function(string):*} function - (string) => Function
  */
 export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: (string, Void<AnyFunction>) => mixed} = {
     string: stringToString,

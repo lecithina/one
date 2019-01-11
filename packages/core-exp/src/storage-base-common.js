@@ -47,16 +47,16 @@ export type ReadStreamOnDataFn = (data: string | ArrayBuffer) => mixed;
  * `SimpleReadStream` object.
  * @global
  * @typedef {Object} SimpleReadStream
- * @property {('base64'|'utf8')} [encoding] `undefined` for ArrayBuffer based binary streams,
+ * @property {('base64'|'utf8')} [encoding] - `undefined` for ArrayBuffer based binary streams,
  * "`base64"` for string based binary streams, "`utf8"` for UTF-8 string based text streams. In
  * the ONE library context:
  * Requests for BLOBs: `undefined` (normal case) or `base64` (React Native client)
  * Requests for CLOBs and ONE objects: `utf8`
- * @property {function((string|ArrayBuffer)):undefined} ondata **Assign your event handler**
- * @property {function():undefined} pause Pause the read stream
- * @property {function():undefined} resume Resume the read stream
- * @property {function():undefined} cancel Cancel the read stream
- * @property {Promise<void>} promise A tracking promise for 3rd parties to get the result when
+ * @property {function((string|ArrayBuffer)):undefined} ondata - **Assign your event handler**
+ * @property {function():undefined} pause - Pause the read stream
+ * @property {function():undefined} resume - Resume the read stream
+ * @property {function():undefined} cancel - Cancel the read stream
+ * @property {Promise<void>} promise - A tracking promise for 3rd parties to get the result when
  * the stream ends (stream completed or error)
  */
 export type SimpleReadStream = {|
@@ -112,10 +112,10 @@ export type SimpleReadStream = {|
  *
  * @global
  * @typedef {Object} SystemWriteStream
- * @property {function((string|ArrayBuffer))} write `(data: string | ArrayBuffer) => void`
- * @property {function():Promise<undefined>} cancel Cancel stream and remove temporary file(s)
- * @property {function():Promise<FileCreation>} end Finish the stream, return final result
- * @property {Promise<FileCreation>} promise A promise for 3rd parties to get the result
+ * @property {function((string|ArrayBuffer))} write - `(data: string | ArrayBuffer) => void`
+ * @property {function():Promise<undefined>} cancel - Cancel stream and remove temporary file(s)
+ * @property {function():Promise<FileCreation>} end - Finish the stream, return final result
+ * @property {Promise<FileCreation>} promise - A promise for 3rd parties to get the result
  */
 export type SimpleWriteStream = {|
     write: (data: string | ArrayBuffer) => void,
@@ -131,9 +131,9 @@ export type SimpleWriteStream = {|
  * @global
  * @typedef {Object} FileNotFoundError
  * @augments {Error}
- * @property {'FileNotFoundError'} name Fixed string 'FileNotFoundError'
- * @property {string} file The name of the file that was not found
- * @property {StorageDirTypes} type The storage space where the file was attempted to be found
+ * @property {'FileNotFoundError'} name - Fixed string 'FileNotFoundError'
+ * @property {string} file - The name of the file that was not found
+ * @property {StorageDirTypes} type - The storage space where the file was attempted to be found
  */
 export type FileNotFoundError = Error & {
     ...Error,
@@ -206,9 +206,9 @@ export function decorateAsFileNotFoundError (
  * easier to avoid a cyclic reference for such a minor thing, even though it works. **Always
  * use the names (keys) on this structure, never use the values themselves!**
  * @static
- * @typedef {Object} CREATION_STATUS
- * @property {"new"} NEW There was not even a previous version of this object
- * @property {"exists"} EXISTS This exact object (identified by SHA-256) already exists
+ * @type {Object}
+ * @property {"new"} NEW - There was not even a previous version of this object
+ * @property {"exists"} EXISTS - This exact object (identified by SHA-256) already exists
  */
 export const CREATION_STATUS = {
     NEW: 'new',
@@ -239,7 +239,7 @@ export const CREATION_STATUS = {
  * }
  * ```
  * @static
- * @typedef {Object} VERSION_UPDATES
+ * @type {Object}
  * @property {1} ALWAYS
  * @property {2} NONE
  * @property {3} NONE_IF_LATEST
@@ -256,7 +256,10 @@ export const VERSION_UPDATES = {
 
 /**
  * String constants for {@link SetAccessParam}'s `mode` parameter.
- * @type {{REPLACE: 'replace', ADD: 'add'}}
+ * @static
+ * @type {Object}
+ * @property {'replace'} REPLACE
+ * @property {'add'} ADD
  */
 export const SET_ACCESS_MODE = {
     REPLACE: 'replace',
