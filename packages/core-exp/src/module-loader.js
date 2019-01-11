@@ -29,13 +29,13 @@ import type {MessageBusObj} from './message-bus.js';
  * we won't have hashes for their code anyway and could only collect name strings.
  * @private
  * @typedef {Object} LoadModule
- * @property {string} name The loaded module's name
- * @property {*} exports The exports of the module
- * @property {SHA256Hash} [hash] The loaded module's ONE object hash (and with it the code CLOB)
+ * @property {string} name - The loaded module's name
+ * @property {*} exports - The exports of the module
+ * @property {SHA256Hash} [hash] - The loaded module's ONE object hash (and with it the code CLOB)
  * for the name, which is only possible for modules loaded from ONE storage.
- * @property {Array<SHA256Hash>} moduleDependencies An array of all dependencies loaded from
+ * @property {Array<SHA256Hash>} moduleDependencies - An array of all dependencies loaded from
  * versioned Module objects in ONE storage.
- * @property {Array<string>} namedDependencies Similar as `moduleDependencies` but for code for
+ * @property {Array<string>} namedDependencies - Similar as `moduleDependencies` but for code for
  * which we don't have a hash because it does not come from ONE storage.
  */
 export type LoadModule = {|

@@ -25,10 +25,10 @@ import type {OneObjectTypes, RecipeObj, RecipeRule} from '../core-types.js';
  * only those links that had to be transferred from the remote instance.
  * @global
  * @typedef {Object} LinkedObjectsList
- * @property {Array<SHA256Hash>} references Array of Reference objects
- * @property {Array<SHA256Hash>} idReferences Array of Reference objects
- * @property {Array<SHA256Hash>} blobs Array of SHA-256 hashes of binary files
- * @property {Array<SHA256Hash>} clobs Array of SHA-256 hashes of UTF-8 text files
+ * @property {Array<SHA256Hash>} references - Array of Reference objects
+ * @property {Array<SHA256Hash>} idReferences - Array of Reference objects
+ * @property {Array<SHA256Hash>} blobs - Array of SHA-256 hashes of binary files
+ * @property {Array<SHA256Hash>} clobs - Array of SHA-256 hashes of UTF-8 text files
  */
 export type LinkedObjectsList = {|
     references: Array<SHA256Hash>,

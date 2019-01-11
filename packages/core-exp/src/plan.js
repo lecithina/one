@@ -37,7 +37,7 @@ import type {
  * object can be included. The public API only gets to see the VersionedObjectResult array.
  * @private
  * @typedef {Object} PlanResult
- * @property {PlanEndObj} planEnd A PlanEnd object
+ * @property {PlanEndObj} planEnd - A PlanEnd object
  * @property {Array<AnyObjectCreation>} results
  */
 export type PlanResult = {|

@@ -21,15 +21,15 @@ import type {Null, OneObjectTypeNamesAndBinaryAndUTF8, ReferenceObj} from './cor
  * {@link module:chum-base.sendAccessibleObjectsEventsRequest|sendAccessibleObjectsEventsRequest}
  * @global
  * @typedef {Object} AccessibleObjectsRequestOptions
- * @property {number} [createdAfter] Numeric millisecond timestamp (since 1/1/1970) to only list
+ * @property {number} [createdAfter] - Numeric millisecond timestamp (since 1/1/1970) to only list
  * accessible objects created later than this
- * @property {boolean} [idObjectsLatestOnly=false] How to treat ID object links: If `true` only the
- * latest version of the linked object is visited, if `false` all versions are visited.
- * @property {boolean} [keepRunning=false] Triggers the sending of update events while the
+ * @property {boolean} [idObjectsLatestOnly=false] - How to treat ID object links: If `true`
+ * only the latest version of the linked object is visited, if `false` all versions are visited.
+ * @property {boolean} [keepRunning=false] - Triggers the sending of update events while the
  * websocket connection and the Chum exchange remain active, informing the Chum importer of any
  * newly created objects that it has access to (may overlap with the initial list of accessible
  * objects depending on millisecond timing - but the Chum importer has double-download prevention)
- * @property {number} maxNotificationDelay When `keepRunning` is true and the full
+ * @property {number} maxNotificationDelay - When `keepRunning` is true and the full
  * synchronization is over, what should be the maximum delay between new accessible objects
  * being created and notification events sent to us? The remote instance is going to collect all
  * new accessible hashes and only sends them after waiting this amount of milliseconds. If there
@@ -69,13 +69,13 @@ export type AccessibleObjectsList = [
 
 /**
  * @typedef {Object} AccessibleObjectsEventData
- * @property {Array<AccessibleObjectsList>} list Array of hash and type string pairs. Type can be
+ * @property {Array<AccessibleObjectsList>} list - Array of hash and type string pairs. Type can be
  * any ONE object type name or "BIN" for all other types of files. This type is used by the
  * {@link module:chum-exporter|chum-exporter} to send events about accessible objects to the
  * connected ONE instance's {@link module:chum-importer|chum-importer}. The importer uses the
  * type information to select the right method to request the hash: ONE objects are transferred
  * as microdata strings, everything else (type "BINARY") as a binary stream.
- * @property {number} timestamp When a timestamp is sent it indicates that the hashes of all
+ * @property {number} timestamp - When a timestamp is sent it indicates that the hashes of all
  * accessible objects created up to this point in time have been sent. If the importer manages
  * to process all those hashes (obtain them or find that it already has the file) it can use the
  * timestamp as parameter for the next synchronization to tell the remote exporter to only send
@@ -95,7 +95,7 @@ export type AccessibleObjectsEventData = {|
  * entries for different kinds of objects because in the Chum object links to ONE objects will
  * be written as "Reference".
  * @typedef {Object} ChumListOfTransfers
- * @property {Array<UnversionedReferenceObj | VersionedReferenceObj>} objects
+ * @property {Array<UnversionedReferenceObj|VersionedReferenceObj>} objects
  * @property {Array<SHA256Hash>} hashes
  */
 export type ChumListOfTransfers = {|
@@ -104,15 +104,16 @@ export type ChumListOfTransfers = {|
 |};
 
 /**
- * @typedef {Object} MESSAGE_TYPES
- * @property {1} AUTHENTICATE 1
- * @property {2} ACCESSIBLE_OBJECTS_EVENTS_REQUEST 2
- * @property {3} ERROR_EVENT 3
- * @property {4} ACCESSIBLE_OBJECTS_EVENT 4
- * @property {5} RECIPE 5
- * @property {6} GET_OBJECT 6
- * @property {7} GET_BLOB 7
- * @property {8} ACKNOWLEDGE 8
+ * @static
+ * @type {Object}
+ * @property {1} AUTHENTICATE - 1
+ * @property {2} ACCESSIBLE_OBJECTS_EVENTS_REQUEST - 2
+ * @property {3} ERROR_EVENT - 3
+ * @property {4} ACCESSIBLE_OBJECTS_EVENT - 4
+ * @property {5} RECIPE - 5
+ * @property {6} GET_OBJECT - 6
+ * @property {7} GET_BLOB - 7
+ * @property {8} ACKNOWLEDGE - 8
  */
 export const MESSAGE_TYPES = {
     // Checks if the com. partner is known and if the passwords match. Returns true or error as

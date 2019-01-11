@@ -61,7 +61,7 @@ import type {ObjectCreationStatus} from './storage.js';
  * @typedef {Object} ReverseMapEntry
  * @property {SHA256Hash} fromHash
  * @property {SHA256Hash} toHash
- * @property {SHA256Hash} [toIdHash] Optional: Exists if the link is for a versioned object
+ * @property {SHA256Hash} [toIdHash] - Optional: Exists if the link is for a versioned object
  */
 export type ReverseMapEntry = {|
     fromHash: SHA256Hash,

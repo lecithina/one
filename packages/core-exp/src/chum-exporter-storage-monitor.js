@@ -67,8 +67,8 @@ type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
  * This structure is used to return values obtained from parsing the version map of a versioned
  * object.
  * @typedef {Object} HashAndTimestamp
- * @property {SHA256Hash} hash The hash of a concrete version
- * @property {number} timestamp The creation timestamp of that version
+ * @property {SHA256Hash} hash - The hash of a concrete version
+ * @property {number} timestamp - The creation timestamp of that version
  */
 export type HashAndTimestamp = {|
     hash: SHA256Hash,
@@ -304,6 +304,7 @@ const createOnNewAccessObjectFn = (
 
 /**
  * @static
+ * @function
  * @param {boolean} keepRunning
  * @param {function(Error)} onError
  * @param {SHA256Hash} personIdUsedByRemote

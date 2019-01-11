@@ -40,9 +40,9 @@ export type PromiseRejectCb = (error: Error) => void;
  * See {@link createTrackingPromise}
  * @global
  * @typedef {Object} TrackingPromiseObj
- * @property {Promise<*>} promise The tracking promise
- * @property {function(*)} resolve The method that resolves the tracking promise
- * @property {function(Error)} reject The method that rejects the tracking promise
+ * @property {Promise<*>} promise - The tracking promise
+ * @property {function(*)} resolve - The method that resolves the tracking promise
+ * @property {function(Error)} reject - The method that rejects the tracking promise
  */
 export type TrackingPromiseObj<T> = {|
     promise: Promise<T>,

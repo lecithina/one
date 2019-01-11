@@ -17,6 +17,7 @@
  * The value of this constant will be one of
  * {@link module:storage-base-common:PLATFORMS|storage-base-common:PLATFORMS}. Import that enum
  * and use its keys rather than string constants!
+ * @static
  * @type {string}
  */
-export const platform = undefined;
+export const platform = 'system-dummy';

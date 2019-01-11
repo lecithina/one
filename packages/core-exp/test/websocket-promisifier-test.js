@@ -7,8 +7,9 @@
 import type {AnyObject, Null, Void} from '../lib/core-types.js.flow';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js.flow';
 import type {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
-import type {FileCreation, UnversionedObjectResult, WriteStorageApi} from
- '../lib/storage.js.flow';
+import type {
+  FileCreation, UnversionedObjectResult, WriteStorageApi
+} from '../lib/storage.js.flow';
  */
 
 /*******************************************************************

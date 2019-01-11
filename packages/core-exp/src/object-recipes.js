@@ -44,6 +44,7 @@ const MessageBus: MessageBusObj = createMB('object-recipes');
  * remote instance about the type behind a hash to select the right method (binary websocket stream
  * transfer) to obtain the file. We define it as a string constant in one place to be sure there
  * is only one such string in the code and only one place to change it.
+ * @static
  * @type {'BINARY'}
  */
 export const BINARY = 'BINARY';
@@ -54,6 +55,7 @@ export const BINARY = 'BINARY';
  * inform a remote instance about the type behind a hash to select the right method (utf-8 based
  * websocket stream transfer) to obtain the file. We define it as a string constant in one place
  * to be sure there is only one such string in the code and only one place to change it.
+ * @static
  * @type {'UTF8'}
  */
 export const UTF8 = 'UTF8';

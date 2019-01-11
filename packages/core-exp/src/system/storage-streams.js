@@ -19,6 +19,7 @@ import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.j
  * function. When it exists and is true requests can are made for base64 streams when BLOBs are
  * requested. This flag is `true` on React Native and not set (i.e. undefined) on all other
  * platforms.
+ * @static
  * @type {boolean=}
  */
 export const USE_BASE64 = undefined;
@@ -75,7 +76,7 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
  * belongs here and not into low-level storage module. Direct access to (potentially large)
  * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
  * should not be imported by apps.
- * @param {stream$Readable} readStream
- * @returns {Promise<FileCreation>} A promise with the result of the object creation
+ * @static
+ * @type {undefined}
  */
 export const storeNodeJSReadStream = undefined;
