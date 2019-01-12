@@ -15,19 +15,28 @@ const {promisify} = require('util');
 
 const babel = require('@babel/core');
 
+// One of them will be added to the BABEL_OPTS.plugin array
+const BABEL_MODULE_TARGETS = {
+    // See https://babeljs.io/docs/en/next/babel-plugin-transform-modules-commonjs.html
+    'commonjs': [
+        '@babel/plugin-transform-modules-commonjs',
+        {
+            // We disallow default exports in ONE.core (eslint rule)
+            noInterop: true
+        }
+    ],
+    // See https://babeljs.io/docs/en/next/babel-plugin-transform-modules-systemjs.html
+    'systemjs': '@babel/plugin-transform-modules-systemjs',
+    // See https://babeljs.io/docs/en/next/babel-plugin-transform-modules-umd.html
+    'umd': '@babel/plugin-transform-modules-umd'
+};
+
 const BABEL_OPTS = {
     presets: [
         '@babel/preset-flow'
         // 'minify'
     ],
     plugins: [
-        [
-            '@babel/plugin-transform-modules-commonjs',
-            {
-                // We disallow default exports in ONE.core (eslint rule)
-                noInterop: true
-            }
-        ],
         '@babel/plugin-transform-runtime'
     ],
     comments: false
@@ -56,7 +65,7 @@ function transform (code, options) {
 
 function usage () {
     console.log(`
-Usage: node build.js or ./build.js [help] [node|browser|rn] [-f script.js]
+Usage: node build.js or ./build.js [help] [node|browser|rn] [-m commonjs|systemjs|umd] [-f script.js]
 
 Options:
 
@@ -68,6 +77,8 @@ Options:
   low        Build for low.js
   browser    Build for webbrowsers
   rn         Build for React Native
+
+  -m Choose the target module system. Default is CommonJS, other options are SystemJS and UMD.
 
   The -f option is for processing source files individually, usually by a watcher process:
 
@@ -252,11 +263,25 @@ async function run () {
         usage();
     }
 
-    // Called by a watcher process for a single file?
-    const index = process.argv.findIndex(arg => arg.startsWith('-f'));
+    let moduleTarget = 'commonjs';
 
-    if (index >= 0) {
-        const file = process.argv[index + 1];
+    const mIndex = process.argv.findIndex(arg => arg.startsWith('-m'));
+
+    if (mIndex >= 0) {
+        moduleTarget = process.argv[mIndex + 1];
+
+        if (!['commonjs', 'systemjs', 'umd'].includes(moduleTarget.toLocaleLowerCase())) {
+            throw Error('Option -m detected but no valid module system string (see usage with -h)');
+        }
+    }
+
+    BABEL_OPTS.plugins.push(BABEL_MODULE_TARGETS[moduleTarget]);
+
+    // Called by a watcher process for a single file?
+    const fIndex = process.argv.findIndex(arg => arg.startsWith('-f'));
+
+    if (fIndex >= 0) {
+        const file = process.argv[fIndex + 1];
 
         if (typeof file !== 'string') {
             throw Error('Option -f detected but no filename');
