@@ -9,6 +9,21 @@
  */
 
 /**
+ * This module provides an API for a websocket connection with channels for independent use
+ * of the same connection by different modules, services provided by one side that can be
+ * called by the other through a promisified cross-network function (service) call, and use of a
+ * communication server as middleman so that clients that themselves cannot provide a network
+ * service can act as service providers through the middleman.
+ *
+ * The communication server middleman allows the construction of groups of more than two
+ * participating clients at the same time.
+ *
+ * Receiving events from the communication partner(s) is possible by providing an
+ * event-message receiving service on the client's side.
+ *
+ * ONE.core uses this modules for its {@link module:chum-sync|chum-sync} module. The entire
+ * module, or channels of an existing connection, can be used by apps using the one.core library
+ * on both sides to provide cross-client communication.
  * @module
  */
 
