@@ -63,9 +63,10 @@ module.exports = {
         'jsdoc/require-param-description': 'off',
         'jsdoc/require-param-name': 'error',
         'jsdoc/require-param-type': 'error',
-        'jsdoc/require-returns': 'off',
+        'jsdoc/require-returns': 'error',
+        'jsdoc/require-returns-check': 'off',
         'jsdoc/require-returns-description': 'off',
-        'jsdoc/require-returns-type': 'warn',
+        'jsdoc/require-returns-type': 'error',
         'jsdoc/valid-types': 'off',
 
         'flowtype/array-style-complex-type': ['warn', 'verbose'],
