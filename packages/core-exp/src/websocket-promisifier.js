@@ -202,7 +202,6 @@ const MessageBus: MessageBusObj = createMB('websocket-promisifier');
  * @static
  * @type {Object}
  * @property {1000} NORMAL - 1000
- * @property {1005} NO_STATUS - 1005
  * @property {4000} COMM_SERVER_ABNORMAL - 4000
  * @property {4001} COMM_SERVER_REGISTRATION_FAILED - 4001
  * @property {4010} ERROR - 4010
@@ -211,7 +210,6 @@ const MessageBus: MessageBusObj = createMB('websocket-promisifier');
  */
 export const CLOSE_CODES = {
     NORMAL: 1000,
-    NO_STATUS: 1005,  // Result of calling ws.close() - without code
 
     // Codes for connections closed by the communication server. These values are "magic
     // numbers" in the communication server, don't change them, or change them there too.
@@ -446,18 +444,13 @@ export function create (
         requestsReceivedInvalid: 0
     };
 
-    const pubStats: $ReadOnly<WebsocketStatistics> = createReadonlyTrackingObj(
-        statistics
-    );
+    // Provided to the caller through the API
+    const pubStats: $ReadOnly<WebsocketStatistics> = createReadonlyTrackingObj(statistics);
 
-    // TWO DIFFERENT PROMISES: The one for the function we are in is for the connect-request
-    // only. The one created here is for the entire websocket connection. The creation of
-    // passive "tracking promises" is explained at PromiseUtils.createTrackingPromise
+    // The promise created here is for the entire websocket connection.
     const wsTracker: TrackingPromiseObj<WebsocketStatistics> = createTrackingPromise();
 
-    // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
-    wsTracker.promise.catch(ignore => undefined);
-
+    // Created upon connect()
     let ws: WebSocket;
 
     // The key, a number, is a numeric request ID. The value is a pair of functions: the send
@@ -472,7 +465,9 @@ export function create (
         return new Promise((resolve, reject): void => {
             if (ws === undefined) {
                 return reject(
-                    decorateAsWebsocketError(new Error('Not connected'))
+                    decorateAsWebsocketError(
+                        new Error('Websocket has not been created yet (undefined)')
+                    )
                 );
             }
 
@@ -516,7 +511,9 @@ export function create (
 
     const closeFn = (): void => {
         if (ws === undefined) {
-            throw decorateAsWebsocketError(new Error('Not connected'));
+            throw decorateAsWebsocketError(
+                new Error('Websocket has not been created yet (undefined)')
+            );
         }
 
         ws.close(CLOSE_CODES.NORMAL, 'Application called close()');
@@ -590,6 +587,15 @@ export function create (
             // - react-native knows "arraybuffer" and "blob" BUT represents binary data with
             //   manually constructed very inefficient Array<number>, because React Native cannot
             //   transfer actual binary data across the Javascript/Native (Android/iOS) bridge
+            // 2. We do our own file streaming from and to permanent storage using chunks of
+            // data coming from a platform-dependent stream module, so the main use case of
+            // Blobs does not matter for us.
+            // - THIS REASON IS NLY VALID FOR OUR OWN (chum-sync) CODE, any other users of this
+            //   module are responsible for memory-efficient use of binary data transfers.
+            // - Blobs would be able to provide memory-efficiency on a lower level, but they are
+            //   highly dependent on the platform and also on the websocket client and server
+            //   implementations (if ws.send(blob) is used, or if onmessage receives binary data
+            //   as blob).
             ws.binaryType = 'arraybuffer';
 
             // Connected to the communication server but not yet to another ONE instance
