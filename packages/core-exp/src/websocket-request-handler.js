@@ -181,17 +181,25 @@ const createReadStreamHandler = (
         );
     });
 
-    stream.promise.then(() => {
-        streams.delete(msg.requestId);
+    stream.promise.then(
+        // If this function throws we will get an unhandled promise rejection, but it really
+        // shouldn't happen (famous last words?) - or at least only during development.
+        // TODO What if sending the end-of-stream message fails?
+        () => {
+            streams.delete(msg.requestId);
 
-        ws.send(
-            stringifyResponseMsg({
-                channel: 0,
-                responseId: msg.requestId,
-                chunk: null
-            })
-        );
-    });
+            ws.send(
+                stringifyResponseMsg({
+                    channel: 0,
+                    responseId: msg.requestId,
+                    chunk: null
+                })
+            );
+        },
+        // If the stream promise rejected this ensures that the new promise created by then()
+        // does not reject. We already have a catch() handler attached separately above.
+        ignore => undefined
+    );
 };
 
 /**
