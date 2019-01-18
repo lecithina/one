@@ -78,12 +78,17 @@ export function createRequestFunctions (
     WriteStorage: WriteStorageApi,
     wsSend: $PropertyType<WebsocketPromisifierAPI, 'send'>
 ): ImporterRequestFunctions {
-    // Already started transfers of ONE objects, CLOBs, BLOBs
+    // Already started (and possibly completed) transfers of ONE objects, CLOBs, BLOBs.
+    // This is always growing, completed transfers remain in the Map.
     const objectTransfers: Map<SHA256Hash, Promise<AnyObjectCreation | FileCreation>> = new Map();
 
-    // Temporary promises when we encounter hashes which neither exist locally (those would have
-    // been filtered out in chum-importer accessible-objects event handler), nor is there a
-    // transfer even requested yet.
+    // Helper object: Keep track of dependent objects to only write a (parent) if/when all
+    // dependencies exist.
+    // Dependent objects that 1) already exist or 2) have already been requested from the remote
+    // site don't appear in here, for 1) the local storage and for 2) the objectTransfers Map
+    // already take care of that.
+    // This map keeps *temporary* promises when we encounter hashes which neither exist locally
+    // nor is there a transfer even requested yet.
     const awaitedTransfers: Map<SHA256Hash, TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>>> = new Map();
 
     /**
