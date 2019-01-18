@@ -161,9 +161,6 @@ export function createFileReadStream (
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj<void> = createTrackingPromise();
 
-    // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
-    streamTracker.promise.catch(ignore => undefined);
-
     let ondataFn: Null<ReadStreamOnDataFn> = null;
 
     const emitFileInSingleChunk = async (fn: (data: string | ArrayBuffer) => mixed): Promise<void> => {
@@ -313,9 +310,6 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
     // Since we have no underlying system stream object we have to keep track of the stream's
     // state right here on this level
     let streamEnded: boolean = false;
-
-    // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
-    streamTracker.promise.catch(ignore => undefined);
 
     const chunks: Array<string | ArrayBuffer> = [];
 

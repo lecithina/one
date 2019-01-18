@@ -89,9 +89,6 @@ export function createFileReadStream (
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj<void> = createTrackingPromise();
 
-    // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
-    streamTracker.promise.catch(ignore => undefined);
-
     stream.onError((err: ErrnoError) => {
         if (err.code === 'ENOENT') {
             streamTracker.reject(

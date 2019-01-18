@@ -311,8 +311,6 @@ export async function create ({
 
     let importerError: Void<Error>;
 
-    importerTracker.promise.catch((err: Error) => undefined);
-
     // This tracking promise lets us wait for one of the end conditions
     try {
         await Promise.race([

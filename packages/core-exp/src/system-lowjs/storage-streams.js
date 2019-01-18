@@ -157,9 +157,6 @@ export function createFileReadStream (
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj<void> = createTrackingPromise();
 
-    // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
-    streamTracker.promise.catch(ignore => undefined);
-
     const API: SimpleReadStream = Object.create(
         Object.prototype,
         ({
@@ -306,9 +303,6 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
 
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj<FileCreation> = createTrackingPromise();
-
-    // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
-    streamTracker.promise.catch(ignore => undefined);
 
     const writeFn = (data: string | ArrayBuffer): void => {
         let buf: Buffer;
