@@ -115,13 +115,15 @@ describe('Promise helpers tests', () => {
         );
     });
 
-    const retryOpts = {delay: 10, retries: 3, delayMultiplier: 1};
-
     it('should retry and reject a rejecting promise-returning function', async () => {
         const fn = () => Promise.reject(new Error());
 
         return expect(
-            await PromiseUtils.retry(fn, retryOpts).catch(err => err) instanceof Error
+            await PromiseUtils.retry(
+                fn,
+                {delay: 10, retries: 3, delayMultiplier: 1}
+            )
+            .catch(err => err) instanceof Error
         ).to.equal(true);
     });
 
@@ -133,7 +135,12 @@ describe('Promise helpers tests', () => {
             return count++ === 3 ? Promise.resolve(42) : Promise.reject(Error('foo'));
         };
 
-        return expect(await PromiseUtils.retry(fn, retryOpts)).to.equal(42);
+        return expect(
+            await PromiseUtils.retry(
+                fn,
+                {delay: 10, retries: 3, delayMultiplier: 1}
+            )
+        ).to.equal(42);
     });
 
     it('should create a tracking-promise', async () => {
@@ -147,10 +154,16 @@ describe('Promise helpers tests', () => {
 
         p1.reject(new Error('foo'));
 
-        await p1.promise.then(() => {
-            expect(true).to.equal(false);
-        })
-        .catch(ignore => undefined);
+        // This will throw, see
+        // https://stackoverflow.com/questions/42460039/promise-reject-causes-uncaught-in-promise-warning
+        try {
+            await p1.promise.then(() => {
+                expect(true).to.equal(false);
+            });
+        } catch (err) {
+            expect(err).to.be.an.instanceof(Error);
+            expect(err.message).to.equal('foo');
+        }
 
         await p1.promise.catch(err => {
             expect(err).to.be.an.instanceof(Error);
@@ -165,8 +178,37 @@ describe('Promise helpers tests', () => {
             expect(err.message).to.equal('foo');
         }
 
+        // Resolves
         const p2 = PromiseUtils.createTrackingPromise();
         p2.resolve(42);
         expect(await p2.promise).to.equal(42);
+
+        // No unhandled promise rejection
+        const p3 = PromiseUtils.createTrackingPromise();
+        p3.reject(new Error('bar'));
+        await PromiseUtils.wait(1);
+        expect(true).to.equal(true);
+
+        // Should reject even though there is a default catch() handler (see track. promise code)
+        const p4 = PromiseUtils.createTrackingPromise();
+        p4.reject(new Error('foo bar'));
+
+        try {
+            // Direct promise should still throw
+            await p4.promise;
+            expect(true).to.equal(false);
+        } catch (err) {
+            expect(err).to.be.an.instanceof(Error);
+            expect(err.message).to.equal('foo bar');
+        }
+
+        try {
+            // New promise created by chaining a success handler should still throw
+            await p4.promise.then(() => 1);
+            expect(true).to.equal(false);
+        } catch (err) {
+            expect(err).to.be.an.instanceof(Error);
+            expect(err.message).to.equal('foo bar');
+        }
     });
 });

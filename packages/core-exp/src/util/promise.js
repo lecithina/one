@@ -401,6 +401,17 @@ export async function retry<T> (
 /**
  * This function creates a "passive tracking promise".
  *
+ * ## Usage
+ *
+ * This function returns the promise as well as its resolve/reject callbacks, normally hidden
+ * inside the promise and used by code normally run through the promise, which a tracking
+ * promise does not have.
+ *
+ * You keep the promise and give the resolve/reject callbacks to the function that you want to
+ * track, where previously you would have gotten an event emitter to subscribe to or given a
+ * callback function to. That code, instead of emitting an event or calling your callback
+ * function, now calls the resolve or the reject callback of the promise.
+ *
  * ## Explanation
  *
  * Normally promises control all the code that produces their success or failure result. This
@@ -424,6 +435,26 @@ export async function retry<T> (
  * whole promise is turned inside out. We know this is not "standard" but after giving it a lot
  * of thought we still find the concept appealing.
  *
+ * ## Default rejection handler
+ *
+ * Tracking promises receive a default rejection `catch()` handler that discards and ignores any
+ * errors.
+ *
+ * **This has no influence if any handler, for rejection or for success, is attached to the
+ * promise at all.**
+ *
+ * It is used only in case the tracking promise is not used, if nothing is attached to it. This
+ * can happen, for example, if a tracking promise is an optional property in an API object to
+ * indicate overall end with failure or success of a process. We use it for file streams on the
+ * system level, for example.
+ *
+ * If the promise is used this default handler has no function and does not influence the
+ * behavior of the promise. That means any rejection handler will still catch the rejection, and
+ * any success handler creates a new promise that might reject if the underlying promise rejects
+ * and therefore always needs to be coupled with a rejection handler as usual, see
+ * {@link https://stackoverflow.com/questions/42460039/promise-reject-causes-uncaught-in-promise-warning}
+ * for an explanation.
+ *
  * ## Reasons for a tracking promise:
  *
  * - Hide internals: Is it an event based process like a stream, or something completely custom?
@@ -445,18 +476,6 @@ export async function retry<T> (
  *   asynchronous process. In that case it should use the actual constructs (e.g. events).
  *
  * - When it doesn't feel right :-)
- *
- * ## Usage
- *
- * This function returns the promise as well as its resolve/reject callbacks, normally hidden
- * inside the promise and used by code normally run through the promise, which a tracking
- * promise does not have.
- *
- * You keep the promise and give the resolve/reject callbacks to the function that you want to
- * track, where previously you would have gotten an event emitter to subscribe to or given a
- * callback function to. That code, instead of emitting an event or calling your callback
- * function, now calls the resolve or the reject callback of the promise.
- *
  * @static
  * @returns {TrackingPromiseObj} Returns an object with the tracking promise and its `resolve`
  * and `reject` methods
@@ -479,13 +498,18 @@ export function createTrackingPromise<T> (): TrackingPromiseObj<T> {
         rejecter = reject;
     });
 
+    // Prevent "Unhandled promise rejection" errors if the "promise" property is not used (i.e. the
+    // tracking promise was created in vain, but the code that uses it to signal something might
+    // still reject it)
+    promise.catch(ignore => undefined);
+
     // Flow insists - but we know that the PROMISE CREATION ABOVE IS SYNCHRONOUS! The
     // resolve/reject functions are created synchronously.
     if (!resolver || !rejecter) {
         throw new Error('resolve or reject function were not created');
     }
 
-    // noinspection JSUnusedAssignment
+    // noinspection JSUnusedAssignment  -- WebStorm has the same issue as Flow (just above)
     return {
         promise,
         resolve: resolver,
