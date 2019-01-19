@@ -8,6 +8,10 @@ if (data.description) {
 <?js } ?>
 
 <?js if (data.type && data.type.names) {?>
+    <p>Type: <?js= this.partial('type.tmpl', data.type.names) ?></p>
+<?js } ?>
+
+<?js if (false) {?>
 <dl>
     <dt>
         Type

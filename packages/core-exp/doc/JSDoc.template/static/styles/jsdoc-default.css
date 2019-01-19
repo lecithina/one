@@ -28,14 +28,14 @@ html
 {
     overflow: auto;
     background-color: #fff;
-    font-size: 14px;
+    font-size: 1em;
 }
 
 body
 {
     font-family: 'Open Sans', sans-serif;
     line-height: 1.5;
-    color: #4d4e53;
+    color: #000;
     background-color: white;
 }
 
@@ -166,7 +166,16 @@ h1
     margin: 12px 24px 20px;
 }
 
-h2, h3.subsection-title
+h3.subsection-title
+{
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    margin-top: 2em;
+    margin-bottom: 0.8em;
+}
+
+h2
 {
     font-size: 30px;
     font-weight: 700;
@@ -186,7 +195,7 @@ h4
     font-size: 18px;
     letter-spacing: -0.33px;
     margin-bottom: 12px;
-    color: #4d4e53;
+    color: #000000;
 }
 
 h5, .container-overview .subsection-title
@@ -266,7 +275,7 @@ tr > th:last-child { border-right: 1px solid #ddd; }
 }
 
 .type-signature {
-    color: #aaa;
+    color: #888;
 }
 
 .name, .signature {
@@ -275,10 +284,10 @@ tr > th:last-child { border-right: 1px solid #ddd; }
 
 h4.name {
     margin-top: 2.5em;
-    padding-top: 0.75em;
-    border-top: 4px solid #666;
-    padding-bottom: 0.75em;
-    border-bottom: 1px dotted #999;
+    border-top: 8px solid #333;
+    padding: 0.75em 1em;
+    border-bottom: 2px dotted #666;
+    background-color: #eeeeee;
 }
 
 .name, .signature {
@@ -366,7 +375,7 @@ h4.name {
   user-select: text;
 }
 
-.params .name, .props .name, .name code {
+.params .name, .props .name, .name code, .param-type {
     color: #4D4E53;
     font-family: Consolas, Monaco, 'Andale Mono', monospace;
     font-size: 100%;
