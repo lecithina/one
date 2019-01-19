@@ -163,7 +163,7 @@ export function createFileReadStream (
 
     let ondataFn: Null<ReadStreamOnDataFn> = null;
 
-    const emitFileInSingleChunk = async (fn: (data: string | ArrayBuffer) => mixed): Promise<void> => {
+    const emitFileInSingleChunk = async (fn: ReadStreamOnDataFn): Promise<void> => {
         try {
             const chunk: string | ArrayBuffer = await readStringOrBuffer(hash);
 
