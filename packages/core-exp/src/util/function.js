@@ -139,7 +139,7 @@ import {isFunction} from './type-checks.js';
  *
  * The structure of this function is a function that returns a function that returns a function:
  *
- * ```js
+ * ```javascript
  * ((Error) => void, ?boolean) => (Function) => (...args: Array<any>) => any
  * ```
  *
@@ -173,7 +173,7 @@ import {isFunction} from './type-checks.js';
  *    step is performed only once you get one partially applied function back that can now be
  *    used for all service functions.
  *
- *    ```js
+ *    ```javascript
  *    // Create a wrapper and an error callback function one time
  *    const errorWrapper = FunctionUtils.createNeverFailAsyncErrorWrapper(
  *        error => console.log(error)
@@ -186,7 +186,7 @@ import {isFunction} from './type-checks.js';
  *    like an unwrapped one, except that errors are sent to the `onError` function provided in
  *    step 1., after which they are rethrown if `rethrow` was set to `true`.
  *
- *    ```js
+ *    ```javascript
  *    // Apply the wrapper to many functions
  *    const wrappedFunction1 = errorWrapper(myFunction1);
  *    const wrappedFunction2 = errorWrapper(myFunction2);
@@ -197,7 +197,7 @@ import {isFunction} from './type-checks.js';
  *    e.g. to send a file). Only if there is an error does the presence of the wrapper around the
  *    original function have any impact.
  *
- *    ```js
+ *    ```javascript
  *    // Use the wrapped functions many, many times
  *    myArray1.map(val => wrappedFunction1(val));
  *    ...
