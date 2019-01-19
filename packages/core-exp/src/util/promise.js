@@ -16,11 +16,12 @@ import type {Void} from '../core-types.js';
 import type {MessageBusObj} from '../message-bus.js';
 
 /**
- * Type describing the resolve() callback function received by the new Promise() creation
+ * Type describing the resolve() callback function received by the `new Promise()` creation
  * callback function.
  * See {@link https://github.com/facebook/flow/blob/v0.89/lib/core.js#L614}
  * @typedef {Function} PromiseResolveCb
- * @param {Promise<*>|*} result
+ * @template T
+ * @param {Promise<T>|T} result - The value the promise will be resolved with
  * @returns {undefined} Returns `undefined`
  */
 export type PromiseResolveCb<R> = (result: Promise<R> | R) => void;
@@ -31,7 +32,7 @@ export type PromiseResolveCb<R> = (result: Promise<R> | R) => void;
  * See {@link https://github.com/facebook/flow/blob/v0.89/lib/core.js#L615}, but our version is
  * more strict, we demand that the argument always is an `Error` object.
  * @typedef {Function} PromiseRejectCb
- * @param {Error} error
+ * @param {Error} error - The error the promise is rejected with
  * @returns {undefined} Returns `undefined`
  */
 export type PromiseRejectCb = (error: Error) => void;
@@ -40,9 +41,10 @@ export type PromiseRejectCb = (error: Error) => void;
  * See {@link createTrackingPromise}
  * @global
  * @typedef {Object} TrackingPromiseObj
- * @property {Promise<*>} promise - The tracking promise
- * @property {function(*)} resolve - The method that resolves the tracking promise
- * @property {function(Error)} reject - The method that rejects the tracking promise
+ * @template T
+ * @property {Promise<T>} promise - The tracking promise
+ * @property {PromiseResolveCb<T>} resolve - The method that resolves the tracking promise
+ * @property {PromiseRejectCb} reject - The method that rejects the tracking promise
  */
 export type TrackingPromiseObj<T> = {|
     promise: Promise<T>,
@@ -63,9 +65,9 @@ const MessageBus: MessageBusObj = createMB('util/promise');
  * too many and too frequent connections.
  * @static
  * @param {number} delay - Delay in milliseconds before the returned promise resolves
- * @param {*} [passThroughArg] - Pass-through argument to resolve with, can be used to insert
+ * @param {T} [passThroughArg] - Pass-through argument to resolve with, can be used to insert
  * "wait()" in a chain to pass through a value to the next promise function.
- * @returns {Promise<*>}
+ * @returns {Promise<T>}
  */
 export function wait<T> (delay: number, passThroughArg: T): Promise<T> {
     return new Promise((resolve): void => {
@@ -90,9 +92,10 @@ export function wait<T> (delay: number, passThroughArg: T): Promise<T> {
  * @param {number} [delay=0] - Timeout in milliseconds. If the promise from the function has not
  * resolved by then we return a rejected promise. If the value is undefined or 0 the given
  * promise will be returned right away and no timeout will be run to race against the promise.
- * @param {Promise} promise - The promise that the timeout (if one is given) is applied to.
+ * @param {Promise<T>} promise - The promise that the timeout (if one is given) is applied to.
  * @param {string} [txt=''] - Text to include in the Error message after a timeout
- * @returns {Promise} The given promise
+ * @returns {Promise<T>} Returns the promise resulting from `Promise.race`-ing the received promise
+ * against (or with) a timeout promise. Whichever of the two is fulfilled first wins.
  */
 export async function timeout<T> (
     delay: number = 0,
@@ -181,7 +184,7 @@ export async function timeout<T> (
  * @private
  * @param {...Function} functions - Functions that return promises or values, in the latter case
  * the values are wrapped in a promise.
- * @returns {Promise<*>} Returns the last promise added to the chain. Anything attached via
+ * @returns {Promise<T>} Returns the last promise added to the chain. Anything attached via
  * .then(..) to the returned promise is guaranteed to execute only after everything in the chain
  * has been executed.
  */
@@ -238,7 +241,7 @@ function serialize<T> (...functions: Array<(...args: Array<any>) => Promise<T>>)
  * Store a promise for a given type (string). All promises of the same type are chained to the
  * previous one.
  * @private
- * @type {Map<string, Promise>}
+ * @type {Map<string, Promise<*>>}
  */
 const promiseTypes: Map<string, Promise<any>> = new Map();
 
@@ -255,10 +258,10 @@ const promiseTypes: Map<string, Promise<any>> = new Map();
  * @static
  * @param {string} type - The given promise-producing functions are serialized together with any
  * other ones we may already have serialized previously under the given `type` string.
- * @param {...Function} functions - Functions that return promises or values, in the latter case
- * the values are wrapped in a promise to be serializable. **That means synchronous functions will
- * become asynchronous.**
- * @returns {Promise<*>} Returns the last promise added to the chain. Anything attached via
+ * @param {...Function} functions - List of arguments of type `(...args) => Promise<T>` &mdash;
+ * Functions that return promises or values, in the latter case the values are wrapped in a
+ * promise to be serializable. That means that **synchronous functions will become asynchronous.**
+ * @returns {Promise<T>} Returns the last promise added to the chain. Anything attached via
  * .then(..) to the returned promise is guaranteed to execute only after the chain is completed.
  */
 export async function serializeWithType<T> (
@@ -299,8 +302,8 @@ export async function serializeWithType<T> (
  * promises it received resolved with. The function waits until all promises it was given have
  * resolved or rejected.
  * @static
- * @param {Promise[]} promises - An array of Promise objects
- * @returns {Promise<Array<(*|Error)>>} **This promise always resolves** no matter the results
+ * @param {Array<Promise<T>>} promises - An array of Promise objects
+ * @returns {Promise<Array<(T|Error)>>} **This promise always resolves** no matter the results
  * of the given promises. It returns resolved as well as rejected promise values as plain values.
  * Rejected promises contribute whatever value they were rejected with - which ideally is an Error
  * object.
@@ -361,13 +364,13 @@ async function retryFn<T> (
  * The function returning a promise is executed again when the promise rejects until it either
  * resolves or the maximum number of retries is reached.
  * @static
- * @param {Function} fn - A function returning a promise
+ * @param {function(*):Promise<T>} fn - A function of type `(...args) => Promise<T>`
  * @param {Object} [options]
  * @param {number} [options.delay=600] - Delay between retries in milliseconds
  * @param {number} [options.retries=3] - How many times to retry
  * @param {number} [options.delayMultiplier=2] - The delay is multiplied by this number at each
  * attempt
- * @returns {Promise<*>} Resolves with whatever the given function fn returns
+ * @returns {Promise<T>} Resolves with whatever the given function fn returns
  */
 export async function retry<T> (
     fn: (...args: Array<any>) => Promise<T>,
@@ -427,13 +430,18 @@ export async function retry<T> (
  * "end") events, for example, we find it much more convenient and also a nice abstraction
  * across more than just streams to use this *tracking promise* device.
  *
+ * **In addition, unlike event handlers the promise keeps the state once it has been set, so
+ * subscribing after the state-changing event already happened still gives the correct result.**
+ * If we rely on event handlers instead we would have to have an additional public property or
+ * method to access the current state.
+ *
  * Errors reported through the tracking promise also may not be the actual errors but a generic
  * one, after all, code using the tracking promise is not involved in any details.
  *
  * The procedure to create a tracking promise is bloody: The visceral functions usually hidden
  * deep inside the promises's peritoneum are forcefully exposed to the outside, one might say the
  * whole promise is turned inside out. We know this is not "standard" but after giving it a lot
- * of thought we still find the concept appealing.
+ * of thought we still find the concept appealing for the given use case.
  *
  * ## Default rejection handler
  *
@@ -477,7 +485,7 @@ export async function retry<T> (
  *
  * - When it doesn't feel right :-)
  * @static
- * @returns {TrackingPromiseObj} Returns an object with the tracking promise and its `resolve`
+ * @returns {TrackingPromiseObj<T>} Returns an object with the tracking promise and its `resolve`
  * and `reject` methods
  */
 export function createTrackingPromise<T> (): TrackingPromiseObj<T> {
