@@ -66,6 +66,7 @@ export function getInstanceName (): Void<string> {
  * - Instance object, incl. Object map and Plan (4)
  *
  * @static
+ * @async
  * @param {InstanceOptionsObj} options - An object with options properties
  * @returns {Promise<InstanceObj>} Returns the Instance object
  */
@@ -188,7 +189,7 @@ export async function init ({
  *
  * The following code adds a recipe for a ONE object type "Mailbox":
  *
- * ```
+ * ```javascript
  * const ObjectRecipes from 'one.core/lib/object-recipes.js');
  *
  * if (!ObjectRecipes.hasRecipe('Mailbox')) {
@@ -197,10 +198,10 @@ export async function init ({
  *         name: 'Mailbox',
  *         rule: [
  *             // A SHA-256 hash pointing to an OneTest$ImapAccount object that this mailbox
- * belongs to.
- *             // Both the account and the name are the ID attributes of this VERSIONED object,
- *             // meaning any Mailbox object with the same account and name will be a version of
- *             // the same object, varying only in the data properties not marked as "isID:true".
+ *             // belongs to. Both the account and the name are the ID attributes of this
+ *             // VERSIONED object, meaning any Mailbox object with the same account and name
+ *             // will be a version of the same object, varying only in the data properties not
+ *             // marked as "isID:true".
  *             { itemprop: 'account', isId: true, referenceTo: new Set(['Reference','Account']) },
  *             { itemprop: 'name', isId: true },
  *             // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
@@ -225,6 +226,7 @@ export async function init ({
  * </span>
  * ```
  * @static
+ * @async
  * @param {Array<RecipeObj>} recipes - Array of {@link RecipeObj|ONE "Recipe" objects} to add to
  * the currently active instance **permanently**
  * @param {WriteStorageApi} [WriteAPI] - Optional storage API object with write

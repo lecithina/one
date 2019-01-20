@@ -126,6 +126,7 @@ import {ensureHash} from './util/type-checks.js';
  *   Hash-of-object-the-map-is-for.[H|I].to.ReferencingOneObjectTypeName
  * and a `TypeError` is thrown if the pattern does not fit.
  * @static
+ * @async
  * @param {string} mapName - The filename of the reverse map
  * @returns {Promise&lt;Array&lt;Array&lt;SHA256Hash>>>} Returns an array of pairs of hashes and ID
  * hashes (undefined for unversioned object hashes) of objects referencing the object(s) the
@@ -275,6 +276,7 @@ async function filterNonCurrentLinks (
  * group but is not a member in the latest version of the group they should not get access.
  * Similar for Access objects which revoke a previously granted right.
  * @static
+ * @async
  * @param {string} mapName - The filename of the reverse map
  * @param {number} [createdAfter] - Optional timestamp: The most current object is included
  * into the final result only if it has a version map timestamp *after* this time
@@ -312,6 +314,7 @@ export async function getAllValuesLinkingMostCurrent (
  *   Hash-of-object-the-map-is-for.[H|I].to.ReferencingOneObjectTypeName
  * and a `TypeError` is thrown if the pattern does not fit.
  * @static
+ * @async
  * @param {string} mapName - The filename of the reverse map to be loaded
  * @returns {Promise&lt;Map&lt;SHA256Hash, Array&lt;Array&lt;SHA256Hash>>>>} Returns a Map object where the
  * keys are object hashes of all object versions the given map is for (exactly one for the reverse

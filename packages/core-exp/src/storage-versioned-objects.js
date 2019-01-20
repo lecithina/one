@@ -157,6 +157,7 @@ function informSubscribers (o: VersionedObjectResult<OneVersionedObjectTypes>): 
  *
  * **Note:** This function is "serialized" by its caller (Plan) createPlanResult.
  * @static
+ * @async
  * @param {OneVersionedObjectTypes} obj - A versioned ONE object **which is cloned** to not be
  * affected if the calling code mutates the object later. This is especially important because
  * the (cloned) object (reference) is included in the result returned by this function. Cloning
@@ -284,6 +285,7 @@ export async function storeVersionedObject<T: OneVersionedObjectTypes> (
  * Returns the latest version of the object specified by the ID hash or the version specified by
  * the optional planHash parameter, or a rejected promise if there is no such object.
  * @static
+ * @async
  * @param {SHA256Hash} idHash - Hash of a ONE ID object
  * @param {OneVersionedObjectTypeNames} [type='*'] - Any one of the type string constant from
  * ONE object recipes for a versioned object. If a type is provided the object must be of
@@ -328,6 +330,7 @@ export async function getObjectByIdHash<T: OneVersionedObjectTypes> (
  * function {@link module:storage-versioned-objects.getObjectByIdHash|getObjectByIdHash} is not
  * needed because we can use the `type` property of the given object.
  * @static
+ * @async
  * @param {OneVersionedObjectTypes} obj - A versioned ONE object which is used to create its ID
  * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
  * just ID properties, they will be ignored.
@@ -364,6 +367,7 @@ export async function getObjectByIdObj<T: OneVersionedObjectTypes> (
  * instead! The use case for `getVersionedObjectByHash` is when you expect a versioned object
  * type in general, but not any specific type.
  * @static
+ * @async
  * @param {SHA256Hash} hash - A versioned ONE object hash
  * @returns {Promise<OneVersionedObjectTypes>} Resolves with a *versioned* ONE object created
  * from the contents of the file referenced by "hash" - if possible. The promise is rejected with

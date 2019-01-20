@@ -333,6 +333,7 @@ async function implodeMicrodata (
  * add a new entry Object map). Imploded microdata is not meant to be stored but for whatever
  * processing and external communication an app wants to perform.
  * @static
+ * @async
  * @param {SHA256Hash} hash - SHA-256 hash of a ONE microdata object in storage
  * @param {function(SHA256Hash):SHA256Hash} [idReferenceCallback]
  * @returns {Promise&lt;string>} Resolves with the imploded ONE object as a microdata string. It will

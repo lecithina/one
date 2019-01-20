@@ -364,6 +364,7 @@ async function walk (
  * causes the iterator promise to reject with that error.
  *
  * @static
+ * @async
  * @param {SHA256Hash} hash - The SHA-256 hash of the ONE object in storage that is to be used as
  * root node
  * @param {function(IteratorCbParam):undefined|Promise&lt;undefined>} cb - Callback function called
@@ -414,6 +415,7 @@ export async function iterate (
  * Same as {@link iterate} but it takes an ID hash instead of a hash and calls the iterator for
  * each version of the ID object.
  * @static
+ * @async
  * @param {SHA256Hash} idHash - A SHA-256 ID hash of a versioned object
  * @param {function(IteratorCbParam):undefined|Promise&lt;undefined>} cb - Callback function called
  * for each ONE object node. It receives the ONE object and an object with lists of hash links

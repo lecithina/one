@@ -143,14 +143,12 @@ hidden behind that API.</p></div>
 
     <h5>Example</h5>
     
-    <pre class="prettyprint"><code>```javascript
-// system/storage-streams.js method creating a SimpleWriteStream
+    <pre class="prettyprint"><code>// system/storage-streams.js method creating a SimpleWriteStream
 const stream = createFileWriteStream();
 
 stream.onData.addListener(chunk => processDataChunk(chunk));
 stream.onError.addListener(error => console.log(error));
-stream.onFinished.addListener(fileCreationResult => console.log(fileCreationResult));
-```</code></pre>
+stream.onFinished.addListener(fileCreationResult => console.log(fileCreationResult));</code></pre>
 
 
 
@@ -235,7 +233,7 @@ interface.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_event-source.js.html">util/event-source.js</a>, <a href="util_event-source.js.html#line88">line 88</a>
+        <a href="util_event-source.js.html">util/event-source.js</a>, <a href="util_event-source.js.html#line86">line 86</a>
     </li></ul></dd>
     
 

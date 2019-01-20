@@ -163,6 +163,7 @@ const createPreviousVersionedObjectCreation = async (
  * The ONE object creation results returned to the caller by the previous Plan are stored in a
  * different format and have to be transformed back into object creation result objects.
  * @static
+ * @async
  * @param {PlanOptions} planOptions
  * @param {PlanEndObj} previousPlanEndObj
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of

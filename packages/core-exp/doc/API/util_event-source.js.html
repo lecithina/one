@@ -70,14 +70,12 @@
  *
  * @example
  *
- * ```javascript
  * // system/storage-streams.js method creating a SimpleWriteStream
  * const stream = createFileWriteStream();
  *
  * stream.onData.addListener(chunk => processDataChunk(chunk));
  * stream.onError.addListener(error => console.log(error));
  * stream.onFinished.addListener(fileCreationResult => console.log(fileCreationResult));
- * ```
  *
  * @module
  */

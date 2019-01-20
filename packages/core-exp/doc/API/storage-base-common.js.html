@@ -60,9 +60,9 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
  * The type for the callback function for {@link SimpleReadStream} for data events
  * @typedef {Function} ReadStreamOnDataFn
  * @param {(string|ArrayBuffer)} data
- * @returns {*}
+ * @returns {undefined}
  */
-export type ReadStreamOnDataFn = (data: string | ArrayBuffer) => mixed;
+export type ReadStreamOnDataFn = (data: string | ArrayBuffer) => void;
 
 /**
  * `SystemReadStream` objects are created by factory function
@@ -246,7 +246,6 @@ export const CREATION_STATUS = {
 };
 
 /**
- /**
  * This structure provides meaningful names for a set of internal constants used to determine
  * the version map update policy when executing a Plan and creating versioned objects.
  * The meaning of these values {@link VersionMapUpdatePolicy|is explained under

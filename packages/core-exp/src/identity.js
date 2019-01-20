@@ -36,6 +36,7 @@ import {isObject, isString} from './util/type-checks.js';
  * through a Plan-creating function.
  *
  * @example
+ *
  * // This example shows a function that creates a single Person object.
  * // Afterwards (at least) these ONE objects will have been created:
  * // Plan, PlanEnd, Person, VersionMap "Plan => Object".
@@ -50,7 +51,9 @@ import {isObject, isString} from './util/type-checks.js';
  *         personObj
  *     );
  * }
+ *
  * @static
+ * @async
  * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
  * @param {...OneObjectType} objects - One or more ONE objects
  * @returns {Promise<Array<ObjectCreation>>}

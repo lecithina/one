@@ -155,6 +155,7 @@ const MessageBus: MessageBusObj = createMB('plan-rollback');
  *
  * @private
  * @static
+ * @async
  * @param {SHA256Hash} planHash
  * @param {WritersResults} writersResults
  * @returns {Promise<undefined>} Returns nothing, the rollback either succeeds of it does not.
@@ -240,7 +241,8 @@ export async function rollback (
  * Results of Plans including a full record of every file they created or modified (in the case
  * of ReverseMap and VersionMap system files) are stored in the {@link PlanEndObj|PlanEnd} object
  * for the given Plan.
- *
+ * @static
+ * @async
  * @param {SHA256Hash} planHash The hash of the Plan that is to be rolled back, i.e. deleted
  * @returns {Promise<undefined>} Returns nothing, the rollback either succeeds of it does not.
  * If it does not the promise is rejected with the error.

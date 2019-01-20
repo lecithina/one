@@ -223,6 +223,7 @@ async function setAccessForOneObject (
  * previously have existed.
  *
  * @example
+ *
  * // Set access right for two objects (Array of two SetAccessParam objects)
  * // Result: Array with two VersionedObjectResult<AccessObj> objects
  * const access: ObjectCreation = await Storage.createManyObjectsThroughPlan(
@@ -267,6 +268,7 @@ async function setAccessForOneObject (
  * );
  *
  * @static
+ * @async
  * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
  * @param {Array<SetAccessParam>} accessRequests - An array of object/person-references Reference
  * objects. For each object access rights are created for the corresponding Person objects.

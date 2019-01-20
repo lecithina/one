@@ -85,8 +85,8 @@ export function wait<T> (delay: number, passThroughArg: T): Promise<T> {
  *
  * **IMPORTANT:** A timeout does not cancel the function that created the promise! It merely
  * returns the rejection from the timeout instead of waiting for the result of the original promise.
- *
  * @static
+ * @async
  * @param {number} [delay=0] - Timeout in milliseconds. If the promise from the function has not
  * resolved by then we return a rejected promise. If the value is undefined or 0 the given
  * promise will be returned right away and no timeout will be run to race against the promise.
@@ -254,6 +254,7 @@ const promiseTypes: Map<string, Promise<any>> = new Map();
  * *subsequent functions are not impacted and will still be run*! The serializer's function
  * merely is to ensure that none of the given functions are ever being executed at the same time.
  * @static
+ * @async
  * @param {string} type - The given promise-producing functions are serialized together with any
  * other ones we may already have serialized previously under the given `type` string.
  * @param {...Function} functions - List of arguments of type `(...args) => Promise<T>` &mdash;
@@ -362,6 +363,7 @@ async function retryFn<T> (
  * The function returning a promise is executed again when the promise rejects until it either
  * resolves or the maximum number of retries is reached.
  * @static
+ * @async
  * @param {function(*):Promise<T>} fn - A function of type `(...args) => Promise<T>`
  * @param {Object} [options]
  * @param {number} [options.delay=600] - Delay between retries in milliseconds

@@ -89,7 +89,7 @@ export type AnyObject = {[key: string]: any};
  * This is a shortcut type so that instead of having to write the lengthy `void | T` one can
  * simply write `Void&lt;T>`. This is better than writing `?T` because that would include `null`.
  * @private
- * @typedef {undefined|*} Void
+ * @typedef {undefined|T} Void
  */
 export type Void&lt;T> = void | T;
 
@@ -97,7 +97,7 @@ export type Void&lt;T> = void | T;
  * This is a shortcut type so that instead of having to write the lengthy `null | T` one can
  * simply write `Null&lt;T>`. This is better than writing `?T` because that would include `undefined`.
  * @private
- * @typedef {null|*} Null
+ * @typedef {null|T} Null
  */
 export type Null&lt;T> = null | T;
 
@@ -138,7 +138,7 @@ export type Arguments&lt;T> = $Call&lt;ExtractArguments, T>;
  * @private
  * @typedef {Function} ExtractReturnType
  */
-type ExtractReturnType = &lt;R, A>((...args: Array&lt;A>) => R) => R;
+type ExtractReturnType = &lt;T, U>((...args: Array&lt;U>) => T) => T;
 
 /**
  * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
@@ -157,7 +157,7 @@ export type ReturnType&lt;F> = $Call&lt;ExtractReturnType, F>;
  * @private
  * @typedef {Function} ExtractPromiseReturnType
  */
-type ExtractPromiseReturnType = &lt;R, A>((...args: Array&lt;A>) => Promise&lt;R>) => R;
+type ExtractPromiseReturnType = &lt;T, U>((...args: Array&lt;U>) => Promise&lt;T>) => T;
 
 /**
  * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code

@@ -122,6 +122,7 @@ function getNthLineSerialized (
 
 /**
  * @static
+ * @async
  * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @param {number} [index=-1] - The zero-based integer index (0, 1,...) in the version map from
@@ -144,6 +145,7 @@ export async function getNthHash (
 
 /**
  * @static
+ * @async
  * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @param {number} [index=-1] - The zero-based integer index (0, 1,...) in the version map from
