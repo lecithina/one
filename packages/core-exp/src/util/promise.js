@@ -20,11 +20,10 @@ import type {MessageBusObj} from '../message-bus.js';
  * callback function.
  * See {@link https://github.com/facebook/flow/blob/v0.89/lib/core.js#L614}
  * @typedef {Function} PromiseResolveCb
- * @template T
  * @param {Promise<T>|T} result - The value the promise will be resolved with
  * @returns {undefined} Returns `undefined`
  */
-export type PromiseResolveCb<R> = (result: Promise<R> | R) => void;
+export type PromiseResolveCb<T> = (result: Promise<T> | T) => void;
 
 /**
  * Type describing the reject() callback function received by the new Promise() creation
@@ -41,7 +40,6 @@ export type PromiseRejectCb = (error: Error) => void;
  * See {@link createTrackingPromise}
  * @global
  * @typedef {Object} TrackingPromiseObj
- * @template T
  * @property {Promise<T>} promise - The tracking promise
  * @property {PromiseResolveCb<T>} resolve - The method that resolves the tracking promise
  * @property {PromiseRejectCb} reject - The method that rejects the tracking promise
