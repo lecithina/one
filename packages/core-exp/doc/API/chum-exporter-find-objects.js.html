@@ -42,6 +42,7 @@
  */
 
 import type {AddHashToCollectionAndWait, HashesCollectionApi} from './chum-exporter-collector.js';
+import type {FindAccessibleObjectsFn} from './chum-exporter-storage-monitor.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
 import type {TrackingPromiseObj} from './util/promise.js';
@@ -50,7 +51,8 @@ import type {AccessObj, IdAccessObj} from './core-types.js';
 import type {IteratorCbParam, ObjectGraphIteratorOptions} from './object-graph-iterator.js';
 
 /**
- * @typedef {function():Promise&lt;undefined>} WaitForRemoteToCatchUpFn
+ * @typedef {Function} WaitForRemoteToCatchUpFn
+ * @returns {Promise&lt;undefined>} Returns a promise that resolves with `undefined`
  */
 export type WaitForRemoteToCatchUpFn = () => Promise&lt;void>;
 
@@ -60,7 +62,9 @@ export type WaitForRemoteToCatchUpFn = () => Promise&lt;void>;
  * objects starting from reference object links in {@link AccessObj|Access[Mutable]} objects.
  * The function collects hashes of accessible objects as well as ID object link hashes. It does
  * not collect created before a cutoff timestamp sent by the remote instance.
- * @typedef {function(IteratorCbParam=):Promise&lt;undefined>} HashesCollectorFn
+ * @typedef {Function(IteratorCbParam=):Promise&lt;undefined>} HashesCollectorFn
+ * @param {IteratorCbParam} iteratorCbParam
+ * @returns {undefined} Returns a promise that resolves with `undefined`
  */
 type HashesCollectorFn = (IteratorCbParam) => Promise&lt;void>;
 
@@ -68,12 +72,16 @@ type HashesCollectorFn = (IteratorCbParam) => Promise&lt;void>;
  * Function that receives hash, ID hash and timestamp and starts an object graph iterator
  * starting from this given root object. The return value is that of the iterator functions
  * {@link object-graph-iterator.iterate} function.
- * @typedef {function(HashAndIdHashAndTimestamp):Promise&lt;boolean>}
+ * @typedef {Function} GraphIteratorFn
+ * @param {HashAndIdHashAndTimestamp} hashAndIdHashAndTimestamp
+ * @returns {undefined} Returns a promise that resolves with `true` or `false`
  */
 type GraphIteratorFn = (HashAndIdHashAndTimestamp) => Promise&lt;boolean>;
 
 /**
- * @typedef {function(Array&lt;HashAndIdHashAndTimestamp>):Promise&lt;boolean>} ProcessAccessObjsDataFn
+ * @typedef {Function} ProcessAccessObjsDataFn
+ * @param {HashAndIdHashAndTimestamp} hashAndIdHashAndTimestamp
+ * @returns {Promise&lt;boolean>} Returns a promise that resolves with `true` or `false`
  */
 type ProcessAccessObjsDataFn = ($ReadOnlyArray&lt;HashAndIdHashAndTimestamp>) => Promise&lt;boolean>;
 
@@ -109,12 +117,12 @@ const SIMULTANEOUS_ITERATORS = 2;
  * also for version map updated (keepRunning:true mode monitoring of ID object links).
  * @private
  * @param {function():boolean} shouldStop
- * @param {number} cutoffTimestamp Provided by the remote instance that called or exporter's
+ * @param {number} cutoffTimestamp - Provided by the remote instance that called or exporter's
  * `ACCESSIBLE_OBJECTS_EVENTS_REQUEST` service. If missing it is there set to 0, so here we get
  * a number for sure. We only collect the object and send it to the remote instance if it's
  * `createdAtOrBefore` timestamp is later than this cutoff timestamp, because that means it was
  * created after the last synchronization took place.
- * @param {function(SHA256Hash)} addIdLinkHashes The cache used to subscribe to version map
+ * @param {function(SHA256Hash)} addIdLinkHashes - The cache used to subscribe to version map
  * update events
  * @param {function(*)} addHashAndWaitForRemote
  * @returns {HashesCollectorFn} Returns function to collect hash and type from the iterator and
@@ -184,8 +192,8 @@ const createIteratorObjectFn = (
  * @private
  * @param {HashesCollectorFn} collector
  * @param {number} createdAfter
- * @param {function(Array&lt;SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
- * update events
+ * @param {function(Array&lt;SHA256Hash>)} addIdLinkHashes - The cache used to subscribe to version
+ * map update events
  * @param {boolean} idObjectsLatestOnly
  * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
  * a promise that resolves when the iteration is over. It resolves with `true` when the
@@ -244,8 +252,8 @@ const createIterateOverAccessibleGraphFn = (
  * @private
  * @param {HashesCollectorFn} onIteratorObject
  * @param {number} createdAfter
- * @param {function(Array&lt;SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
- * update events
+ * @param {function(Array&lt;SHA256Hash>)} addIdLinkHashes - The cache used to subscribe to version
+ * map update events
  * @param {boolean} idObjectsLatestOnly
  * @returns {ProcessAccessObjsDataFn} Returns a function that processes Access objects using the
  * object graph iterator and returns a boolean indicating whether the iteration completed or
@@ -304,19 +312,20 @@ const createProcessAccessObjDataFn = (
  *
  * 3. Sending of "accessible objects" events based on what the first process finds
  * @static
+ * @function
  * @param {WebsocketPromisifierAPI} WebsocketObj
- * @param {function(SHA256Hash):boolean} addAccessibleHashToCache The cache is used for access
+ * @param {function(SHA256Hash):boolean} addAccessibleHashToCache - The cache is used for access
  * control for incoming requests
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
- * @param {SHA256Hash} personIdUsedByRemote The remote instance used this Person ID hash for
+ * @param {SHA256Hash} personIdUsedByRemote - The remote instance used this Person ID hash for
  * authentication
- * @param {TrackingPromiseObj} exporterTracker The promise is resolved when a) the iterator
- * @param {TrackingPromiseObj} findObjectsTracker The promise is resolved when a) the iterator
+ * @param {TrackingPromiseObj} exporterTracker - The promise is resolved when a) the iterator
+ * @param {TrackingPromiseObj} findObjectsTracker - The promise is resolved when a) the iterator
  * is done and b) the queue of accessible hashes is empty (everything has been sent). The
  * promise is rejected when there is an exception in this function (caught by the parent function
  * that called us using an error wrapper function) or in the decoupled queue processor function
  * @param {function (Error)} logError
- * @returns {function(number,boolean,boolean,number):Promise&lt;void>} Returns a function that
+ * @returns {function(number,boolean,boolean,number):Promise&lt;undefined>} Returns a function that
  * handles the decoupled part of the remote request to send accessible object events
  */
 export const createFindAccessibleObjects = (
@@ -327,7 +336,7 @@ export const createFindAccessibleObjects = (
     exporterTracker: TrackingPromiseObj&lt;void>,
     findObjectsTracker: TrackingPromiseObj&lt;void>,
     logError: (error: Error) => void
-) => async (
+): FindAccessibleObjectsFn => async (
     createdAfter: number,
     idObjectsLatestOnly: boolean,
     keepRunning: boolean,
@@ -467,7 +476,7 @@ export const createFindAccessibleObjects = (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_event-source.html">util/event-source</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

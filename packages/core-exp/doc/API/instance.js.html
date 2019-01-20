@@ -47,11 +47,11 @@ import type {
     OneObjectTypeNames,
     PersonObj,
     RecipeObj,
-    ReferenceObj
+    ReferenceObj,
+    Void
 } from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {VersionedObjectResult, WriteStorageApi} from './storage.js';
-import type {Null, Void} from './util/type-checks.js';
 
 import {create as createMB} from './message-bus.js';
 import {
@@ -70,16 +70,18 @@ import {createManyObjectsThroughPurePlan} from './plan.js';
 const MessageBus: MessageBusObj = createMB('instance');
 
 // GLOBAL INSTANCE VARIABLES
-// The Instance object representing the running instance. There can be only one.
-let Instance: Null&lt;InstanceObj> = null;
-let OwnerId: Null&lt;PersonObj> = null;
+// Remember these Instance object properties representing the running instance.
+let Instance: Void&lt;InstanceObj>;
+let OwnerId: Void&lt;PersonObj>;
 
 /**
  * @static
- * @returns {string} Returns the `name` property of the {@link InstanceObj|Instance object}
+ * @returns {undefined|string} Returns the `name` property of the {@link InstanceObj|Instance
+ * object} of the currently active instance, or `undefined` if the instance has not been
+ * initialized yet
  */
-export function getInstanceName () {
-    return Instance === null ? 'n/a' : Instance.name;
+export function getInstanceName (): Void&lt;string> {
+    return Instance === undefined ? Instance : Instance.name;
 }
 
 /**
@@ -92,7 +94,7 @@ export function getInstanceName () {
  * - Instance object, incl. Object map and Plan (4)
  *
  * @static
- * @param {InstanceOptionsObj} options An object with options properties
+ * @param {InstanceOptionsObj} options - An object with options properties
  * @returns {Promise&lt;InstanceObj>} Returns the Instance object
  */
 export async function init ({
@@ -105,7 +107,7 @@ export async function init ({
     // Our architecture is setup so that one Javascript runtime environment can run one
     // instance. It is not possible to have two different ONE instances in the same Javascript
     // environment.
-    if (Instance !== null) {
+    if (Instance !== undefined) {
         throw new Error(`Instance "${Instance.name}" is already active`);
     }
 
@@ -146,8 +148,7 @@ export async function init ({
 
     try {
         // Attempt to load the *latest* version, ignore "file not found"
-        ({obj: Instance} =
-            await getObjectByIdHash(instanceIdHash, 'Instance'));
+        ({obj: Instance} = await getObjectByIdHash(instanceIdHash, 'Instance'));
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             err.stack += (new Error()).stack;
@@ -155,13 +156,13 @@ export async function init ({
         }
     }
 
-    if (Instance === null) {
+    if (Instance === undefined) {
         // Destructuring assignment to "Instance". The Instance object is the first one in the
         // result array - that's how "instance-updater" behaves.
         [{obj: Instance}] = (
             (await createManyObjectsThroughPurePlan(
                 {
-                    module: 'lib/instance-updater',
+                    module: '@one/instance-updater',
                     versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
                 },
                 instanceName,
@@ -216,7 +217,7 @@ export async function init ({
  * The following code adds a recipe for a ONE object type "Mailbox":
  *
  * ```
- * const ObjectRecipes from 'one/lib/object-recipes.js');
+ * const ObjectRecipes from 'one.core/lib/object-recipes.js');
  *
  * if (!ObjectRecipes.hasRecipe('Mailbox')) {
  *     ObjectRecipes.temporarilyAddRecipeToRuntime({
@@ -252,9 +253,9 @@ export async function init ({
  * &lt;/span>
  * ```
  * @static
- * @param {Array&lt;RecipeObj>} recipes Array of {@link RecipeObj|ONE "Recipe" objects} to add to the
- * currently active instance **permanently**
- * @param {WriteStorageApi} [WriteAPI] Optional storage API object with write
+ * @param {Array&lt;RecipeObj>} recipes - Array of {@link RecipeObj|ONE "Recipe" objects} to add to
+ * the currently active instance **permanently**
+ * @param {WriteStorageApi} [WriteAPI] - Optional storage API object with write
  * functions, supplied when the calling code is executed from a Plan and wants the Instance
  * object update to appear in that Plan. If not present the function executes its own Plan
  * @returns {Array&lt;ObjectCreation>} Returns the result of creating the new Instance object
@@ -289,7 +290,7 @@ export async function registerRecipes (
             // Flow type cast - createManyObjects() returns "any"
             await planFn(
                 {
-                    module: 'lib/instance-updater',
+                    module: '@one/instance-updater',
                     versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
                 },
                 Instance.name,
@@ -318,7 +319,7 @@ export function close (): void {
         (type: OneObjectTypeNames): boolean => removeRecipeFromWorkingMemory(type)
     );
 
-    Instance = null;
+    Instance = undefined;
 }
 </code></pre>
         </article>
@@ -330,7 +331,7 @@ export function close (): void {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_event-source.html">util/event-source</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

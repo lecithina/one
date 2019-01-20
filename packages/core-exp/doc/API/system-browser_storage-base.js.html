@@ -93,10 +93,9 @@
  * @module
  */
 
-import type {OneObjectTypeNamesAndBinary, OneUnversionedObjectTypes} from '../core-types.js';
+import type {Null, OneUnversionedObjectTypes} from '../core-types.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
 import type {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage.js';
-import type {Null} from '../util/type-checks.js';
 
 /*
  * NOTE ABOUT ERRORS
@@ -110,21 +109,12 @@ import type {Null} from '../util/type-checks.js';
  */
 
 import {createCryptoHash} from './crypto-helpers.js';
-import {getTypeFromMicrodata, MICRODATA_START} from '../util/object.js';
+import {getTypeFromMicrodata} from '../util/object.js';
 import {convert as convertObjToMicrodata} from '../object-to-microdata.js';
 import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
 import {isHash} from '../util/type-checks.js';
-import {BINARY} from '../object-recipes.js';
 
-type DBObject = {|
-    database: Null&lt;IDBDatabase>,
-    name: string
-|};
-
-export const db: DBObject = {
-    database: null,
-    name: 'ONE'
-};
+let database: Null&lt;IDBDatabase> = null;
 
 /**
  * @static
@@ -132,11 +122,11 @@ export const db: DBObject = {
  * @throws {Error} Throws an error if the database has not yet been initialized
  */
 export function getDbInstance (): IDBDatabase {
-    if (db.database === null) {
+    if (database === null) {
         throw new Error('DB not initialized');
     }
 
-    return db.database;
+    return database;
 }
 
 /**
@@ -158,19 +148,16 @@ export function init (
         }
 
         // This init() call is a re-initialization of the instance: First close the old database
-        if (db.database !== null) {
-            db.database.close();
+        if (database !== null) {
+            database.close();
         }
 
-        // Remember throughout the lifetime of this module instance.
-        db.name = name;
-
-        const request: IDBOpenDBRequest = window.indexedDB.open(db.name, 1);
+        const request: IDBOpenDBRequest = window.indexedDB.open(name, 1);
 
         request.onerror = (): void => reject(request.error);
 
         request.onblocked = (): void => reject(
-            new Error(`Upgrade of database "${db.name}" blocked by open connections`)
+            new Error(`Upgrade of database "${name}" blocked by open connections`)
         );
 
         // Create the ObjectStores. If the event handler exits successfully, the success-handler
@@ -178,22 +165,22 @@ export function init (
         // See https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB
         // Section "Creating or updating the version of the database"
         request.onupgradeneeded = (event: IDBVersionChangeEvent): void => {
-            const database: IDBDatabase = request.result;
+            const db: IDBDatabase = request.result;
 
             // See https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/onerror
-            database.onerror = () => reject(
-                new Error(`Error opening database "${database.name}"`)
+            db.onerror = () => reject(
+                new Error(`Error opening database "${db.name}"`)
             );
-            database.onabort = () => reject(
-                new Error(`Opening of database "${database.name}" aborted`)
+            db.onabort = () => reject(
+                new Error(`Opening of database "${db.name}" aborted`)
             );
 
             // $FlowIssue - no entry for "onclose" in interface IDBDatabase
-            database.onclose = event => undefined;
+            db.onclose = event => undefined;
 
-            database.onversionchange = (event: IDBVersionChangeEvent) => {
+            db.onversionchange = (event: IDBVersionChangeEvent) => {
                 if (event.newVersion === null) {
-                    db.database = null;
+                    database = null;
                 }
             };
 
@@ -201,18 +188,18 @@ export function init (
             // Unused because the onsuccess handler is automatically called.
             // request.transaction.oncomplete = event => {};
             for (const type: string of ['objects', 'tmp', 'version-maps', 'reverse-maps']) {
-                if (!database.objectStoreNames.contains(type)) {
+                if (!db.objectStoreNames.contains(type)) {
                     // We don't have keys (or structured data), nor indexes, so we do not need the
                     // IDBObjectStore object returned by the function. See
                     // https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/createObjectStore#Example
                     // const objectStore: IDBObjectStore =
-                    database.createObjectStore(type);
+                    db.createObjectStore(type);
                 }
             }
         };
 
         request.onsuccess = (): void => {
-            db.database = request.result;
+            database = request.result;
             resolve();
         };
     });
@@ -278,7 +265,7 @@ export function readUTF8TextFile (
  * the given filename to one function (promise) at a time!**
  * @static
  * @param {string} contents
- * @param {string} filename Plain filename relative to STORAGE_DIR[type]
+ * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise&lt;ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
@@ -349,7 +336,7 @@ export function writeUTF8TextFile (
  * the given filename to one function (promise) at a time!**
  * @static
  * @param {string} contents
- * @param {string} filename Plain filename relative to STORAGE_DIR[type]
+ * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
  * @param {('version-maps' | 'reverse-maps')} type
  * @returns {Promise&lt;ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
@@ -411,8 +398,8 @@ export function writeUTF8SystemMapFile (
  * files written by ONE are static, and apart from PlanEnd object files saved under the SHA-256
  * hash of their contents.
  * @static
- * @param {string} contents The string to append
- * @param {string} filename Plain filename
+ * @param {string} contents - The string to append
+ * @param {string} filename - Plain filename
  * @param {('reverse-maps'|'version-maps')} type
  * @returns {Promise&lt;ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
@@ -547,7 +534,7 @@ export function exists (
  * @returns {Promise&lt;Array&lt;string>>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-export function listAllObjectHashes (): Promise&lt;SHA256Hash[]> {
+export function listAllObjectHashes (): Promise&lt;Array&lt;SHA256Hash>> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = getDbInstance().transaction('objects');
 
@@ -569,7 +556,7 @@ export function listAllObjectHashes (): Promise&lt;SHA256Hash[]> {
  * @returns {Promise&lt;Array&lt;string>>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-export function listAllIdHashes (): Promise&lt;SHA256Hash[]> {
+export function listAllIdHashes (): Promise&lt;Array&lt;SHA256Hash>> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = getDbInstance().transaction('version-maps');
 
@@ -612,14 +599,13 @@ export function listAllReverseMapNames (): Promise&lt;Array&lt;string>> {
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
  * object it simply returns "BINARY".
  * @static
- * @param {SHA256Hash} hash Hash identifying a ONE object in storage
- * @returns {Promise&lt;OneObjectTypeNamesAndBinary>} The type string of the given object
- * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
- * identifier for a recipe (that we know about)
+ * @param {SHA256Hash} hash - Hash identifying a ONE object in storage
+ * @returns {Promise&lt;string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
+ * if the given string does not look like ONE object microdata
  */
 export async function getFileType (
     hash: SHA256Hash
-): Promise&lt;OneObjectTypeNamesAndBinary> {
+): Promise&lt;string | 'BINARY'> {
     let firstChars: string;
 
     try {
@@ -629,11 +615,7 @@ export async function getFileType (
         throw err;
     }
 
-    if (firstChars.startsWith(MICRODATA_START)) {
-        return getTypeFromMicrodata(firstChars);
-    }
-
-    return BINARY;
+    return getTypeFromMicrodata(firstChars);
 }
 
 /**
@@ -645,7 +627,7 @@ export async function getFileType (
  * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
  * possible to lose anything.
  * @static
- * @param {string} str A UTF-8 string
+ * @param {string} str - A UTF-8 string
  * @returns {Promise&lt;FileCreation>} A promise with the result of the object creation.
  */
 export async function storeUTF8Clob (str: string): Promise&lt;FileCreation> {
@@ -684,7 +666,7 @@ type StoreObjTriple&lt;T: OneUnversionedObjectTypes> = [T, string, SHA256Hash];
 
 /**
  * @private
- * @param data
+ * @param {Array&lt;*>} data
  * @returns {Promise&lt;UnversionedObjectResult>}
  */
 function storeObjs&lt;T: OneUnversionedObjectTypes> (
@@ -733,7 +715,7 @@ function storeObjs&lt;T: OneUnversionedObjectTypes> (
  *
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
  * @static
- * @param {Array&lt;OneUnversionedObjectTypes>} objs Unversioned ONE objects in Javascript object
+ * @param {Array&lt;OneUnversionedObjectTypes>} objs - Unversioned ONE objects in Javascript object
  * form.
  * @returns {Promise&lt;Array&lt;UnversionedObjectResult>>} A promise with the result of the object
  * creation.
@@ -767,7 +749,7 @@ export async function storeUnversionedObjects &lt;T: OneUnversionedObjectTypes> 
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_event-source.html">util/event-source</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

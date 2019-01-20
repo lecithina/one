@@ -133,12 +133,20 @@ specific, so that they could be used for other purposes too.</p></div>
     
 
     
-        <h3 class="subsection-title">Members</h3>
+
+    
+        <h3 class="subsection-title">Methods</h3>
 
         
             
-<h4 class="name" id=".createAsyncErrorWrapper"><span class="type-signature">(static, constant) </span>createAsyncErrorWrapper<span class="type-signature"></span></h4>
 
+    
+
+    
+    <h4 class="name" id=".createNeverFailAsyncErrorWrapper"><span class="type-signature">(static) </span>createNeverFailAsyncErrorWrapper<span class="signature">(onError)</span><span class="type-signature"> &rarr; {<a href="global.html#NeverFailAsyncErrorWrapper">NeverFailAsyncErrorWrapper</a>}</span></h4>
+    
+
+    
 
 
 
@@ -146,7 +154,7 @@ specific, so that they could be used for other purposes too.</p></div>
     <p>This function creates an asynchronous wrapper (function) that catches exceptions thrown by the
 function and reports them through a callback function. Optionally it rethrows the intercepted
 exception.</p>
-<h2 id="two-different-use-cases">Two different use cases</h2>
+<h3 id="two-different-use-cases">Two different use cases</h3>
 <ol>
 <li><p>A t-pipe (like
 <a href="https://en.wikipedia.org/wiki/Tee_(command)">the &quot;tee&quot; Unix command</a>)
@@ -160,9 +168,9 @@ with the runtime. The wrapper catches the exception and redirects the error obje
 callback.</p>
 </li>
 </ol>
-<h2 id="explanation">Explanation</h2>
+<h3 id="explanation">Explanation</h3>
 <p>The structure of this function is a function that returns a function that returns a function:</p>
-<pre class="prettyprint source lang-js"><code>((Error) => void, ?boolean) => (Function) => (...args) => any</code></pre><p>The first function takes a callback to be invoked each time there is an error, which receives
+<pre class="prettyprint source lang-javascript"><code>((Error) => void, ?boolean) => (Function) => (...args: Array&lt;any>) => any</code></pre><p>The first function takes a callback to be invoked each time there is an error, which receives
 the <code>Error</code> object as its single argument.</p>
 <ol>
 <li><p>The second function receives the function that should be wrapped.</p>
@@ -189,8 +197,8 @@ functions are expected to be called many times.</p>
 <li><p>ONE TIME: The onError callback is provided (you get a new function for step 2). Since this
 step is performed only once you get one partially applied function back that can now be
 used for all service functions.</p>
-<pre class="prettyprint source lang-js"><code>// Create a wrapper and an error callback function one time
-const errorWrapper = FunctionUtils.createAsyncErrorWrapper(
+<pre class="prettyprint source lang-javascript"><code>// Create a wrapper and an error callback function one time
+const errorWrapper = FunctionUtils.createNeverFailAsyncErrorWrapper(
     error => console.log(error)
 );</code></pre></li>
 <li><p>MANY TIMES: You can use the error wrapper function created in step 1. many times, for as
@@ -198,20 +206,20 @@ many functions as you like. The function that is to be watched for errors is pro
 the single argument for the 2nd step. This yields a wrapped function that functions just
 like an unwrapped one, except that errors are sent to the <code>onError</code> function provided in
 step 1., after which they are rethrown if <code>rethrow</code> was set to <code>true</code>.</p>
-<pre class="prettyprint source lang-js"><code>// Apply the wrapper to many functions
+<pre class="prettyprint source lang-javascript"><code>// Apply the wrapper to many functions
 const wrappedFunction1 = errorWrapper(myFunction1);
 const wrappedFunction2 = errorWrapper(myFunction2);</code></pre></li>
 <li><p>MANY MANY(!) TIMES: The respective wrapped function is called many times (in our
 chum-exporter service function example, to respond to requests by the remote instance,
 e.g. to send a file). Only if there is an error does the presence of the wrapper around the
 original function have any impact.</p>
-<pre class="prettyprint source lang-js"><code>// Use the wrapped functions many, many times
+<pre class="prettyprint source lang-javascript"><code>// Use the wrapped functions many, many times
 myArray1.map(val => wrappedFunction1(val));
 ...
 const someResult1 = wrappedFunction2(...arguments1);
 const someResult2 = wrappedFunction2(...arguments2);</code></pre></li>
 </ol>
-<h2 id="example-of-usage-in-one">Example of usage in One</h2>
+<h3 id="example-of-usage-in-one">Example of usage in One</h3>
 <p>Module <a href="module-chum-exporter.html">chum-exporter's</a> service functions provided to a remote
 instance through a websocket-promisifier controlled connection. The caller of the function is
 the websocket-promisifier, which when it gets a rejected promise returns a generic error message
@@ -220,6 +228,61 @@ exporter function's promise, which in turn is used to inform the overall Chum pa
 that a service requested by the remote instance had a problem.</p>
 </div>
 
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>onError</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Callback function to receive the error object</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
 
 
 
@@ -255,7 +318,7 @@ that a service requested by the remote instance had a problem.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line188">line 188</a>
+        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line120">line 120</a>
     </li></ul></dd>
     
 
@@ -271,11 +334,203 @@ that a service requested by the remote instance had a problem.</p>
 
 
 
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
         
+<div class="param-desc">
+    <p>Returns an <a href="global.html#NeverFailAsyncErrorWrapper">NeverFailAsyncErrorWrapper</a> function
+that takes a function as argument, which is then wrapped by a try/catch and returns an
+<a href="global.html#NeverFailAsyncErrorWrappedFn">NeverFailAsyncErrorWrappedFn</a> function. The wrapped function returns the return value of
+the function it wraps <strong>or <code>undefined</code></strong> in case of an error, unless <code>rethrow</code> is <code>true</code>.</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type"><a href="global.html#NeverFailAsyncErrorWrapper">NeverFailAsyncErrorWrapper</a></span>
+
+</p>
+
+
+
+
+    
+
+
+
+
+
+        
+            
+
     
 
     
-        <h3 class="subsection-title">Methods</h3>
+    <h4 class="name" id=".createRethrowingAsyncErrorWrapper"><span class="type-signature">(static) </span>createRethrowingAsyncErrorWrapper<span class="signature">(onError)</span><span class="type-signature"> &rarr; {<a href="global.html#RethrowingAsyncErrorWrapper">RethrowingAsyncErrorWrapper</a>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>This function is <em>almost</em> the same as createNeverFailAsyncErrorWrapper --
+but the vital difference is that this wrapper 1) rethrows the error and 2) on success returns
+the value returned by the wrapped function, instead of always returning <code>undefined</code> no matter
+what.</p>
+<p>This version of the error wrapper is meant for scenarios where the error handling and the
+invocation belong to different scopes. An example is the chum-exporter: It's service
+functions are invoked by the websocket-promisifier reacting to network requests, but exceptions
+should be handled in the context of the chum-exporter. The calling modules still wants to
+receive all the values, and at least know if there is an exception to inform the remote
+instance, even if it does not do any error handling for it.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>onError</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Callback function to receive the error object</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line241">line 241</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns an <a href="global.html#RethrowingAsyncErrorWrapper">RethrowingAsyncErrorWrapper</a> function
+that takes a function as argument, which is then wrapped by a try/catch and returns an
+<a href="global.html#NeverFailAsyncErrorWrappedFn">NeverFailAsyncErrorWrappedFn</a> function. The wrapped function returns the return value of
+the function it wraps <strong>or <code>undefined</code></strong> in case of an error, unless <code>rethrow</code> is <code>true</code>.</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type"><a href="global.html#RethrowingAsyncErrorWrapper">RethrowingAsyncErrorWrapper</a></span>
+
+</p>
+
+
+
+
+    
+
+
+
+
 
         
             
@@ -360,7 +615,7 @@ value. This can be used to condense the array to a single value, for example.</p
 
             
 
-            <td class="description last"><p>An existing Map object can be provided, if not a new one
+            <td class="description last"><p>An existing <code>Map</code> object can be provided, if not a new one
 is created</p></td>
         </tr>
 
@@ -402,7 +657,7 @@ is created</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line65">line 65</a>
+        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line278">line 278</a>
     </li></ul></dd>
     
 
@@ -434,17 +689,13 @@ is created</p></td>
 
 
 
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
+    <p>Type: 
 <span class="param-type"><a href="global.html#ArrayValueMap">ArrayValueMap</a></span>
 
+</p>
 
-    </dd>
-</dl>
+
+
 
     
 
@@ -535,7 +786,7 @@ level deep.</p>
                 </td>
             
 
-            <td class="description last"></td>
+            <td class="description last"><p>The array to be flattened remains unchanged</p></td>
         </tr>
 
     
@@ -615,7 +866,7 @@ level deep.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line153">line 153</a>
+        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line388">line 388</a>
     </li></ul></dd>
     
 
@@ -647,17 +898,13 @@ level deep.</p>
 
 
 
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
+    <p>Type: 
 <span class="param-type">Array.&lt;*></span>
 
+</p>
 
-    </dd>
-</dl>
+
+
 
     
 
@@ -819,7 +1066,7 @@ the cached result.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line315">line 315</a>
+        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line423">line 423</a>
     </li></ul></dd>
     
 
@@ -852,17 +1099,13 @@ otherwise it runs the supplied function</p>
 
 
 
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
+    <p>Type: 
 <span class="param-type">function</span>
 
+</p>
 
-    </dd>
-</dl>
+
+
 
     
 
@@ -993,9 +1236,9 @@ execution guarantee. Its return values, if there are any, are lost.</p></td>
 
             
 
-            <td class="description last"><p>The fixed &quot;best effort&quot; delay in milliseconds. It is only as accurate as a
-Javascript timer can be, so slight deviations are to be expected (also depends on how full the
-Javascript event loop is at the time).</p></td>
+            <td class="description last"><p>The fixed &quot;best effort&quot; delay in milliseconds. It is only as accurate
+as a Javascript timer can be, so slight deviations are to be expected (also depends on how
+full the Javascript event loop is at the time).</p></td>
         </tr>
 
     
@@ -1071,7 +1314,7 @@ is provided errors will be caught and reported through this callback.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line350">line 350</a>
+        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line458">line 458</a>
     </li></ul></dd>
     
 
@@ -1104,17 +1347,13 @@ cancel the timer if it is running.</p>
 
 
 
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
+    <p>Type: 
 <span class="param-type"><a href="global.html#ThrottledFunction">ThrottledFunction</a></span>
 
+</p>
 
-    </dd>
-</dl>
+
+
 
     
 
@@ -1138,7 +1377,7 @@ cancel the timer if it is running.</p>
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_event-source.html">util/event-source</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

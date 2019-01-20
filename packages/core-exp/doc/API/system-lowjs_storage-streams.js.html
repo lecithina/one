@@ -41,22 +41,22 @@
  * @module
  */
 
+import type {AnyObject, Null} from '../core-types.js';
 import type {ReadStream, Stats, WriteStream} from 'fs';
 import type {FileCreation, ObjectCreationStatus} from '../storage.js';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.js';
 import type {TrackingPromiseObj} from '../util/promise.js';
-import type {Null} from '../util/type-checks.js';
 
 import {join} from 'path';
 import {createReadStream, createWriteStream, rename, stat, unlink} from 'fs';
 import {createHash} from 'crypto';
 
-import * as StorageBase from './storage-base.js';
+import {getStorageDirs} from './storage-base.js';
 import {createTrackingPromise} from '../util/promise.js';
 import {deleteFile} from './storage-base-delete-file.js';
 import {
-    createTempFileName,
     CREATION_STATUS,
+    createTempFileName,
     decorateAsFileNotFoundError
 } from '../storage-base-common.js';
 
@@ -64,6 +64,7 @@ import {
  * Platform feature detection: This flag can is queried by chum-importers sendGetBlobRequest
  * function. When it exists and is true requests can are made for base64 streams when BLOBs are
  * requested. Unlike React Native node.js can handle binary data so this flag is unused here.
+ * @static
  * @type {boolean=}
  */
 export const USE_BASE64 = undefined;
@@ -75,8 +76,8 @@ export const USE_BASE64 = undefined;
  * the new object to one or more maps, and all that work is not necessary if a file with the
  * same hash and therefore the same contents already exists.
  * @private
- * @param {string} oldName Old filename
- * @param {string} newName New filename
+ * @param {string} oldName - Old filename
+ * @param {string} newName - New filename
  * @returns {Promise&lt;ObjectCreationStatus>} A promise resolving with the enum-type creation
  * status string (new, exists)
  */
@@ -90,8 +91,8 @@ function moveFromTempToObjectSpace (
             throw new TypeError('File name is missing (old, new, or both)');
         }
 
-        const oldWithPath: string = join(StorageBase.STORAGE_DIR.tmp, oldName);
-        const newWithPath: string = join(StorageBase.STORAGE_DIR.objects, newName);
+        const oldWithPath: string = join(getStorageDirs('tmp'), oldName);
+        const newWithPath: string = join(getStorageDirs('objects'), newName);
 
         // If renaming fails because the file already exists we delete the temporary file. The
         // context is the fact that ONE stores files under the SHA-256 of their contents, so if
@@ -146,8 +147,8 @@ function moveFromTempToObjectSpace (
 
 /**
  * @static
- * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
- * @param {('base64'|'utf8')} [encoding] Use 'utf8' for streams of UTF-8 text files if you want
+ * @param {SHA256Hash} hash - Hash (and filename) of a ONE object, CLOB or BLOB
+ * @param {('base64'|'utf8')} [encoding] - Use 'utf8' for streams of UTF-8 text files if you want
  * them streamed as UTF-8 (otherwise they are just treated as binary streams). Everything else is
  * treated as "binary" and can be streamed as pure binary stream (ArrayBuffer, leave this
  * parameter undefined), or as base64 encoded binary stream (the React Native platform does not
@@ -177,108 +178,12 @@ export function createFileReadStream (
 
     // node.js default highWaterMark of 64 kb; autoClose default: true
     const stream: ReadStream = createReadStream(
-        join(StorageBase.STORAGE_DIR.objects, hash),
+        join(getStorageDirs('objects'), hash),
         {encoding}
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj&lt;void> = createTrackingPromise();
-
-    // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
-    streamTracker.promise.catch(ignore => undefined);
-
-    const API: SimpleReadStream = Object.create(
-        null,
-        ({
-            encoding: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: encoding
-            },
-            // Flow issue https://github.com/facebook/flow/issues/4742 (":Object" is a workaround)
-            ondata: ({
-                enumerable: true,
-                configurable: false,
-                // The "listeners" array has 0 or 1 entry, we don't allow more
-                get: () => stream.listeners('data')[0] || null,
-                // This property needs a setter because having an event listener for the "data"
-                // event triggers "flow mode" in node.js streams, which means the underlying
-                // node.js ReadStream would send data but we don't have a callback to send the
-                // data to. That is why a setting of "null" also pauses the stream.
-                set: (fn: Null&lt;(data: string | ArrayBuffer) => void>) => {
-                    if (typeof fn === 'function') {
-                        // Without the "const" declaration Flow fears "fn" might be null
-                        // when invoked from the callback.
-                        const FN = fn;
-
-                        // Remove any existing listeners: The higher-level context of how we
-                        // advertise "ondata" requires that there can only be one function, or null.
-                        stream.removeAllListeners('data');
-
-                        // SPECIAL TREATMENT for the last chunk of binary buffer chunks is the
-                        // reason for this if(), otherwise this would be a one-line statement
-                        if (encoding) {
-                            stream.on('data', FN);
-                        } else {
-                            // Our normalized simple stream API promises an ArrayBuffer object
-                            // https://nodejs.org/dist/latest-v8.x/docs/api/buffer.html#buffer_buf_buffer
-                            stream.on('data', (data: Buffer) => {
-                                // The last chunk does not use the full buffer size. slice()
-                                // creates a copy, that's why we only do this when necessary.
-                                if (data.byteOffset !== 0 || data.length &lt; data.buffer.byteLength) {
-                                    FN(
-                                        data.buffer.slice(
-                                            data.byteOffset,
-                                            data.byteOffset + data.length
-                                        )
-                                    );
-                                } else {
-                                    FN(data.buffer);
-                                }
-                            });
-                        }
-
-                        stream.resume();
-                    } else {
-                        stream.removeAllListeners('data');
-                        stream.pause();
-                    }
-                }
-            }: Object),
-            pause: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: () => {
-                    stream.pause();
-                }
-            },
-            resume: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: () => {
-                    stream.resume();
-                }
-            },
-            cancel: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: () => {
-                    // $FlowIssue - https://github.com/facebook/flow/issues/4999
-                    stream.destroy(new Error('Cancel streams'));
-                }
-            },
-            promise: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: streamTracker.promise
-            }
-        }: Object)
-    );
 
     // No need to close the underlying platform stream since "autoClose" is true by default
     stream.on('error', (err: ErrnoError) => {
@@ -300,6 +205,73 @@ export function createFileReadStream (
         streamTracker.resolve();
     });
 
+    const API: SimpleReadStream = {
+        encoding,
+        ondata: null,  // Placeholder
+        pause: () => {
+            stream.pause();
+        },
+        resume: () => {
+            stream.resume();
+        },
+        cancel: () => {
+            // $FlowIssue - https://github.com/facebook/flow/issues/4999
+            stream.destroy(new Error('Cancel streams'));
+        },
+        promise: streamTracker.promise
+    };
+
+    Object.defineProperty(API, 'ondata', ({
+            enumerable: true,
+            configurable: false,
+            // The "listeners" array has 0 or 1 entry, we don't allow more
+            get: () => stream.listeners('data')[0] || null,
+            // This property needs a setter because having an event listener for the "data"
+            // event triggers "flow mode" in node.js streams, which means the underlying
+            // node.js ReadStream would send data but we don't have a callback to send the
+            // data to. That is why a setting of "null" also pauses the stream.
+            set: (fn: Null&lt;(data: string | ArrayBuffer) => void>) => {
+                if (typeof fn === 'function') {
+                    // Without the "const" declaration Flow fears "fn" might be null
+                    // when invoked from the callback.
+                    const FN = fn;
+
+                    // Remove any existing listeners: The higher-level context of how we
+                    // advertise "ondata" requires that there can only be one function, or null.
+                    stream.removeAllListeners('data');
+
+                    // SPECIAL TREATMENT for the last chunk of binary buffer chunks is the
+                    // reason for this if(), otherwise this would be a one-line statement
+                    if (encoding) {
+                        stream.on('data', FN);
+                    } else {
+                        // Our normalized simple stream API promises an ArrayBuffer object
+                        // https://nodejs.org/dist/latest-v8.x/docs/api/buffer.html#buffer_buf_buffer
+                        stream.on('data', (data: Buffer) => {
+                            // The last chunk does not use the full buffer size. slice()
+                            // creates a copy, that's why we only do this when necessary.
+                            if (data.byteOffset !== 0 || data.length &lt; data.buffer.byteLength) {
+                                FN(
+                                    data.buffer.slice(
+                                        data.byteOffset,
+                                        data.byteOffset + data.length
+                                    )
+                                );
+                            } else {
+                                FN(data.buffer);
+                            }
+                        });
+                    }
+
+                    stream.resume();
+                } else {
+                    stream.removeAllListeners('data');
+                    stream.pause();
+                }
+            }
+        }: AnyObject),
+    );
+
     return API;
 }
 
@@ -311,7 +283,7 @@ export function createFileReadStream (
  * Have a look at the description of the {@link SimpleWriteStream} object returned by the method
  * for coding style information (purpose of "promise" property, for example).
  * @static
- * @param {('base64'|'utf8')} [encoding] 'utf8' for text file streams or 'base64' for base64
+ * @param {('base64'|'utf8')} [encoding] - 'utf8' for text file streams or 'base64' for base64
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
@@ -327,15 +299,34 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
     const cryptoHashObj: crypto$Hash = createHash('sha256');
 
     const stream: WriteStream = createWriteStream(
-        join(StorageBase.STORAGE_DIR.tmp, tmpFile),
+        join(getStorageDirs('tmp'), tmpFile),
         {encoding}
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj&lt;FileCreation> = createTrackingPromise();
 
-    // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
-    streamTracker.promise.catch(ignore => undefined);
+    stream.once('error', (err: Error): void => {
+        // According to node.js 8.x API docs at
+        // https://nodejs.org/dist/latest-v8.x/docs/api/stream.html#stream_event_error
+        // > "The stream is not closed when the 'error' event is emitted."
+
+        // destroy() is new since v8, and close() has been removed from the documentation. At
+        // least right now (v8) destroy() calls close(), but we use the newer function.
+        // Also see comment at https://github.com/nodejs/node/issues/2006#issuecomment-314070986
+
+        // $FlowIssue - It does not know destroy() (are you kidding me?)
+        stream.destroy();
+
+        // Remove the temporary file and ignore errors occurring during that step - that error
+        // would be secondary to the one we are already dealing with
+        deleteFile(tmpFile, 'tmp')
+        .catch(ignore => undefined)
+        .then((): void => {
+            err.stack += (new Error()).stack;
+            streamTracker.reject(err);
+        });
+    });
 
     const writeFn = (data: string | ArrayBuffer): void => {
         let buf: Buffer;
@@ -436,59 +427,12 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
         });
     };
 
-    const API: SimpleWriteStream = Object.create(
-        null,
-        ({
-            write: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: writeFn
-            },
-            cancel: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: cancelFn
-            },
-            end: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: endFn
-            },
-            promise: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: streamTracker.promise
-            }
-        }: Object)
-    );
-
-    stream.once('error', (err: Error): void => {
-        // According to node.js 8.x API docs at
-        // https://nodejs.org/dist/latest-v8.x/docs/api/stream.html#stream_event_error
-        // > "The stream is not closed when the 'error' event is emitted."
-
-        // destroy() is new since v8, and close() has been removed from the documentation. At
-        // least right now (v8) destroy() calls close(), but we use the newer function.
-        // Also see comment at https://github.com/nodejs/node/issues/2006#issuecomment-314070986
-
-        // $FlowIssue - It does not know destroy() (are you kidding me?)
-        stream.destroy();
-
-        // Remove the temporary file and ignore errors occurring during that step - that error
-        // would be secondary to the one we are already dealing with
-        deleteFile(tmpFile, 'tmp')
-        .catch(ignore => undefined)
-        .then((): void => {
-            err.stack += (new Error()).stack;
-            streamTracker.reject(err);
-        });
-    });
-
-    return API;
+    return {
+        write: writeFn,
+        cancel: cancelFn,
+        end: endFn,
+        promise: streamTracker.promise
+    };
 }
 
 /**
@@ -513,7 +457,7 @@ export function storeNodeJSReadStream (
         // received it and have its crypto hash we store the stream under a temporary name, to
         // be moved and renamed afterwards.
         const writeStream: WriteStream = createWriteStream(
-            join(StorageBase.STORAGE_DIR.tmp, tmpFile)
+            join(getStorageDirs('tmp'), tmpFile)
         );
 
         // By definition ONE saves everything using the crypto-hash over the entire buffer (or
@@ -566,7 +510,7 @@ export function storeNodeJSReadStream (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_event-source.html">util/event-source</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

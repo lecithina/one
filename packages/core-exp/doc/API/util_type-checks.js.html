@@ -26,14 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>/*
- * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2018
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
- */
-
-// @flow
+            <pre class="prettyprint source linenums"><code>// @flow
 'use strict';
 
 /**
@@ -50,28 +43,14 @@
  */
 
 import type {
+    AnyObject,
     RecipeObj,
     RecipeRule,
     ReferenceObj,
     ReferenceToIdObj,
-    ValueTypeStrings
+    ValueTypeStrings,
+    Void
 } from '../core-types.js';
-
-/**
- * This is a shortcut type so that instead of having to write the lengthy `void | T` one can
- * simply write `Void&lt;T>`. This is better than writing `?T` because that would include `null`.
- * @private
- * @typedef {undefined|*} Void
- */
-export type Void&lt;T> = void | T;
-
-/**
- * This is a shortcut type so that instead of having to write the lengthy `null | T` one can
- * simply write `Null&lt;T>`. This is better than writing `?T` because that would include `undefined`.
- * @private
- * @typedef {null|*} Null
- */
-export type Null&lt;T> = null | T;
 
 /**
  * Type of values in a dynamically created Map of possible rule property names as keys and the
@@ -105,11 +84,11 @@ import {stringify} from './sorted-stringify.js';
 // Purpose: FLow now accepts that the isHash() function is a type refinement for "string". There
 // is no need to include that there also is a RegEx check of the string.
 /*::
-declare function isObject(x: mixed): boolean %checks(typeof x === "object" &amp;&amp; x !== null);
-declare function isString(x: mixed): boolean %checks(typeof x === "string");
-declare function isNumber(x: mixed): boolean %checks(typeof x === "number");
-declare function isFunction(x: mixed): boolean %checks(typeof x === "function");
-declare function isHash(x: mixed): boolean %checks(typeof x === "string");
+declare function isObject(x: mixed): boolean %checks(typeof x === 'object' &amp;&amp; x !== null);
+declare function isString(x: mixed): boolean %checks(typeof x === 'string');
+declare function isNumber(x: mixed): boolean %checks(typeof x === 'number');
+declare function isFunction(x: mixed): boolean %checks(typeof x === 'function');
+declare function isHash(x: mixed): boolean %checks(typeof x === 'string');
 declare function isReferenceObj(x: mixed): boolean %checks(
     typeof x === 'object' &amp;&amp; x !== null &amp;&amp; x.type === 'Reference' &amp;&amp;
     x.idHash === undefined &amp;&amp; typeof x.hash === 'string'
@@ -124,11 +103,11 @@ declare function isSimpleReadStream(x: mixed): boolean %checks (
     typeof x.resume === 'function' &amp;&amp;
     typeof x.cancel === 'function' &amp;&amp;
     x.promise instanceof Promise &amp;&amp;
-    x.ondata === null
+    (x.ondata === null || typeof x.ondata === 'function')
 );
 declare function isFileCreationResult(x: mixed): boolean %checks (
     typeof x === 'object' &amp;&amp; x !== null &amp;&amp;
-    typeof x === "string" &amp;&amp;
+    typeof x === 'string' &amp;&amp;
     (x.status === 'exists' || x.status === 'new')
 );
 */
@@ -190,7 +169,7 @@ const FILE_CREATION_STATUS_VALUES: Set&lt;string> = new Set(['new', 'exists']);
  * @param {Object} o
  * @returns {number}
  */
-function countProperties (o: Object): number {
+function countProperties (o: AnyObject): number {
     let count: number = 0;
 
     for (const prop in o) {
@@ -218,6 +197,16 @@ export function isObject (thing: mixed): boolean %checks {
  */
 export function isString (thing: mixed): boolean %checks {
     return typeof thing === 'string';
+}
+
+/**
+ * @static
+ * @param {*} thing
+ * @returns {boolean}
+ */
+export function isSymbol (thing: mixed): boolean %checks {
+    // $FlowIssue https://github.com/facebook/flow/issues/1015
+    return typeof thing === 'symbol';
 }
 
 /**
@@ -268,7 +257,7 @@ export function isFunction (thing: mixed): boolean %checks {
  *
  * With this in place Flow accepts the function as a type refinement for "string"
  * @static
- * @param {*} thing An argument that can be of any type
+ * @param {*} thing - An argument that can be of any type
  * @returns {boolean} True if the argument is a SHA-256 lowercase hexadecimal string, false if not
  */
 export function isHash (thing: mixed): boolean %checks {
@@ -298,7 +287,7 @@ export function ensureHash (thing: mixed): SHA256Hash {
  * FUNCTION: This must be a function declaration or Flow will have issues with "%checks", which
  * declares this a function that does type refinement.
  * @static
- * @param {*} thing Any value
+ * @param {*} thing - Any value
  * @returns {boolean} True if the given value is a ONE Reference object
  */
 export function isReferenceObject (thing: mixed): boolean %checks {
@@ -312,7 +301,7 @@ export function isReferenceObject (thing: mixed): boolean %checks {
  * This is a refinement of the `isReferenceObject` check that also checks that the `id` property
  * but no `hash` property is present.
  * @static
- * @param {*} thing Any value
+ * @param {*} thing - Any value
  * @returns {boolean} True if the given value is a ONE ID Reference object
  */
 export function isReferenceToIdObject (thing: mixed): boolean %checks {
@@ -448,9 +437,9 @@ const RECIPE_RULE_PROPERTIES: Map&lt;string, CachedRuleProperties> = (() => {
 
 /**
  * @private
- * @param {string} objType The type name of the Recipe the rule belongs to
- * @param {RecipeRule} thing The particular rule to check
- * @param {number} [index=0] The position in the array of rules that is the entire recipe, used
+ * @param {string} objType - The type name of the Recipe the rule belongs to
+ * @param {RecipeRule} thing - The particular rule to check
+ * @param {number} [index=0] - The position in the array of rules that is the entire recipe, used
  * to produce more useful error messages
  * @param {boolean} [isNested]
  * @returns {RecipeRule} Returns the RecipeRule ONE object
@@ -740,7 +729,7 @@ export function ensureRecipeObj (thing: mixed): RecipeObj {
 
 /**
  * @static
- * @param {*} thing Data e.g. from a network connection expected to be of format Array&lt;SHA256Hash>
+ * @param {*} thing - Data e.g. from a network connection expected to be of format Array&lt;SHA256Hash>
  * @returns {Array&lt;SHA256Hash>} Returns the data now confirmed to be of type Array of SHA256Hash
  * @throws {TypeError} Throws a TypeError when the given data is not an array of (only) SHA-256
  * hashes
@@ -762,7 +751,7 @@ export function ensureArrayOfSHA256Hash (thing: mixed): Array&lt;SHA256Hash> {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_event-source.html">util/event-source</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

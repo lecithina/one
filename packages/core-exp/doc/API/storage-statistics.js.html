@@ -37,15 +37,12 @@
  */
 
 /**
- * An optional module that provides a method to check ONE object storage.
+ * An optional module that thus far only provides a method to check ONE object storage for
+ * aborted plans.
  * @module
  */
 
-import type {
-    OneObjectTypeNames,
-    OneObjectTypeNamesAndBinary,
-    PlanEndObj
-} from './core-types.js';
+import type {PlanEndObj} from './core-types.js';
 
 /**
  * @typedef {Object&lt;OneObjectTypeNames, number>} StorageObjectsOverview
@@ -56,7 +53,7 @@ export type StorageObjectsOverview = {
     nrFiles: number,
     nrUnfinishedPlans: Array&lt;SHA256Hash>,
     typeCounts: {
-        [OneObjectTypeNames]: number
+        [string | 'BINARY']: number
     }
 };
 
@@ -69,10 +66,10 @@ import {calculatePlanEndHash} from './plan-PlanEnd-hash.js';
  * Checks the entire storage for aborted Plans (Plan object exists but no PlanEnd object). If a
  * Plan hash is given only that Plan is checked.
  * @static
- * @returns {Promise&lt;Array&lt;SHA256Hash>>}
+ * @returns {Promise&lt;StorageObjectsOverview>}
  */
 export async function storageObjectsOverview (): Promise&lt;StorageObjectsOverview> {
-    let allHashes: SHA256Hash[];
+    let allHashes: Array&lt;SHA256Hash>;
 
     try {
         allHashes = await listAllObjectHashes();
@@ -81,35 +78,25 @@ export async function storageObjectsOverview (): Promise&lt;StorageObjectsOvervi
         throw err;
     }
 
-    // "settleParallel" because there may be unknown types for which we don't know the recipes,
-    // which is okay because we only care about Plan/PlanEnd objects but they cause a rejected
-    // promise.
-    // NO try/catch BECAUSE settleParallel() NEVER REJECTS
-    const types: Array&lt;OneObjectTypeNamesAndBinary | Error> = await settleParallel(
-        // We assume it's okay to start a huge amount of I/O requests in parallel, that the
-        // OS is going to make sense of it. If it's not okay just wrap getFileType in
-        // PromiseUtils.serializeWithType(
-        //   'getFileType', () => StorageBaseCommon.getFileType(hash)
-        // )
-        allHashes.map((hash: SHA256Hash): Promise&lt;OneObjectTypeNamesAndBinary> =>
-            getFileType(hash)
-        )
-    );
+    // This array is laid out "parallel" to allHashes, i.e. each element in this array corresponds
+    // to the element in allHashes.
+    let types: Array&lt;string>;
 
-    const typeCounts: {[OneObjectTypeNames]: number} = types.reduce(
-        (counts: Object, detectedType: OneObjectTypeNamesAndBinary | Error) => {
-            let type: string;
+    try {
+        types = await Promise.all(
+            // We assume it's okay to start a huge amount of I/O requests in parallel, that the
+            // OS is going to make sense of it. If it's not okay just wrap getFileType in
+            // PromiseUtils.serializeWithType('getFileType', () => getFileType(hash))
+            allHashes.map((hash: SHA256Hash): Promise&lt;string> => getFileType(hash))
+        );
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
-            if (typeof detectedType === 'string') {
-                type = detectedType;
-            } else {
-                const match = detectedType.message.match(/[^"]*"([^"]+).*/);
-
-                if (match) {
-                    type = match[1];
-                }
-            }
-
+    // The key (string) is a ONE object type name or 'BINARY'
+    const typeCounts: {[string]: number} = types.reduce(
+        (counts: {[string]: number}, type: string) => {
             if (counts[type]) {
                 counts[type] += 1;
             } else {
@@ -123,7 +110,7 @@ export async function storageObjectsOverview (): Promise&lt;StorageObjectsOvervi
 
     // COMBINE INFORMATION FROM "allHashes" AND "types":
     // Find all hashes that are Plan objects (Error values from unknown types can simply be ignored)
-    const planHashes: SHA256Hash[] = allHashes.filter(
+    const planHashes: Array&lt;SHA256Hash> = allHashes.filter(
         // Array "types" was created 1:1 from "allHashes", i.e. we can simply use the current
         // index to see the type for "hash" in that array.
         (hash: SHA256Hash, index: number) => types[index] === 'Plan'
@@ -134,10 +121,10 @@ export async function storageObjectsOverview (): Promise&lt;StorageObjectsOvervi
     // NO try/catch BECAUSE settleParallel() NEVER REJECTS
     const planEndObjects: Array&lt;PlanEndObj | Error> = await settleParallel(
         planHashes.map(
-            async (planHash: SHA256Hash) =>
-                // Not using StorageBase.exists(planHash) to additionally check the validity of
-                // the PlanEnd objects by reading and sending them through the parser and also
-                // checking the type string
+            async (planHash: SHA256Hash): Promise&lt;PlanEndObj> =>
+                // Not using StorageBase.exists(planHash), instead be even more stringent by
+                // checking the validity of the PlanEnd objects by reading and sending them
+                // through the parser (done by getObjectWithType) and also checking the type
                 getObjectWithType(
                     await calculatePlanEndHash(planHash),
                     'PlanEnd'
@@ -146,8 +133,8 @@ export async function storageObjectsOverview (): Promise&lt;StorageObjectsOvervi
     );
 
     // Find all Plan hashes for which there is no PlanEnd object
-    const nrUnfinishedPlans: SHA256Hash[] = planEndObjects.reduce(
-        (arr: SHA256Hash[], current: PlanEndObj | Error, index: number) => {
+    const nrUnfinishedPlans: Array&lt;SHA256Hash> = planEndObjects.reduce(
+        (arr: Array&lt;SHA256Hash>, current: PlanEndObj | Error, index: number) => {
             if (current instanceof Error) {
                 arr.push(planHashes[index]);
             }
@@ -173,7 +160,7 @@ export async function storageObjectsOverview (): Promise&lt;StorageObjectsOvervi
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_event-source.html">util/event-source</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

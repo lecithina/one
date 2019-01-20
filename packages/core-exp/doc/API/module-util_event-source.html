@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Module: util/event-source</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Module: util/event-source</h1>
+
+    
+
+
+
+
+<section>
+
+<header>
+    
+        
+            
+        
+    
+</header>
+
+<article>
+    <div class="container-overview">
+    
+        
+            <div class="description"><p>Helper function that creates an object that can serve as an event source that is used in an
+API object property.</p>
+<p>Events are all over the place in Javascript, with several major themes:</p>
+<ul>
+<li><p>Specific DOM on- event handlers (e.g. onopen, onerror, onclose, onmessage, onclick,...)
+See https://developer.mozilla.org/en-US/docs/Web/Guide/Events/Event_handlers</p>
+</li>
+<li><p>Generalized DOM events (EventTarget: addEventListener, removeEventListener, dispatchEvent)
+See https://developer.mozilla.org/en-US/docs/Web/API/EventTarget</p>
+</li>
+<li><p>Generalized node.js events (EventEmitter: on, once, emit, removeListener,... - a large API)
+See https://nodejs.org/dist/latest-v11.x/docs/api/events.html</p>
+</li>
+</ul>
+<p>We only need a very limited subset of those features. Neither things like event bubbling nor
+lots of different API functions to subscribe and control events are necessary. The
+specialized (exactly one per event type) &quot;on-&quot; event handlers, without event names (i.e. they
+are implicitly named by the property they are made available under) comes closest, but is
+<em>too</em> limited, since 1) it allows only one handler, 2) accidentally overwriting an existing
+handler is possible, making some kinds of code errors harder to find.</p>
+<p>Instead, we use an event source that allows more than one event handler, but which does not use a
+special <code>Event</code> class and has only a limited set of API functions. In addition, each event
+source (object) will be responsible for exactly one kind of event only, just like the
+specialized DOM &quot;on-&quot; event types.</p>
+<p>The goal is to expose an appropriately named event source object with methods to subscribe
+and unsubscribe to events for that event. The method to emit events should not be available
+on the event source object exposed as part of an API, but remain visible only to the code
+hidden behind that API.</p></div>
+        
+
+        
+            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="util_event-source.js.html">util/event-source.js</a>, <a href="util_event-source.js.html#line11">line 11</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>```javascript
+// system/storage-streams.js method creating a SimpleWriteStream
+const stream = createFileWriteStream();
+
+stream.onData.addListener(chunk => processDataChunk(chunk));
+stream.onError.addListener(error => console.log(error));
+stream.onFinished.addListener(fileCreationResult => console.log(fileCreationResult));
+```</code></pre>
+
+
+
+        
+    
+    </div>
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+        <h3 class="subsection-title">Methods</h3>
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".createEventSource"><span class="type-signature">(static) </span>createEventSource<span class="signature">()</span><span class="type-signature"> &rarr; {<a href="global.html#EventSource">EventSource</a>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Creates an <a href="global.html#EventSource">EventSource</a> with an object with public methods for consumers of the event,
+and non-public methods for the code that is the source of the events and is publishing the
+interface.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="util_event-source.js.html">util/event-source.js</a>, <a href="util_event-source.js.html#line88">line 88</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns an <a href="global.html#EventSource">EventSource</a> object</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type"><a href="global.html#EventSource">EventSource</a></span>
+
+</p>
+
+
+
+
+    
+
+
+
+
+
+        
+    
+
+    
+
+    
+</article>
+
+</section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_event-source.html">util/event-source</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>
