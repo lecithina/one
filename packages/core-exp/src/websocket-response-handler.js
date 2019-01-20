@@ -176,12 +176,13 @@ export function createResponseHandler (
     /**
      * @instance
      * @function
-     * @param {ArrayBuffer} chunk
+     * @param {ArrayBuffer} msg - The binary message in the buffer contains the responseId and
+     * the actual binary stream chunk
      * @returns {undefined} Websocket message (event) handler function: returns nothing
      */
-    function binaryResponseMsgHandler (chunk: ArrayBuffer): void {
+    function binaryResponseMsgHandler (msg: ArrayBuffer): void {
         // The binary chunk consists of 8 bytes "number" and the rest is the actual data
-        const responseId: number = new Float64Array(chunk, 0, 1)[0];
+        const responseId: number = new Float64Array(msg, 0, 1)[0];
 
         let stream: Void<Null<SimpleWriteStream>> = streams.get(responseId);
 
@@ -189,15 +190,49 @@ export function createResponseHandler (
             stream = createAndRegisterWriteStream(responseId);
         }
 
-        // Ignore the message if this is a stream that caused an error (on our side)
+        // Ignore the message if this is a stream that caused an error (on our side) - we
+        // received this chunk because the sender was not yet aware of the problem on our side
+        // and kept sending.
         if (stream !== null) {
-            stream.write(chunk.slice(8));
+            stream.write(msg.slice(8));
         }
     }
 
-    function streamResonseHandler (
-        msg: MsgResponseObject
-    ): void {
+    /**
+     * A chunk of a string-based base64 stream (binary chunks are handled by the binary handler)
+     * @private
+     * @param {MsgResponseObject} msg
+     * @returns {undefined}
+     */
+    function stringStreamResponseHandler (msg: $ReadOnly<MsgResponseObject>): void {
+        // For Flow: The type refinement occurred before this function was called
+        const chunk: string = ((msg.chunk: any): string);
+
+        let stream: Void<Null<SimpleWriteStream>> = streams.get(msg.responseId);
+
+        // undefined: This is the first chunk of a requested file
+        // null: This is a chunk of a file which encountered an error on our side when we
+        //    tried to write an earlier chunk. The remote site may still have sent more
+        //    chunks before receiving our error notification to stop the stream.
+        if (stream === undefined) {
+            stream = createAndRegisterWriteStream(msg.responseId, msg.encoding);
+        }
+
+        // Ignore the message if this is a stream that caused an error (on our side) - we
+        // received this chunk because the sender was not yet aware of the problem on our side
+        // and kept sending.
+        if (stream !== null) {
+            stream.write(chunk);
+        }
+    }
+
+    /**
+     * Signals the end of BOTH binary or string-based streams - with error or not
+     * @private
+     * @param {MsgResponseObject} msg
+     * @returns {undefined}
+     */
+    function streamEndResponseHandler (msg: $ReadOnly<MsgResponseObject>): void {
         const responseId: number = msg.responseId;
 
         const [resolve, reject] = requests.get(responseId) || [];
@@ -208,78 +243,53 @@ export function createResponseHandler (
             );
         }
 
-        // A chunk of a string-based base64 stream (binary chunks are handled by the binary handler)
-        if (isString(msg.chunk)) {
-            // For Flow, to solidify the type refinement
-            const chunk = msg.chunk;
+        const stream: Void<Null<SimpleWriteStream>> = streams.get(responseId);
 
-            let stream: Void<Null<SimpleWriteStream>> = streams.get(responseId);
-
-            // undefined: This is the first chunk of a requested file
-            // null: This is a chunk of a file which encountered an error on our side when we
-            //    tried to write an earlier chunk. The remote site may still have sent more
-            //    chunks before receiving our error notification to stop the stream.
-            if (stream === undefined) {
-                stream = createAndRegisterWriteStream(responseId, msg.encoding);
-            }
-
-            if (stream !== null) {
-                stream.write(chunk);
-            }
-
-            // NOTE: The entry in the "requests" map remains since there will be more messages
+        if (!isObject(stream)) {
+            // This is a code error - it just should not happen
+            const errMsg = '(No stream found for ending stream: ' + responseId;
+            reject(errMsg);
+            return MessageBus.send('alert', errMsg);
         }
 
-        // Signals the end of BOTH binary or string-based streams - with error or not
-        if (msg.chunk === null) {
-            if (msg.error === undefined) {
-                const stream: Void<Null<SimpleWriteStream>> = streams.get(responseId);
+        streams.delete(responseId);
 
-                streams.delete(responseId);
+        // Normal end of stream, or forced ending due to error?
+        if (msg.error === undefined) {
+            // With catch(): Handle the promise completely - there is nobody to return it
+            // to.
+            stream
+            .end()
+            .then(resolve)
+            .catch((err: Error) => {
+                // At this point informing the other party would be futile - for them the
+                // stream request was already over when they sent this last message
+                err.stack += (new Error()).stack;
+                reject(err);
+            });
+        } else {
+            // With catch(): Handle the promise completely - there is nobody to return it
+            // to.
+            stream
+            .cancel()
+            .then(() => {
+                reject(new Error('Remote ReadStream failed'));
+            })
+            .catch((err: Error) => {
+                // At this point informing the other party would be futile - for them the
+                // stream request was already over when they sent this last message
+                err.stack += (new Error()).stack;
+                reject(err);
+            });
 
-                if (isObject(stream)) {
-                    // With catch(): Handle the promise completely - there is nobody to return it
-                    // to.
-                    stream
-                    .end()
-                    .then(resolve)
-                    .catch((err: Error) => {
-                        // At this point informing the other party would be futile - for them the
-                        // stream request was already over when they sent this last message
-                        err.stack += (new Error()).stack;
-                        reject(err);
-                    });
-                }
-            } else {
-                const stream: Void<Null<SimpleWriteStream>> = streams.get(responseId);
-
-                if (isObject(stream)) {
-                    streams.delete(responseId);
-
-                    // With catch(): Handle the promise completely - there is nobody to return it
-                    // to.
-                    stream
-                    .cancel()
-                    .then(() => {
-                        reject(new Error('Remote ReadStream failed'));
-                    })
-                    .catch((err: Error) => {
-                        // At this point informing the other party would be futile - for them the
-                        // stream request was already over when they sent this last message
-                        err.stack += (new Error()).stack;
-                        reject(err);
-                    });
-                }
-
-                // This will only be a generic message most of the time - the remote instance will
-                // not reveal most errors apart from telling us that there was one.
-                reject(new Error(msg.error));
-            }
-
-            // Since websocket messages unlike IP packets are received in-order we can be sure
-            // that there will be no more messages for this ID
-            requests.delete(responseId);
+            // This will only be a generic message most of the time - the remote instance will
+            // not reveal most errors apart from telling us that there was one.
+            reject(new Error(msg.error));
         }
+
+        // Since websocket messages unlike IP packets are received in-order we can be sure
+        // that there will be no more messages for this ID of a stream request
+        requests.delete(responseId);
     }
 
     /**
@@ -289,16 +299,20 @@ export function createResponseHandler (
      * WebSocket
      * @returns {undefined} Websocket message (event) handler function: returns nothing
      */
-    function jsonResponseMsgHandler (msg: MsgResponseObject): void {
-        if (msg.chunk !== undefined) {
-            return streamResonseHandler(msg);
+    function jsonResponseMsgHandler (msg: $ReadOnly<MsgResponseObject>): void {
+        if (isString(msg.chunk)) {
+            // Base64 encoded stream
+            return stringStreamResponseHandler(msg);
         }
 
-        const responseId: number = msg.responseId;
+        if (msg.chunk === null) {
+            // Normal (actual) end, or forced due to error
+            return streamEndResponseHandler(msg);
+        }
 
-        const [resolve, reject] = requests.get(responseId) || [];
+        const [resolve] = requests.get(msg.responseId) || [];
 
-        if (!resolve || !reject) {
+        if (!resolve) {
             return MessageBus.send(
                 'alert', 'Received response for non-existent request: ' + JSON.stringify(msg)
             );
@@ -310,7 +324,7 @@ export function createResponseHandler (
         resolve(msg.data);
 
         // Once fulfilled, there is no need to keep this entry
-        requests.delete(responseId);
+        requests.delete(msg.responseId);
     }
 
     /**
