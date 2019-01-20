@@ -1,0 +1,136 @@
+// @flow
+'use strict';
+
+/**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2019
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * Helper function that creates an object that can serve as an event source that is used in an
+ * API object property.
+ *
+ * Events are all over the place in Javascript, with several major themes:
+ *
+ * - Specific DOM on- event handlers (e.g. onopen, onerror, onclose, onmessage, onclick,...)
+ *   See https://developer.mozilla.org/en-US/docs/Web/Guide/Events/Event_handlers
+ *
+ * - Generalized DOM events (EventTarget: addEventListener, removeEventListener, dispatchEvent)
+ *   See https://developer.mozilla.org/en-US/docs/Web/API/EventTarget
+ *
+ * - Generalized node.js events (EventEmitter: on, once, emit, removeListener,... - a large API)
+ *   See https://nodejs.org/dist/latest-v11.x/docs/api/events.html
+ *
+ * We only need a very limited subset of those features. Neither things like event bubbling nor
+ * lots of different API functions to subscribe and control events are necessary. The
+ * specialized (exactly one per event type) "on-" event handlers, without event names (i.e. they
+ * are implicitly named by the property they are made available under) comes closest, but is
+ * *too* limited, since 1) it allows only one handler, 2) accidentally overwriting an existing
+ * handler is possible, making some kinds of code errors harder to find.
+ *
+ * Instead, we use an event source that allows more than one event handler, but which does not use a
+ * special `Event` class and has only a limited set of API functions. In addition, each event
+ * source (object) will be responsible for exactly one kind of event only, just like the
+ * specialized DOM "on-" event types.
+ *
+ * The goal is to expose an appropriately named event source object with methods to subscribe
+ * and unsubscribe to events for that event. The method to emit events should not be available
+ * on the event source object exposed as part of an API, but remain visible only to the code
+ * hidden behind that API.
+ *
+ * @example
+ *
+ * ```javascript
+ * // system/storage-streams.js method creating a SimpleWriteStream
+ * const stream = createFileWriteStream();
+ *
+ * stream.onData.addListener(chunk => processDataChunk(chunk));
+ * stream.onError.addListener(error => console.log(error));
+ * stream.onFinished.addListener(fileCreationResult => console.log(fileCreationResult));
+ * ```
+ *
+ * @module
+ */
+
+import type {AnyFunction, AnyObject, Null} from '../core-types.js';
+
+/**
+ * Object type created by `util/event-source.js`'s
+ * {@link module:util/event-source.createEventSource|createEventSource} method
+ * @global
+ * @typedef {Object} EventSource
+ * @property {Object} EventSource.consumer - Object with functions for the intended consumer of
+ * events. This object can be exposed on API object property appropriately named to reflect the
+ * event type, e.g. "onData", "onError".
+ * @property {function(function(T))} EventSource.consumer.addListener - Add an event handler
+ * function, unless this exact function is already subscribed, in which case an error is thrown
+ * @property {function(function(T))} EventSource.consumer.removeListener - Remove an event
+ * handler function, unless the given function is not subscribed, in which case an error is thrown
+ * @property {null|function(number, number)} onListenerChange - WRITABLE &mdash; Default is `null`.
+ * Assign an event handler function that gets called every time a listener function is added or
+ * removed. The event handler receives the old and the new number of listeners as arguments (in
+ * that order).
+ * @property {function(T)} EventSource.dispatch - A non-public function to send an event to all
+ * subscribed listeners. Any arguments given to the function are given as-is to all event handler
+ * functions.
+ */
+export type EventSource<T> = {|
+    consumer: {
+        addListener: (T => void) => void,
+        removeListener: (T => void) => void
+    },
+    onListenerChange: Null<(number, number) => void>,
+    dispatch: T => void
+|};
+
+/**
+ * Creates an {@link EventSource} with an object with public methods for consumers of the event,
+ * and non-public methods for the code that is the source of the events and is publishing the
+ * interface.
+ * @static
+ * @returns {EventSource} Returns an {@link EventSource} object
+ */
+export function createEventSource<T> (): EventSource<T> {
+    const listeners: Set<AnyFunction> = new Set();
+
+    function addListener (fn: T => void): void {
+        if (listeners.has(fn)) {
+            throw new Error('Function is already subscribed');
+        }
+
+        listeners.add(fn);
+
+        if (API.onListenerChange !== null) {
+            API.onListenerChange(listeners.size - 1, listeners.size);
+        }
+    }
+
+    function removeListener (fn: T => void): void {
+        if (!listeners.has(fn)) {
+            throw new Error('Function is not subscribed');
+        }
+
+        listeners.delete(fn);
+
+        if (API.onListenerChange !== null) {
+            API.onListenerChange(listeners.size + 1, listeners.size);
+        }
+    }
+
+    function dispatch (data: T): void {
+        listeners.forEach((fn: T => void): void => fn(data));
+    }
+
+    const API: EventSource<T> = {
+        consumer: {
+            addListener,
+            removeListener
+        },
+        onListenerChange: null,
+        dispatch
+    };
+
+    return API;
+}
