@@ -66,6 +66,7 @@ import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.
 import {ensureHash, isHash, isString} from './util/type-checks.js';
 
 /**
+ * @private
  * @typedef {Array<OneObjectTypeNames|SHA256Hash>} TypeAndHashAndIdHash
  */
 type TypeAndHashAndIdHash = [OneObjectTypeNames, SHA256Hash, Void<SHA256Hash>];

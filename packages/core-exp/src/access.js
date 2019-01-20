@@ -25,6 +25,7 @@ import type {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './sto
 
 /**
  * Pair of arrays of ID object references `[Array<ReferenceToIdObj>, Array<ReferenceToIdObj>]`
+ * @private
  * @typedef {Array<Array<ReferenceToIdObj>>} PersonAndGroupIdRefs
  */
 type PersonAndGroupIdRefs = [Array<ReferenceToIdObj>, Array<ReferenceToIdObj>];
