@@ -155,6 +155,10 @@ export function createResponseHandler (
 
             const [, reject] = requests.get(responseId) || [];
 
+            // The probability of this error is significantly increased by delaying the lookup
+            // until an error occurs, instead of in the outer scope when the write stream is
+            // created. However, it would be a false sense of safety - at this point in time the
+            // entry *should* still exist.
             if (!reject) {
                 return MessageBus.send(
                     'alert', 'Stream error for already deleted request: ' + responseId
