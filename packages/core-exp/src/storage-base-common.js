@@ -52,7 +52,9 @@ export type ReadStreamOnDataFn = (data: string | ArrayBuffer) => mixed;
  * the ONE library context:
  * Requests for BLOBs: `undefined` (normal case) or `base64` (React Native client)
  * Requests for CLOBs and ONE objects: `utf8`
- * @property {function((string|ArrayBuffer)):undefined} ondata - **Assign your event handler**
+ * @property {null|function((string|ArrayBuffer))} ondata - WRITABLE &mdash; Assign your
+ * event handler function, or `null` (default value). The stream starts when a handler function
+ * is set, and it is paused when it is removed (set to `null`).
  * @property {function():undefined} pause - Pause the read stream
  * @property {function():undefined} resume - Resume the read stream
  * @property {function():undefined} cancel - Cancel the read stream
