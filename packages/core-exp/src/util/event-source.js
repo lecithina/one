@@ -54,7 +54,7 @@
  * @module
  */
 
-import type {AnyFunction, AnyObject, Null} from '../core-types.js';
+import type {Null} from '../core-types.js';
 
 /**
  * Object type created by `util/event-source.js`'s
@@ -93,7 +93,7 @@ export type EventSource<T> = {|
  * @returns {EventSource} Returns an {@link EventSource} object
  */
 export function createEventSource<T> (): EventSource<T> {
-    const listeners: Set<AnyFunction> = new Set();
+    const listeners: Set<T => void> = new Set();
 
     function addListener (fn: T => void): void {
         if (listeners.has(fn)) {
