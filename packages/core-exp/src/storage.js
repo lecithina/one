@@ -44,7 +44,7 @@ import type {SimpleWriteStream} from './storage-base-common.js';
  * storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW and
  * EXISTS.
  *
- * ## Usage
+ * ### Usage
  *
  * Instead of using these strings directly please use the
  * {@link module:storage-base-common.CREATION_STATUS|StorageBaseCommon.CREATION_STATUS}
@@ -409,14 +409,9 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * ## Example
  *
  * ```javascript
- * const Storage from 'storage.js');
- *
- * ...
- *
  * // This Plan creates a variable number of "OneTest$Mailbox", "Email" and "Person" objects (the
- * latter
- * // for each email address in From/To/Cc headers of the emails)
- * const planResults = Storage.Plan.createManyObjectsThroughImpurePlan(
+ * // latter for each email address in From/To/Cc headers of the emails)
+ * const planResults = Storage.createManyObjectsThroughImpurePlan(
  *     {
  *         module: '@module/imap-mailbox-handler',
  *         versionMapPolicy: {
@@ -430,9 +425,9 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  *         imapAccount,
  *         imapConfiguration,
  *         mailboxNames: boxNames
- *     });
+ *     }
+ * );
  * ```
- *
  * @global
  * @typedef {Object<OneVersionedObjectTypeNames|'*',VersionUpdatePolicyValues>}
  *     VersionMapUpdatePolicy
@@ -573,16 +568,36 @@ import {getAllEntries} from './version-map-query.js';
 // ===========================================================================================
 
 /**
+ * @see {@link VersionMapUpdatePolicy}
  * @static
- * @type {VERSION_UPDATES}
+ * @name VERSION_UPDATES
+ * @type {Object}
+ * @property {1} ALWAYS
+ * @property {2} NONE
+ * @property {3} NONE_IF_LATEST
+ * @property {4} NONE_IF_CREATED_BY_PLAN
+ * @property {5} NONE_IF_LATEST_AND_CREATED_BY_PLAN
  */
 export {VERSION_UPDATES} from './storage-base-common.js';
 
 /**
  * @static
- * @type {CREATION_STATUS}
+ * @name CREATION_STATUS
+ * @type {Object}
+ * @property {"new"} NEW - There was not even a previous version of this object
+ * @property {"exists"} EXISTS - This exact object (identified by SHA-256) already exists
  */
 export {CREATION_STATUS} from './storage-base-common.js';
+
+/**
+ * String constants for {@link SetAccessParam}'s `mode` parameter.
+ * @static
+ * @name SET_ACCESS_MODE
+ * @type {Object}
+ * @property {'replace'} REPLACE
+ * @property {'add'} ADD
+ */
+export {SET_ACCESS_MODE} from './storage-base-common.js';
 
 // Get an unversioned object
 
@@ -594,6 +609,7 @@ export {CREATION_STATUS} from './storage-base-common.js';
  * opposite of function {@link module:storage.getObjectAsMicrodata|`getObjectAsMicrodata`} which
  * returns only ONE microdata but nothing else.
  * @static
+ * @async
  * @param {SHA256Hash} hash - Hash of a text file in storage
  * @returns {Promise<string>} The content of the text file with the given hash
  */
@@ -620,8 +636,10 @@ export async function getTextFile (hash: SHA256Hash): Promise<string> {
  * security feature - we simply check if the file starts with
  * `<span itemscope itemtype="http://refin.io/` - but meant with structuring code, to have a
  * function that returns ONE object microdata specifically. This is the opposite of function
- * {@link module:storage.getCLOB|`getCLOB`} which returns all text files *but* ONE microdata.
+ * {@link module:storage.readUTF8TextFile|`readUTF8TextFile`} which returns all text files
+ * *but* ONE microdata.
  * @static
+ * @async
  * @param {SHA256Hash} hash - Hash of a ONE object in storage
  * @returns {Promise<string>} The microdata of the ONE object with the given hash
  */
@@ -652,6 +670,7 @@ export {getObject} from './storage-unversioned-objects.js';
 /**
  * @see {@link module:storage-unversioned-objects.getObjectWithType|storage-unversioned-objects.getObjectWithType}
  * @static
+ * @name getObjectWithType
  * @function
  */
 export {getObjectWithType} from './storage-unversioned-objects.js';
@@ -659,8 +678,9 @@ export {getObjectWithType} from './storage-unversioned-objects.js';
 // Read a BLOB as stream
 
 /**
- * @see {@link module:system/storage-raw-files.createFileReadStream|storage-raw-files.createFileReadStream}
+ * @see {@link module:system/storage-streams.createFileReadStream|storage-streams.createFileReadStream}
  * @static
+ * @name createFileReadStream
  * @function
  */
 export {createFileReadStream} from './system/storage-streams.js';
@@ -670,6 +690,7 @@ export {createFileReadStream} from './system/storage-streams.js';
 /**
  * @see {@link module:storage-versioned-objects.getObjectByIdHash|storage-versioned-objects.getObjectByIdHash}
  * @static
+ * @name getObjectByIdHash
  * @function
  */
 export {getObjectByIdHash} from './storage-versioned-objects.js';
@@ -677,13 +698,15 @@ export {getObjectByIdHash} from './storage-versioned-objects.js';
 /**
  * @see {@link module:storage-versioned-objects.getObjectByIdObj|storage-versioned-objects.getObjectByIdObj}
  * @static
+ * @name getObjectByIdObj
  * @function
  */
 export {getObjectByIdObj} from './storage-versioned-objects.js';
 
 /**
- * @see {@link module:version-map-query.getNthObjHash|version-map-query.getNthObjHash}
+ * @see {@link module:version-map-query.getNthHash|version-map-query.getNthHash}
  * @static
+ * @name getHashByIdHash
  * @function
  */
 export {getNthHash as getHashByIdHash} from './version-map-query.js';
@@ -691,6 +714,7 @@ export {getNthHash as getHashByIdHash} from './version-map-query.js';
 /**
  * @see {@link module:storage-versioned-objects.getVersionedObjectByHash|storage-versioned-objects.getVersionedObjectByHash}
  * @static
+ * @name getVersionedObjectByHash
  * @function
  */
 export {getVersionedObjectByHash} from './storage-versioned-objects.js';
@@ -698,19 +722,23 @@ export {getVersionedObjectByHash} from './storage-versioned-objects.js';
 // Versioned object list of versions
 
 /**
- * @see {@link module:storage-versioned-objects.listVersionsByIdHash|storage-versioned-objects.listVersionsByIdHash}
+ * @see {@link module:version-map-query.getAllEntries|version-map-query.getAllEntries}
  * @static
+ * @name listVersionsByIdHash
  * @function
  */
 export {getAllEntries as listVersionsByIdHash} from './version-map-query.js';
 
 /**
- * Frontend for VersionMapQuery.allEntries() that accepts an ID object and calculates its crypto
- * hash before calling that function. This function allows to retrieve a list of available versions
- * for a given object ID. It returns an array of numbers (dates in milliseconds since 1/1/1970)
- * and object hashes which can then be used to retrieve a specific version.
- * @see {@link module:storage-versioned-objects~listVersionsByIdHash|listVersionsByIdHash}
+ * Frontend for
+ * {@link module:version-map-query.getAllEntries|`VersionMapQuery.getAllEntries`}
+ * that accepts an ID object and calculates its crypto hash before calling that function. This
+ * function allows to retrieve a list of available versions for a given object ID. It returns an
+ * array of numbers (dates in milliseconds since 1/1/1970) and object hashes which can then be
+ * used to retrieve a specific version.
+ * @see {@link module:version-map-query.getAllEntries|version-map-query.getAllEntries}
  * @static
+ * @async
  * @param {OneVersionedObjectTypes} obj - A versioned ONE object which is used to create its ID
  * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
  * just ID properties, they will be ignored.
@@ -733,39 +761,36 @@ export async function listVersionsByIdObj (
     }
 }
 
-/**
- * String constants for {@link SetAccessParam}'s `mode` parameter.
- * @static
- * @type {{REPLACE: 'replace', ADD: 'add'}}
- */
-export {SET_ACCESS_MODE} from './storage-base-common.js';
-
 // Create versioned objects with a Plan
 
 /**
- * @see {@link module:plan.createManyObjects|plan.createManyObjects}
+ * @see {@link module:plan.createManyObjectsThroughPurePlan|plan.createManyObjectsThroughPurePlan}
  * @static
+ * @name createManyObjectsThroughPurePlan
  * @function
  */
 export {createManyObjectsThroughPurePlan} from './plan.js';
 
 /**
- * @see {@link module:plan.createSingleObject|plan.createSingleObject}
+ * @see {@link module:plan.createSingleObjectThroughPurePlan|plan.createSingleObjectThroughPurePlan}
  * @static
+ * @name createSingleObjectThroughPurePlan
  * @function
  */
 export {createSingleObjectThroughPurePlan} from './plan.js';
 
 /**
- * @see {@link module:plan.createManyObjects|plan.createManyObjects}
+ * @see {@link module:plan.createManyObjectsThroughImpurePlan|plan.createManyObjectsThroughImpurePlan}
  * @static
+ * @name createManyObjectsThroughImpurePlan
  * @function
  */
 export {createManyObjectsThroughImpurePlan} from './plan.js';
 
 /**
- * @see {@link module:plan.createSingleObject|plan.createSingleObject}
+ * @see {@link module:plan.createSingleObjectThroughImpurePlan|plan.createSingleObjectThroughImpurePlan}
  * @static
+ * @name createSingleObjectThroughImpurePlan
  * @function
  */
 export {createSingleObjectThroughImpurePlan} from './plan.js';

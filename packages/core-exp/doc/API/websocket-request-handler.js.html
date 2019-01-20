@@ -100,7 +100,6 @@ const MessageBus: MessageBusObj = createMB('websocket-request-handler');
  * Paused read streams are told to resume when the websocket's bufferedAmount number of bytes
  * falls below this number. Default: 8192 = 8 kBytes
  * @private
- * @type {8192}
  */
 const STREAM_LOW_WATER_MARK = 8192;
 
@@ -108,7 +107,6 @@ const STREAM_LOW_WATER_MARK = 8192;
  * If a read-stream is paused this number of milliseconds is the interval in milliseconds between
  * checks if the stream should be resumed. Default: 100 ms
  * @private
- * @type {100}
  */
 const PAUSED_STREAM_CHECK_INTERVAL = 100;
 
@@ -116,7 +114,6 @@ const PAUSED_STREAM_CHECK_INTERVAL = 100;
  * When the websocket's bufferedAmount number of bytes rises above this number the read stream
  * is told to pause. Default: 262144 = 256 kBytes
  * @private
- * @type {number}
  */
 const STREAM_HIGH_WATER_MARK = 262144;
 

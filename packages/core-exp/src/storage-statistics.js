@@ -38,6 +38,7 @@ import {calculatePlanEndHash} from './plan-PlanEnd-hash.js';
  * Checks the entire storage for aborted Plans (Plan object exists but no PlanEnd object). If a
  * Plan hash is given only that Plan is checked.
  * @static
+ * @async
  * @returns {Promise<StorageObjectsOverview>}
  */
 export async function storageObjectsOverview (): Promise<StorageObjectsOverview> {

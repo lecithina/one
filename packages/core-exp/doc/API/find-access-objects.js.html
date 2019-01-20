@@ -54,6 +54,7 @@ import {isHash} from './util/type-checks.js';
  * - indirectly, if a Person ID hash is included in a group whose ID hash is included in the
  * Access object.
  * @static
+ * @async
  * @param {SHA256Hash} personIdHash
  * @param {(AccessObj|IdAccessObj)} accessObj
  * @returns {Promise&lt;boolean>} Returns `true` if the given Access object grants access to the
@@ -85,6 +86,7 @@ export async function isAccessObjectForPerson (
  * {@link AccessObj|Access[Mutable] objects} granting access to that group (and through it to
  * its members). It only uses the most current version of the group object.
  * @static
+ * @async
  * @param {SHA256Hash} groupIdHash
  * @returns {Promise&lt;Array&lt;HashAndIdHashAndTimestamp>>} Array of `{hash, idHash, timestamp}`
  * objects
@@ -112,6 +114,7 @@ export async function findForGroup (
  * limit the returned hashes to Access objects created after the given time (by timestamp entry
  * in the Access object's version map).
  * @static
+ * @async
  * @param {SHA256Hash} personIdHash - The ID hash of a Person object
  * @param {number} [createdAfter] - Optional numeric timestamp to only list Access objects created
  * later than this if they are of type `Access`, i.e. they point to an immutable graph without

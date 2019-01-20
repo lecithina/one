@@ -102,6 +102,7 @@ const MessageBus: MessageBusObj = createMB('chum-exporter');
  *    decoupled function decoupled from the one described above.
  *
  * @static
+ * @async
  * @param {ChumExporterOptions} options
  * @returns {Promise<Set<SHA256Hash>>} Returns a promise that resolves with a Set object
  * containing the hashes of objects we sent but did not receive an acknowledgement for, so we

@@ -441,6 +441,7 @@ export function appendUTF8SystemMapFile (
  * By default the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
  * position as well as the number of bytes can be adjusted.
  * @static
+ * @async
  * @param {string} filename
  * @param {number} [position=0]
  * @param {number} [length=100]
@@ -571,6 +572,7 @@ export function listAllReverseMapNames (): Promise<Array<string>> {
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
  * object it simply returns "BINARY".
  * @static
+ * @async
  * @param {SHA256Hash} hash - Hash identifying a ONE object in storage
  * @returns {Promise<string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
  * if the given string does not look like ONE object microdata
@@ -599,6 +601,7 @@ export async function getFileType (
  * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
  * possible to lose anything.
  * @static
+ * @async
  * @param {string} str - A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
@@ -687,6 +690,7 @@ function storeObjs<T: OneUnversionedObjectTypes> (
  *
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
  * @static
+ * @async
  * @param {Array<OneUnversionedObjectTypes>} objs - Unversioned ONE objects in Javascript object
  * form.
  * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object

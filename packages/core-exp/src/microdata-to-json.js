@@ -429,7 +429,9 @@ function parseObject (
 /**
  * Convert the microdata representation of a ONE object directly to a JSON string. This is the
  * same parser as in microdata-to-object.js,
+ *
  * @example
+ *
  * const json = MicrodataToJSON.convert(
  *   '<span itemscope itemtype="http://refin.io/Person">' +
  *     '<span itemprop="email">winfried@mail.com</span>' +

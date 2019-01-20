@@ -169,6 +169,7 @@ function nrOfTotalLoggedTransfers (chumObj: $ReadOnly<ChumObj>): number {
  * This function executes a Chum synchronization between two ONE instances and when done stores
  * a new Chum object with a log of what was exchanged.
  * @static
+ * @async
  * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
  * @param {ChumSyncOptions} options
  * @returns {Promise<VersionedObjectResult>} Resolves with the result of storing the new Chum

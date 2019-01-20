@@ -583,12 +583,15 @@ function parseInnerHeader (
  * string and optionally compares it to a given expected type, and advances the position counter
  * to the next character after the tag it was responsible for parsing.
  *
- * Example
+ * ### Example
+ *
  * ```html
  * <span itemscope itemtype="http://refin.io/Person">
  * ```
+ *
  * leads to a return value of
- * ```javascript
+ *
+ * ```
  * {value: 'Person', position: 51}
  * ```
  *
@@ -818,8 +821,8 @@ async function parseObject (
  * If there is any discrepancy between what we expect and what we find the respective function
  * throws an exception immediately. This means the exception-free code path does not need any
  * checks, if the code continues to run we know everything is fine.
- *
  * @static
+ * @async
  * @param {WriteStorageApi} WriteStorage - Since this function writes to storage it needs to be
  * called from a module that is run through a {@link module:plan|Plan}. The
  * `createObjects` function of that Plan module receives a {@link WriteStorageApi} object with

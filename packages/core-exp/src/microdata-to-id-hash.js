@@ -253,6 +253,7 @@ export function extractIdObject<T: OneObjectTypes> (
  * for a detected opening <span> tag no matching closing tag can be found, and a `TypeError` is
  * thrown if there is an `expectedType` parameter and the type found in the header is not a match.
  * @static
+ * @async
  * @param {SHA256Hash} hash
  * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] - An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a

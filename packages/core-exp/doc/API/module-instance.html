@@ -246,7 +246,7 @@ initialized yet</p>
     
 
     
-    <h4 class="name" id=".init"><span class="type-signature">(static) </span>init<span class="signature">(options)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#InstanceObj">InstanceObj</a>>}</span></h4>
+    <h4 class="name" id=".init"><span class="type-signature">(async, static) </span>init<span class="signature">(options)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#InstanceObj">InstanceObj</a>>}</span></h4>
     
 
     
@@ -405,7 +405,7 @@ don't exist they are silently created.</p>
     
 
     
-    <h4 class="name" id=".registerRecipes"><span class="type-signature">(static) </span>registerRecipes<span class="signature">(recipes, WriteAPI<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Array.&lt;ObjectCreation>}</span></h4>
+    <h4 class="name" id=".registerRecipes"><span class="type-signature">(async, static) </span>registerRecipes<span class="signature">(recipes, WriteAPI<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Array.&lt;ObjectCreation>}</span></h4>
     
 
     
@@ -440,7 +440,7 @@ Allowed rule properties are explained in <a href="global.html#RecipeRule">Recipe
 </ul>
 <h3 id="example">Example</h3>
 <p>The following code adds a recipe for a ONE object type &quot;Mailbox&quot;:</p>
-<pre class="prettyprint source"><code>const ObjectRecipes from 'one.core/lib/object-recipes.js');
+<pre class="prettyprint source lang-javascript"><code>const ObjectRecipes from 'one.core/lib/object-recipes.js');
 
 if (!ObjectRecipes.hasRecipe('Mailbox')) {
     ObjectRecipes.temporarilyAddRecipeToRuntime({
@@ -448,10 +448,10 @@ if (!ObjectRecipes.hasRecipe('Mailbox')) {
         name: 'Mailbox',
         rule: [
             // A SHA-256 hash pointing to an OneTest$ImapAccount object that this mailbox
-belongs to.
-            // Both the account and the name are the ID attributes of this VERSIONED object,
-            // meaning any Mailbox object with the same account and name will be a version of
-            // the same object, varying only in the data properties not marked as &quot;isID:true&quot;.
+            // belongs to. Both the account and the name are the ID attributes of this
+            // VERSIONED object, meaning any Mailbox object with the same account and name
+            // will be a version of the same object, varying only in the data properties not
+            // marked as &quot;isID:true&quot;.
             { itemprop: 'account', isId: true, referenceTo: new Set(['Reference','Account']) },
             { itemprop: 'name', isId: true },
             // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
@@ -607,7 +607,7 @@ object update to appear in that Plan. If not present the function executes its o
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instance.js.html">instance.js</a>, <a href="instance.js.html#line159">line 159</a>
+        <a href="instance.js.html">instance.js</a>, <a href="instance.js.html#line160">line 160</a>
     </li></ul></dd>
     
 
@@ -714,7 +714,7 @@ storage-init followed by storage-deletion for each test file.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instance.js.html">instance.js</a>, <a href="instance.js.html#line279">line 279</a>
+        <a href="instance.js.html">instance.js</a>, <a href="instance.js.html#line281">line 281</a>
     </li></ul></dd>
     
 

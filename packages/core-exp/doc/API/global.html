@@ -7051,7 +7051,7 @@ general sense.</p>
 <p>To check a status don't use the string constants directly (they could be changed!). Use
 storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW and
 EXISTS.</p>
-<h2 id="usage">Usage</h2>
+<h3 id="usage">Usage</h3>
 <p>Instead of using these strings directly please use the
 <a href="module-storage-base-common.html#.CREATION_STATUS">StorageBaseCommon.CREATION_STATUS</a>
 export of</p>
@@ -8466,14 +8466,9 @@ const myVersionPolicy = {
    // fallback policy (if undefined &quot;always update&quot; will be assumed)
    &quot;*&quot;: Storage.VERSION_UPDATES.NONE
 };</code></pre><h2 id="example">Example</h2>
-<pre class="prettyprint source lang-javascript"><code>const Storage from 'storage.js');
-
-...
-
-// This Plan creates a variable number of &quot;OneTest$Mailbox&quot;, &quot;Email&quot; and &quot;Person&quot; objects (the
-latter
-// for each email address in From/To/Cc headers of the emails)
-const planResults = Storage.Plan.createManyObjectsThroughImpurePlan(
+<pre class="prettyprint source lang-javascript"><code>// This Plan creates a variable number of &quot;OneTest$Mailbox&quot;, &quot;Email&quot; and &quot;Person&quot; objects (the
+// latter for each email address in From/To/Cc headers of the emails)
+const planResults = Storage.createManyObjectsThroughImpurePlan(
     {
         module: '@module/imap-mailbox-handler',
         versionMapPolicy: {
@@ -8487,7 +8482,8 @@ const planResults = Storage.Plan.createManyObjectsThroughImpurePlan(
         imapAccount,
         imapConfiguration,
         mailboxNames: boxNames
-    });</code></pre>
+    }
+);</code></pre>
 </div>
 
 
@@ -8734,7 +8730,7 @@ type. Make sure you read and understand <a href="global.html#VersionMapUpdatePol
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line445">line 445</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line440">line 440</a>
     </li></ul></dd>
     
 
@@ -8805,7 +8801,7 @@ type. Make sure you read and understand <a href="global.html#VersionMapUpdatePol
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line468">line 468</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line463">line 463</a>
     </li></ul></dd>
     
 
@@ -9080,7 +9076,7 @@ the Plan's options).</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line474">line 474</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line469">line 469</a>
     </li></ul></dd>
     
 
@@ -9417,7 +9413,7 @@ either <code>storeUnversionedObject</code> or <code>storeVersionedObject</code><
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line513">line 513</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line508">line 508</a>
     </li></ul></dd>
     
 
@@ -9671,7 +9667,7 @@ functions.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_event-source.js.html">util/event-source.js</a>, <a href="util_event-source.js.html#line59">line 59</a>
+        <a href="util_event-source.js.html">util/event-source.js</a>, <a href="util_event-source.js.html#line57">line 57</a>
     </li></ul></dd>
     
 
@@ -11146,7 +11142,7 @@ only those links that had to be transferred from the remote instance.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_promise.js.html">util/promise.js</a>, <a href="util_promise.js.html#line40">line 40</a>
+        <a href="util_promise.js.html">util/promise.js</a>, <a href="util_promise.js.html#line39">line 39</a>
     </li></ul></dd>
     
 

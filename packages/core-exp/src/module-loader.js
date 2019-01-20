@@ -413,6 +413,7 @@ async function loadModule (pathAndName: string): Promise<LoadModule> {
  * called asynchronously *before* a module is actually being used. The actual import through
  * "require" will be a synchronous step.
  * @static
+ * @async
  * @param {string} name - The name of the module run through the Plan
  * @returns {Promise<LoadModule>} The function resolves with the names of non-ONE-object
  * modules and hashes of the ONE Module objects that were loaded lead by the main module itself,

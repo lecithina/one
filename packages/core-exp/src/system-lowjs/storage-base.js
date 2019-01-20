@@ -179,6 +179,7 @@ function fileExists (file: string): Promise<boolean> {
  * different platform files synchronized. That means no static typing, but there is a runtime
  * check anyway.
  * @static
+ * @async
  * @param {SHA256Hash} instanceIdHash
  * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
  * created, including all directories. If `false` and the instance does not exist the promise is
@@ -566,6 +567,7 @@ export function listAllReverseMapNames (): Promise<Array<string>> {
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
  * object it simply returns "BINARY".
  * @static
+ * @async
  * @param {SHA256Hash} hash - Hash identifying a ONE object in storage
  * @returns {Promise<string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
  * if the given string does not look like ONE object microdata
@@ -594,6 +596,7 @@ export async function getFileType (
  * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
  * possible to lose anything.
  * @static
+ * @async
  * @param {string} str - A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */

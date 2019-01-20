@@ -283,19 +283,7 @@ export function createResponseHandler (
         streams.delete(responseId);
 
         // Normal end of stream, or forced ending due to error?
-        if (msg.error === undefined) {
-            // With catch(): Handle the promise completely - there is nobody to return it
-            // to.
-            stream
-            .end()
-            .then(resolve)
-            .catch((err: Error) => {
-                // At this point informing the other party would be futile - for them the
-                // stream request was already over when they sent this last message
-                err.stack += (new Error()).stack;
-                reject(err);
-            });
-        } else {
+        if (isString(msg.error)) {
             // With catch(): Handle the promise completely - there is nobody to return it
             // to.
             stream
@@ -313,6 +301,18 @@ export function createResponseHandler (
             // This will only be a generic message most of the time - the remote instance will
             // not reveal most errors apart from telling us that there was one.
             reject(new Error(msg.error));
+        } else {
+            // With catch(): Handle the promise completely - there is nobody to return it
+            // to.
+            stream
+            .end()
+            .then(resolve)
+            .catch((err: Error) => {
+                // At this point informing the other party would be futile - for them the
+                // stream request was already over when they sent this last message
+                err.stack += (new Error()).stack;
+                reject(err);
+            });
         }
 
         // Since websocket messages unlike IP packets are received in-order we can be sure
@@ -351,7 +351,9 @@ export function createResponseHandler (
         // in the code that calls this low-level communications module.
         resolve(msg.data);
 
-        // Once fulfilled, there is no need to keep this entry
+        // Once fulfilled, there is no need to keep this entry. For non-stream requests a single
+        // request message is followed by a single response message. If there was an error
+        // serving the request it will be in the response.
         requests.delete(msg.responseId);
     }
 
@@ -362,8 +364,7 @@ export function createResponseHandler (
      * @returns {undefined}
      */
     function cancelWriteStreamsOnWsClose (): void {
-        streams
-        .forEach((stream: Null&lt;SimpleWriteStream>, requestId: number) => {
+        streams.forEach((stream: Null&lt;SimpleWriteStream>, requestId: number) => {
             if (stream !== null) {
                 stream.cancel();
                 // Not needed because the socket was closed, but let's do it anyway because it's

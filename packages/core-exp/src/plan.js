@@ -704,6 +704,7 @@ async function callPlan (
  * not know about implicit dependencies that are not made visible in the interface (the
  * arguments to the object creation function).
  * @static
+ * @async
  * @param {PlanOptions} planOptions
  * @param {...*} args - Arguments for the createObjects() function of the module. NOTE: The
  * arguments are JSON.stringified, and the string identifies the Plan object. This has two
@@ -752,6 +753,7 @@ export async function createManyObjectsThroughPurePlan (
  * that object. For a full description
  * @see {@link module:plan.createManyObjects|createManyObjects}
  * @static
+ * @async
  * @param {PlanOptions} planOptions
  * @param {...*} args - Arguments for the createObjects() function of the module. NOTE: The
  * arguments are JSON.stringified, and the string identifies the Plan object. This has two
@@ -800,6 +802,7 @@ export async function createSingleObjectThroughPurePlan (
 
 /**
  * @static
+ * @async
  * @see {@link createManyObjectsThroughPurePlan}
  * @param {PlanOptions} planOptions
  * @param {...*} args - Arguments for the createObjects() function of the module. NOTE: The
@@ -844,6 +847,7 @@ export async function createManyObjectsThroughImpurePlan (
 
 /**
  * @static
+ * @async
  * @see {@link createSingleObjectThroughPurePlan}
  * @param {PlanOptions} planOptions
  * @param {...*} args - Arguments for the createObjects() function of the module. NOTE: The

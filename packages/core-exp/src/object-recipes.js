@@ -223,7 +223,7 @@ export function getRecipe (type: string): RecipeObj {
  *
  * The following code adds a recipe for a ONE object type "Mailbox":
  *
- * ```
+ * ```javascript
  * const ObjectRecipes from 'one.core/lib/object-recipes.js');
  *
  * if (!ObjectRecipes.hasRecipe('Mailbox')) {

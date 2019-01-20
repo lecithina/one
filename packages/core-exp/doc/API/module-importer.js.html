@@ -117,6 +117,7 @@ export function translateRealToVirtualPath (name: string): string {
  *
  * **NOTE: Be sure that the global flag ("g") is set or an infinite loop will occur with
  * `.exec(...)` in a `while` loop!**
+ *
  * @example
  * require("mailparser") => mailparser
  * require (  "mailparser"  ) => mailparser
@@ -159,6 +160,7 @@ function extractRequires (jsModuleCode: string): Array&lt;string> {
  * code CLOB. Code stored inside ONE this way can be used 1) to create ONE objects through
  * Plan-creating functions, 2) they can be called from other modules stored thus.
  * @static
+ * @async
  * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
  * @param {Object} options - An object with options
  * @param {string} options.moduleName - Name of the module (used by other modules and Plan creation
