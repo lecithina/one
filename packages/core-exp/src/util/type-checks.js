@@ -75,7 +75,7 @@ declare function isSimpleReadStream(x: mixed): boolean %checks (
     typeof x.resume === 'function' &&
     typeof x.cancel === 'function' &&
     x.promise instanceof Promise &&
-    x.ondata === null
+    (x.ondata === null || typeof x.ondata === 'function')
 );
 declare function isFileCreationResult(x: mixed): boolean %checks (
     typeof x === 'object' && x !== null &&

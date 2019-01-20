@@ -64,6 +64,7 @@ const stringifyResponseMsg: (msg: MsgResponseObject) => string = JSON.stringify;
 
 import {create as createMB} from './message-bus.js';
 import {isSimpleReadStream} from './util/type-checks.js';
+import {RECIPIENT_STREAM_ERROR} from './websocket-response-handler.js';
 
 const MessageBus: MessageBusObj = createMB('websocket-request-handler');
 
@@ -176,6 +177,7 @@ const createReadStreamHandler = (
             stringifyResponseMsg({
                 channel: 0,
                 responseId: msg.requestId,
+                chunk: null,  // 1) This is a stream response, 2) The stream ends
                 error: 'Error while reading the file stream'
             })
         );
@@ -227,7 +229,7 @@ const createRequestMsgHandler = (
     // prevents it from handling our response and that we should stop the stream for the
     // given requestId. This message will have been created by websocket-response-handler's
     // createAndRegisterWriteStream function, and in it the stream's error handler.
-    if (msg.error !== undefined) {
+    if (msg.error === RECIPIENT_STREAM_ERROR) {
         // These special messages use "requestId" so that they end up in the request handler
         // (right here) that serves the requested stream that caused an error.
         const stream: Void<SimpleReadStream> = streams.get(msg.requestId);
@@ -321,7 +323,7 @@ const createRequestMsgHandler = (
  * @returns {WebsocketMessageRequestHandler} Returns a {@link WebsocketMessageRequestHandler}
  * function
  */
-export function createHandler (
+export function createRequestHandler (
     getServiceById: (id: number) => Void<AnyFunction>,
     ws: WebSocket
 ): WebsocketRequestHandler {
