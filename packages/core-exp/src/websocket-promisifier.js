@@ -176,8 +176,8 @@ export type WebsocketError = Error & {
 import {create as createMB} from './message-bus.js';
 import {createReadonlyTrackingObj} from './util/object.js';
 import {createTrackingPromise} from './util/promise.js';
-import {createHandler as createWSRequestHandler} from './websocket-request-handler.js';
-import {createHandler as createWSResponseHandler} from './websocket-response-handler.js';
+import {createRequestHandler} from './websocket-request-handler.js';
+import {createResponseHandler} from './websocket-response-handler.js';
 import {create as createWebsocket} from './system/websocket.js';
 import {isFunction, isNumber, isObject, isSymbol} from './util/type-checks.js';
 
@@ -643,12 +643,12 @@ export function create (
                 jsonResponseMsgHandler,
                 // Helper: Cancel all open write file streams for unfinished requests for files
                 cancelWriteStreamsOnWsClose
-            }: WebsocketResponseHandler = createWSResponseHandler(WriteStorage, requests, ws);
+            }: WebsocketResponseHandler = createResponseHandler(WriteStorage, requests, ws);
 
             const {
                 requestMsgHandler,
                 cancelReadStreamsOnWsClose
-            }: WebsocketRequestHandler = createWSRequestHandler(getService, ws);
+            }: WebsocketRequestHandler = createRequestHandler(getService, ws);
 
             // The message handler function creation has to happen outside the "onmessage" event
             // handler using them. We don't want to create a new handler function each time an
