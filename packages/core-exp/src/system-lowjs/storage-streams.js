@@ -157,99 +157,6 @@ export function createFileReadStream (
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj<void> = createTrackingPromise();
 
-    const API: SimpleReadStream = Object.create(
-        Object.prototype,
-        ({
-            encoding: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: encoding
-            },
-            // Flow issue https://github.com/facebook/flow/issues/4742 (":Object" is a workaround)
-            ondata: ({
-                enumerable: true,
-                configurable: false,
-                // The "listeners" array has 0 or 1 entry, we don't allow more
-                get: () => stream.listeners('data')[0] || null,
-                // This property needs a setter because having an event listener for the "data"
-                // event triggers "flow mode" in node.js streams, which means the underlying
-                // node.js ReadStream would send data but we don't have a callback to send the
-                // data to. That is why a setting of "null" also pauses the stream.
-                set: (fn: Null<(data: string | ArrayBuffer) => void>) => {
-                    if (typeof fn === 'function') {
-                        // Without the "const" declaration Flow fears "fn" might be null
-                        // when invoked from the callback.
-                        const FN = fn;
-
-                        // Remove any existing listeners: The higher-level context of how we
-                        // advertise "ondata" requires that there can only be one function, or null.
-                        stream.removeAllListeners('data');
-
-                        // SPECIAL TREATMENT for the last chunk of binary buffer chunks is the
-                        // reason for this if(), otherwise this would be a one-line statement
-                        if (encoding) {
-                            stream.on('data', FN);
-                        } else {
-                            // Our normalized simple stream API promises an ArrayBuffer object
-                            // https://nodejs.org/dist/latest-v8.x/docs/api/buffer.html#buffer_buf_buffer
-                            stream.on('data', (data: Buffer) => {
-                                // The last chunk does not use the full buffer size. slice()
-                                // creates a copy, that's why we only do this when necessary.
-                                if (data.byteOffset !== 0 || data.length < data.buffer.byteLength) {
-                                    FN(
-                                        data.buffer.slice(
-                                            data.byteOffset,
-                                            data.byteOffset + data.length
-                                        )
-                                    );
-                                } else {
-                                    FN(data.buffer);
-                                }
-                            });
-                        }
-
-                        stream.resume();
-                    } else {
-                        stream.removeAllListeners('data');
-                        stream.pause();
-                    }
-                }
-            }: AnyObject),
-            pause: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: () => {
-                    stream.pause();
-                }
-            },
-            resume: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: () => {
-                    stream.resume();
-                }
-            },
-            cancel: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: () => {
-                    // $FlowIssue - https://github.com/facebook/flow/issues/4999
-                    stream.destroy(new Error('Cancel streams'));
-                }
-            },
-            promise: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: streamTracker.promise
-            }
-        }: AnyObject)
-    );
-
     // No need to close the underlying platform stream since "autoClose" is true by default
     stream.on('error', (err: ErrnoError) => {
         if (err.code === 'ENOENT') {
@@ -269,6 +176,73 @@ export function createFileReadStream (
     stream.on('end', (): void => {
         streamTracker.resolve();
     });
+
+    const API: SimpleReadStream = {
+        encoding,
+        ondata: null,  // Placeholder
+        pause: () => {
+            stream.pause();
+        },
+        resume: () => {
+            stream.resume();
+        },
+        cancel: () => {
+            // $FlowIssue - https://github.com/facebook/flow/issues/4999
+            stream.destroy(new Error('Cancel streams'));
+        },
+        promise: streamTracker.promise
+    };
+
+    Object.defineProperty(API, 'ondata', ({
+            enumerable: true,
+            configurable: false,
+            // The "listeners" array has 0 or 1 entry, we don't allow more
+            get: () => stream.listeners('data')[0] || null,
+            // This property needs a setter because having an event listener for the "data"
+            // event triggers "flow mode" in node.js streams, which means the underlying
+            // node.js ReadStream would send data but we don't have a callback to send the
+            // data to. That is why a setting of "null" also pauses the stream.
+            set: (fn: Null<(data: string | ArrayBuffer) => void>) => {
+                if (typeof fn === 'function') {
+                    // Without the "const" declaration Flow fears "fn" might be null
+                    // when invoked from the callback.
+                    const FN = fn;
+
+                    // Remove any existing listeners: The higher-level context of how we
+                    // advertise "ondata" requires that there can only be one function, or null.
+                    stream.removeAllListeners('data');
+
+                    // SPECIAL TREATMENT for the last chunk of binary buffer chunks is the
+                    // reason for this if(), otherwise this would be a one-line statement
+                    if (encoding) {
+                        stream.on('data', FN);
+                    } else {
+                        // Our normalized simple stream API promises an ArrayBuffer object
+                        // https://nodejs.org/dist/latest-v8.x/docs/api/buffer.html#buffer_buf_buffer
+                        stream.on('data', (data: Buffer) => {
+                            // The last chunk does not use the full buffer size. slice()
+                            // creates a copy, that's why we only do this when necessary.
+                            if (data.byteOffset !== 0 || data.length < data.buffer.byteLength) {
+                                FN(
+                                    data.buffer.slice(
+                                        data.byteOffset,
+                                        data.byteOffset + data.length
+                                    )
+                                );
+                            } else {
+                                FN(data.buffer);
+                            }
+                        });
+                    }
+
+                    stream.resume();
+                } else {
+                    stream.removeAllListeners('data');
+                    stream.pause();
+                }
+            }
+        }: AnyObject),
+    );
 
     return API;
 }
