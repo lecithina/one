@@ -206,61 +206,36 @@ export function createFileReadStream (
         }
     };
 
-    return Object.create(
-        Object.prototype,
-        ({
-            encoding: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: encoding
-            },
-            // Flow issue https://github.com/facebook/flow/issues/4742 (":Object" is a workaround)
-            ondata: ({
-                enumerable: true,
-                configurable: false,
-                // The "listeners" array has 0 or 1 entry, we don't allow more
-                get: () => ondataFn,
-                // This property needs a setter because having an event listener for the "data"
-                // event triggers "flow mode" in node.js streams, which means the underlying
-                // node.js ReadStream would send data but we don't have a callback to send the
-                // data to. That is why a setting of "null" also pauses the stream.
-                set: (fn: Null<(data: string | ArrayBuffer) => void>) => {
-                    if (typeof fn === 'function') {
-                        ondataFn = fn;
-                        // DECOUPLE
-                        setTimeout(emitFileInSingleChunk, 0, fn);
-                    } else {
-                        ondataFn = null;
-                    }
-                }
-            }: AnyObject),
-            pause: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: () => undefined
-            },
-            resume: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: () => undefined
-            },
-            cancel: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: () => undefined
-            },
-            promise: {
-                enumerable: true,
-                configurable: false,
-                writable: false,
-                value: streamTracker.promise
+    const API: SimpleReadStream = {
+        encoding,
+        ondata: null,  // Placeholder
+        pause: () => undefined,
+        resume: () => undefined,
+        cancel: () => undefined,
+        promise: streamTracker.promise
+    };
+
+    Object.defineProperty(API, 'ondata', ({
+        enumerable: true,
+        configurable: false,
+        // The "listeners" array has 0 or 1 entry, we don't allow more
+        get: () => ondataFn,
+        // This property needs a setter because having an event listener for the "data"
+        // event triggers "flow mode" in node.js streams, which means the underlying
+        // node.js ReadStream would send data but we don't have a callback to send the
+        // data to. That is why a setting of "null" also pauses the stream.
+        set: (fn: Null<(data: string | ArrayBuffer) => void>) => {
+            if (typeof fn === 'function') {
+                ondataFn = fn;
+                // DECOUPLE
+                setTimeout(emitFileInSingleChunk, 0, fn);
+            } else {
+                ondataFn = null;
             }
-        }: AnyObject)
-    );
+        }
+    }: AnyObject));
+
+    return API;
 }
 
 /**
