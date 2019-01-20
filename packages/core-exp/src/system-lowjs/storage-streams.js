@@ -278,6 +278,28 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj<FileCreation> = createTrackingPromise();
 
+    stream.once('error', (err: Error): void => {
+        // According to node.js 8.x API docs at
+        // https://nodejs.org/dist/latest-v8.x/docs/api/stream.html#stream_event_error
+        // > "The stream is not closed when the 'error' event is emitted."
+
+        // destroy() is new since v8, and close() has been removed from the documentation. At
+        // least right now (v8) destroy() calls close(), but we use the newer function.
+        // Also see comment at https://github.com/nodejs/node/issues/2006#issuecomment-314070986
+
+        // $FlowIssue - It does not know destroy() (are you kidding me?)
+        stream.destroy();
+
+        // Remove the temporary file and ignore errors occurring during that step - that error
+        // would be secondary to the one we are already dealing with
+        deleteFile(tmpFile, 'tmp')
+        .catch(ignore => undefined)
+        .then((): void => {
+            err.stack += (new Error()).stack;
+            streamTracker.reject(err);
+        });
+    });
+
     const writeFn = (data: string | ArrayBuffer): void => {
         let buf: Buffer;
 
@@ -377,36 +399,12 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
         });
     };
 
-    const API: SimpleWriteStream = {
+    return {
         write: writeFn,
         cancel: cancelFn,
         end: endFn,
         promise: streamTracker.promise
     };
-
-    stream.once('error', (err: Error): void => {
-        // According to node.js 8.x API docs at
-        // https://nodejs.org/dist/latest-v8.x/docs/api/stream.html#stream_event_error
-        // > "The stream is not closed when the 'error' event is emitted."
-
-        // destroy() is new since v8, and close() has been removed from the documentation. At
-        // least right now (v8) destroy() calls close(), but we use the newer function.
-        // Also see comment at https://github.com/nodejs/node/issues/2006#issuecomment-314070986
-
-        // $FlowIssue - It does not know destroy() (are you kidding me?)
-        stream.destroy();
-
-        // Remove the temporary file and ignore errors occurring during that step - that error
-        // would be secondary to the one we are already dealing with
-        deleteFile(tmpFile, 'tmp')
-        .catch(ignore => undefined)
-        .then((): void => {
-            err.stack += (new Error()).stack;
-            streamTracker.reject(err);
-        });
-    });
-
-    return API;
 }
 
 /**
