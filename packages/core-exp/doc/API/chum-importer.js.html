@@ -41,30 +41,29 @@
  * @module
  */
 
-import type {RecipeObj} from './core-types.js';
+import type {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base.js';
+import type {ImporterRequestFunctions} from './chum-importer-request-functions.js';
+import type {RecipeObj, Void} from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {WriteStorageApi} from './storage.js';
-import type {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base.js';
-import type {Void} from './util/type-checks.js';
-import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
-import type {ImporterRequestFunctions} from './chum-importer-request-functions.js';
 import type {TrackingPromiseObj} from './util/promise.js';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 import {createRequestFunctions} from './chum-importer-request-functions.js';
 import {registerRecipes} from './instance.js';
-import {createAsyncErrorWrapper} from './util/function.js';
+import {createNeverFailAsyncErrorWrapper} from './util/function.js';
 import {create as createMB} from './message-bus.js';
 import {createTrackingPromise, serializeWithType} from './util/promise.js';
-import {hasRecipe, BINARY, UTF8} from './object-recipes.js';
+import {BINARY, UTF8, hasRecipe} from './object-recipes.js';
 import {exists} from './system/storage-base.js';
-import {ensureArrayOfSHA256Hash, isHash, isObject, isNumber, isString} from './util/type-checks.js';
+import {ensureArrayOfSHA256Hash, isHash, isNumber, isObject, isString} from './util/type-checks.js';
 import {MESSAGE_TYPES} from './chum-base.js';
 
 const MessageBus: MessageBusObj = createMB('chum-importer');
 
 /**
  * @private
- * @param {*} data Network data
+ * @param {*} data - Network data
  * @returns {AccessibleObjectsEventData} Returns the data but now with Flow type
  * "AccessibleObjectsEventData" and after ensuring the data has the correct structure
  * @throws {TypeError}
@@ -181,7 +180,7 @@ const createProcessHashesFn = (
  * 3. Any error ends the importer (incl. errors in detached functions)
  *
  * @static
- * @param {Object} options An object with options
+ * @param {Object} options - An object with options
  * @param {WriteStorageApi} options.WriteStorage
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
  * @param {function(SHA256Hash)} options.logSavedObject
@@ -190,9 +189,9 @@ const createProcessHashesFn = (
  * @param {SHA256Hash} options.personIdForAuthAtRemote
  * @param {number} [options.highestRemoteTimestamp=0]
  * @param {boolean} [options.keepRunning=false]
- * @param {boolean} [options.idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
- * property of the same name
- * @param {number} maxNotificationDelay
+ * @param {boolean} [options.idObjectsLatestOnly=false] - See
+ * {@link AccessibleObjectsRequestOptions} property of the same name
+ * @param {number} [options.maxNotificationDelay]
  * @returns {Promise&lt;number>} Returns the time on the remote instance as milliseconds since
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
@@ -289,8 +288,8 @@ export async function create ({
     // A second error wrapper function that prevents exceptions from being thrown. This is
     // for fully detached functions started by service functions, whose exceptions would
     // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
-    const detachedFnErrorWrapper: (Function) => Function = createAsyncErrorWrapper(
-        onDecoupledProcessingError, false  // rethrow=false
+    const detachedFnErrorWrapper = createNeverFailAsyncErrorWrapper(
+        onDecoupledProcessingError
     );
 
     // Create the function that does the actual work of requesting hashes obtained from
@@ -339,8 +338,6 @@ export async function create ({
     });
 
     let importerError: Void&lt;Error>;
-
-    importerTracker.promise.catch((err: Error) => undefined);
 
     // This tracking promise lets us wait for one of the end conditions
     try {
@@ -404,7 +401,7 @@ export async function create ({
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_event-source.html">util/event-source</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

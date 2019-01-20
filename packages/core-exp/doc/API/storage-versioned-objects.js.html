@@ -45,22 +45,25 @@ import type {
     OneObjectTypes,
     OneVersionedIdObjectTypes,
     OneVersionedObjectTypeNames,
-    OneVersionedObjectTypes
+    OneVersionedObjectTypes,
+    Void
 } from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {
     FileCreation,
-    VersionedObjectResult,
     VersionMapEntry,
-    VersionUpdatePolicyValues
+    VersionUpdatePolicyValues,
+    VersionedObjectResult
 } from './storage.js';
-import type {Void} from './util/type-checks.js';
 
 /**
  * This is the type of the callback function when you subscribe to "new versioned object" events
  * using {@link module:storage-versioned-object|storage-versioned-object's} function
  * `subscribeToNewObjectEvents`.
- * @typedef {function(VersionedObjectResult):?Promise&lt;undefined>}
+ * @typedef {Function} NewVersionedObjectCb
+ * @param {VersionedObjectResult} versionedObjectResult
+ * @returns {(undefined|Promise&lt;undefined>)} Returns undefined or a promise that resolves with
+ * undefined
  */
 export type NewVersionedObjectCb&lt;T: OneVersionedObjectTypes> = ($ReadOnly&lt;VersionedObjectResult&lt;T>>) => Void&lt;Promise&lt;void>>;
 
@@ -105,9 +108,9 @@ const subscriptions: Map&lt;NewVersionedObjectCb&lt;any>, SubscriptionsTypes> = 
  * will always be "new". Property `timestamp` will always be a number since for new objects a
  * version map entry always is created.
  * @static
- * @param {function(VersionedObjectResult)} onNewObject A callback function to invoke whenever
+ * @param {function(VersionedObjectResult)} onNewObject - A callback function to invoke whenever
  * a new versioned object was created
- * @param {Set&lt;OneVersionedObjectTypeNames>} [types] An optional Set object with versioned ONE
+ * @param {Set&lt;OneVersionedObjectTypeNames>} [types] - An optional Set object with versioned ONE
  * object types for which you want notifications
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function already is in the map of subscribed functions
@@ -128,7 +131,7 @@ export function subscribeToNewObjectEvents&lt;T: OneVersionedObjectTypes> (
 /**
  * You must use the exact function that was used to subscribe in order to unsubscribe.
  * @static
- * @param {function(VersionedObjectResult)} onNewObject A callback function that was
+ * @param {function(VersionedObjectResult)} onNewObject - A callback function that was
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function is not in the map of subscribed functions
  */
@@ -182,11 +185,11 @@ function informSubscribers (o: VersionedObjectResult&lt;OneVersionedObjectTypes>
  *
  * **Note:** This function is "serialized" by its caller (Plan) createPlanResult.
  * @static
- * @param {OneVersionedObjectTypes} obj A versioned ONE object **which is cloned** to not be
+ * @param {OneVersionedObjectTypes} obj - A versioned ONE object **which is cloned** to not be
  * affected if the calling code mutates the object later. This is especially important because
  * the (cloned) object (reference) is included in the result returned by this function. Cloning
  * ensures the hash data matches the object even if the original object is mutated.
- * @param {SHA256Hash} planHash The hash of the Plan this object was created with. If a Plan
+ * @param {SHA256Hash} planHash - The hash of the Plan this object was created with. If a Plan
  * fails we don't need the then non-existing PlanEnd object and the reverse map pointing to it
  * to be able to tell the Plan and we can roll the failed Plan back.
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=1]
@@ -309,12 +312,12 @@ export async function storeVersionedObject&lt;T: OneVersionedObjectTypes> (
  * Returns the latest version of the object specified by the ID hash or the version specified by
  * the optional planHash parameter, or a rejected promise if there is no such object.
  * @static
- * @param {SHA256Hash} idHash Hash of a ONE ID object
- * @param {OneVersionedObjectTypeNames} [type='*'] Optional: Any one of the type string constant
- * from ONE object recipes for a versioned object. If a type is provided the object must be of
+ * @param {SHA256Hash} idHash - Hash of a ONE ID object
+ * @param {OneVersionedObjectTypeNames} [type='*'] - Any one of the type string constant from
+ * ONE object recipes for a versioned object. If a type is provided the object must be of
  * this type or a `TypeError` will be thrown, if the parameter is left undefined or set to '*'
  * (the default) no type check will be performed.
- * @param {number} [index=-1] An optional zero-based integer index (0, 1,...) in the version map
+ * @param {number} [index=-1] - An optional zero-based integer index (0, 1,...) in the version map
  * from which the object should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
@@ -353,10 +356,10 @@ export async function getObjectByIdHash&lt;T: OneVersionedObjectTypes> (
  * function {@link module:storage-versioned-objects.getObjectByIdHash|getObjectByIdHash} is not
  * needed because we can use the `type` property of the given object.
  * @static
- * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID
+ * @param {OneVersionedObjectTypes} obj - A versioned ONE object which is used to create its ID
  * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
  * just ID properties, they will be ignored.
- * @param {number} [index=-1] An optional zero-based integer index (0, 1,...) in the version map
+ * @param {number} [index=-1] - An optional zero-based integer index (0, 1,...) in the version map
  * from which the object should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
@@ -389,7 +392,7 @@ export async function getObjectByIdObj&lt;T: OneVersionedObjectTypes> (
  * instead! The use case for `getVersionedObjectByHash` is when you expect a versioned object
  * type in general, but not any specific type.
  * @static
- * @param {SHA256Hash} hash A versioned ONE object hash
+ * @param {SHA256Hash} hash - A versioned ONE object hash
  * @returns {Promise&lt;OneVersionedObjectTypes>} Resolves with a *versioned* ONE object created
  * from the contents of the file referenced by "hash" - if possible. The promise is rejected with
  * an Error whose name property is set to "FileNotFoundError" if the object does not exist.
@@ -423,7 +426,7 @@ export async function getVersionedObjectByHash (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_event-source.html">util/event-source</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

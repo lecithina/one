@@ -48,15 +48,15 @@
  */
 
 import type {
-    ReferenceToIdObj,
     OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
-    ReferenceObj
+    ReferenceObj,
+    ReferenceToIdObj,
+    Void
 } from './core-types.js';
 import type {SimpleWriteStream} from './storage-base-common.js';
-import type {Void} from './util/type-checks.js';
 
 // ===========================================================================================
 // Files (UTF-8 text files in general, CLOBs, BLOBs)
@@ -92,8 +92,8 @@ export type FileCreationStatus = 'new' | 'exists';
 /**
  * @global
  * @typedef {Object} FileCreation
- * @property {SHA256Hash} hash The SHA-256 hash of the contents of a versioned ONE object
- * @property {FileCreationStatus} status A string constant showing whether the file
+ * @property {SHA256Hash} hash - The SHA-256 hash of the contents of a versioned ONE object
+ * @property {FileCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created.
  */
 export type FileCreation = {|
@@ -142,13 +142,13 @@ export type ObjectCreationStatus = FileCreationStatus;
  * read operations of objects directly return the object.
  * @global
  * @typedef {Object} UnversionedObjectResult
- * @property {OneObjectTypes} [obj] The ONE object that was stored. This is only set for ONE
+ * @property {OneObjectTypes} [obj] - The ONE object that was stored. This is only set for ONE
  * objects representable as Javascript objects. It is undefined for CLOBs and BLOBs. This link
  * to the original object is included for easier chaining of promises when the next one in the
  * chain also needs access to the object and not just the result of storing it.
- * @property {SHA256Hash} hash The crypto hash of the microdata representation of the object
+ * @property {SHA256Hash} hash - The crypto hash of the microdata representation of the object
  * and also the filename.
- * @property {ObjectCreationStatus} status A string constant showing whether the file
+ * @property {ObjectCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created.
  */
 export type UnversionedObjectResult&lt;+T: OneUnversionedObjectTypes> = {|
@@ -173,17 +173,17 @@ export type UnversionedObjectResult&lt;+T: OneUnversionedObjectTypes> = {|
  *
  * @global
  * @typedef {Object} VersionedObjectResult
- * @property {OneVersionedObjectTypes} obj The versioned ONE object that was stored. This is only
+ * @property {OneVersionedObjectTypes} obj - The versioned ONE object that was stored. This is only
  * set for ONE objects representable as Javascript objects.
- * @property {SHA256Hash} hash The crypto hash of the microdata representation of the object
+ * @property {SHA256Hash} hash - The crypto hash of the microdata representation of the object
  * and also the filename.
- * @property {SHA256Hash} idHash The crypto hash of the ID-object of the ONE object.
- * @property {number=} timestamp Creation date-time of the version-map entry for the object.
+ * @property {SHA256Hash} idHash - The crypto hash of the ID-object of the ONE object.
+ * @property {number=} timestamp - Creation date-time of the version-map entry for the object.
  * This is not the creation date-time of the object! The timestamp is only provided if a version
  * map entry was made. Version map entries can be made repeatedly for already existing objects
  * to make an already existing object the most current version without creating it (since it
  * already exists...)
- * @property {ObjectCreationStatus} status A string constant showing whether the file
+ * @property {ObjectCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created or if a new version was added.
  */
 export type VersionedObjectResult&lt;+T: OneVersionedObjectTypes> = {|
@@ -418,7 +418,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * ## Syntax
  *
  * ```
- * const Storage from 'one/lib/storage.js');
+ * const Storage from 'one.core/lib/storage.js');
  *
  * const myVersionPolicy = {
  *    // The policy is one of
@@ -473,14 +473,14 @@ export type VersionMapUpdatePolicy = {
 /**
  * @global
  * @typedef {Object} PlanOptions
- * @property {string} module The module whose createObjects() function is to be called
- * @property {number} [timeout] If object creation takes longer than this many milliseconds the
+ * @property {string} module - The module whose createObjects() function is to be called
+ * @property {number} [timeout] - If object creation takes longer than this many milliseconds the
  * promise is rejected with a timeout error. The function called to create the object cannot be
  * stopped by ONE though, the respective application has to implement that itself. That is not a
  * ONE issue, this is why cancelable promises were rejected for Javascript. Only the
  * application knows what kind of asynchronous operation it started and how to stop it - and
  * what to do when it has been canceled.
- * @property {VersionMapUpdatePolicy} [versionMapPolicy] These options can be used to influence
+ * @property {VersionMapUpdatePolicy} [versionMapPolicy] - These options can be used to influence
  * how or if the version map is updated *if the object already exists*. This option is
  * provided as a Javascript object where the keys are ONE object type names or '*' for "any ONE
  * object type" and the value is a string describing the version map update policy for the
@@ -504,20 +504,20 @@ export type SetAccessMode = 'replace' | 'add';
  * module. For an example see {@link module:access.createObjects|"Lib/access"}
  * @global
  * @typedef {Object} SetAccessParam
- * @property {ReferenceObj} [object] A reference to the unversioned or versioned object for which
+ * @property {ReferenceObj} [object] - A reference to the unversioned or versioned object for which
  * access rights are set
- * @property {ReferenceToIdObj} [id] An ID reference to the ID object of a versioned object for
+ * @property {ReferenceToIdObj} [id] - An ID reference to the ID object of a versioned object for
  * which access rights are set *for all current and future versions*
- * @property {('replace'|'add')} mode If there already is an Access object, add to its list of
+ * @property {('replace'|'add')} mode - If there already is an Access object, add to its list of
  * grant hashes or ignore its contents and let the new Access object exclusively use the data
  * from this new set-access request? The parameter is *mandatory* to force developers to add
  * this piece of information each time access is set. This is to prevent errors when the code
  * makes an assumption but during runtime the actual behavior depends on if there is a previous
  * Access object or not.
- * @property {Array&lt;ReferenceToIdObj>} person An array of references to Person ID objects to whom
+ * @property {Array&lt;ReferenceToIdObj>} person - An array of references to Person ID objects to whom
  * access is granted. All versions of A reference Person ID object are granted access - versions
  * in space (Person) vs. versions in time (Group) access.
- * @property {Array&lt;ReferenceToIdObj>} group An array of references to  Group ID objects to whom
+ * @property {Array&lt;ReferenceToIdObj>} group - An array of references to  Group ID objects to whom
  * access is granted. Only the latest version (at the time of actual access attempt) is granted
  * access - versions in space (Person) vs. versions in time (Group) access.
  *
@@ -545,30 +545,30 @@ export type SetAccessParam = {|
  * and store ONE objects, the actual storage functions are then available inside those modules only.
  * @global
  * @typedef {Object} WriteStorageApi
- * @property {Function} storeUTF8Clob `(str:string) => Promise&lt;FileCreation>`
- * @property {Function} createFileWriteStream `(encoding?:'base64'|'utf8') => SimpleWriteStream`
- * @property {Function} storeNodeJSReadStream `(NodeJsReadStream) => Promise&lt;FileCreation>`
+ * @property {Function} storeUTF8Clob - `(str:string) => Promise&lt;FileCreation>`
+ * @property {Function} createFileWriteStream - `(encoding?:'base64'|'utf8') => SimpleWriteStream`
+ * @property {Function} storeNodeJSReadStream - `(NodeJsReadStream) => Promise&lt;FileCreation>`
  *   **AVAILABLE ONLY ON NODE.JS**
- * @property {Function} storeUnversionedObject
+ * @property {Function} storeUnversionedObject -
  *   `(obj:OneObjectTypes) => Promise&lt;UnversionedObjectResult>`
- * @property {Function} storeVersionedObject
+ * @property {Function} storeVersionedObject -
  *   `(obj:OneVersionedObjectTypes) => Promise&lt;VersionedObjectResult>`
- * @property {Function} storeObject `(obj:OneObjectTypes) => Promise&lt;ObjectCreation>` This
+ * @property {Function} storeObject - `(obj:OneObjectTypes) => Promise&lt;ObjectCreation>` This
  * function automatically detects whether the object is versioned or unversioned and selects
  * either `storeUnversionedObject` or `storeVersionedObject`
- * @property {Function} createSingleObjectThroughPureSubPlan
+ * @property {Function} createSingleObjectThroughPureSubPlan -
  * `(planOptions:PlanOptions, ...args:Array) => Promise&lt;VersionedObjectResult>`
- * @property {Function} createManyObjectsThroughPureSubPlan
+ * @property {Function} createManyObjectsThroughPureSubPlan -
  * `(planOptions:PlanOptions, ...args:Array&lt;*>) => Promise&lt;Array&lt;VersionedObjectResult>>`
- * @property {Function} createSingleObjectThroughImpureSubPlan
+ * @property {Function} createSingleObjectThroughImpureSubPlan -
  * `(planOptions:PlanOptions, ...args:Array) => Promise&lt;VersionedObjectResult>`
- * @property {Function} createManyObjectsThroughImpureSubPlan
+ * @property {Function} createManyObjectsThroughImpureSubPlan -
  * `(planOptions:PlanOptions, ...args:Array&lt;*>) => Promise&lt;Array&lt;VersionedObjectResult>>`
  */
 export type WriteStorageApi = {
     storeUTF8Clob: (str: string) => Promise&lt;FileCreation>,
     createFileWriteStream: (encoding?: 'base64' | 'utf8') => SimpleWriteStream,
-    storeNodeJSReadStream?: (readStream: Object) => Promise&lt;FileCreation>,
+    storeNodeJSReadStream?: (readStream: stream$Readable) => Promise&lt;FileCreation>,
     storeUnversionedObject: &lt;T: OneUnversionedObjectTypes> (obj: T) => Promise&lt;UnversionedObjectResult&lt;T>>,
     storeVersionedObject: &lt;T: OneVersionedObjectTypes> (obj: T) => Promise&lt;VersionedObjectResult&lt;T>>,
     storeObject: &lt;T: OneObjectTypes> (obj: T) => Promise&lt;AnyObjectCreation>,
@@ -592,7 +592,7 @@ export type WriteStorageApi = {
     storeUnversionedObjects: &lt;T: OneUnversionedObjectTypes> (objs: $ReadOnlyArray&lt;T>) => Promise&lt;Array&lt;UnversionedObjectResult&lt;T>>>
 };
 
-import {calculateIdHashOfObj, MICRODATA_START} from './util/object.js';
+import {MICRODATA_START, calculateIdHashOfObj} from './util/object.js';
 import {readUTF8TextFile} from './system/storage-base.js';
 import {getAllEntries} from './version-map-query.js';
 
@@ -622,7 +622,7 @@ export {CREATION_STATUS} from './storage-base-common.js';
  * opposite of function {@link module:storage.getObjectAsMicrodata|`getObjectAsMicrodata`} which
  * returns only ONE microdata but nothing else.
  * @static
- * @param {SHA256Hash} hash Hash of a text file in storage
+ * @param {SHA256Hash} hash - Hash of a text file in storage
  * @returns {Promise&lt;string>} The content of the text file with the given hash
  */
 export async function getTextFile (hash: SHA256Hash): Promise&lt;string> {
@@ -650,7 +650,7 @@ export async function getTextFile (hash: SHA256Hash): Promise&lt;string> {
  * function that returns ONE object microdata specifically. This is the opposite of function
  * {@link module:storage.getCLOB|`getCLOB`} which returns all text files *but* ONE microdata.
  * @static
- * @param {SHA256Hash} hash Hash of a ONE object in storage
+ * @param {SHA256Hash} hash - Hash of a ONE object in storage
  * @returns {Promise&lt;string>} The microdata of the ONE object with the given hash
  */
 export async function getObjectAsMicrodata (hash: SHA256Hash): Promise&lt;string> {
@@ -739,7 +739,7 @@ export {getAllEntries as listVersionsByIdHash} from './version-map-query.js';
  * and object hashes which can then be used to retrieve a specific version.
  * @see {@link module:storage-versioned-objects~listVersionsByIdHash|listVersionsByIdHash}
  * @static
- * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID
+ * @param {OneVersionedObjectTypes} obj - A versioned ONE object which is used to create its ID
  * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
  * just ID properties, they will be ignored.
  * @returns {Promise&lt;VersionMapEntry[]>} A list of objects with the hashes of the Plans that
@@ -807,7 +807,7 @@ export {createSingleObjectThroughImpurePlan} from './plan.js';
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_event-source.html">util/event-source</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

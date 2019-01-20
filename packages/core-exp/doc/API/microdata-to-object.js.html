@@ -50,7 +50,7 @@
  * below:
  *
  * ```javascript
- * const MicrodataToObject from 'one/lib/microdata-to-object.js');
+ * const MicrodataToObject from 'one.core/lib/microdata-to-object.js');
  *
  * console.log(
  *   MicrodataToObject.convert(
@@ -140,7 +140,7 @@
  * ```
  *
  * ```javascript
- * const MicrodataToObject from 'one/lib/microdata-to-object.js');
+ * const MicrodataToObject from 'one.core/lib/microdata-to-object.js');
  *
  * // The parser requires the recipes used to construct the ONE objects
  * const ObjectRecipes from './object-recipes.js');
@@ -191,20 +191,21 @@
  */
 
 import type {
-    ValueTypeStrings,
+    AnyFunction,
     OneObjectTypeNames,
     OneObjectTypes,
-    RecipeRule
+    RecipeRule,
+    ValueTypeStrings,
+    Void
 } from './core-types.js';
-import type {Void} from './util/type-checks.js';
 
 /**
  * This type is used in the ONE microdata parsing modules. It is used to return the value that a
  * particular parser sub-function successfully parsed (if any) and up to what position in the
  * microdata string it advanced.
  * @typedef {Object} ValueAndPosition
- * @property {*} value Any value, this is the result of parsing a ONE microdata string.
- * @property {number} position The position in the microdata string up to which parsing got so far
+ * @property {*} value - Any value, this is the result of parsing a ONE microdata string.
+ * @property {number} position - The position in the microdata string up to which parsing got so far
  */
 export type ValueAndPosition&lt;+T> = {|
     +value: T,
@@ -220,7 +221,7 @@ import {isHash, isString} from './util/type-checks.js';
  * This is the reverse of what we did when creating microdata strings in function
  * `escapeHtml()` of module {@link module:object-to-microdata|object-to-microdata.js}
  * @static
- * @param {string} html A string that needs to be HTML-escaped
+ * @param {string} html - A string that needs to be HTML-escaped
  * @returns {string} Returns the HTML-escaped string
  */
 export function unescapeFromHtml (html: string): string {
@@ -284,13 +285,13 @@ function stringToRegexp (val: string): RegExp {
  * wrong data in the first place.
  * @private
  * @param {string} val
- * @param {function(string)} [parser] An optional parser function for JSON.parse
- * @returns {Object}
+ * @param {function(string)} [parser] - An optional parser function for JSON.parse
+ * @returns {*} The returned value is the value encoded in the JSON string
  */
 function stringToObject (
     val: string,
     parser?: (string) => mixed = (json: string): mixed => JSON.parse(json)
-): Object {
+): mixed {
     return parser(unescapeFromHtml(val));
 }
 
@@ -305,7 +306,7 @@ function stringToObject (
  * @param {string} val
  * @returns {Function}
  */
-function stringToFunction (val: string): (any => any) {
+function stringToFunction (val: string): AnyFunction {
     return (0, eval)('[function () { return ' + unescapeFromHtml(val) + ';}]')[0]();
 }
 
@@ -327,15 +328,16 @@ function stringToFunction (val: string): (any => any) {
  * and "&amp;" characters written as HTML entities), unescape the microdata string to a regular
  * string with the escaped characters replaced by the actual characters, convert the string to
  * the respective type, and return the result.
+ * @static
  * @type {Object}
- * @property {function(string):*} string (string) => string
- * @property {function(string):*} boolean (string) => boolean
- * @property {function(string):*} number (string) => number
- * @property {function(string):*} regexp (string) => RegExp
- * @property {function(string):*} object (string) => Object
- * @property {function(string):*} function (string) => Function
+ * @property {function(string):*} string - (string) => string
+ * @property {function(string):*} boolean - (string) => boolean
+ * @property {function(string):*} number - (string) => number
+ * @property {function(string):*} regexp - (string) => RegExp
+ * @property {function(string):*} object - (string) => Object
+ * @property {function(string):*} function - (string) => Function
  */
-export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: Function} = {
+export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: (string, Void&lt;AnyFunction>) => mixed} = {
     string: stringToString,
     boolean: stringToBoolean,
     number: stringToNumber,
@@ -351,9 +353,9 @@ export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: Function} = {
  * preceding the last character parsed (matched) by this function.
  * If this function cannot find a match it simply returns no value and the starting position.
  * @static
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule} rule A rule object from ONE object recipes
+ * @param {string} html - The full original HTML string
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {RecipeRule} rule - A rule object from ONE object recipes
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  * @throws {Error}
@@ -481,9 +483,9 @@ export function parseValue (
  * value is returned, together with the position counter advanced to the character immediately
  * preceding the last character parsed (matched) by this function.
  * @static
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule} rule A rule object from ONE object recipes
+ * @param {string} html - The full original HTML string
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {RecipeRule} rule - A rule object from ONE object recipes
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  */
@@ -514,10 +516,10 @@ export function parseArrayOfValues (
 
 /**
  * @private
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule[]} rules An array of rules corresponding to all rules for a given ONE
+ * @param {string} html - The full original HTML string
+ * @param {RecipeRule[]} rules - An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
+ * @param {number} position - The position within the HTML where this function should start
  * @param {string} itemprop
  * @returns {ValueAndPosition}
  * @throws {Error}
@@ -599,14 +601,14 @@ function parseNestedData (
  * rule ended up finding no matching string (i.e. no matching data value in a span tag with the
  * expected itemprop name).
  * @static
- * @param {OneObjectTypeNames} type The type was already found by the caller. This function
+ * @param {OneObjectTypeNames} type - The type was already found by the caller. This function
  * expects it so that it can insert it into the returned object before any data properties so
  * that in the iteration order of Javascript objects implicitly set (for non-numerical
  * properties) through insertion order it gets the first spot. This is for human readers of raw
  * data output, the code does not care.
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule[]} rules An array of rules corresponding to all rules for a given ONE
+ * @param {string} html - The full original HTML string
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {RecipeRule[]} rules - An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
  * @returns {ValueAndPosition}
  * @throws {Error}
@@ -658,12 +660,12 @@ export function parseData&lt;T: OneObjectTypes> (
 
 /**
  * @private
- * @param {string} html The full original HTML string
- * @param {undefined|Set&lt;OneObjectTypeNames|"*">} [expectedType] Expect certain type strings, or
+ * @param {string} html - The full original HTML string
+ * @param {undefined|Set&lt;OneObjectTypeNames|"*">} [expectedType] - Expect certain type strings, or
  * '*' if we should accept any ONE object type that we have a recipe for. For included
  * sub-objects this is set to the Set object of the recipe rule, for top-level objects this is
  * set by the caller.
- * @param {number} position The position within the HTML where this function should start
+ * @param {number} position - The position within the HTML where this function should start
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
@@ -698,12 +700,12 @@ function parseHeaderMain (
 
 /**
  * @private
- * @param {string} html The full original HTML string
- * @param {Set&lt;OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
+ * @param {string} html - The full original HTML string
+ * @param {Set&lt;OneObjectTypeNames|"*">} expectedType - Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
- * @param {number} position The position within the HTML where this function should start
- * @param {string} itemprop This property is set for included objects assigned to a property
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
  * @returns {ValueAndPosition}
  * @throws {Error}
@@ -755,8 +757,8 @@ function parseInnerHeader (
  * to make it more flexible to accommodate `parseObject`, which also uses a `Set` that it in
  * turn receives from the recipe used to parse a *sub-*object.
  * @static
- * @param {string} html The full original HTML string
- * @param {Set&lt;OneObjectTypeNames|"*">} [expectedType] Expect certain type strings, or '*' if we
+ * @param {string} html - The full original HTML string
+ * @param {Set&lt;OneObjectTypeNames|"*">} [expectedType] - Expect certain type strings, or '*' if we
  * should accept any ONE object type that we have a recipe for. For included sub-objects this is
  * set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @returns {ValueAndPosition}
@@ -785,9 +787,9 @@ export function parseHeader (
  * function is called we found the expected header for the expected type of object, so this
  * function always either returns the fully parsed object or throws an error.
  * @private
- * @param {string} html The full original HTML string
- * @param {OneObjectTypeNames} type The already detected type of the object
- * @param {number} position The position within the HTML where this function should start
+ * @param {string} html - The full original HTML string
+ * @param {OneObjectTypeNames} type - The already detected type of the object
+ * @param {number} position - The position within the HTML where this function should start
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
@@ -833,12 +835,12 @@ function parseObjectMain&lt;T: OneObjectTypes> (
  * values (here: included ONE objects) to parse, this function may return `undefined` as value
  * when it does not find the expected object instead of throwing an error.
  * @static
- * @param {string} html The full original HTML string
- * @param {Set&lt;OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
+ * @param {string} html - The full original HTML string
+ * @param {Set&lt;OneObjectTypeNames|"*">} expectedType - Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
- * @param {number} position The position within the HTML where this function should start
- * @param {string} itemprop This property is set for included objects assigned to a property
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
  * @returns {ValueAndPosition}
  */
@@ -886,8 +888,8 @@ export function parseInnerObject&lt;T: OneObjectTypes> (
  * because it needs to be more flexible: It uses the recipe rule's `type` property which is a
  * `Set` object.
  * @static
- * @param {string} html The full original HTML string
- * @param {Set&lt;OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
+ * @param {string} html - The full original HTML string
+ * @param {Set&lt;OneObjectTypeNames|"*">} expectedType - Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @returns {ValueAndPosition}
@@ -930,8 +932,8 @@ export function parseObject&lt;T: OneObjectTypes> (
  * checks, if the code continues to run we know everything is fine.
  *
  * @static
- * @param {string} html One object in HTML (MicroData) representation
- * @param {(OneObjectTypeNames|Array&lt;OneObjectTypeNames>)} [expectedType] An optional expected
+ * @param {string} html - One object in HTML (MicroData) representation
+ * @param {(OneObjectTypeNames|Array&lt;OneObjectTypeNames>)} [expectedType] - An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
  * `TypeError` when attempting to parse the microdata. Leaving this parameter undefined or
  * setting it to '*' disables the type check.
@@ -972,7 +974,7 @@ export function convert&lt;T: OneObjectTypes> (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_event-source.html">util/event-source</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

@@ -38,10 +38,36 @@
 
 /* eslint-disable no-console */
 
-import type {Void} from '../util/type-checks.js';
-import type {MsgRequestObject} from '../websocket-promisifier.js';
+import type {Void} from '../core-types.js';
+import type {MsgResponseObject} from '../websocket-promisifier.js';
+
+/**
+ * @private
+ * @typedef {Object} RegistrationRequestMsg
+ * @property {0} channel - Always 0
+ * @property {number} requestId
+ * @property {0} type - Always 0
+ * @property {Array&lt;string>} args
+ */
+type RegistrationRequestMsg = {|
+    channel: 0,
+    requestId: number,
+    type: 0,
+    args: [string]
+|};
 
 import {Server as WebSocketServer} from 'ws';
+
+import {isNumber, isObject, isString} from '../util/type-checks.js';
+
+/**
+ * A shortcut for JSON.stringify with a type overlay that replaces and restricts the built-in
+ * type for JSON.stringify. This lets us enforce the types of values allowed to be stringified
+ * for Websocket transmission.
+ * @private
+ * @type {Function}
+ */
+const stringifyResponseMsg: (msg: MsgResponseObject) => string = JSON.stringify;
 
 /**
  * Keys are the names of the communication groups and values are their respective members'
@@ -64,6 +90,37 @@ function log (...args: Array&lt;mixed>): void {
 
 /**
  * @private
+ * @param {*} thing
+ * @returns {RegistrationRequestMsg}
+ * @throws {TypeError} Throws an error if the given thing is not an object of type
+ * RegistrationRequestMsg
+ */
+function ensureRegistrationMsg (thing: mixed): RegistrationRequestMsg {
+    if (!isObject(thing)) {
+        throw new TypeError('Received data is not an object');
+    }
+
+    if (thing.channel !== 0) {
+        throw new TypeError('Expected channel to be 0');
+    }
+
+    if (!isNumber(thing.requestId)) {
+        throw new TypeError('Expected requestId to be a number');
+    }
+
+    if (thing.type !== 0) {
+        throw new TypeError('Expected type to be 0 (registration request)');
+    }
+
+    if (!Array.isArray(thing.args) || thing.args.length !== 1 || !isString(thing.args[0])) {
+        throw new TypeError('Expected args to be a one-string array with the group name');
+    }
+
+    return (((thing): any): RegistrationRequestMsg);
+}
+
+/**
+ * @private
  * @param {WebSocket} ws
  * @param {*} msg
  * @returns {undefined|string} Returns the group name or undefined
@@ -73,29 +130,26 @@ function registerNewClient (ws: WebSocket, msg: mixed): Void&lt;string> {
     // These magic numbers are used in ONE's websocket-promisifier module. No import() of the enum
     // used there because the comm.server may not have the ONE source code always available.
 
-    if (typeof msg !== 'string') {
-        return ws.close(4001, 'Invalid message');
+    if (!isString(msg)) {
+        return ws.close(4001, 'Invalid message (expected a JSON string)');
     }
 
-    let msgObj: MsgRequestObject;
+    let msgObj: RegistrationRequestMsg;
 
     try {
-        msgObj = JSON.parse(msg);
+        msgObj = ensureRegistrationMsg(JSON.parse(msg));
     } catch (err) {
+        // JSON.parse throws SyntaxError, ensureRegistrationMsg throws TypeError, so we expect
+        // TypeErrors to come from our own type check function and use its message strings
+        if (err.name === 'TypeError') {
+            return ws.close(4001, err.message);
+        }
+
         return ws.close(4001, 'Invalid JSON');
     }
 
-    // By convention: type 0 is reserved for the initial registration request
-    if (msgObj.type !== 0) {
-        return ws.close(4001, 'Unexpected message type');
-    }
-
     // Saved in a const for Flow's type analysis to accept that it is immutable
-    const groupName: string = msgObj.args;
-
-    if (typeof groupName !== 'string') {
-        return ws.close(4001, 'Missing group name');
-    }
+    const [groupName]: [string] = msgObj.args;
 
     const currentMembers: Void&lt;Set&lt;WebSocket>> = Groups.get(groupName);
 
@@ -120,7 +174,8 @@ function registerNewClient (ws: WebSocket, msg: mixed): Void&lt;string> {
     // responseId to the requestId causes the promise opened by the request to resolve.
     broadcastMessageToGroup(
         groupName,
-        JSON.stringify({
+        stringifyResponseMsg({
+            channel: 0,
             responseId: msgObj.requestId,
             data: {
                 groupSize: currentMembers.size
@@ -135,7 +190,7 @@ function registerNewClient (ws: WebSocket, msg: mixed): Void&lt;string> {
  * @private
  * @param {string} groupName
  * @param {*} message
- * @param {WebSocket} [msgOriginWs] The WebSocket connection through which we received the
+ * @param {WebSocket} [msgOriginWs] - The WebSocket connection through which we received the
  * message, or undefined if we ourselves are the sender
  * @returns {undefined}
  */
@@ -217,9 +272,10 @@ function onConnection (ws: WebSocket): void {
 /**
  * Start the communication server
  * @static
- * @param {string} host
- * @param {number} port
- * @param {boolean} [silent= false]
+ * @param {Object} [options]
+ * @param {string} options.host
+ * @param {number} options.port
+ * @param {boolean} [options.silent= false]
  * @returns {undefined}
  */
 export function start ({
@@ -267,7 +323,7 @@ if (require.main === module) {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_event-source.html">util/event-source</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

@@ -57,9 +57,13 @@
  *
  * ********************************************************************************************* */
 
-import type {ValueTypeStrings, RecipeRule, OneObjectTypeNames} from './core-types.js';
+import type {
+    OneObjectTypeNames,
+    RecipeRule,
+    ValueTypeStrings,
+    Void
+} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
-import type {Void} from './util/type-checks.js';
 
 import {unescapeFromHtml} from './microdata-to-object.js';
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
@@ -68,7 +72,7 @@ import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.
  * To convert the strings we got from the microdata format to JSON format we need to wrap actual
  * "string" types in quotes. Booleans and numbers are not wrapped according to the JSON format.
  * @private
- * @param {string} type Default (if undefined): treat as string
+ * @param {string} type - Default (if undefined): treat as string
  * @param {string} value
  * @returns {string}
  */
@@ -92,9 +96,9 @@ function wrapStringValuesInQuotes (type: ValueTypeStrings = 'string', value: str
  * preceding the last character parsed (matched) by this function.
  * If this function cannot find a match it simply returns no value and the starting position.
  * @private
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule} rule A rule object from ONE object recipes
+ * @param {string} html - The full original HTML string
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {RecipeRule} rule - A rule object from ONE object recipes
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  * @throws {Error}
@@ -120,7 +124,7 @@ function parseValue (
 
     if (Array.isArray(rule.rule)) {
         // An included object.
-        const {value, position: newPosition}: ValueAndPosition&lt;Object> = parseNestedData(
+        const {value, position: newPosition}: ValueAndPosition&lt;Void&lt;string>> = parseNestedData(
             html,
             rule.rule,
             position,
@@ -187,9 +191,9 @@ function parseValue (
  * value is returned, together with the position counter advanced to the character immediately
  * preceding the last character parsed (matched) by this function.
  * @private
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule} rule A rule object from ONE object recipes
+ * @param {string} html - The full original HTML string
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {RecipeRule} rule - A rule object from ONE object recipes
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  */
@@ -224,10 +228,10 @@ function parseArray (
 
 /**
  * @private
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule[]} rules An array of rules corresponding to all rules for a given ONE
+ * @param {string} html - The full original HTML string
+ * @param {RecipeRule[]} rules - An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
+ * @param {number} position - The position within the HTML where this function should start
  * @param {string} itemprop
  * @returns {ValueAndPosition}
  * @throws {Error}
@@ -310,9 +314,9 @@ function parseNestedData (
  * rule ended up finding no matching string (i.e. no matching data value in a span tag with the
  * expected itemprop name).
  * @private
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRule[]} rules An array of rules corresponding to all rules for a given ONE
+ * @param {string} html - The full original HTML string
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {RecipeRule[]} rules - An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
  * @returns {ValueAndPosition}
  * @throws {Error}
@@ -377,9 +381,9 @@ function parseData (
  *   working on.
  *
  * @private
- * @param {string} html The full original HTML string
- * @param {number} position The position within the HTML where this function should start
- * @param {string} [itemprop] This property is set for included objects assigned to a property
+ * @param {string} html - The full original HTML string
+ * @param {number} position - The position within the HTML where this function should start
+ * @param {string} [itemprop] - This property is set for included objects assigned to a property
  * of a higher-level object.
  * @returns {ValueAndPosition}
  * @throws {Error}
@@ -463,7 +467,7 @@ function parseObject (
  * // {"type":"Person","data":{"email":"winfried@mail.com"}}
  * @see {@link module:microdata-to-object.convert|microdata-to-object.convert}
  * @static
- * @param {string} html One object in HTML (MicroData) representation
+ * @param {string} html - One object in HTML (MicroData) representation
  * @returns {string} Returns the JSON string version of the parsed microdata
  * @throws {(Error|TypeError)}
  */
@@ -494,7 +498,7 @@ export function convert (html: string): string {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_event-source.html">util/event-source</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

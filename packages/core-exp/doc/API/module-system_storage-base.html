@@ -301,17 +301,13 @@ rejected with an error.</p></td>
         
 
 
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
+    <p>Type: 
 <span class="param-type">Promise.&lt;undefined></span>
 
+</p>
 
-    </dd>
-</dl>
+
+
 
     
 
@@ -562,17 +558,13 @@ cannot be found</p>
         
 
 
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
+    <p>Type: 
 <span class="param-type">Promise.&lt;string></span>
 
+</p>
 
-    </dd>
-</dl>
+
+
 
     
 
@@ -843,17 +835,13 @@ creation status string (new, exists).</p>
 
 
 
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
+    <p>Type: 
 <span class="param-type">Promise.&lt;<a href="global.html#ObjectCreationStatus">ObjectCreationStatus</a>></span>
 
+</p>
 
-    </dd>
-</dl>
+
+
 
     
 
@@ -1087,17 +1075,13 @@ creation status string (new).</p>
 
 
 
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
+    <p>Type: 
 <span class="param-type">Promise.&lt;<a href="global.html#ObjectCreationStatus">ObjectCreationStatus</a>></span>
 
+</p>
 
-    </dd>
-</dl>
+
+
 
     
 
@@ -1327,17 +1311,13 @@ method</p>
 
 
 
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
+    <p>Type: 
 <span class="param-type">Promise.&lt;<a href="global.html#ObjectCreationStatus">ObjectCreationStatus</a>></span>
 
+</p>
 
-    </dd>
-</dl>
+
+
 
     
 
@@ -1637,17 +1617,13 @@ cannot be found</p>
 
 
 
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
+    <p>Type: 
 <span class="param-type">Promise.&lt;string></span>
 
+</p>
 
-    </dd>
-</dl>
+
+
 
     
 
@@ -1870,17 +1846,13 @@ cannot be found</p>
         
 
 
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
+    <p>Type: 
 <span class="param-type">Promise.&lt;boolean></span>
 
+</p>
 
-    </dd>
-</dl>
+
+
 
     
 
@@ -1970,17 +1942,13 @@ cannot be found</p>
         
 
 
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
+    <p>Type: 
 <span class="param-type">Promise.&lt;Array.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>>></span>
 
+</p>
 
-    </dd>
-</dl>
+
+
 
     
 
@@ -2070,17 +2038,13 @@ cannot be found</p>
         
 
 
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
+    <p>Type: 
 <span class="param-type">Promise.&lt;Array.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>>></span>
 
+</p>
 
-    </dd>
-</dl>
+
+
 
     
 
@@ -2170,17 +2134,13 @@ cannot be found</p>
         
 
 
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
+    <p>Type: 
 <span class="param-type">Promise.&lt;Array.&lt;string>></span>
 
+</p>
 
-    </dd>
-</dl>
+
+
 
     
 
@@ -2194,7 +2154,7 @@ cannot be found</p>
     
 
     
-    <h4 class="name" id=".getFileType"><span class="type-signature">(static) </span>getFileType<span class="signature">(hash)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#OneObjectTypeNamesAndBinary">OneObjectTypeNamesAndBinary</a>>}</span></h4>
+    <h4 class="name" id=".getFileType"><span class="type-signature">(static) </span>getFileType<span class="signature">(hash)</span><span class="type-signature"> &rarr; {Promise.&lt;(string|'BINARY')>}</span></h4>
     
 
     
@@ -2317,58 +2277,25 @@ object it simply returns &quot;BINARY&quot;.</p>
 
 
 
-<h5>Throws:</h5>
-
-        
-
-<dl>
-    <dt>
-        <div class="param-desc">
-        <p>Throw a TypeError if we detect a ONE object but the type string is not an
-identifier for a recipe (that we know about)</p>
-        </div>
-    </dt>
-    <dd></dd>
-    <dt>
-        <dl>
-            <dt>
-                Type
-            </dt>
-            <dd>
-                
-<span class="param-type">TypeError</span>
-
-
-            </dd>
-        </dl>
-    </dt>
-    <dd></dd>
-</dl>
-
-
-    
 
 
 <h5>Returns:</h5>
 
         
 <div class="param-desc">
-    <p>The type string of the given object</p>
+    <p>The type string of the given microdata object, or 'BINARY'
+if the given string does not look like ONE object microdata</p>
 </div>
 
 
 
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
-<span class="param-type">Promise.&lt;<a href="global.html#OneObjectTypeNamesAndBinary">OneObjectTypeNamesAndBinary</a>></span>
+    <p>Type: 
+<span class="param-type">Promise.&lt;(string|'BINARY')></span>
+
+</p>
 
 
-    </dd>
-</dl>
+
 
     
 
@@ -2488,7 +2415,7 @@ possible to lose anything.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="system_storage-base.js.html">system/storage-base.js</a>, <a href="system_storage-base.js.html#line192">line 192</a>
+        <a href="system_storage-base.js.html">system/storage-base.js</a>, <a href="system_storage-base.js.html#line191">line 191</a>
     </li></ul></dd>
     
 
@@ -2520,17 +2447,13 @@ possible to lose anything.</p>
 
 
 
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
+    <p>Type: 
 <span class="param-type">Promise.&lt;<a href="global.html#FileCreation">FileCreation</a>></span>
 
+</p>
 
-    </dd>
-</dl>
+
+
 
     
 
@@ -2648,7 +2571,7 @@ form.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="system_storage-base.js.html">system/storage-base.js</a>, <a href="system_storage-base.js.html#line208">line 208</a>
+        <a href="system_storage-base.js.html">system/storage-base.js</a>, <a href="system_storage-base.js.html#line207">line 207</a>
     </li></ul></dd>
     
 
@@ -2681,17 +2604,13 @@ creation.</p>
 
 
 
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
+    <p>Type: 
 <span class="param-type">Promise.&lt;Array.&lt;<a href="global.html#UnversionedObjectResult">UnversionedObjectResult</a>>></span>
 
+</p>
 
-    </dd>
-</dl>
+
+
 
     
 
@@ -2715,7 +2634,7 @@ creation.</p>
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_event-source.html">util/event-source</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

@@ -41,7 +41,7 @@
  * @module
  */
 
-import type {OneObjectTypeNamesAndBinary, OneUnversionedObjectTypes} from '../core-types.js';
+import type {OneUnversionedObjectTypes} from '../core-types.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
 import type {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage.js';
 
@@ -64,29 +64,43 @@ import {
     mkdir,
     open,
     read,
-    readdir,
     readFile,
-    writeFile,
-    unlink
+    readdir,
+    unlink,
+    writeFile
 } from 'fs';
 import {join} from 'path';
 import {createCryptoHash} from './crypto-helpers.js';
 import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
 import {isHash} from '../util/type-checks.js';
-import {getTypeFromMicrodata, MICRODATA_START} from '../util/object.js';
-import {BINARY} from '../object-recipes.js';
+import {getTypeFromMicrodata} from '../util/object.js';
 
 /**
  * Points to the sub-directories used to store data. The init() method sets the concrete values
  * and prepends the parent directory received from the outside.
+ * @private
  * @type {Object}
  */
-export const STORAGE_DIR = {
+const STORAGE_DIR = {
     objects: '',
     tmp: '',
     'reverse-maps': '',
     'version-maps': ''
 };
+
+/**
+ * @static
+ * @param {StorageDirTypes} type
+ * @returns {StorageDirTypes} Returns the storage directory for the given storage type
+ * @throws {Error} Throws an error if the database has not yet been initialized
+ */
+export function getStorageDirs (type: StorageDirTypes): string {
+    if (STORAGE_DIR.objects === '') {
+        throw new Error('DB not initialized');
+    }
+
+    return STORAGE_DIR[type];
+}
 
 /**
  * This function removes temporary files created when receiving streaming data: We can't
@@ -133,7 +147,7 @@ function cleanTempFiles (): Promise&lt;void> {
 /**
  * @private
  * @param {...string} directories
- * @returns {Promise&lt;undefined>)
+ * @returns {Promise&lt;undefined>}
  */
 function mkDirs (...directories: Array&lt;string>): Promise&lt;void> {
     return new Promise((resolve, reject): void => {
@@ -159,7 +173,7 @@ function mkDirs (...directories: Array&lt;string>): Promise&lt;void> {
 
 /**
  * @private
- * @param {string} file The file with the full path
+ * @param {string} file - The file with the full path
  * @returns {Promise&lt;boolean>}
  */
 function fileExists (file: string): Promise&lt;boolean> {
@@ -194,7 +208,7 @@ function fileExists (file: string): Promise&lt;boolean> {
  * check anyway.
  * @static
  * @param {SHA256Hash} instanceIdHash
- * @param {boolean} [createIfMissing] If `true` and the instance does not yet exist it is
+ * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
  * created, including all directories. If `false` and the instance does not exist the promise is
  * rejected with an error.
  * @param {string} [directory]
@@ -297,7 +311,7 @@ export function readUTF8TextFile (
  * the given filename to one function (promise) at a time!**
  * @static
  * @param {string} contents
- * @param {string} filename Plain filename relative to STORAGE_DIR
+ * @param {string} filename - Plain filename relative to STORAGE_DIR
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise&lt;ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
@@ -348,7 +362,7 @@ export function writeUTF8TextFile (
  * the given filename to one function (promise) at a time!**
  * @static
  * @param {string} contents
- * @param {string} filename Plain filename relative to STORAGE_DIR
+ * @param {string} filename - Plain filename relative to STORAGE_DIR
  * @param {('version-maps' | 'reverse-maps')} type
  * @returns {Promise&lt;ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
@@ -399,7 +413,7 @@ export function writeUTF8SystemMapFile (
  * @see {@link module:system/storage-base.writeUTF8TextFile}
  * @static
  * @param {string} contents
- * @param {string} filename Plain filename without directory
+ * @param {string} filename - Plain filename without directory
  * @param {('reverse-maps'|'version-maps')} type
  * @returns {Promise&lt;ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
@@ -501,7 +515,7 @@ export function getNCharacters (
 
 /**
  * @static
- * @param {string} filename With full path
+ * @param {string} filename - With full path
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise&lt;boolean>}
  * @throws {TypeError} Throws a `TypeError` if no filename is given
@@ -580,14 +594,13 @@ export function listAllReverseMapNames (): Promise&lt;Array&lt;string>> {
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
  * object it simply returns "BINARY".
  * @static
- * @param {SHA256Hash} hash Hash identifying a ONE object in storage
- * @returns {Promise&lt;OneObjectTypeNamesAndBinary>} The type string of the given object
- * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
- * identifier for a recipe (that we know about)
+ * @param {SHA256Hash} hash - Hash identifying a ONE object in storage
+ * @returns {Promise&lt;string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
+ * if the given string does not look like ONE object microdata
  */
 export async function getFileType (
     hash: SHA256Hash
-): Promise&lt;OneObjectTypeNamesAndBinary> {
+): Promise&lt;string | 'BINARY'> {
     let firstChars: string;
 
     try {
@@ -597,11 +610,7 @@ export async function getFileType (
         throw err;
     }
 
-    if (firstChars.startsWith(MICRODATA_START)) {
-        return getTypeFromMicrodata(firstChars);
-    }
-
-    return BINARY;
+    return getTypeFromMicrodata(firstChars);
 }
 
 /**
@@ -613,7 +622,7 @@ export async function getFileType (
  * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
  * possible to lose anything.
  * @static
- * @param {string} str A UTF-8 string
+ * @param {string} str - A UTF-8 string
  * @returns {Promise&lt;FileCreation>} A promise with the result of the object creation.
  */
 export async function storeUTF8Clob (str: string): Promise&lt;FileCreation> {
@@ -646,7 +655,7 @@ export async function storeUTF8Clob (str: string): Promise&lt;FileCreation> {
  *
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
  * @static
- * @param {Array&lt;OneUnversionedObjectTypes>} objs Unversioned ONE objects in Javascript object
+ * @param {Array&lt;OneUnversionedObjectTypes>} objs - Unversioned ONE objects in Javascript object
  * form.
  * @returns {Promise&lt;Array&lt;UnversionedObjectResult>>} A promise with the result of the object
  * creation.
@@ -666,7 +675,7 @@ export function storeUnversionedObjects&lt;T: OneUnversionedObjectTypes> (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_event-source.html">util/event-source</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

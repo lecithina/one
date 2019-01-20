@@ -42,8 +42,8 @@
  * @module
  */
 
+import type {Null, Void} from './core-types.js';
 import type {FileCreation} from './storage.js';
-import type {Null, Void} from './util/type-checks.js';
 
 /**
  * One of these fixed strings:
@@ -58,7 +58,9 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
 
 /**
  * The type for the callback function for {@link SimpleReadStream} for data events
- * @typedef {function((string|ArrayBuffer))} ReadStreamOnDataFn
+ * @typedef {Function} ReadStreamOnDataFn
+ * @param {(string|ArrayBuffer)} data
+ * @returns {*}
  */
 export type ReadStreamOnDataFn = (data: string | ArrayBuffer) => mixed;
 
@@ -73,16 +75,18 @@ export type ReadStreamOnDataFn = (data: string | ArrayBuffer) => mixed;
  * `SimpleReadStream` object.
  * @global
  * @typedef {Object} SimpleReadStream
- * @property {('base64'|'utf8')} [encoding] `undefined` for ArrayBuffer based binary streams,
+ * @property {('base64'|'utf8')} [encoding] - `undefined` for ArrayBuffer based binary streams,
  * "`base64"` for string based binary streams, "`utf8"` for UTF-8 string based text streams. In
  * the ONE library context:
  * Requests for BLOBs: `undefined` (normal case) or `base64` (React Native client)
  * Requests for CLOBs and ONE objects: `utf8`
- * @property {function((string|ArrayBuffer)):undefined} ondata **Assign your event handler**
- * @property {function():undefined} pause Pause the read stream
- * @property {function():undefined} resume Resume the read stream
- * @property {function():undefined} cancel Cancel the read stream
- * @property {Promise&lt;void>} promise A tracking promise for 3rd parties to get the result when
+ * @property {null|function((string|ArrayBuffer))} ondata - WRITABLE &amp;mdash; Assign your
+ * event handler function, or `null` (default value). The stream starts when a handler function
+ * is set, and it is paused when it is removed (set to `null`).
+ * @property {function():undefined} pause - Pause the read stream
+ * @property {function():undefined} resume - Resume the read stream
+ * @property {function():undefined} cancel - Cancel the read stream
+ * @property {Promise&lt;void>} promise - A tracking promise for 3rd parties to get the result when
  * the stream ends (stream completed or error)
  */
 export type SimpleReadStream = {|
@@ -138,10 +142,10 @@ export type SimpleReadStream = {|
  *
  * @global
  * @typedef {Object} SystemWriteStream
- * @property {function((string|ArrayBuffer))} write `(data: string | ArrayBuffer) => void`
- * @property {function():Promise&lt;undefined>} cancel Cancel stream and remove temporary file(s)
- * @property {function():Promise&lt;FileCreation>} end Finish the stream, return final result
- * @property {Promise&lt;FileCreation>} promise A promise for 3rd parties to get the result
+ * @property {function((string|ArrayBuffer))} write - `(data: string | ArrayBuffer) => void`
+ * @property {function():Promise&lt;undefined>} cancel - Cancel stream and remove temporary file(s)
+ * @property {function():Promise&lt;FileCreation>} end - Finish the stream, return final result
+ * @property {Promise&lt;FileCreation>} promise - A promise for 3rd parties to get the result
  */
 export type SimpleWriteStream = {|
     write: (data: string | ArrayBuffer) => void,
@@ -157,9 +161,9 @@ export type SimpleWriteStream = {|
  * @global
  * @typedef {Object} FileNotFoundError
  * @augments {Error}
- * @property {'FileNotFoundError'} name Fixed string 'FileNotFoundError'
- * @property {string} file The name of the file that was not found
- * @property {StorageDirTypes} type The storage space where the file was attempted to be found
+ * @property {'FileNotFoundError'} name - Fixed string 'FileNotFoundError'
+ * @property {string} file - The name of the file that was not found
+ * @property {StorageDirTypes} type - The storage space where the file was attempted to be found
  */
 export type FileNotFoundError = Error &amp; {
     ...Error,
@@ -198,9 +202,9 @@ export type FileNotFoundError = Error &amp; {
  * }
  * ```
  * @static
- * @param {Error} err MUTATED An `Error` object to be modified
- * @param {string} file The filename, without path, just the file itself
- * @param {StorageDirTypes} type The storage compartment the file was supposed to be in
+ * @param {Error} err - MUTATED An `Error` object to be modified
+ * @param {string} file - The filename, without path, just the file itself
+ * @param {StorageDirTypes} type - The storage compartment the file was supposed to be in
  * @returns {FileNotFoundError} Returns the error object received as input after modifying it to
  * be a FileNotFoundError
  */
@@ -232,9 +236,9 @@ export function decorateAsFileNotFoundError (
  * easier to avoid a cyclic reference for such a minor thing, even though it works. **Always
  * use the names (keys) on this structure, never use the values themselves!**
  * @static
- * @typedef {Object} CREATION_STATUS
- * @property {"new"} NEW There was not even a previous version of this object
- * @property {"exists"} EXISTS This exact object (identified by SHA-256) already exists
+ * @type {Object}
+ * @property {"new"} NEW - There was not even a previous version of this object
+ * @property {"exists"} EXISTS - This exact object (identified by SHA-256) already exists
  */
 export const CREATION_STATUS = {
     NEW: 'new',
@@ -265,7 +269,7 @@ export const CREATION_STATUS = {
  * }
  * ```
  * @static
- * @typedef {Object} VERSION_UPDATES
+ * @type {Object}
  * @property {1} ALWAYS
  * @property {2} NONE
  * @property {3} NONE_IF_LATEST
@@ -282,7 +286,10 @@ export const VERSION_UPDATES = {
 
 /**
  * String constants for {@link SetAccessParam}'s `mode` parameter.
- * @type {{REPLACE: 'replace', ADD: 'add'}}
+ * @static
+ * @type {Object}
+ * @property {'replace'} REPLACE
+ * @property {'add'} ADD
  */
 export const SET_ACCESS_MODE = {
     REPLACE: 'replace',
@@ -320,7 +327,7 @@ export function createTempFileName (): string {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_event-source.html">util/event-source</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

@@ -75,15 +75,23 @@
     <p>A deterministic version of <code>JSON.stringify</code> that always creates the exact same string for the
 same data. It also handles Map and Set objects for which the native method returns an empty
 object &quot;{}&quot; by converting them to arrays.</p>
-<h2 id="features-">Features:</h2>
+<h2 id="features">Features</h2>
 <ul>
-<li>Circle detection</li>
+<li>Circle detection (results in an error)</li>
 <li>Determinism is achieved by sorting object keys instead of using the natural Javascript
 iteration sequence determined by property insertion order.</li>
-<li>Supports everything native <code>JSON.stringify</code> does</li>
-<li>In addition stringifies functions, <code>Map</code> and <code>Set</code> objects, <code>Error</code> objects. To recreate the
-original objects a <em>reviver</em> function fill be needed for <code>JSON.parse</code> for these non-standard
-objects.</li>
+<li>Supports everything native <code>JSON.stringify</code> does, except that...</li>
+<li>Like <code>JSON.stringify</code>, ES 2015 symbols are not supported, but unlike the standard method ours
+will throw an error when encountering a symbol instead of quietly treating it as <code>undefined</code>.</li>
+<li>In addition stringifies functions (relying on function object's <code>toString()</code> method), <code>Map</code>
+and <code>Set</code> objects, <code>Error</code> objects. To recreate the original objects a <em>reviver</em> function
+fill be needed for <code>JSON.parse</code> for these non-standard objects.</li>
+<li><code>Map</code> and <code>Set</code> objects are simply represented as arrays, so the reviver function will have
+to know which properties are of those types. This stringifier does not add any meta
+information that a reviver could use to learn about such types. Since the main purpose of
+this function is to stringify values of ONE objects for microdata representation this is
+good enough. The reviver can (and does) use the type information in the ONE object recipes.</li>
+<li>Just like <code>JSON.stringify</code>, only enumerable properties are included.</li>
 </ul>
 <h2 id="performance">Performance</h2>
 <p>Testing on node.js 7.10 showed this function takes about twice as long as the native method.
@@ -188,7 +196,7 @@ for information about some of the idiosyncrasies of JSON conversion in JavaScrip
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_sorted-stringify.js.html">util/sorted-stringify.js</a>, <a href="util_sorted-stringify.js.html#line160">line 160</a>
+        <a href="util_sorted-stringify.js.html">util/sorted-stringify.js</a>, <a href="util_sorted-stringify.js.html#line166">line 166</a>
     </li></ul></dd>
     
 
@@ -220,17 +228,13 @@ for information about some of the idiosyncrasies of JSON conversion in JavaScrip
 
 
 
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
+    <p>Type: 
 <span class="param-type">string</span>
 
+</p>
 
-    </dd>
-</dl>
+
+
 
     
 
@@ -254,7 +258,7 @@ for information about some of the idiosyncrasies of JSON conversion in JavaScrip
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_event-source.html">util/event-source</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

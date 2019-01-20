@@ -47,7 +47,6 @@
 
 import type {FileCreation, ObjectCreationStatus} from './storage.js';
 import type {WebsocketStatistics} from './websocket-promisifier.js';
-import type {Void} from './util/type-checks.js';
 
 /**
  * Create an alias for "string" that nevertheless to human readers of the code better shows the
@@ -55,10 +54,120 @@ import type {Void} from './util/type-checks.js';
  * @global
  * @typedef {string} SHA256Hash A SHA-256 hash in the form of 64 hexadecimal characters (lowercase)
  */
-// "OUTSOURCED" to global definition in flow-typed/One.js because if we do it here it is not
+// "OUTSOURCED" to global definition in flow-typed/one.core.js because if we do it here it is not
 // opaque within this file itself, which causes issues. So we would have to put it into an extra
 // file in any case, so I decided to just make it global.
 // export opaque type SHA256Hash: string = string;
+
+/**
+ * For Flow: The generic type "Function" was deprecated, but having a simple word is much more
+ * readable than the complex Flow syntax that is supposed to be used instead. That is why we
+ * create our own alias name.
+ * @private
+ * @typedef {Function} AnyFunction
+ */
+export type AnyFunction = (...args: any) => any;
+
+/**
+ * The same as {@link AnyFunction} but the function must return a promise.
+ * @private
+ * @typedef {Function} AnyAsyncFunction
+ * @returns {Promise&lt;*>} Returns a promise
+ */
+export type AnyAsyncFunction = (...args: any) => Promise&lt;any>;
+
+/**
+ * For Flow: The generic type "Object" was deprecated, but having a simple word is much more
+ * readable than the complex Flow syntax that is supposed to be used instead. That is why we
+ * create our own alias name.
+ * @private
+ * @typedef {Object} AnyObject
+ */
+export type AnyObject = {[key: string]: any};
+
+/**
+ * This is a shortcut type so that instead of having to write the lengthy `void | T` one can
+ * simply write `Void&lt;T>`. This is better than writing `?T` because that would include `null`.
+ * @private
+ * @typedef {undefined|*} Void
+ */
+export type Void&lt;T> = void | T;
+
+/**
+ * This is a shortcut type so that instead of having to write the lengthy `null | T` one can
+ * simply write `Null&lt;T>`. This is better than writing `?T` because that would include `undefined`.
+ * @private
+ * @typedef {null|*} Null
+ */
+export type Null&lt;T> = null | T;
+
+/**
+ * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
+ * See
+ * - {@link https://github.com/facebook/flow/issues/4672}
+ * - {@link https://github.com/facebook/flow/issues/854}
+ * @private
+ * @typedef {Function} ExtractArguments
+ */
+type ExtractArguments =
+    &amp; (&lt;V>((...args: V) => any) => (V &amp; V))
+    &amp; (&lt;A, V: []>((...args: V) => any) => ([]))
+    &amp; (&lt;A, V: [A]>((...args: V) => any) => ([A]))
+    &amp; (&lt;A, B, V: [A, B]>((...args: V) => any) => ([A, B]))
+    &amp; (&lt;A, B, C, V: [A, B, C]>((...args: V) => any) => ([A, B, C]))
+    &amp; (&lt;A, B, C, D, V: [A, B, C, D]>((...args: V) => any) => ([A, B, C, D]))
+    &amp; (&lt;A, B, C, D, E, V: [A, B, C, D, E]>((...args: V) => any) => ([A, B, C, D, E]))
+    &amp; (&lt;A, B, C, D, E, F, V: [A, B, C, D, E, F]>((...args: V) => any) => ([A, B, C, D, E, F]));
+
+/**
+ * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
+ * Uses the {@link ExtractArguments} Flow helper and Flow's `$Call` to extract arguments of a
+ * function into an array (limited to max. 6 parameters).
+ * @private
+ * @typedef {Function} Arguments
+ * @param {FlowFunctionType} F
+ * @returns {Array&lt;FlowTypes>} Returns the types of the function's parameters as an array
+ */
+export type Arguments&lt;T> = $Call&lt;ExtractArguments, T>;
+
+/**
+ * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
+ * Source: https://flow.org/en/docs/types/utilities/
+ * Takes a function type, and returns its return type. This is useful if you want to get the
+ * return type of some function without actually calling it at runtime.
+ * @private
+ * @typedef {Function} ExtractReturnType
+ */
+type ExtractReturnType = &lt;R, A>((...args: Array&lt;A>) => R) => R;
+
+/**
+ * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
+ * @private
+ * @typedef {Function} ReturnType
+ * @param {FlowFunctionType} F
+ * @returns {FlowType} Returns the type of the return value of the function
+ */
+export type ReturnType&lt;F> = $Call&lt;ExtractReturnType, F>;
+
+/**
+ * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
+ * Source: https://flow.org/en/docs/types/utilities/
+ * Takes a function type, and returns its return type. This is useful if you want to get the
+ * return type of some function without actually calling it at runtime.
+ * @private
+ * @typedef {Function} ExtractPromiseReturnType
+ */
+type ExtractPromiseReturnType = &lt;R, A>((...args: Array&lt;A>) => Promise&lt;R>) => R;
+
+/**
+ * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
+ * @private
+ * @typedef {Function} PromiseReturnType
+ * @param {FlowFunctionType} F
+ * @returns {FlowType} Returns the type of the return value of the function, unwrapped from the
+ * promise
+ */
+export type PromiseReturnType&lt;F> = $Call&lt;ExtractPromiseReturnType, F>;
 
 /**
  * A list of all string constants for all ONE object types for which we have a recipe.
@@ -252,6 +361,7 @@ export type AccessObj = {|
 
 /**
  * The ID object for the {@link AccessObj|Access object} with only the ID properties
+ * @private
  * @typedef {Object} AccessIdObj
  * @property {('Access'|'AccessMutable')} type Fixed string 'Access' or 'AccessMutable'
  * depending on if the directed graph of ONE objects it points to contains any ID object links.
@@ -288,6 +398,7 @@ export type IdAccessObj = {|
 
 /**
  * The ID object for the {@link IdAccessObj|IdAccess object} with only the ID properties
+ * @private
  * @typedef {Object} IdAccessIdObj
  * @property {'IdAccess'} type Fixed string 'IdAccess'
  * depending on if the directed graph of ONE objects it points to contains any ID object links.
@@ -359,6 +470,7 @@ export type ChumObj = {|
 
 /**
  * The ID object for the {@link ChumObj|Chum object} with only the ID properties
+ * @private
  * @typedef {Object} ChumIdObj
  * @property {'Chum'} type Fixed string 'Chum'
  * @property {string} name
@@ -426,6 +538,7 @@ export type GroupObj = {|
 
 /**
  * The ID object for the {@link GroupObj|Group object} with only the ID properties
+ * @private
  * @typedef {Object} GroupIdObj
  * @property {'Group'} type Fixed string 'Group'
  * @property {string} name
@@ -492,6 +605,7 @@ export type InstanceObj = {|
 
 /**
  * The ID object for the {@link InstanceObj|Instance object} with only the ID properties
+ * @private
  * @typedef {Object} InstanceIdObj
  * @property {'Instance'} type Fixed string 'Instance'
  * @property {string} name The name of the instance chosen by the user
@@ -554,7 +668,9 @@ export type InstanceOptionsObj = {
 };
 
 /**
- * The ID object for the {@link InstanceOptionsObj|InstanceOptions object} with only the ID properties
+ * The ID object for the {@link InstanceOptionsObj|InstanceOptions object} with only the ID
+ * properties
+ * @private
  * @typedef {Object} InstanceOptionsIdObj
  * @property {'InstanceOptions'} type Fixed string 'InstanceOptions'
  * @property {string} The email of the instance owner chosen by the user
@@ -563,7 +679,7 @@ export type InstanceOptionsObj = {
 export type InstanceOptionsIdObj = {|
     type: 'InstanceOptions',
     email: string,
-    instanceName: string,
+    instanceName: string
 |};
 
 /**
@@ -578,8 +694,8 @@ export type InstanceOptionsIdObj = {|
  *     version: '1.0',
  *     requires: [
  *         '@module/imap-promisifier.js',
- *         'lib/message-bus.js',
- *         'lib/storage.js'
+ *         '@one/message-bus.js',
+ *         '@one/storage.js'
  *     ],
  *     code: clobHash
  * };
@@ -618,6 +734,7 @@ export type ModuleObj = {|
 
 /**
  * The ID object for the {@link ModuleObj|Module object} with only the ID properties
+ * @private
  * @typedef {Object} ModuleIdObj
  * @property {'Module'} type Fixed string 'Module'
  * @property {string} name The name of the module
@@ -665,6 +782,7 @@ export type PersonObj = {|
 
 /**
  * The ID object for the {@link PersonObj|Person object} with only the ID properties
+ * @private
  * @typedef {Object} PersonIdObj
  * @property {'Person'} type Fixed string 'Person'
  * @property {string} email The email address of the person
@@ -690,7 +808,7 @@ export type PersonIdObj = {|
  *         type: 'Reference',
  *         hash: hash
  *     },
- *     namedDependency: ['lib/system/storage-streams.js', 'mailparser'],
+ *     namedDependency: ['@one/system/storage-streams.js', 'mailparser'],
  * };
  * ```
  *
@@ -745,13 +863,11 @@ export type PlanObj = {|
 |};
 
 /**
- * **This is not a ONE object** but part of {@link PlanEndObj|PlanEnd} objects. The objects are
- * created individually and only later added to a {@link PlanEndObj|PlanEnd} object, which is
- * why there is this separate type instead of adding this object to the
- * {@link PlanEndObj|PlanEnd} type.
- *
+ * This is part of {@link PlanEndObj|PlanEnd} objects. The objects are created individually and
+ * only later added to a {@link PlanEndObj|PlanEnd} object, which is why there is this separate
+ * type instead of adding this object to the {@link PlanEndObj|PlanEnd} type.
+ * @private
  * @typedef {Object} ObjectCreationResult
- * @property {'ObjectCreationResult'} type
  * @property {ReferenceObj} reference Instead of the actual object as in
  * {@link VersionedObjectResult} here we have a versioned object reference with the hash
  * and the ID hash
@@ -836,8 +952,20 @@ export type ObjectCreationResult = {|
  * just before writing the PlanEnd object
  * @property {SHA256Hash[]} child Array of hashes pointing to Plan objects of sub-Plans of
  * this Plan.
- * @property {ObjectCreationResult[]} object Array of {@link ObjectCreationResult} objects
- * pointing to all objects created by this Plan.
+ *
+ * @property {Object} object Array of objects pointing to all objects created by this Plan.
+ * @property {ReferenceObj} object.reference Instead of the actual object as in
+ * {@link VersionedObjectResult} here we have a versioned object reference with the hash
+ * and the ID hash
+ * @property {OneObjectTypeNames} object.type Since we don't have the actual object as in
+ * {@link VersionedObjectResult} object.where the type is available on the `type` property the ONE
+ * object type name of the created object is stored in this property
+ * @property {ObjectCreationStatus} object.status The object is completely new (no previous
+ * version either), a new version was created, or the exact same version already existed
+ * @property {SHA256Hash} [object.idHash] The ID hash if it is a versioned object
+ * @property {number} [object.timestamp] Timestamp of the version map entry, if this is data for a
+ * versioned object
+ *
  * @property {SHA256Hash[]} [clob] Array of hashes pointing to all CLOB (UTF-8) text files
  * created by this Plan. **Note:** The order may be randomly determined by the
  * asynchronous object creation.
@@ -935,6 +1063,7 @@ export type RecipeObj = {|
 
 /**
  * The ID object for the {@link RecipeObj|Recipe object} with only the ID properties
+ * @private
  * @typedef {Object} RecipeIdObj
  * @property {'Recipe'} type Fixed string 'Recipe'
  * @property {string} name The type-name of the recipe
@@ -1163,8 +1292,10 @@ export type ReferenceToIdObj = {|
  * - `ORDERED_BY.APP`: When converting the array of values the order is left as-is. This means
  * that an array of the exact same elements in different order is going to lead to a microdata
  * representation that is different, which leads to a different SHA-256 hash.
- * @global
- * @typedef {{ONE:'orderedByONE', APP:'orderedByApp'}} ORDERED_BY
+ * @static
+ * @type {Object}
+ * @property {'orderedByONE'} ONE
+ * @property {'orderedByApp'} APP
  */
 export const ORDERED_BY = {
     ONE: 'orderedByONE',
@@ -1182,7 +1313,7 @@ export const ORDERED_BY = {
  * throughout the code because we found issues with using the much more concrete union type. For
  * example, checking if a string we get from a random source (such as storage) is a known type
  * already leads to (type-related) trouble.
- *
+ * @static
  * @type {Array&lt;RecipeObj>}
  */
 export const CORE_RECIPES: Array&lt;RecipeObj> = [
@@ -1452,19 +1583,19 @@ export const CORE_RECIPES: Array&lt;RecipeObj> = [
             },
             {
                 // If `true` and the instance does not yet exist
-                // it is created, including all directories. If `false` and the instance does not exist the
-                // promise is rejected with an error.
-                // &lt;span itemprop="createIfMissing">true-or-false&lt;/span>
+                // it is created, including all directories. If `false` and the instance does not
+                // exist the promise is rejected with an error. &lt;span
+                // itemprop="createIfMissing">true-or-false&lt;/span>
                 itemprop: 'createIfMissing',
                 valueType: 'boolean',
                 optional: true
             },
             {
                 // For filesystem based storage (node.js) the directory
-                // where this ONE instances can store and read its objects. On browsers the name of the IndexedDB
-                // database, if this is not set a default of "OneDB" is used. This option is unused on mobile
-                // (react-native).
-                // &lt;span itemprop="directory">some-path&lt;/span>
+                // where this ONE instances can store and read its objects. On browsers the name of
+                // the IndexedDB database, if this is not set a default of "OneDB" is used. This
+                // option is unused on mobile (react-native). &lt;span
+                // itemprop="directory">some-path&lt;/span>
                 itemprop: 'directory',
                 valueType: 'string',
                 optional: true
@@ -1888,7 +2019,7 @@ export const CORE_RECIPES: Array&lt;RecipeObj> = [
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_event-source.html">util/event-source</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-util_type-checks.html">util/type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
