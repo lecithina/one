@@ -33,6 +33,7 @@ type ImploderSectionWithReference = {|
 /**
  * Follow-up type after {@link ImploderSectionWithReference} sections have been processed and
  * the respective referenced objects loaded
+ * @private
  * @typedef {Object} ImploderSectionWithMicrodata
  * @property {number} start
  * @property {number} end

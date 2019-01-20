@@ -231,13 +231,13 @@ export function storeUTF8Clob (str: string): Promise&lt;FileCreation> {
     return Promise.reject(new Error('dummy'));
 }
 
-
 /**
  * **TESTING ONLY**
  *
  * **No reverse map updates**
  *
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
+ * @private
  * @param {Array&lt;OneUnversionedObjectTypes>} objs - Unversioned ONE objects in Javascript object
  * form.
  * @returns {Promise&lt;Array&lt;UnversionedObjectResult>>} A promise with the result of the object
