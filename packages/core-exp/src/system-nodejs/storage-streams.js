@@ -399,14 +399,12 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
         });
     };
 
-    const API: SimpleWriteStream = {
+    return {
         write: writeFn,
         cancel: cancelFn,
         end: endFn,
         promise: streamTracker.promise
     };
-
-    return API;
 }
 
 /**
