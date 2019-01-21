@@ -14,14 +14,14 @@
  *
  * Events are all over the place in Javascript, with several major themes:
  *
- * - Specific DOM on- event handlers (e.g. onopen, onerror, onclose, onmessage, onclick,...)
- *   See https://developer.mozilla.org/en-US/docs/Web/Guide/Events/Event_handlers
+ * - Specific DOM on- event handlers (e.g. onopen, onerror, onclose, onmessage, onclick,...)<br>
+ *   See {@link https://developer.mozilla.org/en-US/docs/Web/Guide/Events/Event_handlers}
  *
- * - Generalized DOM events (EventTarget: addEventListener, removeEventListener, dispatchEvent)
- *   See https://developer.mozilla.org/en-US/docs/Web/API/EventTarget
+ * - Generalized DOM events (EventTarget: addEventListener, removeEventListener, dispatchEvent)<br>
+ *   See {@link https://developer.mozilla.org/en-US/docs/Web/API/EventTarget}
  *
- * - Generalized node.js events (EventEmitter: on, once, emit, removeListener,... - a large API)
- *   See https://nodejs.org/dist/latest-v11.x/docs/api/events.html
+ * - Generalized node.js events (EventEmitter: on, once, emit, removeListener,... - a large API)<br>
+ *   See {@link https://nodejs.org/dist/latest-v11.x/docs/api/events.html}
  *
  * We only need a very limited subset of those features. Neither things like event bubbling nor
  * lots of different API functions to subscribe and control events are necessary. The
@@ -42,12 +42,27 @@
  *
  * @example
  *
- * // system/storage-streams.js method creating a SimpleWriteStream
- * const stream = createFileWriteStream();
+ * const onDataEventSource = createEventSource();
+ * const onErrorEventSource = createEventSource();
  *
- * stream.onData.addListener(chunk => processDataChunk(chunk));
- * stream.onError.addListener(error => console.log(error));
- * stream.onFinished.addListener(fileCreationResult => console.log(fileCreationResult));
+ * const someObj = {
+ *     onData: onDataEventSource.consumer,
+ *     onError: onErrorEventSource.consumer
+ * };
+ *
+ * someObj.onData.addListener(data => processData(data));
+ * someObj.onError.addListener(error => console.log(error));
+ *
+ * someObj.onListenerChange = (oldSize, newSize) => {
+ *    // Start a process when there is at least one listener
+ *    // Stop a process when there is no (more) listener
+ * };
+ *
+ * // later...
+ * onDataEventSource.dispatch(someData);
+ *
+ * // somewhere else...
+ * onErrorEventSource.dispatch(new Error('Boom!'));
  *
  * @module
  */

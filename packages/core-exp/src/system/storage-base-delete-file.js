@@ -34,7 +34,8 @@ import type {StorageDirTypes} from '../storage-base-common.js';
  * error is thrown.
  *
  * **Note:** There will be no error if the file to be deleted does not exist to begin with.
- *
+ * @static
+ * @async
  * @param {string} filename - The filename to be deleted
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`.

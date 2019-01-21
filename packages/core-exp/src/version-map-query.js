@@ -55,8 +55,8 @@ const LINE_LENGTH = 147;
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
  * version.
- * @returns {Promise<string>} Returns the n-th entry (line) in the version map. THERE ARE NO
- * SANITY CHECKS: We expect this data loaded from storage to be correct.
+ * @returns {Promise<string>} Returns a promise resolving with the n-th entry (line) in the version
+ * map. THERE ARE NO SANITY CHECKS: We expect this data loaded from storage to be correct.
  */
 async function getNthLine (
     idHash: SHA256Hash,
@@ -100,8 +100,8 @@ async function getNthLine (
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
  * version.
- * @returns {Promise<string>} Returns the n-th entry (line) in the version map. THERE ARE NO
- * SANITY CHECKS: We expect this data loaded from storage to be correct.
+ * @returns {Promise<string>} Returns a promise resolving with the n-th entry (line) in the version
+ * map. THERE ARE NO SANITY CHECKS: We expect this data loaded from storage to be correct.
  */
 function getNthLineSerialized (
     idHash: SHA256Hash,
@@ -130,7 +130,8 @@ function getNthLineSerialized (
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
  * version.
- * @returns {Promise<SHA256Hash>} Returns the SHA-256 object hash stored for the given index
+ * @returns {Promise<SHA256Hash>} Returns a promise resolving with the SHA-256 object hash stored
+ * for the given index
  */
 export async function getNthHash (
     idHash: SHA256Hash,
@@ -174,7 +175,8 @@ export async function getNthEntry (
  * @private
  * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
  * versioned object
- * @returns {Promise<Array<VersionMapEntry>>} Returns an array VersionMapEntry objects
+ * @returns {Promise<Array<VersionMapEntry>>} Returns a promise resolving with an array
+ * of {@link VersionMapEntry} objects
  */
 async function getAllEntriesFn (
     idHash: SHA256Hash
@@ -204,9 +206,11 @@ async function getAllEntriesFn (
 /**
  * Reads the version map with the given ID hash
  * @static
+ * @async
  * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
  * versioned object
- * @returns {Promise<Array<VersionMapEntry>>} Returns an array VersionMapEntry objects
+ * @returns {Promise<Array<VersionMapEntry>>} Returns a promise resolving with an array
+ * of {@link VersionMapEntry} objects
  */
 export function getAllEntries (
     idHash: SHA256Hash

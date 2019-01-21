@@ -71,50 +71,7 @@
 
 
 
-<div class="description">
-    <p>A deterministic version of <code>JSON.stringify</code> that always creates the exact same string for the
-same data. It also handles Map and Set objects for which the native method returns an empty
-object &quot;{}&quot; by converting them to arrays.</p>
-<h2 id="features">Features</h2>
-<ul>
-<li>Circle detection (results in an error)</li>
-<li>Determinism is achieved by sorting object keys instead of using the natural Javascript
-iteration sequence determined by property insertion order.</li>
-<li>Supports everything native <code>JSON.stringify</code> does, except that...</li>
-<li>Like <code>JSON.stringify</code>, ES 2015 symbols are not supported, but unlike the standard method ours
-will throw an error when encountering a symbol instead of quietly treating it as <code>undefined</code>.</li>
-<li>In addition stringifies functions (relying on function object's <code>toString()</code> method), <code>Map</code>
-and <code>Set</code> objects, <code>Error</code> objects. To recreate the original objects a <em>reviver</em> function
-fill be needed for <code>JSON.parse</code> for these non-standard objects.</li>
-<li><code>Map</code> and <code>Set</code> objects are simply represented as arrays, so the reviver function will have
-to know which properties are of those types. This stringifier does not add any meta
-information that a reviver could use to learn about such types. Since the main purpose of
-this function is to stringify values of ONE objects for microdata representation this is
-good enough. The reviver can (and does) use the type information in the ONE object recipes.</li>
-<li>Just like <code>JSON.stringify</code>, only enumerable properties are included.</li>
-</ul>
-<h2 id="performance">Performance</h2>
-<p>Testing on node.js 7.10 showed this function takes about twice as long as the native method.
-On IE Edge and on Firefox 53 it took 10 times as long or worse. For comparison:</p>
-<ul>
-<li>Package <a href="https://github.com/Kikobeats/json-stringify-deterministic">https://github.com/Kikobeats/json-stringify-deterministic</a> took over five
-times as long as this code.</li>
-<li>Package <a href="https://github.com/substack/json-stable-stringify">https://github.com/substack/json-stable-stringify</a> took more than twice as
-long.</li>
-</ul>
-<p>See <a href="https://abdulapopoola.com/2017/02/27/what-you-didnt-know-about-json-stringify/">https://abdulapopoola.com/2017/02/27/what-you-didnt-know-about-json-stringify/</a>
-for information about some of the idiosyncrasies of JSON conversion in JavaScript.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -161,6 +118,49 @@ for information about some of the idiosyncrasies of JSON conversion in JavaScrip
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>A deterministic version of <code>JSON.stringify</code> that always creates the exact same string for the
+same data. It also handles Map and Set objects for which the native method returns an empty
+object &quot;{}&quot; by converting them to arrays.</p>
+<h2 id="features">Features</h2>
+<ul>
+<li>Circle detection (results in an error)</li>
+<li>Determinism is achieved by sorting object keys instead of using the natural Javascript
+iteration sequence determined by property insertion order.</li>
+<li>Supports everything native <code>JSON.stringify</code> does, except that...</li>
+<li>Like <code>JSON.stringify</code>, ES 2015 symbols are not supported, but unlike the standard method ours
+will throw an error when encountering a symbol instead of quietly treating it as <code>undefined</code>.</li>
+<li>In addition stringifies functions (relying on function object's <code>toString()</code> method), <code>Map</code>
+and <code>Set</code> objects, <code>Error</code> objects. To recreate the original objects a <em>reviver</em> function
+fill be needed for <code>JSON.parse</code> for these non-standard objects.</li>
+<li><code>Map</code> and <code>Set</code> objects are simply represented as arrays, so the reviver function will have
+to know which properties are of those types. This stringifier does not add any meta
+information that a reviver could use to learn about such types. Since the main purpose of
+this function is to stringify values of ONE objects for microdata representation this is
+good enough. The reviver can (and does) use the type information in the ONE object recipes.</li>
+<li>Just like <code>JSON.stringify</code>, only enumerable properties are included.</li>
+</ul>
+<h2 id="performance">Performance</h2>
+<p>Testing on node.js 7.10 showed this function takes about twice as long as the native method.
+On IE Edge and on Firefox 53 it took 10 times as long or worse. For comparison:</p>
+<ul>
+<li>Package <a href="https://github.com/Kikobeats/json-stringify-deterministic">https://github.com/Kikobeats/json-stringify-deterministic</a> took over five
+times as long as this code.</li>
+<li>Package <a href="https://github.com/substack/json-stable-stringify">https://github.com/substack/json-stable-stringify</a> took more than twice as
+long.</li>
+</ul>
+<p>See <a href="https://abdulapopoola.com/2017/02/27/what-you-didnt-know-about-json-stringify/">https://abdulapopoola.com/2017/02/27/what-you-didnt-know-about-json-stringify/</a>
+for information about some of the idiosyncrasies of JSON conversion in JavaScript.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -264,7 +264,7 @@ for information about some of the idiosyncrasies of JSON conversion in JavaScrip
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
 </footer>
 
 <script> prettyPrint(); </script>

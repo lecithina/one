@@ -288,10 +288,10 @@ export async function getAllValuesLinkingMostCurrent (
  * @static
  * @async
  * @param {string} mapName - The filename of the reverse map to be loaded
- * @returns {Promise<Map<SHA256Hash, Array<Array<SHA256Hash>>>>} Returns a Map object where the
+ * @returns {Promise<Map<SHA256Hash, Array<ReverseMapEntry>>>} Returns a Map object where the
  * keys are object hashes of all object versions the given map is for (exactly one for the reverse
- * map for an unversioned object). The values are arrays of pairs of hashes and ID hashes
- * (undefined for unversioned object hashes) referencing the object the given reverse map is for.
+ * map for an unversioned object). The values are arrays of pairs of {@link ReverseMapEntry}
+ * objects.
  */
 export async function getAllEntries (
     mapName: string

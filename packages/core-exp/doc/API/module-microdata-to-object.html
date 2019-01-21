@@ -41,7 +41,7 @@
             <div class="description"><p>The modules provides the convert() function that parses ONE object microdata and returns a
 Javascript object representing the data. You can find examples in
 <code>&lt;PROJECT_HOME&gt;/test/microdata-to-object-test.js</code></p>
-<h2 id="main-export-function-convert-">Main export: Function ' convert'</h2>
+<h2 id="main-export%3A-function-'-convert'">Main export: Function ' convert'</h2>
 <p><strong>The <code>convert</code> function is the main export of this module</strong>, all other exports are for
 low-level performance optimizations that an application probably should not deal with.</p>
 <p>For example, this minimal Person object with just an email address is converted to the object
@@ -55,12 +55,16 @@ console.log(
       '&lt;span itemprop=&quot;name&quot;>Foo Bar&lt;/span>' +
     '&lt;/span>'
    )
- );</code></pre><p>Output:</p>
+ );
+</code></pre>
+<p>Output:</p>
 <pre class="prettyprint source"><code>{
   type: &quot;Person&quot;,
   email: &quot;foo@bar.com&quot;,
   name: &quot;Foo Bar&quot;
-}</code></pre><p>When parsing microdata the primary thing the parser looks at actually is not the microdata
+}
+</code></pre>
+<p>When parsing microdata the primary thing the parser looks at actually is not the microdata
 string - it is the rules in object-recipes.js. For example,
 the rules for the <code>Person</code> object above could look like in the example below. Rules are
 described in <a href="global.html#RecipeRule">RecipeRule</a>.</p>
@@ -74,7 +78,9 @@ described in <a href="global.html#RecipeRule">RecipeRule</a>.</p>
     // &lt;span itemprop=&quot;name&quot;>Foo Bar&lt;/span>
     itemprop: 'name'
   }
-],</code></pre><p>When parsing microdata the parser iterates over the (ordered) sequence of rules. This tells
+],
+</code></pre>
+<p>When parsing microdata the parser iterates over the (ordered) sequence of rules. This tells
 the parser exactly what character(s) it should expect, and if the input string cannot be
 matched to the expectation the conversion fails with an error. There also is no room for
 any additional white-space or line-breaks, since every single unexpected character would
@@ -113,7 +119,9 @@ would parse every item up to that point.</p>
        ],
        list: 'orderedByApp'
    }
-]</code></pre><pre class="prettyprint source lang-javascript"><code>const MicrodataToObject from 'one.core/lib/microdata-to-object.js');
+]
+</code></pre>
+<pre class="prettyprint source lang-javascript"><code>const MicrodataToObject from 'one.core/lib/microdata-to-object.js');
 
 // The parser requires the recipes used to construct the ONE objects
 const ObjectRecipes from './object-recipes.js');
@@ -154,8 +162,11 @@ const position = microdata.indexOf(searchString) + searchString.length;
 
 const {value} = MicrodataToObject.parseValue(microdata, position, ValueRule);
 
-console.log(value);</code></pre><p>Output:</p>
-<pre class="prettyprint source"><code>Why are there so many bananas in the pool?</code></pre></div>
+console.log(value);
+</code></pre>
+<p>Output:</p>
+<pre class="prettyprint source"><code>Why are there so many bananas in the pool?
+</code></pre></div>
         
 
         
@@ -523,22 +534,7 @@ the respective type, and return the result.</p>
 
 
 
-<div class="description">
-    <p>Strings saved inside microdata had to have some special characters replaced (see
-<a href="https://stackoverflow.com/a/7279035/544779">https://stackoverflow.com/a/7279035/544779</a>.
-This is the reverse of what we did when creating microdata strings in function
-<code>escapeHtml()</code> of module <a href="module-object-to-microdata.html">object-to-microdata.js</a></p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -585,6 +581,21 @@ This is the reverse of what we did when creating microdata strings in function
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>Strings saved inside microdata had to have some special characters replaced (see
+<a href="https://stackoverflow.com/a/7279035/544779">https://stackoverflow.com/a/7279035/544779</a>.
+This is the reverse of what we did when creating microdata strings in function
+<code>escapeHtml()</code> of module <a href="module-object-to-microdata.html">object-to-microdata.js</a></p>
+</div>
+
+
+
+
+
 
 
 
@@ -679,23 +690,7 @@ This is the reverse of what we did when creating microdata strings in function
 
 
 
-<div class="description">
-    <p>This function starts parsing the given HTML string at the given position for a span tag with
-the given &quot;itemprop&quot; (name). It extracts the value and then matches the closing span tag. The
-value is returned, together with the position counter advanced to the character immediately
-preceding the last character parsed (matched) by this function.
-If this function cannot find a match it simply returns no value and the starting position.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -788,6 +783,22 @@ If this function cannot find a match it simply returns no value and the starting
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>This function starts parsing the given HTML string at the given position for a span tag with
+the given &quot;itemprop&quot; (name). It extracts the value and then matches the closing span tag. The
+value is returned, together with the position counter advanced to the character immediately
+preceding the last character parsed (matched) by this function.
+If this function cannot find a match it simply returns no value and the starting position.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -898,22 +909,7 @@ rule.valueType property, which if not present is assumed to be &quot;string&quot
 
 
 
-<div class="description">
-    <p>This function starts parsing the given HTML string at the given position for a span tag with
-the given &quot;itemprop&quot; (name). It extracts the value and then matches the closing span tag. The
-value is returned, together with the position counter advanced to the character immediately
-preceding the last character parsed (matched) by this function.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1010,6 +1006,21 @@ preceding the last character parsed (matched) by this function.</p>
 
 
 
+<div class="description">
+    <p>This function starts parsing the given HTML string at the given position for a span tag with
+the given &quot;itemprop&quot; (name). It extracts the value and then matches the closing span tag. The
+value is returned, together with the position counter advanced to the character immediately
+preceding the last character parsed (matched) by this function.</p>
+</div>
+
+
+
+
+
+
+
+
+
 
 
 <dl class="details">
@@ -1101,23 +1112,7 @@ rule.valueType property, which if not present is assumed to be &quot;string&quot
 
 
 
-<div class="description">
-    <p>Parses only the inner data part of a ONE microdata object, i.e. the outer frame opening span
-tag has already been parsed and the HTML starting at the given position in  only contains
-span tags with actual data. This function continues until all rules are exhausted and the last
-rule ended up finding no matching string (i.e. no matching data value in a span tag with the
-expected itemprop name).</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1242,6 +1237,22 @@ object type from ONE object recipes</p></td>
 
 
 
+<div class="description">
+    <p>Parses only the inner data part of a ONE microdata object, i.e. the outer frame opening span
+tag has already been parsed and the HTML starting at the given position in  only contains
+span tags with actual data. This function continues until all rules are exhausted and the last
+rule ended up finding no matching string (i.e. no matching data value in a span tag with the
+expected itemprop name).</p>
+</div>
+
+
+
+
+
+
+
+
+
 
 
 <dl class="details">
@@ -1343,26 +1354,7 @@ object type from ONE object recipes</p></td>
 
 
 
-<div class="description">
-    <p>This function only parses the opening enclosing &quot;<code>itemscope</code>&quot; span tag, extracts the type
-string and optionally compares it to a given expected type, and advances the position counter
-to the next character after the tag it was responsible for parsing.</p>
-<p>Example</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Person&quot;></code></pre><p>leads to a return value of</p>
-<pre class="prettyprint source lang-javascript"><code>{value: 'Person', position: 51}</code></pre><p><strong>Note</strong> that while <code>convert</code> takes a single string this function expects a <code>Set</code> object
-to make it more flexible to accommodate <code>parseObject</code>, which also uses a <code>Set</code> that it in
-turn receives from the recipe used to parse a <em>sub-</em>object.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1454,6 +1446,29 @@ set to the Set object of the recipe rule, for top-level objects this is set by t
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>This function only parses the opening enclosing &quot;<code>itemscope</code>&quot; span tag, extracts the type
+string and optionally compares it to a given expected type, and advances the position counter
+to the next character after the tag it was responsible for parsing.</p>
+<p>Example</p>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Person&quot;>
+</code></pre>
+<p>leads to a return value of</p>
+<pre class="prettyprint source lang-javascript"><code>{value: 'Person', position: 51}
+</code></pre>
+<p><strong>Note</strong> that while <code>convert</code> takes a single string this function expects a <code>Set</code> object
+to make it more flexible to accommodate <code>parseObject</code>, which also uses a <code>Set</code> that it in
+turn receives from the recipe used to parse a *sub-*object.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -1559,23 +1574,7 @@ set to the Set object of the recipe rule, for top-level objects this is set by t
 
 
 
-<div class="description">
-    <p>Parses an included ONE object inside a HTML microdata ONE object. Included objects always belong
-to a property of their parent object. Since values on properties can be optional, and also
-because while parsing an array of values we always eventually and expectedly run out of more
-values (here: included ONE objects) to parse, this function may return <code>undefined</code> as value
-when it does not find the expected object instead of throwing an error.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1698,6 +1697,22 @@ of a higher-level object.</p></td>
 
 
 
+<div class="description">
+    <p>Parses an included ONE object inside a HTML microdata ONE object. Included objects always belong
+to a property of their parent object. Since values on properties can be optional, and also
+because while parsing an array of values we always eventually and expectedly run out of more
+values (here: included ONE objects) to parse, this function may return <code>undefined</code> as value
+when it does not find the expected object instead of throwing an error.</p>
+</div>
+
+
+
+
+
+
+
+
+
 
 
 <dl class="details">
@@ -1784,37 +1799,7 @@ of a higher-level object.</p></td>
 
 
 
-<div class="description">
-    <p>Parses a complete html object including the outer frame that contains the type. There
-are two parts: First the opening outer span tag is parsed for the type information, then the
-html inside the outer frame is parsed for the data. The type string is used to find the
-rule-set to use for parsing - the order of rules determines the order data properties are
-expected. When the function is done there should be exactly the closing span tag of the outer
-frame left unparsed (of the current object - if this is an inner/included object).</p>
-<ul>
-<li>parseObject() it the top-level function to parse microdata into objects, determining the type
-and creating the object that is going to be returned.</li>
-<li>parseData() is the next-level function, parsing all the actual data of an object. It yields
-the object on the &quot;data&quot; property of the returned object.</li>
-<li>parseValue() is the third-level function, parsing individual values, which can also be
-arrays. It tries to apply a rule from ObjectRecipes.getRecipe(type).rule to the HTML until
-there either is no more HTML left or the remaining HTML does not fit the rule it is
-working on.</li>
-</ul>
-<p><strong>Note</strong> that while <code>convert</code> takes a single string this function expects a <code>Set</code> object
-because it needs to be more flexible: It uses the recipe rule's <code>type</code> property which is a
-<code>Set</code> object.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1886,6 +1871,36 @@ is set to the Set object of the recipe rule, for top-level objects this is set b
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>Parses a complete html object including the outer frame that contains the type. There
+are two parts: First the opening outer span tag is parsed for the type information, then the
+html inside the outer frame is parsed for the data. The type string is used to find the
+rule-set to use for parsing - the order of rules determines the order data properties are
+expected. When the function is done there should be exactly the closing span tag of the outer
+frame left unparsed (of the current object - if this is an inner/included object).</p>
+<ul>
+<li>parseObject() it the top-level function to parse microdata into objects, determining the type
+and creating the object that is going to be returned.</li>
+<li>parseData() is the next-level function, parsing all the actual data of an object. It yields
+the object on the &quot;data&quot; property of the returned object.</li>
+<li>parseValue() is the third-level function, parsing individual values, which can also be
+arrays. It tries to apply a rule from ObjectRecipes.getRecipe(type).rule to the HTML until
+there either is no more HTML left or the remaining HTML does not fit the rule it is
+working on.</li>
+</ul>
+<p><strong>Note</strong> that while <code>convert</code> takes a single string this function expects a <code>Set</code> object
+because it needs to be more flexible: It uses the recipe rule's <code>type</code> property which is a
+<code>Set</code> object.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -1991,36 +2006,7 @@ is set to the Set object of the recipe rule, for top-level objects this is set b
 
 
 
-<div class="description">
-    <p>Convert the microdata representation of a ONE object to Javascript using the rules in
-object-recipes.js. An exception is thrown if there is a problem during the conversion.</p>
-<p>Parsing has been optimized to go through the microdata string only <em>once</em>. That means we
-will proceed only forward and never look ahead, for example look for an end-tag and then go
-back to parse what is in between.</p>
-<p>Another optimization is that the original HTML string is kept unaltered and no new strings
-containing parts of the original string are created. Instead we keep track of the
-ever-advancing position that our parsing has reached. Each sub-function returns 1) its result
-and 2) the new position within the original string that has been reached successfully.</p>
-<p>The only exception are - by necessity - the actual values gained from parsing the string.
-We have to use one of the high-level Javascript methods (here: String.prototype.slice)
-without knowing how it is implemented in the respective Javascript runtime (and version).</p>
-<p>While V8 (and probably other JS engines too) have an internal optimised representation of
-sub-strings using pointers we don't want to rely on that. For some background see:
-  http://mrale.ph/blog/2016/11/23/making-less-dart-faster.html</p>
-<p>If there is any discrepancy between what we expect and what we find the respective function
-throws an exception immediately. This means the exception-free code path does not need any
-checks, if the code continues to run we know everything is fine.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -2116,6 +2102,35 @@ setting it to '*' disables the type check.</p></td>
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>Convert the microdata representation of a ONE object to Javascript using the rules in
+object-recipes.js. An exception is thrown if there is a problem during the conversion.</p>
+<p>Parsing has been optimized to go through the microdata string only <em>once</em>. That means we
+will proceed only forward and never look ahead, for example look for an end-tag and then go
+back to parse what is in between.</p>
+<p>Another optimization is that the original HTML string is kept unaltered and no new strings
+containing parts of the original string are created. Instead we keep track of the
+ever-advancing position that our parsing has reached. Each sub-function returns 1) its result
+and 2) the new position within the original string that has been reached successfully.</p>
+<p>The only exception are - by necessity - the actual values gained from parsing the string.
+We have to use one of the high-level Javascript methods (here: String.prototype.slice)
+without knowing how it is implemented in the respective Javascript runtime (and version).</p>
+<p>While V8 (and probably other JS engines too) have an internal optimised representation of
+sub-strings using pointers we don't want to rely on that. For some background see:
+http://mrale.ph/blog/2016/11/23/making-less-dart-faster.html</p>
+<p>If there is any discrepancy between what we expect and what we find the respective function
+throws an exception immediately. This means the exception-free code path does not need any
+checks, if the code continues to run we know everything is fine.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -2390,7 +2405,7 @@ microdata string it advanced.</p>
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
 </footer>
 
 <script> prettyPrint(); </script>

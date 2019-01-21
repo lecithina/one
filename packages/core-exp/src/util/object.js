@@ -36,6 +36,7 @@ export const MICRODATA_START = '<span itemscope itemtype="http://refin.io/';
  * Given a ONE object in JS object notation, this function converts the object to microdata
  * format and then calculates and returns the crypto-hash over that string.
  * @static
+ * @async
  * @param {OneObjectTypes} obj - A ONE object in Javascript object format (if it was microdata
  * format one could calculate the hash directly)
  * @param {boolean} [makeIdObject] - If set to true only rules marked as ID-object rules are
@@ -57,6 +58,7 @@ export function calculateHashOfObj (
  * type of ONE object), converts that into a microdata string, and then calculates the
  * crypto-hash of that string.
  * @static
+ * @async
  * @param {OneVersionedObjectTypes} obj - A versioned ONE object
  * @returns {Promise<SHA256Hash>} ID hash of the given versioned ONE object
  */

@@ -102,9 +102,10 @@ export type ArrayValueMap<K, V> = {|
 |};
 
 /**
- * Function helper {@link throttleWithFixedDelay} returns a function to cancel a timer and
- * prevent queued delayed execution of a throttled function, and the throttled function wrapper
- * function itself.
+ * Function helper
+ * {@link module:util/function.throttleWithFixedDelay|`util/function.throttleWithFixedDelay`}
+ * returns a function to cancel a timer and prevent queued delayed execution of a throttled
+ * function, and the throttled function wrapper function itself.
  * @global
  * @typedef {Object} ThrottledFunction
  * @property {function()} cancel - Cancel any active timers that will run the throttled function.
@@ -217,8 +218,8 @@ import {isFunction} from './type-checks.js';
  * @static
  * @function
  * @param {function(Error)} onError - Callback function to receive the error object
- * @returns {NeverFailAsyncErrorWrapper} Returns an {@link NeverFailAsyncErrorWrapper} function
- * that takes a function as argument, which is then wrapped by a try/catch and returns an
+ * @returns {NeverFailAsyncErrorWrapper} Returns a {@link NeverFailAsyncErrorWrapper} function
+ * that takes a function as argument, which is then wrapped by a try/catch and returns a
  * {@link NeverFailAsyncErrorWrappedFn} function. The wrapped function returns the return value of
  * the function it wraps **or `undefined`** in case of an error, unless `rethrow` is `true`.
  */
@@ -253,8 +254,8 @@ export const createNeverFailAsyncErrorWrapper = (
  * @static
  * @function
  * @param {function(Error)} onError - Callback function to receive the error object
- * @returns {RethrowingAsyncErrorWrapper} Returns an {@link RethrowingAsyncErrorWrapper} function
- * that takes a function as argument, which is then wrapped by a try/catch and returns an
+ * @returns {RethrowingAsyncErrorWrapper} Returns a {@link RethrowingAsyncErrorWrapper} function
+ * that takes a function as argument, which is then wrapped by a try/catch and returns a
  * {@link NeverFailAsyncErrorWrappedFn} function. The wrapped function returns the return value of
  * the function it wraps **or `undefined`** in case of an error, unless `rethrow` is `true`.
  */

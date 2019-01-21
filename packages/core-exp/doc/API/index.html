@@ -48,11 +48,13 @@
 <h4 id="microdata">Microdata</h4>
 <p>ONE objects are stored as microdata on disk and as Javascript objects during runtime. The
 basic structure always looks like this simple example object with just one property &quot;<code>name</code>&quot;:</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/MyType&quot;>&lt;span itemprop=&quot;name&quot;>FooBar&lt;/span>&lt;/span></code></pre><p>ONE microdata objects are described by <em>recipes</em>. A recipe describes the type name as well as the 
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/MyType&quot;>&lt;span itemprop=&quot;name&quot;>FooBar&lt;/span>&lt;/span>
+</code></pre>
+<p>ONE microdata objects are described by <em>recipes</em>. A recipe describes the type name as well as the
 names and types of all properties. Recipes are stored in
 <a href="module-object-recipes.html"><code>./src/object-recipes.js</code></a>.</p>
 <p>While the microdata string is how ONE objects are stored, and the SHA-256 identifying the content
-is derived from it, in applications we use a native Javascript object representation since 
+is derived from it, in applications we use a native Javascript object representation since
 microdata (basically an HTML string) would be unwieldy and impractical.</p>
 <h4 id="javascript">Javascript</h4>
 <p>ONE objects as Javascript objects are of interest only to programmers. Any exchange with external
@@ -61,13 +63,15 @@ parties including other ONE instances is done using microdata.</p>
 <pre class="prettyprint source lang-javascript"><code>const exampleOneObject = {
     type: 'MyType',  // reserved property for the ONE type name
     name: 'FooBar'
-}</code></pre><p><strong>Reserved property name: &quot;<code>type</code>&quot;</strong> cannot be used as property name because this is the property 
+}
+</code></pre>
+<p><strong>Reserved property name: &quot;<code>type</code>&quot;</strong> cannot be used as property name because this is the property
 ONE uses for the ONE object type name.</p>
-<p><em>We thought about using <code>Symbol.for('type')</code> but Flow does not support ES 2015 symbols (at all). 
+<p><em>We thought about using <code>Symbol.for('type')</code> but Flow does not support ES 2015 symbols (at all).
 We may still do that at a later point when (if) Flow supports symbols. This property is used for the
-<a href="https://flow.org/en/docs/types/unions/#toc-disjoint-unions">Flow disjoint union types</a> we use 
-for versioned (<a href="global.html#OneVersionedObjectTypes"><code>OneVersionedObjectTypes</code></a>) and for 
-versioned + unversioned ONE object types (<a href="global.html#OneObjectTypes"><code>OneObjectTypes</code></a>) so we 
+<a href="https://flow.org/en/docs/types/unions/#toc-disjoint-unions">Flow disjoint union types</a> we use
+for versioned (<a href="global.html#OneVersionedObjectTypes"><code>OneVersionedObjectTypes</code></a>) and for
+versioned + unversioned ONE object types (<a href="global.html#OneObjectTypes"><code>OneObjectTypes</code></a>) so we
 need Flow to not just support symbols but also allow there use for disjoint unions.</em></p>
 <p>The modules responsible for the conversions are
 <a href="module-object-to-microdata.html"><code>./src/object-to-microdata.js</code></a> and
@@ -75,76 +79,82 @@ need Flow to not just support symbols but also allow there use for disjoint unio
 <a href="module-microdata-to-json.html"><code>./src/microdata-to-json.js</code></a> which translates a microdata string
 directly to a JSON string, without going through an intermediate format (direct string-to-string
 conversion, for speed).</p>
-<p>In order to be able to get reliable SHA-256 hashes of the data content The microdata format is very 
-strict and the parser has no leniency built-in - a single character out of place and the 
-microdata is rejected. Spaces and newlines are not allowed (unless it is in the data of course). 
+<p>In order to be able to get reliable SHA-256 hashes of the data content The microdata format is very
+strict and the parser has no leniency built-in - a single character out of place and the
+microdata is rejected. Spaces and newlines are not allowed (unless it is in the data of course).
 Any space or newline character makes the microdata invalid as a ONE object.</p>
-<h3 id="object-properties-keys-">Object properties (keys)</h3>
-<p>Another issue for producing consistent hashes from the same data is that since properties in a 
+<h3 id="object-properties-(keys)">Object properties (keys)</h3>
+<p>Another issue for producing consistent hashes from the same data is that since properties in a
 ONE object don't have a natural order because they are key/value stores. However, when converting
-to microdata we have to ensure a reproducible order, since the SHA-256 hash would be different 
+to microdata we have to ensure a reproducible order, since the SHA-256 hash would be different
 if individual properties (stored  inside <code>&lt;span itemprop=&quot;propertyName&quot;&gt;</code> tags) are in a different
-order. For example, the following two Person objects have the exact same data, but their SHA-256 
+order. For example, the following two Person objects have the exact same data, but their SHA-256
 hashes are different</p>
 <p><strong>Note:</strong> Indentation and newlines inserted for readability.</p>
 <p>SHA-256: <code>e2912ff8a92478c4dad5d6be8268c3b8695016e12fcd52d6d905a5b438609b94</code>:</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/Person&quot;>
     &lt;span itemprop=&quot;email&quot;>foo@bar.com&lt;/span>
     &lt;span itemprop=&quot;name&quot;>Foo Bar&lt;/span>
-&lt;/span></code></pre><p>SHA-256: <code>2e05d63dadf4053a8e76dd48da60071152b441c9ccece92885deb08e8cd651f5</code>:</p>
+&lt;/span>
+</code></pre>
+<p>SHA-256: <code>2e05d63dadf4053a8e76dd48da60071152b441c9ccece92885deb08e8cd651f5</code>:</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/Person&quot;>
     &lt;span itemprop=&quot;name&quot;>Foo Bar&lt;/span>
     &lt;span itemprop=&quot;email&quot;>foo@bar.com&lt;/span>
-&lt;/span></code></pre><p>To solve this problem the order of rules in the <em>recipes</em> determines the order of properties 
+&lt;/span>
+</code></pre>
+<p>To solve this problem the order of rules in the <em>recipes</em> determines the order of properties
 inside the microdata string.</p>
 <h3 id="object-values">Object values</h3>
-<p>Using the ordered sequence of rules only solves the problem of non-deterministic microdata strings 
-(and resulting difference in SHA 256 hashes for the same raw data) for single value properties. 
-We also have properties with a rule flag <code>multiple: true</code> where one property can have multiple 
+<p>Using the ordered sequence of rules only solves the problem of non-deterministic microdata strings
+(and resulting difference in SHA 256 hashes for the same raw data) for single value properties.
+We also have properties with a rule flag <code>multiple: true</code> where one property can have multiple
 values.</p>
-<p>By default <em>individual</em> (array-value) microdata property strings are ordered alphabetically 
+<p>By default <em>individual</em> (array-value) microdata property strings are ordered alphabetically
 (after conversion to pieces of microdata, when everything is a UTF-8 string).</p>
-<p>However, the recipe 
-for a property (in <a href="module-object-recipes.html"><code>./src/object-recipes.js</code></a>) can get a boolean flag 
+<p>However, the recipe
+for a property (in <a href="module-object-recipes.html"><code>./src/object-recipes.js</code></a>) can get a boolean flag
 <code>sequenceMatters</code> that is set to <code>true</code>. In this case the enforcement of the order is up to the
-application. For example, the core ONE code uses this flag for the key/value pairs in KeyValueMap 
-ONE objects, which are always written and read in insertion order, so that the array index of their 
-position is meaningful. On the other hand, as an example for why this matters, we found that the 
-<code>mailparser</code> that we use in the IMAP-mirror demo app to parse email BLOBs returns the To/Cc 
-addresses in a random order, so that when we write Email objects the exact same email ended up 
-producing different Email objects depending on the order of the addresses in emails with more 
-than one address in To and/or Cc header fields. This is why we decided <strong>not</strong> to rely on the 
+application. For example, the core ONE code uses this flag for the key/value pairs in KeyValueMap
+ONE objects, which are always written and read in insertion order, so that the array index of their
+position is meaningful. On the other hand, as an example for why this matters, we found that the
+<code>mailparser</code> that we use in the IMAP-mirror demo app to parse email BLOBs returns the To/Cc
+addresses in a random order, so that when we write Email objects the exact same email ended up
+producing different Email objects depending on the order of the addresses in emails with more
+than one address in To and/or Cc header fields. This is why we decided <strong>not</strong> to rely on the
 order of data in array-properties and instead sort them by default.</p>
-<p><strong>TODO:</strong> <em>For clarity it might be better to have MultiSet (Bag) and Array objects in the 
-Javascript representation of ONE objects instead of Array objects that are treated differently 
-depending  on an extra parameter. This may be unexpected and/or confusing, since arrays are 
+<p><strong>TODO:</strong> <em>For clarity it might be better to have MultiSet (Bag) and Array objects in the
+Javascript representation of ONE objects instead of Array objects that are treated differently
+depending  on an extra parameter. This may be unexpected and/or confusing, since arrays are
 inherently ordered.</em></p>
-<p>One option for values is &quot;JSON&quot;: In the recipes a property can be marked as storing this type, 
-which means that any data handed to the object-to-microdata converter converts whatever value it 
-finds on this particular property to JSON. Since the native <code>JSON.stringify</code> method is 
-inconsistent - it iterates over an object's properties in insertion order - we use our own method 
+<p>One option for values is &quot;JSON&quot;: In the recipes a property can be marked as storing this type,
+which means that any data handed to the object-to-microdata converter converts whatever value it
+finds on this particular property to JSON. Since the native <code>JSON.stringify</code> method is
+inconsistent - it iterates over an object's properties in insertion order - we use our own method
 implemented in module <a href="module-sorted-stringify.html"><code>./src/sorted-stringify.js</code></a>. It guarantees
 that the order inside the JSON string always is the same.</p>
-<p>Data created by ONE's modules is guaranteed to have the correct format. Saving the same data (in 
+<p>Data created by ONE's modules is guaranteed to have the correct format. Saving the same data (in
 the form of a Javascript object) will always create the exact same microdata.</p>
 <h2 id="naming">Naming</h2>
-<p>The name of an object (and the filename  for storing it) is determined by creating the SHA-256 
+<p>The name of an object (and the filename  for storing it) is determined by creating the SHA-256
 hash of the microdata string.</p>
 <p>For example, the filename of the example object</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/MyType&quot;>&lt;span itemprop=&quot;name&quot;>FooBar&lt;/span>&lt;/span></code></pre><p>is <code>e39e901b6b2b6c4e30287c8d9b14c40bad597200f26f78b3bc7bba0075abd241</code>.</p>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/MyType&quot;>&lt;span itemprop=&quot;name&quot;>FooBar&lt;/span>&lt;/span>
+</code></pre>
+<p>is <code>e39e901b6b2b6c4e30287c8d9b14c40bad597200f26f78b3bc7bba0075abd241</code>.</p>
 <p><em>Exception:</em> Some changing but purely internal files like
-<a href="#internal-objects-reversemap-and-versionmap">VersionMap</a> objects (explained below) are stored 
+<a href="#internal-objects-reversemap-and-versionmap">VersionMap</a> objects (explained below) are stored
 under a fixed hash name component, and their name may consist of more than the hash.</p>
 <h2 id="nested-objects">Nested objects</h2>
 <p>To keep things as simple as possible ONE objects are <em>flat</em>. However, it is possible to nest
-objects: A property in a parent object can be declared as having a &quot;type&quot;, with the type being 
-the name of another ONE object recipe. Instead of a regular value (string, number, boolean) 
+objects: A property in a parent object can be declared as having a &quot;type&quot;, with the type being
+the name of another ONE object recipe. Instead of a regular value (string, number, boolean)
 another object can be the value.</p>
-<p>An example for a nested object are <code>KeyValueMap</code> objects including an array of key-value objects 
+<p>An example for a nested object are <code>KeyValueMap</code> objects including an array of key-value objects
 called <code>KeyValueMapItem</code>.</p>
-<p><strong>NOTE:</strong> The meaning of the individual properties does not matter, this is just an example for 
-how a nested ONE object and a ONE object recipe look like. This particular object is actually 
-obsolete and will probably be removed since it will probably always be better to use a &quot;JSON&quot; 
+<p><strong>NOTE:</strong> The meaning of the individual properties does not matter, this is just an example for
+how a nested ONE object and a ONE object recipe look like. This particular object is actually
+obsolete and will probably be removed since it will probably always be better to use a &quot;JSON&quot;
 property to save an array in a ONE object (recipe rule option: <code>jsType: 'object'</code>).</p>
 <p>Example, first the microdata:</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/KeyValueMap&quot;>
@@ -160,7 +170,9 @@ property to save an array in a ONE object (recipe rule option: <code>jsType: 'ob
         &lt;span itemprop=&quot;key&quot;>4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a&lt;/span>
         &lt;span itemprop=&quot;value&quot;>7996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a&lt;/span>
     &lt;/span>
-&lt;/span></code></pre><p>The microdata converted to a Javascript object:</p>
+&lt;/span>
+</code></pre>
+<p>The microdata converted to a Javascript object:</p>
 <pre class="prettyprint source lang-javascript"><code>const asJsObject = {
     type: &quot;KeyValueMap&quot;,
     name: &quot;SomeType =&gt; OtherType&quot;,
@@ -179,10 +191,12 @@ property to save an array in a ONE object (recipe rule option: <code>jsType: 'ob
             value: &quot;7996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a&quot;
         }
     ]
-}</code></pre><p>Finally, the <code>Recipe</code> objects for <code>KeyValueMap</code> and for <code>KeyValueMapItem</code> with the array of 
-<code>RecipeRule</code> objects. Recipes and rules are themselves described by ONE objects! That means the 
-<code>type</code> property in those objects is the ONE object meta-property and not part of the actual 
-recipe or rule.   </p>
+}
+</code></pre>
+<p>Finally, the <code>Recipe</code> objects for <code>KeyValueMap</code> and for <code>KeyValueMapItem</code> with the array of
+<code>RecipeRule</code> objects. Recipes and rules are themselves described by ONE objects! That means the
+<code>type</code> property in those objects is the ONE object meta-property and not part of the actual
+recipe or rule.</p>
 <pre class="prettyprint source"><code>const KeyValueMapRecipe = {
     type: 'Recipe',
     name: 'KeyValueMap',
@@ -228,7 +242,9 @@ const KeyValueMapItemRecipe = {
             multiple: true
         }
     ]
-};</code></pre><h2 id="id-objects-and-object-versions">ID objects and object versions</h2>
+};
+</code></pre>
+<h2 id="id-objects-and-object-versions">ID objects and object versions</h2>
 <p>ID objects are purely virtual constructs that are not written to disk. An actual object with
 the same properties (when no other than the mandatory ID properties are present) has a different
 hash than an ID object, because a string <code>data-id-object=&quot;true&quot;</code> is added to the outer type
@@ -236,84 +252,94 @@ identifying <code>&lt;span&gt;</code> tag.</p>
 <p>An ID object is created by using only properties marked as <code>isId: true</code> in
 <a href="module-object-recipes.html"><code>./src/object-recipes.js</code></a>.
 For example, the only ID property in a Person object is <code>email</code>. All other properties are
-optional for ONE - the application may have other ideas because it knows more about what the 
+optional for ONE - the application may have other ideas because it knows more about what the
 object actually represents. If an application requires a property it is up to the app to make sure
-it exists, ONE will not enforce the presence of any property unless it is an ID property because 
+it exists, ONE will not enforce the presence of any property unless it is an ID property because
 it does not have the subject knowledge.</p>
-<p>ID objects are only created temporarily in RAM for the sole purpose to create an &quot;ID hash&quot; from 
-their microdata representation. They are never written. This ID hash identifies all versions 
-of a given ONE object because <em>it is used to store the version map</em>, which is an internal ONE 
+<p>ID objects are only created temporarily in RAM for the sole purpose to create an &quot;ID hash&quot; from
+their microdata representation. They are never written. This ID hash identifies all versions
+of a given ONE object because <em>it is used to store the version map</em>, which is an internal ONE
 object that lists all hashes of all objects representing different versions of this object.</p>
-<p>Here is an example of an ID object for the &quot;Person&quot; ONE object type, which has only one ID 
+<p>Here is an example of an ID object for the &quot;Person&quot; ONE object type, which has only one ID
 property &quot;email&quot;:</p>
 <p><strong>Note:</strong> Indentation and newlines inserted for readability.</p>
 <pre class="prettyprint source lang-html"><code>&lt;span data-id-object=&quot;true&quot; itemscope itemtype=&quot;http://gecko.io/Person&quot;>
     &lt;span itemprop=&quot;email&quot;>foo@bar.com&lt;/span>
-&lt;/span></code></pre><p>The SHA-256 of this string is <code>400d6354a2305d90575a28407fd37b5fe1c09a091bf70d6b5f9802ecc7687718</code>.
-This is the ID hash representing <em>all</em> Person objects where the <code>email</code> property is <a href="mailto:`foo@bar.com">`foo@bar.com</a>`. </p>
+&lt;/span>
+</code></pre>
+<p>The SHA-256 of this string is <code>400d6354a2305d90575a28407fd37b5fe1c09a091bf70d6b5f9802ecc7687718</code>.
+This is the ID hash representing <em>all</em> Person objects where the <code>email</code> property is <code>foo@bar.com</code>.</p>
 <p>For example, if we have three Person objects <em>(Note: indentation and newlines added for
 readability, they are not present in ONE microdata)</em></p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/Person&quot;>
     &lt;span itemprop=&quot;email&quot;>foo@bar.com&lt;/span>
-&lt;/span></code></pre><p>SHA-256: <code>37ccb840e0017eb22b9bf25c4d1a26c7e104168e543b79db4a5bb14ddc65e9b8</code></p>
+&lt;/span>
+</code></pre>
+<p>SHA-256: <code>37ccb840e0017eb22b9bf25c4d1a26c7e104168e543b79db4a5bb14ddc65e9b8</code></p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/Person&quot;>
     &lt;span itemprop=&quot;email&quot;>foo@bar.com&lt;/span>
     &lt;span itemprop=&quot;name&quot;>Foo Bar&lt;/span>
-&lt;/span></code></pre><p>SHA-256: <code>e2912ff8a92478c4dad5d6be8268c3b8695016e12fcd52d6d905a5b438609b94</code></p>
+&lt;/span>
+</code></pre>
+<p>SHA-256: <code>e2912ff8a92478c4dad5d6be8268c3b8695016e12fcd52d6d905a5b438609b94</code></p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/Person&quot;>
     &lt;span itemprop=&quot;email&quot;>foo@bar.com&lt;/span>
     &lt;span itemprop=&quot;name&quot;>Foo Foo Bar&lt;/span>
-&lt;/span></code></pre><p>SHA-256: <code>0402efc268ca699fc292ac7d948b8b186b26fc0e115d9433f3b979bc30dd7a43</code></p>
+&lt;/span>
+</code></pre>
+<p>SHA-256: <code>0402efc268ca699fc292ac7d948b8b186b26fc0e115d9433f3b979bc30dd7a43</code></p>
 <p>They are three different versions of the same object, because the ID object of all of them is the
 same, since the only ID pproperty &quot;email&quot; is the same. In this example the first Person Object
-happens to only have ID properties, but its hash still is different from the ID hash because the 
+happens to only have ID properties, but its hash still is different from the ID hash because the
 latter has the additional attribute <code>data-id-object=&quot;true&quot;</code> in the opening <code>span</code> tag.</p>
-<p>The ID hash is used to store a <a href="#internal-objects-reversemap-and-versionmap">VersionMap</a> ONE 
-object listing these three versions. The key is the hash of the Plan creating the object, the 
+<p>The ID hash is used to store a <a href="#internal-objects-reversemap-and-versionmap">VersionMap</a> ONE
+object listing these three versions. The key is the hash of the Plan creating the object, the
 value is the hash of the created object:</p>
 <pre class="prettyprint source"><code>${Plan-Hash},37ccb840e0017eb22b9bf25c4d1a26c7e104168e543b79db4a5bb14ddc65e9b8
 ${Plan-Hash},e2912ff8a92478c4dad5d6be8268c3b8695016e12fcd52d6d905a5b438609b94
-${Plan-Hash},0402efc268ca699fc292ac7d948b8b186b26fc0e115d9433f3b979bc30dd7a43</code></pre><p>Note that nothing is ever deleted (at least not during normal ONE operation, an app can of course
+${Plan-Hash},0402efc268ca699fc292ac7d948b8b186b26fc0e115d9433f3b979bc30dd7a43
+</code></pre>
+<p>Note that nothing is ever deleted (at least not during normal ONE operation, an app can of course
 do whatever it wants), so this map only ever grows when entries for new versions are appended.</p>
-<p>Also note that the values don't have to be unique: A SHA-256 pointing to the latest object may 
-very well exist in an earlier position. In the context of Person objects this could happen when 
-an address item is changed and later changed back. No new Person object will have been created 
-since the exact same Person object from last time still exists, but its SHA-256 is appended at 
+<p>Also note that the values don't have to be unique: A SHA-256 pointing to the latest object may
+very well exist in an earlier position. In the context of Person objects this could happen when
+an address item is changed and later changed back. No new Person object will have been created
+since the exact same Person object from last time still exists, but its SHA-256 is appended at
 the last position to show that this now again is the current version.</p>
 <p><em>Note:</em> See <a href="module-object-recipe.html"><code>./src/object-recipes.js</code></a> for the definitions of the ONE
 objects mentioned in this document.</p>
 <h2 id="accessing-an-object">Accessing an object</h2>
 <p>To access an object we first have to get an ID-hash (possibly by building an ID-object to get its
-hash), then we load the <strong>version map (Plan =&gt; Object)</strong> for that particular object which is 
-stored under that hash. It has a list of all versions of the object. The last entry in the 
+hash), then we load the <strong>version map (Plan =&gt; Object)</strong> for that particular object which is
+stored under that hash. It has a list of all versions of the object. The last entry in the
 version map points to the latest version of the object.</p>
 <p>New entries are always added at the end, so the last entry always points to the latest object and
 thereby the latest version of the object identified by the ID-hash.</p>
 <h2 id="creating-or-updating-an-object">Creating or updating an object</h2>
-<h3 id="step-1-creating-a-plan">Step 1: Creating a Plan</h3>
-<p>Writing <em>anything</em> is only possible through a Plan, which <em>must</em> create at least one versioned 
+<h3 id="step-1%3A-creating-a-plan">Step 1: Creating a Plan</h3>
+<p>Writing <em>anything</em> is only possible through a Plan, which <em>must</em> create at least one versioned
 object.</p>
-<p>Plan-creating functions are available in the storage API module for 1 or n created objects, the 
-1-object creating function merely being a convenience wrapper around the latter that returns a 
+<p>Plan-creating functions are available in the storage API module for 1 or n created objects, the
+1-object creating function merely being a convenience wrapper around the latter that returns a
 single object creation result structure instead of an array.</p>
-<p>The Plan-creating function needs a) the name of a module with an object-creating function, b) 
-arguments for that function. A Plan object is created using that data, it is stored and the 
-result of storing the Plan object is examined (it has a creatioon status component which can be 
-either &quot;new&quot; or &quot;exists&quot;): If the Plan already exists we return the previous results using the 
+<p>The Plan-creating function needs a) the name of a module with an object-creating function, b)
+arguments for that function. A Plan object is created using that data, it is stored and the
+result of storing the Plan object is examined (it has a creatioon status component which can be
+either &quot;new&quot; or &quot;exists&quot;): If the Plan already exists we return the previous results using the
 PlanEnd object of the Plan, which contains a list of all previous results.</p>
-<p>If the Plan is new we need to run the given code which returns one or more versioned ONE objects 
-and  possibly a number of unversioned objects like maps, or CLOBs or BLOBs. For each <em>versioned</em> 
+<p>If the Plan is new we need to run the given code which returns one or more versioned ONE objects
+and  possibly a number of unversioned objects like maps, or CLOBs or BLOBs. For each <em>versioned</em>
 object we go through these steps (unversioned objects and CLOBs/BLOBs are just a simple write):</p>
-<h3 id="step-2-creating-one-or-more-objects">Step 2: Creating one or more objects</h3>
+<h3 id="step-2%3A-creating-one-or-more-objects">Step 2: Creating one or more objects</h3>
 <p>We write the object, then calculate the ID-hash of the object, insert that string into the string
-template for the empty version map (see above) for this object, update or create this version 
-map, and then return the VersionedObjectResult of the object creation (i.e. the object itself, 
-its SHA-256, its ID-hash's SHA-256, and the creation status &quot;new&quot;, &quot;exists&quot;, &quot;appended&quot;, the 
-last one if another version of that object already existed). </p>
-<p>This process may be repeated. Also, unversioned objects as well as CLOBs and BLOBs could be 
-written. The Plan intercepts all write operations and collects information about which objects 
-are written, whether versioned, unversioned, CLOB or BLOB. </p>
-<h3 id="step-3-creating-a-planend-object">Step 3: Creating a PlanEnd object</h3>
+template for the empty version map (see above) for this object, update or create this version
+map, and then return the VersionedObjectResult of the object creation (i.e. the object itself,
+its SHA-256, its ID-hash's SHA-256, and the creation status &quot;new&quot;, &quot;exists&quot;, &quot;appended&quot;, the
+last one if another version of that object already existed).</p>
+<p>This process may be repeated. Also, unversioned objects as well as CLOBs and BLOBs could be
+written. The Plan intercepts all write operations and collects information about which objects
+are written, whether versioned, unversioned, CLOB or BLOB.</p>
+<h3 id="step-3%3A-creating-a-planend-object">Step 3: Creating a PlanEnd object</h3>
 <h3 id="plan-objects">Plan objects</h3>
 <p>TODO: fix
 Plan objects control the creation of ONE objects. The only way to create a (versioned) object
@@ -346,68 +372,76 @@ possible to have parameters that do change the hash of the resulting Plan object
 influence on the resulting objects! This too is undesirable. These examples show that designing
 the interface for the modules called through Plans requires some planning.</p>
 <h3 id="internal-objects-reversemap-and-versionmap">Internal objects ReverseMap and VersionMap</h3>
-<p>Maps are key/value objects. Key and value are separated by ',', entries are separated by '\n'. </p>
-<p>These objects are never shared with the outside which is why they use a structure that does not 
-conform to the ONE object convention but is instead optimized for storage space and speed. 
-In particular,  </p>
+<p>Maps are key/value objects. Key and value are separated by ',', entries are separated by '\n'.</p>
+<p>These objects are never shared with the outside which is why they use a structure that does not
+conform to the ONE object convention but is instead optimized for storage space and speed.
+In particular,</p>
 <ol>
-<li><p>They are purely text-based, there is no microdata:</p>
+<li>
+<p>They are purely text-based, there is no microdata:</p>
 <pre class="prettyprint source"><code>key1,value1
 key2,value2
-...</code></pre><p>The newlines separating individual entries are Unix style (just \n).</p>
+...
+</code></pre>
+<p>The newlines separating individual entries are Unix style (just \n).</p>
 </li>
-<li><p>System maps are stored under a hash independent of the SHA-256 of their string microdata.
-System maps are stored in a different location, not with the data files, and there is one 
-location for each type of system map. </p>
+<li>
+<p>System maps are stored under a hash independent of the SHA-256 of their string microdata.
+System maps are stored in a different location, not with the data files, and there is one
+location for each type of system map.</p>
 <p><strong>Version maps</strong>, which are created per ID-object, have an entry for each version of an object
-and are stored under the hash of the ID-object (<em>ID-hash</em>) they are for. On filesystem based 
+and are stored under the hash of the ID-object (<em>ID-hash</em>) they are for. On filesystem based
 storage version maps are stored in the <code>version-maps</code> subdirectory.</p>
-<p><strong>Reverse maps</strong> are created per ID object and also per referencing object type. On filesystem 
+<p><strong>Reverse maps</strong> are created per ID object and also per referencing object type. On filesystem
 based storage version maps are stored in the <code>reverse-maps</code> subdirectory. Reverse maps are the
-counter part to references (down the tree, towards leave nodes): They point back up the tree, 
-from the object being referenced to the one that has the reference. </p>
+counter part to references (down the tree, towards leave nodes): They point back up the tree,
+from the object being referenced to the one that has the reference.</p>
 <p>Reverse map file names differ because it is not (only) a SHA-256 hash:</p>
-<pre class="prettyprint source"><code>[hash of object being referenced].[H|I].to.[type of referencing object]</code></pre><p>The first component is the hash of the object the reverse map belongs to, which can be the 
-hash of a real object for unversioned objects and an ID object for versioned objects (Note 
-that the code does not prevent you from referencing versioned objects as unversioned ones, 
+<pre class="prettyprint source"><code>[hash of object being referenced].[H|I].to.[type of referencing object]
+</code></pre>
+<p>The first component is the hash of the object the reverse map belongs to, which can be the
+hash of a real object for unversioned objects and an ID object for versioned objects (Note
+that the code does not prevent you from referencing versioned objects as unversioned ones,
 although we would consider that a mistake).</p>
-<p>The second component is an &quot;H&quot; or an &quot;I&quot;, short for <strong>H</strong>ash and for <strong>I</strong>D-hash. This is for 
-a human reader and has meaning for ONE itself. It shows whether the first component is a 
-concrete object hash or an ID hash. Both versioned object references as well as ID-hash 
-references (linking to all versions of an object) are put into the same reverse map (i.e. the 
-ID hash is used), i.e. the concrete object hash is used only for reverse maps of unversioned 
-objects, which do not have an ID. </p>
-<p>The third component is the type string of the object which has the reference to the hash in 
+<p>The second component is an &quot;H&quot; or an &quot;I&quot;, short for <strong>H</strong>ash and for <strong>I</strong>D-hash. This is for
+a human reader and has meaning for ONE itself. It shows whether the first component is a
+concrete object hash or an ID hash. Both versioned object references as well as ID-hash
+references (linking to all versions of an object) are put into the same reverse map (i.e. the
+ID hash is used), i.e. the concrete object hash is used only for reverse maps of unversioned
+objects, which do not have an ID.</p>
+<p>The third component is the type string of the object which has the reference to the hash in
 the first component.</p>
-<p>This means reverse maps contain entries that could be described with the SQL statement <code>GROUP 
-BY referenced-hash, referencing type</code>. If we were to group only by &quot;referenced hash&quot; we would 
-have one reverse map, but we have an additional item to group by, so we end up with different 
+<p>This means reverse maps contain entries that could be described with the SQL statement <code>GROUP BY referenced-hash, referencing type</code>. If we were to group only by &quot;referenced hash&quot; we would
+have one reverse map, but we have an additional item to group by, so we end up with different
 reverse maps for any one given referenced object hash, one for each type.</p>
-<p>The reason is that we think the most common use case for reverse maps, to go UP the tree 
-created by the hash references, is to look for references from a specific type of object. For 
-example, in an application dealing with emails, if the tree is from <code>Folder</code> objects to <code>Email</code> 
-objects and you want to know which folders a given email is in you use the reverse map for 
-that object and for the <code>Folder</code> type. Since reverse maps may become quite large separating 
-them per type is more efficient in most use cases, if everything was in one file most entries 
+<p>The reason is that we think the most common use case for reverse maps, to go UP the tree
+created by the hash references, is to look for references from a specific type of object. For
+example, in an application dealing with emails, if the tree is from <code>Folder</code> objects to <code>Email</code>
+objects and you want to know which folders a given email is in you use the reverse map for
+that object and for the <code>Folder</code> type. Since reverse maps may become quite large separating
+them per type is more efficient in most use cases, if everything was in one file most entries
 would be read via expensive I/O operations only to be thrown away.</p>
 <p><em>Note</em> that for unversioned objects the first value in the <code>key,value</code> reverse map will always
 be the same value as the first component of the name of the map, since there only is that one
-hash. For versioned objects however the first name component will be the ID hash pointing to 
-all versions, and the <code>key</code> in the reverse map will be any one of the concrete object hashes 
-identifying one version of the object.  </p>
+hash. For versioned objects however the first name component will be the ID hash pointing to
+all versions, and the <code>key</code> in the reverse map will be any one of the concrete object hashes
+identifying one version of the object.</p>
 </li>
-<li><p>System maps change (goes along with (2)). No other file in ONE storage ever changes.</p>
+<li>
+<p>System maps change (goes along with (2)). No other file in ONE storage ever changes.</p>
 </li>
 </ol>
-<p>Here is an example for a version map with two key/value entries stored as 
-<code>13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0</code>. The keys are hashes of Plan 
+<p>Here is an example for a version map with two key/value entries stored as
+<code>13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0</code>. The keys are hashes of Plan
 objects, the values are hashes of concrete ONE objects. The object the value points to was created
-by the plan the key points to. The position (index) in the map indicates the sequence in which 
+by the plan the key points to. The position (index) in the map indicates the sequence in which
 versions were created.</p>
 <pre class="prettyprint source"><code>e3030ce4f5b0139765c9fae561d71cfe73769a41f33ac8ea93d2536e7538b1df,b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef
 b8cfb2e3fd25dd817327cdcbfbc2af01ad7c28f8b4faf2aecea9f0b9ab8dceaf,b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef
-...</code></pre><h1 id="starting-for-the-first-time">Starting for the first time</h1>
-<p>The basic structure of the most basic node.js ONE app might look like this (the example uses 
+...
+</code></pre>
+<h1 id="starting-for-the-first-time">Starting for the first time</h1>
+<p>The basic structure of the most basic node.js ONE app might look like this (the example uses
 <a href="https://flow.org/">Flow types</a> as Javascript type system):</p>
 <pre class="prettyprint source lang-javascript"><code>// @flow
 'use strict';
@@ -426,86 +460,107 @@ const run = async function (): Promise&lt;*> {
     // ....
 };
 
-run().catch(console.error);</code></pre><p>Altogether 8 files are created when you run <code>Instance.init</code> for the first time (per storage area).</p>
+run().catch(console.error);
+</code></pre>
+<p>Altogether 8 files are created when you run <code>Instance.init</code> for the first time (per storage area).</p>
 <h4 id="overview-over-all-eight-files-created-during-initial-startup">Overview over all eight files created during initial startup</h4>
 <p><strong>NOTE:</strong> Newlines and indentation inserted for readability, they don't exist in any ONE object!</p>
 <ul>
-<li><p>Plan for Person and the Instance object (the JSON string inside &quot;parameters&quot; is one long line in 
-real life!) (SHA-256: <code>6bdbabc535ef67b08388f57020185eec816de7c1402cb0a384b458304144c95d</code>)</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/Plan&quot;>
-  &lt;span itemprop=&quot;parameters&quot;>
-  [
-      {
-          &quot;email&quot;:&quot;test@test.com&quot;,
-          &quot;type&quot;:&quot;Person&quot;
-      },
-      {
-          &quot;name&quot;:&quot;test&quot;,
-          &quot;ownerId&quot;:&quot;13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0&quot;,
-          &quot;type&quot;:&quot;Instance&quot;
-      }
-  ]
-  &lt;/span>
-  &lt;span itemprop=&quot;moduleName&quot;>lib/identity&lt;/span>
-&lt;/span></code></pre></li>
-<li><p>Person object (SHA-256: <code>b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef</code>)</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/Person&quot;>
-  &lt;span itemprop=&quot;email&quot;>test@test.com&lt;/span>
-&lt;/span></code></pre></li>
-<li><p>Version map (Plan =&gt; Object) for the Person object (SHA-256: 
-the ID-hash of the Person object <code>13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0</code>)</p>
-<pre class="prettyprint source"><code>82d866aa8a85411f1bd1dbd5928639c75a8378cffc9a5aa49e9b5ecdf9d6539b,b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef</code></pre></li>
-<li><p>Instance object (SHA-256: <code>5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6</code>)</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/Instance&quot;>
-  &lt;span itemprop=&quot;name&quot;>test&lt;/span>
-  &lt;span itemprop=&quot;ownerId&quot;>13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0&lt;/span>
-&lt;/span></code></pre></li>
-<li><p>Version map (Plan =&gt; Object) for the Instance object (SHA-256:
-the ID-hash of the Instance object <code>ed7a0aea9ced968e93ce7372864754034158125f42587eb302ef8e202aeed814</code>)</p>
-<pre class="prettyprint source"><code>82d866aa8a85411f1bd1dbd5928639c75a8378cffc9a5aa49e9b5ecdf9d6539b,5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6</code></pre></li>
-<li><p>PlanEnd for Person and Instance object
-(SHA-256: <code>14f5c712f86e57659b8036f4cef11642abaf528c9f9a471e4205cb0f922dd57a</code>)</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/PlanEnd&quot;>
-  &lt;span itemprop=&quot;plan&quot;>6bdbabc535ef67b08388f57020185eec816de7c1402cb0a384b458304144c95d&lt;/span>
-  &lt;span itemprop=&quot;startTime&quot;>1498336599873&lt;/span>
-  &lt;span itemprop=&quot;endTime&quot;>1498336599886&lt;/span>
-  &lt;span itemprop=&quot;objectVersioned&quot; itemscope itemtype=&quot;http://gecko.io/VersionedCreationResult&quot;>
-      &lt;span itemprop=&quot;object&quot; itemscope itemtype=&quot;http://gecko.io/Reference&quot;>
-          &lt;a itemprop=&quot;hash&quot; href=&quot;5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6&quot;>
-              5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6
-          &lt;/a>
-          &lt;span itemprop=&quot;targetType&quot;>Instance&lt;/span>
-          &lt;span itemprop=&quot;id&quot;>ed7a0aea9ced968e93ce7372864754034158125f42587eb302ef8e202aeed814&lt;/span>
-      &lt;/span>
-      &lt;span itemprop=&quot;status&quot;>new&lt;/span>
-      &lt;span itemprop=&quot;versionMapUpdate&quot;>new&lt;/span>
-  &lt;/span>
-  &lt;span itemprop=&quot;objectVersioned&quot; itemscope itemtype=&quot;http://gecko.io/VersionedCreationResult&quot;>
-      &lt;span itemprop=&quot;object&quot; itemscope itemtype=&quot;http://gecko.io/Reference&quot;>
-          &lt;a itemprop=&quot;hash&quot; href=&quot;b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef&quot;>
-              b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef
-          &lt;/a>
-          &lt;span itemprop=&quot;targetType&quot;>Person&lt;/span>
-          &lt;span itemprop=&quot;id&quot;>13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0&lt;/span>
-      &lt;/span>
-      &lt;span itemprop=&quot;status&quot;>new&lt;/span>
-      &lt;span itemprop=&quot;versionMapUpdate&quot;>new&lt;/span>
-  &lt;/span>
-  &lt;span itemprop=&quot;returns&quot;>b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef&lt;/span>
-  &lt;span itemprop=&quot;returns&quot;>5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6&lt;/span>
-&lt;/span></code></pre></li>
+<li>Plan for Person and the Instance object (the JSON string inside &quot;parameters&quot; is one long line in
+real life!) (SHA-256: <code>6bdbabc535ef67b08388f57020185eec816de7c1402cb0a384b458304144c95d</code>)</li>
 </ul>
-<p>The <code>PlanEnd</code> object contains two &quot;Reference&quot; objects which lead to the creation of reverse maps 
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/Plan&quot;>
+    &lt;span itemprop=&quot;parameters&quot;>
+    [
+        {
+            &quot;email&quot;:&quot;test@test.com&quot;,
+            &quot;type&quot;:&quot;Person&quot;
+        },
+        {
+            &quot;name&quot;:&quot;test&quot;,
+            &quot;ownerId&quot;:&quot;13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0&quot;,
+            &quot;type&quot;:&quot;Instance&quot;
+        }
+    ]
+    &lt;/span>
+    &lt;span itemprop=&quot;moduleName&quot;>lib/identity&lt;/span>
+&lt;/span>
+</code></pre>
+<ul>
+<li>Person object (SHA-256: <code>b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef</code>)</li>
+</ul>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/Person&quot;>
+    &lt;span itemprop=&quot;email&quot;>test@test.com&lt;/span>
+&lt;/span>
+</code></pre>
+<ul>
+<li>Version map (Plan =&gt; Object) for the Person object (SHA-256:
+the ID-hash of the Person object <code>13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0</code>)</li>
+</ul>
+<pre class="prettyprint source"><code>82d866aa8a85411f1bd1dbd5928639c75a8378cffc9a5aa49e9b5ecdf9d6539b,b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef
+</code></pre>
+<ul>
+<li>Instance object (SHA-256: <code>5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6</code>)</li>
+</ul>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/Instance&quot;>
+    &lt;span itemprop=&quot;name&quot;>test&lt;/span>
+    &lt;span itemprop=&quot;ownerId&quot;>13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0&lt;/span>
+&lt;/span>
+</code></pre>
+<ul>
+<li>Version map (Plan =&gt; Object) for the Instance object (SHA-256:
+the ID-hash of the Instance object <code>ed7a0aea9ced968e93ce7372864754034158125f42587eb302ef8e202aeed814</code>)</li>
+</ul>
+<pre class="prettyprint source"><code>82d866aa8a85411f1bd1dbd5928639c75a8378cffc9a5aa49e9b5ecdf9d6539b,5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6
+</code></pre>
+<ul>
+<li>PlanEnd for Person and Instance object
+(SHA-256: <code>14f5c712f86e57659b8036f4cef11642abaf528c9f9a471e4205cb0f922dd57a</code>)</li>
+</ul>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/PlanEnd&quot;>
+    &lt;span itemprop=&quot;plan&quot;>6bdbabc535ef67b08388f57020185eec816de7c1402cb0a384b458304144c95d&lt;/span>
+    &lt;span itemprop=&quot;startTime&quot;>1498336599873&lt;/span>
+    &lt;span itemprop=&quot;endTime&quot;>1498336599886&lt;/span>
+    &lt;span itemprop=&quot;objectVersioned&quot; itemscope itemtype=&quot;http://gecko.io/VersionedCreationResult&quot;>
+        &lt;span itemprop=&quot;object&quot; itemscope itemtype=&quot;http://gecko.io/Reference&quot;>
+            &lt;a itemprop=&quot;hash&quot; href=&quot;5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6&quot;>
+                5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6
+            &lt;/a>
+            &lt;span itemprop=&quot;targetType&quot;>Instance&lt;/span>
+            &lt;span itemprop=&quot;id&quot;>ed7a0aea9ced968e93ce7372864754034158125f42587eb302ef8e202aeed814&lt;/span>
+        &lt;/span>
+        &lt;span itemprop=&quot;status&quot;>new&lt;/span>
+        &lt;span itemprop=&quot;versionMapUpdate&quot;>new&lt;/span>
+    &lt;/span>
+    &lt;span itemprop=&quot;objectVersioned&quot; itemscope itemtype=&quot;http://gecko.io/VersionedCreationResult&quot;>
+        &lt;span itemprop=&quot;object&quot; itemscope itemtype=&quot;http://gecko.io/Reference&quot;>
+            &lt;a itemprop=&quot;hash&quot; href=&quot;b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef&quot;>
+                b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef
+            &lt;/a>
+            &lt;span itemprop=&quot;targetType&quot;>Person&lt;/span>
+            &lt;span itemprop=&quot;id&quot;>13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0&lt;/span>
+        &lt;/span>
+        &lt;span itemprop=&quot;status&quot;>new&lt;/span>
+        &lt;span itemprop=&quot;versionMapUpdate&quot;>new&lt;/span>
+    &lt;/span>
+    &lt;span itemprop=&quot;returns&quot;>b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef&lt;/span>
+    &lt;span itemprop=&quot;returns&quot;>5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6&lt;/span>
+&lt;/span>
+</code></pre>
+<p>The <code>PlanEnd</code> object contains two &quot;Reference&quot; objects which lead to the creation of reverse maps
 from the referenced objects back to the referencing object (the <code>PlanEnd</code> object):</p>
 <ul>
-<li><p>ReverseMap object for the Person (owner) object (SHA-256: 
-<code>8554d91f414ab5d3cd402640f6aa0e2d9694f358f20a21de2bcb93ad90db9ae7.I.to.PlanEnd</code>)</p>
-<pre class="prettyprint source"><code>b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef,14f5c712f86e57659b8036f4cef11642abaf528c9f9a471e4205cb0f922dd57a</code></pre></li>
-<li><p>ReverseMap object for the Instance object (SHA-256: 
-<code>d3c1ec51bab6213295c47f3ade200835c31622d9643cf087c0a2c8585e432dc5.I.to.PlanEnd</code>)</p>
-<pre class="prettyprint source"><code>5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6,14f5c712f86e57659b8036f4cef11642abaf528c9f9a471e4205cb0f922dd57a</code></pre><p><code>`</code></p>
-</li>
+<li>ReverseMap object for the Person (owner) object (SHA-256:
+<code>8554d91f414ab5d3cd402640f6aa0e2d9694f358f20a21de2bcb93ad90db9ae7.I.to.PlanEnd</code>)</li>
 </ul>
+<pre class="prettyprint source"><code>b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef,14f5c712f86e57659b8036f4cef11642abaf528c9f9a471e4205cb0f922dd57a
+</code></pre>
+<ul>
+<li>ReverseMap object for the Instance object (SHA-256:
+<code>d3c1ec51bab6213295c47f3ade200835c31622d9643cf087c0a2c8585e432dc5.I.to.PlanEnd</code>)</li>
+</ul>
+<pre class="prettyprint source"><code>5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6,14f5c712f86e57659b8036f4cef11642abaf528c9f9a471e4205cb0f922dd57a```
+</code></pre>
 <h1 id="demo-apps">Demo Apps</h1>
 <p>Apps are in the <code>one.apps</code> GitHub repository.</p></article>
     </section>
@@ -524,7 +579,7 @@ from the referenced objects back to the referencing object (the <code>PlanEnd</c
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
 </footer>
 
 <script> prettyPrint(); </script>

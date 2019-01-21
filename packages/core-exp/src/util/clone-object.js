@@ -37,22 +37,23 @@ import {isObject} from './type-checks.js';
  *
  * These alternatives work for simple data-only objects without cycles:
  *
- * #### Shallow clones (**fastest option!**)
+ * ### Shallow clones (**fastest option!**)
  * <code>const clone = Object.assign({}, obj)</code>
  *
- * #### Deep clones
+ * ### Deep clones
  * <code>const clone = JSON.parse(JSON.stringify(obj))</code>
  *
  * JSON.stringify does not work for special values such as Infinity, sparse arrays, NaN, undefined
  * and any built-in objects such as Date and does not deal with cycles and built-in object types
  * such as Date, Map, Set.
  *
- * Also see
- * -
+ * ## Resources
+ *
+ * - &nbsp;
  * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/assign#Examples|MDN Object.assign}
- * -
+ * - &nbsp;
  * {@link https://stackoverflow.com/a/5344074/544779|SO: What is the most efficient way to deep clone an object in JavaScript?}
- * -
+ * - &nbsp;
  * {@link https://stackoverflow.com/q/728360/544779|SO: How do I correctly clone a JavaScript object?}
  *
  * @static

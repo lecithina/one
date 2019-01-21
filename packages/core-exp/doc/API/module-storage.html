@@ -668,24 +668,7 @@ to a) load objects, CLOBs and BLOBs, b) create Plans.</p></div>
 
 
 
-<div class="description">
-    <p>Given a hash returns the text content of a file. If the hash points to a file that appears to
-be ONE object microdata the function fails. Note that this is not a security feature - we
-simply check if the file starts with <code>&lt;span itemscope itemtype=&quot;http://refin.io/</code> - but meant
-with structuring code, to have a function that returns CLOBs specifically. This is the
-opposite of function <a href="module-storage.html#.getObjectAsMicrodata"><code>getObjectAsMicrodata</code></a> which
-returns only ONE microdata but nothing else.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -732,6 +715,23 @@ returns only ONE microdata but nothing else.</p>
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>Given a hash returns the text content of a file. If the hash points to a file that appears to
+be ONE object microdata the function fails. Note that this is not a security feature - we
+simply check if the file starts with <code>&lt;span itemscope itemtype=&quot;http://refin.io/</code> - but meant
+with structuring code, to have a function that returns CLOBs specifically. This is the
+opposite of function <a href="module-storage.html#.getObjectAsMicrodata"><code>getObjectAsMicrodata</code></a> which
+returns only ONE microdata but nothing else.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -826,25 +826,7 @@ returns only ONE microdata but nothing else.</p>
 
 
 
-<div class="description">
-    <p>Given a hash returns the microdata representing a ONE object. If the hash points to a file
-does not appear to be ONE object microdata the function fails. Note that this is not a
-security feature - we simply check if the file starts with
-<code>&lt;span itemscope itemtype=&quot;http://refin.io/</code> - but meant with structuring code, to have a
-function that returns ONE object microdata specifically. This is the opposite of function
-<code>readUTF8TextFile</code> which returns all text files
-<em>but</em> ONE microdata.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -891,6 +873,24 @@ function that returns ONE object microdata specifically. This is the opposite of
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>Given a hash returns the microdata representing a ONE object. If the hash points to a file
+does not appear to be ONE object microdata the function fails. Note that this is not a
+security feature - we simply check if the file starts with
+<code>&lt;span itemscope itemtype=&quot;http://refin.io/</code> - but meant with structuring code, to have a
+function that returns ONE object microdata specifically. This is the opposite of function
+<code>readUTF8TextFile</code> which returns all text files
+<em>but</em> ONE microdata.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -978,7 +978,7 @@ function that returns ONE object microdata specifically. This is the opposite of
     
 
     
-    <h4 class="name" id=".getObjectWithType"><span class="type-signature">(static) </span>getObjectWithType<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".getObjectWithType"><span class="type-signature">(async, static) </span>getObjectWithType<span class="signature">()</span><span class="type-signature"></span></h4>
     
 
     
@@ -1026,7 +1026,7 @@ function that returns ONE object microdata specifically. This is the opposite of
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line670">line 670</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line671">line 671</a>
     </li></ul></dd>
     
 
@@ -1067,7 +1067,7 @@ function that returns ONE object microdata specifically. This is the opposite of
     
 
     
-    <h4 class="name" id=".createFileReadStream"><span class="type-signature">(static) </span>createFileReadStream<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".createFileReadStream"><span class="type-signature">(async, static) </span>createFileReadStream<span class="signature">()</span><span class="type-signature"></span></h4>
     
 
     
@@ -1115,7 +1115,7 @@ function that returns ONE object microdata specifically. This is the opposite of
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line680">line 680</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line682">line 682</a>
     </li></ul></dd>
     
 
@@ -1156,7 +1156,7 @@ function that returns ONE object microdata specifically. This is the opposite of
     
 
     
-    <h4 class="name" id=".getObjectByIdHash"><span class="type-signature">(static) </span>getObjectByIdHash<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".getObjectByIdHash"><span class="type-signature">(async, static) </span>getObjectByIdHash<span class="signature">()</span><span class="type-signature"></span></h4>
     
 
     
@@ -1204,7 +1204,7 @@ function that returns ONE object microdata specifically. This is the opposite of
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line690">line 690</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line693">line 693</a>
     </li></ul></dd>
     
 
@@ -1245,7 +1245,7 @@ function that returns ONE object microdata specifically. This is the opposite of
     
 
     
-    <h4 class="name" id=".getObjectByIdObj"><span class="type-signature">(static) </span>getObjectByIdObj<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".getObjectByIdObj"><span class="type-signature">(async, static) </span>getObjectByIdObj<span class="signature">()</span><span class="type-signature"></span></h4>
     
 
     
@@ -1293,7 +1293,7 @@ function that returns ONE object microdata specifically. This is the opposite of
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line698">line 698</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line702">line 702</a>
     </li></ul></dd>
     
 
@@ -1334,7 +1334,7 @@ function that returns ONE object microdata specifically. This is the opposite of
     
 
     
-    <h4 class="name" id=".getHashByIdHash"><span class="type-signature">(static) </span>getHashByIdHash<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".getHashByIdHash"><span class="type-signature">(async, static) </span>getHashByIdHash<span class="signature">()</span><span class="type-signature"></span></h4>
     
 
     
@@ -1382,7 +1382,7 @@ function that returns ONE object microdata specifically. This is the opposite of
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line706">line 706</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line711">line 711</a>
     </li></ul></dd>
     
 
@@ -1423,7 +1423,7 @@ function that returns ONE object microdata specifically. This is the opposite of
     
 
     
-    <h4 class="name" id=".getVersionedObjectByHash"><span class="type-signature">(static) </span>getVersionedObjectByHash<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".getVersionedObjectByHash"><span class="type-signature">(async, static) </span>getVersionedObjectByHash<span class="signature">()</span><span class="type-signature"></span></h4>
     
 
     
@@ -1471,7 +1471,7 @@ function that returns ONE object microdata specifically. This is the opposite of
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line714">line 714</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line720">line 720</a>
     </li></ul></dd>
     
 
@@ -1512,7 +1512,7 @@ function that returns ONE object microdata specifically. This is the opposite of
     
 
     
-    <h4 class="name" id=".listVersionsByIdHash"><span class="type-signature">(static) </span>listVersionsByIdHash<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".listVersionsByIdHash"><span class="type-signature">(async, static) </span>listVersionsByIdHash<span class="signature">()</span><span class="type-signature"></span></h4>
     
 
     
@@ -1560,7 +1560,7 @@ function that returns ONE object microdata specifically. This is the opposite of
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line724">line 724</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line731">line 731</a>
     </li></ul></dd>
     
 
@@ -1608,24 +1608,7 @@ function that returns ONE object microdata specifically. This is the opposite of
 
 
 
-<div class="description">
-    <p>Frontend for
-<a href="module-version-map-query.html#.getAllEntries"><code>VersionMapQuery.getAllEntries</code></a>
-that accepts an ID object and calculates its crypto hash before calling that function. This
-function allows to retrieve a list of available versions for a given object ID. It returns an
-array of numbers (dates in milliseconds since 1/1/1970) and object hashes which can then be
-used to retrieve a specific version.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1678,6 +1661,23 @@ just ID properties, they will be ignored.</p></td>
 
 
 
+<div class="description">
+    <p>Frontend for
+<a href="module-version-map-query.html#.getAllEntries"><code>VersionMapQuery.getAllEntries</code></a>
+that accepts an ID object and calculates its crypto hash before calling that function. This
+function allows to retrieve a list of available versions for a given object ID. It returns an
+array of numbers (dates in milliseconds since 1/1/1970) and object hashes which can then be
+used to retrieve a specific version.</p>
+</div>
+
+
+
+
+
+
+
+
+
 
 
 <dl class="details">
@@ -1709,7 +1709,7 @@ just ID properties, they will be ignored.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line732">line 732</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line740">line 740</a>
     </li></ul></dd>
     
 
@@ -1771,96 +1771,7 @@ object does not exist.</p>
     
 
     
-    <h4 class="name" id=".createManyObjectsThroughPurePlan"><span class="type-signature">(static) </span>createManyObjectsThroughPurePlan<span class="signature">()</span><span class="type-signature"></span></h4>
-    
-
-    
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line766">line 766</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-    <dt class="tag-see">See:</dt>
-    <dd class="tag-see">
-        <ul>
-            <li><a href="module-plan.html#.createManyObjectsThroughPurePlan">plan.createManyObjectsThroughPurePlan</a></li>
-        </ul>
-    </dd>
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        
-            
-
-    
-
-    
-    <h4 class="name" id=".createSingleObjectThroughPurePlan"><span class="type-signature">(static) </span>createSingleObjectThroughPurePlan<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".createManyObjectsThroughPurePlan"><span class="type-signature">(async, static) </span>createManyObjectsThroughPurePlan<span class="signature">()</span><span class="type-signature"></span></h4>
     
 
     
@@ -1918,7 +1829,7 @@ object does not exist.</p>
     <dt class="tag-see">See:</dt>
     <dd class="tag-see">
         <ul>
-            <li><a href="module-plan.html#.createSingleObjectThroughPurePlan">plan.createSingleObjectThroughPurePlan</a></li>
+            <li><a href="module-plan.html#.createManyObjectsThroughPurePlan">plan.createManyObjectsThroughPurePlan</a></li>
         </ul>
     </dd>
     
@@ -1949,7 +1860,7 @@ object does not exist.</p>
     
 
     
-    <h4 class="name" id=".createManyObjectsThroughImpurePlan"><span class="type-signature">(static) </span>createManyObjectsThroughImpurePlan<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".createSingleObjectThroughPurePlan"><span class="type-signature">(async, static) </span>createSingleObjectThroughPurePlan<span class="signature">()</span><span class="type-signature"></span></h4>
     
 
     
@@ -1997,7 +1908,96 @@ object does not exist.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line782">line 782</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line783">line 783</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+    <dt class="tag-see">See:</dt>
+    <dd class="tag-see">
+        <ul>
+            <li><a href="module-plan.html#.createSingleObjectThroughPurePlan">plan.createSingleObjectThroughPurePlan</a></li>
+        </ul>
+    </dd>
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".createManyObjectsThroughImpurePlan"><span class="type-signature">(async, static) </span>createManyObjectsThroughImpurePlan<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line792">line 792</a>
     </li></ul></dd>
     
 
@@ -2038,7 +2038,7 @@ object does not exist.</p>
     
 
     
-    <h4 class="name" id=".createSingleObjectThroughImpurePlan"><span class="type-signature">(static) </span>createSingleObjectThroughImpurePlan<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".createSingleObjectThroughImpurePlan"><span class="type-signature">(async, static) </span>createSingleObjectThroughImpurePlan<span class="signature">()</span><span class="type-signature"></span></h4>
     
 
     
@@ -2086,7 +2086,7 @@ object does not exist.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line790">line 790</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line801">line 801</a>
     </li></ul></dd>
     
 
@@ -2143,7 +2143,7 @@ object does not exist.</p>
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
 </footer>
 
 <script> prettyPrint(); </script>

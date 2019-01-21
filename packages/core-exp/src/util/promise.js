@@ -62,6 +62,7 @@ const MessageBus: MessageBusObj = createMB('util/promise');
  * retries after disconnects from the IMAP server to avoid triggering an alert on the server for
  * too many and too frequent connections.
  * @static
+ * @async
  * @param {number} delay - Delay in milliseconds before the returned promise resolves
  * @param {T} [passThroughArg] - Pass-through argument to resolve with, can be used to insert
  * "wait()" in a chain to pass through a value to the next promise function.
@@ -122,7 +123,7 @@ export async function timeout<T> (
     }
 }
 
-/**
+/*
  * CURRENTLY UNUSED
  *
  * Promises are missing an "any" function that resolves with the first success of any of the
@@ -131,6 +132,8 @@ export async function timeout<T> (
  * and were less readable. I create an additional promise which is a little bit of waste but I
  * prefer that for clarity, time is no issue anyway since async code is used for slow I/O
  * operations.
+ * @static
+ * @async
  * @param {Promise[]} promises An array of promises only one of which needs to succeed for overall
  * success.
  * @returns {Promise<*>} Returns a promise that resolves with the result of the first resolving
@@ -301,6 +304,7 @@ export async function serializeWithType<T> (
  * promises it received resolved with. The function waits until all promises it was given have
  * resolved or rejected.
  * @static
+ * @async
  * @param {Array<Promise<T>>} promises - An array of Promise objects
  * @returns {Promise<Array<(T|Error)>>} **This promise always resolves** no matter the results
  * of the given promises. It returns resolved as well as rejected promise values as plain values.

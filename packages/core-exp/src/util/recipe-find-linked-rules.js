@@ -33,7 +33,6 @@ type NamesAndLinks = {|
  * 2. Collect a Set of all rules that inherit from another rule (in the same recipe)
  *
  * The two collections are returned, during *this* function no connection is made between them.
- *
  * @private
  * @param {Array<RecipeRule>} rules
  * @param {Map<string, RecipeRule>} [names=new Map()] - A Map for fast access by name. Key: "name"

@@ -129,6 +129,7 @@ async function serializedAppendEntry (
 /**
  * Note: There are no duplicate entries. Every entry needs to exist only once.
  * @static
+ * @async
  * @param {string} mapName - The filename of the reverse map to append to. It is based on an ID
  * hash if the map is for a versioned object, the concrete hash if it is for an unversioned object.
  * @param {SHA256Hash} fromHash - **From** the target of a reference (a hash, or an ID hash if the
@@ -228,6 +229,7 @@ async function serializedRemoveEntry (
  * look for. The key does not matter, entries for _any_ key should be removed if they point to
  * the object that is about to be removed.
  * @static
+ * @async
  * @param {string} mapName - The filename of the (system) map to append to
  * @param {SHA256Hash} toHash
  * @returns {Promise<boolean>} A promise that resolves with `true` if the given entry was

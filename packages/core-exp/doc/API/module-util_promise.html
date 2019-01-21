@@ -64,30 +64,14 @@
     
 
     
-    <h4 class="name" id=".wait"><span class="type-signature">(static) </span>wait<span class="signature">(delay, passThroughArg<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;T>}</span></h4>
+    <h4 class="name" id=".wait"><span class="type-signature">(async, static) </span>wait<span class="signature">(delay, passThroughArg<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;T>}</span></h4>
     
 
     
 
 
 
-<div class="description">
-    <p>This function returns a promise that resolves after <code>delay</code> milliseconds. It resolves with
-the <code>passThroughArg</code>, if one is supplied, or undefined if none is supplied. Example use
-case: In an IMAP message retrieval application we use this function to create a delay between
-retries after disconnects from the IMAP server to avoid triggering an alert on the server for
-too many and too frequent connections.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -182,6 +166,22 @@ too many and too frequent connections.</p>
 
 
 
+<div class="description">
+    <p>This function returns a promise that resolves after <code>delay</code> milliseconds. It resolves with
+the <code>passThroughArg</code>, if one is supplied, or undefined if none is supplied. Example use
+case: In an IMAP message retrieval application we use this function to create a delay between
+retries after disconnects from the IMAP server to avoid triggering an alert on the server for
+too many and too frequent connections.</p>
+</div>
+
+
+
+
+
+
+
+
+
 
 
 <dl class="details">
@@ -268,28 +268,7 @@ too many and too frequent connections.</p>
 
 
 
-<div class="description">
-    <p>This function delivers a rejection if a given promise does not resolve or reject within the
-given time. The advantage of using this function over using a Promise.race() of ones promise
-against the promise-helper wait() function above is that it cancels the timer if the promise
-resolves before the timer fires. While a lingering timer has no influence on the value of the
-promise a program won't end as long as there are timers still running - so if you have a
-long-running timeout your app will be running for at least that long, even if it is actually
-finished a split second later. Canceling the timer prevents that problem with negligible
-effort and no other side-effects.</p>
-<p><strong>IMPORTANT:</strong> A timeout does not cancel the function that created the promise! It merely
-returns the rejection from the timeout instead of waiting for the result of the original promise.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -436,6 +415,27 @@ promise will be returned right away and no timeout will be run to race against t
 
 
 
+<div class="description">
+    <p>This function delivers a rejection if a given promise does not resolve or reject within the
+given time. The advantage of using this function over using a Promise.race() of ones promise
+against the promise-helper wait() function above is that it cancels the timer if the promise
+resolves before the timer fires. While a lingering timer has no influence on the value of the
+promise a program won't end as long as there are timers still running - so if you have a
+long-running timeout your app will be running for at least that long, even if it is actually
+finished a split second later. Canceling the timer prevents that problem with negligible
+effort and no other side-effects.</p>
+<p><strong>IMPORTANT:</strong> A timeout does not cancel the function that created the promise! It merely
+returns the rejection from the timeout instead of waiting for the result of the original promise.</p>
+</div>
+
+
+
+
+
+
+
+
+
 
 
 <dl class="details">
@@ -467,7 +467,7 @@ promise will be returned right away and no timeout will be run to race against t
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_promise.js.html">util/promise.js</a>, <a href="util_promise.js.html#line76">line 76</a>
+        <a href="util_promise.js.html">util/promise.js</a>, <a href="util_promise.js.html#line77">line 77</a>
     </li></ul></dd>
     
 
@@ -527,27 +527,7 @@ against (or with) a timeout promise. Whichever of the two is fulfilled first win
 
 
 
-<div class="description">
-    <p>Make sure the given functions are executed <strong>sequentially</strong>. The &quot;type&quot; argument means we
-can add functions later, even much later and from a completely different location in the
-code. The purpose may be to coordinate access to a shared external resource without having to
-know which part of the code uses it.
-We remember the chain we build for that given type string. If there is more than one function
-in the argument list we serialize them in the specified order.
-<em>Note:</em> If any promise in the chain is rejected (directly or by throwing an error)
-<em>subsequent functions are not impacted and will still be run</em>! The serializer's function
-merely is to ensure that none of the given functions are ever being executed at the same time.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -632,7 +612,7 @@ other ones we may already have serialized previously under the given <code>type<
 
             
 
-            <td class="description last"><p>List of arguments of type <code>(...args) =&gt; Promise&lt;T&gt;</code> &mdash;
+            <td class="description last"><p>List of arguments of type <code>(...args) =&gt; Promise&lt;T&gt;</code> —
 Functions that return promises or values, in the latter case the values are wrapped in a
 promise to be serializable. That means that <strong>synchronous functions will become asynchronous.</strong></p></td>
         </tr>
@@ -640,6 +620,26 @@ promise to be serializable. That means that <strong>synchronous functions will b
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>Make sure the given functions are executed <strong>sequentially</strong>. The &quot;type&quot; argument means we
+can add functions later, even much later and from a completely different location in the
+code. The purpose may be to coordinate access to a shared external resource without having to
+know which part of the code uses it.
+We remember the chain we build for that given type string. If there is more than one function
+in the argument list we serialize them in the specified order.
+<em>Note:</em> If any promise in the chain is rejected (directly or by throwing an error)
+<em>subsequent functions are not impacted and will still be run</em>! The serializer's function
+merely is to ensure that none of the given functions are ever being executed at the same time.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -675,7 +675,7 @@ promise to be serializable. That means that <strong>synchronous functions will b
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_promise.js.html">util/promise.js</a>, <a href="util_promise.js.html#line246">line 246</a>
+        <a href="util_promise.js.html">util/promise.js</a>, <a href="util_promise.js.html#line249">line 249</a>
     </li></ul></dd>
     
 
@@ -728,30 +728,14 @@ promise to be serializable. That means that <strong>synchronous functions will b
     
 
     
-    <h4 class="name" id=".settleParallel"><span class="type-signature">(static) </span>settleParallel<span class="signature">(promises)</span><span class="type-signature"> &rarr; {Promise.&lt;Array.&lt;(T|Error)>>}</span></h4>
+    <h4 class="name" id=".settleParallel"><span class="type-signature">(async, static) </span>settleParallel<span class="signature">(promises)</span><span class="type-signature"> &rarr; {Promise.&lt;Array.&lt;(T|Error)>>}</span></h4>
     
 
     
 
 
 
-<div class="description">
-    <p>Unlike Promise.all() settle() returns an array of <strong>all</strong> values - resolved or rejected.
-This means if the return value is used in a promise chain it will never return a rejected
-promise, always an array of values. What those values are depends on what the individual
-promises it received resolved with. The function waits until all promises it was given have
-resolved or rejected.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -802,6 +786,22 @@ resolved or rejected.</p>
 
 
 
+<div class="description">
+    <p>Unlike Promise.all() settle() returns an array of <strong>all</strong> values - resolved or rejected.
+This means if the return value is used in a promise chain it will never return a rejected
+promise, always an array of values. What those values are depends on what the individual
+promises it received resolved with. The function waits until all promises it was given have
+resolved or rejected.</p>
+</div>
+
+
+
+
+
+
+
+
+
 
 
 <dl class="details">
@@ -833,7 +833,7 @@ resolved or rejected.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_promise.js.html">util/promise.js</a>, <a href="util_promise.js.html#line297">line 297</a>
+        <a href="util_promise.js.html">util/promise.js</a>, <a href="util_promise.js.html#line300">line 300</a>
     </li></ul></dd>
     
 
@@ -895,20 +895,7 @@ object.</p>
 
 
 
-<div class="description">
-    <p>The function returning a promise is executed again when the promise rejects until it either
-resolves or the maximum number of retries is reached.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1150,6 +1137,19 @@ attempt</p></td>
 
 
 
+<div class="description">
+    <p>The function returning a promise is executed again when the promise rejects until it either
+resolves or the maximum number of retries is reached.</p>
+</div>
+
+
+
+
+
+
+
+
+
 
 
 <dl class="details">
@@ -1181,7 +1181,7 @@ attempt</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_promise.js.html">util/promise.js</a>, <a href="util_promise.js.html#line362">line 362</a>
+        <a href="util_promise.js.html">util/promise.js</a>, <a href="util_promise.js.html#line366">line 366</a>
     </li></ul></dd>
     
 
@@ -1240,6 +1240,8 @@ attempt</p></td>
 
 
 
+
+
 <div class="description">
     <p>This function creates a &quot;passive tracking promise&quot;.</p>
 <h2 id="usage">Usage</h2>
@@ -1286,33 +1288,36 @@ any success handler creates a new promise that might reject if the underlying pr
 and therefore always needs to be coupled with a rejection handler as usual, see
 <a href="https://stackoverflow.com/questions/42460039/promise-reject-causes-uncaught-in-promise-warning">https://stackoverflow.com/questions/42460039/promise-reject-causes-uncaught-in-promise-warning</a>
 for an explanation.</p>
-<h2 id="reasons-for-a-tracking-promise-">Reasons for a tracking promise:</h2>
+<h2 id="reasons-for-a-tracking-promise%3A">Reasons for a tracking promise:</h2>
 <ul>
-<li><p>Hide internals: Is it an event based process like a stream, or something completely custom?
+<li>
+<p>Hide internals: Is it an event based process like a stream, or something completely custom?
 It does not matter, if it fits the pattern &quot;some async. process we are not involved in but
 would like to know when it ends - transmitting a result or failure is an additional feature.</p>
 </li>
-<li><p>Code that already uses promises or async/await to coordinate asynchronous activities can
+<li>
+<p>Code that already uses promises or async/await to coordinate asynchronous activities can
 seamlessly use the promise instead of having extra (non-promise) code mixed with the
 promise-based one.</p>
 </li>
-<li><p>Tracking promises are used in place of events (error, end) or callbacks. When the asynchronous
+<li>
+<p>Tracking promises are used in place of events (error, end) or callbacks. When the asynchronous
 process uses those, but the code that wants either or both of 1) synchronization and 2) the
 result (success value, error) without controlling the process (in which case there would be
 no choice) may prefer a promise.</p>
 </li>
 </ul>
-<h2 id="when-not-to-use-a-tracking-promise-">When <em>not</em> to use a tracking promise:</h2>
+<h2 id="when-not-to-use-a-tracking-promise%3A">When <em>not</em> to use a tracking promise:</h2>
 <ul>
-<li><p>The code that wants to use a tracking promise is actually directly responsible for the
+<li>
+<p>The code that wants to use a tracking promise is actually directly responsible for the
 asynchronous process. In that case it should use the actual constructs (e.g. events).</p>
 </li>
-<li><p>When it doesn't feel right :-)</p>
+<li>
+<p>When it doesn't feel right :-)</p>
 </li>
 </ul>
 </div>
-
-
 
 
 
@@ -1353,7 +1358,7 @@ asynchronous process. In that case it should use the actual constructs (e.g. eve
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_promise.js.html">util/promise.js</a>, <a href="util_promise.js.html#line404">line 404</a>
+        <a href="util_promise.js.html">util/promise.js</a>, <a href="util_promise.js.html#line408">line 408</a>
     </li></ul></dd>
     
 
@@ -1419,21 +1424,7 @@ and <code>reject</code> methods</p>
 
 
 
-<div class="description">
-    <p>Type describing the resolve() callback function received by the <code>new Promise()</code> creation
-callback function.
-See <a href="https://github.com/facebook/flow/blob/v0.89/lib/core.js#L614">https://github.com/facebook/flow/blob/v0.89/lib/core.js#L614</a></p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1483,6 +1474,20 @@ See <a href="https://github.com/facebook/flow/blob/v0.89/lib/core.js#L614">https
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>Type describing the resolve() callback function received by the <code>new Promise()</code> creation
+callback function.
+See <a href="https://github.com/facebook/flow/blob/v0.89/lib/core.js#L614">https://github.com/facebook/flow/blob/v0.89/lib/core.js#L614</a></p>
+</div>
+
+
+
+
+
 
 
 
@@ -1577,22 +1582,7 @@ See <a href="https://github.com/facebook/flow/blob/v0.89/lib/core.js#L614">https
 
 
 
-<div class="description">
-    <p>Type describing the reject() callback function received by the new Promise() creation
-callback function.
-See <a href="https://github.com/facebook/flow/blob/v0.89/lib/core.js#L615">https://github.com/facebook/flow/blob/v0.89/lib/core.js#L615</a>, but our version is
-more strict, we demand that the argument always is an <code>Error</code> object.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1639,6 +1629,21 @@ more strict, we demand that the argument always is an <code>Error</code> object.
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>Type describing the reject() callback function received by the new Promise() creation
+callback function.
+See <a href="https://github.com/facebook/flow/blob/v0.89/lib/core.js#L615">https://github.com/facebook/flow/blob/v0.89/lib/core.js#L615</a>, but our version is
+more strict, we demand that the argument always is an <code>Error</code> object.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -1740,7 +1745,7 @@ more strict, we demand that the argument always is an <code>Error</code> object.
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
 </footer>
 
 <script> prettyPrint(); </script>

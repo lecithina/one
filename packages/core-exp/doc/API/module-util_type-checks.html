@@ -150,15 +150,7 @@ as <code>isString()</code>, there also are complex checks.</p></div>
 
 
 
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -205,6 +197,14 @@ as <code>isString()</code>, there also are complex checks.</p></div>
     
     </tbody>
 </table>
+
+
+
+
+
+
+
+
 
 
 
@@ -295,15 +295,7 @@ as <code>isString()</code>, there also are complex checks.</p></div>
 
 
 
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -350,6 +342,14 @@ as <code>isString()</code>, there also are complex checks.</p></div>
     
     </tbody>
 </table>
+
+
+
+
+
+
+
+
 
 
 
@@ -440,15 +440,7 @@ as <code>isString()</code>, there also are complex checks.</p></div>
 
 
 
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -495,6 +487,14 @@ as <code>isString()</code>, there also are complex checks.</p></div>
     
     </tbody>
 </table>
+
+
+
+
+
+
+
+
 
 
 
@@ -585,15 +585,7 @@ as <code>isString()</code>, there also are complex checks.</p></div>
 
 
 
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -640,6 +632,14 @@ as <code>isString()</code>, there also are complex checks.</p></div>
     
     </tbody>
 </table>
+
+
+
+
+
+
+
+
 
 
 
@@ -730,15 +730,7 @@ as <code>isString()</code>, there also are complex checks.</p></div>
 
 
 
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -785,6 +777,14 @@ as <code>isString()</code>, there also are complex checks.</p></div>
     
     </tbody>
 </table>
+
+
+
+
+
+
+
+
 
 
 
@@ -875,33 +875,7 @@ as <code>isString()</code>, there also are complex checks.</p></div>
 
 
 
-<div class="description">
-    <p>ONE uses SHA-256 hashes in hexadecimal lowercase format to represent the contents of files.
-This functions tests a given &quot;thing&quot; of any type if it is such a string.</p>
-<p>For the curious: Why a function?</p>
-<p>While one might simply test against a regular expression using myRegEx.test(thing) this
-method has one more or less theoretical problem: If the thing is an object with a toString()
-method that returns a matching string the test will return &quot;true&quot; even though the thing is an
-object and not a string. For example,</p>
-<pre class="prettyprint source lang-javascript"><code>/^s+$/.test( {toString: () => 'sss'} );</code></pre><p>will return true.</p>
-<p>Since for our purposes we want &quot;thing&quot; to be an actual string we first make a &quot;typeof&quot; check
-to establish that &quot;thing&quot; indeed is a string. This also makes Flow happy, which otherwise
-complains.</p>
-<h2 id="flow-static-type-refinements">Flow static type refinements</h2>
-<p>If you use Flow static types (recommended) you cannot use call syntax like
-<code>ObjectUtils.isHash(thing)</code>. You have to include</p>
-<pre class="prettyprint source lang-javascript"><code>const isHash = ObjectUtils.isHash;</code></pre><p>With this in place Flow accepts the function as a type refinement for &quot;string&quot;</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -948,6 +922,36 @@ complains.</p>
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>ONE uses SHA-256 hashes in hexadecimal lowercase format to represent the contents of files.
+This functions tests a given &quot;thing&quot; of any type if it is such a string.</p>
+<p>For the curious: Why a function?</p>
+<p>While one might simply test against a regular expression using myRegEx.test(thing) this
+method has one more or less theoretical problem: If the thing is an object with a toString()
+method that returns a matching string the test will return &quot;true&quot; even though the thing is an
+object and not a string. For example,</p>
+<pre class="prettyprint source lang-javascript"><code>/^s+$/.test( {toString: () => 'sss'} );
+</code></pre>
+<p>will return true.</p>
+<p>Since for our purposes we want &quot;thing&quot; to be an actual string we first make a &quot;typeof&quot; check
+to establish that &quot;thing&quot; indeed is a string. This also makes Flow happy, which otherwise
+complains.</p>
+<h2 id="flow-static-type-refinements">Flow static type refinements</h2>
+<p>If you use Flow static types (recommended) you cannot use call syntax like
+<code>ObjectUtils.isHash(thing)</code>. You have to include</p>
+<pre class="prettyprint source lang-javascript"><code>const isHash = ObjectUtils.isHash;
+</code></pre>
+<p>With this in place Flow accepts the function as a type refinement for &quot;string&quot;</p>
+</div>
+
+
+
+
+
 
 
 
@@ -1042,20 +1046,7 @@ complains.</p>
 
 
 
-<div class="description">
-    <p>The function returns the given value after making sure it is a SHA-256 hexadecimal string. It
-throws a TypeError if this is not the case.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1102,6 +1093,19 @@ throws a TypeError if this is not the case.</p>
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>The function returns the given value after making sure it is a SHA-256 hexadecimal string. It
+throws a TypeError if this is not the case.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -1207,23 +1211,7 @@ throws a TypeError if this is not the case.</p>
 
 
 
-<div class="description">
-    <p>This is a thorough yet loose type check: If the minimum expected properties (type, hash and/or
-id) are present and of the correct type true is returned. There is no check of additional
-properties. The actual Reference object properties are checked, however.
-FUNCTION: This must be a function declaration or Flow will have issues with &quot;%checks&quot;, which
-declares this a function that does type refinement.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1270,6 +1258,22 @@ declares this a function that does type refinement.</p>
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>This is a thorough yet loose type check: If the minimum expected properties (type, hash and/or
+id) are present and of the correct type true is returned. There is no check of additional
+properties. The actual Reference object properties are checked, however.
+FUNCTION: This must be a function declaration or Flow will have issues with &quot;%checks&quot;, which
+declares this a function that does type refinement.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -1364,20 +1368,7 @@ declares this a function that does type refinement.</p>
 
 
 
-<div class="description">
-    <p>This is a refinement of the <code>isReferenceObject</code> check that also checks that the <code>id</code> property
-but no <code>hash</code> property is present.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1424,6 +1415,19 @@ but no <code>hash</code> property is present.</p>
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>This is a refinement of the <code>isReferenceObject</code> check that also checks that the <code>id</code> property
+but no <code>hash</code> property is present.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -1518,20 +1522,7 @@ but no <code>hash</code> property is present.</p>
 
 
 
-<div class="description">
-    <p>The function returns the given value after making sure it is a ONE Reference object to a
-concrete versioned or unversioned object. It throws a TypeError if this is not the case.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1578,6 +1569,19 @@ concrete versioned or unversioned object. It throws a TypeError if this is not t
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>The function returns the given value after making sure it is a ONE Reference object to a
+concrete versioned or unversioned object. It throws a TypeError if this is not the case.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -1687,20 +1691,7 @@ concrete versioned or unversioned object. It throws a TypeError if this is not t
 
 
 
-<div class="description">
-    <p>The function returns the given value after making sure it is a ONE ID Reference object. It
-throws a TypeError if this is not the case.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1747,6 +1738,19 @@ throws a TypeError if this is not the case.</p>
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>The function returns the given value after making sure it is a ONE ID Reference object. It
+throws a TypeError if this is not the case.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -1856,20 +1860,7 @@ throws a TypeError if this is not the case.</p>
 
 
 
-<div class="description">
-    <p>Checks if a given object is a ONE.core <a href="global.html#SimpleReadStream">SimpleReadStream</a> object by testing the
-properties (duck typing).</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1916,6 +1907,19 @@ properties (duck typing).</p>
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>Checks if a given object is a ONE.core <a href="global.html#SimpleReadStream">SimpleReadStream</a> object by testing the
+properties (duck typing).</p>
+</div>
+
+
+
+
+
 
 
 
@@ -2006,20 +2010,7 @@ properties (duck typing).</p>
 
 
 
-<div class="description">
-    <p>Checks for <a href="global.html#FileCreation">FileCreation</a> objects. They are used to return the result of saving BLOBs
-and CLOBs to storage.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -2066,6 +2057,19 @@ and CLOBs to storage.</p>
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>Checks for <a href="global.html#FileCreation">FileCreation</a> objects. They are used to return the result of saving BLOBs
+and CLOBs to storage.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -2156,19 +2160,7 @@ and CLOBs to storage.</p>
 
 
 
-<div class="description">
-    <p>A test performed internally before adding new recipes for ONE objects.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -2215,6 +2207,18 @@ and CLOBs to storage.</p>
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>A test performed internally before adding new recipes for ONE objects.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -2283,18 +2287,13 @@ and CLOBs to storage.</p>
         </div>
     </dt>
     <dd></dd>
+
     <dt>
-        <dl>
-            <dt>
-                Type
-            </dt>
-            <dd>
-                
+        <p>Type: 
 <span class="param-type">TypeError</span>
 
-
-            </dd>
-        </dl>
+</p>
+        
     </dt>
     <dd></dd>
 </dl>
@@ -2339,15 +2338,7 @@ and CLOBs to storage.</p>
 
 
 
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -2394,6 +2385,14 @@ and CLOBs to storage.</p>
     
     </tbody>
 </table>
+
+
+
+
+
+
+
+
 
 
 
@@ -2462,18 +2461,13 @@ hashes</p>
         </div>
     </dt>
     <dd></dd>
+
     <dt>
-        <dl>
-            <dt>
-                Type
-            </dt>
-            <dd>
-                
+        <p>Type: 
 <span class="param-type">TypeError</span>
 
-
-            </dd>
-        </dl>
+</p>
+        
     </dt>
     <dd></dd>
 </dl>
@@ -2527,7 +2521,7 @@ hashes</p>
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
 </footer>
 
 <script> prettyPrint(); </script>
