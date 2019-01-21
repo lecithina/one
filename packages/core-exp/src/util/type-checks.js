@@ -69,13 +69,22 @@ declare function isReferenceToIdObj(x: mixed): boolean %checks(
     typeof x === 'object' && x !== null && x.type === 'ReferenceToId' &&
     x.hash === undefined && typeof x.idHash === 'string'
 );
+declare function isEventSourceConsumer(x: mixed): boolean %checks (
+    isObject(x) &&
+    isFunction(x.addListener) &&
+    isFunction(x.removeListener) &&
+    isFunction(x.removeAllListeners)
+);
+declare function isEventSource(x: mixed): boolean %checks (
+    isObject(x) && isEventSourceConsumer(x.consumer)
+);
 declare function isSimpleReadStream(x: mixed): boolean %checks (
-    typeof x === 'object' && x !== null &&
+    isObject(x) &&
     typeof x.pause === 'function' &&
     typeof x.resume === 'function' &&
     typeof x.cancel === 'function' &&
     x.promise instanceof Promise &&
-    (x.ondata === null || typeof x.ondata === 'function')
+    isEventSource(x.onData)
 );
 declare function isFileCreationResult(x: mixed): boolean %checks (
     typeof x === 'object' && x !== null &&
@@ -316,6 +325,31 @@ export function ensureReferenceToIdObject (thing: mixed): ReferenceToIdObj {
 }
 
 /**
+ * Checks if a given object is a ONE.core {@link EventSourceConsumer} object by testing the
+ * properties (duck typing).
+ * @static
+ * @param {*} thing
+ * @returns {boolean}
+ */
+export function isEventSourceConsumer (thing: mixed): boolean %checks {
+    return isObject(thing) &&
+    isFunction(thing.addListener) &&
+    isFunction(thing.removeListener) &&
+    isFunction(thing.removeAllListeners);
+}
+
+/**
+ * Checks if a given object is a ONE.core {@link EventSource} object by testing the properties
+ * (duck typing).
+ * @static
+ * @param {*} thing
+ * @returns {boolean}
+ */
+export function isEventSource (thing: mixed): boolean %checks {
+    return isObject(thing) && isEventSourceConsumer(thing.consumer);
+}
+
+/**
  * Checks if a given object is a ONE.core {@link SimpleReadStream} object by testing the
  * properties (duck typing).
  * @static
@@ -329,7 +363,7 @@ export function isSimpleReadStream (thing: mixed): boolean %checks {
         isFunction(thing.cancel) &&
         thing.promise instanceof Promise &&
         (thing.encoding === undefined || thing.encoding === 'base64' || thing.encoding === 'utf8') &&
-        (thing.ondata === null || isFunction(thing.ondata));
+        isEventSourceConsumer(thing.onData);
 }
 
 /**

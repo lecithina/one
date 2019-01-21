@@ -70,38 +70,47 @@
 import type {Null} from '../core-types.js';
 
 /**
- * Object type created by `util/event-source.js`'s
- * {@link module:util/event-source.createEventSource|createEventSource} method
+ * Object with functions for the intended consumer of events.
+ * This object is part of the {@link EventSource} object type created by `util/event-source.js`'s
+ * {@link module:util/event-source.createEventSource|createEventSource} method.
  * @global
- * @typedef {Object} EventSource
- * @property {Object} EventSource.consumer - Object with functions for the intended consumer of
- * events. This object can be exposed on API object property appropriately named to reflect the
- * event type, e.g. "onData", "onError".
+ * @typedef {Object} EventSourceConsumer
  * @property {function(function(T))} EventSource.consumer.addListener - Add an event handler
  * function, unless this exact function is already subscribed, in which case an error is thrown
  * @property {function(function(T))} EventSource.consumer.removeListener - Remove an event
  * handler function, unless the given function is not subscribed, in which case an error is thrown
+ */
+export type EventSourceConsumer<T> = {|
+    addListener: (T => void) => void,
+    removeListener: (T => void) => void,
+    removeAllListeners: () => void
+|};
+
+/**
+ * Object type created by `util/event-source.js`'s
+ * {@link module:util/event-source.createEventSource|createEventSource} method.
+ * @global
+ * @typedef {Object} EventSource
+ * @property {EventSourceConsumer} consumer - Object with functions for the intended consumer of
+ * events. This object can be exposed on API object property appropriately named to reflect the
+ * event type, e.g. "onData", "onError".
  * @property {null|function(number, number)} onListenerChange - WRITABLE &mdash; Default is `null`.
  * Assign an event handler function that gets called every time a listener function is added or
  * removed. The event handler receives the old and the new number of listeners as arguments (in
  * that order).
- * @property {function(T)} EventSource.dispatch - A non-public function to send an event to all
- * subscribed listeners. Any arguments given to the function are given as-is to all event handler
- * functions.
+ * @property {function(T)} dispatch - A non-public function to send an event to all subscribed
+ * listeners. Any arguments given to the function are given as-is to all event handler functions.
  */
 export type EventSource<T> = {|
-    consumer: {
-        addListener: (T => void) => void,
-        removeListener: (T => void) => void
-    },
+    consumer: EventSourceConsumer<T>,
     onListenerChange: Null<(number, number) => void>,
     dispatch: T => void
 |};
 
 /**
- * Creates an {@link EventSource} with an object with public methods for consumers of the event,
- * and non-public methods for the code that is the source of the events and is publishing the
- * interface.
+ * Creates an {@link EventSource} with an {@link EventSourceConsumer} object with public methods
+ * for consumers of the event, and non-public methods for the code that is the source of the
+ * events and is publishing the interface.
  * @static
  * @returns {EventSource} Returns an {@link EventSource} object
  */
@@ -132,6 +141,16 @@ export function createEventSource<T> (): EventSource<T> {
         }
     }
 
+    function removeAllListeners (): void {
+        const oldSize: number = listeners.size;
+
+        listeners.clear();
+
+        if (API.onListenerChange !== null) {
+            API.onListenerChange(oldSize, listeners.size);
+        }
+    }
+
     function dispatch (data: T): void {
         listeners.forEach((fn: T => void): void => fn(data));
     }
@@ -139,7 +158,8 @@ export function createEventSource<T> (): EventSource<T> {
     const API: EventSource<T> = {
         consumer: {
             addListener,
-            removeListener
+            removeListener,
+            removeAllListeners
         },
         onListenerChange: null,
         dispatch
