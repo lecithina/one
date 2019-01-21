@@ -14,8 +14,9 @@
  * @module
  */
 
-import type {Null, Void} from './core-types.js';
+import type {Void} from './core-types.js';
 import type {FileCreation} from './storage.js';
+import type {EventSourceConsumer} from './util/event-source.js';
 
 /**
  * One of these fixed strings:
@@ -27,15 +28,6 @@ import type {FileCreation} from './storage.js';
  * @typedef {'objects'|'tmp'|'version-maps'|'reverse-maps'} StorageDirTypes
  */
 export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps';
-
-/**
- * The type for the callback function for {@link SimpleReadStream} for data events
- * @global
- * @typedef {Function} ReadStreamOnDataFn
- * @param {(string|ArrayBuffer)} data
- * @returns {undefined}
- */
-export type ReadStreamOnDataFn = (data: string | ArrayBuffer) => void;
 
 /**
  * `SystemReadStream` objects are created by factory function
@@ -53,9 +45,8 @@ export type ReadStreamOnDataFn = (data: string | ArrayBuffer) => void;
  * the ONE library context:
  * Requests for BLOBs: `undefined` (normal case) or `base64` (React Native client)
  * Requests for CLOBs and ONE objects: `utf8`
- * @property {null|function((string|ArrayBuffer))} ondata - WRITABLE &mdash; Assign your
- * event handler function, or `null` (default value). The stream starts when a handler function
- * is set, and it is paused when it is removed (set to `null`).
+ * @property {EventSourceConsumer<string|ArrayBuffer>} onData - Event source property with its
+ * public methods to subscribe to events
  * @property {function():undefined} pause - Pause the read stream
  * @property {function():undefined} resume - Resume the read stream
  * @property {function():undefined} cancel - Cancel the read stream
@@ -64,7 +55,7 @@ export type ReadStreamOnDataFn = (data: string | ArrayBuffer) => void;
  */
 export type SimpleReadStream = {|
     encoding: Void<'base64' | 'utf8'>,
-    ondata: Null<ReadStreamOnDataFn>,
+    onData: EventSourceConsumer<string | ArrayBuffer>,
     pause: () => void,
     resume: () => void,
     cancel: () => void,

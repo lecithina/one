@@ -127,7 +127,7 @@ const createReadStreamHandler = (
     // message, because that is when the recipient creates the corresponding write stream
     let encodingSent: boolean = false;
 
-    stream.ondata = (chunk: string | ArrayBuffer) => {
+    stream.onData.addListener((chunk: string | ArrayBuffer) => {
         if (ws.bufferedAmount > STREAM_HIGH_WATER_MARK) {
             stream.pause();
             setTimeout(resumeWhenBufferDrained, PAUSED_STREAM_CHECK_INTERVAL);
@@ -163,7 +163,7 @@ const createReadStreamHandler = (
 
             ws.send(buf);
         }
-    };
+    });
 
     stream.promise.catch((err: Error) => {
         err.stack += (new Error()).stack;
@@ -233,7 +233,7 @@ const createRequestMsgHandler = (
 
         if (stream) {
             stream.cancel();
-            stream.ondata = null;
+            stream.onData.removeAllListeners();
             streams.delete(msg.requestId);
         }
 
