@@ -13,19 +13,20 @@
  * @module
  */
 
-import type {AnyObject, Null} from '../core-types.js';
 import type {FileCreation} from '../storage.js';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.js';
+import type {EventSource} from '../util/event-source.js';
 import type {TrackingPromiseObj} from '../util/promise.js';
 
 import {getStorageDirs} from './storage-base.js';
-import {default as RNFetchBlob} from 'react-native-fetch-blob';
-import {createTrackingPromise} from '../util/promise.js';
 import {
     CREATION_STATUS,
     createTempFileName,
     decorateAsFileNotFoundError
 } from '../storage-base-common.js';
+import {default as RNFetchBlob} from 'react-native-fetch-blob';
+import {createEventSource} from '../util/event-source.js';
+import {createTrackingPromise} from '../util/promise.js';
 
 // import {create as createMB} from '../message-bus.js'
 // const MessageBus: MessageBusObj = createMB('react-native/storage-streams');
@@ -60,7 +61,6 @@ export const USE_BASE64 = true;
  *
  * For ONE objects and CLOBs:
  * - 'utf8': UTF-8 string stream of UTF-8 contents
- * @static
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
@@ -89,6 +89,27 @@ export function createFileReadStream (
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj<void> = createTrackingPromise();
 
+    const onDataEvents: EventSource<string | ArrayBuffer> = createEventSource();
+
+    // Stream starts in the next event loop iteration as soon as the first (and only) event
+    // handler is subscribed
+    onDataEvents.onListenerChange = (oldSize: number, newSize: number): void => {
+        if (newSize !== 1) {
+            stream.onData(null);
+        }
+
+        if (newSize > 1) {
+            throw new Error('Only one event listener allowed');
+        }
+
+        if (newSize === 0) {
+            return;
+        }
+
+        stream.onData(onDataEvents.dispatch);
+        stream.open();
+    };
+
     stream.onError((err: ErrnoError) => {
         if (err.code === 'ENOENT') {
             streamTracker.reject(
@@ -104,15 +125,9 @@ export function createFileReadStream (
         streamTracker.resolve();
     });
 
-    // This is a workaround: Since react-native-fetch-blob creates the WriteStream API object
-    // only asynchronously but our own API function to get/set onData is synchronous we cannot
-    // use the react-native-fetch-blob API object for storage, we actually have to store a
-    // pointer to the callback ourselves, right here.
-    let onData: Null<(data: string | Array<number>) => void> = null;
-
-    const API: SimpleReadStream = {
+    return {
         encoding,
-        ondata: null,  // Placeholder
+        onData: onDataEvents.consumer,
         pause: () => {
             stream.pause();
         },
@@ -124,35 +139,6 @@ export function createFileReadStream (
         },
         promise: streamTracker.promise
     };
-
-    Object.defineProperty(API, 'ondata', ({
-        enumerable: true,
-        configurable: false,
-        // See react-native-fetch-blob implementation of RNFetchBlobReadStream at
-        // https://github.com/wkh237/react-native-fetch-blob/blob/master/class/RNFetchBlobReadStream.js
-        get: () => onData,
-        // This property needs a setter because having an event listener for the "data"
-        // event triggers "flow mode" in node.js streams, which means the underlying
-        // node.js ReadStream would send data but we don't have a callback to send the
-        // data to. That is why a setting of "null" also pauses the stream.
-        set: (fn: Null<(data: string | Array<number>) => void>) => {
-            if (typeof fn === 'function') {
-                onData = fn;
-
-                // Removes any existing listeners: The higher-level context of how we
-                // advertise "ondata" requires that there can only be one function, or
-                // null.
-                stream.onData(fn);
-                // Now that there is a data callback it is safe to start the stream
-                stream.open();
-            } else {
-                onData = null;
-                stream.onData(null);
-            }
-        }
-    }: AnyObject));
-
-    return API;
 }
 
 /**
