@@ -17,7 +17,7 @@ describe('LRU Map tests', () => {
             m.set(i, i);
         }
 
-        expect([...m.entries()]).to.deep.equal([
+        expect([...m]).to.deep.equal([
             [10, 10],
             [11, 11],
             [12, 12],
@@ -47,7 +47,7 @@ describe('LRU Map tests', () => {
         m.set(14,14);
         m.set(15,15);
 
-        expect([...m.entries()]).to.deep.equal([
+        expect([...m]).to.deep.equal([
             [10, 10],
             [11, 11],
             [12, 12],
