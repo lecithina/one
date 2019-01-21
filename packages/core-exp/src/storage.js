@@ -663,6 +663,7 @@ export async function getObjectAsMicrodata (hash: SHA256Hash): Promise<string> {
 /**
  * @see {@link module:storage-unversioned-objects.getObject|storage-unversioned-objects.getObject}
  * @static
+ * @async
  * @function
  */
 export {getObject} from './storage-unversioned-objects.js';
@@ -670,6 +671,7 @@ export {getObject} from './storage-unversioned-objects.js';
 /**
  * @see {@link module:storage-unversioned-objects.getObjectWithType|storage-unversioned-objects.getObjectWithType}
  * @static
+ * @async
  * @name getObjectWithType
  * @function
  */
@@ -680,6 +682,7 @@ export {getObjectWithType} from './storage-unversioned-objects.js';
 /**
  * @see {@link module:system/storage-streams.createFileReadStream|storage-streams.createFileReadStream}
  * @static
+ * @async
  * @name createFileReadStream
  * @function
  */
@@ -690,6 +693,7 @@ export {createFileReadStream} from './system/storage-streams.js';
 /**
  * @see {@link module:storage-versioned-objects.getObjectByIdHash|storage-versioned-objects.getObjectByIdHash}
  * @static
+ * @async
  * @name getObjectByIdHash
  * @function
  */
@@ -698,6 +702,7 @@ export {getObjectByIdHash} from './storage-versioned-objects.js';
 /**
  * @see {@link module:storage-versioned-objects.getObjectByIdObj|storage-versioned-objects.getObjectByIdObj}
  * @static
+ * @async
  * @name getObjectByIdObj
  * @function
  */
@@ -706,6 +711,7 @@ export {getObjectByIdObj} from './storage-versioned-objects.js';
 /**
  * @see {@link module:version-map-query.getNthHash|version-map-query.getNthHash}
  * @static
+ * @async
  * @name getHashByIdHash
  * @function
  */
@@ -714,6 +720,7 @@ export {getNthHash as getHashByIdHash} from './version-map-query.js';
 /**
  * @see {@link module:storage-versioned-objects.getVersionedObjectByHash|storage-versioned-objects.getVersionedObjectByHash}
  * @static
+ * @async
  * @name getVersionedObjectByHash
  * @function
  */
@@ -724,6 +731,7 @@ export {getVersionedObjectByHash} from './storage-versioned-objects.js';
 /**
  * @see {@link module:version-map-query.getAllEntries|version-map-query.getAllEntries}
  * @static
+ * @async
  * @name listVersionsByIdHash
  * @function
  */
@@ -766,6 +774,7 @@ export async function listVersionsByIdObj (
 /**
  * @see {@link module:plan.createManyObjectsThroughPurePlan|plan.createManyObjectsThroughPurePlan}
  * @static
+ * @async
  * @name createManyObjectsThroughPurePlan
  * @function
  */
@@ -774,6 +783,7 @@ export {createManyObjectsThroughPurePlan} from './plan.js';
 /**
  * @see {@link module:plan.createSingleObjectThroughPurePlan|plan.createSingleObjectThroughPurePlan}
  * @static
+ * @async
  * @name createSingleObjectThroughPurePlan
  * @function
  */
@@ -782,6 +792,7 @@ export {createSingleObjectThroughPurePlan} from './plan.js';
 /**
  * @see {@link module:plan.createManyObjectsThroughImpurePlan|plan.createManyObjectsThroughImpurePlan}
  * @static
+ * @async
  * @name createManyObjectsThroughImpurePlan
  * @function
  */
@@ -790,6 +801,7 @@ export {createManyObjectsThroughImpurePlan} from './plan.js';
 /**
  * @see {@link module:plan.createSingleObjectThroughImpurePlan|plan.createSingleObjectThroughImpurePlan}
  * @static
+ * @async
  * @name createSingleObjectThroughImpurePlan
  * @function
  */

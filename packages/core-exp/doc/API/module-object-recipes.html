@@ -313,21 +313,7 @@ to be sure there is only one such string in the code and only one place to chang
 
 
 
-<div class="description">
-    <p>Check if we have a recipe <em>in memory</em> for the given type string. The recipe must have been
-registered with the instance and loaded into memory, the function does not check for
-<a href="global.html#RecipeObj">Recipe objects</a> in storage.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -374,6 +360,20 @@ registered with the instance and loaded into memory, the function does not check
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>Check if we have a recipe <em>in memory</em> for the given type string. The recipe must have been
+registered with the instance and loaded into memory, the function does not check for
+<a href="global.html#RecipeObj">Recipe objects</a> in storage.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -469,23 +469,7 @@ recipe consisting of an array of rules for.</p>
 
 
 
-<div class="description">
-    <p>Convenience function mostly for Flow: Turns a generic &quot;string&quot; into a &quot;OneObjectTypeNames&quot;.
-Check if we have a recipe <em>in memory</em> for the given type string. The recipe must have been
-registered with the instance and loaded into memory, the function does not check for
-<a href="global.html#RecipeObj">Recipe objects</a> in storage. If we have the recipe the function returns the
-string, but now tagged as &quot;OneObjectTypeNames&quot; instead of as generic &quot;string&quot;.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -532,6 +516,22 @@ string, but now tagged as &quot;OneObjectTypeNames&quot; instead of as generic &
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>Convenience function mostly for Flow: Turns a generic &quot;string&quot; into a &quot;OneObjectTypeNames&quot;.
+Check if we have a recipe <em>in memory</em> for the given type string. The recipe must have been
+registered with the instance and loaded into memory, the function does not check for
+<a href="global.html#RecipeObj">Recipe objects</a> in storage. If we have the recipe the function returns the
+string, but now tagged as &quot;OneObjectTypeNames&quot; instead of as generic &quot;string&quot;.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -599,18 +599,13 @@ string, but now tagged as &quot;OneObjectTypeNames&quot; instead of as generic &
         </div>
     </dt>
     <dd></dd>
+
     <dt>
-        <dl>
-            <dt>
-                Type
-            </dt>
-            <dd>
-                
+        <p>Type: 
 <span class="param-type">Error</span>
 
-
-            </dd>
-        </dl>
+</p>
+        
     </dt>
     <dd></dd>
 </dl>
@@ -656,44 +651,7 @@ type that we have a recipe consisting of an array of rules for.</p>
 
 
 
-<div class="description">
-    <p>Returns the <a href="global.html#RecipeObj">RecipeObj</a> object describing how a ONE object of the given type looks like.</p>
-<h3 id="example">Example</h3>
-<p>See <a href="module-object-recipes.html#.temporarilyAddRecipeToRuntime">temporarilyAddRecipeToRuntime</a>
-for an example of a definition of a versioned ONE object. Using that example of a <code>Mailbox</code>
-object the following code</p>
-<pre class="prettyprint source"><code>console.log(
-    ObjectRecipes.getRecipe('Mailbox')
-);</code></pre><p>might produce output that looks like this:</p>
-<pre class="prettyprint source"><code>{
-    type: 'Recipe',
-    name: 'Mailbox',
-    rule: [
-        {
-           itemprop: 'account',
-           isId: true
-        },
-        {
-            itemprop: 'name',
-            isId: true
-        },
-        {
-            itemprop: 'uidEmailBlobMap',
-            valueType: 'object'
-        }
-    ]
-}</code></pre>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -743,6 +701,46 @@ object the following code</p>
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>Returns the <a href="global.html#RecipeObj">RecipeObj</a> object describing how a ONE object of the given type looks like.</p>
+<h3 id="example">Example</h3>
+<p>See <a href="module-object-recipes.html#.temporarilyAddRecipeToRuntime">temporarilyAddRecipeToRuntime</a>
+for an example of a definition of a versioned ONE object. Using that example of a <code>Mailbox</code>
+object the following code</p>
+<pre class="prettyprint source"><code>console.log(
+    ObjectRecipes.getRecipe('Mailbox')
+);
+</code></pre>
+<p>might produce output that looks like this:</p>
+<pre class="prettyprint source"><code>{
+    type: 'Recipe',
+    name: 'Mailbox',
+    rule: [
+        {
+           itemprop: 'account',
+           isId: true
+        },
+        {
+            itemprop: 'name',
+            isId: true
+        },
+        {
+            itemprop: 'uidEmailBlobMap',
+            valueType: 'object'
+        }
+    ]
+}
+</code></pre>
+</div>
+
+
+
+
+
 
 
 
@@ -810,18 +808,13 @@ object the following code</p>
         </div>
     </dt>
     <dd></dd>
+
     <dt>
-        <dl>
-            <dt>
-                Type
-            </dt>
-            <dd>
-                
+        <p>Type: 
 <span class="param-type">TypeError</span>
 
-
-            </dd>
-        </dl>
+</p>
+        
     </dt>
     <dd></dd>
 </dl>
@@ -866,74 +859,7 @@ object the following code</p>
 
 
 
-<div class="description">
-    <p>Add a recipe to working memory. The &quot;Recipe&quot; object may or may not exist in storage.</p>
-<p>A recipe consists of an array of objects of type RecipeRule for the given type (&quot;name&quot;)
-string. The recipe's rules are checked for the property names and the corresponding types but
-no further: For example, if you forget &quot;itemprop&quot; (mandatory, a string) in a rule, or if you
-have the wrong type of item on a rule property a TypeError is thrown. However, for &quot;type&quot; and
-a rule's &quot;itemprop&quot; string property we only guard against HTML-breaking &quot;&lt;&quot; and &quot;&gt;&quot; and
-against whitespace, and we don't check if any other recipes you refer to exist and a wide
-range of conceivable problems.</p>
-<p>A recipe for a ONE object type consists of arrays of objects describing the data properties.
-Allowed rule properties are explained in <a href="global.html#RecipeRule">RecipeRule</a>, short summary:</p>
-<p>Mandatory:</p>
-<ul>
-<li>itemprop: string</li>
-</ul>
-<p>Optional:</p>
-<ul>
-<li>makeHref: boolean</li>
-<li>referenceTo: Set<OneObjectTypeNames | '*'>  // '*' means any known ONE object type</li>
-<li>isId: boolean</li>
-<li>list: undefined|'orderedByONE'|'orderedByApp'</li>
-<li>hashLink: boolean -- object link (plain hash)</li>
-<li>idLink: boolean -- object ID link (plain hash)</li>
-<li>clobLink: boolean -- CLOB file link (plain hash)</li>
-<li>blobLink: boolean -- BLOB file link (plain hash)</li>
-<li>valueType: ValueTypeStrings ('string' | 'boolean' | 'number' | 'object')</li>
-</ul>
-<h3 id="example">Example</h3>
-<p>The following code adds a recipe for a ONE object type &quot;Mailbox&quot;:</p>
-<pre class="prettyprint source lang-javascript"><code>const ObjectRecipes from 'one.core/lib/object-recipes.js');
-
-if (!ObjectRecipes.hasRecipe('Mailbox')) {
-    ObjectRecipes.temporarilyAddRecipeToRuntime({
-        type: 'Recipe',
-        name: 'Mailbox',
-        rule: [
-            // SHA-256 hash pointing to OneTest$ImapAccount object that mailbox belongs to.
-            // Both the account and the name are the ID attributes of this VERSIONED object,
-            // meaning any Mailbox object with the same account and name will be a version of
-            // the same object, varying only in the data properties not marked as &quot;isID:true&quot;.
-            { itemprop: 'account', isId: true, referenceTo: new Set(['Account']) },
-            { itemprop: 'name', isId: true },
-            // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
-            // still valid. This 32 bit integer can be fully represented by a Javascript number.
-            { itemprop: 'uidValidity', valueType: 'number' },
-            // A JSON-stringified UID => OneTest$Email-BLOB-hash map
-            { itemprop: 'uidEmailBlobMap', valueType: 'object' },
-        ]
-    });
-}</code></pre><p>A ONE object created using this recipe would look like this (indentation and newlines added
-fore readability, not present in the actual microdata):</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Mailbox&quot;>
-  &lt;span itemprop=&quot;account&quot;>8296cf598c1af767b5287....2bd96eae03448da3066aa&lt;/span>
-  &lt;span itemprop=&quot;name&quot;>INBOX&lt;/span>
-  &lt;span itemprop=&quot;uidValidity&quot;>1455785767&lt;/span>
-  &lt;span itemprop=&quot;uidEmailBlobMap&quot;>...[JSON]....&lt;/span>
-&lt;/span></code></pre>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -980,6 +906,76 @@ fore readability, not present in the actual microdata):</p>
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>Add a recipe to working memory. The &quot;Recipe&quot; object may or may not exist in storage.</p>
+<p>A recipe consists of an array of objects of type RecipeRule for the given type (&quot;name&quot;)
+string. The recipe's rules are checked for the property names and the corresponding types but
+no further: For example, if you forget &quot;itemprop&quot; (mandatory, a string) in a rule, or if you
+have the wrong type of item on a rule property a TypeError is thrown. However, for &quot;type&quot; and
+a rule's &quot;itemprop&quot; string property we only guard against HTML-breaking &quot;&lt;&quot; and &quot;&gt;&quot; and
+against whitespace, and we don't check if any other recipes you refer to exist and a wide
+range of conceivable problems.</p>
+<p>A recipe for a ONE object type consists of arrays of objects describing the data properties.
+Allowed rule properties are explained in <a href="global.html#RecipeRule">RecipeRule</a>, short summary:</p>
+<p>Mandatory:</p>
+<ul>
+<li>itemprop: string</li>
+</ul>
+<p>Optional:</p>
+<ul>
+<li>makeHref: boolean</li>
+<li>referenceTo: Set&lt;OneObjectTypeNames | '<em>'&gt;  // '</em>' means any known ONE object type</li>
+<li>isId: boolean</li>
+<li>list: undefined|'orderedByONE'|'orderedByApp'</li>
+<li>hashLink: boolean -- object link (plain hash)</li>
+<li>idLink: boolean -- object ID link (plain hash)</li>
+<li>clobLink: boolean -- CLOB file link (plain hash)</li>
+<li>blobLink: boolean -- BLOB file link (plain hash)</li>
+<li>valueType: ValueTypeStrings ('string' | 'boolean' | 'number' | 'object')</li>
+</ul>
+<h3 id="example">Example</h3>
+<p>The following code adds a recipe for a ONE object type &quot;Mailbox&quot;:</p>
+<pre class="prettyprint source lang-javascript"><code>const ObjectRecipes from 'one.core/lib/object-recipes.js');
+
+if (!ObjectRecipes.hasRecipe('Mailbox')) {
+    ObjectRecipes.temporarilyAddRecipeToRuntime({
+        type: 'Recipe',
+        name: 'Mailbox',
+        rule: [
+            // SHA-256 hash pointing to OneTest$ImapAccount object that mailbox belongs to.
+            // Both the account and the name are the ID attributes of this VERSIONED object,
+            // meaning any Mailbox object with the same account and name will be a version of
+            // the same object, varying only in the data properties not marked as &quot;isID:true&quot;.
+            { itemprop: 'account', isId: true, referenceTo: new Set(['Account']) },
+            { itemprop: 'name', isId: true },
+            // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
+            // still valid. This 32 bit integer can be fully represented by a Javascript number.
+            { itemprop: 'uidValidity', valueType: 'number' },
+            // A JSON-stringified UID => OneTest$Email-BLOB-hash map
+            { itemprop: 'uidEmailBlobMap', valueType: 'object' },
+        ]
+    });
+}
+</code></pre>
+<p>A ONE object created using this recipe would look like this (indentation and newlines added
+fore readability, not present in the actual microdata):</p>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Mailbox&quot;>
+  &lt;span itemprop=&quot;account&quot;>8296cf598c1af767b5287....2bd96eae03448da3066aa&lt;/span>
+  &lt;span itemprop=&quot;name&quot;>INBOX&lt;/span>
+  &lt;span itemprop=&quot;uidValidity&quot;>1455785767&lt;/span>
+  &lt;span itemprop=&quot;uidEmailBlobMap&quot;>...[JSON]....&lt;/span>
+&lt;/span>
+</code></pre>
+</div>
+
+
+
+
+
 
 
 
@@ -1048,18 +1044,13 @@ fore readability, not present in the actual microdata):</p>
         </div>
     </dt>
     <dd></dd>
+
     <dt>
-        <dl>
-            <dt>
-                Type
-            </dt>
-            <dd>
-                
+        <p>Type: 
 <span class="param-type">TypeError</span>
 
-
-            </dd>
-        </dl>
+</p>
+        
     </dt>
     <dd></dd>
 </dl>
@@ -1105,19 +1096,7 @@ throws an error, also if the given recipe does not pass a few basic tests</p>
 
 
 
-<div class="description">
-    <p>Remove a recipe from memory. ONE core types are not removable.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1164,6 +1143,18 @@ throws an error, also if the given recipe does not pass a few basic tests</p>
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>Remove a recipe from memory. ONE core types are not removable.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -1259,29 +1250,7 @@ recipe does not exist or if it is a core type that must not be removed.</p>
 
 
 
-<div class="description">
-    <p>Any ONE object with a recipe where any one rule is for a property where <code>isId: true</code> is a
-<em>versioned object</em> with an idHash common to all versions, a version map (stored using
-the idHash) pointing to all versions.</p>
-<h3 id="example">Example</h3>
-<p>See <a href="module-object-recipes.html#.temporarilyAddRecipeToRuntime">temporarilyAddRecipeToRuntime</a>
-for an example of a definition of a versioned ONE object. Using that example of a <code>Mailbox</code>
-object the following call would return <code>true</code> and the output would be <code>&quot;Mailbox&quot; is a
-versioned type</code>:</p>
-<pre class="prettyprint source"><code>if (ObjectRecipes.isVersionedObjectType('Mailbox')) {
-    console.log('&quot;Mailbox&quot; is a versioned type');
-}</code></pre>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1328,6 +1297,28 @@ versioned type</code>:</p>
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>Any ONE object with a recipe where any one rule is for a property where <code>isId: true</code> is a
+<em>versioned object</em> with an idHash common to all versions, a version map (stored using
+the idHash) pointing to all versions.</p>
+<h3 id="example">Example</h3>
+<p>See <a href="module-object-recipes.html#.temporarilyAddRecipeToRuntime">temporarilyAddRecipeToRuntime</a>
+for an example of a definition of a versioned ONE object. Using that example of a <code>Mailbox</code>
+object the following call would return <code>true</code> and the output would be <code>&quot;Mailbox&quot; is a versioned type</code>:</p>
+<pre class="prettyprint source"><code>if (ObjectRecipes.isVersionedObjectType('Mailbox')) {
+    console.log('&quot;Mailbox&quot; is a versioned type');
+}
+</code></pre>
+</div>
+
+
+
+
+
 
 
 
@@ -1395,18 +1386,13 @@ versioned type</code>:</p>
         </div>
     </dt>
     <dd></dd>
+
     <dt>
-        <dl>
-            <dt>
-                Type
-            </dt>
-            <dd>
-                
+        <p>Type: 
 <span class="param-type">TypeError</span>
 
-
-            </dd>
-        </dl>
+</p>
+        
     </dt>
     <dd></dd>
 </dl>
@@ -1452,20 +1438,7 @@ otherwise.</p>
 
 
 
-<div class="description">
-    <p>A dynamic type check which is also accepted by Flow to turn a <code>string</code> into a
-<a href="global.html#OneVersionedObjectTypeNames">OneVersionedObjectTypeNames</a>.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1512,6 +1485,19 @@ otherwise.</p>
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>A dynamic type check which is also accepted by Flow to turn a <code>string</code> into a
+<a href="global.html#OneVersionedObjectTypeNames">OneVersionedObjectTypeNames</a>.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -1579,18 +1565,13 @@ otherwise.</p>
         </div>
     </dt>
     <dd></dd>
+
     <dt>
-        <dl>
-            <dt>
-                Type
-            </dt>
-            <dd>
-                
+        <p>Type: 
 <span class="param-type">TypeError</span>
 
-
-            </dd>
-        </dl>
+</p>
+        
     </dt>
     <dd></dd>
 </dl>
@@ -1636,13 +1617,13 @@ otherwise.</p>
 
 
 
+
+
 <div class="description">
     <p>Get an array with all types known to the currently running instance. This checks memory, not
 persistent storage, so only types actually loaded are found. Since all types registered with
 an instance are automatically loaded this should match the registered types.</p>
 </div>
-
-
 
 
 
@@ -1743,22 +1724,7 @@ ONE object types.</p>
 
 
 
-<div class="description">
-    <p><a href="global.html#RecipeRule">RecipeRule</a> objects in <a href="global.html#RecipeObj">Recipes</a> can link to other RecipeRule objects
-in the same recipe by name. They inherit all properties of the linked rule, but any
-properties defined in the linking rule override or add to what is inherited from the linked
-rule.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1806,6 +1772,21 @@ property to inherit properties of the linked named rule</p></td>
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p><a href="global.html#RecipeRule">RecipeRule</a> objects in <a href="global.html#RecipeObj">Recipes</a> can link to other RecipeRule objects
+in the same recipe by name. They inherit all properties of the linked rule, but any
+properties defined in the linking rule override or add to what is inherited from the linked
+rule.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -1910,7 +1891,7 @@ rule to inherit from, otherwise returns the source rule itself</p>
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
 </footer>
 
 <script> prettyPrint(); </script>

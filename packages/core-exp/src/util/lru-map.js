@@ -21,22 +21,21 @@ import type {Void} from '../core-types.js';
  * object and uses the fact that that object's iterator uses insertion order. Each time a key is
  * accessed - get or set - it is removed and reinserted. That means that at the beginning of the
  * Map iterator there will always be the least recently used item.
+ * See {@link module:util/lru-map|util/lru-map}
  * @global
  * @typedef {Object} LruMapObj
  * @property {function(*):Iterator} $Iterator - The iterator `[Symbol.iterator]` of the
- * underlying `Map` object
- * @property {function(*):*} get
- * @property {function(*,*)} set
- * @property {function()} clear
- * @property {function():Iterator} entries - The `entries()` function of the underlying `Map`
- * object
+ * underlying `Map` object so that this object can be used e.g. in a `for...of` loop. The
+ * iterator is obtained by calling `entries()` on the underlying `Map` object.
+ * @property {function(*):*} get - `(K) => Void<V>`
+ * @property {function(*,*)} set - `(K, V) => void`
+ * @property {function()} clear - `() => void`
  */
 export type LruMapObj<K, V> = {|
     @@iterator(): Iterator<[K, V]>,
     get: (K) => Void<V>,
     set: (K, V) => void,
-    clear: () => void,
-    entries: () => Iterator<[K, V]>
+    clear: () => void
 |};
 
 /**
@@ -91,16 +90,14 @@ export function create<K, V> (maxSize: number): LruMapObj<K, V> {
 
     const clear = () => collection.clear();
 
-    const entries = () => collection.entries();
-
     // $FlowIssue - https://github.com/facebook/flow/issues/1163#issuecomment-452240248
     return {
+        // This syntax chosen because that is what is best for Flow, which does not know symbols
         [Symbol.iterator] () {
             return collection.entries();
         },
         get,
         set,
-        clear,
-        entries
+        clear
     };
 }

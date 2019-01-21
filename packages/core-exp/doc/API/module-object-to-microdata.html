@@ -58,12 +58,12 @@ microdata string. We do this by using an array instead of a hash to store the ru
 individual items for each ONE object type. The ordering of the array is used during
 creation and also during parsing of ONE Microdata.</p>
 <p>A ONE microdata object contains any of these items:
-  a) simple values (strings - everything that is not a string must be &quot;stringified&quot;)
-  b) simple links: hashes pointing to unspecified files (BLOBs/CLOBs) identified by their
-     crypto-hash
-  c) ONE object links: hashes pointing to files containing another ONE microdata object
-  d) (&quot;imploded form&quot;) instead of a link to a ONE object it can contain that object directly.
-  e) same as d) but it is a direct include, not an imploded reference object</p>
+a) simple values (strings - everything that is not a string must be &quot;stringified&quot;)
+b) simple links: hashes pointing to unspecified files (BLOBs/CLOBs) identified by their
+crypto-hash
+c) ONE object links: hashes pointing to files containing another ONE microdata object
+d) (&quot;imploded form&quot;) instead of a link to a ONE object it can contain that object directly.
+e) same as d) but it is a direct include, not an imploded reference object</p>
 <p>The rules to create ONE objects are kept as simple as possible. Data checks are mostly left
 out of the specification apart from basic &quot;type&quot; tests. The converter will write whatever it
 gets, as long as there is a rule for it, and it will write it n times or just once depending
@@ -186,9 +186,9 @@ and ID hashes different from the hash of an ordinary ONE object that happens to 
 the properties that also are ID properties, so that no (concrete) ONE object's SHA-256 is
 the same as its ID hash.</p>
 <p>Normal object:</p>
-<p>  <code>&lt;span itemScope itemType=&quot;http://refin.io/MyType&quot;&gt;...&lt;/span&gt;</code></p>
+<p><code>&lt;span itemScope itemType=&quot;http://refin.io/MyType&quot;&gt;...&lt;/span&gt;</code></p>
 <p>ID object (purely virtual):</p>
-<p>  <code>&lt;span data-id-object=&quot;true&quot; itemScope itemType=&quot;http://refin.io/MyType&quot;&gt;...&lt;/span&gt;</code></p>
+<p><code>&lt;span data-id-object=&quot;true&quot; itemScope itemType=&quot;http://refin.io/MyType&quot;&gt;...&lt;/span&gt;</code></p>
 </div>
 
 
@@ -271,25 +271,7 @@ the same as its ID hash.</p>
 
 
 
-<div class="description">
-    <p>If we save random user/3rd party supplied strings within an HTML document we must escape
-characters that would cause problems with HTML parsing. The reverse is done in the module
-doing the opposite conversion from microdata to (Javascript) object.</p>
-<p>The strings go between HTML tags, for attributes inside HTML tags we would also have to
-change single and double quote characters because both could be used to enclose the attribute
-string. Something to keep in mind should ONE microdata ever use attributes.</p>
-<p>See <a href="https://stackoverflow.com/a/7279035/544779">https://stackoverflow.com/a/7279035/544779</a></p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -337,6 +319,24 @@ characters that would break the HTML parsing of the microdata</p></td>
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>If we save random user/3rd party supplied strings within an HTML document we must escape
+characters that would cause problems with HTML parsing. The reverse is done in the module
+doing the opposite conversion from microdata to (Javascript) object.</p>
+<p>The strings go between HTML tags, for attributes inside HTML tags we would also have to
+change single and double quote characters because both could be used to enclose the attribute
+string. Something to keep in mind should ONE microdata ever use attributes.</p>
+<p>See <a href="https://stackoverflow.com/a/7279035/544779">https://stackoverflow.com/a/7279035/544779</a></p>
+</div>
+
+
+
+
+
 
 
 
@@ -432,22 +432,7 @@ respective HTML entities</p>
 
 
 
-<div class="description">
-    <p>A tiny wrapper around Array.prototype.sort that only sorts when the sequence does not matter,
-which means arrays [1, 3, 2] and [2, 1, 3] are the same because they represent a &quot;bag of values&quot;
-rather than an actual sequence. In this case we have to impose an order ourselves so that the
-same microdata string is created no matter in which (random) order we get the array.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -556,6 +541,21 @@ array so that the SHA-256 hash of the microdata string representation always is 
 
 
 
+<div class="description">
+    <p>A tiny wrapper around Array.prototype.sort that only sorts when the sequence does not matter,
+which means arrays [1, 3, 2] and [2, 1, 3] are the same because they represent a &quot;bag of values&quot;
+rather than an actual sequence. In this case we have to impose an order ourselves so that the
+same microdata string is created no matter in which (random) order we get the array.</p>
+</div>
+
+
+
+
+
+
+
+
+
 
 
 <dl class="details">
@@ -646,23 +646,7 @@ array so that the SHA-256 hash of the microdata string representation always is 
 
 
 
-<div class="description">
-    <p>Convert the Javascript object representation of a ONE object to microdata following the
-rules in object-recipes.js. An exception is thrown if there is a problem during the conversion.
-<strong>Note</strong> Any property not found in a rule is ignored - we iterate over the rules and
-then check for a property on the object. Also, any rule for which there is no data is ignored
-unless it is an ID rule, since properties identifying the object cannot be missing.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -772,6 +756,22 @@ data properties, but as a normal (non-ID) ONE object.</p></td>
 
 
 
+<div class="description">
+    <p>Convert the Javascript object representation of a ONE object to microdata following the
+rules in object-recipes.js. An exception is thrown if there is a problem during the conversion.
+<strong>Note</strong> Any property not found in a rule is ignored - we iterate over the rules and
+then check for a property on the object. Also, any rule for which there is no data is ignored
+unless it is an ID rule, since properties identifying the object cannot be missing.</p>
+</div>
+
+
+
+
+
+
+
+
+
 
 
 <dl class="details">
@@ -835,21 +835,16 @@ data properties, but as a normal (non-ID) ONE object.</p></td>
         </div>
     </dt>
     <dd></dd>
+
     <dt>
-        <dl>
-            <dt>
-                Type
-            </dt>
-            <dd>
-                
+        <p>Type: 
 <span class="param-type">Error</span>
 |
 
 <span class="param-type">TypeError</span>
 
-
-            </dd>
-        </dl>
+</p>
+        
     </dt>
     <dd></dd>
 </dl>
@@ -903,7 +898,7 @@ data properties, but as a normal (non-ID) ONE object.</p></td>
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
 </footer>
 
 <script> prettyPrint(); </script>

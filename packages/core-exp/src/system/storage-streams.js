@@ -41,7 +41,7 @@ export const USE_BASE64 = undefined;
  *
  * For ONE objects and CLOBs:
  * - 'utf8': UTF-8 string stream of UTF-8 contents
- *
+ * @static
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
@@ -60,7 +60,7 @@ export function createFileReadStream (
  * file-creating actions.
  *
  * Have a look at the description of the {@link SimpleWriteStream} object returned by the method.
- *
+ * @static
  * @param {('base64'|'utf8')} [encoding] - 'utf8' for text file streams or 'base64' for base64
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.

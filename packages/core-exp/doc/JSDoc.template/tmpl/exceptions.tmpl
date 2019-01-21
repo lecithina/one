@@ -9,7 +9,10 @@
         </div>
     </dt>
     <dd></dd>
+
     <dt>
+        <p>Type: <?js= this.partial('type.tmpl', data.type.names) ?></p>
+        <?js if (false) {?>
         <dl>
             <dt>
                 Type
@@ -18,6 +21,7 @@
                 <?js= this.partial('type.tmpl', data.type.names) ?>
             </dd>
         </dl>
+        <?js } ?>
     </dt>
     <dd></dd>
 </dl>

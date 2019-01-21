@@ -239,13 +239,13 @@ td, th
     margin: 0;
     text-align: left;
     vertical-align: top;
-    padding: 4px 6px;
+    padding: 5px 12px;
     display: table-cell;
 }
 
 thead tr
 {
-    background-color: #ddd;
+    background-color: #eee;
     font-weight: bold;
 }
 
@@ -283,7 +283,7 @@ tr > th:last-child { border-right: 1px solid #ddd; }
 }
 
 h4.name {
-    margin-top: 2.5em;
+    margin-top: 3em;
     border-top: 8px solid #333;
     padding: 0.75em 1em;
     border-bottom: 2px dotted #666;
@@ -373,6 +373,14 @@ h4.name {
   -moz-user-select: text;
   -ms-user-select: text;
   user-select: text;
+}
+
+h5.params {
+    margin: 1.4em 0 0.4em 0;
+}
+
+table.params {
+    margin: 0.4em 0 1.4em 0;
 }
 
 .params .name, .props .name, .name code, .param-type {

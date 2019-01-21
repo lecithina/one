@@ -158,55 +158,7 @@ current object.</p></div>
 
 
 
-<div class="description">
-    <p>Function to iterate over a ONE object graph in storage starting from a given root node. The
-function returns a promise that resolves when all nodes have been visited, or rejects when
-there was an error - for example in the given per-node callback function.</p>
-<ul>
-<li><p>Depth first: The algorithm descends down the first link it finds in an object, and only when
-it went all the way down and visited all nodes on the linked object does it visit the next
-link in the current object.</p>
-</li>
-<li><p>Direction either is top-down (default) or bottom-up.
-Top down: The algorithm calls the given callback function for each node <strong>before</strong> it
-visits any linked nodes. That means the callback function is first called for parent nodes,
-and then for the children (descending into the graph).
-Bottom up: The algorithm only calls the given callback function for each node <strong>after</strong> it
-has visited all its linked nodes. That means the callback function is called for leaf nodes
-first, then for its parents.</p>
-</li>
-<li><p>Every node is sent only once even if it is linked more than once.</p>
-</li>
-<li><p>Child node iteration order is consistent but depends on the recipe and the data: If your
-Reference objects are in an array their order may be either determined by your application
-or by ONE, which sorts them alphabetically to ensure microdata that always produces the
-same hash.</p>
-</li>
-<li><p>Versioned and unversioned concrete object hash links: The callback is called for both kinds
-of ONE objects. The objects are loaded from storage and the callback is called.</p>
-</li>
-<li><p>Clob/Blob hash links: Those are ignored, i.e. the callback is NOT called and those files
-are not loaded.</p>
-</li>
-<li><p>ID object links: The behavior when iterating over ID links is configurable (option
-parameter). The callback function is called for each version or only for the latest
-version. Cycles created by ID object links are detected and iterated over only once.</p>
-</li>
-</ul>
-<p>You can <strong>stop iteration</strong> without the iterator promise rejecting by throwing an Error
-whose <code>name</code> property is &quot;StopIterator&quot; from within the callback function. Any other error
-causes the iterator promise to reject with that error.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -335,6 +287,61 @@ waits until the promise resolves before proceeding. Return values are ignored.</
 
 
 
+<div class="description">
+    <p>Function to iterate over a ONE object graph in storage starting from a given root node. The
+function returns a promise that resolves when all nodes have been visited, or rejects when
+there was an error - for example in the given per-node callback function.</p>
+<ul>
+<li>
+<p>Depth first: The algorithm descends down the first link it finds in an object, and only when
+it went all the way down and visited all nodes on the linked object does it visit the next
+link in the current object.</p>
+</li>
+<li>
+<p>Direction either is top-down (default) or bottom-up.
+Top down: The algorithm calls the given callback function for each node <strong>before</strong> it
+visits any linked nodes. That means the callback function is first called for parent nodes,
+and then for the children (descending into the graph).
+Bottom up: The algorithm only calls the given callback function for each node <strong>after</strong> it
+has visited all its linked nodes. That means the callback function is called for leaf nodes
+first, then for its parents.</p>
+</li>
+<li>
+<p>Every node is sent only once even if it is linked more than once.</p>
+</li>
+<li>
+<p>Child node iteration order is consistent but depends on the recipe and the data: If your
+Reference objects are in an array their order may be either determined by your application
+or by ONE, which sorts them alphabetically to ensure microdata that always produces the
+same hash.</p>
+</li>
+<li>
+<p>Versioned and unversioned concrete object hash links: The callback is called for both kinds
+of ONE objects. The objects are loaded from storage and the callback is called.</p>
+</li>
+<li>
+<p>Clob/Blob hash links: Those are ignored, i.e. the callback is NOT called and those files
+are not loaded.</p>
+</li>
+<li>
+<p>ID object links: The behavior when iterating over ID links is configurable (option
+parameter). The callback function is called for each version or only for the latest
+version. Cycles created by ID object links are detected and iterated over only once.</p>
+</li>
+</ul>
+<p>You can <strong>stop iteration</strong> without the iterator promise rejecting by throwing an Error
+whose <code>name</code> property is &quot;StopIterator&quot; from within the callback function. Any other error
+causes the iterator promise to reject with that error.</p>
+</div>
+
+
+
+
+
+
+
+
+
 
 
 <dl class="details">
@@ -428,20 +435,7 @@ whose name property is <code>StopIterator</code>.</p>
 
 
 
-<div class="description">
-    <p>Same as iterate but it takes an ID hash instead of a hash and calls the iterator for
-each version of the ID object.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -565,6 +559,19 @@ waits until the promise resolves before proceeding. Return values are ignored.</
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>Same as iterate but it takes an ID hash instead of a hash and calls the iterator for
+each version of the ID object.</p>
+</div>
+
+
+
+
+
 
 
 
@@ -1172,7 +1179,7 @@ timestamp.</p></td>
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
 </footer>
 
 <script> prettyPrint(); </script>

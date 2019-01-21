@@ -253,25 +253,7 @@ initialized yet</p>
 
 
 
-<div class="description">
-    <p>Load the map files used by the app. If bootstrapping fails because the bootstrap objects
-don't exist they are silently created.</p>
-<p>Required files - created if they don't exist, 8 in total:</p>
-<ul>
-<li>Person object (instance owner) incl. Object map and Plan (4)</li>
-<li>Instance object, incl. Object map and Plan (4)</li>
-</ul>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -318,6 +300,24 @@ don't exist they are silently created.</p>
     
     </tbody>
 </table>
+
+
+
+
+<div class="description">
+    <p>Load the map files used by the app. If bootstrapping fails because the bootstrap objects
+don't exist they are silently created.</p>
+<p>Required files - created if they don't exist, 8 in total:</p>
+<ul>
+<li>Person object (instance owner) incl. Object map and Plan (4)</li>
+<li>Instance object, incl. Object map and Plan (4)</li>
+</ul>
+</div>
+
+
+
+
+
 
 
 
@@ -412,74 +412,7 @@ don't exist they are silently created.</p>
 
 
 
-<div class="description">
-    <p>Adds a recipe consisting of an array of objects of type RecipeRule for the given type
-string. The recipe's rules are checked for the property names and the corresponding types but
-no further: For example, if you forget &quot;itemprop&quot; (mandatory, a string) in a rule, or if you
-have the wrong type of item on a rule property a TypeError is thrown. However, for &quot;type&quot; and
-a rule's &quot;itemprop&quot; string property we only guard against HTML-breaking &quot;&lt;&quot; and &quot;&gt;&quot; and
-against whitespace, and we don't check if any other recipes you refer to exist and a wide
-range of conceivable problems.</p>
-<p>A recipe for a ONE object type consists of arrays of objects describing the data properties.
-Allowed rule properties are explained in <a href="global.html#RecipeRule">RecipeRule</a>, short summary:</p>
-<p>Mandatory:</p>
-<ul>
-<li>itemprop: string</li>
-</ul>
-<p>Optional:</p>
-<ul>
-<li>makeHref: boolean</li>
-<li>referenceTo: Set<OneObjectTypeNames | '*'>  // '*' means any known ONE object type</li>
-<li>isId: boolean</li>
-<li>list: 'orderedByONE'|'orderedByApp'</li>
-<li>hashLink: boolean -- object link (plain hash)</li>
-<li>idLink: boolean -- object ID link (plain hash)</li>
-<li>clobLink: boolean -- CLOB file link (plain hash)</li>
-<li>blobLink: boolean -- BLOB file link (plain hash)</li>
-<li>valueType: ValueTypeStrings ('string' | 'boolean' | 'number' | 'object')</li>
-</ul>
-<h3 id="example">Example</h3>
-<p>The following code adds a recipe for a ONE object type &quot;Mailbox&quot;:</p>
-<pre class="prettyprint source lang-javascript"><code>const ObjectRecipes from 'one.core/lib/object-recipes.js');
-
-if (!ObjectRecipes.hasRecipe('Mailbox')) {
-    ObjectRecipes.temporarilyAddRecipeToRuntime({
-        type: 'Recipe',
-        name: 'Mailbox',
-        rule: [
-            // A SHA-256 hash pointing to an OneTest$ImapAccount object that this mailbox
-            // belongs to. Both the account and the name are the ID attributes of this
-            // VERSIONED object, meaning any Mailbox object with the same account and name
-            // will be a version of the same object, varying only in the data properties not
-            // marked as &quot;isID:true&quot;.
-            { itemprop: 'account', isId: true, referenceTo: new Set(['Reference','Account']) },
-            { itemprop: 'name', isId: true },
-            // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
-            // still valid. This 32 bit integer can be fully represented by a Javascript number.
-            { itemprop: 'uidValidity', valueType: 'number' },
-            // A JSON-stringified UID => Email-BLOB-hash map
-            { itemprop: 'uidEmailBlobMap', valueType: 'object' },
-        ]
-    });
-}</code></pre><p>A ONE object created using this recipe would look like this (indentation and newlines added
-fore readability, not present in the actual microdata):</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Mailbox&quot;>
-  &lt;span itemprop=&quot;account&quot;>8296cf598c1af767b5287....2bd96eae03448da3066aa&lt;/span>
-  &lt;span itemprop=&quot;name&quot;>INBOX&lt;/span>
-  &lt;span itemprop=&quot;uidValidity&quot;>1455785767&lt;/span>
-  &lt;span itemprop=&quot;uidEmailBlobMap&quot;>...[JSON]...&lt;/span>
-&lt;/span></code></pre>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -576,6 +509,76 @@ object update to appear in that Plan. If not present the function executes its o
 
 
 
+<div class="description">
+    <p>Adds a recipe consisting of an array of objects of type RecipeRule for the given type
+string. The recipe's rules are checked for the property names and the corresponding types but
+no further: For example, if you forget &quot;itemprop&quot; (mandatory, a string) in a rule, or if you
+have the wrong type of item on a rule property a TypeError is thrown. However, for &quot;type&quot; and
+a rule's &quot;itemprop&quot; string property we only guard against HTML-breaking &quot;&lt;&quot; and &quot;&gt;&quot; and
+against whitespace, and we don't check if any other recipes you refer to exist and a wide
+range of conceivable problems.</p>
+<p>A recipe for a ONE object type consists of arrays of objects describing the data properties.
+Allowed rule properties are explained in <a href="global.html#RecipeRule">RecipeRule</a>, short summary:</p>
+<p>Mandatory:</p>
+<ul>
+<li>itemprop: string</li>
+</ul>
+<p>Optional:</p>
+<ul>
+<li>makeHref: boolean</li>
+<li>referenceTo: Set&lt;OneObjectTypeNames | '<em>'&gt;  // '</em>' means any known ONE object type</li>
+<li>isId: boolean</li>
+<li>list: 'orderedByONE'|'orderedByApp'</li>
+<li>hashLink: boolean -- object link (plain hash)</li>
+<li>idLink: boolean -- object ID link (plain hash)</li>
+<li>clobLink: boolean -- CLOB file link (plain hash)</li>
+<li>blobLink: boolean -- BLOB file link (plain hash)</li>
+<li>valueType: ValueTypeStrings ('string' | 'boolean' | 'number' | 'object')</li>
+</ul>
+<h3 id="example">Example</h3>
+<p>The following code adds a recipe for a ONE object type &quot;Mailbox&quot;:</p>
+<pre class="prettyprint source lang-javascript"><code>const ObjectRecipes from 'one.core/lib/object-recipes.js');
+
+if (!ObjectRecipes.hasRecipe('Mailbox')) {
+    ObjectRecipes.temporarilyAddRecipeToRuntime({
+        type: 'Recipe',
+        name: 'Mailbox',
+        rule: [
+            // A SHA-256 hash pointing to an OneTest$ImapAccount object that this mailbox
+            // belongs to. Both the account and the name are the ID attributes of this
+            // VERSIONED object, meaning any Mailbox object with the same account and name
+            // will be a version of the same object, varying only in the data properties not
+            // marked as &quot;isID:true&quot;.
+            { itemprop: 'account', isId: true, referenceTo: new Set(['Reference','Account']) },
+            { itemprop: 'name', isId: true },
+            // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
+            // still valid. This 32 bit integer can be fully represented by a Javascript number.
+            { itemprop: 'uidValidity', valueType: 'number' },
+            // A JSON-stringified UID => Email-BLOB-hash map
+            { itemprop: 'uidEmailBlobMap', valueType: 'object' },
+        ]
+    });
+}
+</code></pre>
+<p>A ONE object created using this recipe would look like this (indentation and newlines added
+fore readability, not present in the actual microdata):</p>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Mailbox&quot;>
+  &lt;span itemprop=&quot;account&quot;>8296cf598c1af767b5287....2bd96eae03448da3066aa&lt;/span>
+  &lt;span itemprop=&quot;name&quot;>INBOX&lt;/span>
+  &lt;span itemprop=&quot;uidValidity&quot;>1455785767&lt;/span>
+  &lt;span itemprop=&quot;uidEmailBlobMap&quot;>...[JSON]...&lt;/span>
+&lt;/span>
+</code></pre>
+</div>
+
+
+
+
+
+
+
+
+
 
 
 <dl class="details">
@@ -667,13 +670,13 @@ and the new Recipe objects</p>
 
 
 
+
+
 <div class="description">
     <p>If init() is to be called more than once close() must be called first. There can be only one
 ONE instance in a runtime environment. This is used by mocha storage tests which do the same
 storage-init followed by storage-deletion for each test file.</p>
 </div>
-
-
 
 
 
@@ -778,7 +781,7 @@ storage-init followed by storage-deletion for each test file.</p>
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
 </footer>
 
 <script> prettyPrint(); </script>

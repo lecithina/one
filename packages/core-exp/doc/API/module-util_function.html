@@ -150,93 +150,7 @@ specific, so that they could be used for other purposes too.</p></div>
 
 
 
-<div class="description">
-    <p>This function creates an asynchronous wrapper (function) that catches exceptions thrown by the
-function and reports them through a callback function. Optionally it rethrows the intercepted
-exception.</p>
-<h3 id="two-different-use-cases">Two different use cases</h3>
-<ol>
-<li><p>A t-pipe (like
-<a href="https://en.wikipedia.org/wiki/Tee_(command)">the &quot;tee&quot; Unix command</a>)
-where we intercept the exception to send it to a 3rd party that otherwise would not see the
-error through a callback function, but then rethrow the exception so that the function's
-parent (caller) does not notice the interception.</p>
-</li>
-<li><p>Functions that run decoupled from the code that started the, for example through
-<code>setTimeout</code>. They have no parent, if they throw the exception would immediately end up
-with the runtime. The wrapper catches the exception and redirects the error object to a
-callback.</p>
-</li>
-</ol>
-<h3 id="explanation">Explanation</h3>
-<p>The structure of this function is a function that returns a function that returns a function:</p>
-<pre class="prettyprint source lang-javascript"><code>((Error) => void, ?boolean) => (Function) => (...args: Array&lt;any>) => any</code></pre><p>The first function takes a callback to be invoked each time there is an error, which receives
-the <code>Error</code> object as its single argument.</p>
-<ol>
-<li><p>The second function receives the function that should be wrapped.</p>
-</li>
-<li><p>The first function is the wrapped function, which is used in place of the original function.</p>
-</li>
-<li><p>Those three steps are potentially located in very different places/modules.</p>
-</li>
-</ol>
-<p>Functions returning functions are a method to cross-connect different places in modules
-independent of their lexical hierarchy. Imagine a traveler wandering to many different
-places, collecting data and learning new methods, and at the end, after coming back home,
-putting it all together, using the new methods learned on the journey and the information
-collected in the many places they visited to create something new in the final location.</p>
-<p>Our scenario is that you have one error callback function to collect errors from several
-functions that you don't invoke but that you control (for example, our chum-exporter service
-functions are even invoked from an external 3rd party, but the exporter as the &quot;manager&quot; of
-the &quot;employees&quot; (the service functions) should be informed, not the &quot;customer&quot; who placed
-an order (the remote instance).</p>
-<p>That single callback is used to collect errors from several functions, and each of the
-functions are expected to be called many times.</p>
-<p>Our scenario would look like this:</p>
-<ol>
-<li><p>ONE TIME: The onError callback is provided (you get a new function for step 2). Since this
-step is performed only once you get one partially applied function back that can now be
-used for all service functions.</p>
-<pre class="prettyprint source lang-javascript"><code>// Create a wrapper and an error callback function one time
-const errorWrapper = FunctionUtils.createNeverFailAsyncErrorWrapper(
-    error => console.log(error)
-);</code></pre></li>
-<li><p>MANY TIMES: You can use the error wrapper function created in step 1. many times, for as
-many functions as you like. The function that is to be watched for errors is provided as
-the single argument for the 2nd step. This yields a wrapped function that functions just
-like an unwrapped one, except that errors are sent to the <code>onError</code> function provided in
-step 1., after which they are rethrown if <code>rethrow</code> was set to <code>true</code>.</p>
-<pre class="prettyprint source lang-javascript"><code>// Apply the wrapper to many functions
-const wrappedFunction1 = errorWrapper(myFunction1);
-const wrappedFunction2 = errorWrapper(myFunction2);</code></pre></li>
-<li><p>MANY MANY(!) TIMES: The respective wrapped function is called many times (in our
-chum-exporter service function example, to respond to requests by the remote instance,
-e.g. to send a file). Only if there is an error does the presence of the wrapper around the
-original function have any impact.</p>
-<pre class="prettyprint source lang-javascript"><code>// Use the wrapped functions many, many times
-myArray1.map(val => wrappedFunction1(val));
-...
-const someResult1 = wrappedFunction2(...arguments1);
-const someResult2 = wrappedFunction2(...arguments2);</code></pre></li>
-</ol>
-<h3 id="example-of-usage-in-one">Example of usage in One</h3>
-<p>Module <a href="module-chum-exporter.html">chum-exporter's</a> service functions provided to a remote
-instance through a websocket-promisifier controlled connection. The caller of the function is
-the websocket-promisifier, which when it gets a rejected promise returns a generic error message
-to the remote instance. We create a T-pipe like mechanism to also send the error to the main
-exporter function's promise, which in turn is used to inform the overall Chum parent module
-that a service requested by the remote instance had a problem.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -287,6 +201,108 @@ that a service requested by the remote instance had a problem.</p>
 
 
 
+<div class="description">
+    <p>This function creates an asynchronous wrapper (function) that catches exceptions thrown by the
+function and reports them through a callback function. Optionally it rethrows the intercepted
+exception.</p>
+<h3 id="two-different-use-cases">Two different use cases</h3>
+<ol>
+<li>
+<p>A t-pipe (like
+<a href="https://en.wikipedia.org/wiki/Tee_(command)">the &quot;tee&quot; Unix command</a>)
+where we intercept the exception to send it to a 3rd party that otherwise would not see the
+error through a callback function, but then rethrow the exception so that the function's
+parent (caller) does not notice the interception.</p>
+</li>
+<li>
+<p>Functions that run decoupled from the code that started the, for example through
+<code>setTimeout</code>. They have no parent, if they throw the exception would immediately end up
+with the runtime. The wrapper catches the exception and redirects the error object to a
+callback.</p>
+</li>
+</ol>
+<h3 id="explanation">Explanation</h3>
+<p>The structure of this function is a function that returns a function that returns a function:</p>
+<pre class="prettyprint source lang-javascript"><code>((Error) => void, ?boolean) => (Function) => (...args: Array&lt;any>) => any
+</code></pre>
+<p>The first function takes a callback to be invoked each time there is an error, which receives
+the <code>Error</code> object as its single argument.</p>
+<ol>
+<li>
+<p>The second function receives the function that should be wrapped.</p>
+</li>
+<li>
+<p>The first function is the wrapped function, which is used in place of the original function.</p>
+</li>
+<li>
+<p>Those three steps are potentially located in very different places/modules.</p>
+</li>
+</ol>
+<p>Functions returning functions are a method to cross-connect different places in modules
+independent of their lexical hierarchy. Imagine a traveler wandering to many different
+places, collecting data and learning new methods, and at the end, after coming back home,
+putting it all together, using the new methods learned on the journey and the information
+collected in the many places they visited to create something new in the final location.</p>
+<p>Our scenario is that you have one error callback function to collect errors from several
+functions that you don't invoke but that you control (for example, our chum-exporter service
+functions are even invoked from an external 3rd party, but the exporter as the &quot;manager&quot; of
+the &quot;employees&quot; (the service functions) should be informed, not the &quot;customer&quot; who placed
+an order (the remote instance).</p>
+<p>That single callback is used to collect errors from several functions, and each of the
+functions are expected to be called many times.</p>
+<p>Our scenario would look like this:</p>
+<ol>
+<li>
+<p>ONE TIME: The onError callback is provided (you get a new function for step 2). Since this
+step is performed only once you get one partially applied function back that can now be
+used for all service functions.</p>
+<pre class="prettyprint source lang-javascript"><code>// Create a wrapper and an error callback function one time
+const errorWrapper = FunctionUtils.createNeverFailAsyncErrorWrapper(
+    error => console.log(error)
+);
+</code></pre>
+</li>
+<li>
+<p>MANY TIMES: You can use the error wrapper function created in step 1. many times, for as
+many functions as you like. The function that is to be watched for errors is provided as
+the single argument for the 2nd step. This yields a wrapped function that functions just
+like an unwrapped one, except that errors are sent to the <code>onError</code> function provided in
+step 1., after which they are rethrown if <code>rethrow</code> was set to <code>true</code>.</p>
+<pre class="prettyprint source lang-javascript"><code>// Apply the wrapper to many functions
+const wrappedFunction1 = errorWrapper(myFunction1);
+const wrappedFunction2 = errorWrapper(myFunction2);
+</code></pre>
+</li>
+<li>
+<p>MANY MANY(!) TIMES: The respective wrapped function is called many times (in our
+chum-exporter service function example, to respond to requests by the remote instance,
+e.g. to send a file). Only if there is an error does the presence of the wrapper around the
+original function have any impact.</p>
+<pre class="prettyprint source lang-javascript"><code>// Use the wrapped functions many, many times
+myArray1.map(val => wrappedFunction1(val));
+...
+const someResult1 = wrappedFunction2(...arguments1);
+const someResult2 = wrappedFunction2(...arguments2);
+</code></pre>
+</li>
+</ol>
+<h3 id="example-of-usage-in-one">Example of usage in One</h3>
+<p>Module <a href="module-chum-exporter.html">chum-exporter's</a> service functions provided to a remote
+instance through a websocket-promisifier controlled connection. The caller of the function is
+the websocket-promisifier, which when it gets a rejected promise returns a generic error message
+to the remote instance. We create a T-pipe like mechanism to also send the error to the main
+exporter function's promise, which in turn is used to inform the overall Chum parent module
+that a service requested by the remote instance had a problem.</p>
+</div>
+
+
+
+
+
+
+
+
+
 
 
 <dl class="details">
@@ -318,7 +334,7 @@ that a service requested by the remote instance had a problem.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line120">line 120</a>
+        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line121">line 121</a>
     </li></ul></dd>
     
 
@@ -345,8 +361,8 @@ that a service requested by the remote instance had a problem.</p>
 
         
 <div class="param-desc">
-    <p>Returns an <a href="global.html#NeverFailAsyncErrorWrapper">NeverFailAsyncErrorWrapper</a> function
-that takes a function as argument, which is then wrapped by a try/catch and returns an
+    <p>Returns a <a href="global.html#NeverFailAsyncErrorWrapper">NeverFailAsyncErrorWrapper</a> function
+that takes a function as argument, which is then wrapped by a try/catch and returns a
 <a href="global.html#NeverFailAsyncErrorWrappedFn">NeverFailAsyncErrorWrappedFn</a> function. The wrapped function returns the return value of
 the function it wraps <strong>or <code>undefined</code></strong> in case of an error, unless <code>rethrow</code> is <code>true</code>.</p>
 </div>
@@ -380,28 +396,7 @@ the function it wraps <strong>or <code>undefined</code></strong> in case of an e
 
 
 
-<div class="description">
-    <p>This function is <em>almost</em> the same as createNeverFailAsyncErrorWrapper --
-but the vital difference is that this wrapper 1) rethrows the error and 2) on success returns
-the value returned by the wrapped function, instead of always returning <code>undefined</code> no matter
-what.</p>
-<p>This version of the error wrapper is meant for scenarios where the error handling and the
-invocation belong to different scopes. An example is the chum-exporter: It's service
-functions are invoked by the websocket-promisifier reacting to network requests, but exceptions
-should be handled in the context of the chum-exporter. The calling modules still wants to
-receive all the values, and at least know if there is an exception to inform the remote
-instance, even if it does not do any error handling for it.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -452,6 +447,27 @@ instance, even if it does not do any error handling for it.</p>
 
 
 
+<div class="description">
+    <p>This function is <em>almost</em> the same as createNeverFailAsyncErrorWrapper --
+but the vital difference is that this wrapper 1) rethrows the error and 2) on success returns
+the value returned by the wrapped function, instead of always returning <code>undefined</code> no matter
+what.</p>
+<p>This version of the error wrapper is meant for scenarios where the error handling and the
+invocation belong to different scopes. An example is the chum-exporter: It's service
+functions are invoked by the websocket-promisifier reacting to network requests, but exceptions
+should be handled in the context of the chum-exporter. The calling modules still wants to
+receive all the values, and at least know if there is an exception to inform the remote
+instance, even if it does not do any error handling for it.</p>
+</div>
+
+
+
+
+
+
+
+
+
 
 
 <dl class="details">
@@ -483,7 +499,7 @@ instance, even if it does not do any error handling for it.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line241">line 241</a>
+        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line242">line 242</a>
     </li></ul></dd>
     
 
@@ -510,8 +526,8 @@ instance, even if it does not do any error handling for it.</p>
 
         
 <div class="param-desc">
-    <p>Returns an <a href="global.html#RethrowingAsyncErrorWrapper">RethrowingAsyncErrorWrapper</a> function
-that takes a function as argument, which is then wrapped by a try/catch and returns an
+    <p>Returns a <a href="global.html#RethrowingAsyncErrorWrapper">RethrowingAsyncErrorWrapper</a> function
+that takes a function as argument, which is then wrapped by a try/catch and returns a
 <a href="global.html#NeverFailAsyncErrorWrappedFn">NeverFailAsyncErrorWrappedFn</a> function. The wrapped function returns the return value of
 the function it wraps <strong>or <code>undefined</code></strong> in case of an error, unless <code>rethrow</code> is <code>true</code>.</p>
 </div>
@@ -545,24 +561,7 @@ the function it wraps <strong>or <code>undefined</code></strong> in case of an e
 
 
 
-<div class="description">
-    <p>Convenience wrapper for &quot;accumulator Map objects&quot; where new entries are added per each key
-into an array to accumulate the entries for that key. Since this is only for conveniently
-adding entries the underlying Map object is fully exposed and only an &quot;add&quot; method is
-supplied to be used instead of the one on the <code>Map</code> object itself. It also provides a &quot;<code>map</code>&quot;
-function that creates a new <code>Map</code> object by applying a given callback function to each array
-value. This can be used to condense the array to a single value, for example.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -626,6 +625,23 @@ is created</p></td>
 
 
 
+<div class="description">
+    <p>Convenience wrapper for &quot;accumulator Map objects&quot; where new entries are added per each key
+into an array to accumulate the entries for that key. Since this is only for conveniently
+adding entries the underlying Map object is fully exposed and only an &quot;add&quot; method is
+supplied to be used instead of the one on the <code>Map</code> object itself. It also provides a &quot;<code>map</code>&quot;
+function that creates a new <code>Map</code> object by applying a given callback function to each array
+value. This can be used to condense the array to a single value, for example.</p>
+</div>
+
+
+
+
+
+
+
+
+
 
 
 <dl class="details">
@@ -657,7 +673,7 @@ is created</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line278">line 278</a>
+        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line279">line 279</a>
     </li></ul></dd>
     
 
@@ -716,20 +732,7 @@ is created</p></td>
 
 
 
-<div class="description">
-    <p>Flatten an array that contains values and arrays. Default behavior is to flatten a single
-level deep.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -835,6 +838,19 @@ level deep.</p>
 
 
 
+<div class="description">
+    <p>Flatten an array that contains values and arrays. Default behavior is to flatten a single
+level deep.</p>
+</div>
+
+
+
+
+
+
+
+
+
 
 
 <dl class="details">
@@ -866,7 +882,7 @@ level deep.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line388">line 388</a>
+        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line389">line 389</a>
     </li></ul></dd>
     
 
@@ -925,19 +941,7 @@ level deep.</p>
 
 
 
-<div class="description">
-    <p>Takes a function and returns a wrapped function that caches the results of the given function.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1035,6 +1039,18 @@ the cached result.</p></td>
 
 
 
+<div class="description">
+    <p>Takes a function and returns a wrapped function that caches the results of the given function.</p>
+</div>
+
+
+
+
+
+
+
+
+
 
 
 <dl class="details">
@@ -1066,7 +1082,7 @@ the cached result.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line423">line 423</a>
+        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line424">line 424</a>
     </li></ul></dd>
     
 
@@ -1126,34 +1142,7 @@ otherwise it runs the supplied function</p>
 
 
 
-<div class="description">
-    <p>This is a throttle function with a &quot;guaranteed and fixed delay since call&quot; guarantee:
-Whenever the function gets called, its execution always takes place exactly <code>delay</code>
-milliseconds later. Any calls to the function between the first call and the execution are
-ignored. Any calls to the function after it executed again start the delayed execution. This
-means that there will <em>always</em> be an execution of the given function after any call to the
-throttled function, be it through the active timer or through setting up a new timer.</p>
-<p><strong>Unless you provide an <code>onError</code> callback the function should not throw any errors or return
-a promise that could be rejected.</strong> It is executed through <code>setTimeout</code>, i.e. it has no
-parent to catch the error.</p>
-<p><strong>Arguments:</strong> The throttled function does not take any arguments. The reason is that since
-calls to the function other than the ones that start the timer are discarded. Since it is
-unforeseeable which ones are discarded allowing the function to take arguments might lead to
-hard- to debug errors in your code unless you design for that fact. Whatever the function
-needs should be provided from its environment, e.g. an array that accumulates data and is
-processed and emptied by the throttled function. The reference to the data should be bound or
-provided in the function's lexical scope before the throttled wrapper is created.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
+    <h5 class="params">Parameters:</h5>
     
 
 <table class="params">
@@ -1283,6 +1272,33 @@ is provided errors will be caught and reported through this callback.</p></td>
 
 
 
+<div class="description">
+    <p>This is a throttle function with a &quot;guaranteed and fixed delay since call&quot; guarantee:
+Whenever the function gets called, its execution always takes place exactly <code>delay</code>
+milliseconds later. Any calls to the function between the first call and the execution are
+ignored. Any calls to the function after it executed again start the delayed execution. This
+means that there will <em>always</em> be an execution of the given function after any call to the
+throttled function, be it through the active timer or through setting up a new timer.</p>
+<p><strong>Unless you provide an <code>onError</code> callback the function should not throw any errors or return
+a promise that could be rejected.</strong> It is executed through <code>setTimeout</code>, i.e. it has no
+parent to catch the error.</p>
+<p><strong>Arguments:</strong> The throttled function does not take any arguments. The reason is that since
+calls to the function other than the ones that start the timer are discarded. Since it is
+unforeseeable which ones are discarded allowing the function to take arguments might lead to
+hard- to debug errors in your code unless you design for that fact. Whatever the function
+needs should be provided from its environment, e.g. an array that accumulates data and is
+processed and emptied by the throttled function. The reference to the data should be bound or
+provided in the function's lexical scope before the throttled wrapper is created.</p>
+</div>
+
+
+
+
+
+
+
+
+
 
 
 <dl class="details">
@@ -1314,7 +1330,7 @@ is provided errors will be caught and reported through this callback.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line458">line 458</a>
+        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line459">line 459</a>
     </li></ul></dd>
     
 
@@ -1383,7 +1399,7 @@ cancel the timer if it is running.</p>
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
 </footer>
 
 <script> prettyPrint(); </script>

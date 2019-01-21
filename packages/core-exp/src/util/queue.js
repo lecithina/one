@@ -9,26 +9,30 @@
  */
 
 /**
- * A simple doubly linked list based queue implementation for arbitrary data. This utility
- * module can be used by anyone, there is nothing specific to ONE in it.
+ * A simple singly linked list based queue implementation for arbitrary data. This utility
+ * module can be used by anyone, there is nothing specific to ONE.core in it.
  * @module
  */
 
 import type {Null} from '../core-types.js';
 
 /**
- * A simple general queue implementation using a doubly linked list which accepts any data, as long
+ * A simple general queue implementation using a singly linked list which accepts any data, as long
  * as it is a single item. Note that none of the API functions need to be bound (they don't use
  * `this`).
+ * See {@link module:util/queue|util/queue.js}
  * @global
  * @typedef {Object} SimpleQueue
- * @property {function(*)} enqueue - Add to the head of the queue
- * @property {function(Array<*>)} enqueueN - Add n values at once
- * @property {function():*} dequeue - Return the oldest entry and remove it from the queue
- * @property {function(number):Array} dequeueN - Return n queue items at once
- * @property {function(): number} size - Size of the queue
- * @property {function():boolean} isEmpty - `true` if the queue is empty, `false` if not
- * @property {function()} clear - Removes all elements from this queue
+ * @property {function(*)} enqueue - `(T) => void` &mdash; Add to the head of the queue
+ * @property {function(Array<*>)} enqueueN - `(Array<T>) => void` &mdash; Add n values at once
+ * @property {function():*} dequeue - `() => T` &mdash; Return the oldest entry and remove it
+ * from the queue
+ * @property {function(number):Array} dequeueN - `(number) => Array<T>` &mdash; Return n queue
+ * items at once
+ * @property {function(): number} size - `() => number` &mdash; Size of the queue
+ * @property {function():boolean} isEmpty - `() => boolean` &mdash; `true` if the queue is empty,
+ * `false` if not
+ * @property {function()} clear - `() => void` &mdash; Removes all elements from this queue
  */
 export type SimpleQueue<T> = {|
     enqueue: (T) => void,
@@ -85,7 +89,7 @@ type QueueItem<T> = {|
 */
 
 /**
- * Creates a queue instance that uses a doubly linked list
+ * Creates a queue instance that uses a singly linked list
  * @static
  * @returns {SimpleQueue} Returns an API object for a simple queue
  */

@@ -329,6 +329,7 @@ async function serializedAppendEntry (
 /**
  * This is a method to append to internal version maps.
  * @static
+ * @async
  * @param {SHA256Hash} idHash - The filename of the version map to append to, which should be an
  * ID hash
  * @param {SHA256Hash} planHash - Hash of the Plan (object) that created the object
@@ -426,6 +427,7 @@ async function serializedRemoveEntry (
  * look for. The key does not matter, entries for _any_ key should be removed if they point to
  * the object that is about to be removed.
  * @static
+ * @async
  * @param {SHA256Hash} idHash - The filename of the version map to remove the entry from, which
  * should be an ID hash.
  * @param {SHA256Hash} planHash - A key already converted to a string.
