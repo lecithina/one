@@ -257,7 +257,9 @@ export async function create ({
     const logNewRecipe = (newRecipe: RecipeObj): void => {
         // Transfers are memoized, so we don't get duplicate network transfers, but we may still
         // get duplicate results here. It's probably not worth adding a separate Set() structure
-        // with just the recipe.name strings for faster checks.
+        // with just the recipe.name strings for faster checks - duplicates can only occur
+        // until the recipe has been added to the runtime, i.e. while waiting for the first
+        // transfer.
         if (!newRecipes.some((recipe: RecipeObj): boolean => recipe.name === newRecipe.name)) {
             newRecipes.push(newRecipe);
         }
