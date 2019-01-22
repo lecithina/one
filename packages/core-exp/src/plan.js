@@ -17,7 +17,8 @@
 import type {MessageBusObj} from './message-bus.js';
 import type {LoadModule} from './module-loader.js';
 import type {
-    AnyObject, ObjectCreationResult,
+    AnyObject,
+    ObjectCreationResult,
     PlanEndObj,
     PlanObj,
     ReferenceObj,
