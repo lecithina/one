@@ -181,7 +181,7 @@ export function createFileWriteStream (
     // the stream as a whole. What is unique for this platform and the react-native-fetch-blob
     // module in particular is that the only operation that can create errors for that global
     // stream error handler is this write() operation.
-    const writeFn = (data: string | Array<number>): void => {
+    function writeFn (data: string | Array<number>): void {
         // We have to return "undefined". We have to deal with the asynchronous errors in here.
         // The RNFB write() function throws an error if it gets the wrong encoding or chunk type
         stream.write(data)
@@ -198,9 +198,9 @@ export function createFileWriteStream (
                 streamTracker.reject(err);
             });
         });
-    };
+    }
 
-    const cancelFn = async (): Promise<void> => {
+    async function cancelFn (): Promise<void> {
         // Different points of view: For 3rd party listeners on the stream promise follow-up
         // errors don't matter, for them the cancellation of the stream itself is the error.
         streamTracker.reject(new Error('Write stream was canceled'));
@@ -215,9 +215,9 @@ export function createFileWriteStream (
             err.stack += (new Error()).stack;
             throw err;
         }
-    };
+    }
 
-    const endFn = async (): Promise<FileCreation> => {
+    async function endFn (): Promise<FileCreation> {
         try {
             await stream.close();
 
@@ -258,7 +258,7 @@ export function createFileWriteStream (
             streamTracker.reject(err);
             throw err;
         }
-    };
+    }
 
     return {
         // $FlowFixMe - TODO RN platform does not support ArrayBuffer, but has Array<number>

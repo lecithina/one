@@ -45,9 +45,9 @@ import {createMapOrAppendEntry as createVersionMapMapOrAppendEntry} from './vers
  * the object instead of the object itself
  * @returns {Promise<UnversionedObjectResult>}
  */
-const createPreviousUnversionedObjectResult = async (
+async function createPreviousUnversionedObjectResult (
     previousResult: ObjectCreationResult
-): Promise<UnversionedObjectResult<OneUnversionedObjectTypes>> => {
+): Promise<UnversionedObjectResult<OneUnversionedObjectTypes>> {
     let obj: OneUnversionedObjectTypes;
 
     try {
@@ -69,7 +69,7 @@ const createPreviousUnversionedObjectResult = async (
         // DIFFERENT: The object (obviously) already exists this time around
         status: CREATION_STATUS.EXISTS
     };
-};
+}
 
 /**
  * From the previous results of a Plan stored in the PlanEnd object this function recreates the
@@ -87,11 +87,11 @@ const createPreviousUnversionedObjectResult = async (
  * @param {VersionMapUpdatePolicy} versionMapPolicy
  * @returns {Promise<VersionedObjectResult>}
  */
-const createPreviousVersionedObjectCreation = async (
+async function createPreviousVersionedObjectCreation (
     previousResult: ObjectCreationResult,
     planEndObj: PlanEndObj,
     versionMapPolicy: VersionMapUpdatePolicy
-): Promise<VersionedObjectResult<OneVersionedObjectTypes>> => {
+): Promise<VersionedObjectResult<OneVersionedObjectTypes>> {
     if (previousResult.idHash === undefined) {
         throw new Error(
             'Expecting a versioned object result, but there is no ID hash in previous ' +
@@ -150,7 +150,7 @@ const createPreviousVersionedObjectCreation = async (
         status: CREATION_STATUS.EXISTS,
         timestamp
     };
-};
+}
 
 /**
  * WE ALREADY HAVE THIS PLAN'S RESULT(S):

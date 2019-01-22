@@ -318,7 +318,7 @@ const createOnNewAccessObjectFn = (
  * @param {boolean} idObjectsLatestOnly
  * @returns {function()} Returns a function that stops the storage monitoring
  */
-export const init = (
+export function init (
     keepRunning: boolean,
     onError: (Error) => void,
     personIdUsedByRemote: SHA256Hash,
@@ -329,7 +329,7 @@ export const init = (
     processAccessObjData: ProcessAccessObjsDataFn,
     onIteratorObject: HashesCollectorFn,
     idObjectsLatestOnly: boolean
-): () => void => {
+): () => void {
     if (!keepRunning) {
         // Nothing to do => nothing to undo
         return () => undefined;
@@ -389,4 +389,4 @@ export const init = (
         unsubscribeFromNewObjectEvents(onNewGroupObject);
         unsubscribeFromNewObjectEvents(onNewAccessObject);
     };
-};
+}
