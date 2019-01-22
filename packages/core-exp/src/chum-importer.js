@@ -254,13 +254,8 @@ export async function create ({
     // instance in memory. We collect all recipes and only at the end register them with the
     // Instance object in storage.
     const newRecipes: Array<RecipeObj> = [];
-    const logNewRecipe = (newRecipe: RecipeObj): void => {
-        // Transfers are memoized, so we don't get duplicate network transfers, but we may still
-        // get duplicate results here. It's probably not worth adding a separate Set() structure
-        // with just the recipe.name strings for faster checks.
-        if (!newRecipes.some((recipe: RecipeObj): boolean => recipe.name === newRecipe.name)) {
-            newRecipes.push(newRecipe);
-        }
+    const logNewRecipe = (recipe: RecipeObj): void => {
+        newRecipes.push(recipe);
     };
 
     // A second error wrapper function that prevents exceptions from being thrown. This is
