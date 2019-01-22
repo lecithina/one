@@ -206,7 +206,7 @@ export function createResponseHandler (
      */
     function stringStreamResponseHandler (msg: $ReadOnly<MsgResponseObject>): void {
         // For Flow: The type refinement occurred before this function was called
-        const chunk: string = ((msg.chunk: any): string);
+        const chunk: string = (msg.chunk: any);
 
         let stream: Void<Null<SimpleWriteStream>> = streams.get(msg.responseId);
 

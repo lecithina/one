@@ -16,7 +16,11 @@
  */
 
 import type {AnyFunction, Null, Void} from './core-types.js';
-import type {MsgRequestObject, MsgResponseObject} from './websocket-promisifier.js';
+import type {
+    FindServiceByChannelAndId,
+    MsgRequestObject,
+    MsgResponseObject
+} from './websocket-promisifier.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {SimpleReadStream} from './storage-base-common.js';
 
@@ -204,16 +208,16 @@ const createReadStreamHandler = (
 /**
  * @private
  * @function
- * @param {function(number):Function} getServiceById - A function that maps the requested service
- * ID (integer) to a function that is executed. The result of the function execution is returned
- * to the communication partner. If the result is a promise we wait for the promise to resolve
- * (or reject).
+ * @param {function(number,number):Function} getServiceById - A function that maps the
+ * channel's ID and the requested service ID (both integers) to a function that is executed. The
+ * result of the function execution is returned to the communication partner. If the result is a
+ * promise we wait for the promise to resolve (or reject).
  * @param {WebSocket} ws - The connection to send results to
  * @param {Map<number,SimpleReadStream>} streams - MUTATED! Entries are added and removed.
  * @returns {function(MsgRequestObject)} Returns a function
  */
 const createRequestMsgHandler = (
-    getServiceById: (id: number) => Void<AnyFunction>,
+    getServiceById: FindServiceByChannelAndId,
     ws: WebSocket,
     streams: Map<number, SimpleReadStream>
 ): WebsocketMessageRequestHandler => (
@@ -240,7 +244,7 @@ const createRequestMsgHandler = (
         return;
     }
 
-    const fn: Void<AnyFunction> = getServiceById(msg.type);
+    const fn: Void<AnyFunction> = getServiceById(msg.channel, msg.type);
 
     if (typeof fn !== 'function') {
         return ws.send(
@@ -312,16 +316,16 @@ const createRequestMsgHandler = (
 /**
  * Create a handler function for received messages that are requests sent to us
  * @static
- * @param {function(number):Function} getServiceById - A function that maps the requested service
- * ID (integer) to a function that is executed. The result of the function execution is returned
- * to the communication partner. If the result is a promise we wait for the promise to resolve
- * (or reject).
+ * @param {function(number,number):Function} getServiceByChannelAndId - A function that maps the
+ * channel's ID and the requested service ID (both integers) to a function that is executed. The
+ * result of the function execution is returned to the communication partner. If the result is a
+ * promise we wait for the promise to resolve (or reject).
  * @param {WebSocket} ws - The connection to send results to
  * @returns {WebsocketMessageRequestHandler} Returns a {@link WebsocketMessageRequestHandler}
  * function
  */
 export function createRequestHandler (
-    getServiceById: (id: number) => Void<AnyFunction>,
+    getServiceByChannelAndId: FindServiceByChannelAndId,
     ws: WebSocket
 ): WebsocketRequestHandler {
     // Keep a Map of all ongoing streams in case we have to cancel one
@@ -329,7 +333,7 @@ export function createRequestHandler (
 
     /** See {@link WebsocketRequestHandler} */
     const requestMsgHandler: WebsocketMessageRequestHandler = createRequestMsgHandler(
-        getServiceById,
+        getServiceByChannelAndId,
         ws,
         streams
     );
