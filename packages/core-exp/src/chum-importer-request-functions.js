@@ -96,7 +96,7 @@ export function createRequestFunctions (
      * @param {function(SHA256Hash,*):Promise<AnyObjectCreation|FileCreation>} fn
      * @returns {function(SHA256Hash,*):Promise<AnyObjectCreation|FileCreation>}
      */
-    function memoizeTransfer<T: MemoizedTransferFn> (fn: T): T {
+    const memoizeTransfer = <T: MemoizedTransferFn> (fn: T): T => {
         return (
             ((hash: SHA256Hash, ...otherArgs): Promise<AnyObjectCreation | FileCreation> => {
                 let transfer: Void<Promise<AnyObjectCreation | FileCreation>> = objectTransfers.get(
@@ -120,7 +120,7 @@ export function createRequestFunctions (
                 return transfer;
             }: any): T
         );
-    }
+    };
 
     /**
      * A promise created when a dependency (hash) neither exists locally, nor has a request to
@@ -129,13 +129,13 @@ export function createRequestFunctions (
      * @param {SHA256Hash} hash
      * @returns {TrackingPromiseObj<Promise<AnyObjectCreation|FileCreation>>}
      */
-    function createWaitingPromise (
+    const createWaitingPromise = (
         hash: SHA256Hash
-    ): TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>> {
+    ): TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>> => {
         const p: TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>> = createTrackingPromise();
         awaitedTransfers.set(hash, p);
         return p;
-    }
+    };
 
     /**
      * For every single hash of
@@ -155,15 +155,16 @@ export function createRequestFunctions (
      *
      * When the promise returned by this function resolves we know we have all dependencies of
      * the object in storage.
+     *
      * @private
      * @param {OneObjectTypes} obj
      * @param {Array<SHA256Hash>} hashesForIdReferences
      * @returns {Promise<undefined>}
      */
-    async function waitForDependencies (
+    const waitForDependencies = async (
         obj: $ReadOnly<OneObjectTypes>,
         hashesForIdReferences: $ReadOnlyArray<SHA256Hash>
-    ): Promise<void> {
+    ): Promise<void> => {
         // Find all hash links in the object. We will wait until they have been stored before we
         // store the current object, in order to guarantee that the tree below this object
         // exists locally. ID references get special treatment though, since we cannot determine
@@ -204,7 +205,7 @@ export function createRequestFunctions (
                 return createWaitingPromise(hash).promise;
             })
         );
-    }
+    };
 
     /**
      * The Chum importer identifies itself to the Chum exporter.
@@ -298,9 +299,7 @@ export function createRequestFunctions (
         // TODO Recipes should be instance-registered right away to avoid problems when the app
         //   crashes between downloading objects of new types and registering those new recipes at
         //   the end of the chum.
-        // The recipes won't be added to the instance until the end of the Chum. This won't lead
-        // to "Recipe already exists" errors thrown by that function because this function is
-        // memoized and therefore called only once for a given recipe (identified by the hash).
+        // The recipes won't be added to the instance until the end of the Chum.
         temporarilyAddRecipeToRuntime(recipeObj);
 
         try {

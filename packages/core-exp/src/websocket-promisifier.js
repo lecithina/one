@@ -173,14 +173,6 @@ export type WebsocketError = Error & {
     code: $Values<typeof CLOSE_CODES>
 };
 
-/**
- * `(channel: number, id: number) => Void<AnyFunction>`
- * Only used internally, not part of the public API.
- * @private
- * @typedef {Function} FindServiceByChannelAndId
- */
-export type FindServiceByChannelAndId = (channel: number, id: number) => Void<AnyFunction>;
-
 import {create as createMB} from './message-bus.js';
 import {createReadonlyTrackingObj} from './util/object.js';
 import {createTrackingPromise} from './util/promise.js';
@@ -425,30 +417,13 @@ export function create (
     }
 
     // These are the services we make available to remote ONE instances.
-    const services: Map<number, Map<number, AnyFunction>> = new Map();
+    const services: Map<number, AnyFunction> = new Map();
 
     // 1. Internal use to find a service
-    const getService: FindServiceByChannelAndId = (channel: number, id: number): Void<AnyFunction> => {
-        const channelServices: Void<Map<number, AnyFunction>> = services.get(channel);
-
-        if (channelServices === undefined) {
-            throw new Error();
-        }
-
-        return channelServices.get(id);
-    };
+    const getService = (id: number): Void<AnyFunction> => services.get(id);
 
     // 2. Exported for external use to control services
-    const addService = (channel: number, id: number, fn: AnyFunction): void => {
-        let channelServices: Void<Map<number, AnyFunction>> = services.get(channel);
-
-        if (channelServices === undefined) {
-            channelServices = new Map();
-            services.set(channel, channelServices)
-        }
-
-        channelServices.set(id, fn);
-    };
+    const addService = (id: number, fn: AnyFunction): void => void services.set(id, fn);
     const removeService = (id: number): void => void services.delete(id);
     const clearServices = (): void => void services.clear();
 
