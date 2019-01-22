@@ -51,7 +51,7 @@ module.exports = {
     'rules': {
         'jsdoc/check-examples': 'off',
         'jsdoc/check-param-names': 'error',
-        'jsdoc/check-tag-names': 'off',
+        'jsdoc/check-tag-names': 'error',
         'jsdoc/check-types': 'error',
         'jsdoc/newline-after-description': 'off',
         'jsdoc/no-undefined-types': 'off',
