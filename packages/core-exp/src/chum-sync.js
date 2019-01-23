@@ -107,11 +107,11 @@ export type ChumSyncOptions = {|
     idObjectsLatestOnly?: boolean
 |};
 
-import {create as createImporter} from './chum-importer.js';
-import {create as createExporter} from './chum-exporter.js';
+import {createChumImporter} from './chum-importer.js';
+import {createChumExporter} from './chum-exporter.js';
 import {createMessageBus} from './message-bus.js';
 import {getObjectByIdObj} from './storage-versioned-objects.js';
-import {create as createWebsocketPromisifier} from './websocket-promisifier.js';
+import {createWebsocketPromisifier} from './websocket-promisifier.js';
 
 const MessageBus: MessageBusObj = createMessageBus('chum-sync');
 
@@ -274,7 +274,7 @@ export async function createObjects (
     // NO WAITING, just promise creation. This makes the authentication service available.
     // THIS NEEDS TO HAPPEN BEFORE WE CONNECT to guarantee that the authentication service is
     // available already without even the slightest delay.
-    const exporterPromise: Promise<ExporterStats> = createExporter({
+    const exporterPromise: Promise<ExporterStats> = createChumExporter({
         WebsocketObj: websocketObj,
         logRemotePersonIdHash,
         logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
@@ -295,7 +295,7 @@ export async function createObjects (
         throw err;
     }
 
-    const importerPromise: Promise<number> = createImporter({
+    const importerPromise: Promise<number> = createChumImporter({
         WriteStorage,
         WebsocketObj: websocketObj,
         logSavedObject: createLogSentObjectFn(chumObj.AtoBObjects),

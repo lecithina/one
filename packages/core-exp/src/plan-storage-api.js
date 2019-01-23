@@ -62,7 +62,7 @@ import {storeVersionedObject as internalStoreVersionedObjectFn} from './storage-
  * @param {function(PlanOptions,Array<*>):Promise<PlanResult>} callPlan
  * @returns {PlanStorageApiAndWriters} A {@link PlanStorageApiAndWriters} object
  */
-export function create (
+export function createPlanStorageAPI (
     {
         versionMapPolicy = {}
     }: PlanOptions,

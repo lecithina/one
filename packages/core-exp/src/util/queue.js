@@ -93,7 +93,7 @@ type QueueItem<T> = {|
  * @static
  * @returns {SimpleQueue} Returns an API object for a simple queue
  */
-export function create<T> (): SimpleQueue<T> {
+export function createSimpleQueue<T> (): SimpleQueue<T> {
     let first: Null<QueueItem<T>> = null;
     let last: Null<QueueItem<T>> = null;
     let count: number = 0;

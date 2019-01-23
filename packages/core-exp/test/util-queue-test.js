@@ -3,11 +3,11 @@
 
 const expect = require('chai').expect;
 
-const Queue = require('../lib/util/queue.js');
+const {createSimpleQueue} = require('../lib/util/queue.js');
 
 describe('Queue tests', () => {
     it('should create a queue and queue and dequeue items', () => {
-        const q = Queue.create();
+        const q = createSimpleQueue();
         expect(q.size()).to.equal(0);
         expect(q.isEmpty()).to.equal(true);
 
