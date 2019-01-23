@@ -7,11 +7,11 @@ import type {LruMapObj} from '../lib/util/lru-map.js.flow';
 
 const expect = require('chai').expect;
 
-const LruMap = require('../lib/util/lru-map.js');
+const {createLruMap} = require('../lib/util/lru-map.js');
 
 describe('LRU Map tests', () => {
     it('should create an LRU map and set and get items', () => {
-        const m/*: LruMapObj<number, number>*/ = LruMap.create(10);
+        const m/*: LruMapObj<number, number>*/ = createLruMap(10);
 
         for (let i = 0; i < 20; i++) {
             m.set(i, i);

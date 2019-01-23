@@ -199,7 +199,7 @@ const createWaitForRemoteToCatchUpFn = (
  * @param {number} maxNotificationDelay
  * @returns {HashesCollectionApi} An object with methods to access the collection of hashes
  */
-export function create (
+export function createChumExporterCollector (
     wsSend: $PropertyType<WebsocketPromisifierAPI, 'send'>,
     onSendError: (Error) => void,
     addAccessibleHashToCache: (SHA256Hash) => boolean,

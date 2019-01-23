@@ -45,7 +45,7 @@ export type LruMapObj<K, V> = {|
  * @param {number} maxSize - The maximum size of the LRU collection
  * @returns {LruMapObj} Returns an LRU-Map object
  */
-export function create<K, V> (maxSize: number): LruMapObj<K, V> {
+export function createLruMap<K, V> (maxSize: number): LruMapObj<K, V> {
     if (typeof maxSize !== 'number' || maxSize < 2) {
         throw new TypeError(
             `maxSize parameter ${maxSize} (${typeof maxSize}) is too small or not a number`

@@ -57,7 +57,7 @@ type GraphIteratorFn = (HashAndIdHashAndTimestamp) => Promise<boolean>;
  */
 type ProcessAccessObjsDataFn = ($ReadOnlyArray<HashAndIdHashAndTimestamp>) => Promise<boolean>;
 
-import {create as createExporterCollector} from './chum-exporter-collector.js';
+import {createChumExporterCollector} from './chum-exporter-collector.js';
 import {init as initStorageMonitor} from './chum-exporter-storage-monitor.js';
 import {findForPerson as findAccessObjsForPerson} from './find-access-objects.js';
 import {createMessageBus} from './message-bus.js';
@@ -358,7 +358,7 @@ export const createFindAccessibleObjects = (
         logError(err);
     };
 
-    const hashesCollection: HashesCollectionApi = createExporterCollector(
+    const hashesCollection: HashesCollectionApi = createChumExporterCollector(
         WebsocketObj.send,
         onError,
         addAccessibleHashToCache,

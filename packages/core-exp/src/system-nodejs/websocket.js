@@ -26,6 +26,6 @@ import * as WebSocket from 'ws';
  * @param {string} url
  * @returns {WebSocket}
  */
-export function create (url: string): WebSocket {
+export function createWebSocket (url: string): WebSocket {
     return new WebSocket(url);
 }

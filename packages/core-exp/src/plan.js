@@ -85,7 +85,7 @@ import {hasRecipe} from './object-recipes.js';
 import {convert as convertObjToMicrodata} from './object-to-microdata.js';
 import {settleParallel, timeout} from './util/promise.js';
 import {CREATION_STATUS} from './storage-base-common.js';
-import {create as createPlanStorageApi} from './plan-storage-api.js';
+import {createPlanStorageAPI} from './plan-storage-api.js';
 import {getObjectWithType, storeUnversionedObject} from './storage-unversioned-objects.js';
 import {getPreviousResult} from './plan-existing-results.js';
 import {rollback} from './plan-rollback.js';
@@ -257,7 +257,7 @@ async function createNewPlanResult (
 ): Promise<PlanResult> {
     // Function given to the module which it can use to store objects. It lets us keep track of all
     // object creation actions of the module.
-    const {api: writeStorageApi, writers}: PlanStorageApiAndWriters = createPlanStorageApi(
+    const {api: writeStorageApi, writers}: PlanStorageApiAndWriters = createPlanStorageAPI(
         planOptions, planHash, callPlan
     );
 

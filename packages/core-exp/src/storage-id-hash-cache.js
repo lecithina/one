@@ -42,7 +42,7 @@
 import type {Void} from './core-types.js';
 import type {LruMapObj} from './util/lru-map.js';
 
-import {create as createLruMap} from './util/lru-map.js';
+import {createLruMap} from './util/lru-map.js';
 import {calculateIdHash} from './microdata-to-id-hash.js';
 
 const ID_HASH_CACHE_MAX_SIZE = 2000;
