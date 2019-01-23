@@ -67,7 +67,7 @@ const handlers: Map<string, Set<MessageHandlerCB>> = new Map();
 
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
- * {@link module:message-bus.create|create} function.
+ * {@link module:message-bus.create|createMessageBus} function.
  *
  * Note that if you call "on" more than once with the same callback function a) there will be no
  * warning (no collision detection), and b) **the callback will still be called just once**.
@@ -122,7 +122,7 @@ function on (type: string, fn: MessageHandlerCB): void {
 
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
- * {@link module:message-bus.create|create} function.
+ * {@link module:message-bus.create|createMessageBus} function.
  *
  * Note that unlike with "on", when you call "once" more than once with the same callback
  * function a) just like with "on" there will be no warning, but b) unlike "on" the callback
@@ -146,7 +146,7 @@ function once (type: string, fn: MessageHandlerCB) {
 
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
- * {@link module:message-bus.create|create} function.
+ * {@link module:message-bus.create|createMessageBus} function.
  * @instance
  * @param {string} type
  * @param {MessageHandlerCB} fn
@@ -162,7 +162,7 @@ function remove (type: string, fn: MessageHandlerCB): void {
 
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
- * {@link module:message-bus.create|create} function.
+ * {@link module:message-bus.create|createMessageBus} function.
  *
  * Listeners are called synchronously in insertion order - but all specific listeners, those who
  * specified a source "source:type" in the .on(...) function, are called first. Listeners for
@@ -239,7 +239,7 @@ function send (src: string, type: string, ...messages: $ReadOnlyArray<mixed>): v
  * the returned MessageBus object's methods.
  * @returns {MessageBusObj} An API object that makes several functions available.
  */
-export function create (moduleId: string): MessageBusObj {
+export function createMessageBus (moduleId: string): MessageBusObj {
     if (moduleId === undefined) {
         throw new TypeError('Required parameter "moduleId"" missing');
     }
@@ -265,7 +265,7 @@ export function create (moduleId: string): MessageBusObj {
 const runningIdStore = new Map();
 
 /**
- * Frontend to the {@link module:message-bus.create|create} function which adds a number to the
+ * Frontend to the {@link module:message-bus.create|createMessageBus} function which adds a number to the
  * given `moduleId` string that increases by one each time the same `moduleId` string is used.
  * This function is for creating {@link MessageBusObj} instances for modules that are not
  * singletons. The created moduleId that can be used to subscribe to messages from this
@@ -310,5 +310,5 @@ export function createWithRunningId (moduleId: string): MessageBusObj {
     runningIdStore.set(name, counter);
 
     // Return an API object to access this module's methods
-    return create(`${name}-${counter}`);
+    return createMessageBus(`${name}-${counter}`);
 }

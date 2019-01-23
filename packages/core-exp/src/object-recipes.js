@@ -32,11 +32,11 @@ import type {
 import type {MessageBusObj} from './message-bus.js';
 
 import {CORE_RECIPES} from './core-types.js';
-import {create as createMB} from './message-bus.js';
+import {createMessageBus} from './message-bus.js';
 import {findAllLinkedRules} from './util/recipe-find-linked-rules.js';
 import {ensureRecipeObj} from './util/type-checks.js';
 
-const MessageBus: MessageBusObj = createMB('object-recipes');
+const MessageBus: MessageBusObj = createMessageBus('object-recipes');
 
 /**
  * In addition to ONE object type names declared in recipes we have one type with the meaning of

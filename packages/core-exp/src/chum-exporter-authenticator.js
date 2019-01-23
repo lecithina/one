@@ -34,9 +34,9 @@ import {
     createNeverFailAsyncErrorWrapper,
     createRethrowingAsyncErrorWrapper
 } from './util/function.js';
-import {create as createMB} from './message-bus.js';
+import {createMessageBus} from './message-bus.js';
 
-const MessageBus: MessageBusObj = createMB('chum-exporter');
+const MessageBus: MessageBusObj = createMessageBus('chum-exporter');
 
 /**
  * @static

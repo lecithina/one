@@ -11,7 +11,7 @@
 import type {MessageBusObj} from './message-bus.js';
 import type {WritersResults} from './plan.js';
 
-import {create as createMB} from './message-bus.js';
+import {createMessageBus} from './message-bus.js';
 // import * as PromiseUtils from './promise.js';
 // import * as VersionMapQuery from './version-map-query.js';
 // import * as ReverseMapQuery from './reverse-map-query.js';
@@ -25,7 +25,7 @@ import {deleteFile} from './system/storage-base-delete-file.js';
 // import * as ObjectRecipes from './object-recipes.js');
 import {calculatePlanEndHash} from './plan-PlanEnd-hash.js';
 
-const MessageBus: MessageBusObj = createMB('plan-rollback');
+const MessageBus: MessageBusObj = createMessageBus('plan-rollback');
 
 /**
  * For each meta ID object representing all possible actually and potentially existing versions

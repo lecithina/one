@@ -123,7 +123,7 @@ import {
     isAccessObjectForPerson
 } from './find-access-objects.js';
 import {createNeverFailAsyncErrorWrapper} from './util/function.js';
-import {create as createMB} from './message-bus.js';
+import {createMessageBus} from './message-bus.js';
 import {iterate} from './object-graph-iterator.js';
 import {
     subscribeToNewObjectEvents,
@@ -131,7 +131,7 @@ import {
 } from './storage-versioned-objects.js';
 import {subscribeToNewEntryEvents, unsubscribeFromNewEntryEvents} from './version-map-updater.js';
 
-const MessageBus: MessageBusObj = createMB('chum-exporter-find-objects');
+const MessageBus: MessageBusObj = createMessageBus('chum-exporter-find-objects');
 
 /**
  * This function is similar to `createIterateOverAccessibleGraphFn()` in the parent module of the

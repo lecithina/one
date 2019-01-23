@@ -57,10 +57,10 @@ export type WebsocketResponseHandler = {|
     cancelWriteStreamsOnWsClose: () => void
 |};
 
-import {create as createMB} from './message-bus.js';
+import {createMessageBus} from './message-bus.js';
 import {isObject, isString} from './util/type-checks.js';
 
-const MessageBus: MessageBusObj = createMB('websocket-request-handler');
+const MessageBus: MessageBusObj = createMessageBus('websocket-request-handler');
 
 /**
  * This is a special error message used in stream signalling. If the recipient of a stream
@@ -206,7 +206,7 @@ export function createResponseHandler (
      */
     function stringStreamResponseHandler (msg: $ReadOnly<MsgResponseObject>): void {
         // For Flow: The type refinement occurred before this function was called
-        const chunk: string = ((msg.chunk: any): string);
+        const chunk: string = (msg.chunk: any);
 
         let stream: Void<Null<SimpleWriteStream>> = streams.get(msg.responseId);
 

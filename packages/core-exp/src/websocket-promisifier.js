@@ -173,7 +173,15 @@ export type WebsocketError = Error & {
     code: $Values<typeof CLOSE_CODES>
 };
 
-import {create as createMB} from './message-bus.js';
+/**
+ * `(channel: number, id: number) => Void<AnyFunction>`
+ * Only used internally, not part of the public API.
+ * @private
+ * @typedef {Function} FindServiceByChannelAndId
+ */
+export type FindServiceByChannelAndId = (channel: number, id: number) => Void<AnyFunction>;
+
+import {createMessageBus} from './message-bus.js';
 import {createReadonlyTrackingObj} from './util/object.js';
 import {createTrackingPromise} from './util/promise.js';
 import {createRequestHandler} from './websocket-request-handler.js';
@@ -181,7 +189,7 @@ import {createResponseHandler} from './websocket-response-handler.js';
 import {create as createWebsocket} from './system/websocket.js';
 import {isFunction, isNumber, isObject, isSymbol} from './util/type-checks.js';
 
-const MessageBus: MessageBusObj = createMB('websocket-promisifier');
+const MessageBus: MessageBusObj = createMessageBus('websocket-promisifier');
 
 /**
  * WebSocket CloseEvent codes used by

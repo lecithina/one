@@ -109,11 +109,11 @@ export type ChumSyncOptions = {|
 
 import {create as createImporter} from './chum-importer.js';
 import {create as createExporter} from './chum-exporter.js';
-import {create as createMB} from './message-bus.js';
+import {createMessageBus} from './message-bus.js';
 import {getObjectByIdObj} from './storage-versioned-objects.js';
 import {create as createWebsocketPromisifier} from './websocket-promisifier.js';
 
-const MessageBus: MessageBusObj = createMB('chum-sync');
+const MessageBus: MessageBusObj = createMessageBus('chum-sync');
 
 /**
  * Creates a function that lets importer and exporter and their submodules log received and sent

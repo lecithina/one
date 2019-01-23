@@ -64,10 +64,10 @@ import {MESSAGE_TYPES} from './chum-base.js';
 import {createOnAuthenticatedFn} from './chum-exporter-authenticator.js';
 import {createAuthenticateFn} from './chum-exporter-service-functions.js';
 import {createRethrowingAsyncErrorWrapper} from './util/function.js';
-import {create as createMB} from './message-bus.js';
+import {createMessageBus} from './message-bus.js';
 import {createTrackingPromise} from './util/promise.js';
 
-const MessageBus: MessageBusObj = createMB('chum-exporter');
+const MessageBus: MessageBusObj = createMessageBus('chum-exporter');
 
 /**
  * Function that creates a Chum exporter instance.

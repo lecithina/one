@@ -41,10 +41,10 @@ import type {
     WriteStorageApi
 } from './storage.js';
 
-import {create as createMB} from './message-bus.js';
+import {createMessageBus} from './message-bus.js';
 import {CREATION_STATUS} from './storage-base-common.js';
 
-const MessageBus = createMB('module-importer');
+const MessageBus = createMessageBus('module-importer');
 
 /**
  * This function is used on modules about to be imported into ONE storage as a versioned code
