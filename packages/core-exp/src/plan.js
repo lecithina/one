@@ -78,7 +78,7 @@ export type WritersResults = {|
     subPlans: Array<SHA256Hash>
 |};
 
-import {create as createMB} from './message-bus.js';
+import {createMessageBus} from './message-bus.js';
 import {load as loadModule, requireModule} from './module-loader.js';
 import {writeUTF8TextFile} from './system/storage-base.js';
 import {hasRecipe} from './object-recipes.js';
@@ -94,7 +94,7 @@ import {isObject} from './util/type-checks.js';
 import {calculatePlanEndHash} from './plan-PlanEnd-hash.js';
 import {stringify} from './util/sorted-stringify.js';
 
-const MessageBus: MessageBusObj = createMB('plan');
+const MessageBus: MessageBusObj = createMessageBus('plan');
 
 /**
  * The "unfinished Plan" detection in createObjectsWithPlan() (when there already is a Plan

@@ -33,7 +33,7 @@ import type {MessageBusObj} from './message-bus.js';
 import type {SimpleReadStream} from './storage-base-common.js';
 import type {VersionedObjectResult} from './storage.js';
 
-import {create as createMB} from './message-bus.js';
+import {createMessageBus} from './message-bus.js';
 import type {NeverFailAsyncErrorWrappedFn} from './util/function.js';
 import {MICRODATA_START, calculateIdHashOfObj} from './util/object.js';
 import {readUTF8TextFile} from './system/storage-base.js';
@@ -42,7 +42,7 @@ import {getObjectByIdHash} from './storage-versioned-objects.js';
 import {ensureArrayOfSHA256Hash, ensureHash, isObject} from './util/type-checks.js';
 import {getNthHash as getNthVersionMapHash} from './version-map-query.js';
 
-const MessageBus: MessageBusObj = createMB('chum-exporter-service-functions');
+const MessageBus: MessageBusObj = createMessageBus('chum-exporter-service-functions');
 
 // NOTE: ALL PARAMETERS ARE OF TYPE "mixed" - the data comes from the network and needs to be
 // checked!

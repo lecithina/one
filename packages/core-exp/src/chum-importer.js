@@ -24,14 +24,14 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import {createRequestFunctions} from './chum-importer-request-functions.js';
 import {registerRecipes} from './instance.js';
 import {createNeverFailAsyncErrorWrapper} from './util/function.js';
-import {create as createMB} from './message-bus.js';
+import {createMessageBus} from './message-bus.js';
 import {createTrackingPromise, serializeWithType} from './util/promise.js';
 import {BINARY, UTF8, hasRecipe} from './object-recipes.js';
 import {exists} from './system/storage-base.js';
 import {ensureArrayOfSHA256Hash, isHash, isNumber, isObject, isString} from './util/type-checks.js';
 import {MESSAGE_TYPES} from './chum-base.js';
 
-const MessageBus: MessageBusObj = createMB('chum-importer');
+const MessageBus: MessageBusObj = createMessageBus('chum-importer');
 
 /**
  * @private

@@ -25,7 +25,7 @@ import type {
 import type {MessageBusObj} from './message-bus.js';
 import type {VersionedObjectResult, WriteStorageApi} from './storage.js';
 
-import {create as createMB} from './message-bus.js';
+import {createMessageBus} from './message-bus.js';
 import {
     getKnownTypes,
     hasRecipe,
@@ -39,7 +39,7 @@ import {getObjectByIdHash} from './storage-versioned-objects.js';
 import {VERSION_UPDATES} from './storage-base-common.js';
 import {createManyObjectsThroughPurePlan} from './plan.js';
 
-const MessageBus: MessageBusObj = createMB('instance');
+const MessageBus: MessageBusObj = createMessageBus('instance');
 
 // GLOBAL INSTANCE VARIABLES
 // Remember these Instance object properties representing the running instance.

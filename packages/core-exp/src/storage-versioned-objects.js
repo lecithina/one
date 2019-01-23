@@ -46,7 +46,7 @@ export type NewVersionedObjectCb<T: OneVersionedObjectTypes> = ($ReadOnly<Versio
 type SubscriptionsTypes = Set<OneVersionedObjectTypeNames>;
 
 import {createCryptoHash} from './system/crypto-helpers.js';
-import {create as createMB} from './message-bus.js';
+import {createMessageBus} from './message-bus.js';
 import {extractIdObject} from './microdata-to-id-hash.js';
 import {storeUTF8Clob} from './system/storage-base.js';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common.js';
@@ -61,7 +61,7 @@ import {getNthEntry as getNthVersionMapEntry} from './version-map-query.js';
 import {createMapOrAppendEntry as createVersionMapOrAppendEntry} from './version-map-updater.js';
 import {clone} from './util/clone-object.js';
 
-const MessageBus: MessageBusObj = createMB('storage-versioned-objects');
+const MessageBus: MessageBusObj = createMessageBus('storage-versioned-objects');
 
 /**
  * Each callback function comes with a different Set of ID hashes to monitor. The Sets are

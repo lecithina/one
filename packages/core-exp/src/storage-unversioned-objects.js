@@ -17,7 +17,7 @@ import type {OneObjectTypes, OneUnversionedObjectTypes} from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {FileCreation, UnversionedObjectResult} from './storage.js';
 
-import {create as createMB} from './message-bus.js';
+import {createMessageBus} from './message-bus.js';
 import {readUTF8TextFile, storeUTF8Clob} from './system/storage-base.js';
 import {referenceObjectsHandler} from './storage-references-handler.js';
 import {convert as convertObjToMicrodata} from './object-to-microdata.js';
@@ -25,7 +25,7 @@ import {convert as convertMicrodataToObject} from './microdata-to-object.js';
 import {hasRecipe, isVersionedObjectType} from './object-recipes.js';
 import {clone} from './util/clone-object.js';
 
-const MessageBus: MessageBusObj = createMB('storage-unversioned-objects');
+const MessageBus: MessageBusObj = createMessageBus('storage-unversioned-objects');
 
 /**
  * Converts the input object to microdata (string) and then calls storeUTF8Clob()

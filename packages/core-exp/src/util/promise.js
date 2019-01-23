@@ -50,10 +50,10 @@ export type TrackingPromiseObj<T> = {|
     reject: PromiseRejectCb
 |};
 
-import {create as createMB} from '../message-bus.js';
+import {createMessageBus} from '../message-bus.js';
 import {isFunction, isObject} from './type-checks.js';
 
-const MessageBus: MessageBusObj = createMB('util/promise');
+const MessageBus: MessageBusObj = createMessageBus('util/promise');
 
 /**
  * This function returns a promise that resolves after `delay` milliseconds. It resolves with

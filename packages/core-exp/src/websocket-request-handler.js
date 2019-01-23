@@ -62,11 +62,11 @@ type ReadStreamHandler = (msg: MsgRequestObject, stream: SimpleReadStream) => vo
  */
 const stringifyResponseMsg: (msg: MsgResponseObject) => string = JSON.stringify;
 
-import {create as createMB} from './message-bus.js';
+import {createMessageBus} from './message-bus.js';
 import {isSimpleReadStream} from './util/type-checks.js';
 import {RECIPIENT_STREAM_ERROR} from './websocket-response-handler.js';
 
-const MessageBus: MessageBusObj = createMB('websocket-request-handler');
+const MessageBus: MessageBusObj = createMessageBus('websocket-request-handler');
 
 /**
  * Paused read streams are told to resume when the websocket's bufferedAmount number of bytes

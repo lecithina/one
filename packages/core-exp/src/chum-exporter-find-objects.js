@@ -60,12 +60,12 @@ type ProcessAccessObjsDataFn = ($ReadOnlyArray<HashAndIdHashAndTimestamp>) => Pr
 import {create as createExporterCollector} from './chum-exporter-collector.js';
 import {init as initStorageMonitor} from './chum-exporter-storage-monitor.js';
 import {findForPerson as findAccessObjsForPerson} from './find-access-objects.js';
-import {create as createMB} from './message-bus.js';
+import {createMessageBus} from './message-bus.js';
 import {iterate, iterateAllVersionsOfIdObject} from './object-graph-iterator.js';
 import {getObjectWithType} from './storage-unversioned-objects.js';
 import {isNumber} from './util/type-checks.js';
 
-const MessageBus: MessageBusObj = createMB('chum-exporter-find-objects');
+const MessageBus: MessageBusObj = createMessageBus('chum-exporter-find-objects');
 
 /**
  * Each Access[Mutable] object is the root of a graph of objects accessible to the remote

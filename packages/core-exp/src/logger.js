@@ -38,9 +38,9 @@ import type {AnyObject} from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
 
 import {getInstanceName} from './instance.js';
-import {create as createMB} from './message-bus.js';
+import {createMessageBus} from './message-bus.js';
 
-const MessageBus: MessageBusObj = createMB('logger');
+const MessageBus: MessageBusObj = createMessageBus('logger');
 
 const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === '[object Window]';
 

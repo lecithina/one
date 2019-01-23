@@ -59,14 +59,14 @@ type ModuleCreationObj = {|
     exports: any
 |};
 
-import {create as createMB} from './message-bus.js';
+import {createMessageBus} from './message-bus.js';
 import {readUTF8TextFile} from './system/storage-base.js';
 import {getObjectByIdObj} from './storage-versioned-objects.js';
 import {serializeWithType} from './util/promise.js';
 import {systemLoader} from './system/module-loader.js';
 import {translateRealToVirtualPath} from './module-importer.js';
 
-const MessageBus: MessageBusObj = createMB('module-loader');
+const MessageBus: MessageBusObj = createMessageBus('module-loader');
 
 /**
  * Modules registered here may or may not have been loaded and/or initialized. All we have for
