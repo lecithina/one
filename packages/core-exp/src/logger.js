@@ -10,7 +10,7 @@
 
 /**
  * This module attaches to the global MessageBus and after start attaches to all events of the types
- * "debug", "info", "alert" and "error". It uses regular `console.log()` statements but adds
+ * "debug", "log", "alert" and "error". It uses regular `console.log()` statements but adds
  * colorization for each message type. It was made for node.js and browser console environments.
  *
  * Defines a static namespace object. By using this object the destination of the log can easily
@@ -92,23 +92,25 @@ const COLOR = isBrowser ? {
 // Assign ANSI effect codes to log levels
 const LEVEL_COLOR = isBrowser ? {
     'debug': COLOR.FG_YELLOW + COLOR.BG_BLACK,
-    'info': COLOR.FG_GREEN,
+    'log': COLOR.FG_GREEN,
     'alert': COLOR.BG_WHITE + COLOR.FG_BLUE,
     'error': COLOR.BOLD_ON + COLOR.BG_RED + COLOR.FG_BLACK
 } : {
     'debug': COLOR.FG_YELLOW,
-    'info': COLOR.FG_GREEN,
+    'log': COLOR.FG_GREEN,
     'alert': COLOR.BG_WHITE + COLOR.FG_BLUE,
     'error': COLOR.BOLD_ON + COLOR.BG_RED + COLOR.FG_BLACK
 };
 
-type LogLevels = 'debug' | 'info' | 'alert' | 'error';
+type LogLevels = 'debug' | 'log' | 'alert' | 'error';
+
+const LOG_LEVELS = ['debug', 'log', 'alert', 'error'];
 
 /**
  * @private
  * @typedef {Object} Logger
  * @property {Function} debug - This function is used to write "debug" messages to the console.
- * @property {Function} info - This function is used to write "info" messages to the console.
+ * @property {Function} log - This function is used to write "log" messages to the console.
  * @property {Function} alert - This function is used to write "alert" messages to the console.
  * @property {Function} error - This function is used to write "error" messages to the console.
  */
@@ -124,8 +126,7 @@ let printInstanceName: boolean = false;
 
 // Create logging functions with the id of the module that is going to use them
 // already pre-filled, and ANSI color codes as well.
-['debug', 'info', 'alert', 'error']
-.forEach((level: LogLevels): void => {
+LOG_LEVELS.forEach((level: LogLevels): void => {
     Log[level] = (id: string, ...messages: Array<string>): void => {
         const instanceName = getInstanceName() || 'n/a';
         const name = printInstanceName ? '[' + instanceName + '] ' : '';
@@ -147,13 +148,13 @@ let printInstanceName: boolean = false;
 
 /**
  * @private
- * @param {string} level
+ * @param {string} type
  * @param {string} src
  * @param {Array<*>} messages
  * @returns {undefined}
  */
-function log (level: LogLevels, src: string, messages: $ReadOnlyArray<mixed>): void {
-    Log[level](
+function log (type: string, src: string, messages: $ReadOnlyArray<mixed>): void {
+    Log[LOG_LEVELS.includes(type) ? (type: any) : 'debug'](
         src,
         messages
         .map((message: mixed) => {
@@ -205,18 +206,27 @@ function log (level: LogLevels, src: string, messages: $ReadOnlyArray<mixed>): v
  * This function attaches the log functions for message bus message types "debug", "log",
  * "alert" and "error" to the message bus. The function take an option object parameter.
  * @static
- * @param {{includeInstanceName:boolean}} [includeInstanceName={includeInstanceName:false}]
+ * @param {Object} options
+ * @param {boolean} [options.includeInstanceName=false] - If set to true the console output is
+ * going to include the name of the instance
+ * @param {boolean} [options.types=['error','alert','log','debug']] - Which message types to
+ * subscribe to for logging? If none are provided subscribe to the four default log message types.
  * @returns {undefined} Returns nothing
  */
 export function start (
-    {includeInstanceName = false}: {includeInstanceName: boolean} = {}
+    {
+        includeInstanceName = false,
+        types = ['error', 'alert', 'log', 'debug']
+    }: {
+        includeInstanceName?: boolean,
+        types?: Array<string>
+    } = {}
 ) {
     printInstanceName = includeInstanceName;
 
-    MessageBus.on('debug', (src, ...messages): void => log('debug', src, messages));
-    MessageBus.on('log', (src, ...messages): void => log('info', src, messages));
-    MessageBus.on('alert', (src, ...messages): void => log('alert', src, messages));
-    MessageBus.on('error', (src, ...messages): void => log('error', src, messages));
+    for (const type: string of types) {
+        MessageBus.on(type, (src, ...messages): void => log(type, src, messages));
+    }
 
-    log('info', 'Logger started.', ['logger']);
+    MessageBus.send('log', 'Logger started.');
 }
