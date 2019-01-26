@@ -37,6 +37,7 @@ const BABEL_OPTS = {
         // 'minify'
     ],
     plugins: [
+        // '@babel/plugin-transform-typescript',
         '@babel/plugin-transform-runtime'
     ],
     comments: false
@@ -51,8 +52,15 @@ const readDir = promisify(fs.readdir);
 const readFile = promisify(fs.readFile);
 const writeFile = promisify(fs.writeFile);
 
+/**
+ * @param {string} code
+ * @param {Object} options - See https://babeljs.io/docs/en/options
+ * @returns {Promise<string>} Returns the transformed code string
+ */
 function transform (code, options) {
     return new Promise((resolve, reject) => {
+        // See https://babeljs.io/docs/en/babel-core
+        // result: {code, map, ast}
         babel.transform(code, options, (err, result) => {
             if (err) {
                 return reject(err);
@@ -63,6 +71,9 @@ function transform (code, options) {
     });
 }
 
+/**
+ * @returns {undefined}
+ */
 function usage () {
     console.log(`
 Usage: node build.js or ./build.js [help] [node|browser|rn] [-m commonjs|systemjs|umd] [-f script.js]
@@ -96,6 +107,10 @@ Options:
     process.exit(0);
 }
 
+/**
+ * @param {string} dir
+ * @returns {Promise<undefined>}
+ */
 function mkDirExistOkay (dir) {
     return mkDir(dir).catch(err => {
         if (err.code !== 'EEXIST') {
@@ -104,6 +119,11 @@ function mkDirExistOkay (dir) {
     });
 }
 
+/**
+ * @param {string} dir
+ * @param {string} file
+ * @returns {Promise<undefined>}
+ */
 async function deleteFile (dir/*: string*/, file/*: string*/) {
     const filePath = join(dir, file);
     const stats = await lstat(filePath);
@@ -115,6 +135,10 @@ async function deleteFile (dir/*: string*/, file/*: string*/) {
     }
 }
 
+/**
+ * @param {string} dir
+ * @returns {Promise<undefined>}
+ */
 async function deleteDirectory (dir/*: string*/) {
     let files;
 
@@ -136,6 +160,11 @@ async function deleteDirectory (dir/*: string*/) {
     await rmDir(dir);
 }
 
+/**
+ * @param {Array<string>} directories
+ * @param {boolean} [clean=false]
+ * @returns {Promise<undefined>}
+ */
 async function mkAllDestDirs (directories/*: Array<string>*/, clean/*: boolean*/ = false) {
     const LIBSUBDIRS = ['system', ...directories.filter(dir => !dir.includes('system-'))];
 
@@ -154,18 +183,23 @@ async function mkAllDestDirs (directories/*: Array<string>*/, clean/*: boolean*/
     }
 }
 
-async function transformAndWriteJsFile (folder/*: string*/, file/*: string*/) {
-    const code = await readFile(join(__dirname, 'src', folder, file), 'utf8');
+/**
+ * @param {string} dir
+ * @param {string} file
+ * @returns {Promise<undefined>}
+ */
+async function transformAndWriteJsFile (dir/*: string*/, file/*: string*/) {
+    const code = await readFile(join(__dirname, 'src', dir, file), 'utf8');
 
     if (!code) {
         return console.warn(`WARNING: empty file ${file}`);
     }
 
-    const relDestination = folder.includes('system-') ?
+    const relDestination = dir.includes('system-') ?
         join('lib', 'system', file) :
-        join('lib', folder, file);
+        join('lib', dir, file);
 
-    console.log(`Processing file ${join('src', folder, file)}  ⇒  ${relDestination}[.flow]`);
+    console.log(`Processing file ${join('src', dir, file)}  ⇒  ${relDestination}[.flow]`);
 
     const destination = join(__dirname, relDestination);
 
@@ -183,8 +217,13 @@ async function transformAndWriteJsFile (folder/*: string*/, file/*: string*/) {
     }
 }
 
-// This is used when called with "-f" and a single file as argument e.g. by watcher process
-// Expecting "file" to get relative paths starting with the folder directly (not with "./")
+/**
+ * This is used when called with "-f" and a single file as argument e.g. by watcher process
+ * Expecting "file" to get relative paths starting with the folder directly (not with "./")
+ * @param {string} file
+ * @param {string} system
+ * @returns {Promise<undefined>}
+ */
 async function processOneFile (file/*: string*/, system/*: string*/) {
     const filePath = file.split('/');
 
@@ -206,6 +245,10 @@ async function processOneFile (file/*: string*/, system/*: string*/) {
     }
 }
 
+/**
+ * @param {string} system
+ * @returns {Promise<undefined>}
+ */
 async function processAllFiles (system/*: string*/) {
     console.log(`
 ----------------------------
@@ -241,6 +284,9 @@ async function processAllFiles (system/*: string*/) {
     console.log(`\nDone (target ${system}).`);
 }
 
+/**
+ * @returns {Promise<undefined>}
+ */
 async function run () {
     if (
         process.argv.includes('h') || process.argv.includes('-h') ||
