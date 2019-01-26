@@ -566,7 +566,7 @@ function convertObject (
  * @returns {string} Microdata representation of the object
  * @throws {(Error|TypeError)} Throws a `TypeError` if the mandatory object parameter is missing
  */
-export function convert (
+export function convertObjToMicrodata (
     obj: $ReadOnly<OneObjectTypes | OneVersionedIdObjectTypes>,
     makeIdObject?: boolean = false
 ): string {

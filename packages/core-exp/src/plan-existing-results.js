@@ -33,7 +33,7 @@ import {ensureVersionedObjectTypeName, isVersionedObjectType} from './object-rec
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common.js';
 import {getObject} from './storage-unversioned-objects.js';
 import {getVersionedObjectByHash} from './storage-versioned-objects.js';
-import {createMapOrAppendEntry as createVersionMapMapOrAppendEntry} from './version-map-updater.js';
+import {createVersionMapOrAppendEntry} from './version-map-updater.js';
 
 /**
  * From the previous results of a Plan stored in the PlanEnd object this function recreates the
@@ -118,7 +118,7 @@ async function createPreviousVersionedObjectCreation (
 
         // Returning previous Plan results should still update the version map - depending on
         // the given version map policy (default is to always update it).
-        const newTimestamp: Void<number> = await createVersionMapMapOrAppendEntry(
+        const newTimestamp: Void<number> = await createVersionMapOrAppendEntry(
             prevIdHash,
             planEndObj.plan,
             previousResult.reference.hash,

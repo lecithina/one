@@ -86,8 +86,8 @@ const RESUME_THRESHOLD = 50;
  * @private
  * @param {function(number,*):Promise<*>} wsSend - Websocket promisifier API send function created
  * by {@link module:websocket-promisifier|websocket-promisifier}
- * @param {Set<Promise<*>>} activeSendPromises - Set of all currently active
- * (unresolved) "sendAccessibleObjectsEvent" promises
+ * @param {Set<Promise<*>>} activeSendPromises - Set of all currently active (unresolved)
+ * "sendAccessibleObjectsEvent" promises
  * @returns {function(Array<AccessibleObjectsList>,boolean=):Promise<undefined>} Returns a function
  * that sends an ACCESSIBLE_OBJECTS_EVENT message
  */
@@ -229,7 +229,7 @@ export function createChumExporterCollector (
     // The timestamp argument is only provided when sendNow() is called directly, e.g. at the
     // end of the initial full synchronization. When called through the throttled wrapper there
     // will be no arguments passed through.
-    const sendNow = (timestamp?: number): Promise<void> => {
+    function sendNow (timestamp?: number): Promise<void> {
         // Clone and then empty the array
         const copy: Array<AccessibleObjectsList> = [...collectedHashes];
         collectedHashes.length = 0;
@@ -244,28 +244,29 @@ export function createChumExporterCollector (
             list: copy,
             timestamp
         });
-    };
+    }
 
-    const {
-        cancel: cancelThrottled,
-        throttled: sendThrottled
-    }: ThrottledFunction = throttleWithFixedDelay(
+    const {cancel: cancelThrottled, throttled: sendThrottled}: ThrottledFunction = throttleWithFixedDelay(
         sendNow,
         maxNotificationDelay,
         onSendError
     );
 
-    // Hashes can be added from:
-    // - The initial ACCESSIBLE_OBJECTS_EVENTS_REQUEST: object hash iterators which start with
-    //   Access[Mutable] objects
-    // The following may occur both before and after a full sync. from the initial request is done:
-    // - Version map update events
-    // - New Access[Mutable] object triggers object hash iterator
-    // - New Group membership triggers finding of Access[Mutable] objects and then the object hash
-    //   iterator
-    // Messages for "accessible objects" are sent through a throttled function after a maximum
-    // delay of maxNotificationDelay.
-    const addHash: AddHashToCollection = (data: IteratorCbParam): void => {
+    /**
+     * Hashes can be added from:
+     * - The initial ACCESSIBLE_OBJECTS_EVENTS_REQUEST: object hash iterators which start with
+     *   Access[Mutable] objects
+     * The following may occur both before and after a full sync. from the initial request is done:
+     * - Version map update events
+     * - New Access[Mutable] object triggers object hash iterator
+     * - New Group membership triggers finding of Access[Mutable] objects and then the object hash
+     *   iterator
+     * Messages for "accessible objects" are sent through a throttled function after a maximum
+     * delay of maxNotificationDelay.
+     * @param {IteratorCbParam} data
+     * @returns {undefined}
+     */
+    function addHash (data: IteratorCbParam): void {
         const wasAdded: boolean = addAccessibleHashToCache(data.hash);
 
         if (!wasAdded) {
@@ -290,14 +291,14 @@ export function createChumExporterCollector (
         });
 
         sendThrottled();
-    };
+    }
 
-    const addHashAndWaitForRemote: AddHashToCollectionAndWait = async (data: IteratorCbParam): Promise<void> => {
+    async function addHashAndWaitForRemote (data: IteratorCbParam): Promise<void> {
         addHash(data);
         await waitForRemoteToCatchUp();
-    };
+    }
 
-    const stop = () => {
+    function stop () {
         cancelThrottled();
 
         // Cleanup any remaining promises so that code that called addHashAndWaitForRemote() can
@@ -305,7 +306,7 @@ export function createChumExporterCollector (
         while (waitPromises.length > 0) {
             waitPromises.pop().resolve();
         }
-    };
+    }
 
     return {
         activeSendPromises,

@@ -28,7 +28,7 @@ import {default as RNFetchBlob} from 'react-native-fetch-blob';
 import {createEventSource} from '../util/event-source.js';
 import {createTrackingPromise} from '../util/promise.js';
 
-// import {create as createMessageBus} from '../message-bus.js'
+// import {createMessageBus} from '../message-bus.js'
 // const MessageBus: MessageBusObj = createMessageBus('react-native/storage-streams');
 
 /**

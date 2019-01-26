@@ -41,24 +41,37 @@ export type WaitForRemoteToCatchUpFn = () => Promise<void>;
 type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
 
 /**
+ * This structure is used to return values obtained from parsing the version map of a versioned
+ * object.
+ * @private
+ * @typedef {Object} HashAndTimestamp
+ * @property {SHA256Hash} hash - The hash of a concrete version
+ * @property {number} timestamp - The creation timestamp of that version
+ */
+export type HashAndTimestamp = {|
+    hash: SHA256Hash,
+    timestamp: number
+|};
+
+/**
  * Function that receives hash, ID hash and timestamp and starts an object graph iterator
  * starting from this given root object. The return value is that of the iterator functions
  * {@link object-graph-iterator.iterate} function.
  * @typedef {Function} GraphIteratorFn
- * @param {HashAndIdHashAndTimestamp} hashAndIdHashAndTimestamp
- * @returns {undefined} Returns a promise that resolves with `true` or `false`
+ * @param {(HashAndIdTimestamp|HashAndIdHashAndTimestamp)} hashAndTimestamp
+ * @returns {Promise<boolean>} Returns a promise that resolves with `true` or `false`
  */
-type GraphIteratorFn = (HashAndIdHashAndTimestamp) => Promise<boolean>;
+export type GraphIteratorFn = (HashAndTimestamp | HashAndIdHashAndTimestamp) => Promise<boolean>;
 
 /**
  * @typedef {Function} ProcessAccessObjsDataFn
  * @param {HashAndIdHashAndTimestamp} hashAndIdHashAndTimestamp
  * @returns {Promise<boolean>} Returns a promise that resolves with `true` or `false`
  */
-type ProcessAccessObjsDataFn = ($ReadOnlyArray<HashAndIdHashAndTimestamp>) => Promise<boolean>;
+export type ProcessAccessObjsDataFn = ($ReadOnlyArray<HashAndIdHashAndTimestamp>) => Promise<boolean>;
 
 import {createChumExporterCollector} from './chum-exporter-collector.js';
-import {init as initStorageMonitor} from './chum-exporter-storage-monitor.js';
+import {initStorageMonitor} from './chum-exporter-storage-monitor.js';
 import {findForPerson as findAccessObjsForPerson} from './find-access-objects.js';
 import {createMessageBus} from './message-bus.js';
 import {iterate, iterateAllVersionsOfIdObject} from './object-graph-iterator.js';
@@ -179,7 +192,7 @@ const createIterateOverAccessibleGraphFn = (
     addIdLinkHashes: (Array<SHA256Hash>) => void,
     idObjectsLatestOnly: boolean
 ): GraphIteratorFn => async (
-    {hash, timestamp}: HashAndIdHashAndTimestamp
+    {hash, timestamp}: HashAndTimestamp | HashAndIdHashAndTimestamp
 ): Promise<boolean> => {
     // Reason for not loading the Access object:
     // 1) The object graph iterator should not traverse it because it is not meant for the remote
@@ -297,8 +310,8 @@ const createProcessAccessObjDataFn = (
  * promise is rejected when there is an exception in this function (caught by the parent function
  * that called us using an error wrapper function) or in the decoupled queue processor function
  * @param {function (Error)} logError
- * @returns {function(number,boolean,boolean,number):Promise<undefined>} Returns a function that
- * handles the decoupled part of the remote request to send accessible object events
+ * @returns {FindAccessibleObjectsFn} Returns a function that handles the decoupled part of the
+ * remote request to send accessible object events
  */
 export const createFindAccessibleObjects = (
     WebsocketObj: WebsocketPromisifierAPI,
@@ -333,7 +346,6 @@ export const createFindAccessibleObjects = (
     .catch(ignore => undefined)
     .then(() => {
         stopIterator = true;
-        unsubscribeMonitorFunctions();
         hashesCollection.stop();
     });
 
@@ -389,18 +401,18 @@ export const createFindAccessibleObjects = (
         idObjectsLatestOnly
     );
 
-    const unsubscribeMonitorFunctions: () => void = initStorageMonitor(
+    const unsubscribeMonitorFunctions: () => void = initStorageMonitor({
         keepRunning,
         onError,
         personIdUsedByRemote,
         addAccessibleHashToCache,
-        hashesCollection.addHash,
+        hashesCollectionAddHash: hashesCollection.addHash,
         idLinkHashes,
         addIdLinkHashes,
         processAccessObjData,
         onIteratorObject,
         idObjectsLatestOnly
-    );
+    });
 
     // STEP #2
     try {

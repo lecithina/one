@@ -596,9 +596,9 @@ function parseInnerHeader (
  * {value: 'Person', position: 51}
  * ```
  *
- * **Note** that while `convert` takes a single string this function expects a `Set` object
- * to make it more flexible to accommodate `parseObject`, which also uses a `Set` that it in
- * turn receives from the recipe used to parse a *sub-*object.
+ * **Note** that while `convertMicrodataToObject` takes a single string this function expects a
+ * `Set` object to make it more flexible to accommodate `parseObject`, which also uses a `Set`
+ * that it in turn receives from the recipe used to parse a *sub-*object.
  * @private
  * @param {string} html - The full original HTML string
  * @param {Set<OneObjectTypeNames|"*">} [expectedType] - Expect certain type strings, or '*' if
@@ -739,9 +739,9 @@ async function parseInnerObject (
  *   there either is no more HTML left or the remaining HTML does not fit the rule it is
  *   working on.
  *
- * **Note** that while `convert` takes a single string this function expects a `Set` object
- * because it needs to be more flexible: It uses the recipe rule's `type` property which is a
- * `Set` object.
+ * **Note** that while `convertMicrodataToObject` takes a single string this function expects a
+ * `Set` object because it needs to be more flexible: It uses the recipe rule's `type` property
+ * which is a `Set` object.
  * @private
  * @param {WriteStorageApi} WriteStorage
  * @param {string} html - The full original HTML string

@@ -39,6 +39,7 @@ import type {MessageBusObj} from './message-bus.js';
 
 import {getInstanceName} from './instance.js';
 import {createMessageBus} from './message-bus.js';
+import {isObject, isString} from './util/type-checks.js';
 
 const MessageBus: MessageBusObj = createMessageBus('logger');
 
@@ -154,7 +155,10 @@ LOG_LEVELS.forEach((level: LogLevels): void => {
  * @returns {undefined}
  */
 function log (type: string, src: string, messages: $ReadOnlyArray<mixed>): void {
-    Log[LOG_LEVELS.includes(type) ? (type: any) : 'debug'](
+    // $FlowIssue - Flow fails to understand the includes() type refinement
+    const level: LogLevels = LOG_LEVELS.includes(type) ? type : 'debug';
+
+    Log[level](
         src,
         messages
         .map((message: mixed) => {
@@ -162,10 +166,10 @@ function log (type: string, src: string, messages: $ReadOnlyArray<mixed>): void 
             // extend to within the inner map() function
             const msg = message;
 
-            if (typeof msg === 'object' && msg !== null) {
+            if (isObject(msg)) {
                 // Use "duck typing" because "msg instanceof Error" would fail across execution
                 // contexts (frames, windows, node's vm.runInNewContext, etc.)
-                if (typeof msg.message === 'string' && typeof msg.stack === 'string') {
+                if (isString(msg.message) && isString(msg.stack)) {
                     // Make sure to include all guaranteed-to-be-there Error properties on all
                     // platforms, and go through a set to ensure we include them only once
                     return [...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(msg)])]
@@ -180,7 +184,7 @@ function log (type: string, src: string, messages: $ReadOnlyArray<mixed>): void 
                 const seenObjects: Set<AnyObject> = new Set();
 
                 return JSON.stringify(msg, (key: string, value: mixed): mixed => {
-                    if (typeof value === 'object' && value !== null) {
+                    if (isObject(value)) {
                         if (seenObjects.has(value)) {
                             return '[~CIRCLE-OR-DUPLICATE]';
                         }

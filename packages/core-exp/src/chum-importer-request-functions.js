@@ -60,7 +60,7 @@ export type ImporterRequestFunctions = {|
 
 import {MESSAGE_TYPES} from './chum-base.js';
 import {createCryptoHash} from './system/crypto-helpers.js';
-import {convert as convertMicrodataToObject} from './microdata-to-object.js';
+import {convertMicrodataToObject} from './microdata-to-object.js';
 import {findLinkedHashesInObject} from './util/object-find-links.js';
 import {temporarilyAddRecipeToRuntime} from './object-recipes.js';
 import {createTrackingPromise} from './util/promise.js';

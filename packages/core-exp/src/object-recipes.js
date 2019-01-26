@@ -336,7 +336,7 @@ export function removeRecipeFromWorkingMemory (type: string): boolean {
  * @throws {TypeError} If the given type is unknown
  */
 export function isVersionedObjectType (type: string): boolean {
-    // First make sure the type is actually known at all.
+    // ADDITIONAL CHECK: First make sure the type is actually known at all
     if (recipes.has(type)) {
         return versioneObjects.has(type);
     }

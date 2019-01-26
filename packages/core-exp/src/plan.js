@@ -82,7 +82,7 @@ import {createMessageBus} from './message-bus.js';
 import {load as loadModule, requireModule} from './module-loader.js';
 import {writeUTF8TextFile} from './system/storage-base.js';
 import {hasRecipe} from './object-recipes.js';
-import {convert as convertObjToMicrodata} from './object-to-microdata.js';
+import {convertObjToMicrodata} from './object-to-microdata.js';
 import {settleParallel, timeout} from './util/promise.js';
 import {CREATION_STATUS} from './storage-base-common.js';
 import {createPlanStorageAPI} from './plan-storage-api.js';

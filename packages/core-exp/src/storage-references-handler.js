@@ -19,7 +19,7 @@ import type {LinkedObjectsList} from './util/object-find-links.js';
 
 import {CREATION_STATUS} from './storage-base-common.js';
 import {getIdHash} from './storage-id-hash-cache.js';
-import {createMapOrAppendEntry as createReverseMapOrAppendEntry} from './reverse-map-updater.js';
+import {createReverseMapOrAppendEntry} from './reverse-map-updater.js';
 import {findLinkedHashesInObject} from './util/object-find-links.js';
 
 /**
@@ -55,7 +55,7 @@ export async function referenceObjectsHandler (
     objIdHash?: SHA256Hash
 ): Promise<void> {
     if (writeResult.status === CREATION_STATUS.EXISTS) {
-        // There is no need to run the updater if the exact same object already exists.
+        // No change in the references
         return;
     }
 
@@ -81,11 +81,9 @@ export async function referenceObjectsHandler (
 
     const allLinks: LinkedObjectsList = findLinkedHashesInObject(obj);
 
-    // Constant: current object `obj`
-    //
-    // Do for each Reference object:
+    // Do for each Reference[ToId] object:
     //     Update the reverse map belonging to the referenced object by adding an entry
-    //     that points back to the current object
+    //     that points back to the current object `obj`
     const reverseIndexReferenceWriterPromises: Array<Promise<void>> =
         allLinks.references.map(async (hash: SHA256Hash): Promise<void> => {
             // A reverse map belongs to the referenced object. Reverse maps of versioned objects

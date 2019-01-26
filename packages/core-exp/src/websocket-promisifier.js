@@ -82,9 +82,9 @@ export type WebsocketStatistics = {|
  */
 export type WebsocketPromisifierAPI = {|
     promise: Promise<WebsocketStatistics>,
-    addService: (id: number, fn: AnyFunction) => void,
-    removeService: (id: number) => void,
-    clearServices: () => void,
+    addService: (channel: number, id: number, fn: AnyFunction) => void,
+    removeService: (channel: number, id: number) => void,
+    clearServices: (channel: number) => void,
     connect: (
         commServerUrl: string,
         commServerGroupName: string,
@@ -186,7 +186,7 @@ import {createReadonlyTrackingObj} from './util/object.js';
 import {createTrackingPromise} from './util/promise.js';
 import {createRequestHandler} from './websocket-request-handler.js';
 import {createResponseHandler} from './websocket-response-handler.js';
-import {create as createWebsocket} from './system/websocket.js';
+import {createWebSocket} from './system/websocket.js';
 import {isFunction, isNumber, isObject, isSymbol} from './util/type-checks.js';
 
 const MessageBus: MessageBusObj = createMessageBus('websocket-promisifier');
@@ -415,7 +415,7 @@ const createJsonMessageHandler = (
  * available to modules called through a Plan.
  * @returns {WebsocketPromisifierAPI} Returns a {@link WebsocketPromisifierAPI} object
  */
-export function create (
+export function createWebsocketPromisifier (
     WriteStorage: WriteStorageApi
 ): WebsocketPromisifierAPI {
     // Writing to storage is only allowed if we got a WriteStorageApi object as a storage write
@@ -425,15 +425,50 @@ export function create (
     }
 
     // These are the services we make available to remote ONE instances.
-    const services: Map<number, AnyFunction> = new Map();
+    const services: Map<number, Map<number, AnyFunction>> = new Map();
 
     // 1. Internal use to find a service
-    const getService = (id: number): Void<AnyFunction> => services.get(id);
+    const getService: FindServiceByChannelAndId = (channel: number, id: number): Void<AnyFunction> => {
+        const channelServices: Void<Map<number, AnyFunction>> = services.get(channel);
+
+        if (channelServices === undefined) {
+            throw new Error(`There are no services for channel ${channel}`);
+        }
+
+        return channelServices.get(id);
+    };
 
     // 2. Exported for external use to control services
-    const addService = (id: number, fn: AnyFunction): void => void services.set(id, fn);
-    const removeService = (id: number): void => void services.delete(id);
-    const clearServices = (): void => void services.clear();
+    const addService = (channel: number, id: number, fn: AnyFunction): void => {
+        let channelServices: Void<Map<number, AnyFunction>> = services.get(channel);
+
+        if (channelServices === undefined) {
+            channelServices = new Map();
+            services.set(channel, channelServices);
+        }
+
+        channelServices.set(id, fn);
+    };
+
+    const removeService = (channel: number, id: number): void => {
+        const channelServices: Void<Map<number, AnyFunction>> = services.get(channel);
+
+        if (channelServices === undefined) {
+            throw new Error(`There are no services for channel ${channel}`);
+        }
+
+        channelServices.delete(id);
+    };
+
+    const clearServices = (channel: number): void => {
+        const channelServices: Void<Map<number, AnyFunction>> = services.get(channel);
+
+        if (channelServices === undefined) {
+            throw new Error(`There are no services for channel ${channel}`);
+        }
+
+        channelServices.clear();
+    };
 
     // For progress reports to the code using the websocket (reported once per second). The
     // number of sent bytes is obtained by intercepting calls to ws.send(), the number of
@@ -469,7 +504,7 @@ export function create (
     // an error or because it is shut down, so that we don't leave promises hanging.
     const requests: Map<number, [PromiseResolveCb<any>, PromiseRejectCb]> = new Map();
 
-    const sendFn = (type: number, ...args: $ReadOnlyArray<mixed>): Promise<mixed> => {
+    function sendFn (type: number, ...args: $ReadOnlyArray<mixed>): Promise<mixed> {
         return new Promise((resolve, reject): void => {
             if (ws === undefined) {
                 return reject(
@@ -515,9 +550,9 @@ export function create (
             // NOTE: In response messages this request ID will be in property "responseId"
             requests.set(requestId, [resolve, reject]);
         });
-    };
+    }
 
-    const closeFn = (): void => {
+    function closeFn (): void {
         if (ws === undefined) {
             throw decorateAsWebsocketError(
                 new Error('Websocket has not been created yet (undefined)')
@@ -525,7 +560,7 @@ export function create (
         }
 
         ws.close(CLOSE_CODES.NORMAL, 'Application called close()');
-    };
+    }
 
     /**
      * @param {string} commServerUrl - The URL of the WebSocket communication server that allows two
@@ -536,18 +571,18 @@ export function create (
      * time it is rejected. Default is 2 minutes (2 * 60 seconds * 1,000)
      * @returns {Promise<any>}
      */
-    const connectFn = (
+    function connectFn (
         commServerUrl: string,
         commServerGroupName: string,
         timeout?: number = 120000
-    ): Promise<void> => {
+    ): Promise<void> {
         return new Promise((resolve, reject): void => {
             MessageBus.send(
                 'log',
                 'Connect to ' + commServerUrl + ', group: ' + commServerGroupName
             );
 
-            ws = createWebsocket(commServerUrl);
+            ws = createWebSocket(commServerUrl);
 
             const sendOrig = ws.send.bind(ws);
 
@@ -650,18 +685,18 @@ export function create (
                 // JSON responses (everything that is not a binary message)
                 jsonResponseMsgHandler,
                 // Helper: Cancel all open write file streams for unfinished requests for files
-                cancelWriteStreamsOnWsClose
+                cancelWriteStreams
             }: WebsocketResponseHandler = createResponseHandler(WriteStorage, requests, ws);
 
             const {
                 requestMsgHandler,
-                cancelReadStreamsOnWsClose
+                cancelReadStreams
             }: WebsocketRequestHandler = createRequestHandler(getService, ws);
 
             // The message handler function creation has to happen outside the "onmessage" event
             // handler using them. We don't want to create a new handler function each time an
             // event occurs.
-            const handleJsonMsg = createJsonMessageHandler(
+            const handleJsonMsg: (string) => void = createJsonMessageHandler(
                 requestMsgHandler,
                 jsonResponseMsgHandler,
                 statistics
@@ -684,34 +719,28 @@ export function create (
                     ): void => rejectFn(error)
                 );
 
-                // Special case: Our registration request is answered with rejection and closing
-                // of the connection by the communication server; or there is a timeout because
-                // the other party never shows up
-                if (
-                    ev.code === CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED ||
-                    ev.code === CLOSE_CODES.CONNECT_TIMEOUT
-                ) {
-                    // The initial connect request should not be the cause of a "Request pending
-                    // upon close" error message (added below).
-                    requests.delete(connectRequestId);
-                }
+                // The initial connect request should not be the cause of a "Request pending
+                // upon close" error message (added below). This request will already have been
+                // removed if there was no error, but we don't need to check if there was since
+                // attempting to delete a non-existing key just returns false (ignored) but works.
+                requests.delete(connectRequestId);
 
                 // This is a purely internal cleanup canceling any open read and write streams
                 // and is independent of rejection of all open requests above
-                cancelReadStreamsOnWsClose();
-                cancelWriteStreamsOnWsClose();
+                cancelReadStreams();
+                cancelWriteStreams();
 
                 if (requests.size > 0) {
                     error.message += '; Requests pending upon close: ' + requests.size.toString();
                 }
+
+                requests.clear();
 
                 if (ev.code === CLOSE_CODES.NORMAL || ev.code === CLOSE_CODES.PARTNER_DISCONNECT) {
                     wsTracker.resolve(statistics);
                 } else {
                     wsTracker.reject(error);
                 }
-
-                requests.clear();
             };
 
             ws.onmessage = (ev: MessageEvent): void => {
@@ -740,7 +769,7 @@ export function create (
                 }
             };
         });
-    };
+    }
 
     // The API object is used to resolve the current promise of connectAndRegisterServices()
     // with - as soon as the communication server sends a response to our request #0 sent by

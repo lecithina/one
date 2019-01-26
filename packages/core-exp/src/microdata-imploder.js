@@ -53,7 +53,7 @@ import {getRecipe} from './object-recipes.js';
 import {maybeSortAndCreateString} from './object-to-microdata.js';
 import {readUTF8TextFile} from './system/storage-base.js';
 import {isString} from './util/type-checks.js';
-import {getNthEntry} from './version-map-query.js';
+import {getNthVersionMapEntry} from './version-map-query.js';
 
 /**
  * Convenience constant to create only a single Set object when we tell microdata-to-object's
@@ -164,7 +164,7 @@ export function findAllReferenceHashes (
  */
 async function defaultReferenceToIdCallback (idHash: SHA256Hash): Promise<SHA256Hash> {
     try {
-        const {hash} = await getNthEntry(idHash);
+        const {hash} = await getNthVersionMapEntry(idHash);
         return hash;
     } catch (err) {
         err.stack += (new Error()).stack;

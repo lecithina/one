@@ -10,8 +10,8 @@ const expect = require('chai').expect;
 
 const sinon = require('sinon');
 
-const ObjectToMicrodata = require('../lib/object-to-microdata.js');
-const MicrodataToObject = require('../lib/microdata-to-object.js');
+const {convertObjToMicrodata} = require('../lib/object-to-microdata.js');
+const {convertMicrodataToObject} = require('../lib/microdata-to-object.js');
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const ObjectUtils = require('../lib/util/object.js');
 const StorageUnversionedObjects = require('../lib/storage-unversioned-objects.js');
@@ -92,7 +92,7 @@ describe('Object helpers tests', () => {
         sinon
         .stub(StorageUnversionedObjects, 'getObject')
         .callsFake(
-            hash => Promise.resolve(MicrodataToObject.convert(files[hash]))
+            hash => Promise.resolve(convertMicrodataToObject(files[hash]))
         );
 
         TestTypes.addTestTypes();
@@ -126,7 +126,7 @@ describe('Object helpers tests', () => {
         expect(await ObjectUtils.calculateIdHashOfObj(obj)).to.equal(
             // ID hash
             await CryptoHelpers.createCryptoHash(
-                ObjectToMicrodata.convert(obj, true)
+                convertObjToMicrodata(obj, true)
             )
         );
     });

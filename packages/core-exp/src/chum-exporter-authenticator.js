@@ -81,7 +81,7 @@ export const createOnAuthenticatedFn = ({
     MessageBus.send('log', 'onAuthenticated: ' + remotePersonIdHash);
 
     // The remote instance gets only one chance to call the authentication service
-    WebsocketObj.removeService(MESSAGE_TYPES.AUTHENTICATE);
+    WebsocketObj.removeService(0, MESSAGE_TYPES.AUTHENTICATE);
 
     // TWO IN ONE (multi-purpose data structure)
     // Declared in this module because it is used by several functions (services). Keys are object
@@ -245,6 +245,7 @@ export const createOnAuthenticatedFn = ({
         ]
     ]
     .forEach(([id, fn]: [number, AnyFunction]): void => WebsocketObj.addService(
+        0,
         id,
         serviceFnErrorWrapper(fn)
     ));

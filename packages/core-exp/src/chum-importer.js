@@ -40,7 +40,7 @@ const MessageBus: MessageBusObj = createMessageBus('chum-importer');
  * "AccessibleObjectsEventData" and after ensuring the data has the correct structure
  * @throws {TypeError}
  */
-const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventData => {
+function ensureAccessibleObjectsEventData (data: mixed): AccessibleObjectsEventData {
     if (
         isObject(data) &&
         (data.timestamp === undefined || isNumber(data.timestamp)) &&
@@ -61,7 +61,7 @@ const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventDa
     }
 
     throw new TypeError('Bad request: Invalid data: ' + JSON.stringify(data));
-};
+}
 
 /**
  * Detached function that obtains files from the remote instance and saves them. Since it is not
@@ -289,6 +289,7 @@ export async function createChumImporter ({
     );
 
     WebsocketObj.addService(
+        0,
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
         (data: mixed): void => {
             // NETWORK DATA: Needs to be checked before use
@@ -345,7 +346,7 @@ export async function createChumImporter ({
         // should, this causes an error (for the remote instance's exporter sending the event),
         // while the behavior if we leave the event handler attached is undefined (it would do
         // its normal job but we don't want that).
-        WebsocketObj.removeService(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT);
+        WebsocketObj.removeService(0, MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT);
     }
 
     try {

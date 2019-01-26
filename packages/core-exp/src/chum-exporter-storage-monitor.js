@@ -14,11 +14,16 @@
  */
 
 import type {AddHashToCollection} from './chum-exporter-collector.js';
-import type {AccessObj, GroupObj, IdAccessObj, OneVersionedObjectTypes} from './core-types.js';
+import type {
+    GraphIteratorFn,
+    HashAndTimestamp,
+    ProcessAccessObjsDataFn
+} from './chum-exporter-find-objects.js';
+import type {AccessObj, GroupObj, IdAccessObj} from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
-import type {IteratorCbParam, ObjectGraphIteratorOptions} from './object-graph-iterator.js';
+import type {IteratorCbParam} from './object-graph-iterator.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
-import type {VersionedObjectResult} from './storage.js';
+import type {AnyObjectCreation, VersionedObjectResult} from './storage.js';
 import type {NeverFailAsyncErrorWrappedFn, NeverFailAsyncErrorWrapper} from './util/function.js';
 
 /**
@@ -64,40 +69,36 @@ export type FindAccessibleObjectsFn = (
 type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
 
 /**
- * This structure is used to return values obtained from parsing the version map of a versioned
- * object.
- * @typedef {Object} HashAndTimestamp
- * @property {SHA256Hash} hash - The hash of a concrete version
- * @property {number} timestamp - The creation timestamp of that version
+ * See module {@link module:chum-exporter-storage-monitor|chum-exporter-storage-monitor}.
+ * @global
+ * @typedef {Object} StorageMonitorOptions
+ * @property {}
  */
-export type HashAndTimestamp = {|
-    hash: SHA256Hash,
-    timestamp: number
+export type StorageMonitorOptions = {|
+    keepRunning: boolean,
+    onError: (Error) => void,
+    personIdUsedByRemote: SHA256Hash,
+    addAccessibleHashToCache: (hash: SHA256Hash) => boolean,
+    hashesCollectionAddHash: AddHashToCollection,
+    idLinkHashes: Set<SHA256Hash>,
+    addIdLinkHashes: (Array<SHA256Hash>) => void,
+    processAccessObjData: ProcessAccessObjsDataFn,
+    onIteratorObject: HashesCollectorFn,
+    idObjectsLatestOnly: boolean
 |};
-
-/**
- * Function that receives hash, ID hash and timestamp and starts an object graph iterator
- * starting from this given root object. The return value is that of the iterator functions
- * {@link object-graph-iterator.iterate} function.
- * @private
- * @typedef {Function} GraphIteratorFn
- * @param {HashAndTimestamp} hashAndTimestamp
- * @returns {Promise<boolean>} Returns a promise that resolves with `true` or `false`
- */
-type GraphIteratorFn = (HashAndTimestamp) => Promise<boolean>;
-
-/**
- * @private
- * @typedef {Function} ProcessNewObjVersionsFn
- * @param {}
- * @returns {Promise<boolean>} Returns a promise that resolves with `true` or `false`
- */
-type ProcessNewObjVersionsFn = ($ReadOnly<VersionedObjectResult<OneVersionedObjectTypes>>) => Promise<boolean>;
 
 /**
  * @private
  * @typedef {Function} ProcessNewGroupObjFn
- * @param {}
+ * @param {AnyObjectCreation}
+ * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
+ */
+type ProcessNewObjFn = ($ReadOnly<AnyObjectCreation>) => Promise<void>;
+
+/**
+ * @private
+ * @typedef {Function} ProcessNewGroupObjFn
+ * @param {VersionedObjectResult<GroupObj>}
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
  */
 type ProcessNewGroupObjFn = ($ReadOnly<VersionedObjectResult<GroupObj>>) => Promise<void>;
@@ -105,18 +106,10 @@ type ProcessNewGroupObjFn = ($ReadOnly<VersionedObjectResult<GroupObj>>) => Prom
 /**
  * @private
  * @typedef {Function} ProcessNewAccessObjFn
- * @param {}
+ * @param {VersionedObjectResult<AccessObj | IdAccessObj>}
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
  */
 type ProcessNewAccessObjFn = ($ReadOnly<VersionedObjectResult<AccessObj | IdAccessObj>>) => Promise<void>;
-
-/**
- * @private
- * @typedef {Function} ProcessAccessObjsDataFn
- * @param {Array<HashAndIdHashAndTimestamp>} hashAndIdHashAndTimestamp
- * @returns {Promise<boolean>} Returns a promise that resolves with `true` or `false`
- */
-type ProcessAccessObjsDataFn = (Array<HashAndIdHashAndTimestamp>) => Promise<boolean>;
 
 import {
     findForGroup as findAccessForGroup,
@@ -125,11 +118,7 @@ import {
 import {createNeverFailAsyncErrorWrapper} from './util/function.js';
 import {createMessageBus} from './message-bus.js';
 import {iterate} from './object-graph-iterator.js';
-import {
-    subscribeToNewObjectEvents,
-    unsubscribeFromNewObjectEvents
-} from './storage-versioned-objects.js';
-import {subscribeToNewEntryEvents, unsubscribeFromNewEntryEvents} from './version-map-updater.js';
+import {newObjEventSource} from './storage-base-common.js';
 
 const MessageBus: MessageBusObj = createMessageBus('chum-exporter-find-objects');
 
@@ -148,8 +137,6 @@ const MessageBus: MessageBusObj = createMessageBus('chum-exporter-find-objects')
  * @private
  * @param {HashesCollectorFn} collector
  * @param {number} createdAfter
- * @param {function(Array<SHA256Hash>)} addIdLinkHashes - The cache used to subscribe to version
- * map update events
  * @param {boolean} idObjectsLatestOnly
  * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
  * a promise that resolves when the iteration is over. It resolves with `true` when the
@@ -159,31 +146,32 @@ const MessageBus: MessageBusObj = createMessageBus('chum-exporter-find-objects')
 const createIterateOverNewObjectVersionFn = (
     collector: HashesCollectorFn,
     createdAfter: number,
-    addIdLinkHashes: (Array<SHA256Hash>) => void,
     idObjectsLatestOnly: boolean
 ): GraphIteratorFn => async (
-    {hash, timestamp}: HashAndTimestamp
+    {hash, timestamp}: HashAndTimestamp | HashAndIdHashAndTimestamp
 ): Promise<boolean> => {
-    const options: ObjectGraphIteratorOptions = {
-        createdAfter,
-        // IMPORTANT - leave nodes first. This means that the remote importer that asks for
-        // a ONE object can be sure that it already received at least all the hashes of all
-        // dependencies, because the parent will come _after_all its direct and indirect
-        // children in the flat array of hashes of accessible objects. This means the remote
-        // importer can rely on either having the dependency (just retrieved or it already
-        // had it previously), or that there is an active transfer and an unfulfilled
-        // promise for the transfer to wait for. This is to ensure that the importer does
-        // not write an object until all dependencies have been saved: While we create a
-        // flat list and perform all transfers in parallel the partial sequentialization is
-        // implemented per received object on the side of the importer.
-        topDown: false,
-        idObjectsLatestOnly,
-        rootCreationTimestamp: timestamp
-    };
-
     try {
         // The "await" enables the try/catch for the promise
-        return await iterate(hash, collector, options);
+        return await iterate(
+            hash,
+            collector,
+            {
+                createdAfter,
+                // IMPORTANT - leave nodes first. This means that the remote importer that asks for
+                // a ONE object can be sure that it already received at least all the hashes of all
+                // dependencies, because the parent will come _after_all its direct and indirect
+                // children in the flat array of hashes of accessible objects. This means the remote
+                // importer can rely on either having the dependency (just retrieved or it already
+                // had it previously), or that there is an active transfer and an unfulfilled
+                // promise for the transfer to wait for. This is to ensure that the importer does
+                // not write an object until all dependencies have been saved: While we create a
+                // flat list and perform all transfers in parallel the partial sequentialization is
+                // implemented per received object on the side of the importer.
+                topDown: false,
+                idObjectsLatestOnly,
+                rootCreationTimestamp: timestamp
+            }
+        );
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -193,32 +181,68 @@ const createIterateOverNewObjectVersionFn = (
 /**
  * @private
  * @param {HashesCollectorFn} onIteratorObject
- * @param {function(Array<SHA256Hash>)} addIdLinkHashes - The cache used to subscribe to version
- * map update events
+ * @param {function(Array<SHA256Hash>)} addIdLinkHashes
  * @param {boolean} idObjectsLatestOnly
+ * @param {SHA256Hash} personIdUsedByRemote
+ * @param {ProcessAccessObjsDataFn} processAccessObjData
  * @returns {function(VersionMapUpdateInfo):Promise<boolean>} Returns a function used to
  * subscribe to version map updates
  */
-const createOnVersionMapUpdatesFn = (
+const createOnNewObjectFn = (
     onIteratorObject: HashesCollectorFn,
     addIdLinkHashes: (Array<SHA256Hash>) => void,
-    idObjectsLatestOnly: boolean
-): ProcessNewObjVersionsFn => (
-    newObjectData: $ReadOnly<VersionedObjectResult<OneVersionedObjectTypes>>
-): Promise<boolean> => {
+    idObjectsLatestOnly: boolean,
+    personIdUsedByRemote: SHA256Hash,
+    processAccessObjData: ProcessAccessObjsDataFn
+): ProcessNewObjFn => async (
+    newObjectData: $ReadOnly<AnyObjectCreation>
+): Promise<void> => {
     MessageBus.send('log', 'onVersionMapUpdatesFn: ' + JSON.stringify(newObjectData));
+
+    // TODO filter idHashes
+    // if (hashes === undefined || hashes.has(o.idHash)) {
+    // }
+
+    // const onNewGroupObject: NeverFailAsyncErrorWrappedFn<ProcessNewGroupObjFn> = errorWrapper(
+    //     createOnNewGroupObjectFn(
+    //         personIdUsedByRemote,
+    //         processAccessObjData
+    //     )
+    // );
+    //
+    // const onNewAccessObject: NeverFailAsyncErrorWrappedFn<ProcessNewAccessObjFn> = errorWrapper(
+    //     createOnNewAccessObjectFn(
+    //         personIdUsedByRemote,
+    //         processAccessObjData
+    //     )
+    // );
+    // function onNewVersionedObjFn () {
+    //     // Creation of new Group objects that include the Person ID used by the remote instance
+    //     onNewGroupObject,
+    //         new Set(['Group'])
+    //
+    //     // Creation of new Access[Mutable] objects that include the Person ID used by the
+    //     // remote instance, or a Group ID that includes that Person ID
+    //     onNewAccessObject,
+    //         new Set(['Access', 'AccessMutable', 'IdAccess'])
+    // }
+    //
 
     const iterateOverAccessibleGraph: GraphIteratorFn = createIterateOverNewObjectVersionFn(
         onIteratorObject,
         Date.now() - 1,
-        addIdLinkHashes,
         idObjectsLatestOnly
     );
 
-    return iterateOverAccessibleGraph({
-        hash: newObjectData.hash,
-        timestamp: newObjectData.timestamp === undefined ? Date.now() : newObjectData.timestamp
-    });
+    try {
+        await iterateOverAccessibleGraph({
+            hash: newObjectData.hash,
+            timestamp: newObjectData.timestamp === undefined ? Date.now() : newObjectData.timestamp
+        });
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
 
 /**
@@ -305,30 +329,33 @@ const createOnNewAccessObjectFn = (
 /**
  * @static
  * @function
- * @param {boolean} keepRunning
- * @param {function(Error)} onError
- * @param {SHA256Hash} personIdUsedByRemote
- * @param {function(SHA256Hash):boolean} addAccessibleHashToCache - The cache is used for access
- * control for incoming requests
- * @param {AddHashToCollectionFn} hashesCollectionAddHash
- * @param {Set<SHA256Hash>} idLinkHashes
- * @param {function(Array<SHA256Hash>)} addIdLinkHashes
- * @param {ProcessAccessObjsDataFn} processAccessObjData
- * @param {HashesCollectorFn} onIteratorObject
- * @param {boolean} idObjectsLatestOnly
+ * @param {StorageMonitorOptions} options
+ * @param {boolean} options.keepRunning
+ * @param {function(Error)} options.onError
+ * @param {SHA256Hash} options.personIdUsedByRemote
+ * @param {function(SHA256Hash):boolean} options.addAccessibleHashToCache - The cache is used
+ * for access control for incoming requests
+ * @param {AddHashToCollectionFn} options.hashesCollectionAddHash
+ * @param {Set<SHA256Hash>} options.idLinkHashes
+ * @param {function(Array<SHA256Hash>)} options.addIdLinkHashes
+ * @param {ProcessAccessObjsDataFn} options.processAccessObjData
+ * @param {HashesCollectorFn} options.onIteratorObject
+ * @param {boolean} options.idObjectsLatestOnly
  * @returns {function()} Returns a function that stops the storage monitoring
  */
-export function init (
-    keepRunning: boolean,
-    onError: (Error) => void,
-    personIdUsedByRemote: SHA256Hash,
-    addAccessibleHashToCache: (hash: SHA256Hash) => boolean,
-    hashesCollectionAddHash: AddHashToCollection,
-    idLinkHashes: Set<SHA256Hash>,
-    addIdLinkHashes: (Array<SHA256Hash>) => void,
-    processAccessObjData: ProcessAccessObjsDataFn,
-    onIteratorObject: HashesCollectorFn,
-    idObjectsLatestOnly: boolean
+export function initStorageMonitor (
+    {
+        keepRunning,
+        onError,
+        personIdUsedByRemote,
+        addAccessibleHashToCache,  //
+        hashesCollectionAddHash,  //
+        idLinkHashes,  //
+        addIdLinkHashes,
+        processAccessObjData,
+        onIteratorObject,
+        idObjectsLatestOnly
+    }: StorageMonitorOptions
 ): () => void {
     if (!keepRunning) {
         // Nothing to do => nothing to undo
@@ -340,28 +367,17 @@ export function init (
     // While we are connected any new objects created by this instance that are accessible to
     // the remote instance trigger a notification sent to the other instance, which can then
     // decide to download the new object(s).
+
     // NOTE that while the step #2 object graph iterators for the originally found Access[Mutable]
     // objects are still running we may already receive updates. They will just be added to the
     // hashes collection mixed with those coming from the iterator(s).
     // These functions must not throw an error or reject their promise since that would end up
     // in the wrong context and not in this one right here, hence the wrapper.
-    const onVersionMapUpdate: NeverFailAsyncErrorWrappedFn<ProcessNewObjVersionsFn> = errorWrapper(
-        createOnVersionMapUpdatesFn(
+    const onNewObjectCb: NeverFailAsyncErrorWrappedFn<ProcessNewObjFn> = errorWrapper(
+        createOnNewObjectFn(
             onIteratorObject,
             addIdLinkHashes,
-            idObjectsLatestOnly
-        )
-    );
-
-    const onNewGroupObject: NeverFailAsyncErrorWrappedFn<ProcessNewGroupObjFn> = errorWrapper(
-        createOnNewGroupObjectFn(
-            personIdUsedByRemote,
-            processAccessObjData
-        )
-    );
-
-    const onNewAccessObject: NeverFailAsyncErrorWrappedFn<ProcessNewAccessObjFn> = errorWrapper(
-        createOnNewAccessObjectFn(
+            idObjectsLatestOnly,
             personIdUsedByRemote,
             processAccessObjData
         )
@@ -369,24 +385,9 @@ export function init (
 
     // Version map updates of ID hashes of ID object links in any accessible object, each
     // new entry is a new "accessible object" which needs to be sent to the remote instance
-    subscribeToNewEntryEvents(onVersionMapUpdate, idLinkHashes);
-
-    // Creation of new Group objects that include the Person ID used by the remote instance
-    subscribeToNewObjectEvents(
-        onNewGroupObject,
-        new Set(['Group'])
-    );
-
-    // Creation of new Access[Mutable] objects that include the Person ID used by the
-    // remote instance, or a Group ID that includes that Person ID
-    subscribeToNewObjectEvents(
-        onNewAccessObject,
-        new Set(['Access', 'AccessMutable', 'IdAccess'])
-    );
+    newObjEventSource.consumer.addListener(onNewObjectCb);
 
     return (): void => {
-        unsubscribeFromNewEntryEvents(onVersionMapUpdate);
-        unsubscribeFromNewObjectEvents(onNewGroupObject);
-        unsubscribeFromNewObjectEvents(onNewAccessObject);
+        newObjEventSource.consumer.removeListener(onNewObjectCb);
     };
 }

@@ -87,10 +87,7 @@ export type ObjectGraphIteratorOptions = {
 import {flat} from './util/function.js';
 import {findLinkedHashesInObject} from './util/object-find-links.js';
 import {getObject} from './storage-unversioned-objects.js';
-import {
-    getAllEntries as getAllVersionMapEntries,
-    getNthEntry as getNthVersionMapEntry
-} from './version-map-query.js';
+import {getAllVersionMapEntries, getNthVersionMapEntry} from './version-map-query.js';
 
 /**
  * An ID hash stands for 1...n concrete objects. When iterating over the graph we need to

@@ -13,19 +13,19 @@
  * @module
  */
 
-import type {OneObjectTypes, OneUnversionedObjectTypes} from './core-types.js';
-import type {MessageBusObj} from './message-bus.js';
+import type {
+    OneObjectTypes,
+    OneUnversionedObjectTypes
+} from './core-types.js';
 import type {FileCreation, UnversionedObjectResult} from './storage.js';
 
-import {createMessageBus} from './message-bus.js';
 import {readUTF8TextFile, storeUTF8Clob} from './system/storage-base.js';
+import {newObjEventSource} from './storage-base-common.js';
 import {referenceObjectsHandler} from './storage-references-handler.js';
-import {convert as convertObjToMicrodata} from './object-to-microdata.js';
-import {convert as convertMicrodataToObject} from './microdata-to-object.js';
+import {convertObjToMicrodata} from './object-to-microdata.js';
+import {convertMicrodataToObject} from './microdata-to-object.js';
 import {hasRecipe, isVersionedObjectType} from './object-recipes.js';
 import {clone} from './util/clone-object.js';
-
-const MessageBus: MessageBusObj = createMessageBus('storage-unversioned-objects');
 
 /**
  * Converts the input object to microdata (string) and then calls storeUTF8Clob()
@@ -80,15 +80,7 @@ export async function storeUnversionedObject<T: OneUnversionedObjectTypes> (
         status: objFileWriteResult.status
     };
 
-    // 'StoredOneObjects' is a message bus channel which notifies apps of written objectResults.
-    // The apps can then filter these objects, for action objects on which they want
-    // to perform an action.
-    // We take the objCreationResult so that the app doesn't need to recalculate the hashes if it
-    // want's to use them for example as references or in getXYZ calls.
-    // Example: a SwipeLeft action is stored to ONE and transferred via Chums. The Swipe app
-    // of the Chum partner listens for SwipeLeft actions. If it detects one it checks if she
-    // isn't the instance who wrote it in the first place and then executes it.
-    MessageBus.send('StoredOneObjects', objCreationResult);
+    newObjEventSource.dispatch(objCreationResult);
 
     return objCreationResult;
 }
@@ -106,7 +98,7 @@ export async function storeUnversionedObject<T: OneUnversionedObjectTypes> (
 export async function getObject (hash: SHA256Hash): Promise<OneObjectTypes> {
     let microdata: string;
 
-    // Only the asynchronous function is inside the try block, MicrodataToObject.convert() is
+    // Only the asynchronous function is inside the try block, convertObjToMicrodata() is
     // not because it is synchronous and if function throws it already produces a full stack
     // trace that we don't want to add anything to.
     try {
@@ -144,9 +136,9 @@ export async function getObjectWithType<T: OneObjectTypes> (
 ): Promise<T> {
     let microdata: string;
 
-    // Only the asynchronous function is inside the try block, MicrodataToObject.convert() is
-    // not because it is synchronous and if function throws it already produces a full stack
-    // trace that we don't want to add anything to.
+    // Only the asynchronous function is inside the try block, microdata-to-object.js's
+    // convertMicrodataToObject() is not because it is synchronous and if function throws it
+    // already produces a full stack trace that we don't want to add anything to.
     try {
         microdata = await readUTF8TextFile(hash);
     } catch (err) {

@@ -28,7 +28,7 @@ module.exports.deleteTestDB = isBrowser ?
 
     (dbKey/*: string*/ = defaultDbName)/*: Promise<mixed>*/ => {
         return new Promise((resolve, reject) => {
-            Instance.close();
+            Instance.closeInstance();
 
             let database = null;
 
@@ -118,7 +118,7 @@ module.exports.deleteTestDB = isBrowser ?
 
         const dir = path.join('test', folder);
 
-        Instance.close();
+        Instance.closeInstance();
 
         return PromiseUtils.retry(
             () => deleteDirectory(dir).catch(err => {
@@ -158,7 +158,7 @@ module.exports.init = async function (
         await module.exports.deleteTestDB(dbKey);
     }
 
-    const instanceObj/*: InstanceObj*/ = await Instance.init({
+    const instanceObj/*: InstanceObj*/ = await Instance.initInstance({
         type: 'InstanceOptions',
         email,
         instanceName,

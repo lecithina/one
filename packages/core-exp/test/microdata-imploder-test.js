@@ -20,9 +20,11 @@ const chai = require('chai');
 const expect = chai.expect;
 
 const MicrodataImploder = require('../lib/microdata-imploder.js');
-// const ObjectToMicrodata = require('../lib/object-to-microdata.js');
+// const {convertObjToMicrodata} = require('../lib/object-to-microdata.js');
 const Storage = require('../lib/storage.js');
 const StorageTestInit = require('./_storage-helpers.js');
+
+require('../lib/logger.js').start({includeInstanceName: true, types: ['error']});
 
 const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObj*/ => ({
     type: 'Reference',
@@ -251,14 +253,14 @@ describe('Microdata Imploder tests', () => {
     //         await MicrodataImploder.implode(emailImplodedObj.hash)
     //     )
     //     .to.equal(
-    //         ObjectToMicrodata.convert(emailImplodedObj)
+    //         convertObjToMicrodata(emailImplodedObj)
     //     );
     //
     //     expect(
     //         await MicrodataImploder.implode(naschaImplodedObj.hash)
     //     )
     //     .to.equal(
-    //         ObjectToMicrodata.convert(naschaImplodedObj)
+    //         convertObjToMicrodata(naschaImplodedObj)
     //     );
     // });
 

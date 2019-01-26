@@ -42,29 +42,8 @@
  * @module
  */
 
-import type {
-    FileCreationStatus,
-    VersionUpdatePolicyValues,
-    VersionedObjectResult
-} from './storage.js';
+import type {FileCreationStatus, VersionUpdatePolicyValues} from './storage.js';
 import type {OneVersionedObjectTypes, Void} from './core-types.js';
-
-/**
- * This is the type of the callback function when you subscribe to "new version map entry" events
- * using {@link module:version-map-updater|version-map-updater's} function
- * `subscribeToNewEntryEvents`.
- * @typedef {Function} NewVersionMapEntryCb
- * @param {VersionedObjectResult} versionedObjectResult
- * @returns {undefined|Promise<undefined>} Returns `undefined` or a promise that resolves with
- * `undefined`
- */
-export type NewVersionMapEntryCb<T: OneVersionedObjectTypes> = ($ReadOnly<VersionedObjectResult<T>>) => Void<Promise<void>>;
-
-/**
- * @private
- * @typedef {undefined | Set<SHA256Hash>}
- */
-type SubscriptionsIdHashes = Set<SHA256Hash>;
 
 import {serializeWithType} from './util/promise.js';
 import {
@@ -73,84 +52,6 @@ import {
     writeUTF8SystemMapFile
 } from './system/storage-base.js';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common.js';
-
-/**
- * Each callback function comes with a different Set of ID hashes to monitor. The Sets are
- * MUTABLE, the caller can change their contents at any time.
- * @private
- * @type {Map<function(VersionedObjectResult), undefined | Set<SHA256Hash>>}
- */
-const subscriptions: Map<NewVersionMapEntryCb<any>, Void<SubscriptionsIdHashes>> = new Map();
-
-/**
- * Note that version map updates may add an entry for an already existing object (hash), in this
- * case the object-creation effect will be to make this hash the most current version but no new
- * object was created, despite the version map update. You have to check the version map to find
- * out if the object is new if you get a "version map update" event: If there is an entry for the
- * object hash apart from the last one it is not a new object. The version map updater code does
- * not do that because it would always have to read and search the entire version map for a
- * feature that is normally not used/needed. Right now it only does that for version map update
- * policy values that require it to, but the more common cases simply append to the version map
- * file.
- *
- * In the {@link VersionedObjectResult} object given to the callback function property
- * `status` can be anything. Property `timestamp` will always be a number.
- * @static
- * @param {function(VersionedObjectResult)} onVersionMapUpdate - A callback function to invoke
- * whenever one of the given version maps changes
- * @param {Set<SHA256Hash>} [idHashes] - Optional set of hashes of version maps for which updates
- * should trigger the calling of the callback function. If this parameter is left out the
- * callback will be called for every update. The subscriber can update the Set at any time,
- * which is why we don't clone the contents but keep a reference to the Set object.
- * If no `Set` is provided (parameter is left undefined) update events are triggered by new
- * versions of any ID object.
- * @returns {undefined} Returns nothing
- * @throws {Error} Throws an error when the function already is in the map of subscribed functions
- */
-export function subscribeToNewEntryEvents<T: OneVersionedObjectTypes> (
-    onVersionMapUpdate: NewVersionMapEntryCb<T>,
-    idHashes?: SubscriptionsIdHashes
-): void {
-    // Guard against accidental overrides of an existing subscription, if you really want to you
-    // have to be explicit
-    if (subscriptions.has(onVersionMapUpdate)) {
-        throw Error('The given function is already subscribed, please unsubscribe first');
-    }
-
-    subscriptions.set(onVersionMapUpdate, idHashes);
-}
-
-/**
- * You must use the exact function that was used to subscribe in order to unsubscribe.
- * @static
- * @param {function(VersionedObjectResult)} onVersionMapUpdate - A callback function that was
- * @returns {undefined} Returns nothing
- * @throws {Error} Throws an error when the function is not in the map of subscribed functions
- */
-export function unsubscribeFromNewEntryEvents<T: OneVersionedObjectTypes> (
-    onVersionMapUpdate: NewVersionMapEntryCb<T>
-): void {
-    if (subscriptions.delete(onVersionMapUpdate)) {
-        return;
-    }
-
-    throw Error('The given function is not subscribed for version map updates.');
-}
-
-/**
- * @private
- * @param {VersionedObjectResult} o
- * @returns {undefined} Returns nothing
- */
-function informSubscribers (o: VersionedObjectResult<OneVersionedObjectTypes>): void {
-    // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
-    // b) the list can be updated by the subscriber at any time
-    for (const [fn, hashes]: [NewVersionMapEntryCb<OneVersionedObjectTypes>, Void<SubscriptionsIdHashes>] of subscriptions) {
-        if (hashes === undefined || hashes.has(o.idHash)) {
-            fn(o);
-        }
-    }
-}
 
 /**
  * Non-regex version of module type-checks' "isHash" function in a misguided attempt to save a
@@ -247,14 +148,6 @@ async function serializedAppendEntry (
             throw err;
         }
 
-        informSubscribers({
-            obj: object,
-            hash: objectHash,
-            idHash,
-            status,
-            timestamp: timestampNumeric
-        });
-
         return timestampNumeric;
     }
 
@@ -315,14 +208,6 @@ async function serializedAppendEntry (
         throw err;
     }
 
-    informSubscribers({
-        obj: object,
-        hash: objectHash,
-        idHash,
-        status,
-        timestamp: timestampNumeric
-    });
-
     return timestampNumeric;
 }
 
@@ -341,7 +226,7 @@ async function serializedAppendEntry (
  * no entry was added
  * @throws {TypeError} Throws a `TypeError` if any of the three required parameters are missing
  */
-export function createMapOrAppendEntry (
+export function createVersionMapOrAppendEntry (
     idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash,
@@ -354,9 +239,9 @@ export function createMapOrAppendEntry (
     return serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
-        // there were two createMapOrAppendEntry() calls one might load the file, then the other,
-        // then one writes the new file, then the other. We can also limit serialization to
-        // operations on one and the same map file.
+        // there were two createVersionMapOrAppendEntry() calls one might load the file, then
+        // the other, then one writes the new file, then the other. We can also limit
+        // serialization to operations on one and the same map file.
         'Storage.write VersionMap ' + idHash,
         async (): Promise<Void<number>> => {
             try {
@@ -438,7 +323,7 @@ async function serializedRemoveEntry (
  * @throws {Error} Throws an Error whose name is `FileNotFoundError` if the version map does not
  * exist
  */
-export function removeEntry (
+export function removeVersionMapEntry (
     idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash
@@ -448,9 +333,9 @@ export function removeEntry (
     return serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
-        // there were two createMapOrAppendEntry() calls one might load the file, then the other,
-        // then one writes the new file, then the other. We can also limit serialization to
-        // operations on one and the same map file.
+        // there were two createVersionMapOrAppendEntry() calls one might load the file, then
+        // the other, then one writes the new file, then the other. We can also limit
+        // serialization to operations on one and the same map file.
         'Storage.write VersionMap ' + idHash,
         async (): Promise<boolean> => {
             try {

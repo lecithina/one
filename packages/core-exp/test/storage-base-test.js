@@ -17,18 +17,18 @@ import type {
 const expect = require('chai').expect;
 
 // Load the logger module - it will listen on the MessageBus and log certain events
-// require('../lib/logger.js').start();
+require('../lib/logger.js').start({types: ['error']});
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const Instance = require('../lib/instance.js');
 const ObjectUtils = require('../lib/util/object.js');
 const ObjectRecipes = require('../lib/object-recipes.js');
-const ObjectToMicrodata = require('../lib/object-to-microdata.js');
+const {convertObjToMicrodata} = require('../lib/object-to-microdata.js');
 const PromiseUtils = require('../lib/util/promise.js');
 const StorageUnversionedObjects = require('../lib/storage-unversioned-objects.js');
 const StorageBase = require('../lib/system/storage-base.js');
 const Storage = require('../lib/storage.js');
-const VersionMapQuery = require('../lib/version-map-query.js');
+const {getAllVersionMapEntries} = require('../lib/version-map-query.js');
 
 const StorageTestInit = require('./_storage-helpers.js');
 
@@ -91,8 +91,8 @@ describe('Storage base test', () => {
         //     .map((obj, index) => [allStartupFiles[index], obj])
         // );
 
-        const ownerObjVersionMap = await VersionMapQuery.getAllEntries(ownerIdHash);
-        const instanceObjVersionMap = await VersionMapQuery.getAllEntries(instanceIdHash);
+        const ownerObjVersionMap = await getAllVersionMapEntries(ownerIdHash);
+        const instanceObjVersionMap = await getAllVersionMapEntries(instanceIdHash);
         const ownerObj = await Storage.getObjectWithType(
             ownerObjVersionMap[0].hash, 'Person'
         );
@@ -433,7 +433,7 @@ describe('Storage base test', () => {
         expect(
             await StorageBase.writeUTF8TextFile(
                 // $FlowExpectedError - Our test PlanEnd object is incomplete
-                ObjectToMicrodata.convert(planEndObj),
+                convertObjToMicrodata(planEndObj),
                 '1111111111111111111111111111111111111111111111111111111111111111'
             )
         )
@@ -885,7 +885,7 @@ module.exports.createObjects = function (WriteStorage, name) {
         expect(instanceObj2.obj.recipe.length).to.equal(TEST_RECIPES.length);
         expect(instanceObj2.obj.module.length).to.equal(0);
 
-        Instance.close();
+        Instance.closeInstance();
 
         const instanceObjReloaded/*: InstanceObj*/ = await StorageTestInit.init(
             'test@test.com',

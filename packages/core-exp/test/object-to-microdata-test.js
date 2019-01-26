@@ -4,7 +4,7 @@
 const expect = require('chai').expect;
 
 const CoreTypes = require('../lib/core-types.js');
-const ObjectToMicrodata = require('../lib/object-to-microdata.js');
+const {convertObjToMicrodata} = require('../lib/object-to-microdata.js');
 
 const TestTypes = require('./_register-types.js');
 
@@ -14,7 +14,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should convert JS "OneTest$Email" object to microdata', () => {
-        const microdata/*: string*/ = ObjectToMicrodata.convert({
+        const microdata/*: string*/ = convertObjToMicrodata({
             type: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com',
             // "from" is an array. TEST: Is the value automatically converted to an array?
@@ -80,7 +80,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should convert "Person" object to microdata', () => {
-        const microdata/*: string*/ = ObjectToMicrodata.convert({
+        const microdata/*: string*/ = convertObjToMicrodata({
             type: 'Person',
             email: 'winfried@mail.com'
         });
@@ -95,7 +95,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should convert "OneTest$TypeTest" object to microdata', () => {
-        const microdata/*: string*/ = ObjectToMicrodata.convert({
+        const microdata/*: string*/ = convertObjToMicrodata({
             type: 'OneTest$TypeTest',
             string: ['winfried \'win\'fried\' "winfried""', ''],
             boolean: [
@@ -145,7 +145,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should convert "OneTest$Email" ID-object to microdata', () => {
-        const microdata = ObjectToMicrodata.convert({
+        const microdata = convertObjToMicrodata({
             type: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com'
         }, true); // "true" is the parameter "makeIdObject"
@@ -162,7 +162,7 @@ describe('Object to Microdata conversion tests', () => {
     it('should FAIL to convert "OneTest$Email" object with invalid hash string', () => {
         const badHash = 'XXXX9a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184';
 
-        const microdataFn = (referenceHash, idHash) => () => ObjectToMicrodata.convert({
+        const microdataFn = (referenceHash, idHash) => () => convertObjToMicrodata({
             type: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com',
             from: [
@@ -185,7 +185,7 @@ describe('Object to Microdata conversion tests', () => {
     // every time a conversion takes place. On the other hand, this is an extremely rare problem
     // that can easily be caught during development.
     it('should convert invalid JS "OneTest$Email" object to microdata and leave out "FAKE"', () => {
-        const microdata = ObjectToMicrodata.convert({
+        const microdata = convertObjToMicrodata({
             type: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com',
             FAKE: 'ignore me',  // no rule for this property
@@ -251,7 +251,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should FAIL to convert invalid object with wrong included type to microdata', () => {
-        const microdataFn = () => ObjectToMicrodata.convert({
+        const microdataFn = () => convertObjToMicrodata({
             type: 'OneTest$KeyValueMap',
             name: 'foo bar',
             keyJsType: 'string',
@@ -270,7 +270,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should FAIL to convert invalid object with unexpected included type to microdata', () => {
-        const microdataFn = () => ObjectToMicrodata.convert({
+        const microdataFn = () => convertObjToMicrodata({
             type: 'OneTest$KeyValueMap',
             object: 'some hash',
             // This should be a string, not an included object
@@ -285,7 +285,7 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should not convert imploded object', () => {
         // $FlowFixMe - Imploded objects don't yet have Flow support
-        const microdataFn = () => ObjectToMicrodata.convert({
+        const microdataFn = () => convertObjToMicrodata({
             type: 'Access',
             object: {
                 type: 'OneTest$Email',
@@ -307,7 +307,7 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should FAIL to convert imploded object with incorrect reference type', () => {
         // $FlowFixMe - Imploded objects don't yet have Flow support
-        const microdataFn = () => ObjectToMicrodata.convert({
+        const microdataFn = () => convertObjToMicrodata({
             type: 'Grant',
             accessIsGrantedTo: {
                 type: 'OneTest$Email',
@@ -321,7 +321,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should FAIL to convert to ID object if the object is not versioned', () => {
-        const microdataFn = () => ObjectToMicrodata.convert({
+        const microdataFn = () => convertObjToMicrodata({
                 type: 'OneTest$KeyValueMap',
                 object: 'ownerObjectHash',
                 name: 'Person => OneTest$Email',
@@ -343,7 +343,7 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should FAIL to convert object with a missing ID property to microdata', () => {
         // $FlowExpectedError - Test for failure
-        const microdataFn = () => ObjectToMicrodata.convert({
+        const microdataFn = () => convertObjToMicrodata({
             type: 'Person',
             // ID property "email" is missing
             name: 'Some Name'
@@ -355,7 +355,7 @@ describe('Object to Microdata conversion tests', () => {
     it('should FAIL to convert object with an array on a single-value-property to microdata',
         () => {
             // $FlowExpectedError - Test for failure
-            const microdataFn = () => ObjectToMicrodata.convert({
+            const microdataFn = () => convertObjToMicrodata({
                 type: 'Person',
                 email: 'foo@test.com',
                 name: [
@@ -372,7 +372,7 @@ describe('Object to Microdata conversion tests', () => {
         });
 
     it('should convert (a recursive) key-value map object to key-value map microdata', () => {
-        const microdata = ObjectToMicrodata.convert({
+        const microdata = convertObjToMicrodata({
             type: 'OneTest$KeyValueMap',
             name: 'Person => OneTest$Email',
             keyJsType: 'string',
@@ -445,7 +445,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should convert Recipe object to microdata', () => {
-        const microdata = ObjectToMicrodata.convert({
+        const microdata = convertObjToMicrodata({
             type: 'Recipe',
             name: 'Demo',
             rule: [
@@ -521,7 +521,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should convert nested key-value map object to key-value map microdata', () => {
-        const microdata = ObjectToMicrodata.convert({
+        const microdata = convertObjToMicrodata({
             type: 'OneTest$NestedKeyValueMap',
             name: 'Test Map',
             item: [
@@ -567,7 +567,7 @@ describe('Object to Microdata conversion tests', () => {
             /*eslint-enabled indent*/ // @formatter:on
         ].join(''));
 
-        const microdata2 = ObjectToMicrodata.convert({
+        const microdata2 = convertObjToMicrodata({
             type: 'OneTest$NestedKeyValueMap',
             name: 'Test Map',
             item: []
@@ -583,7 +583,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should convert object with RegExp-checked string value', () => {
-        const microdata/*: string*/ = ObjectToMicrodata.convert({
+        const microdata/*: string*/ = convertObjToMicrodata({
             type: 'OneTest$TypeTest',
             string: ['winfried', '', 'WINFRied']
         });
@@ -601,7 +601,7 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should NOT convert object with irregular RegExp-checked string value', () => {
         const improperValue = '1$äöü&%§$&%%-&';
-        const convertFn = () => ObjectToMicrodata.convert({
+        const convertFn = () => convertObjToMicrodata({
             type: 'OneTest$TypeTest',
             string: ['winfried', improperValue]
         });
