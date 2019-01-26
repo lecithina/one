@@ -49,12 +49,12 @@ export type WebsocketMessageResponseHandler = (msg: MsgResponseObject) => void;
  * @typedef {Object} WebsocketResponseHandler
  * @property {WebsocketBinaryMessageHandler} binaryResponseMsgHandler
  * @property {WebsocketMessageResponseHandler} jsonResponseMsgHandler
- * @property {function()} cancelWriteStreamsOnWsClose
+ * @property {function()} cancelWriteStreams
  */
 export type WebsocketResponseHandler = {|
     binaryResponseMsgHandler: WebsocketBinaryMessageHandler,
     jsonResponseMsgHandler: WebsocketMessageResponseHandler,
-    cancelWriteStreamsOnWsClose: () => void
+    cancelWriteStreams: () => void
 |};
 
 import {createMessageBus} from './message-bus.js';
@@ -93,6 +93,8 @@ export function createResponseHandler (
     ws: WebSocket
 ): WebsocketResponseHandler {
     /**
+     * INNER SCOPE -- THIS IS PER WEBSOCKET
+     *
      * Binary messages always are (are should be) responses to requests we sent (instead of
      * requests we receive). The request ID is expected to be encoded as a 64 bit Javascript
      * number (IEEE 754 Double-precision floating-point format) in the first 8 bytes of the
@@ -201,6 +203,7 @@ export function createResponseHandler (
     /**
      * A chunk of a string-based base64 stream (binary chunks are handled by the binary handler)
      * @private
+     * @instance
      * @param {MsgResponseObject} msg
      * @returns {undefined}
      */
@@ -229,6 +232,7 @@ export function createResponseHandler (
     /**
      * Signals the end of BOTH binary or string-based streams - with error or not
      * @private
+     * @instance
      * @param {MsgResponseObject} msg
      * @returns {undefined}
      */
@@ -330,17 +334,17 @@ export function createResponseHandler (
     }
 
     /**
-     * Cancels all open write-streams for the given WebSocket.
+     * Cancels all open write-streams *for the given WebSocket*.
      * @instance
      * @function
      * @returns {undefined}
      */
-    function cancelWriteStreamsOnWsClose (): void {
+    function cancelWriteStreams (): void {
         streams.forEach((stream: Null<SimpleWriteStream>, requestId: number) => {
             if (stream !== null) {
                 stream.cancel();
-                // Not needed because the socket was closed, but let's do it anyway because it's
-                // the clean thing to do and after some now unforeseen code changes elsewhere later
+                // Not needed if the websocket was closed, but let's do it anyway because it's the
+                // clean thing to do and after some now unforeseen code changes elsewhere later
                 // this may be needed
                 streams.set(requestId, null);
             }
@@ -350,6 +354,6 @@ export function createResponseHandler (
     return {
         binaryResponseMsgHandler,
         jsonResponseMsgHandler,
-        cancelWriteStreamsOnWsClose
+        cancelWriteStreams
     };
 }

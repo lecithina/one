@@ -16,7 +16,11 @@
  */
 
 import type {AnyFunction, Null, Void} from './core-types.js';
-import type {MsgRequestObject, MsgResponseObject} from './websocket-promisifier.js';
+import type {
+    FindServiceByChannelAndId,
+    MsgRequestObject,
+    MsgResponseObject
+} from './websocket-promisifier.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {SimpleReadStream} from './storage-base-common.js';
 
@@ -35,11 +39,11 @@ export type WebsocketMessageRequestHandler = (msg: MsgRequestObject) => void;
 /**
  * @typedef {Object} WebsocketRequestHandler
  * @property {WebsocketMessageRequestHandler} requestMsgHandler
- * @property {function()} cancelReadStreamsOnWsClose
+ * @property {function()} cancelReadStreams
  */
 export type WebsocketRequestHandler = {|
     requestMsgHandler: WebsocketMessageRequestHandler,
-    cancelReadStreamsOnWsClose: () => void
+    cancelReadStreams: () => void
 |};
 
 /**
@@ -108,13 +112,13 @@ const createReadStreamHandler = (
     msg: MsgRequestObject,
     stream: SimpleReadStream
 ): void => {
-    const resumeWhenBufferDrained = (): void => {
+    function resumeWhenBufferDrained (): void {
         if (ws.bufferedAmount < STREAM_LOW_WATER_MARK) {
             stream.resume();
         } else {
             setTimeout(resumeWhenBufferDrained, PAUSED_STREAM_CHECK_INTERVAL);
         }
-    };
+    }
 
     if (streams.get(msg.requestId)) {
         // This should be impossible, but since the impossible could always happen...
@@ -127,7 +131,7 @@ const createReadStreamHandler = (
     // message, because that is when the recipient creates the corresponding write stream
     let encodingSent: boolean = false;
 
-    stream.onData.addListener((chunk: string | ArrayBuffer) => {
+    function onStreamData (chunk: string | ArrayBuffer) {
         if (ws.bufferedAmount > STREAM_HIGH_WATER_MARK) {
             stream.pause();
             setTimeout(resumeWhenBufferDrained, PAUSED_STREAM_CHECK_INTERVAL);
@@ -163,7 +167,9 @@ const createReadStreamHandler = (
 
             ws.send(buf);
         }
-    });
+    }
+
+    stream.onData.addListener(onStreamData);
 
     stream.promise.catch((err: Error) => {
         err.stack += (new Error()).stack;
@@ -204,23 +210,21 @@ const createReadStreamHandler = (
 /**
  * @private
  * @function
- * @param {function(number):Function} getServiceById - A function that maps the requested service
- * ID (integer) to a function that is executed. The result of the function execution is returned
- * to the communication partner. If the result is a promise we wait for the promise to resolve
- * (or reject).
+ * @param {function(number,number):Function} getServiceById - A function that maps the
+ * channel's ID and the requested service ID (both integers) to a function that is executed. The
+ * result of the function execution is returned to the communication partner. If the result is a
+ * promise we wait for the promise to resolve (or reject).
  * @param {WebSocket} ws - The connection to send results to
  * @param {Map<number,SimpleReadStream>} streams - MUTATED! Entries are added and removed.
  * @returns {function(MsgRequestObject)} Returns a function
  */
 const createRequestMsgHandler = (
-    getServiceById: (id: number) => Void<AnyFunction>,
+    getServiceById: FindServiceByChannelAndId,
     ws: WebSocket,
     streams: Map<number, SimpleReadStream>
 ): WebsocketMessageRequestHandler => (
     msg: MsgRequestObject
 ): void => {
-    const readStreamHandler: ReadStreamHandler = createReadStreamHandler(ws, streams);
-
     // This reports an error on the remote instance in a stream the remote requested from us
     // and that we are in the process of sending. It means the remote has an error that
     // prevents it from handling our response and that we should stop the stream for the
@@ -233,14 +237,13 @@ const createRequestMsgHandler = (
 
         if (stream) {
             stream.cancel();
-            stream.onData.removeAllListeners();
             streams.delete(msg.requestId);
         }
 
         return;
     }
 
-    const fn: Void<AnyFunction> = getServiceById(msg.type);
+    const fn: Void<AnyFunction> = getServiceById(msg.channel, msg.type);
 
     if (typeof fn !== 'function') {
         return ws.send(
@@ -265,6 +268,8 @@ const createRequestMsgHandler = (
     .then((data: mixed): void => {
         // We interpret this to mean that this is a SimpleReadStream
         if (isSimpleReadStream(data)) {
+            const readStreamHandler: ReadStreamHandler = createReadStreamHandler(ws, streams);
+
             // I tried all tricks from the list of tricks in the Github issues of Flow
             // to implement a function that is accepted for type refinements, but Flow does
             // not accept it. I give up and use a brute force type cast through "any".
@@ -312,40 +317,38 @@ const createRequestMsgHandler = (
 /**
  * Create a handler function for received messages that are requests sent to us
  * @static
- * @param {function(number):Function} getServiceById - A function that maps the requested service
- * ID (integer) to a function that is executed. The result of the function execution is returned
- * to the communication partner. If the result is a promise we wait for the promise to resolve
- * (or reject).
+ * @param {function(number,number):Function} getServiceByChannelAndId - A function that maps the
+ * channel's ID and the requested service ID (both integers) to a function that is executed. The
+ * result of the function execution is returned to the communication partner. If the result is a
+ * promise we wait for the promise to resolve (or reject).
  * @param {WebSocket} ws - The connection to send results to
  * @returns {WebsocketMessageRequestHandler} Returns a {@link WebsocketMessageRequestHandler}
  * function
  */
 export function createRequestHandler (
-    getServiceById: (id: number) => Void<AnyFunction>,
+    getServiceByChannelAndId: FindServiceByChannelAndId,
     ws: WebSocket
 ): WebsocketRequestHandler {
+    // INNER SCOPE -- THIS IS PER WEBSOCKET
     // Keep a Map of all ongoing streams in case we have to cancel one
     const streams: Map<number, SimpleReadStream> = new Map();
 
     /** See {@link WebsocketRequestHandler} */
-    const requestMsgHandler: WebsocketMessageRequestHandler = createRequestMsgHandler(
-        getServiceById,
-        ws,
-        streams
-    );
-
-    /** See {@link WebsocketRequestHandler} */
-    const cancelReadStreamsOnWsClose = (): void => {
+    function cancelReadStreams (): void {
         streams.forEach((stream: Null<SimpleReadStream>, requestId: number): void => {
             if (stream !== null) {
                 stream.cancel();
                 streams.delete(requestId);
             }
         });
-    };
+    }
 
     return {
-        requestMsgHandler,
-        cancelReadStreamsOnWsClose
+        requestMsgHandler: createRequestMsgHandler(
+            getServiceByChannelAndId,
+            ws,
+            streams
+        ),
+        cancelReadStreams
     };
 }

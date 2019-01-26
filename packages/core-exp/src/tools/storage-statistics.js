@@ -17,7 +17,7 @@
 import type {OneObjectTypeNames} from '../core-types.js';
 import type {StorageObjectsOverview} from '../storage-statistics.js';
 
-import {init} from '../instance.js';
+import {initInstance} from '../instance.js';
 import {storageObjectsOverview} from '../storage-statistics.js';
 
 const directory = process.argv[2];
@@ -35,7 +35,7 @@ if (!directory) {
  * @returns {Promise<void>}
  */
 async function run () {
-    await init({
+    await initInstance({
         type: 'InstanceOptions',
         email: 'foo@bar.com',
         instanceName: 'Dontcare',

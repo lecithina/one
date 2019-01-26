@@ -16,11 +16,9 @@
 import type {
     OneObjectTypes,
     OneVersionedIdObjectTypes,
-    OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
     Void
 } from './core-types.js';
-import type {MessageBusObj} from './message-bus.js';
 import type {
     FileCreation,
     VersionMapEntry,
@@ -28,112 +26,20 @@ import type {
     VersionedObjectResult
 } from './storage.js';
 
-/**
- * This is the type of the callback function when you subscribe to "new versioned object" events
- * using {@link module:storage-versioned-object|storage-versioned-object's} function
- * `subscribeToNewObjectEvents`.
- * @typedef {Function} NewVersionedObjectCb
- * @param {VersionedObjectResult} versionedObjectResult
- * @returns {(undefined|Promise<undefined>)} Returns undefined or a promise that resolves with
- * undefined
- */
-export type NewVersionedObjectCb<T: OneVersionedObjectTypes> = ($ReadOnly<VersionedObjectResult<T>>) => Void<Promise<void>>;
-
-/**
- * @private
- * @typedef {undefined | Set<OneVersionedObjectTypeNames>}
- */
-type SubscriptionsTypes = Set<OneVersionedObjectTypeNames>;
-
 import {createCryptoHash} from './system/crypto-helpers.js';
-import {createMessageBus} from './message-bus.js';
 import {extractIdObject} from './microdata-to-id-hash.js';
 import {storeUTF8Clob} from './system/storage-base.js';
-import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common.js';
+import {CREATION_STATUS, newObjEventSource, VERSION_UPDATES} from './storage-base-common.js';
 import {getObject, getObjectWithType} from './storage-unversioned-objects.js';
 import {referenceObjectsHandler} from './storage-references-handler.js';
 import {calculateIdHashOfObj} from './util/object.js';
-import {convert as convertObjToMicrodata} from './object-to-microdata.js';
+import {convertObjToMicrodata} from './object-to-microdata.js';
 import {hasRecipe, isVersionedObjectType} from './object-recipes.js';
 import {setIdHash} from './storage-id-hash-cache.js';
 import {isObject} from './util/type-checks.js';
-import {getNthEntry as getNthVersionMapEntry} from './version-map-query.js';
-import {createMapOrAppendEntry as createVersionMapOrAppendEntry} from './version-map-updater.js';
+import {getNthVersionMapEntry} from './version-map-query.js';
+import {createVersionMapOrAppendEntry} from './version-map-updater.js';
 import {clone} from './util/clone-object.js';
-
-const MessageBus: MessageBusObj = createMessageBus('storage-versioned-objects');
-
-/**
- * Each callback function comes with a different Set of ID hashes to monitor. The Sets are
- * MUTABLE, the caller can change their contents at any time.
- * @type {Map<function(VersionedObjectResult),?Set<OneVersionedObjectTypeNames>>}
- */
-const subscriptions: Map<NewVersionedObjectCb<any>, SubscriptionsTypes> = new Map();
-
-/**
- * Subscribe to "new object" events. If you want to know about new versions (new version map
- * entry) for objects that already exist subscribe to {@link module:version-map|version-map's}
- * "on update" events which fire for existing objects too if there is a version map change
- * (such as making an older version the current one again).
- *
- * In the {@link VersionedObjectResult} object given to the callback function property `status`
- * will always be "new". Property `timestamp` will always be a number since for new objects a
- * version map entry always is created.
- * @static
- * @param {function(VersionedObjectResult)} onNewObject - A callback function to invoke whenever
- * a new versioned object was created
- * @param {Set<OneVersionedObjectTypeNames>} [types] - An optional Set object with versioned ONE
- * object types for which you want notifications
- * @returns {undefined} Returns nothing
- * @throws {Error} Throws an error when the function already is in the map of subscribed functions
- */
-export function subscribeToNewObjectEvents<T: OneVersionedObjectTypes> (
-    onNewObject: NewVersionedObjectCb<T>,
-    types?: SubscriptionsTypes = new Set()
-): void {
-    // Guard against accidental overrides of an existing subscription, if you really want to you
-    // have to be explicit
-    if (subscriptions.has(onNewObject)) {
-        throw Error('The given function is already subscribed, please unsubscribe first');
-    }
-
-    subscriptions.set(onNewObject, types);
-}
-
-/**
- * You must use the exact function that was used to subscribe in order to unsubscribe.
- * @static
- * @param {function(VersionedObjectResult)} onNewObject - A callback function that was
- * @returns {undefined} Returns nothing
- * @throws {Error} Throws an error when the function is not in the map of subscribed functions
- */
-export function unsubscribeFromNewObjectEvents<T: OneVersionedObjectTypes> (
-    onNewObject: NewVersionedObjectCb<T>
-): void {
-    if (subscriptions.delete(onNewObject)) {
-        return;
-    }
-
-    throw Error(
-        'The given function is not subscribed for new versioned object events.' +
-        ' Function: ' + onNewObject.toString()
-    );
-}
-
-/**
- * @private
- * @param {VersionedObjectResult} o
- * @returns {undefined} Returns nothing
- */
-function informSubscribers (o: VersionedObjectResult<OneVersionedObjectTypes>): void {
-    // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
-    // b) the list can be updated by the subscriber at any time
-    for (const [fn, types]: [NewVersionedObjectCb<OneVersionedObjectTypes>, SubscriptionsTypes] of subscriptions) {
-        if (types.size === 0 || types.has(o.obj.type)) {
-            fn(o);
-        }
-    }
-}
 
 /**
  * Object writing policy:
@@ -264,19 +170,7 @@ export async function storeVersionedObject<T: OneVersionedObjectTypes> (
         timestamp
     };
 
-    // 'StoredOneObjects' is a message bus channel which notifies apps of written objectResults.
-    // The apps can then filter these objects, for action objects on which they want
-    // to perform an action.
-    // We take the objCreationResult so that the app doesn't need to recalculate the hashes if it
-    // want's to use them for example as references or in getXYZ calls.
-    // Example: a SwipeLeft action is stored to ONE and transferred via Chums. The Swipe app
-    // of the Chum partner listens for SwipeLeft actions. If it detects one it checks if she
-    // isn't the instance who wrote it in the first place and then executes it.
-    MessageBus.send('StoredOneObjects', objCreationResult);
-
-    if (objFileWriteResult.status === CREATION_STATUS.NEW) {
-        informSubscribers(objCreationResult);
-    }
+    newObjEventSource.dispatch(objCreationResult);
 
     return objCreationResult;
 }
@@ -296,7 +190,7 @@ export async function storeVersionedObject<T: OneVersionedObjectTypes> (
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
- * @returns {Promise<OneVersionedObjectTypes>} The promise is rejected with an Error whose name
+ * @returns {Promise<VersionedObjectResult<T>>} The promise is rejected with an Error whose name
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
@@ -331,15 +225,15 @@ export async function getObjectByIdHash<T: OneVersionedObjectTypes> (
  * needed because we can use the `type` property of the given object.
  * @static
  * @async
- * @param {OneVersionedObjectTypes} obj - A versioned ONE object which is used to create its ID
- * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
- * just ID properties, they will be ignored.
+ * @param {OneVersionedObjectTypes} obj - A versioned ONE object of type `<T>` which is used to
+ * create its ID hash. Note that it does not have to be an ID object, i.e. it can have more
+ * properties than just ID properties, they will be ignored.
  * @param {number} [index=-1] - An optional zero-based integer index (0, 1,...) in the version map
  * from which the object should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
- * @returns {Promise<VersionedObjectResult>} The promise is rejected with an Error whose name
+ * @returns {Promise<VersionedObjectResult<T>>} The promise is rejected with an Error whose name
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */

@@ -39,9 +39,9 @@ type CachedRuleProperties = {|
     optional: boolean
 |};
 
-import {findAllLinkedRules} from './recipe-find-linked-rules.js';
 import {CORE_RECIPES, ORDERED_BY} from '../core-types.js';
-
+import {findAllLinkedRules} from './recipe-find-linked-rules.js';
+import {CREATION_STATUS} from '../storage-base-common.js';
 // Used to create debug messages because JSON.stringify shows Set and Map objects as empty objects
 import {stringify} from './sorted-stringify.js';
 
@@ -72,8 +72,7 @@ declare function isReferenceToIdObj(x: mixed): boolean %checks(
 declare function isEventSourceConsumer(x: mixed): boolean %checks (
     isObject(x) &&
     isFunction(x.addListener) &&
-    isFunction(x.removeListener) &&
-    isFunction(x.removeAllListeners)
+    isFunction(x.removeListener)
 );
 declare function isEventSource(x: mixed): boolean %checks (
     isObject(x) && isEventSourceConsumer(x.consumer)
@@ -140,7 +139,10 @@ const JS_TYPE_STRINGS: Set<ValueTypeStrings> = new Set([
  * @private
  * @type {Set<string>}
  */
-const FILE_CREATION_STATUS_VALUES: Set<string> = new Set(['new', 'exists']);
+const FILE_CREATION_STATUS_VALUES: Set<string> = new Set(
+    // Flow uses "Array<mixed>" as return value even for objects of known type
+    (Object.values(CREATION_STATUS): any)
+);
 
 /**
  * An alternative to `Object.keys(o).length` that is more efficient. Running a test loop
@@ -334,8 +336,7 @@ export function ensureReferenceToIdObject (thing: mixed): ReferenceToIdObj {
 export function isEventSourceConsumer (thing: mixed): boolean %checks {
     return isObject(thing) &&
     isFunction(thing.addListener) &&
-    isFunction(thing.removeListener) &&
-    isFunction(thing.removeAllListeners);
+    isFunction(thing.removeListener);
 }
 
 /**

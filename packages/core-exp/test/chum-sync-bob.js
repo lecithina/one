@@ -19,18 +19,26 @@ const MessageBus = require('../lib/message-bus.js').createMessageBus('test:chum-
 const Storage = require('../lib/storage.js');
 const StorageHelpers = require('./_storage-helpers.js');
 const TypeChecks = require('../lib/util/type-checks.js');
+const {
+    checkExistence,
+    createObj,
+    errObjConverter,
+    FUNCTION,
+    getConfiguration,
+    grantAccess
+} = require('./_chum-sync-common.js');
 
-const FUNCTION = require('./_chum-sync-common.js').FUNCTION;
-const grantAccess = require('./_chum-sync-common.js').grantAccess;
-
+require('../lib/logger.js').start({includeInstanceName: true, types: ['error']});
 // require('../lib/logger.js').start({includeInstanceName: true});
 
-const ChumSyncCommon = require('./_chum-sync-common.js');
-
 let Conf;
+let waitedForInit = false;
+let start;
+let stop;
+let iterations;
 
-const send = (obj/*: ProcessComResponse*/)/*: void*/ => {
-    const json = JSON.stringify(obj, ChumSyncCommon.errObjConverter);
+function send (obj/*: ProcessComResponse*/)/*: void*/ {
+    const json = JSON.stringify(obj, errObjConverter);
 
     // Make Flow happy
     if (typeof process.send !== 'function') {
@@ -38,12 +46,12 @@ const send = (obj/*: ProcessComResponse*/)/*: void*/ => {
     }
 
     return process.send(json);
-};
+}
 
-const init = async ()/*: Promise<void>*/ => {
+async function init ()/*: Promise<void>*/ {
     MessageBus.send('log', 'init');
 
-    Conf = await ChumSyncCommon.getConfiguration();
+    Conf = await getConfiguration();
 
     await StorageHelpers.init(
         Conf.bob.initialDataObj.email,
@@ -60,11 +68,9 @@ const init = async ()/*: Promise<void>*/ => {
         Conf.alice.person,
         Conf.bob.person
     );
-};
+}
 
-let waitedForInit = false;
-
-const emptyChum = async ()/*: Promise<VersionedObjectResult<ChumObj>>*/ => {
+async function emptyChum ()/*: Promise<VersionedObjectResult<ChumObj>>*/ {
     MessageBus.send('log', 'Running "emptyChum"');
 
     if (!waitedForInit) {
@@ -94,9 +100,9 @@ const emptyChum = async ()/*: Promise<VersionedObjectResult<ChumObj>>*/ => {
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
-const onGoingChum = async ()/*: Promise<VersionedObjectResult<ChumObj>>*/ => {
+async function onGoingChum ()/*: Promise<VersionedObjectResult<ChumObj>>*/ {
     MessageBus.send('log', 'Running "onGoingChum"');
 
     return Storage.createSingleObjectThroughImpurePlan(
@@ -116,57 +122,19 @@ const onGoingChum = async ()/*: Promise<VersionedObjectResult<ChumObj>>*/ => {
         },
         Conf.bob.instance.name
     );
-};
+}
 
-const checkExistence = async (hash/*: SHA256Hash*/)/*: Promise<boolean>*/ => {
-    MessageBus.send('log', 'Running "checkExistence" for ' + hash);
-
-    try {
-        await Storage.getObject(hash);
-
-        return true;
-    } catch (err) {
-        if (err.name === 'FileNotFoundError') {
-            return false;
-        }
-
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-};
-
-const createObj = async (object)/*: Promise<AnyObjectCreation>*/ => {
-    MessageBus.send('log', 'Running "createObj" for ' + JSON.stringify(object));
-
-    try {
-        return await Storage.createSingleObjectThroughPurePlan(
-            {
-                module: '@one/identity',
-                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
-            },
-            object
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-};
-
-const installStorageEventHandler = ()/*: void*/ => {
+function installStorageEventHandler ()/*: void*/ {
     MessageBus.on('StoredOneObjects', filterStorageEvents);
     MessageBus.send('info', 'Started storage listener');
-};
+}
 
-const removeStorageEventHandler = ()/*: void*/ => {
+function removeStorageEventHandler ()/*: void*/ {
     MessageBus.remove('StoredOneObjects', filterStorageEvents);
     MessageBus.send('info', 'Stopped storage listener');
-};
+}
 
-let start;
-let stop;
-let iterations;
-
-const filterStorageEvents = (_, msg/*: any*/)/*: void*/ => {
+function filterStorageEvents (_, msg/*: any*/)/*: void*/ {
     if (msg.type === 'OneTest$TestVersioned') {
         if (msg.start === 0) {
             start = msg.date;
@@ -182,7 +150,7 @@ const filterStorageEvents = (_, msg/*: any*/)/*: void*/ => {
         console.log(`receivedTime: ${now}ms`);
         console.log(`time diff: ${now - msg.date}ms`);*/
     }
-};
+}
 
 process.on('message', (msg/*: ProcessComRequest*/)/*: void*/ => {
     MessageBus.send('log', 'Received message ' + JSON.stringify(msg));
@@ -223,6 +191,8 @@ process.on('message', (msg/*: ProcessComRequest*/)/*: void*/ => {
             }
 
             case FUNCTION.checkExistence: {
+                MessageBus.send('log', 'Running "checkExistence"');
+
                 checkExistence(TypeChecks.ensureHash(msg.data))
                 .then(result => send({id: msg.id, data: result}))
                 .catch(err => {
@@ -233,6 +203,8 @@ process.on('message', (msg/*: ProcessComRequest*/)/*: void*/ => {
             }
 
             case FUNCTION.grantAccess: {
+                MessageBus.send('log', 'Running "grantAccess"');
+
                 grantAccess(msg.data)
                 .then(result => send({id: msg.id, data: result}))
                 .catch(err => {
@@ -243,6 +215,8 @@ process.on('message', (msg/*: ProcessComRequest*/)/*: void*/ => {
             }
 
             case FUNCTION.createObj: {
+                MessageBus.send('log', 'Running "createObj"');
+
                 createObj(msg.data)
                 .then(result => send({id: msg.id, data: result}))
                 .catch(err => {

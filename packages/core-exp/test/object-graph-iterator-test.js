@@ -20,6 +20,8 @@ const clone = require('../lib/util/clone-object.js').clone;
 
 const StorageTestInit = require('./_storage-helpers.js');
 
+require('../lib/logger.js').start({types: ['error']});
+
 /**
  * INCOMPLETE PICTURE: The actual graph below has several cross-links, it is NOT A TREE.
  *

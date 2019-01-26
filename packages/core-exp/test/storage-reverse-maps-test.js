@@ -14,7 +14,7 @@ import type {
 const expect = require('chai').expect;
 
 // Load the logger module - it will listen on the MessageBus and log certain events
-// require('../lib/logger.js').start();
+require('../lib/logger.js').start({types: ['error']});
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const ObjectRecipes = require('../lib/object-recipes.js');

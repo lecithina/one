@@ -432,7 +432,7 @@ function parseObject (
  *
  * @example
  *
- * const json = MicrodataToJSON.convert(
+ * const json = convertMicrodataToJSON(
  *   '<span itemscope itemtype="http://refin.io/Person">' +
  *     '<span itemprop="email">winfried@mail.com</span>' +
  *   '</span>'

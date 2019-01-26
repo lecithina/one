@@ -37,7 +37,7 @@ import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-comm
 import {isHash} from '../util/type-checks.js';
 
 /**
- * This sets the names for the sub-directories - the init() method prepends the parent-level
+ * This sets the names for the sub-directories - the initStorage() method prepends the parent-level
  * storage directory.
  * @private
  * @type {Object}
@@ -115,7 +115,7 @@ async function mkDirs (...directories: Array<string>): Promise<void> {
  * @returns {Promise<undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
-export async function init (
+export async function initStorage (
     instanceIdHash: SHA256Hash,
     createIfMissing?: boolean = false,
     directory?: string = '/storage/emulated/0/ONE/'

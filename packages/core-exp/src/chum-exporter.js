@@ -132,6 +132,10 @@ export async function createChumExporter (
     // are realized through this promise.
     const exporterTracker: TrackingPromiseObj<void> = createTrackingPromise();
 
+    WebsocketObj.promise
+    .catch(ignore => undefined)
+    .then(() => exporterTracker.resolve());
+
     // Tracks the results of the authentication service function called by the remote instance.
     // The authentication either ends in failure or with an authenticated Person ID hash.
     const authenticationTracker: TrackingPromiseObj<SHA256Hash> = createTrackingPromise();
@@ -176,6 +180,7 @@ export async function createChumExporter (
     // service offered by the exporter (saves us from adding code to each function that requires
     // authentication to have happened).
     WebsocketObj.addService(
+        0,
         MESSAGE_TYPES.AUTHENTICATE,
         authServiceFnErrorWrapper(
             createAuthenticateFn(onAuthenticated)
@@ -233,7 +238,7 @@ export async function createChumExporter (
             MESSAGE_TYPES.GET_OBJECT,
             MESSAGE_TYPES.GET_BLOB,
             MESSAGE_TYPES.ACKNOWLEDGE
-        ].forEach(WebsocketObj.removeService);
+        ].forEach((id: number): void => WebsocketObj.removeService(0, id));
     }
 
     MessageBus.send(

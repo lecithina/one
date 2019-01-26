@@ -31,6 +31,8 @@ const calculatePlanEndHash = require('../lib/plan-PlanEnd-hash.js').calculatePla
 const sortedStringify = require('../lib/util/sorted-stringify.js').stringify;
 const StorageTestInit = require('./_storage-helpers.js');
 
+require('../lib/logger.js').start({includeInstanceName: true, types: ['error']});
+
 const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObj*/ => ({
     type: 'Reference',
     hash: o.hash

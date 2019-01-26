@@ -3,9 +3,9 @@
 
 /*
 This test tests the difference between two versions of map-query: One using
-MicrodataToObject.convert() and then using the object to gather the data, the other one using
-the individual MicrodataToObject functions to only parse the relevant part of the micrddata
-string.
+microdata-to-object.js's convertMicrodataToObject() and then using the object to gather the
+data, the other one using the individual MicrodataToObject functions to only parse the relevant
+part of the micrddata string.
 
 The test is without I/O, only the CPU component.
 

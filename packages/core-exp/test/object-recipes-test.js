@@ -8,8 +8,8 @@ import type {RecipeObj} from '../lib/core-types.js.flow';
 const expect = require('chai').expect;
 
 const CoreTypes = require('../lib/core-types.js');
-const ObjectToMicrodata = require('../lib/object-to-microdata.js');
-const MicrodataToObject = require('../lib/microdata-to-object.js');
+const {convertObjToMicrodata} = require('../lib/object-to-microdata.js');
+const {convertMicrodataToObject} = require('../lib/microdata-to-object.js');
 const TestTypes = require('./_register-types.js');
 // const ObjectRecipes = require('../lib/object-recipes.js');
 const TypeChecks = require('../lib/util/type-checks.js');
@@ -37,16 +37,16 @@ describe('Object Recipes tests', () => {
 
     it('should convert the core recipes to microdata and back', () => {
         for (const recipe/*: RecipeObj*/ of CoreTypes.CORE_RECIPES) {
-            const microdata/*: string*/ = ObjectToMicrodata.convert(recipe);
-            const obj/*: RecipeObj*/ = MicrodataToObject.convert(microdata);
+            const microdata/*: string*/ = convertObjToMicrodata(recipe);
+            const obj/*: RecipeObj*/ = convertMicrodataToObject(microdata);
             expect(stringify(obj)).to.equal(stringify(recipe));
         }
     });
 
     it('should convert the test recipes to microdata and back', () => {
         for (const recipe/*: RecipeObj*/ of TestTypes.RECIPES) {
-            const microdata/*: string*/ = ObjectToMicrodata.convert(recipe);
-            const obj/*: RecipeObj*/ = MicrodataToObject.convert(microdata);
+            const microdata/*: string*/ = convertObjToMicrodata(recipe);
+            const obj/*: RecipeObj*/ = convertMicrodataToObject(microdata);
             expect(stringify(obj)).to.equal(stringify(recipe));
         }
     });

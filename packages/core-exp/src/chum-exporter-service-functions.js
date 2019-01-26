@@ -40,7 +40,7 @@ import {readUTF8TextFile} from './system/storage-base.js';
 import {createFileReadStream} from './system/storage-streams.js';
 import {getObjectByIdHash} from './storage-versioned-objects.js';
 import {ensureArrayOfSHA256Hash, ensureHash, isObject} from './util/type-checks.js';
-import {getNthHash as getNthVersionMapHash} from './version-map-query.js';
+import {getNthVersionMapHash} from './version-map-query.js';
 
 const MessageBus: MessageBusObj = createMessageBus('chum-exporter-service-functions');
 

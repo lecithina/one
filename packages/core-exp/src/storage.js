@@ -29,6 +29,7 @@ import type {
     Void
 } from './core-types.js';
 import type {SimpleWriteStream} from './storage-base-common.js';
+import type {EventSourceConsumer} from './util/event-source.js';
 
 // ===========================================================================================
 // Files (UTF-8 text files in general, CLOBs, BLOBs)
@@ -59,7 +60,7 @@ import type {SimpleWriteStream} from './storage-base-common.js';
  * @global
  * @typedef {("new"|"exists")} FileCreationStatus
  */
-export type FileCreationStatus = 'new' | 'exists';
+export type FileCreationStatus = $Values<typeof CREATION_STATUS>;
 
 /**
  * @global
@@ -464,7 +465,7 @@ export type PlanOptions = {|
  * @global
  * @typedef {('replace'|'add')} SetAccessMode
  */
-export type SetAccessMode = 'replace' | 'add';
+export type SetAccessMode = $Values<typeof SET_ACCESS_MODE>;
 
 /**
  * An array of `SetAccessParam` objects is expected by the {@link module:access|"Lib/access"} Plan
@@ -560,8 +561,14 @@ export type WriteStorageApi = {
 };
 
 import {MICRODATA_START, calculateIdHashOfObj} from './util/object.js';
+import {
+    CREATION_STATUS,
+    newObjEventSource,
+    SET_ACCESS_MODE,
+    VERSION_UPDATES
+} from './storage-base-common.js';
 import {readUTF8TextFile} from './system/storage-base.js';
-import {getAllEntries} from './version-map-query.js';
+import {getAllVersionMapEntries} from './version-map-query.js';
 
 // ===========================================================================================
 // (Recommended) PUBLIC STORAGE API
@@ -578,7 +585,7 @@ import {getAllEntries} from './version-map-query.js';
  * @property {4} NONE_IF_CREATED_BY_PLAN
  * @property {5} NONE_IF_LATEST_AND_CREATED_BY_PLAN
  */
-export {VERSION_UPDATES} from './storage-base-common.js';
+export {VERSION_UPDATES};
 
 /**
  * @static
@@ -587,7 +594,7 @@ export {VERSION_UPDATES} from './storage-base-common.js';
  * @property {"new"} NEW - There was not even a previous version of this object
  * @property {"exists"} EXISTS - This exact object (identified by SHA-256) already exists
  */
-export {CREATION_STATUS} from './storage-base-common.js';
+export {CREATION_STATUS};
 
 /**
  * String constants for {@link SetAccessParam}'s `mode` parameter.
@@ -597,7 +604,15 @@ export {CREATION_STATUS} from './storage-base-common.js';
  * @property {'replace'} REPLACE
  * @property {'add'} ADD
  */
-export {SET_ACCESS_MODE} from './storage-base-common.js';
+export {SET_ACCESS_MODE};
+
+/**
+ * Consumers of the "new object" event can subscribe and unsubscribe their event handler
+ * functions using the methods available on this storage module property.
+ * @static
+ * @type {EventSourceConsumer<AnyObjectCreation>}
+ */
+export const onNewObject: EventSourceConsumer<AnyObjectCreation> = newObjEventSource.consumer;
 
 // Get an unversioned object
 
@@ -715,7 +730,7 @@ export {getObjectByIdObj} from './storage-versioned-objects.js';
  * @name getHashByIdHash
  * @function
  */
-export {getNthHash as getHashByIdHash} from './version-map-query.js';
+export {getNthVersionMapHash as getHashByIdHash} from './version-map-query.js';
 
 /**
  * @see {@link module:storage-versioned-objects.getVersionedObjectByHash|storage-versioned-objects.getVersionedObjectByHash}
@@ -732,10 +747,10 @@ export {getVersionedObjectByHash} from './storage-versioned-objects.js';
  * @see {@link module:version-map-query.getAllEntries|version-map-query.getAllEntries}
  * @static
  * @async
- * @name listVersionsByIdHash
+ * @name getAllVersionMapEntries
  * @function
  */
-export {getAllEntries as listVersionsByIdHash} from './version-map-query.js';
+export {getAllVersionMapEntries} from './version-map-query.js';
 
 /**
  * Frontend for
@@ -762,7 +777,7 @@ export async function listVersionsByIdObj (
 
     try {
         // The "await" enables the try/catch for this promise.
-        return await getAllEntries(idHash);
+        return await getAllVersionMapEntries(idHash);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;

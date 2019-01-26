@@ -9,8 +9,8 @@
  */
 
 /**
- * The modules provides the convert() function that parses ONE object microdata and returns a
- * Javascript object representing the data. You can find examples in
+ * The modules provides the convertMicrodataTpObject() function that parses ONE object microdata
+ * and returns a Javascript object representing the data. You can find examples in
  * `<PROJECT_HOME>/test/microdata-to-object-test.js`
  *
  * ## Main export: Function ' convert'
@@ -22,10 +22,10 @@
  * below:
  *
  * ```javascript
- * const MicrodataToObject from 'one.core/lib/microdata-to-object.js');
+ * import {convertMicrodataToObject} from 'one.core/lib/microdata-to-object.js');
  *
  * console.log(
- *   MicrodataToObject.convert(
+ *   convertMicrodataToObject(
  *     '<span itemscope itemtype="http://refin.io/Person">' +
  *       '<span itemprop="email">foo@bar.com</span>' +
  *       '<span itemprop="name">Foo Bar</span>' +
@@ -912,7 +912,7 @@ export function parseObject<T: OneObjectTypes> (
  * @returns {OneObjectTypes} Returns the Javascript object version of the parsed microdata
  * @throws {(Error|TypeError)}
  */
-export function convert<T: OneObjectTypes> (
+export function convertMicrodataToObject<T: OneObjectTypes> (
     html: string,
     expectedType?: $ElementType<T, 'type'> | '*' | $ReadOnlyArray<$ElementType<T, 'type'>> = '*'
 ): T {

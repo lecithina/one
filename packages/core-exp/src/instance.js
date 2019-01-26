@@ -33,7 +33,7 @@ import {
     temporarilyAddRecipeToRuntime
 } from './object-recipes.js';
 import {calculateIdHashOfObj} from './util/object.js';
-import {init as sbInit} from './system/storage-base.js';
+import {initStorage} from './system/storage-base.js';
 import {getObjectWithType} from './storage-unversioned-objects.js';
 import {getObjectByIdHash} from './storage-versioned-objects.js';
 import {VERSION_UPDATES} from './storage-base-common.js';
@@ -70,7 +70,7 @@ export function getInstanceName (): Void<string> {
  * @param {InstanceOptionsObj} options - An object with options properties
  * @returns {Promise<InstanceObj>} Returns the Instance object
  */
-export async function init ({
+export async function initInstance ({
     type = 'InstanceOptions',
     email,
     instanceName,
@@ -113,7 +113,7 @@ export async function init ({
     try {
         // Throws an error if createIfMissing is falsy and the instance (and its directories)
         // does not exist
-        await sbInit(instanceIdHash, createIfMissing, directory);
+        await initStorage(instanceIdHash, createIfMissing, directory);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -279,13 +279,13 @@ export async function registerRecipes (
 }
 
 /**
- * If init() is to be called more than once close() must be called first. There can be only one
- * ONE instance in a runtime environment. This is used by mocha storage tests which do the same
- * storage-init followed by storage-deletion for each test file.
+ * If initInstance() is to be called more than once close() must be called first. There can be
+ * only one ONE instance in a runtime environment. This is used by mocha storage tests which do
+ * the same storage-init followed by storage-deletion for each test file.
  * @static
  * @returns {undefined}
  */
-export function close (): void {
+export function closeInstance (): void {
     // Core recipes that must not be deleted are skipped (removeRecipeFromWorkingMemory() returns
     // false), return values (boolean, indicating recipe removal/failure) are ignored
     getKnownTypes()

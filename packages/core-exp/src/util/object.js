@@ -23,7 +23,7 @@ import type {
 
 import {createCryptoHash} from '../system/crypto-helpers.js';
 import {BINARY} from '../object-recipes.js';
-import {convert as convertObjToMicrodata} from '../object-to-microdata.js';
+import {convertObjToMicrodata} from '../object-to-microdata.js';
 
 /**
  * A string constant containing the string any ONE microdata object would start with.

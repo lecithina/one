@@ -144,7 +144,7 @@ async function serializedAppendEntry (
  * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
  * write (the key/value pair to be added is already present in the map).
  */
-export function createMapOrAppendEntry (
+export function createReverseMapOrAppendEntry (
     mapName: string,
     fromHash: SHA256Hash,
     toHash: SHA256Hash,
@@ -159,7 +159,7 @@ export function createMapOrAppendEntry (
     return serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
-        // there were two createMapOrAppendEntry() calls one might load the file, then the
+        // there were two createReverseMapOrAppendEntry() calls one might load the file, then the
         // other, then one writes the new file, then the other. We can also limit serialization
         // to operations on one and the same map file.
         'Storage.write ReverseMap ' + mapName,
@@ -235,7 +235,7 @@ async function serializedRemoveEntry (
  * @returns {Promise<boolean>} A promise that resolves with `true` if the given entry was
  * removed and with `false` if it could not be found and therefore not be removed.
  */
-export function removeEntry (mapName: string, toHash: SHA256Hash): Promise<boolean> {
+export function removeReverseMapEntry (mapName: string, toHash: SHA256Hash): Promise<boolean> {
     if (mapName === undefined || toHash === undefined) {
         throw new TypeError(
             `Missing required parameters, mapName: ${mapName}, toHash: ${toHash}`
@@ -245,8 +245,8 @@ export function removeEntry (mapName: string, toHash: SHA256Hash): Promise<boole
     return serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
-        // there were two createMapOrAppendEntry() calls one might load the file, then the other,
-        // then one writes the new file, then the other. We can also limit serialization to
+        // there were two createReverseMapOrAppendEntry() calls one might load the file, then the
+        // other, then one writes the new file, then the other. We can also limit serialization to
         // operations on one and the same map file.
         'Storage.write ReverseMap ' + mapName,
         async (): Promise<boolean> => {

@@ -39,7 +39,7 @@ const WSPromisifier = require('../lib/websocket-promisifier.js');
 const StorageTestInit = require('./_storage-helpers.js');
 
 // Load the logger module - it will listen on the MessageBus and log certain events
-// require('../lib/logger.js').start();
+require('../lib/logger.js').start({types: ['error']});
 
 // Unique ID for the comm.server group in case the comm.server is used by more than one instance
 const UUID = Math.random().toString(36).substring(2) + (new Date()).getTime().toString(36);
@@ -149,12 +149,12 @@ describe('WebSocket promisifier and Streams tests', () => {
     });
 
     beforeEach(async () => {
-        WS1 = WSPromisifier.create(fakeWritestorageApiObj);
-        WS2 = WSPromisifier.create(fakeWritestorageApiObj);
+        WS1 = WSPromisifier.createWebsocketPromisifier(fakeWritestorageApiObj);
+        WS2 = WSPromisifier.createWebsocketPromisifier(fakeWritestorageApiObj);
 
-        WS2.addService(MESSAGE_TYPES.GET_OBJECT, getObjectThroughStream);
-        WS2.addService(MESSAGE_TYPES.DO_MATH, doMath);
-        WS2.addService(MESSAGE_TYPES.DO_NOTHING, doNothing);
+        WS2.addService(0, MESSAGE_TYPES.GET_OBJECT, getObjectThroughStream);
+        WS2.addService(0, MESSAGE_TYPES.DO_MATH, doMath);
+        WS2.addService(0, MESSAGE_TYPES.DO_NOTHING, doNothing);
 
         await Promise.all(
             [
@@ -215,7 +215,7 @@ describe('WebSocket promisifier and Streams tests', () => {
             code: 0
         };
 
-        const wsObj/*: WebsocketPromisifierAPI*/ = WSPromisifier.create(fakeWritestorageApiObj);
+        const wsObj/*: WebsocketPromisifierAPI*/ = WSPromisifier.createWebsocketPromisifier(fakeWritestorageApiObj);
 
         try {
             await wsObj.connect(commServerUrl, commServerGroupName);
@@ -357,7 +357,7 @@ describe('WebSocket promisifier and Streams tests', () => {
         // eslint-disable-next-line no-invalid-this
         this.timeout(4000);
 
-        const extraWS = WSPromisifier.create(fakeWritestorageApiObj);
+        const extraWS = WSPromisifier.createWebsocketPromisifier(fakeWritestorageApiObj);
 
         const commServerUrl = 'ws://127.0.0.1:8000/';
         const commServerGroupName = 'connecion-timoeut-test-' + UUID;

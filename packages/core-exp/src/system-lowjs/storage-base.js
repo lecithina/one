@@ -48,8 +48,8 @@ import {isHash} from '../util/type-checks.js';
 import {getTypeFromMicrodata} from '../util/object.js';
 
 /**
- * Points to the sub-directories used to store data. The init() method sets the concrete values
- * and prepends the parent directory received from the outside.
+ * Points to the sub-directories used to store data. The initStorage() method sets the concrete
+ * values and prepends the parent directory received from the outside.
  * @private
  * @type {Object}
  */
@@ -188,7 +188,7 @@ function fileExists (file: string): Promise<boolean> {
  * @returns {Promise<undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
-export async function init (
+export async function initStorage (
     instanceIdHash: SHA256Hash,
     createIfMissing?: boolean = false,
     directory?: string

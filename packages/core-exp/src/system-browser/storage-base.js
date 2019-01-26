@@ -82,7 +82,7 @@ import type {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '
 
 import {createCryptoHash} from './crypto-helpers.js';
 import {getTypeFromMicrodata} from '../util/object.js';
-import {convert as convertObjToMicrodata} from '../object-to-microdata.js';
+import {convertObjToMicrodata} from '../object-to-microdata.js';
 import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
 import {isHash} from '../util/type-checks.js';
 
@@ -109,7 +109,7 @@ export function getDbInstance (): IDBDatabase {
  * @returns {Promise<undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
-export function init (
+export function initStorage (
     instanceIdHash: SHA256Hash,
     createIfMissing?: boolean = false,
     name?: string = 'OneDB'
@@ -119,7 +119,8 @@ export function init (
             throw new TypeError('The first parameter is not a hash');
         }
 
-        // This init() call is a re-initialization of the instance: First close the old database
+        // This initStorage() call is a re-initialization of the instance: First close the old
+        // database
         if (database !== null) {
             database.close();
         }

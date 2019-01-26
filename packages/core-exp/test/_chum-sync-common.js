@@ -5,10 +5,10 @@
 
 /*::
 import type {
-    ChumObj, PersonObj, AccessObj, ReferenceToIdObj, ReferenceObj
+    ChumObj, PersonObj, AccessObj, OneObjectTypes, ReferenceToIdObj, ReferenceObj
 } from '../lib/core-types.js.flow';
 import type {
-    SetAccessMode, SetAccessParam, VersionedObjectResult
+    AnyObjectCreation, SetAccessMode, SetAccessParam, VersionedObjectResult
 } from '../lib/storage.js.flow';
 import type {ProcessComRequest, ProcessComResponse} from './chum-sync-alice-test.js';
  */
@@ -30,9 +30,14 @@ const FUNCTION = {
 
 module.exports.FUNCTION = FUNCTION;
 
-// To be used as replacer function for JSON.stringify: Create a new object from the Error object
-// with normal properties
-module.exports.errObjConverter = function (key/*: string*/, value/*: mixed*/) {
+/**
+ * To be used as replacer function for JSON.stringify: Create a new object from the Error object
+ * with normal properties
+ * @param {string} key
+ * @param {*} value
+ * @returns {Object}
+ */
+module.exports.errObjConverter = function (key/*: string*/, value/*: mixed*/)/*: mixed*/ {
     if (value instanceof Error) {
         return [...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(value)])]
         .reduce((obj, key) => {
@@ -44,7 +49,11 @@ module.exports.errObjConverter = function (key/*: string*/, value/*: mixed*/) {
     return value;
 };
 
-module.exports.grantAccess = async (o/*: SetAccessParam*/) => {
+/**
+ * @param {SetAccessParam} o
+ * @returns {Promise<Array<AnyObjectCreation>>}
+ */
+module.exports.grantAccess = async (o/*: SetAccessParam*/)/*: Promise<AnyObjectCreation[]>*/ => {
     try {
         // const result/*: Array<VersionedObjectResult<AccessObj>>*/ =
         return await Storage.createManyObjectsThroughPurePlan(
@@ -57,6 +66,47 @@ module.exports.grantAccess = async (o/*: SetAccessParam*/) => {
     }
 };
 
+/**
+ * @param {SHA256Hash} hash
+ * @returns {Promise<boolean>}
+ */
+module.exports.checkExistence = async (hash/*: SHA256Hash*/)/*: Promise<boolean>*/ => {
+    try {
+        await Storage.getObject(hash);
+
+        return true;
+    } catch (err) {
+        if (err.name === 'FileNotFoundError') {
+            return false;
+        }
+
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+};
+
+/**
+ * @param {OneObjectTypes} object
+ * @returns {Promise<AnyObjectCreation>}
+ */
+module.exports.createObj = async (object/*: OneObjectTypes*/)/*: Promise<any>*/ => {
+    try {
+        return await Storage.createSingleObjectThroughPurePlan(
+            {
+                module: '@one/identity',
+                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+            },
+            object
+        );
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+};
+
+/**
+ * @returns {Promise<Object>}
+ */
 module.exports.getConfiguration = async () => ({
     testConnection: {
         host: '127.0.0.1',

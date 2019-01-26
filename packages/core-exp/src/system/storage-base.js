@@ -12,6 +12,8 @@
  * @module
  */
 
+/* eslint-disable require-await */
+
 import type {OneUnversionedObjectTypes} from '../core-types.js';
 import type {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
@@ -29,12 +31,12 @@ import type {StorageDirTypes} from '../storage-base-common.js';
  * @returns {Promise<undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
-export function init (
+export async function initStorage (
     instanceIdHash: SHA256Hash,
     createIfMissing?: boolean = false,
     ...optionalArgs: any
 ): Promise<void> {
-    return Promise.reject(new Error('dummy'));
+    throw new Error('dummy');
 }
 
 /**
@@ -47,11 +49,11 @@ export function init (
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
-export function readUTF8TextFile (
+export async function readUTF8TextFile (
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise<string> {
-    return Promise.reject(new Error('dummy'));
+    throw new Error('dummy');
 }
 
 /**
@@ -70,12 +72,12 @@ export function readUTF8TextFile (
  * creation status string (new, exists).
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
  */
-export function writeUTF8TextFile (
+export async function writeUTF8TextFile (
     contents: string,
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise<ObjectCreationStatus> {
-    return Promise.reject(new Error('dummy'));
+    throw new Error('dummy');
 }
 
 /**
@@ -100,12 +102,12 @@ export function writeUTF8TextFile (
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-export function writeUTF8SystemMapFile (
+export async function writeUTF8SystemMapFile (
     contents: string,
     filename: string,
     type: 'version-maps' | 'reverse-maps'
 ): Promise<ObjectCreationStatus> {
-    return Promise.reject(new Error('dummy'));
+    throw new Error('dummy');
 }
 
 /**
@@ -123,12 +125,12 @@ export function writeUTF8SystemMapFile (
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-export function appendUTF8SystemMapFile (
+export async function appendUTF8SystemMapFile (
     contents: string,
     filename: string,
     type: 'reverse-maps' | 'version-maps'
 ): Promise<ObjectCreationStatus> {
-    return Promise.reject(new Error('dummy'));
+    throw new Error('dummy');
 }
 
 /**
@@ -145,12 +147,12 @@ export function appendUTF8SystemMapFile (
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
-export function getNCharacters (
+export async function getNCharacters (
     filename: string,
     position?: number = 0,
     length?: number = 100
 ): Promise<string> {
-    return Promise.reject(new Error('dummy'));
+    throw new Error('dummy');
 }
 
 /**
@@ -161,11 +163,11 @@ export function getNCharacters (
  * @returns {Promise<boolean>}
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-export function exists (
+export async function exists (
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise<boolean> {
-    return Promise.reject(new Error('dummy'));
+    throw new Error('dummy');
 }
 
 /**
@@ -173,8 +175,8 @@ export function exists (
  * @async
  * @returns {Promise<SHA256Hash[]>}
  */
-export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
-    return Promise.reject(new Error('dummy'));
+export async function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
+    throw new Error('dummy');
 }
 
 /**
@@ -182,8 +184,8 @@ export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
  * @async
  * @returns {Promise<SHA256Hash[]>}
  */
-export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
-    return Promise.reject(new Error('dummy'));
+export async function listAllIdHashes (): Promise<Array<SHA256Hash>> {
+    throw new Error('dummy');
 }
 
 /**
@@ -191,8 +193,8 @@ export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
  * @async
  * @returns {Promise<Array<string>>}
  */
-export function listAllReverseMapNames (): Promise<Array<string>> {
-    return Promise.reject(new Error('dummy'));
+export async function listAllReverseMapNames (): Promise<Array<string>> {
+    throw new Error('dummy');
 }
 
 /**
@@ -204,8 +206,8 @@ export function listAllReverseMapNames (): Promise<Array<string>> {
  * @returns {Promise<string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
  * if the given string does not look like ONE object microdata
  */
-export function getFileType (hash: SHA256Hash): Promise<string | 'BINARY'> {
-    return Promise.reject(new Error('dummy'));
+export async function getFileType (hash: SHA256Hash): Promise<string | 'BINARY'> {
+    throw new Error('dummy');
 }
 
 /**
@@ -221,12 +223,12 @@ export function getFileType (hash: SHA256Hash): Promise<string | 'BINARY'> {
  * @param {string} str - A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
-export function storeUTF8Clob (str: string): Promise<FileCreation> {
-    return Promise.reject(new Error('dummy'));
+export async function storeUTF8Clob (str: string): Promise<FileCreation> {
+    throw new Error('dummy');
 }
 
 /**
- * **TESTING ONLY**
+ * **TESTING ONLY** (that's why it is declared as private by JSDoc tag)
  *
  * **No reverse map updates**
  *
@@ -239,8 +241,8 @@ export function storeUTF8Clob (str: string): Promise<FileCreation> {
  * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
  * creation.
  */
-export function storeUnversionedObjects<T: OneUnversionedObjectTypes> (
+export async function storeUnversionedObjects<T: OneUnversionedObjectTypes> (
     objs: $ReadOnlyArray<T>
 ): Promise<Array<UnversionedObjectResult<T>>> {
-    return Promise.reject(new Error('dummy'));
+    throw new Error('dummy');
 }

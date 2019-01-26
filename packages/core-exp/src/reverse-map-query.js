@@ -81,7 +81,7 @@ export type HashAndIdHashAndTimestamp = {|
 
 import {createArrayValueMap} from './util/function.js';
 import {readUTF8TextFile} from './system/storage-base.js';
-import {getNthEntry as getNthVersionMapEntry} from './version-map-query.js';
+import {getNthVersionMapEntry} from './version-map-query.js';
 import {ensureHash} from './util/type-checks.js';
 
 /**

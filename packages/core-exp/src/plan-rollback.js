@@ -92,7 +92,7 @@ const MessageBus: MessageBusObj = createMessageBus('plan-rollback');
 //     writeResult: ObjectCreationResult,
 //     versionedObjectsRollbackJobsMap: Map<SHA256Hash, Promise<void>>
 // ): Promise<void> {
-//     // const versionMapEntries: Array<ReverseMapEntry> = await VersionMapQuery.getAllEntries(
+//     // const versionMapEntries: Array<ReverseMapEntry> = await getAllVersionMapEntries(
 //     //     writeResult.object.id
 //     // );
 //
@@ -114,7 +114,7 @@ const MessageBus: MessageBusObj = createMessageBus('plan-rollback');
 //                     try {
 //                         reverseMaps.set(
 //                             mapName,
-//                             await ReverseMapQuery.getAllEntries(mapName)
+//                             await getAllVersionMapEntries(mapName)
 //                         );
 //                     } catch (err) {
 //                         // Ignore non-existent reverse maps
