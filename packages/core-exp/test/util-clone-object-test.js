@@ -88,4 +88,49 @@ describe('Object deep clone tests', () => {
         // $FlowExpectedError - Ignore "property not found in c.obj"
         expect(original.obj.newProp).to.be.undefined;
     });
+
+    /**
+     * Use case: Replacer function for JSON.stringify: Create a new object from the Error object
+     * with normal properties.
+     * @param {*} value
+     * @returns {Object}
+     */
+    function errObjConverter (value/*: mixed*/)/*: mixed*/ {
+        if (value instanceof Error) {
+            return [...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(value)])]
+            .reduce((obj, key) => {
+                obj[key] = value[key];
+                return obj;
+            }, {});
+        }
+
+        return value;
+    }
+
+    it('Should clone Error objects', () => {
+        const err0 = new Error('Foo error');
+        // $FlowExpectedError
+        err0.code = 1000;
+
+        const c0 = clone({prop: err0});
+        expect({
+            prop: errObjConverter(c0.prop)
+        }).to.deep.equal({
+            prop: errObjConverter(err0)
+        });
+
+        const err1 = new TypeError('Foo type error');
+        const c1 = clone(err1);
+        expect(errObjConverter(c1)).to.deep.equal(errObjConverter(err1));
+
+        const err2 = new EvalError('Foo type error');
+        err2.fileName = 'file';
+        // $FlowExpectedError
+        err2.code = 123;
+        // $FlowExpectedError
+        err2.extraProp = new Date(123456);
+
+        const c2 = clone(err2);
+        expect(errObjConverter(c2)).to.deep.equal(errObjConverter(err2));
+    });
 });

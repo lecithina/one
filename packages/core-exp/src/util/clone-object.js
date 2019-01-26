@@ -118,10 +118,8 @@ export function clone<O> (objectToBeCloned: $ReadOnly<O>): O {
         // object previously created as clone for the given original.
         seenObjects.set(obj, objectClone);
 
-        for (const prop: string in obj) {
-            if (obj.hasOwnProperty(prop)) {
-                objectClone[prop] = clone(obj[prop]);
-            }
+        for (const prop: string of Reflect.ownKeys(obj)) {
+            objectClone[prop] = isObject(obj[prop]) ? clone(obj[prop]) : obj[prop];
         }
 
         return objectClone;
