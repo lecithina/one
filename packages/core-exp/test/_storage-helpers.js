@@ -50,7 +50,7 @@ module.exports.deleteTestDB = isBrowser ?
                 reject(event);
             };
 
-            request.onsuccess = event => {
+            request.onsuccess = _event => {
                 resolve();
             };
         });
@@ -182,5 +182,5 @@ module.exports.getAllFileHashesOfType = async function (
         hashes.map(StorageBase.getFileType)
     );
 
-    return hashes.filter((hash, index) => types[index] === type);
+    return hashes.filter((_hash, index) => types[index] === type);
 };

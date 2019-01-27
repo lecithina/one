@@ -215,13 +215,11 @@ const createGetFile = (
  * microdata string
  * @private
  * @param {string} objType
- * @param {string} microdata
  * @param {function(string,ReferenceObj):Promise<string>} getFile
  * @returns {function(string,Array<ImploderSectionWithReference>):ImploderSectionWithMicrodata}
  */
 const createMapFn = (
     objType: string,
-    microdata: string,
     getFile: (string, ReferenceObj | ReferenceToIdObj) => Promise<string>
 ) => async (
     itemprop: string,
@@ -277,14 +275,14 @@ async function implodeMicrodata (
     const {value: objType} = parseHeader(microdata);
 
     const getFile = createGetFile(idReferenceCallback);
-    const mapFn = createMapFn(objType, microdata, getFile);
+    const mapFn = createMapFn(objType, getFile);
 
     const loadedRefs: Map<string, ImploderSectionWithMicrodata> = await refs.mapAsync(mapFn);
 
     let imploadedMicrodata: string = '';
     let lastPosition: number = 0;
 
-    loadedRefs.forEach((o: ImploderSectionWithMicrodata, key: string): void => {
+    loadedRefs.forEach((o: ImploderSectionWithMicrodata): void => {
         imploadedMicrodata += microdata.substring(lastPosition, o.start);
         imploadedMicrodata += o.microdata;
         lastPosition = o.end;

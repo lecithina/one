@@ -183,7 +183,7 @@ function log (type: string, src: string, messages: $ReadOnlyArray<mixed>): void 
                 // function.
                 const seenObjects: Set<AnyObject> = new Set();
 
-                return JSON.stringify(msg, (key: string, value: mixed): mixed => {
+                return JSON.stringify(msg, (_key: string, value: mixed): mixed => {
                     if (isObject(value)) {
                         if (seenObjects.has(value)) {
                             return '[~CIRCLE-OR-DUPLICATE]';

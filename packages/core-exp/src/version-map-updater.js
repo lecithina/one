@@ -96,7 +96,7 @@ function checkHashParameters (
  * @param {SHA256Hash} idHash - The filename of the version map, which is an ID hash
  * @param {SHA256Hash} planHash
  * @param {SHA256Hash} objectHash
- * @param {OneVersionedObjectTypes} object
+ * @param {OneVersionedObjectTypes} _object
  * @param {FileCreationStatus} status
  * @param {VersionUpdatePolicyValues} versionMapUpdatePolicy
  * @returns {Promise<number=>} Returns the timestamp for the version map entry or undefined if
@@ -106,7 +106,7 @@ async function serializedAppendEntry (
     idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash,
-    object: OneVersionedObjectTypes,
+    _object: OneVersionedObjectTypes,
     status: FileCreationStatus,
     versionMapUpdatePolicy: VersionUpdatePolicyValues
 ): Promise<Void<number>> {

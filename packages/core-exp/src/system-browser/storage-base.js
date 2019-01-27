@@ -104,14 +104,14 @@ export function getDbInstance (): IDBDatabase {
 /**
  * @static
  * @param {SHA256Hash} instanceIdHash
- * @param {boolean} [createIfMissing= false]
+ * @param {boolean} [_createIfMissing= false] - Ignored because on this platform it has no function
  * @param {string} [name='OneDB')]
  * @returns {Promise<undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
 export function initStorage (
     instanceIdHash: SHA256Hash,
-    createIfMissing?: boolean = false,
+    _createIfMissing?: boolean = false,
     name?: string = 'OneDB'
 ): Promise<void> {
     return new Promise((resolve, reject): void => {
@@ -137,7 +137,7 @@ export function initStorage (
         // of the "open database" request will then be triggered.
         // See https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB
         // Section "Creating or updating the version of the database"
-        request.onupgradeneeded = (event: IDBVersionChangeEvent): void => {
+        request.onupgradeneeded = (_event: IDBVersionChangeEvent): void => {
             const db: IDBDatabase = request.result;
 
             // See https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/onerror
@@ -149,7 +149,7 @@ export function initStorage (
             );
 
             // $FlowIssue - no entry for "onclose" in interface IDBDatabase
-            db.onclose = event => undefined;
+            db.onclose = _event => undefined;
 
             db.onversionchange = (event: IDBVersionChangeEvent) => {
                 if (event.newVersion === null) {
@@ -357,7 +357,7 @@ export function writeUTF8SystemMapFile (
 
         // We report success from "oncomplete" of the transaction, but we can report failure
         // from the request event.
-        request.onerror = (event: Event): void => {
+        request.onerror = (_event: Event): void => {
             reject(request.error);
         };
 
@@ -431,7 +431,7 @@ export function appendUTF8SystemMapFile (
                 (readRequest.result === undefined ? '' : readRequest.result) + contents,
                 filename
             );
-            writeRequest.onerror = (event: Event): void => reject(writeRequest.error);
+            writeRequest.onerror = (_event: Event): void => reject(writeRequest.error);
             // writeRequest.onsuccess is unused because success is reported from the transaction
         };
     });

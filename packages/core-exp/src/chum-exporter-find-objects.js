@@ -176,7 +176,7 @@ const createIteratorObjectFn = (
  * the collector callback function.
  * @private
  * @param {HashesCollectorFn} collector
- * @param {number} createdAfter
+ * @param {number} _createdAfter - TODO why is this here
  * @param {function(Array<SHA256Hash>)} addIdLinkHashes - The cache used to subscribe to version
  * map update events
  * @param {boolean} idObjectsLatestOnly
@@ -188,7 +188,7 @@ const createIteratorObjectFn = (
  */
 const createIterateOverAccessibleGraphFn = (
     collector: HashesCollectorFn,
-    createdAfter: number,
+    _createdAfter: number,
     addIdLinkHashes: (Array<SHA256Hash>) => void,
     idObjectsLatestOnly: boolean
 ): GraphIteratorFn => async (

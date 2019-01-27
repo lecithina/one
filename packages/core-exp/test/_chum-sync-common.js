@@ -33,11 +33,11 @@ module.exports.FUNCTION = FUNCTION;
 /**
  * To be used as replacer function for JSON.stringify: Create a new object from the Error object
  * with normal properties
- * @param {string} key
+ * @param {string} _key
  * @param {*} value
  * @returns {Object}
  */
-module.exports.errObjConverter = function (key/*: string*/, value/*: mixed*/)/*: mixed*/ {
+module.exports.errObjConverter = function (_key/*: string*/, value/*: mixed*/)/*: mixed*/ {
     if (value instanceof Error) {
         return [...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(value)])]
         .reduce((obj, key) => {

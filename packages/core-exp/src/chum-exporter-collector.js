@@ -152,7 +152,7 @@ const createWaitForRemoteToCatchUpFn = (
     // these hashes. We don't want to let the list grow too large (the iterator keeps adding to it),
     // so we let the iterator resume only when the number of hashes in this list falls below a
     // threshold.
-    const onAck = (accessibleObjectsSize: number, unacknowledgedSize: number) => {
+    const onAck = (accessibleObjectsSize: number, _unacknowledgedSize: number) => {
         lastAccessibleObjectsSize = accessibleObjectsSize;
         // lastUnacknowledgedSize = unacknowledgedSize;
 

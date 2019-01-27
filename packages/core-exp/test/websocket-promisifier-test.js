@@ -331,7 +331,7 @@ describe('WebSocket promisifier and Streams tests', () => {
         });
 
         // Creates an array with n elements and ascending values ranging from 0..n
-        const range = n => Array.from({length: n}, (value, key) => key);
+        const range = n => Array.from({length: n}, (_value, key) => key);
 
         const mathResults = await Promise.all(maths);
 

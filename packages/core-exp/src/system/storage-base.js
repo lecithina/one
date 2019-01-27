@@ -12,7 +12,7 @@
  * @module
  */
 
-/* eslint-disable require-await */
+/* eslint-disable no-unused-vars, require-await */
 
 import type {OneUnversionedObjectTypes} from '../core-types.js';
 import type {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage.js';

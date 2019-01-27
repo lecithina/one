@@ -13,6 +13,8 @@
  * @module
  */
 
+/* eslint-disable no-unused-vars */
+
 import type {AnyFunction, AnyObject} from '../core-types.js';
 
 /**

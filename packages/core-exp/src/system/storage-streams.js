@@ -12,6 +12,8 @@
  * @module
  */
 
+/* eslint-disable no-unused-vars */
+
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.js';
 
 /**

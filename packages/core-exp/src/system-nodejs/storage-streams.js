@@ -161,7 +161,7 @@ export function createFileReadStream (
 
     // Stream starts in the next event loop iteration as soon as the first (and only) event
     // handler is subscribed
-    onDataEvents.onListenerChange = (oldSize: number, newSize: number): void => {
+    onDataEvents.onListenerChange = (_oldSize: number, newSize: number): void => {
         if (newSize !== 1) {
             stream.removeAllListeners('data');
             stream.pause();

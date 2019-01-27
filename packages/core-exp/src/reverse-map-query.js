@@ -168,7 +168,7 @@ async function filterNonCurrentLinks (
     // hashes (versions) for the ID hash for which there are entries in the reverse map
     const idHashesMap: Map<SHA256Hash, Set<SHA256Hash>> = new Map();
 
-    values.forEach(({fromHash, toHash, toIdHash}: ReverseMapEntry) => {
+    values.forEach(({_fromHash, toHash, toIdHash}: ReverseMapEntry) => {
         if (typeof toIdHash !== 'string') {
             throw new TypeError('This reverse map is not for a versioned object');
         }

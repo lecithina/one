@@ -184,7 +184,7 @@ describe('Find accessible objects test', () => {
                         [email1Hash, email1IdHash],
                         [email2Hash, email2IdHash],
                         [email3Hash, email3IdHash]
-                    ].map(([hash, idHash]) => ({
+                    ].map(([hash, _idHash]) => ({
                         type: 'Reference',
                         hash
                     })),

@@ -13,6 +13,8 @@
  * @module
  */
 
+/* eslint-disable no-unused-vars */
+
 /**
  * Create a WebSocket object. On react-native and browser this is a native object, on node.js a
  * package like "ws" (or "uws") is needed.

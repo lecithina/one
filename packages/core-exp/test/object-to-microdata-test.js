@@ -162,7 +162,7 @@ describe('Object to Microdata conversion tests', () => {
     it('should FAIL to convert "OneTest$Email" object with invalid hash string', () => {
         const badHash = 'XXXX9a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184';
 
-        const microdataFn = (referenceHash, idHash) => () => convertObjToMicrodata({
+        const microdataFn = (referenceHash, _idHash) => () => convertObjToMicrodata({
             type: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com',
             from: [
