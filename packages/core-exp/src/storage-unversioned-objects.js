@@ -18,14 +18,27 @@ import type {
     OneUnversionedObjectTypes
 } from './core-types.js';
 import type {FileCreation, UnversionedObjectResult} from './storage.js';
+import type {EventSource, EventSourceConsumer} from './util/event-source.js';
 
 import {readUTF8TextFile, storeUTF8Clob} from './system/storage-base.js';
-import {newObjEventSource} from './storage-base-common.js';
 import {referenceObjectsHandler} from './storage-references-handler.js';
 import {convertObjToMicrodata} from './object-to-microdata.js';
 import {convertMicrodataToObject} from './microdata-to-object.js';
 import {hasRecipe, isVersionedObjectType} from './object-recipes.js';
 import {clone} from './util/clone-object.js';
+import {createEventSource} from './util/event-source.js';
+
+/**
+ * @private
+ * @type {EventSource<UnversionedObjectResult>}
+ */
+const newObjEventSource: EventSource<UnversionedObjectResult<OneUnversionedObjectTypes>> = createEventSource();
+
+/**
+ * @static
+ * @type {EventSourceConsumer<UnversionedObjectResult>}
+ */
+export const onUnversionedObj: EventSourceConsumer<UnversionedObjectResult<OneUnversionedObjectTypes>> = newObjEventSource.consumer;
 
 /**
  * Converts the input object to microdata (string) and then calls storeUTF8Clob()

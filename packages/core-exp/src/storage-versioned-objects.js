@@ -25,11 +25,12 @@ import type {
     VersionUpdatePolicyValues,
     VersionedObjectResult
 } from './storage.js';
+import type {EventSource, EventSourceConsumer} from './util/event-source.js';
 
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {extractIdObject} from './microdata-to-id-hash.js';
 import {storeUTF8Clob} from './system/storage-base.js';
-import {CREATION_STATUS, newObjEventSource, VERSION_UPDATES} from './storage-base-common.js';
+import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common.js';
 import {getObject, getObjectWithType} from './storage-unversioned-objects.js';
 import {referenceObjectsHandler} from './storage-references-handler.js';
 import {calculateIdHashOfObj} from './util/object.js';
@@ -40,6 +41,19 @@ import {isObject} from './util/type-checks.js';
 import {getNthVersionMapEntry} from './version-map-query.js';
 import {createVersionMapOrAppendEntry} from './version-map-updater.js';
 import {clone} from './util/clone-object.js';
+import {createEventSource} from './util/event-source.js';
+
+/**
+ * @private
+ * @type {EventSource<VersionedObjectResult>}
+ */
+const newObjEventSource: EventSource<VersionedObjectResult<OneVersionedObjectTypes>> = createEventSource();
+
+/**
+ * @static
+ * @type {EventSourceConsumer<VersionedObjectResult>}
+ */
+export const onVersionedObj: EventSourceConsumer<VersionedObjectResult<OneVersionedObjectTypes>> = newObjEventSource.consumer;
 
 /**
  * Object writing policy:
