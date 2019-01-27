@@ -15,8 +15,8 @@
  */
 
 import type {Void} from './core-types.js';
-import type {AnyObjectCreation, FileCreation} from './storage.js';
-import type {EventSource, EventSourceConsumer} from './util/event-source.js';
+import type {FileCreation} from './storage.js';
+import type {EventSourceConsumer} from './util/event-source.js';
 
 /**
  * One of these fixed strings: `'objects' | 'tmp' | 'reverse-maps' | 'version-maps'`
@@ -254,16 +254,6 @@ export const SET_ACCESS_MODE = {
     REPLACE: 'replace',
     ADD: 'add'
 };
-
-import {createEventSource} from './util/event-source.js';
-
-/**
- * Exported, but **for internal (one.core) use** by storage modules that create ONE objects to
- * dispatch "new object" events.
- * @private
- * @type {EventSource<AnyObjectCreation>}
- */
-export const newObjEventSource: EventSource<AnyObjectCreation> = createEventSource();
 
 /**
  * Used to ensure createTempFileName() DEFINITELY creates unique names

@@ -29,7 +29,6 @@ import type {
     Void
 } from './core-types.js';
 import type {SimpleWriteStream} from './storage-base-common.js';
-import type {EventSourceConsumer} from './util/event-source.js';
 
 // ===========================================================================================
 // Files (UTF-8 text files in general, CLOBs, BLOBs)
@@ -561,12 +560,7 @@ export type WriteStorageApi = {
 };
 
 import {MICRODATA_START, calculateIdHashOfObj} from './util/object.js';
-import {
-    CREATION_STATUS,
-    newObjEventSource,
-    SET_ACCESS_MODE,
-    VERSION_UPDATES
-} from './storage-base-common.js';
+import {CREATION_STATUS, SET_ACCESS_MODE, VERSION_UPDATES} from './storage-base-common.js';
 import {readUTF8TextFile} from './system/storage-base.js';
 import {getAllVersionMapEntries} from './version-map-query.js';
 
@@ -607,12 +601,20 @@ export {CREATION_STATUS};
 export {SET_ACCESS_MODE};
 
 /**
- * Consumers of the "new object" event can subscribe and unsubscribe their event handler
- * functions using the methods available on this storage module property.
+ * Consumers of the "new unversioned object" event can subscribe and unsubscribe their event
+ * handler functions using the methods available on this property.
  * @static
- * @type {EventSourceConsumer<AnyObjectCreation>}
+ * @type {EventSourceConsumer<UnversionedObjectResult>}
  */
-export const onNewObject: EventSourceConsumer<AnyObjectCreation> = newObjEventSource.consumer;
+export {onUnversionedObj} from './storage-unversioned-objects.js';
+
+/**
+ * Consumers of the "new versioned object" event can subscribe and unsubscribe their event
+ * handler functions using the methods available on this property.
+ * @static
+ * @type {EventSourceConsumer<VersionedObjectResult>}
+ */
+export {onVersionedObj} from './storage-versioned-objects.js';
 
 // Get an unversioned object
 
