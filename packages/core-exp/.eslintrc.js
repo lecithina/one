@@ -265,7 +265,9 @@ module.exports = {
             'warn',
             {
                 'vars': 'all',
-                'args': 'none',
+                'args': 'all',
+                'argsIgnorePattern': '^_|^ignore',
+                'caughtErrors': 'all',
                 'caughtErrorsIgnorePattern': '^ignore'
             }
         ],
