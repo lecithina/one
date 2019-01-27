@@ -580,7 +580,7 @@ describe('Storage base test', () => {
         // noinspection BadExpressionStatementJS
         expect(
             versions.reduce(
-                (prev, {timestamp, planHash: planHash2, hash: hash2}) =>
+                (_prev, {_timestamp, planHash: planHash2, hash: hash2}) =>
                     planHash2 === planHash && hash2 === hash,
                 true
             )

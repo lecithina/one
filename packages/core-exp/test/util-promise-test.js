@@ -29,7 +29,7 @@ describe('Promise helpers tests', () => {
             setTimeout(() => resolve(42), 5);
         });
 
-        const makeDelayedRejectingPromise = () => new Promise((resolve, reject) => {
+        const makeDelayedRejectingPromise = () => new Promise((_resolve, reject) => {
             setTimeout(() => reject(new Error('Aborted')), 5);
         });
 

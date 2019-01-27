@@ -438,7 +438,7 @@ describe('Object graph iterator test', () => {
 
         const status1 = await ObjectGraphIterator.iterate(
             rootHash,
-            ({hash, obj, links, path, hashesForIdReferences}/*: IteratorCbParam */) => {
+            ({hash, _obj, links, path, hashesForIdReferences}/*: IteratorCbParam */) => {
                 seqBottomUp.push([
                     hash,
                     path.map(h => getName(h)),
@@ -466,7 +466,7 @@ describe('Object graph iterator test', () => {
 
         const status2 = await ObjectGraphIterator.iterate(
             rootHash,
-            ({hash, obj, path, hashesForIdReferences}/*: IteratorCbParam */) => {
+            ({hash, _obj, path, hashesForIdReferences}/*: IteratorCbParam */) => {
                 seqTopDown.push([
                     hash,
                     path.map(h => getName(h)),
@@ -491,7 +491,7 @@ describe('Object graph iterator test', () => {
         // Parent: First object referencing it, see createTestObjects()
         expect(seqBottomUp.length).to.equal(21);
         expect(
-            seqBottomUp.map(([hash, path, hashesForIdRefs]) => [path, hashesForIdRefs])
+            seqBottomUp.map(([_hash, path, hashesForIdRefs]) => [path, hashesForIdRefs])
         ).to.deep.equal([
             [['root', 'o1', 'o11', 'o111'], []],
             [['root', 'o1', 'o11'], [getHash('o1')]],
@@ -525,7 +525,7 @@ describe('Object graph iterator test', () => {
 
         expect(seqTopDown.length).to.equal(21);
         expect(
-            seqTopDown.map(([hash, path, hashesForIdRefs]) => [path, hashesForIdRefs])
+            seqTopDown.map(([_hash, path, hashesForIdRefs]) => [path, hashesForIdRefs])
         ).to.deep.equal([
             [['root'], []],
             [['root', 'o1'], []],
@@ -565,7 +565,7 @@ describe('Object graph iterator test', () => {
 
             const status1 = await ObjectGraphIterator.iterate(
                 rootHash,
-                ({hash, obj, path}/*: IteratorCbParam*/) => {
+                ({hash, _obj, path}/*: IteratorCbParam*/) => {
                     seqBottomUp.push([
                         hash,
                         path.map(h => getName(h))
@@ -583,7 +583,7 @@ describe('Object graph iterator test', () => {
 
             const status2 = await ObjectGraphIterator.iterate(
                 rootHash,
-                ({hash, obj, path}/*: IteratorCbParam*/) => {
+                ({hash, _obj, path}/*: IteratorCbParam*/) => {
                     seqTopDown.push([
                         hash,
                         path.map(h => getName(h))
@@ -683,7 +683,7 @@ describe('Object graph iterator test', () => {
             let count = 0;
             status = await ObjectGraphIterator.iterate(
                 rootHash,
-                ({hash, obj, path}/*: IteratorCbParam*/) => {
+                ({_hash, _obj, path}/*: IteratorCbParam*/) => {
                     if (count === 10) {
                         throw new Error('Stop after 10 iterations');
                     }
@@ -743,7 +743,7 @@ describe('Object graph iterator test', () => {
                 let count = 0;
                 status = await ObjectGraphIterator.iterate(
                     rootHash,
-                    ({hash, idHash, obj, path}/*: IteratorCbParam*/) => {
+                    ({_hash, _idHash, _obj, path}/*: IteratorCbParam*/) => {
                         if (count === 10) {
                             const err = new Error();
                             err.name = 'StopIterator';

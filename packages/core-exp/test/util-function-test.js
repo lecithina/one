@@ -121,7 +121,7 @@ describe('Function helpers tests', () => {
         expect(await wrappedFunc(5)).to.be.undefined;
         expect(error).to.be.null;
 
-        const r1 = await wrappedFunc(15).catch(err => true);
+        const r1 = await wrappedFunc(15).catch(_err => true);
         expect(r1).to.be.undefined;
         expect(error).to.be.instanceof(TypeError);
         // $FlowExpectedError - the onError callback is called and set "error" unknown to Flow
@@ -129,7 +129,7 @@ describe('Function helpers tests', () => {
 
         error = null;
 
-        const r2 = await wrappedFunc(25).catch(err => true);
+        const r2 = await wrappedFunc(25).catch(_err => true);
         expect(r2).to.be.undefined;
         expect(error).to.be.instanceof(TypeError);
         // $FlowExpectedError - the onError callback is called and set "error" unknown to Flow
@@ -137,7 +137,7 @@ describe('Function helpers tests', () => {
     });
 
     it('Should memoize a function', () => {
-        const randomFunc = id => Math.round(Math.random() * 1000);
+        const randomFunc = _id => Math.round(Math.random() * 1000);
         const getTime = () => Date.now();
 
         const memoizedRandomFunc/*: typeof randomFunc*/ = memoize(randomFunc);

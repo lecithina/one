@@ -450,7 +450,7 @@ export function getNCharacters (
             throw new TypeError('No filename given');
         }
 
-        const onRead = (fd: number) => (err: ?ErrnoError, read: number, buf: Buffer): void => {
+        const onRead = (fd: number) => (_err: ?ErrnoError, _read: number, buf: Buffer): void => {
             close(fd, (err: ?ErrnoError): void => {
                 if (err) {
                     err.stack += (new Error()).stack;
@@ -502,7 +502,7 @@ export function exists (
     }
 
     return fileExists(
-        join(STORAGE_DIR.objects, filename)
+        join(STORAGE_DIR[type], filename)
     );
 }
 
@@ -630,13 +630,13 @@ export async function storeUTF8Clob (str: string): Promise<FileCreation> {
  *
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
  * @static
- * @param {Array<OneUnversionedObjectTypes>} objs - Unversioned ONE objects in Javascript object
- * form.
+ * @param {Array<OneUnversionedObjectTypes>} _objs - Ignored because on this platform this
+ * function has not been implemented
  * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
  * creation.
  */
 export function storeUnversionedObjects<T: OneUnversionedObjectTypes> (
-    objs: $ReadOnlyArray<T>
+    _objs: $ReadOnlyArray<T>
 ): Promise<Array<UnversionedObjectResult<T>>> {
     return Promise.reject(new Error('Not implemented'));
 }

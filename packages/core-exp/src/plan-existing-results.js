@@ -171,7 +171,6 @@ async function createPreviousVersionedObjectCreation (
  */
 export async function getPreviousResult (
     {
-        module: moduleName,
         versionMapPolicy = {}
     }: PlanOptions,
     previousPlanEndObj: PlanEndObj

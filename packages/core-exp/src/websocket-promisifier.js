@@ -321,11 +321,11 @@ function encodeUnstringifiableValues<T: mixed> (key: string, value: T): Null<$No
  * This function decodes values found while parsing JSON encoded on another machine. Also see
  * {@link encodeUnstringifiableValues}.
  * @private
- * @param {string} key - Ignored/unused
+ * @param {string} _key - Ignored/unused
  * @param {*} value
  * @returns {*} Returns the decoded value or if no decoding was necessary the value itself
  */
-function decodeUnstringifiableValues<T: mixed> (key: string, value: T): Void<T> {
+function decodeUnstringifiableValues<T: mixed> (_key: string, value: T): Void<T> {
     if (value === UNDEFINED_STR) {
         return undefined;
     }
@@ -665,7 +665,7 @@ export function createWebsocketPromisifier (
 
             // The error leads to the closing of the connection, so the wsTracker promise will be
             // rejected
-            ws.onerror = (ev: Event): void => {
+            ws.onerror = (_ev: Event): void => {
                 wrappedReject(
                     decorateAsWebsocketError(new Error('Unspecified error'))
                 );
@@ -714,8 +714,8 @@ export function createWebsocketPromisifier (
                 // don't have the result that was requested
                 requests.forEach(
                     (
-                        [resolveFn, rejectFn]: [PromiseResolveCb<any>, PromiseRejectCb],
-                        requestId: number
+                        [_resolveFn, rejectFn]: [PromiseResolveCb<any>, PromiseRejectCb],
+                        _requestId: number
                     ): void => rejectFn(error)
                 );
 

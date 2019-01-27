@@ -86,7 +86,7 @@ export async function storageObjectsOverview (): Promise<StorageObjectsOverview>
     const planHashes: Array<SHA256Hash> = allHashes.filter(
         // Array "types" was created 1:1 from "allHashes", i.e. we can simply use the current
         // index to see the type for "hash" in that array.
-        (hash: SHA256Hash, index: number) => types[index] === 'Plan'
+        (_hash: SHA256Hash, index: number) => types[index] === 'Plan'
     );
 
     // Find all PlanEnd objects for the Plans. "settleParallel" is a MUST since missing PlanEnd

@@ -205,7 +205,7 @@ export function createFileReadStream (
 
     // Stream starts in the next event loop iteration as soon as the first (and only) event
     // handler is subscribed.
-    onDataEvents.onListenerChange = (oldSize: number, newSize: number): void => {
+    onDataEvents.onListenerChange = (_oldSize: number, newSize: number): void => {
         // This platform with its single-chunk-emit does not need to stop the stream when the
         // handler is removed. Disallowing more than one handler is  especially necessary for
         // this implementation, because each time a handler is subscribed all current

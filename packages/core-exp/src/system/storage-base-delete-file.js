@@ -18,6 +18,8 @@
  * @module
  */
 
+/* eslint-disable no-unused-vars */
+
 /*
  * ONE does not normally delete anything from its storage. Plan rollbacks, "garbage collection"
  * that scans the entire storage for abandoned files (e.g. BLOBs or CLOBs not linked to from any

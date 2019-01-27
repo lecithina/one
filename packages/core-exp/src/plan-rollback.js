@@ -157,13 +157,13 @@ const MessageBus: MessageBusObj = createMessageBus('plan-rollback');
  * @static
  * @async
  * @param {SHA256Hash} planHash
- * @param {WritersResults} writersResults
+ * @param {WritersResults} _writersResults - TODO
  * @returns {Promise<undefined>} Returns nothing, the rollback either succeeds of it does not.
  * If it does not the promise is rejected with the error.
  */
 export async function rollback (
     planHash: SHA256Hash,
-    writersResults: WritersResults
+    _writersResults: WritersResults
 ): Promise<void> {
     const planEndHash: SHA256Hash = await calculatePlanEndHash(planHash);
 

@@ -69,7 +69,7 @@ function ensureAccessibleObjectsEventData (data: mixed): AccessibleObjectsEventD
  * errors.
  * @private
  * @param {ImporterRequestFunctions} RequestFunctions
- * @param {function(Error)} onError
+ * @param {function(Error)} _onError - TODO why is this here
  * @param {function(number)} onTimestampReceived
  * @param {function(SHA256Hash=):undefined} onObjectSaved
  * @param {function(SHA256Hash):undefined} onBlobSaved
@@ -79,7 +79,7 @@ function ensureAccessibleObjectsEventData (data: mixed): AccessibleObjectsEventD
  */
 const createProcessHashesFn = (
     RequestFunctions: ImporterRequestFunctions,
-    onError: (err: Error) => void,
+    _onError: (err: Error) => void,
     onTimestampReceived: (number) => void,
     onObjectSaved: (hash: SHA256Hash) => void,
     onBlobSaved: (hash: SHA256Hash) => void,

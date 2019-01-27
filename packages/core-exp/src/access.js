@@ -47,7 +47,7 @@ import {SET_ACCESS_MODE} from './storage-base-common.js';
  * @throws {Error} If the object has any ID object links  the function throws an error whose name
  * is set to "StopIterator"
  */
-function stopIteratorIfIdLinkFound ({links, obj}: IteratorCbParam): void {
+function stopIteratorIfIdLinkFound ({links}: IteratorCbParam): void {
     if (links.idReferences.length > 0) {
         const err: Error = new Error();
         err.name = 'StopIterator';

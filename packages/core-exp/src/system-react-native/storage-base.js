@@ -500,13 +500,13 @@ export async function storeUTF8Clob (str: string): Promise<FileCreation> {
  *
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
  * @static
- * @param {Array<OneUnversionedObjectTypes>} objs - Unversioned ONE objects in Javascript object
- * form.
+ * @param {Array<OneUnversionedObjectTypes>} _objs - Ignored on this platform (RN) because the
+ * function has not been implemented
  * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
  * creation.
  */
 export function storeUnversionedObjects <T: OneUnversionedObjectTypes> (
-    objs: $ReadOnlyArray<T>
+    _objs: $ReadOnlyArray<T>
 ): Promise<Array<UnversionedObjectResult<T>>> {
     return Promise.reject(new Error('Not implemented'));
 }

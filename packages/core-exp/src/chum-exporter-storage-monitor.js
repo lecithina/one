@@ -333,10 +333,10 @@ const createOnNewAccessObjectFn = (
  * @param {boolean} options.keepRunning
  * @param {function(Error)} options.onError
  * @param {SHA256Hash} options.personIdUsedByRemote
- * @param {function(SHA256Hash):boolean} options.addAccessibleHashToCache - The cache is used
+ * @param {function(SHA256Hash):boolean} options._addAccessibleHashToCache - The cache is used
  * for access control for incoming requests
- * @param {AddHashToCollectionFn} options.hashesCollectionAddHash
- * @param {Set<SHA256Hash>} options.idLinkHashes
+ * @param {AddHashToCollectionFn} options._hashesCollectionAddHash
+ * @param {Set<SHA256Hash>} options._idLinkHashes
  * @param {function(Array<SHA256Hash>)} options.addIdLinkHashes
  * @param {ProcessAccessObjsDataFn} options.processAccessObjData
  * @param {HashesCollectorFn} options.onIteratorObject
@@ -348,9 +348,9 @@ export function initStorageMonitor (
         keepRunning,
         onError,
         personIdUsedByRemote,
-        addAccessibleHashToCache,  //
-        hashesCollectionAddHash,  //
-        idLinkHashes,  //
+        _addAccessibleHashToCache,
+        _hashesCollectionAddHash,
+        _idLinkHashes,
         addIdLinkHashes,
         processAccessObjData,
         onIteratorObject,
