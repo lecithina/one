@@ -261,48 +261,46 @@ async function loadModuleFromOneStorage (name: string): Promise<LoadModule> {
     // flat array. Modules for which we have a hash are not also included in the list of
     // named dependencies.
 
-    const moduleDependencies: Array<SHA256Hash> = Array.from(
-        // Remove duplicates by converting to a Set and back to an array.
-        new Set(
-            dependencies.reduce(
-                (
-                    accumulator: Array<SHA256Hash>,
-                    current: LoadModule
-                ): Array<SHA256Hash> => {
-                    if (current.hash !== undefined) {
-                        accumulator.push(current.hash);
-                    }
+    const moduleDependencies: Array<SHA256Hash> = dependencies.reduce(
+        (
+            accumulator: Array<SHA256Hash>,
+            currentDep: LoadModule
+        ): Array<SHA256Hash> => {
+            if (currentDep.hash !== undefined && !accumulator.includes(currentDep)) {
+                accumulator.push(currentDep.hash);
+            }
 
-                    accumulator.push(...current.moduleDependencies);
+            for (const moduleDep: SHA256Hash of currentDep.moduleDependencies) {
+                if (!accumulator.includes(moduleDep)) {
+                    accumulator.push(moduleDep);
+                }
+            }
 
-                    return accumulator;
-                },
-                []  // Can be empty => needs initial value
-            )
-        )
+            return accumulator;
+        },
+        []  // Can be empty => needs initial value
     );
 
-    const namedDependencies: Array<string> = Array.from(
-        // Remove duplicates by converting to a Set and back to an array.
-        new Set(
-            dependencies.reduce(
-                (
-                    accumulator: Array<string>,
-                    current: LoadModule
-                ): Array<string> => {
-                    // If there is a hash don't include the "@module/..." name since the
-                    // hash is the much more concrete piece of data for the same module.
-                    if (current.hash === undefined) {
-                        accumulator.push(current.name);
-                    }
+    const namedDependencies: Array<string> = dependencies.reduce(
+        (
+            accumulator: Array<string>,
+            currentDep: LoadModule
+        ): Array<string> => {
+            // If there is a hash don't include the "@module/..." name since the
+            // hash is the much more concrete piece of data for the same module.
+            if (currentDep.hash === undefined && !accumulator.includes(currentDep)) {
+                accumulator.push(currentDep.name);
+            }
 
-                    accumulator.push(...current.namedDependencies);
+            for (const namedDep: string of currentDep.namedDependencies) {
+                if (!accumulator.includes(namedDep)) {
+                    accumulator.push(namedDep);
+                }
+            }
 
-                    return accumulator;
-                },
-                []  // Can be empty => needs initial value
-            )
-        )
+            return accumulator;
+        },
+        []  // Can be empty => needs initial value
     );
 
     // This check is for Flow and must not be placed before any other asynchronously
