@@ -71,7 +71,7 @@ export function getInstanceName (): Void<string> {
  * @returns {Promise<InstanceObj>} Returns the Instance object
  */
 export async function initInstance ({
-    type = 'InstanceOptions',
+    type = 'InstanceOptions',  // eslint-disable-line no-unused-vars
     email,
     instanceName,
     createIfMissing,
