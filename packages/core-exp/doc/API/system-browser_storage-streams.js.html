@@ -41,29 +41,23 @@
  * @module
  */
 
-// import type {MessageBusObj} from '../message-bus.js';
-import type {AnyObject, Null} from '../core-types.js';
+import type {Null, Void} from '../core-types.js';
 import type {FileCreation, FileCreationStatus} from '../storage.js';
-import type {
-    ReadStreamOnDataFn,
-    SimpleReadStream,
-    SimpleWriteStream
-} from '../storage-base-common.js';
+import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.js';
+import type {EventSource} from '../util/event-source.js';
 import type {TrackingPromiseObj} from '../util/promise.js';
 
-// import * as Base64 from 'base64-js';
 import {
     fromByteArray as fromByteArrayToBase64,
     toByteArray as toByteArrayFromBase64
 } from 'base64-js';
-import {createCryptoHash} from './crypto-helpers.js';
-import {createTrackingPromise} from '../util/promise.js';
-import {decorateAsFileNotFoundError} from '../storage-base-common.js';
-import {isString} from '../util/type-checks.js';
-import {getDbInstance, writeUTF8TextFile} from './storage-base.js';
-// import {create as createMB} from '../message-bus.js';
 
-// const MessageBus: MessageBusObj = createMB('browser/storage-streams');
+import {getDbInstance, writeUTF8TextFile} from './storage-base.js';
+import {decorateAsFileNotFoundError} from '../storage-base-common.js';
+import {createCryptoHash} from './crypto-helpers.js';
+import {createEventSource} from '../util/event-source.js';
+import {createTrackingPromise} from '../util/promise.js';
+import {isString} from '../util/type-checks.js';
 
 const BLOB_STORAGE_TYPE = 'objects';
 
@@ -101,7 +95,6 @@ async function createSHA256ofArrayBuffer (buf: ArrayBuffer): Promise&lt;SHA256Ha
  * including UTF-8 encoded text files. To recreate that behavior we have to work around the fact
  * that we have two types of stored objects, and that one cannot be read as if it where the
  * other even by accident.
- *
  * @private
  * @param {string} filename
  * @returns {Promise&lt;string|ArrayBuffer>}
@@ -149,6 +142,54 @@ function readStringOrBuffer (filename: string): Promise&lt;string | ArrayBuffer>
  */
 export const USE_BASE64 = undefined;
 
+async function emitFileInSingleChunk (
+    hash: SHA256Hash,
+    encoding: Void&lt;'base64' | 'utf8'>,
+    streamTracker: TrackingPromiseObj&lt;void>,
+    dispatch: $PropertyType&lt;EventSource&lt;string | ArrayBuffer>, 'dispatch'>
+): Promise&lt;void> {
+    try {
+        const chunk: string | ArrayBuffer = await readStringOrBuffer(hash);
+
+        if (typeof chunk === 'string') {
+            // This is a text file: it is saved inside IndexedDB as string. By convention we
+            // require (UTF-8) text files to always be streamed with "utf8" encoding to
+            // accommodate the various quirks of the platforms and to save on conversions
+            // that are unnecessary since in ONE the requester knows the type (ONE object,
+            // CLOB, BLOB).
+            if (encoding !== 'utf8') {
+                streamTracker.reject(
+                    new Error(
+                        `Requesting UTF-8 file ${hash} with encoding="${String(encoding)}": ` +
+                        'Use "utf8" encoding instead'
+                    )
+                );
+            }
+
+            dispatch(chunk);
+        } else {  // ArrayBuffer
+            if (encoding === 'utf8') {
+                streamTracker.reject(
+                    new Error(
+                        `Requesting binary file ${hash} with encoding="utf8": ` +
+                        'Use "base64" or no encoding instead'
+                    )
+                );
+            }
+
+            dispatch(
+                encoding === 'base64' ?
+                    fromByteArrayToBase64(new Uint8Array(chunk)) :
+                    chunk
+            );
+        }
+
+        setTimeout(streamTracker.resolve, 0);
+    } catch (err) {
+        streamTracker.reject(err);
+    }
+}
+
 /**
  * @static
  * @param {SHA256Hash} hash - Hash (and filename) of a ONE object, CLOB or BLOB
@@ -186,84 +227,41 @@ export function createFileReadStream (
         throw new TypeError('No filename given');
     }
 
-    // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj&lt;void> = createTrackingPromise();
 
-    let ondataFn: Null&lt;ReadStreamOnDataFn> = null;
+    const onDataEvents: EventSource&lt;string | ArrayBuffer> = createEventSource();
 
-    const emitFileInSingleChunk = async (fn: ReadStreamOnDataFn): Promise&lt;void> => {
-        try {
-            const chunk: string | ArrayBuffer = await readStringOrBuffer(hash);
-
-            if (typeof chunk === 'string') {
-                // This is a text file: it is saved inside IndexedDB as string. By convention we
-                // require (UTF-8) text files to always be streamed with "utf8" encoding to
-                // accommodate the various quirks of the platforms and to save on conversions
-                // that are unnecessary since in ONE the requester knows the type (ONE object,
-                // CLOB, BLOB).
-                if (encoding !== 'utf8') {
-                    streamTracker.reject(
-                        new Error(
-                            `Requesting UTF-8 file ${hash} with encoding="${String(encoding)}": ` +
-                            'Use "utf8" encoding instead'
-                        )
-                    );
-                }
-
-                fn(chunk);
-            } else {  // ArrayBuffer
-                if (encoding === 'utf8') {
-                    streamTracker.reject(
-                        new Error(
-                            `Requesting binary file ${hash} with encoding="utf8": ` +
-                            'Use "base64" or no encoding instead'
-                        )
-                    );
-                }
-
-                fn(
-                    encoding === 'base64' ?
-                        fromByteArrayToBase64(new Uint8Array(chunk)) :
-                        chunk
-                );
-            }
-
-            setTimeout(streamTracker.resolve, 0);
-        } catch (err) {
-            streamTracker.reject(err);
+    // Stream starts in the next event loop iteration as soon as the first (and only) event
+    // handler is subscribed.
+    onDataEvents.onListenerChange = (_oldSize: number, newSize: number): void => {
+        // This platform with its single-chunk-emit does not need to stop the stream when the
+        // handler is removed. Disallowing more than one handler is  especially necessary for
+        // this implementation, because each time a handler is subscribed all current
+        // subscribers receive the entire file, and this should definitely only happen once
+        // (even if we used chunks). Sorting it out for more than one subscribers is without use
+        // case at the moment.
+        if (newSize > 1) {
+            throw new Error('Only one event listener allowed');
         }
+
+        setTimeout(
+            emitFileInSingleChunk,
+            0,
+            hash,
+            encoding,
+            streamTracker,
+            onDataEvents.dispatch
+        );
     };
 
-    const API: SimpleReadStream = {
+    return {
         encoding,
-        ondata: null,  // Placeholder
+        onData: onDataEvents.consumer,
         pause: () => undefined,
         resume: () => undefined,
         cancel: () => undefined,
         promise: streamTracker.promise
     };
-
-    Object.defineProperty(API, 'ondata', ({
-        enumerable: true,
-        configurable: false,
-        // The "listeners" array has 0 or 1 entry, we don't allow more
-        get: () => ondataFn,
-        // This property needs a setter because having an event listener for the "data"
-        // event triggers "flow mode" in node.js streams, which means the underlying
-        // node.js ReadStream would send data but we don't have a callback to send the
-        // data to. That is why a setting of "null" also pauses the stream.
-        set: (fn: Null&lt;(data: string | ArrayBuffer) => void>) => {
-            if (typeof fn === 'function') {
-                ondataFn = fn;
-                // DECOUPLE
-                setTimeout(emitFileInSingleChunk, 0, fn);
-            } else {
-                ondataFn = null;
-            }
-        }
-    }: AnyObject));
-
-    return API;
 }
 
 /**
@@ -473,7 +471,7 @@ export const storeNodeJSReadStream = undefined;
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
 </footer>
 
 <script> prettyPrint(); </script>

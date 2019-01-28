@@ -98,45 +98,63 @@
 import type {Null} from '../core-types.js';
 
 /**
- * Object type created by `util/event-source.js`'s
- * {@link module:util/event-source.createEventSource|createEventSource} method
+ * Event handler callback functions
  * @global
- * @typedef {Object} EventSource
- * @property {Object} EventSource.consumer - Object with functions for the intended consumer of
- * events. This object can be exposed on API object property appropriately named to reflect the
- * event type, e.g. "onData", "onError".
+ * @typedef {Function}
+ * @param {T} data
+ * @returns {(undefined|Promise&lt;undefined>)}
+ */
+export type EventHandlerCb&lt;T> = T => void | Promise&lt;void>;
+
+/**
+ * Object with functions for the intended consumer of events.
+ * This object is part of the {@link EventSource} object type created by `util/event-source.js`'s
+ * {@link module:util/event-source.createEventSource|createEventSource} method.
+ * @global
+ * @typedef {Object} EventSourceConsumer
  * @property {function(function(T))} EventSource.consumer.addListener - Add an event handler
  * function, unless this exact function is already subscribed, in which case an error is thrown
  * @property {function(function(T))} EventSource.consumer.removeListener - Remove an event
  * handler function, unless the given function is not subscribed, in which case an error is thrown
- * @property {null|function(number, number)} onListenerChange - WRITABLE &amp;mdash; Default is `null`.
- * Assign an event handler function that gets called every time a listener function is added or
- * removed. The event handler receives the old and the new number of listeners as arguments (in
- * that order).
- * @property {function(T)} EventSource.dispatch - A non-public function to send an event to all
- * subscribed listeners. Any arguments given to the function are given as-is to all event handler
- * functions.
+ */
+export type EventSourceConsumer&lt;T> = {|
+    addListener: (EventHandlerCb&lt;T>) => void,
+    removeListener: (EventHandlerCb&lt;T>) => void
+|};
+
+/**
+ * Object type created by `util/event-source.js`'s
+ * {@link module:util/event-source.createEventSource|createEventSource} method.
+ * @global
+ * @typedef {Object} EventSource
+ * @property {EventSourceConsumer} consumer - Object with functions for the intended consumer of
+ * events. This object can be exposed on API object property appropriately named to reflect the
+ * event type, e.g. "onData", "onError".
+ * @property {null|function(number,number,EventHandlerCb)} onListenerChange - WRITABLE &amp;mdash;
+ * Default is `null`. Assign an event handler function that gets called every time a listener
+ * function is added or removed. The event handler receives the old and the new number of
+ * listeners as arguments, as well as the event handler function that was added or removed (in that
+ * order).
+ * @property {function(T)} dispatch - A non-public function to send an event to all subscribed
+ * listeners. Any arguments given to the function are given as-is to all event handler functions.
  */
 export type EventSource&lt;T> = {|
-    consumer: {
-        addListener: (T => void) => void,
-        removeListener: (T => void) => void
-    },
-    onListenerChange: Null&lt;(number, number) => void>,
+    consumer: EventSourceConsumer&lt;T>,
+    onListenerChange: Null&lt;(number, number, EventHandlerCb&lt;T>) => void>,
     dispatch: T => void
 |};
 
 /**
- * Creates an {@link EventSource} with an object with public methods for consumers of the event,
- * and non-public methods for the code that is the source of the events and is publishing the
- * interface.
+ * Creates an {@link EventSource} with an {@link EventSourceConsumer} object with public methods
+ * for consumers of the event, and non-public methods for the code that is the source of the
+ * events and is publishing the interface.
  * @static
  * @returns {EventSource} Returns an {@link EventSource} object
  */
 export function createEventSource&lt;T> (): EventSource&lt;T> {
-    const listeners: Set&lt;T => void> = new Set();
+    const listeners: Set&lt;EventHandlerCb&lt;T>> = new Set();
 
-    function addListener (fn: T => void): void {
+    function addListener (fn: EventHandlerCb&lt;T>): void {
         if (listeners.has(fn)) {
             throw new Error('Function is already subscribed');
         }
@@ -144,11 +162,11 @@ export function createEventSource&lt;T> (): EventSource&lt;T> {
         listeners.add(fn);
 
         if (API.onListenerChange !== null) {
-            API.onListenerChange(listeners.size - 1, listeners.size);
+            API.onListenerChange(listeners.size - 1, listeners.size, fn);
         }
     }
 
-    function removeListener (fn: T => void): void {
+    function removeListener (fn: EventHandlerCb&lt;T>): void {
         if (!listeners.has(fn)) {
             throw new Error('Function is not subscribed');
         }
@@ -156,12 +174,12 @@ export function createEventSource&lt;T> (): EventSource&lt;T> {
         listeners.delete(fn);
 
         if (API.onListenerChange !== null) {
-            API.onListenerChange(listeners.size + 1, listeners.size);
+            API.onListenerChange(listeners.size + 1, listeners.size, fn);
         }
     }
 
     function dispatch (data: T): void {
-        listeners.forEach((fn: T => void): void => fn(data));
+        listeners.forEach((fn: EventHandlerCb&lt;T>): void | Promise&lt;void> => fn(data));
     }
 
     const API: EventSource&lt;T> = {
@@ -191,7 +209,7 @@ export function createEventSource&lt;T> (): EventSource&lt;T> {
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
 </footer>
 
 <script> prettyPrint(); </script>

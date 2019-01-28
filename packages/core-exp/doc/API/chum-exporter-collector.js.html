@@ -114,8 +114,8 @@ const RESUME_THRESHOLD = 50;
  * @private
  * @param {function(number,*):Promise&lt;*>} wsSend - Websocket promisifier API send function created
  * by {@link module:websocket-promisifier|websocket-promisifier}
- * @param {Set&lt;Promise&lt;*>>} activeSendPromises - Set of all currently active
- * (unresolved) "sendAccessibleObjectsEvent" promises
+ * @param {Set&lt;Promise&lt;*>>} activeSendPromises - Set of all currently active (unresolved)
+ * "sendAccessibleObjectsEvent" promises
  * @returns {function(Array&lt;AccessibleObjectsList>,boolean=):Promise&lt;undefined>} Returns a function
  * that sends an ACCESSIBLE_OBJECTS_EVENT message
  */
@@ -180,7 +180,7 @@ const createWaitForRemoteToCatchUpFn = (
     // these hashes. We don't want to let the list grow too large (the iterator keeps adding to it),
     // so we let the iterator resume only when the number of hashes in this list falls below a
     // threshold.
-    const onAck = (accessibleObjectsSize: number, unacknowledgedSize: number) => {
+    const onAck = (accessibleObjectsSize: number, _unacknowledgedSize: number) => {
         lastAccessibleObjectsSize = accessibleObjectsSize;
         // lastUnacknowledgedSize = unacknowledgedSize;
 
@@ -227,7 +227,7 @@ const createWaitForRemoteToCatchUpFn = (
  * @param {number} maxNotificationDelay
  * @returns {HashesCollectionApi} An object with methods to access the collection of hashes
  */
-export function create (
+export function createChumExporterCollector (
     wsSend: $PropertyType&lt;WebsocketPromisifierAPI, 'send'>,
     onSendError: (Error) => void,
     addAccessibleHashToCache: (SHA256Hash) => boolean,
@@ -254,10 +254,14 @@ export function create (
         waitPromises
     );
 
-    // The timestamp argument is only provided when sendNow() is called directly, e.g. at the
-    // end of the initial full synchronization. When called through the throttled wrapper there
-    // will be no arguments passed through.
-    const sendNow = (timestamp?: number): Promise&lt;void> => {
+    /**
+     * The timestamp argument is only provided when sendNow() is called directly, e.g. at the
+     * end of the initial full synchronization. When called through the throttled wrapper there
+     * will be no arguments passed through.
+     * @param {number} [timestamp]
+     * @returns {Promise&lt;undefined>}
+     */
+    function sendNow (timestamp?: number): Promise&lt;void> {
         // Clone and then empty the array
         const copy: Array&lt;AccessibleObjectsList> = [...collectedHashes];
         collectedHashes.length = 0;
@@ -272,28 +276,29 @@ export function create (
             list: copy,
             timestamp
         });
-    };
+    }
 
-    const {
-        cancel: cancelThrottled,
-        throttled: sendThrottled
-    }: ThrottledFunction = throttleWithFixedDelay(
+    const {cancel: cancelThrottled, throttled: sendThrottled}: ThrottledFunction = throttleWithFixedDelay(
         sendNow,
         maxNotificationDelay,
         onSendError
     );
 
-    // Hashes can be added from:
-    // - The initial ACCESSIBLE_OBJECTS_EVENTS_REQUEST: object hash iterators which start with
-    //   Access[Mutable] objects
-    // The following may occur both before and after a full sync. from the initial request is done:
-    // - Version map update events
-    // - New Access[Mutable] object triggers object hash iterator
-    // - New Group membership triggers finding of Access[Mutable] objects and then the object hash
-    //   iterator
-    // Messages for "accessible objects" are sent through a throttled function after a maximum
-    // delay of maxNotificationDelay.
-    const addHash: AddHashToCollection = (data: IteratorCbParam): void => {
+    /**
+     * Hashes can be added from:
+     * - The initial ACCESSIBLE_OBJECTS_EVENTS_REQUEST: object hash iterators which start with
+     *   Access[Mutable] objects
+     * The following may occur both before and after a full sync. from the initial request is done:
+     * - Version map update events
+     * - New Access[Mutable] object triggers object hash iterator
+     * - New Group membership triggers finding of Access[Mutable] objects and then the object hash
+     *   iterator
+     * Messages for "accessible objects" are sent through a throttled function after a maximum
+     * delay of maxNotificationDelay.
+     * @param {IteratorCbParam} data
+     * @returns {undefined}
+     */
+    function addHash (data: IteratorCbParam): void {
         const wasAdded: boolean = addAccessibleHashToCache(data.hash);
 
         if (!wasAdded) {
@@ -318,14 +323,14 @@ export function create (
         });
 
         sendThrottled();
-    };
+    }
 
-    const addHashAndWaitForRemote: AddHashToCollectionAndWait = async (data: IteratorCbParam): Promise&lt;void> => {
+    async function addHashAndWaitForRemote (data: IteratorCbParam): Promise&lt;void> {
         addHash(data);
         await waitForRemoteToCatchUp();
-    };
+    }
 
-    const stop = () => {
+    function stop () {
         cancelThrottled();
 
         // Cleanup any remaining promises so that code that called addHashAndWaitForRemote() can
@@ -333,7 +338,7 @@ export function create (
         while (waitPromises.length > 0) {
             waitPromises.pop().resolve();
         }
-    };
+    }
 
     return {
         activeSendPromises,
@@ -359,7 +364,7 @@ export function create (
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
 </footer>
 
 <script> prettyPrint(); </script>

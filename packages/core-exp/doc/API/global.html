@@ -363,6 +363,268 @@ seconds, because it will make less and less of a difference very quickly with in
 
             
                 
+<h4 class="name" id="StorageMonitorOptions">StorageMonitorOptions</h4>
+
+
+
+
+<div class="description">
+    <p>See module <a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a>.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>keepRunning</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>onError</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>personIdUsedByRemote</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>hasIdLinkHash</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>processAccessObjData</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">ProcessAccessObjsDataFn</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>onIteratorObject</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">HashesCollectorFn</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>idObjectsLatestOnly</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="chum-exporter-storage-monitor.js.html">chum-exporter-storage-monitor.js</a>, <a href="chum-exporter-storage-monitor.js.html#line71">line 71</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
 <h4 class="name" id="SHA256Hash">SHA256Hash</h4>
 
 
@@ -1339,9 +1601,7 @@ possible to add new versions even after the access was granted.</p>
             hash: grantHash
         }
     ]
-};
-</code></pre>
-<p>HTML microdata representation:</p>
+};</code></pre><p>HTML microdata representation:</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemprop=&quot;item&quot; itemscope itemtype=&quot;http://refin.io/Access&quot;>
   &lt;span itemprop=&quot;object&quot; itemscope itemtype=&quot;http://refin.io/Reference&quot;>
     &lt;a itemprop=&quot;hash&quot; href=&quot;${hash}&quot;>${hash}&lt;/a>
@@ -1352,8 +1612,7 @@ possible to add new versions even after the access was granted.</p>
   &lt;span itemprop=&quot;grant&quot; itemscope itemtype=&quot;http://refin.io/Reference&quot;>
     &lt;a itemprop=&quot;hash&quot; href=&quot;${grantHash}&quot;>${grantHash}&lt;/a>
   &lt;/span>
-&lt;/span>
-</code></pre>
+&lt;/span></code></pre>
 </div>
 
 
@@ -1824,8 +2083,7 @@ Initially it only filters by persons.</p>
   &lt;span itemprop=&quot;person&quot;>${hash2}&lt;/span>
   &lt;span itemprop=&quot;highestRemoteTimestamp&quot;>${timestamp1}&lt;/span>
   ...
-&lt;/span>
-</code></pre>
+&lt;/span></code></pre>
 </div>
 
 
@@ -2307,9 +2565,7 @@ optional and &quot;FYI&quot;. The main fields are the other transfers-recording 
             idHash: Person2-idHash
         }
     ]
-};
-</code></pre>
-<p>HTML microdata representation:</p>
+};</code></pre><p>HTML microdata representation:</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemprop=&quot;item&quot; itemscope itemtype=&quot;http://refin.io/Group&quot;>
   &lt;span itemprop=&quot;name&quot;>${name}&lt;/span>
   &lt;span itemprop=&quot;personId&quot; itemscope itemtype=&quot;http://refin.io/ReferenceToId&quot;>
@@ -2318,8 +2574,7 @@ optional and &quot;FYI&quot;. The main fields are the other transfers-recording 
   &lt;span itemprop=&quot;personId&quot; itemscope itemtype=&quot;http://refin.io/ReferenceToId&quot;>
     &lt;span itemprop=&quot;idHash&quot;>${Person2-idHash}&lt;/span>
   &lt;/span>
-&lt;/span>
-</code></pre>
+&lt;/span></code></pre>
 </div>
 
 
@@ -2507,9 +2762,7 @@ much of their respective data.</p>
             hash: moduleHash
         }
     ]
-};
-</code></pre>
-<p>HTML microdata representation:</p>
+};</code></pre><p>HTML microdata representation:</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Instance&quot;>
   &lt;span itemscope=&quot;name&quot;>InstanceName&lt;/span>
   &lt;span itemprop=&quot;ownerId&quot; itemscope itemtype=&quot;http://refin.io/ReferenceToId&quot;>
@@ -2518,8 +2771,7 @@ much of their respective data.</p>
   &lt;span itemprop=&quot;module&quot; itemscope itemtype=&quot;http://refin.io/Reference&quot;>
     &lt;a itemprop=&quot;hash&quot; href=&quot;${moduleHash}&quot;>${module1-hash}&lt;/a>
   &lt;/span>
-&lt;/span>
-</code></pre>
+&lt;/span></code></pre>
 </div>
 
 
@@ -2781,16 +3033,13 @@ This can be used to share and reconfigure instances.</p>
     instanceName: 'fireTablet',
     createIfMissing: true,
     directory: 'ONE'
-};
-</code></pre>
-<p>HTML microdata representation:</p>
+};</code></pre><p>HTML microdata representation:</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/InstanceOptions&quot;>
   &lt;span itemprop=&quot;email&quot;>example@refinio.net&lt;/span>
   &lt;span itemprop=&quot;instanceName&quot;>fireTablet&lt;/span>
   &lt;span itemprop=&quot;createIfMissing&quot;>true&lt;/span>
   &lt;span itemprop=&quot;directory&quot;>ONE&lt;/span>
-&lt;/span>
-</code></pre>
+&lt;/span></code></pre>
 </div>
 
 
@@ -3060,9 +3309,7 @@ database, if this is not set a default of &quot;OneDB&quot; is used. This option
         '@one/storage.js'
     ],
     code: clobHash
-};
-</code></pre>
-<p>HTML microdata representation:</p>
+};</code></pre><p>HTML microdata representation:</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Module&quot;>
   &lt;span itemprop=&quot;name&quot;>@module/imap-mailbox-handler&lt;/span>
   &lt;span itemprop=&quot;version&quot;>1.0&lt;/span>
@@ -3070,8 +3317,7 @@ database, if this is not set a default of &quot;OneDB&quot; is used. This option
   &lt;span itemprop=&quot;requires&quot;>lib/message-bus.js&lt;/span>
   &lt;span itemprop=&quot;requires&quot;>lib/storage.js&lt;/span>
   &lt;span itemprop=&quot;code&quot;>${CLOB-hash}&lt;/span>
-&lt;/span>
-</code></pre>
+&lt;/span></code></pre>
 </div>
 
 
@@ -3363,14 +3609,11 @@ require() or import calls from its code</p></td>
     type: 'Person',
     email: 'members@gmx.net',
     name: 'GMX Member'
-};
-</code></pre>
-<p>HTML microdata representation:</p>
+};</code></pre><p>HTML microdata representation:</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Person&quot;>
   &lt;span itemprop=&quot;email&quot;>members@gmx.net&lt;/span>
   &lt;span itemprop=&quot;name&quot;>GMX Member&lt;/span>
-&lt;/span>
-</code></pre>
+&lt;/span></code></pre>
 </div>
 
 
@@ -3606,9 +3849,7 @@ versions of the same Person object</p></td>
         hash: hash
     },
     namedDependency: ['@one/system/storage-streams.js', 'mailparser'],
-};
-</code></pre>
-<p>HTML microdata representation:</p>
+};</code></pre><p>HTML microdata representation:</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Plan&quot;>
   &lt;span itemprop=&quot;parameters&quot;>[&quot;214bc57....585644c949233e&quot;]&lt;/span>
   &lt;span itemprop=&quot;moduleName&quot;>@module/email-blob-parser&lt;/span>
@@ -3617,8 +3858,7 @@ versions of the same Person object</p></td>
   &lt;/span>
   &lt;span itemprop=&quot;namedDependency&quot;>lib/system/storage-streams.js&lt;/span>
   &lt;span itemprop=&quot;namedDependency&quot;>mailparser&lt;/span>
-&lt;/span>
-</code></pre>
+&lt;/span></code></pre>
 </div>
 
 
@@ -3993,8 +4233,7 @@ before the transaction starts, and PlanEnd after the transaction is over.</p>
     &lt;span itemprop=&quot;status&quot;>new&lt;/span>
   &lt;/span>
   &lt;span itemprop=&quot;returns&quot;>${hash}&lt;/span>
-&lt;/span>
-</code></pre>
+&lt;/span></code></pre>
 </div>
 
 
@@ -4585,9 +4824,7 @@ written microdata representation).</p>
             referenceTo: new Set(['*'])
         }
     ]
-};
-</code></pre>
-<p>HTML microdata representation:</p>
+};</code></pre><p>HTML microdata representation:</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Recipe&quot;>
   &lt;span itemprop=&quot;name&quot;>${ONE-object-type-name}&lt;/span>
   &lt;span itemprop=&quot;rule&quot;>
@@ -4606,8 +4843,7 @@ written microdata representation).</p>
     &lt;span itemprop=&quot;itemprop&quot;>${property4-name}&lt;/span>
     &lt;span itemprop=&quot;referenceTo&quot;>['*']&lt;/span>
   &lt;/span>
-&lt;/span>
-</code></pre>
+&lt;/span></code></pre>
 </div>
 
 
@@ -4780,8 +5016,8 @@ written microdata representation).</p>
     <p>This object is part of Recipe but has an extra type because the rule objects  appear
 on their own in parts of the code, where those rules are given to functions to process parts
 of ONE objects.</p>
-<p>NOTE: If this type is updated don't forget to also update function <code>ensureRecipeRule()</code> in
-&lt;PROJECT_HOME&gt;/src/type-checks.js</p>
+<p>NOTE: If this type is updated don't forget to also update function <code>ensureRecipeRule()</code> in</p>
+<p>&lt;PROJECT_HOME&gt;/src/type-checks.js</p>
 </div>
 
 
@@ -5470,9 +5706,7 @@ that inherits may not be inherited from by another rule.</p>
     isId: true,
     list: 'array',
     valueType: 'number'
-};
-</code></pre>
-<p>HTML microdata representation:</p>
+};</code></pre><p>HTML microdata representation:</p>
 <pre class="prettyprint source lang-html"><code>// Part of a &quot;Recipe&quot; object: Array of RecipeRule in property &quot;rule&quot;
 ...
   &lt;span itemprop=&quot;rule&quot;>
@@ -5481,8 +5715,7 @@ that inherits may not be inherited from by another rule.</p>
     &lt;span itemprop=&quot;list&quot;>orderedByONE&lt;/span>
     &lt;span itemprop=&quot;valueType&quot;>number&lt;/span>
   &lt;/span>
-...
-</code></pre></td>
+...</code></pre></td>
         </tr>
 
     
@@ -5555,14 +5788,11 @@ possible ONE cannot recognize that the respective property is holding a link.</p
 <pre class="prettyprint source lang-javascript"><code>const obj = {
     type: 'Reference',
     hash: hash
-};
-</code></pre>
-<p>HTML microdata representation:</p>
+};</code></pre><p>HTML microdata representation:</p>
 <p>Reference to an unversioned or a concrete version of a versioned object:</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemprop=&quot;...&quot; itemscope itemtype=&quot;http://refin.io/Reference&quot;>
   &lt;a itemprop=&quot;hash&quot; href=&quot;${hash}&quot;>${hash}&lt;/a>
-&lt;/span>
-</code></pre>
+&lt;/span></code></pre>
 </div>
 
 
@@ -5722,14 +5952,11 @@ possible ONE cannot recognize that the respective property is holding a link.</p
 <pre class="prettyprint source lang-javascript"><code>const obj = {
     type: 'ReferenceToId',
     idHash: idHash
-};
-</code></pre>
-<p>HTML microdata representation:</p>
+};</code></pre><p>HTML microdata representation:</p>
 <p>Reference to an ID object:</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemprop=&quot;...&quot; itemscope itemtype=&quot;http://refin.io/ReferenceToId&quot;>
   &lt;span itemprop=&quot;idHash&quot;>${idHash}&lt;/span>
-&lt;/span>
-</code></pre>
+&lt;/span></code></pre>
 </div>
 
 
@@ -5883,8 +6110,7 @@ that created the API object.</p>
 <h3 id="example">Example</h3>
 <pre class="prettyprint source"><code>// Result is a MessageBusObj
 import {create} from './message-bus.js';
-const MessageBus = create('some-id-string');
-</code></pre>
+const MessageBus = create('some-id-string');</code></pre>
 </div>
 
 
@@ -5969,8 +6195,8 @@ MessageBus object.</p></td>
 
             
 
-            <td class="description last"><p>Register a callback for a given type of
-message</p></td>
+            <td class="description last"><p><code>(type: string, fn: MessageHandlerCb) =&gt;
+void</code> &mdash; Register a callback for a given type of message</p></td>
         </tr>
 
     
@@ -5993,8 +6219,8 @@ message</p></td>
 
             
 
-            <td class="description last"><p>Like <code>on</code> but the callback is removed
-after it is called</p></td>
+            <td class="description last"><p><code>(type: string, fn: MessageHandlerCb) =&gt;
+void</code> &mdash; Like <code>on</code> but the callback is removed after it is called</p></td>
         </tr>
 
     
@@ -6017,7 +6243,8 @@ after it is called</p></td>
 
             
 
-            <td class="description last"><p>Remove the given callback function</p></td>
+            <td class="description last"><p><code>(type: string, fn: MessageHandlerCb)
+=&gt; void</code> &mash; Remove the given callback function</p></td>
         </tr>
 
     
@@ -6040,7 +6267,9 @@ after it is called</p></td>
 
             
 
-            <td class="description last"><p>Send a message</p></td>
+            <td class="description last"><p><code>(type: string, ...messages: Array&lt;mixed&gt;) =&gt; void</code>
+&mdash; Send a message of the given type. The arguments must match what potential recipients
+of that type would expect.</p></td>
         </tr>
 
     
@@ -6298,10 +6527,7 @@ hash of that object.</p>
 
 
 <div class="description">
-    <p>One of these fixed strings:
-<code>'objects' | 'tmp' | 'reverse-maps' | 'version-maps'</code></p>
-<p>The storage space for &quot;blobs&quot; is shared across instances, all others belong to a specific
-Instance ID.</p>
+    <p>One of these fixed strings: <code>'objects' | 'tmp' | 'reverse-maps' | 'version-maps'</code></p>
 </div>
 
 
@@ -6358,7 +6584,7 @@ Instance ID.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line20">line 20</a>
+        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line21">line 21</a>
     </li></ul></dd>
     
 
@@ -6369,158 +6595,6 @@ Instance ID.</p>
     
 </dl>
 
-
-
-
-
-
-            
-                
-
-    
-
-    
-    <h4 class="name" id="ReadStreamOnDataFn"><span class="type-signature"></span>ReadStreamOnDataFn<span class="signature">(data)</span><span class="type-signature"> &rarr; {undefined}</span></h4>
-    
-
-    
-
-
-
-    <h5 class="params">Parameters:</h5>
-    
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>data</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-|
-
-<span class="param-type">ArrayBuffer</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<div class="description">
-    <p>The type for the callback function for <a href="global.html#SimpleReadStream">SimpleReadStream</a> for data events</p>
-</div>
-
-
-
-
-
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line31">line 31</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-
-
-<h5>Returns:</h5>
-
-        
-
-
-    <p>Type: 
-<span class="param-type">undefined</span>
-
-</p>
-
-
-
-
-    
 
 
 
@@ -6626,16 +6700,13 @@ Requests for CLOBs and ONE objects: <code>utf8</code></p></td>
 
         <tr>
             
-                <td class="name"><code>ondata</code></td>
+                <td class="name"><code>onData</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type">null</span>
-|
-
-<span class="param-type">function</span>
+<span class="param-type"><a href="global.html#EventSourceConsumer">EventSourceConsumer</a>.&lt;(string|ArrayBuffer)></span>
 
 
             
@@ -6651,9 +6722,8 @@ Requests for CLOBs and ONE objects: <code>utf8</code></p></td>
 
             
 
-            <td class="description last"><p>WRITABLE — Assign your
-event handler function, or <code>null</code> (default value). The stream starts when a handler function
-is set, and it is paused when it is removed (set to <code>null</code>).</p></td>
+            <td class="description last"><p>Event source property with its
+public methods to subscribe to events</p></td>
         </tr>
 
     
@@ -6809,7 +6879,7 @@ the stream ends (stream completed or error)</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line40">line 40</a>
+        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line28">line 28</a>
     </li></ul></dd>
     
 
@@ -6843,11 +6913,9 @@ integration with promise based code in general and async/await based code in par
 <h2 id="style">Style</h2>
 <p>This write stream object assumes two different kinds of clients:</p>
 <ul>
-<li>
-<p>A single instance of code that actually uses and manages the stream</p>
+<li><p>A single instance of code that actually uses and manages the stream</p>
 </li>
-<li>
-<p>An arbitrary number of instances of code not involved with the stream but interested in its
+<li><p>An arbitrary number of instances of code not involved with the stream but interested in its
 final result. An example is the Plan that provides an object-creating module write-access
 functions to create files in ONE storage: It is not involved with the object creation but
 it wants to know the results, so that successes can be logged in the PlanEnd ONE object
@@ -7038,7 +7106,7 @@ be nicely represented by this dual arrangement.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line74">line 74</a>
+        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line61">line 61</a>
     </li></ul></dd>
     
 
@@ -7210,7 +7278,7 @@ formatted message. They are constructed by taking any Javascript <code>Error</co
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line130">line 130</a>
+        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line117">line 117</a>
     </li></ul></dd>
     
 
@@ -7248,8 +7316,7 @@ export of</p>
 <pre class="prettyprint source lang-javascript"><code>const StorageBaseCommon from 'storage-base-common.js');
 
 // StorageBaseCommon.CREATION_STATUS.NEW
-// StorageBaseCommon.CREATION_STATUS.EXISTS
-</code></pre>
+// StorageBaseCommon.CREATION_STATUS.EXISTS</code></pre>
 </div>
 
 
@@ -7484,8 +7551,7 @@ export of</p>
 <pre class="prettyprint source lang-javascript"><code>const StorageBaseCommon from 'storage-base-common.js');
 
 // StorageBaseCommon.CREATION_STATUS.NEW
-// StorageBaseCommon.CREATION_STATUS.EXISTS
-</code></pre>
+// StorageBaseCommon.CREATION_STATUS.EXISTS</code></pre>
 </div>
 
 
@@ -8521,9 +8587,7 @@ that the object was created by that Plan. The hash-pairs are separated by newlin
 characters. Here is an example with two versions (two key/value pairs each followed by a newline
 character):</p>
 <pre class="prettyprint source"><code>a148ced0074619317ef....4858ccc8643c8,f781146b1f71548b0....c14724ca726c53
-0bb8c123474cc9aaf7e1....123cfc086312,6e5b18cd65111db82...8654941a903a123
-</code></pre>
-<p>To find a particular version of an object one provides an ID object, from which an ID hash is
+0bb8c123474cc9aaf7e1....123cfc086312,6e5b18cd65111db82...8654941a903a123</code></pre><p>To find a particular version of an object one provides an ID object, from which an ID hash is
 calculated which leads to the version map. The very last entry in the map is the most
 recently created version of the object.</p>
 <h2 id="version-map-updates">Version Map Updates</h2>
@@ -8557,12 +8621,10 @@ options from their own Plan invocations.</p>
 <p>The version map in ONE can be interpreted by an application in either of two ways (but not
 both simultaneously):</p>
 <ul>
-<li>
-<p><strong>Versions in time</strong> means there is exactly one &quot;current&quot; version and all others are
+<li><p><strong>Versions in time</strong> means there is exactly one &quot;current&quot; version and all others are
 just &quot;historic record&quot;.</p>
 </li>
-<li>
-<p><strong>Versions in space</strong> means that all versions are equally valid (and current).</p>
+<li><p><strong>Versions in space</strong> means that all versions are equally valid (and current).</p>
 </li>
 </ul>
 <p>Applications have to decide which of those two meanings they want for any one versioned ONE
@@ -8585,8 +8647,7 @@ but we can still skip it if the object already is the value in the last (current
 considered.</p>
 <p>The first option is the most simple one:</p>
 <ol>
-<li>
-<p><strong>Skip the version map update — no additional checks</strong></p>
+<li><p><strong>Skip the version map update &mdash; no additional checks</strong></p>
 <p>This option leads to only the very first creation of any object having an entry in the
 version map.</p>
 <p>The object hash exists as a value in the version map regardless of position and key
@@ -8603,8 +8664,7 @@ map file.</p>
 Both options are orthogonal, they serve completely different purposes, and you can use
 each one alone or combine them.</p>
 <ol start="2">
-<li>
-<p><strong>Skip version map update if the object already is the latest version</strong></p>
+<li><p><strong>Skip version map update if the object already is the latest version</strong></p>
 <p>This option is for versioned objects that are versions in time, where there is only one
 valid (current) version of the object, and its hash is always found at the very last
 position in the version map.</p>
@@ -8612,8 +8672,7 @@ position in the version map.</p>
 checks if the object hash exists as a value in the very last position in the version map,
 regardless of the key (Plan hash).</p>
 </li>
-<li>
-<p><strong>Skip version map update if the object was created by this Plan</strong></p>
+<li><p><strong>Skip version map update if the object was created by this Plan</strong></p>
 <p>This option is to ensure at least one record exists that this Plan created this object. We
 don't need to record if it happens again but we want at least one entry per Plan creating
 an object.</p>
@@ -8626,8 +8685,7 @@ have created the same object at some point. There also is the possibility that a
 end up repeatedly creating the same object while it is running, or a Plan may be repeated,
 i.e. fulfilled from previous results, or it may actually be forced to execute its code again.</p>
 </li>
-<li>
-<p><strong>Options (2) and (3) together</strong></p>
+<li><p><strong>Options (2) and (3) together</strong></p>
 <p>This option ensures both that the very last entry in the map points to the object and that
 there is a key/value entry for the current Plan (key, hash) and object (value, hash) in
 the map. The latter can be any entry in the map, it is not necessary that the key of the
@@ -8665,9 +8723,7 @@ const myVersionPolicy = {
    &quot;OtherVersionedObjectTypeName&quot;: other-policy,
    // fallback policy (if undefined &quot;always update&quot; will be assumed)
    &quot;*&quot;: Storage.VERSION_UPDATES.NONE
-};
-</code></pre>
-<h2 id="example">Example</h2>
+};</code></pre><h2 id="example">Example</h2>
 <pre class="prettyprint source lang-javascript"><code>// This Plan creates a variable number of &quot;OneTest$Mailbox&quot;, &quot;Email&quot; and &quot;Person&quot; objects (the
 // latter for each email address in From/To/Cc headers of the emails)
 const planResults = Storage.createManyObjectsThroughImpurePlan(
@@ -8685,8 +8741,7 @@ const planResults = Storage.createManyObjectsThroughImpurePlan(
         imapConfiguration,
         mailboxNames: boxNames
     }
-);
-</code></pre>
+);</code></pre>
 </div>
 
 
@@ -9414,7 +9469,7 @@ and store ONE objects, the actual storage functions are then available inside th
             
 
             <td class="description last"><p><code>(NodeJsReadStream) =&gt; Promise&lt;FileCreation&gt;</code>
-<strong>AVAILABLE ONLY ON NODE.JS</strong></p></td>
+  <strong>AVAILABLE ONLY ON NODE.JS</strong></p></td>
         </tr>
 
     
@@ -9634,14 +9689,15 @@ either <code>storeUnversionedObject</code> or <code>storeVersionedObject</code><
 
             
                 
-<h4 class="name" id="EventSource">EventSource</h4>
+<h4 class="name" id="EventSourceConsumer">EventSourceConsumer</h4>
 
 
 
 
 <div class="description">
-    <p>Object type created by <code>util/event-source.js</code>'s
-<a href="module-util_event-source.html#.createEventSource">createEventSource</a> method</p>
+    <p>Object with functions for the intended consumer of events.
+This object is part of the <a href="global.html#EventSource">EventSource</a> object type created by <code>util/event-source.js</code>'s
+<a href="module-util_event-source.html#.createEventSource">createEventSource</a> method.</p>
 </div>
 
 
@@ -9686,50 +9742,7 @@ either <code>storeUnversionedObject</code> or <code>storeVersionedObject</code><
 
         <tr>
             
-                <td class="name"><code>EventSource.consumer</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">Object</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Object with functions for the intended consumer of
-events. This object can be exposed on API object property appropriately named to reflect the
-event type, e.g. &quot;onData&quot;, &quot;onError&quot;.</p>
-                <h6>Properties</h6>
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>addListener</code></td>
+                <td class="name"><code>EventSource.consumer.addListener</code></td>
             
 
             <td class="type">
@@ -9753,7 +9766,7 @@ function, unless this exact function is already subscribed, in which case an err
 
         <tr>
             
-                <td class="name"><code>removeListener</code></td>
+                <td class="name"><code>EventSource.consumer.removeListener</code></td>
             
 
             <td class="type">
@@ -9771,67 +9784,6 @@ function, unless this exact function is already subscribed, in which case an err
 
             <td class="description last"><p>Remove an event
 handler function, unless the given function is not subscribed, in which case an error is thrown</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-            </td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>onListenerChange</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">null</span>
-|
-
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>WRITABLE — Default is <code>null</code>.
-Assign an event handler function that gets called every time a listener function is added or
-removed. The event handler receives the old and the new number of listeners as arguments (in
-that order).</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>EventSource.dispatch</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>A non-public function to send an event to all
-subscribed listeners. Any arguments given to the function are given as-is to all event handler
-functions.</p></td>
         </tr>
 
     
@@ -9870,7 +9822,188 @@ functions.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_event-source.js.html">util/event-source.js</a>, <a href="util_event-source.js.html#line72">line 72</a>
+        <a href="util_event-source.js.html">util/event-source.js</a>, <a href="util_event-source.js.html#line81">line 81</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="EventSource">EventSource</h4>
+
+
+
+
+<div class="description">
+    <p>Object type created by <code>util/event-source.js</code>'s
+<a href="module-util_event-source.html#.createEventSource">createEventSource</a> method.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>consumer</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#EventSourceConsumer">EventSourceConsumer</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Object with functions for the intended consumer of
+events. This object can be exposed on API object property appropriately named to reflect the
+event type, e.g. &quot;onData&quot;, &quot;onError&quot;.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>onListenerChange</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">null</span>
+|
+
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>WRITABLE &mdash;
+Default is <code>null</code>. Assign an event handler function that gets called every time a listener
+function is added or removed. The event handler receives the old and the new number of
+listeners as arguments, as well as the event handler function that was added or removed (in that
+order).</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>dispatch</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>A non-public function to send an event to all subscribed
+listeners. Any arguments given to the function are given as-is to all event handler functions.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="util_event-source.js.html">util/event-source.js</a>, <a href="util_event-source.js.html#line97">line 97</a>
     </li></ul></dd>
     
 
@@ -10538,7 +10671,8 @@ already is an entry - which is an Array - the value is added to it.</p></td>
 
             
 
-            <td class="description last"><p>A function of type <code>&lt;U&gt; (fn: (K, Array&lt;V&gt;) =&gt; U): Map&lt;K, U&gt;</code> that creates a <code>Map</code> object with the same keys by applying the given callback
+            <td class="description last"><p>A function of type <code>&lt;U&gt; (fn: (K, Array&lt;V&gt;) =&gt; U):
+Map&lt;K, U&gt;</code> that creates a <code>Map</code> object with the same keys by applying the given callback
 function to each value in the map. The callback function receives the key and the array of
 values as arguments. The key and the value returned by the callback are used to build the new
 <code>Map</code> object (not wrapped as <code>ArrayValueMap</code>, just the plain <code>Map</code>).</p></td>
@@ -11411,7 +11545,7 @@ See <a href="module-util_queue.html">util/queue.js</a></p>
 
             
 
-            <td class="description last"><p><code>(T) =&gt; void</code> — Add to the head of the queue</p></td>
+            <td class="description last"><p><code>(T) =&gt; void</code> &mdash; Add to the head of the queue</p></td>
         </tr>
 
     
@@ -11434,7 +11568,7 @@ See <a href="module-util_queue.html">util/queue.js</a></p>
 
             
 
-            <td class="description last"><p><code>(Array&lt;T&gt;) =&gt; void</code> — Add n values at once</p></td>
+            <td class="description last"><p><code>(Array&lt;T&gt;) =&gt; void</code> &mdash; Add n values at once</p></td>
         </tr>
 
     
@@ -11457,7 +11591,7 @@ See <a href="module-util_queue.html">util/queue.js</a></p>
 
             
 
-            <td class="description last"><p><code>() =&gt; T</code> — Return the oldest entry and remove it
+            <td class="description last"><p><code>() =&gt; T</code> &mdash; Return the oldest entry and remove it
 from the queue</p></td>
         </tr>
 
@@ -11481,7 +11615,7 @@ from the queue</p></td>
 
             
 
-            <td class="description last"><p><code>(number) =&gt; Array&lt;T&gt;</code> — Return n queue
+            <td class="description last"><p><code>(number) =&gt; Array&lt;T&gt;</code> &mdash; Return n queue
 items at once</p></td>
         </tr>
 
@@ -11505,7 +11639,7 @@ items at once</p></td>
 
             
 
-            <td class="description last"><p><code>() =&gt; number</code> — Size of the queue</p></td>
+            <td class="description last"><p><code>() =&gt; number</code> &mdash; Size of the queue</p></td>
         </tr>
 
     
@@ -11528,7 +11662,7 @@ items at once</p></td>
 
             
 
-            <td class="description last"><p><code>() =&gt; boolean</code> — <code>true</code> if the queue is empty,
+            <td class="description last"><p><code>() =&gt; boolean</code> &mdash; <code>true</code> if the queue is empty,
 <code>false</code> if not</p></td>
         </tr>
 
@@ -11552,7 +11686,7 @@ items at once</p></td>
 
             
 
-            <td class="description last"><p><code>() =&gt; void</code> — Removes all elements from this queue</p></td>
+            <td class="description last"><p><code>() =&gt; void</code> &mdash; Removes all elements from this queue</p></td>
         </tr>
 
     
@@ -11627,7 +11761,7 @@ items at once</p></td>
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
 </footer>
 
 <script> prettyPrint(); </script>

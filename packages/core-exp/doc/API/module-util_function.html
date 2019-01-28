@@ -207,15 +207,13 @@ function and reports them through a callback function. Optionally it rethrows th
 exception.</p>
 <h3 id="two-different-use-cases">Two different use cases</h3>
 <ol>
-<li>
-<p>A t-pipe (like
+<li><p>A t-pipe (like
 <a href="https://en.wikipedia.org/wiki/Tee_(command)">the &quot;tee&quot; Unix command</a>)
 where we intercept the exception to send it to a 3rd party that otherwise would not see the
 error through a callback function, but then rethrow the exception so that the function's
 parent (caller) does not notice the interception.</p>
 </li>
-<li>
-<p>Functions that run decoupled from the code that started the, for example through
+<li><p>Functions that run decoupled from the code that started the, for example through
 <code>setTimeout</code>. They have no parent, if they throw the exception would immediately end up
 with the runtime. The wrapper catches the exception and redirects the error object to a
 callback.</p>
@@ -223,19 +221,14 @@ callback.</p>
 </ol>
 <h3 id="explanation">Explanation</h3>
 <p>The structure of this function is a function that returns a function that returns a function:</p>
-<pre class="prettyprint source lang-javascript"><code>((Error) => void, ?boolean) => (Function) => (...args: Array&lt;any>) => any
-</code></pre>
-<p>The first function takes a callback to be invoked each time there is an error, which receives
+<pre class="prettyprint source lang-javascript"><code>((Error) => void, ?boolean) => (Function) => (...args: Array&lt;any>) => any</code></pre><p>The first function takes a callback to be invoked each time there is an error, which receives
 the <code>Error</code> object as its single argument.</p>
 <ol>
-<li>
-<p>The second function receives the function that should be wrapped.</p>
+<li><p>The second function receives the function that should be wrapped.</p>
 </li>
-<li>
-<p>The first function is the wrapped function, which is used in place of the original function.</p>
+<li><p>The first function is the wrapped function, which is used in place of the original function.</p>
 </li>
-<li>
-<p>Those three steps are potentially located in very different places/modules.</p>
+<li><p>Those three steps are potentially located in very different places/modules.</p>
 </li>
 </ol>
 <p>Functions returning functions are a method to cross-connect different places in modules
@@ -252,29 +245,22 @@ an order (the remote instance).</p>
 functions are expected to be called many times.</p>
 <p>Our scenario would look like this:</p>
 <ol>
-<li>
-<p>ONE TIME: The onError callback is provided (you get a new function for step 2). Since this
+<li><p>ONE TIME: The onError callback is provided (you get a new function for step 2). Since this
 step is performed only once you get one partially applied function back that can now be
 used for all service functions.</p>
 <pre class="prettyprint source lang-javascript"><code>// Create a wrapper and an error callback function one time
 const errorWrapper = FunctionUtils.createNeverFailAsyncErrorWrapper(
     error => console.log(error)
-);
-</code></pre>
-</li>
-<li>
-<p>MANY TIMES: You can use the error wrapper function created in step 1. many times, for as
+);</code></pre></li>
+<li><p>MANY TIMES: You can use the error wrapper function created in step 1. many times, for as
 many functions as you like. The function that is to be watched for errors is provided as
 the single argument for the 2nd step. This yields a wrapped function that functions just
 like an unwrapped one, except that errors are sent to the <code>onError</code> function provided in
 step 1., after which they are rethrown if <code>rethrow</code> was set to <code>true</code>.</p>
 <pre class="prettyprint source lang-javascript"><code>// Apply the wrapper to many functions
 const wrappedFunction1 = errorWrapper(myFunction1);
-const wrappedFunction2 = errorWrapper(myFunction2);
-</code></pre>
-</li>
-<li>
-<p>MANY MANY(!) TIMES: The respective wrapped function is called many times (in our
+const wrappedFunction2 = errorWrapper(myFunction2);</code></pre></li>
+<li><p>MANY MANY(!) TIMES: The respective wrapped function is called many times (in our
 chum-exporter service function example, to respond to requests by the remote instance,
 e.g. to send a file). Only if there is an error does the presence of the wrapper around the
 original function have any impact.</p>
@@ -282,9 +268,7 @@ original function have any impact.</p>
 myArray1.map(val => wrappedFunction1(val));
 ...
 const someResult1 = wrappedFunction2(...arguments1);
-const someResult2 = wrappedFunction2(...arguments2);
-</code></pre>
-</li>
+const someResult2 = wrappedFunction2(...arguments2);</code></pre></li>
 </ol>
 <h3 id="example-of-usage-in-one">Example of usage in One</h3>
 <p>Module <a href="module-chum-exporter.html">chum-exporter's</a> service functions provided to a remote
@@ -934,6 +918,161 @@ level deep.</p>
     
 
     
+    <h4 class="name" id=".uniqueArrayFromArray"><span class="type-signature">(static) </span>uniqueArrayFromArray<span class="signature">(array)</span><span class="type-signature"> &rarr; {Array.&lt;T>}</span></h4>
+    
+
+    
+
+
+
+    <h5 class="params">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>array</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;T></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>An array potentially with duplicate items</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Helper function for arrays that creates a new array without duplicates.
+Source: https://medium.com/dailyjs/how-to-remove-array-duplicates-in-es6-5daa8789641c
+Benchmarks: https://blog.usejournal.com/performance-of-javascript-array-ops-2690aed47a50</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line424">line 424</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns a new array without duplicate entries</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type">Array.&lt;T></span>
+
+</p>
+
+
+
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id=".memoize"><span class="type-signature">(static) </span>memoize<span class="signature">(fn, keyFunc<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {function}</span></h4>
     
 
@@ -1082,7 +1221,7 @@ the cached result.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line424">line 424</a>
+        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line435">line 435</a>
     </li></ul></dd>
     
 
@@ -1330,7 +1469,7 @@ provided in the function's lexical scope before the throttled wrapper is created
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line459">line 459</a>
+        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line470">line 470</a>
     </li></ul></dd>
     
 
@@ -1399,7 +1538,7 @@ cancel the timer if it is running.</p>
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
 </footer>
 
 <script> prettyPrint(); </script>
