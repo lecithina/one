@@ -99,8 +99,8 @@ function checkHashParameters (
  * @param {OneVersionedObjectTypes} _object
  * @param {FileCreationStatus} status
  * @param {VersionUpdatePolicyValues} versionMapUpdatePolicy
- * @returns {Promise<number=>} Returns the timestamp for the version map entry or undefined if
- * no entry was added
+ * @returns {Promise<number|undefined>} Returns the timestamp for the version map entry or
+ * `undefined` if no entry was added
  */
 async function serializedAppendEntry (
     idHash: SHA256Hash,
