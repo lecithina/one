@@ -96,16 +96,16 @@ async function createPreviousVersionedObjectCreation (
     planEndObj: PlanEndObj,
     versionMapPolicy: VersionMapUpdatePolicy
 ): Promise<VersionedObjectResult<OneVersionedObjectTypes>> {
-    if (previousResult.idHash === undefined) {
+    // For Flow, which assumes the "previousResult" object could be mutated by the functions we
+    // call below, so the type refinement just below would be ignored.
+    const prevIdHash: Void<SHA256Hash> = previousResult.idHash;
+
+    if (prevIdHash === undefined) {
         throw new Error(
             'Expecting a versioned object result, but there is no ID hash in previous ' +
             'Plan result' + JSON.stringify(previousResult)
         );
     }
-
-    // For Flow, which assumes the "previousResult" object could be mutated by the functions we
-    // call below
-    const prevIdHash: SHA256Hash = previousResult.idHash;
 
     let obj: OneVersionedObjectTypes;
 
@@ -174,13 +174,11 @@ export async function getPreviousResult (
 ): Promise<PlanResult> {
     let results: Array<AnyObjectCreation>;
 
-    const previousResults: Array<ObjectCreationResult> = previousPlanEndObj.object;
-
     try {
         results = await Promise.all(
             previousPlanEndObj.returns.map(
                 (hash: SHA256Hash): Promise<AnyObjectCreation> => {
-                    const previousResult: Void<ObjectCreationResult> = previousResults.find(
+                    const previousResult: Void<ObjectCreationResult> = previousPlanEndObj.object.find(
                         (r: ObjectCreationResult) => r.reference.hash === hash
                     );
 
