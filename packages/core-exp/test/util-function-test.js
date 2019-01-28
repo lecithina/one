@@ -16,6 +16,7 @@ const {
     createNeverFailAsyncErrorWrapper,
     createRethrowingAsyncErrorWrapper,
     flat,
+    uniqueArrayFromArray,
     memoize,
     throttleWithFixedDelay
 } = require('../lib/util/function.js');
@@ -66,6 +67,12 @@ describe('Function helpers tests', () => {
             expect(flat(testArrays[m]).length).to.equal(lengths[m]);
             // console.timeEnd(tag);
         }
+    });
+
+    it('Should create arrays without duplicates', () => {
+        expect(
+            uniqueArrayFromArray([1, 2, 88, 3, 1, 2, 3, 4, 5, 6, 88, 7, 1, 2, 3, 8, 9, 88])
+        ).to.deep.equal([1, 2, 88, 3, 4, 5, 6, 7, 8, 9]);
     });
 
     function func (n/*: number*/)/*: Promise<number>*/ {

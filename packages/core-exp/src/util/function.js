@@ -422,6 +422,17 @@ export function flat<T, X> (
 }
 
 /**
+ * Helper function for arrays that creates a new array without duplicates.
+ * Source: https://medium.com/dailyjs/how-to-remove-array-duplicates-in-es6-5daa8789641c
+ * Benchmarks: https://blog.usejournal.com/performance-of-javascript-array-ops-2690aed47a50
+ * @param {Array<T>} array - An array potentially with duplicate items
+ * @returns {Array<T>} Returns a new array without duplicate entries
+ */
+export function uniqueArrayFromArray<T> (array: Array<T>): Array<T> {
+    return array.filter((item, index, array) => array.indexOf(item) === index);
+}
+
+/**
  * Takes a function and returns a wrapped function that caches the results of the given function.
  * @static
  * @param {Function} fn - The function whose results are to be cached
