@@ -31,8 +31,8 @@ import type {
 
 import {ensureVersionedObjectTypeName, isVersionedObjectType} from './object-recipes.js';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common.js';
-import {getObject} from './storage-unversioned-objects.js';
-import {getVersionedObjectByHash} from './storage-versioned-objects.js';
+import {getObject, unversionedObjEvent} from './storage-unversioned-objects.js';
+import {getVersionedObjectByHash, versionedObjEvent} from './storage-versioned-objects.js';
 import {createVersionMapOrAppendEntry} from './version-map-updater.js';
 
 /**
@@ -63,12 +63,16 @@ async function createPreviousUnversionedObjectResult (
         throw err;
     }
 
-    return {
+    const objCreationResult: UnversionedObjectResult<OneUnversionedObjectTypes> = {
         obj,
         hash: previousResult.reference.hash,
         // DIFFERENT: The object (obviously) already exists this time around
         status: CREATION_STATUS.EXISTS
     };
+
+    unversionedObjEvent.dispatch(objCreationResult);
+
+    return objCreationResult;
 }
 
 /**
@@ -105,7 +109,7 @@ async function createPreviousVersionedObjectCreation (
 
     let obj: OneVersionedObjectTypes;
 
-    let timestamp: Void<number> = previousResult.timestamp;
+    let timestamp: Void<number>;
 
     try {
         // FLow type cast: We presume without check that this is an unversioned object, because
@@ -118,7 +122,7 @@ async function createPreviousVersionedObjectCreation (
 
         // Returning previous Plan results should still update the version map - depending on
         // the given version map policy (default is to always update it).
-        const newTimestamp: Void<number> = await createVersionMapOrAppendEntry(
+        timestamp = await createVersionMapOrAppendEntry(
             prevIdHash,
             planEndObj.plan,
             previousResult.reference.hash,
@@ -130,19 +134,12 @@ async function createPreviousVersionedObjectCreation (
                 VERSION_UPDATES.ALWAYS
             )
         );
-
-        // Depending on the versionMapPolicy there may not be a new version map entry, in that
-        // case we use the previous timestamp. If we add a new version map entry we use the new
-        // timestamp though and don't use the stored value from the original object creation.
-        timestamp = newTimestamp === undefined ?
-            timestamp :
-            newTimestamp;
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    return {
+    const objCreationResult: VersionedObjectResult<OneVersionedObjectTypes> = {
         obj,
         hash: previousResult.reference.hash,
         idHash: prevIdHash,
@@ -150,6 +147,10 @@ async function createPreviousVersionedObjectCreation (
         status: CREATION_STATUS.EXISTS,
         timestamp
     };
+
+    versionedObjEvent.dispatch(objCreationResult);
+
+    return objCreationResult;
 }
 
 /**
