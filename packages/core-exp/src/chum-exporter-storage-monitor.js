@@ -18,7 +18,9 @@ import type {
     AccessObj,
     GroupObj,
     IdAccessObj,
-    OneVersionedObjectTypes, ReferenceToIdObj
+    OneVersionedObjectTypes,
+    ReferenceToIdObj,
+    Void
 } from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {IteratorCbParam} from './object-graph-iterator.js';
@@ -60,7 +62,7 @@ export type FindAccessibleObjectsFn = (
  * {@link module:object-graph-iterator|object graph iterator} iterating over all accessible
  * objects starting from reference object links in {@link AccessObj|Access[Mutable]} objects.
  * The function collects hashes of accessible objects as well as ID object link hashes. It does
- * not collect created before a cutoff timestamp sent by the remote instance.
+ * not collect objects created before a cutoff timestamp sent by the remote instance.
  * @private
  * @typedef {Function} HashesCollectorFn
  * @param {IteratorCbParam} [iteratorCbParam]
@@ -188,10 +190,13 @@ const createOnNewAccessObjectFn = (
         'onNewAccessObjectFn (for logged-in person ID): ' + JSON.stringify(newAccessObjectData)
     );
 
-    // For Flow, and just in case
-    if (newAccessObjectData.timestamp === undefined) {
-        throw new Error('timestamp is undefined');
-    }
+    /*::
+        // This is already caught by the calling function.
+        // Flow parses this code as if it's real.
+        if (newAccessObjectData.timestamp === undefined) {
+            throw new Error('timestamp is undefined');
+        }
+    */
 
     try {
         await processAccessObjData([
@@ -221,8 +226,9 @@ const createOnNewAccessObjectFn = (
  * start with a concrete object, never with an ID object (IdAccess object).
  * @private
  * @param {HashesCollectorFn} collector
- * @param {number} createdAfter
  * @param {boolean} idObjectsLatestOnly
+ * @param {number} [createdAfter=Date.now()-1] - Only include objects created after the given
+ * timestamp - by default that is the time when the storage monitor is initialized
  * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
  * a promise that resolves when the iteration is over. It resolves with `true` when the
  * iteration completed, i.e. all objects in the graph were visited. It resolves with `false` if
@@ -230,8 +236,8 @@ const createOnNewAccessObjectFn = (
  */
 const createIterateOverNewObjectVersionFn = (
     collector: HashesCollectorFn,
-    createdAfter: number,
-    idObjectsLatestOnly: boolean
+    idObjectsLatestOnly: boolean,
+    createdAfter?: number = Date.now() - 1
 ): GraphIteratorFn => async (
     {hash, timestamp}: HashAndIdHashAndTimestamp
 ): Promise<boolean> => {
@@ -269,6 +275,8 @@ const createIterateOverNewObjectVersionFn = (
  * @param {ProcessNewAccessObjFn} onNewAccessObjFn
  * @param {GraphIteratorFn} iterateOverAccessibleGraph
  * @param {function(SHA256Hash):boolean} hasIdLinkHash
+ * @param {number} [createdAfter=Date.now()-1] - Only include objects created after the given
+ * timestamp - by default that is the time when the storage monitor is initialized
  * @returns {function(VersionMapUpdateInfo):Promise<boolean>} Returns a function used to
  * subscribe to version map updates
  */
@@ -276,11 +284,27 @@ const createOnNewVersionedObjectFn = (
     onNewGroupObjFn: ProcessNewGroupObjFn,
     onNewAccessObjFn: ProcessNewAccessObjFn,
     iterateOverAccessibleGraph: GraphIteratorFn,
-    hasIdLinkHash: (SHA256Hash) => boolean
+    hasIdLinkHash: (SHA256Hash) => boolean,
+    createdAfter?: number = Date.now() - 1
 ): ProcessNewObjFn => async (
     newObjectData: $ReadOnly<VersionedObjectResult<OneVersionedObjectTypes>>
 ): Promise<void> => {
     MessageBus.send('log', 'onNewObjectFn: ' + JSON.stringify(newObjectData));
+
+    // For Flow, which assumes object mutability by any function call and ignores the following
+    // type refinement check for undefined (just below)
+    const timestamp: Void<number> = newObjectData.timestamp;
+
+    // Regardless of whether this is a Group, Access or new version of an ID-hash linked
+    // versioned object of an object graph to which the remote has access, if the object already
+    // existed before the storage-monitor was started, *and* if the version map did not change
+    // (e.g. making an existing object the current version again, if it was not), then there is
+    // no need to do anything.
+    // NOTE: An undefined timestamp implies an existing object. The version map will *always*
+    // be updated, and a timestamp of that action returned, for new objects.
+    if (timestamp === undefined || timestamp < createdAfter) {
+        return;
+    }
 
     switch (newObjectData.obj.type) {
         case 'Group':
@@ -302,9 +326,7 @@ const createOnNewVersionedObjectFn = (
                 await iterateOverAccessibleGraph({
                     hash: newObjectData.hash,
                     idHash: newObjectData.idHash,
-                    timestamp: newObjectData.timestamp === undefined ?
-                        Date.now() :
-                        newObjectData.timestamp
+                    timestamp
                 });
             }
             break;
@@ -355,7 +377,6 @@ export function initStorageMonitor (
 
     const iterateOverAccessibleGraph: GraphIteratorFn = createIterateOverNewObjectVersionFn(
         onIteratorObject,
-        Date.now() - 1,
         idObjectsLatestOnly
     );
 
