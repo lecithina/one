@@ -171,7 +171,6 @@ export async function storeVersionedObject<T: OneVersionedObjectTypes> (
                 objId,                       // map filename
                 planHash,                    // key
                 objFileWriteResult.hash,     // value
-                clonedObj,                   // for version map update subscribers
                 objFileWriteResult.status,   // 'NEW' or 'EXISTS'
                 versionMapUpdatePolicy
             )

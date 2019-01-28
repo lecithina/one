@@ -126,7 +126,6 @@ async function createPreviousVersionedObjectCreation (
             prevIdHash,
             planEndObj.plan,
             previousResult.reference.hash,
-            obj,   // for version map update subscribers
             CREATION_STATUS.EXISTS,
             (
                 versionMapPolicy[ensureVersionedObjectTypeName(previousResult.type)] ||

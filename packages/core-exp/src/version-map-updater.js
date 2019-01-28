@@ -96,7 +96,6 @@ function checkHashParameters (
  * @param {SHA256Hash} idHash - The filename of the version map, which is an ID hash
  * @param {SHA256Hash} planHash
  * @param {SHA256Hash} objectHash
- * @param {OneVersionedObjectTypes} _object
  * @param {FileCreationStatus} status
  * @param {VersionUpdatePolicyValues} versionMapUpdatePolicy
  * @returns {Promise<number|undefined>} Returns the timestamp for the version map entry or
@@ -106,7 +105,6 @@ async function serializedAppendEntry (
     idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash,
-    _object: OneVersionedObjectTypes,
     status: FileCreationStatus,
     versionMapUpdatePolicy: VersionUpdatePolicyValues
 ): Promise<Void<number>> {
@@ -219,7 +217,6 @@ async function serializedAppendEntry (
  * ID hash
  * @param {SHA256Hash} planHash - Hash of the Plan (object) that created the object
  * @param {SHA256Hash} objectHash - The hash of the object itself
- * @param {OneVersionedObjectTypes} object - The object for which we are updating the version map
  * @param {FileCreationStatus} status
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=VERSION_UPDATES.ALWAYS]
  * @returns {Promise<number=>} Returns the timestamp for the version map entry or undefined if
@@ -230,7 +227,6 @@ export function createVersionMapOrAppendEntry (
     idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash,
-    object: OneVersionedObjectTypes,
     status: FileCreationStatus,
     versionMapUpdatePolicy?: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
 ): Promise<Void<number>> {
@@ -247,7 +243,7 @@ export function createVersionMapOrAppendEntry (
             try {
                 // The "await" enables the try/catch for the promise
                 return await serializedAppendEntry(
-                    idHash, planHash, objectHash, object, status, versionMapUpdatePolicy
+                    idHash, planHash, objectHash, status, versionMapUpdatePolicy
                 );
             } catch (err) {
                 err.stack += (new Error()).stack;
