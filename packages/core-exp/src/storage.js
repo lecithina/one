@@ -678,6 +678,13 @@ export async function getObjectAsMicrodata (hash: SHA256Hash): Promise<string> {
 }
 
 /**
+ * @see {@link module:system/storage-base|system/storage-base}
+ * @static
+ * @async
+ */
+export {exists, getFileType, listAllIdHashes, listAllObjectHashes, readUTF8TextFile} from './system/storage-base.js';
+
+/**
  * @see {@link module:storage-unversioned-objects.getObject|storage-unversioned-objects.getObject}
  * @static
  * @async
