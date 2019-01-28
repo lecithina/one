@@ -114,11 +114,7 @@ async function createPreviousVersionedObjectCreation (
     try {
         // FLow type cast: We presume without check that this is an unversioned object, because
         // we got the hash from the list of unversioned results in the PlanEnd object
-        obj = (
-            ((
-                await getVersionedObjectByHash(previousResult.reference.hash)
-            ): any): OneVersionedObjectTypes
-        );
+        obj = await getVersionedObjectByHash(previousResult.reference.hash);
 
         // Returning previous Plan results should still update the version map - depending on
         // the given version map policy (default is to always update it).
