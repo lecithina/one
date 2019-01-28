@@ -226,9 +226,13 @@ export function createChumExporterCollector (
         waitPromises
     );
 
-    // The timestamp argument is only provided when sendNow() is called directly, e.g. at the
-    // end of the initial full synchronization. When called through the throttled wrapper there
-    // will be no arguments passed through.
+    /**
+     * The timestamp argument is only provided when sendNow() is called directly, e.g. at the
+     * end of the initial full synchronization. When called through the throttled wrapper there
+     * will be no arguments passed through.
+     * @param {number} [timestamp]
+     * @returns {Promise<undefined>}
+     */
     function sendNow (timestamp?: number): Promise<void> {
         // Clone and then empty the array
         const copy: Array<AccessibleObjectsList> = [...collectedHashes];

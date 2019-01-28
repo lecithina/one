@@ -58,10 +58,10 @@ export type HashAndTimestamp = {|
  * starting from this given root object. The return value is that of the iterator functions
  * {@link object-graph-iterator.iterate} function.
  * @typedef {Function} GraphIteratorFn
- * @param {(HashAndIdTimestamp|HashAndIdHashAndTimestamp)} hashAndTimestamp
+ * @param {(HashAndIdHashAndTimestamp)} hashAndTimestamp
  * @returns {Promise<boolean>} Returns a promise that resolves with `true` or `false`
  */
-export type GraphIteratorFn = (HashAndTimestamp | HashAndIdHashAndTimestamp) => Promise<boolean>;
+export type GraphIteratorFn = (HashAndIdHashAndTimestamp) => Promise<boolean>;
 
 /**
  * @typedef {Function} ProcessAccessObjsDataFn
@@ -117,7 +117,7 @@ const SIMULTANEOUS_ITERATORS = 2;
  * to stop the iterator it is called from. The iterator will stop but then not itself throw an
  * error if it sees this specially named error.
  */
-const createIteratorObjectFn = (
+const createIteratorObjectCb = (
     shouldStop: () => boolean,
     cutoffTimestamp: number,
     addIdLinkHashes: (Array<SHA256Hash>) => void,
@@ -383,11 +383,12 @@ export const createFindAccessibleObjects = (
     const addIdLinkHashes = (idHashes: Array<SHA256Hash>): void => idHashes.forEach(
         (idHash: SHA256Hash) => idLinkHashes.add(idHash)
     );
+    const hasIdLinkHash: (SHA256Hash) => boolean = (idHash: SHA256Hash) => idLinkHashes.has(idHash);
 
     // STEP #3
     // Iterator callback to collect output from the find-accessible-hashes iterator(s).
     // ERRORS are reported through the calling iterator.
-    const onIteratorObject: HashesCollectorFn = createIteratorObjectFn(
+    const onIteratorObject: HashesCollectorFn = createIteratorObjectCb(
         () => stopIterator,
         createdAfter,
         addIdLinkHashes,
@@ -405,10 +406,7 @@ export const createFindAccessibleObjects = (
         keepRunning,
         onError,
         personIdUsedByRemote,
-        addAccessibleHashToCache,
-        hashesCollectionAddHash: hashesCollection.addHash,
-        idLinkHashes,
-        addIdLinkHashes,
+        hasIdLinkHash,
         processAccessObjData,
         onIteratorObject,
         idObjectsLatestOnly
