@@ -76,7 +76,7 @@ import type {Null} from '../core-types.js';
  * @param {T} data
  * @returns {(undefined|Promise<undefined>)}
  */
-export type EventHandlerCB<T> = T => void | Promise<void>;
+export type EventHandlerCb<T> = T => void | Promise<void>;
 
 /**
  * Object with functions for the intended consumer of events.
@@ -90,8 +90,8 @@ export type EventHandlerCB<T> = T => void | Promise<void>;
  * handler function, unless the given function is not subscribed, in which case an error is thrown
  */
 export type EventSourceConsumer<T> = {|
-    addListener: (EventHandlerCB<T>) => void,
-    removeListener: (EventHandlerCB<T>) => void
+    addListener: (EventHandlerCb<T>) => void,
+    removeListener: (EventHandlerCb<T>) => void
 |};
 
 /**
@@ -102,7 +102,7 @@ export type EventSourceConsumer<T> = {|
  * @property {EventSourceConsumer} consumer - Object with functions for the intended consumer of
  * events. This object can be exposed on API object property appropriately named to reflect the
  * event type, e.g. "onData", "onError".
- * @property {null|function(number,number,EventHandlerCB)} onListenerChange - WRITABLE &mdash;
+ * @property {null|function(number,number,EventHandlerCb)} onListenerChange - WRITABLE &mdash;
  * Default is `null`. Assign an event handler function that gets called every time a listener
  * function is added or removed. The event handler receives the old and the new number of
  * listeners as arguments, as well as the event handler function that was added or removed (in that
@@ -112,7 +112,7 @@ export type EventSourceConsumer<T> = {|
  */
 export type EventSource<T> = {|
     consumer: EventSourceConsumer<T>,
-    onListenerChange: Null<(number, number, EventHandlerCB<T>) => void>,
+    onListenerChange: Null<(number, number, EventHandlerCb<T>) => void>,
     dispatch: T => void
 |};
 
@@ -124,9 +124,9 @@ export type EventSource<T> = {|
  * @returns {EventSource} Returns an {@link EventSource} object
  */
 export function createEventSource<T> (): EventSource<T> {
-    const listeners: Set<EventHandlerCB<T>> = new Set();
+    const listeners: Set<EventHandlerCb<T>> = new Set();
 
-    function addListener (fn: EventHandlerCB<T>): void {
+    function addListener (fn: EventHandlerCb<T>): void {
         if (listeners.has(fn)) {
             throw new Error('Function is already subscribed');
         }
@@ -138,7 +138,7 @@ export function createEventSource<T> (): EventSource<T> {
         }
     }
 
-    function removeListener (fn: EventHandlerCB<T>): void {
+    function removeListener (fn: EventHandlerCb<T>): void {
         if (!listeners.has(fn)) {
             throw new Error('Function is not subscribed');
         }
@@ -151,7 +151,7 @@ export function createEventSource<T> (): EventSource<T> {
     }
 
     function dispatch (data: T): void {
-        listeners.forEach((fn: EventHandlerCB<T>): void | Promise<void> => fn(data));
+        listeners.forEach((fn: EventHandlerCb<T>): void | Promise<void> => fn(data));
     }
 
     const API: EventSource<T> = {
