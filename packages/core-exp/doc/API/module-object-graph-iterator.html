@@ -151,7 +151,7 @@ current object.</p></div>
     
 
     
-    <h4 class="name" id=".iterate"><span class="type-signature">(async, static) </span>iterate<span class="signature">(hash, cb, options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;boolean>}</span></h4>
+    <h4 class="name" id=".iterateGraphFromObject"><span class="type-signature">(async, static) </span>iterateGraphFromObject<span class="signature">(hash, cb, options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;boolean>}</span></h4>
     
 
     
@@ -292,13 +292,11 @@ waits until the promise resolves before proceeding. Return values are ignored.</
 function returns a promise that resolves when all nodes have been visited, or rejects when
 there was an error - for example in the given per-node callback function.</p>
 <ul>
-<li>
-<p>Depth first: The algorithm descends down the first link it finds in an object, and only when
+<li><p>Depth first: The algorithm descends down the first link it finds in an object, and only when
 it went all the way down and visited all nodes on the linked object does it visit the next
 link in the current object.</p>
 </li>
-<li>
-<p>Direction either is top-down (default) or bottom-up.
+<li><p>Direction either is top-down (default) or bottom-up.
 Top down: The algorithm calls the given callback function for each node <strong>before</strong> it
 visits any linked nodes. That means the callback function is first called for parent nodes,
 and then for the children (descending into the graph).
@@ -306,25 +304,20 @@ Bottom up: The algorithm only calls the given callback function for each node <s
 has visited all its linked nodes. That means the callback function is called for leaf nodes
 first, then for its parents.</p>
 </li>
-<li>
-<p>Every node is sent only once even if it is linked more than once.</p>
+<li><p>Every node is sent only once even if it is linked more than once.</p>
 </li>
-<li>
-<p>Child node iteration order is consistent but depends on the recipe and the data: If your
+<li><p>Child node iteration order is consistent but depends on the recipe and the data: If your
 Reference objects are in an array their order may be either determined by your application
 or by ONE, which sorts them alphabetically to ensure microdata that always produces the
 same hash.</p>
 </li>
-<li>
-<p>Versioned and unversioned concrete object hash links: The callback is called for both kinds
+<li><p>Versioned and unversioned concrete object hash links: The callback is called for both kinds
 of ONE objects. The objects are loaded from storage and the callback is called.</p>
 </li>
-<li>
-<p>Clob/Blob hash links: Those are ignored, i.e. the callback is NOT called and those files
+<li><p>Clob/Blob hash links: Those are ignored, i.e. the callback is NOT called and those files
 are not loaded.</p>
 </li>
-<li>
-<p>ID object links: The behavior when iterating over ID links is configurable (option
+<li><p>ID object links: The behavior when iterating over ID links is configurable (option
 parameter). The callback function is called for each version or only for the latest
 version. Cycles created by ID object links are detected and iterated over only once.</p>
 </li>
@@ -373,7 +366,7 @@ causes the iterator promise to reject with that error.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-graph-iterator.js.html">object-graph-iterator.js</a>, <a href="object-graph-iterator.js.html#line300">line 300</a>
+        <a href="object-graph-iterator.js.html">object-graph-iterator.js</a>, <a href="object-graph-iterator.js.html#line298">line 298</a>
     </li></ul></dd>
     
 
@@ -428,7 +421,7 @@ whose name property is <code>StopIterator</code>.</p>
     
 
     
-    <h4 class="name" id=".iterateAllVersionsOfIdObject"><span class="type-signature">(async, static) </span>iterateAllVersionsOfIdObject<span class="signature">(idHash, cb, options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;boolean>}</span></h4>
+    <h4 class="name" id=".iterateGraphFromAllVersionsOfIdObject"><span class="type-signature">(async, static) </span>iterateGraphFromAllVersionsOfIdObject<span class="signature">(idHash, cb, options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;boolean>}</span></h4>
     
 
     
@@ -564,7 +557,7 @@ waits until the promise resolves before proceeding. Return values are ignored.</
 
 
 <div class="description">
-    <p>Same as iterate but it takes an ID hash instead of a hash and calls the iterator for
+    <p>Same as iterateGraphFromObject but it takes an ID hash instead of a hash and calls the iterator for
 each version of the ID object.</p>
 </div>
 
@@ -607,7 +600,7 @@ each version of the ID object.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-graph-iterator.js.html">object-graph-iterator.js</a>, <a href="object-graph-iterator.js.html#line386">line 386</a>
+        <a href="object-graph-iterator.js.html">object-graph-iterator.js</a>, <a href="object-graph-iterator.js.html#line384">line 384</a>
     </li></ul></dd>
     
 
@@ -960,7 +953,8 @@ a parent. The timestamp can then be used to select object created before or afte
 
 
 <div class="description">
-    <p>The options object parameter of the <a href="module-object-graph-iterator.html#.iterate">iterate</a>
+    <p>The options object parameter of the
+<a href="module-object-graph-iterator.html#.iterateGraphFromObject">iterateGraphFromObject</a>
 function.</p>
 </div>
 
@@ -1102,9 +1096,9 @@ creation time of each object, but to set an upper bound: No object in a graph li
 hashes can be newer than the root object. ID references violate this rule, that is why the
 iterator gets a new timestamp for each version when it iterates over those. All other
 objects, those linked by (non-ID) references, use the timestamp of the root(-most) object!
-<strong>Note:</strong> This parameter should <strong>not</strong> be set when using iterateAllVersionsOfIdObject
-because when iterating over an ID object the iterator automatically uses each version's
-timestamp.</p></td>
+<strong>Note:</strong> This parameter should <strong>not</strong> be set when using
+iterateGraphFromAllVersionsOfIdObject because when iterating over an ID object the
+iterator automatically uses each version's timestamp.</p></td>
         </tr>
 
     
@@ -1179,7 +1173,7 @@ timestamp.</p></td>
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
 </footer>
 
 <script> prettyPrint(); </script>

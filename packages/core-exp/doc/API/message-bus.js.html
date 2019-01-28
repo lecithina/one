@@ -49,12 +49,12 @@ import type {Void} from './core-types.js';
 
 /**
  * Callback function definition for message bus event handlers
- * @typedef {Function} MessageHandlerCB
+ * @typedef {Function} MessageHandlerCb
  * @param {string} src
  * @param {...*} messages
  * @returns {undefined} Returns undefined
  */
-export type MessageHandlerCB = (src: string, ...messages: Array&lt;mixed>) => void;
+export type MessageHandlerCb = (src: string, ...messages: Array&lt;mixed>) => void;
 
 /**
  * An API object that provides several functions bound to a context established by the function
@@ -71,23 +71,26 @@ export type MessageHandlerCB = (src: string, ...messages: Array&lt;mixed>) => vo
  * @typedef {Object} MessageBusObj
  * @property {string} id - The ID used on the message bus to identify messages sent through this
  * MessageBus object.
- * @property {function(string,MessageHandlerCB)} on - Register a callback for a given type of
- * message
- * @property {function(string,MessageHandlerCB)} once - Like `on` but the callback is removed
- * after it is called
- * @property {function(string,MessageHandlerCB)} remove - Remove the given callback function
- * @property {function(string,...*)} send - Send a message
+ * @property {function(string,MessageHandlerCb)} on - `(type: string, fn: MessageHandlerCb) =>
+ * void` &amp;mdash; Register a callback for a given type of message
+ * @property {function(string,MessageHandlerCb)} once - `(type: string, fn: MessageHandlerCb) =>
+ * void` &amp;mdash; Like `on` but the callback is removed after it is called
+ * @property {function(string,MessageHandlerCb)} remove - `(type: string, fn: MessageHandlerCb)
+ * => void` &amp;mash; Remove the given callback function
+ * @property {function(string,...*)} send - `(type: string, ...messages: Array&lt;mixed>) => void`
+ * &amp;mdash; Send a message of the given type. The arguments must match what potential recipients
+ * of that type would expect.
  */
 export type MessageBusObj = {
     id: string,
-    on: (type: string, fn: MessageHandlerCB) => void,
-    once: (type: string, fn: MessageHandlerCB) => void,
-    remove: (type: string, fn: MessageHandlerCB) => void,
+    on: (type: string, fn: MessageHandlerCb) => void,
+    once: (type: string, fn: MessageHandlerCb) => void,
+    remove: (type: string, fn: MessageHandlerCb) => void,
     send: (type: string, ...messages: Array&lt;mixed>) => void
 };
 
 
-const handlers: Map&lt;string, Set&lt;MessageHandlerCB>> = new Map();
+const handlers: Map&lt;string, Set&lt;MessageHandlerCb>> = new Map();
 
 /* ************************************************************************************
  *  EVENT SYSTEM
@@ -95,7 +98,7 @@ const handlers: Map&lt;string, Set&lt;MessageHandlerCB>> = new Map();
 
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
- * {@link module:message-bus.create|create} function.
+ * {@link module:message-bus.create|createMessageBus} function.
  *
  * Note that if you call "on" more than once with the same callback function a) there will be no
  * warning (no collision detection), and b) **the callback will still be called just once**.
@@ -122,11 +125,11 @@ const handlers: Map&lt;string, Set&lt;MessageHandlerCB>> = new Map();
  * @param {string} type - String format "source:type" or only "type" for all handlers from any
  * source. Request types should end in "-request", but I won't add code to check it. Handlers
  * registered with on(...) should return a Promise - but I don't check that either.
- * @param {MessageHandlerCB} fn
+ * @param {MessageHandlerCb} fn
  * @returns {undefined}
  */
-function on (type: string, fn: MessageHandlerCB): void {
-    let handler: Void&lt;Set&lt;MessageHandlerCB>> = handlers.get(type);
+function on (type: string, fn: MessageHandlerCb): void {
+    let handler: Void&lt;Set&lt;MessageHandlerCb>> = handlers.get(type);
 
     // If no listener has been registered for "type" - which may be "source:type" or just "type"
     // - initialize the Map first. Note that this separates event subscriptions for the same
@@ -150,7 +153,7 @@ function on (type: string, fn: MessageHandlerCB): void {
 
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
- * {@link module:message-bus.create|create} function.
+ * {@link module:message-bus.create|createMessageBus} function.
  *
  * Note that unlike with "on", when you call "once" more than once with the same callback
  * function a) just like with "on" there will be no warning, but b) unlike "on" the callback
@@ -160,10 +163,10 @@ function on (type: string, fn: MessageHandlerCB): void {
  * @instance
  * @param {string} type - String format "source:type" or only "type" for all handlers from any
  * source.
- * @param {MessageHandlerCB} fn
+ * @param {MessageHandlerCb} fn
  * @returns {undefined}
  */
-function once (type: string, fn: MessageHandlerCB) {
+function once (type: string, fn: MessageHandlerCb) {
     const g = (...messages: Array&lt;mixed>): void => {
         remove(type, g);
         fn(type, ...messages);
@@ -174,14 +177,14 @@ function once (type: string, fn: MessageHandlerCB) {
 
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
- * {@link module:message-bus.create|create} function.
+ * {@link module:message-bus.create|createMessageBus} function.
  * @instance
  * @param {string} type
- * @param {MessageHandlerCB} fn
+ * @param {MessageHandlerCb} fn
  * @returns {undefined}
  */
-function remove (type: string, fn: MessageHandlerCB): void {
-    const handler: Void&lt;Set&lt;MessageHandlerCB>> = handlers.get(type);
+function remove (type: string, fn: MessageHandlerCb): void {
+    const handler: Void&lt;Set&lt;MessageHandlerCb>> = handlers.get(type);
 
     if (handler instanceof Set) {
         handler.delete(fn);
@@ -190,7 +193,7 @@ function remove (type: string, fn: MessageHandlerCB): void {
 
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
- * {@link module:message-bus.create|create} function.
+ * {@link module:message-bus.create|createMessageBus} function.
  *
  * Listeners are called synchronously in insertion order - but all specific listeners, those who
  * specified a source "source:type" in the .on(...) function, are called first. Listeners for
@@ -202,18 +205,18 @@ function remove (type: string, fn: MessageHandlerCB): void {
  * @returns {undefined}
  */
 function send (src: string, type: string, ...messages: $ReadOnlyArray&lt;mixed>): void {
-    const callbacks: Array&lt;MessageHandlerCB> = [];
+    const callbacks: Array&lt;MessageHandlerCb> = [];
 
     // Notify listeners that want to be notified of this event only if it comes from the
     // specified source.
-    const srcAndTypeHandler: Void&lt;Set&lt;MessageHandlerCB>> = handlers.get(src + ':' + type);
+    const srcAndTypeHandler: Void&lt;Set&lt;MessageHandlerCb>> = handlers.get(src + ':' + type);
 
     if (srcAndTypeHandler instanceof Set) {
         callbacks.push(...srcAndTypeHandler.values());
     }
 
     // Now notify all listeners that want to be notified regardless of the source of the event.
-    const typeHandler: Void&lt;Set&lt;MessageHandlerCB>> = handlers.get(type);
+    const typeHandler: Void&lt;Set&lt;MessageHandlerCb>> = handlers.get(type);
 
     if (typeHandler instanceof Set) {
         callbacks.push(...typeHandler.values());
@@ -267,7 +270,7 @@ function send (src: string, type: string, ...messages: $ReadOnlyArray&lt;mixed>)
  * the returned MessageBus object's methods.
  * @returns {MessageBusObj} An API object that makes several functions available.
  */
-export function create (moduleId: string): MessageBusObj {
+export function createMessageBus (moduleId: string): MessageBusObj {
     if (moduleId === undefined) {
         throw new TypeError('Required parameter "moduleId"" missing');
     }
@@ -293,7 +296,7 @@ export function create (moduleId: string): MessageBusObj {
 const runningIdStore = new Map();
 
 /**
- * Frontend to the {@link module:message-bus.create|create} function which adds a number to the
+ * Frontend to the {@link module:message-bus.create|createMessageBus} function which adds a number to the
  * given `moduleId` string that increases by one each time the same `moduleId` string is used.
  * This function is for creating {@link MessageBusObj} instances for modules that are not
  * singletons. The created moduleId that can be used to subscribe to messages from this
@@ -338,7 +341,7 @@ export function createWithRunningId (moduleId: string): MessageBusObj {
     runningIdStore.set(name, counter);
 
     // Return an API object to access this module's methods
-    return create(`${name}-${counter}`);
+    return createMessageBus(`${name}-${counter}`);
 }
 </code></pre>
         </article>
@@ -356,7 +359,7 @@ export function createWithRunningId (moduleId: string): MessageBusObj {
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
 </footer>
 
 <script> prettyPrint(); </script>

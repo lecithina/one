@@ -69,31 +69,44 @@ export type WaitForRemoteToCatchUpFn = () => Promise&lt;void>;
 type HashesCollectorFn = (IteratorCbParam) => Promise&lt;void>;
 
 /**
+ * This structure is used to return values obtained from parsing the version map of a versioned
+ * object.
+ * @private
+ * @typedef {Object} HashAndTimestamp
+ * @property {SHA256Hash} hash - The hash of a concrete version
+ * @property {number} timestamp - The creation timestamp of that version
+ */
+export type HashAndTimestamp = {|
+    hash: SHA256Hash,
+    timestamp: number
+|};
+
+/**
  * Function that receives hash, ID hash and timestamp and starts an object graph iterator
  * starting from this given root object. The return value is that of the iterator functions
  * {@link object-graph-iterator.iterate} function.
  * @typedef {Function} GraphIteratorFn
- * @param {HashAndIdHashAndTimestamp} hashAndIdHashAndTimestamp
- * @returns {undefined} Returns a promise that resolves with `true` or `false`
+ * @param {(HashAndIdHashAndTimestamp)} hashAndTimestamp
+ * @returns {Promise&lt;boolean>} Returns a promise that resolves with `true` or `false`
  */
-type GraphIteratorFn = (HashAndIdHashAndTimestamp) => Promise&lt;boolean>;
+export type GraphIteratorFn = (HashAndIdHashAndTimestamp) => Promise&lt;boolean>;
 
 /**
  * @typedef {Function} ProcessAccessObjsDataFn
  * @param {HashAndIdHashAndTimestamp} hashAndIdHashAndTimestamp
  * @returns {Promise&lt;boolean>} Returns a promise that resolves with `true` or `false`
  */
-type ProcessAccessObjsDataFn = ($ReadOnlyArray&lt;HashAndIdHashAndTimestamp>) => Promise&lt;boolean>;
+export type ProcessAccessObjsDataFn = ($ReadOnlyArray&lt;HashAndIdHashAndTimestamp>) => Promise&lt;boolean>;
 
-import {create as createExporterCollector} from './chum-exporter-collector.js';
-import {init as initStorageMonitor} from './chum-exporter-storage-monitor.js';
+import {createChumExporterCollector} from './chum-exporter-collector.js';
+import {initStorageMonitor} from './chum-exporter-storage-monitor.js';
 import {findForPerson as findAccessObjsForPerson} from './find-access-objects.js';
-import {create as createMB} from './message-bus.js';
-import {iterate, iterateAllVersionsOfIdObject} from './object-graph-iterator.js';
+import {createMessageBus} from './message-bus.js';
+import {iterateGraphFromObject, iterateGraphFromAllVersionsOfIdObject} from './object-graph-iterator.js';
 import {getObjectWithType} from './storage-unversioned-objects.js';
 import {isNumber} from './util/type-checks.js';
 
-const MessageBus: MessageBusObj = createMB('chum-exporter-find-objects');
+const MessageBus: MessageBusObj = createMessageBus('chum-exporter-find-objects');
 
 /**
  * Each Access[Mutable] object is the root of a graph of objects accessible to the remote
@@ -132,7 +145,7 @@ const SIMULTANEOUS_ITERATORS = 2;
  * to stop the iterator it is called from. The iterator will stop but then not itself throw an
  * error if it sees this specially named error.
  */
-const createIteratorObjectFn = (
+const createIteratorObjectCb = (
     shouldStop: () => boolean,
     cutoffTimestamp: number,
     addIdLinkHashes: (Array&lt;SHA256Hash>) => void,
@@ -191,7 +204,7 @@ const createIteratorObjectFn = (
  * the collector callback function.
  * @private
  * @param {HashesCollectorFn} collector
- * @param {number} createdAfter
+ * @param {number} _createdAfter - TODO why is this here
  * @param {function(Array&lt;SHA256Hash>)} addIdLinkHashes - The cache used to subscribe to version
  * map update events
  * @param {boolean} idObjectsLatestOnly
@@ -203,11 +216,11 @@ const createIteratorObjectFn = (
  */
 const createIterateOverAccessibleGraphFn = (
     collector: HashesCollectorFn,
-    createdAfter: number,
+    _createdAfter: number,
     addIdLinkHashes: (Array&lt;SHA256Hash>) => void,
     idObjectsLatestOnly: boolean
 ): GraphIteratorFn => async (
-    {hash, timestamp}: HashAndIdHashAndTimestamp
+    {hash, timestamp}: HashAndTimestamp | HashAndIdHashAndTimestamp
 ): Promise&lt;boolean> => {
     // Reason for not loading the Access object:
     // 1) The object graph iterator should not traverse it because it is not meant for the remote
@@ -244,8 +257,8 @@ const createIterateOverAccessibleGraphFn = (
     };
 
     return accessObj.type === 'IdAccess' ?
-        iterateAllVersionsOfIdObject(accessObj.id.idHash, collector, options) :
-        iterate(accessObj.object.hash, collector, options);
+        iterateGraphFromAllVersionsOfIdObject(accessObj.id.idHash, collector, options) :
+        iterateGraphFromObject(accessObj.object.hash, collector, options);
 };
 
 /**
@@ -325,8 +338,8 @@ const createProcessAccessObjDataFn = (
  * promise is rejected when there is an exception in this function (caught by the parent function
  * that called us using an error wrapper function) or in the decoupled queue processor function
  * @param {function (Error)} logError
- * @returns {function(number,boolean,boolean,number):Promise&lt;undefined>} Returns a function that
- * handles the decoupled part of the remote request to send accessible object events
+ * @returns {FindAccessibleObjectsFn} Returns a function that handles the decoupled part of the
+ * remote request to send accessible object events
  */
 export const createFindAccessibleObjects = (
     WebsocketObj: WebsocketPromisifierAPI,
@@ -361,7 +374,6 @@ export const createFindAccessibleObjects = (
     .catch(ignore => undefined)
     .then(() => {
         stopIterator = true;
-        unsubscribeMonitorFunctions();
         hashesCollection.stop();
     });
 
@@ -386,7 +398,7 @@ export const createFindAccessibleObjects = (
         logError(err);
     };
 
-    const hashesCollection: HashesCollectionApi = createExporterCollector(
+    const hashesCollection: HashesCollectionApi = createChumExporterCollector(
         WebsocketObj.send,
         onError,
         addAccessibleHashToCache,
@@ -399,11 +411,12 @@ export const createFindAccessibleObjects = (
     const addIdLinkHashes = (idHashes: Array&lt;SHA256Hash>): void => idHashes.forEach(
         (idHash: SHA256Hash) => idLinkHashes.add(idHash)
     );
+    const hasIdLinkHash: (SHA256Hash) => boolean = (idHash: SHA256Hash) => idLinkHashes.has(idHash);
 
     // STEP #3
     // Iterator callback to collect output from the find-accessible-hashes iterator(s).
     // ERRORS are reported through the calling iterator.
-    const onIteratorObject: HashesCollectorFn = createIteratorObjectFn(
+    const onIteratorObject: HashesCollectorFn = createIteratorObjectCb(
         () => stopIterator,
         createdAfter,
         addIdLinkHashes,
@@ -417,18 +430,15 @@ export const createFindAccessibleObjects = (
         idObjectsLatestOnly
     );
 
-    const unsubscribeMonitorFunctions: () => void = initStorageMonitor(
+    const unsubscribeMonitorFunctions: () => void = initStorageMonitor({
         keepRunning,
         onError,
         personIdUsedByRemote,
-        addAccessibleHashToCache,
-        hashesCollection.addHash,
-        idLinkHashes,
-        addIdLinkHashes,
+        hasIdLinkHash,
         processAccessObjData,
         onIteratorObject,
         idObjectsLatestOnly
-    );
+    });
 
     // STEP #2
     try {
@@ -482,7 +492,7 @@ export const createFindAccessibleObjects = (
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
 </footer>
 
 <script> prettyPrint(); </script>

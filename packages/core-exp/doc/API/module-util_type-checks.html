@@ -240,7 +240,7 @@ as <code>isString()</code>, there also are complex checks.</p></div>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line193">line 193</a>
+        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line204">line 204</a>
     </li></ul></dd>
     
 
@@ -385,7 +385,7 @@ as <code>isString()</code>, there also are complex checks.</p></div>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line193">line 193</a>
+        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line204">line 204</a>
     </li></ul></dd>
     
 
@@ -530,7 +530,7 @@ as <code>isString()</code>, there also are complex checks.</p></div>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line193">line 193</a>
+        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line204">line 204</a>
     </li></ul></dd>
     
 
@@ -675,7 +675,7 @@ as <code>isString()</code>, there also are complex checks.</p></div>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line193">line 193</a>
+        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line204">line 204</a>
     </li></ul></dd>
     
 
@@ -820,7 +820,7 @@ as <code>isString()</code>, there also are complex checks.</p></div>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line193">line 193</a>
+        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line204">line 204</a>
     </li></ul></dd>
     
 
@@ -934,18 +934,14 @@ This functions tests a given &quot;thing&quot; of any type if it is such a strin
 method has one more or less theoretical problem: If the thing is an object with a toString()
 method that returns a matching string the test will return &quot;true&quot; even though the thing is an
 object and not a string. For example,</p>
-<pre class="prettyprint source lang-javascript"><code>/^s+$/.test( {toString: () => 'sss'} );
-</code></pre>
-<p>will return true.</p>
+<pre class="prettyprint source lang-javascript"><code>/^s+$/.test( {toString: () => 'sss'} );</code></pre><p>will return true.</p>
 <p>Since for our purposes we want &quot;thing&quot; to be an actual string we first make a &quot;typeof&quot; check
 to establish that &quot;thing&quot; indeed is a string. This also makes Flow happy, which otherwise
 complains.</p>
 <h2 id="flow-static-type-refinements">Flow static type refinements</h2>
 <p>If you use Flow static types (recommended) you cannot use call syntax like
 <code>ObjectUtils.isHash(thing)</code>. You have to include</p>
-<pre class="prettyprint source lang-javascript"><code>const isHash = ObjectUtils.isHash;
-</code></pre>
-<p>With this in place Flow accepts the function as a type refinement for &quot;string&quot;</p>
+<pre class="prettyprint source lang-javascript"><code>const isHash = ObjectUtils.isHash;</code></pre><p>With this in place Flow accepts the function as a type refinement for &quot;string&quot;</p>
 </div>
 
 
@@ -987,7 +983,7 @@ complains.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line202">line 202</a>
+        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line213">line 213</a>
     </li></ul></dd>
     
 
@@ -1141,7 +1137,7 @@ throws a TypeError if this is not the case.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line239">line 239</a>
+        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line250">line 250</a>
     </li></ul></dd>
     
 
@@ -1309,7 +1305,7 @@ declares this a function that does type refinement.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line255">line 255</a>
+        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line266">line 266</a>
     </li></ul></dd>
     
 
@@ -1463,7 +1459,7 @@ but no <code>hash</code> property is present.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line272">line 272</a>
+        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line283">line 283</a>
     </li></ul></dd>
     
 
@@ -1617,7 +1613,7 @@ concrete versioned or unversioned object. It throws a TypeError if this is not t
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line286">line 286</a>
+        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line297">line 297</a>
     </li></ul></dd>
     
 
@@ -1786,7 +1782,7 @@ throws a TypeError if this is not the case.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line302">line 302</a>
+        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line313">line 313</a>
     </li></ul></dd>
     
 
@@ -1835,6 +1831,306 @@ throws a TypeError if this is not the case.</p>
 
     <p>Type: 
 <span class="param-type"><a href="global.html#ReferenceToIdObj">ReferenceToIdObj</a></span>
+
+</p>
+
+
+
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".isEventSourceConsumer"><span class="type-signature">(static) </span>isEventSourceConsumer<span class="signature">(thing)</span><span class="type-signature"> &rarr; {boolean}</span></h4>
+    
+
+    
+
+
+
+    <h5 class="params">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>thing</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">*</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Checks if a given object is a ONE.core <a href="global.html#EventSourceConsumer">EventSourceConsumer</a> object by testing the
+properties (duck typing).</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line329">line 329</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+    <p>Type: 
+<span class="param-type">boolean</span>
+
+</p>
+
+
+
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".isEventSource"><span class="type-signature">(static) </span>isEventSource<span class="signature">(thing)</span><span class="type-signature"> &rarr; {boolean}</span></h4>
+    
+
+    
+
+
+
+    <h5 class="params">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>thing</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">*</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Checks if a given object is a ONE.core <a href="global.html#EventSource">EventSource</a> object by testing the properties
+(duck typing).</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line342">line 342</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+    <p>Type: 
+<span class="param-type">boolean</span>
 
 </p>
 
@@ -1955,7 +2251,7 @@ properties (duck typing).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line318">line 318</a>
+        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line353">line 353</a>
     </li></ul></dd>
     
 
@@ -2105,7 +2401,7 @@ and CLOBs to storage.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line335">line 335</a>
+        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line370">line 370</a>
     </li></ul></dd>
     
 
@@ -2254,7 +2550,7 @@ and CLOBs to storage.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line650">line 650</a>
+        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line685">line 685</a>
     </li></ul></dd>
     
 
@@ -2428,7 +2724,7 @@ and CLOBs to storage.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line702">line 702</a>
+        <a href="util_type-checks.js.html">util/type-checks.js</a>, <a href="util_type-checks.js.html#line737">line 737</a>
     </li></ul></dd>
     
 
@@ -2521,7 +2817,7 @@ hashes</p>
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0-dev</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
 </footer>
 
 <script> prettyPrint(); </script>
