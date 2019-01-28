@@ -342,7 +342,7 @@ describe('ChumSync Alice tests', () => {
                 FUNCTION.createObj,
                 {
                     type: 'OneTest$Email',
-                    messageID: 'dummy-123.123@dummy.com',
+                    messageID: '1-dummy-123.123@dummy.com',
                     from: [
                         {
                             type: 'ReferenceToId',
@@ -381,23 +381,22 @@ describe('ChumSync Alice tests', () => {
             // START CHUMS on both Alice and Bob
             // ##################################################################################
 
-            const alicePromise/*: Promise<VersionedObjectResult<ChumObj>>*/ =
-                Storage.createSingleObjectThroughImpurePlan(
-                    {module: '@one/chum-sync'},
-                    Object.assign(
-                        {},
-                        defaultInitialChumObj,
-                        {
-                            keepRunning: true,
-                            getStopFunction: closeFn => {
-                                stopChum = closeFn;
-                            },
-                            idObjectsLatestOnly: false,
-                            maxNotificationDelay: 20
-                        }
-                    ),
-                    Conf.alice.instance.name
-                );
+            const alicePromise/*: Promise<VersionedObjectResult<ChumObj>>*/ = Storage.createSingleObjectThroughImpurePlan(
+                {module: '@one/chum-sync'},
+                Object.assign(
+                    {},
+                    defaultInitialChumObj,
+                    {
+                        keepRunning: true,
+                        getStopFunction: closeFn => {
+                            stopChum = closeFn;
+                        },
+                        idObjectsLatestOnly: false,
+                        maxNotificationDelay: 20
+                    }
+                ),
+                Conf.alice.instance.name
+            );
 
             // In case there is a process-stopping error between promise creation and the
             // "await" of that promise further down below
@@ -451,7 +450,7 @@ describe('ChumSync Alice tests', () => {
                 FUNCTION.createObj,
                 {
                     type: 'OneTest$Email',
-                    messageID: 'dummy-123.123@dummy.com',
+                    messageID: '2-dummy-123.123@dummy.com',
                     from: [
                         {type: 'ReferenceToId', idHash: person1Result.idHash}
                     ],
@@ -518,9 +517,6 @@ describe('ChumSync Alice tests', () => {
 
             const result6/*: boolean*/ = await checkExistence(email2Result.hash);
             expect(result6).to.equal(true);
-
-
-
 
 
             // ##################################################################################
