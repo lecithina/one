@@ -144,6 +144,7 @@ async function createPreviousVersionedObjectCreation (
         idHash: prevIdHash,
         // DIFFERENT: The object (obviously) already exists this time around
         status: CREATION_STATUS.EXISTS,
+        // DIFFERENT: The timestamp of *this* run of the Plan
         timestamp
     };
 
