@@ -21,12 +21,12 @@ import type {Void} from './core-types.js';
 
 /**
  * Callback function definition for message bus event handlers
- * @typedef {Function} MessageHandlerCB
+ * @typedef {Function} MessageHandlerCb
  * @param {string} src
  * @param {...*} messages
  * @returns {undefined} Returns undefined
  */
-export type MessageHandlerCB = (src: string, ...messages: Array<mixed>) => void;
+export type MessageHandlerCb = (src: string, ...messages: Array<mixed>) => void;
 
 /**
  * An API object that provides several functions bound to a context established by the function
@@ -43,11 +43,11 @@ export type MessageHandlerCB = (src: string, ...messages: Array<mixed>) => void;
  * @typedef {Object} MessageBusObj
  * @property {string} id - The ID used on the message bus to identify messages sent through this
  * MessageBus object.
- * @property {function(string,MessageHandlerCB)} on - `(type: string, fn: MessageHandlerCB) =>
+ * @property {function(string,MessageHandlerCb)} on - `(type: string, fn: MessageHandlerCb) =>
  * void` &mdash; Register a callback for a given type of message
- * @property {function(string,MessageHandlerCB)} once - `(type: string, fn: MessageHandlerCB) =>
+ * @property {function(string,MessageHandlerCb)} once - `(type: string, fn: MessageHandlerCb) =>
  * void` &mdash; Like `on` but the callback is removed after it is called
- * @property {function(string,MessageHandlerCB)} remove - `(type: string, fn: MessageHandlerCB)
+ * @property {function(string,MessageHandlerCb)} remove - `(type: string, fn: MessageHandlerCb)
  * => void` &mash; Remove the given callback function
  * @property {function(string,...*)} send - `(type: string, ...messages: Array<mixed>) => void`
  * &mdash; Send a message of the given type. The arguments must match what potential recipients
@@ -55,14 +55,14 @@ export type MessageHandlerCB = (src: string, ...messages: Array<mixed>) => void;
  */
 export type MessageBusObj = {
     id: string,
-    on: (type: string, fn: MessageHandlerCB) => void,
-    once: (type: string, fn: MessageHandlerCB) => void,
-    remove: (type: string, fn: MessageHandlerCB) => void,
+    on: (type: string, fn: MessageHandlerCb) => void,
+    once: (type: string, fn: MessageHandlerCb) => void,
+    remove: (type: string, fn: MessageHandlerCb) => void,
     send: (type: string, ...messages: Array<mixed>) => void
 };
 
 
-const handlers: Map<string, Set<MessageHandlerCB>> = new Map();
+const handlers: Map<string, Set<MessageHandlerCb>> = new Map();
 
 /* ************************************************************************************
  *  EVENT SYSTEM
@@ -97,11 +97,11 @@ const handlers: Map<string, Set<MessageHandlerCB>> = new Map();
  * @param {string} type - String format "source:type" or only "type" for all handlers from any
  * source. Request types should end in "-request", but I won't add code to check it. Handlers
  * registered with on(...) should return a Promise - but I don't check that either.
- * @param {MessageHandlerCB} fn
+ * @param {MessageHandlerCb} fn
  * @returns {undefined}
  */
-function on (type: string, fn: MessageHandlerCB): void {
-    let handler: Void<Set<MessageHandlerCB>> = handlers.get(type);
+function on (type: string, fn: MessageHandlerCb): void {
+    let handler: Void<Set<MessageHandlerCb>> = handlers.get(type);
 
     // If no listener has been registered for "type" - which may be "source:type" or just "type"
     // - initialize the Map first. Note that this separates event subscriptions for the same
@@ -135,10 +135,10 @@ function on (type: string, fn: MessageHandlerCB): void {
  * @instance
  * @param {string} type - String format "source:type" or only "type" for all handlers from any
  * source.
- * @param {MessageHandlerCB} fn
+ * @param {MessageHandlerCb} fn
  * @returns {undefined}
  */
-function once (type: string, fn: MessageHandlerCB) {
+function once (type: string, fn: MessageHandlerCb) {
     const g = (...messages: Array<mixed>): void => {
         remove(type, g);
         fn(type, ...messages);
@@ -152,11 +152,11 @@ function once (type: string, fn: MessageHandlerCB) {
  * {@link module:message-bus.create|createMessageBus} function.
  * @instance
  * @param {string} type
- * @param {MessageHandlerCB} fn
+ * @param {MessageHandlerCb} fn
  * @returns {undefined}
  */
-function remove (type: string, fn: MessageHandlerCB): void {
-    const handler: Void<Set<MessageHandlerCB>> = handlers.get(type);
+function remove (type: string, fn: MessageHandlerCb): void {
+    const handler: Void<Set<MessageHandlerCb>> = handlers.get(type);
 
     if (handler instanceof Set) {
         handler.delete(fn);
@@ -177,18 +177,18 @@ function remove (type: string, fn: MessageHandlerCB): void {
  * @returns {undefined}
  */
 function send (src: string, type: string, ...messages: $ReadOnlyArray<mixed>): void {
-    const callbacks: Array<MessageHandlerCB> = [];
+    const callbacks: Array<MessageHandlerCb> = [];
 
     // Notify listeners that want to be notified of this event only if it comes from the
     // specified source.
-    const srcAndTypeHandler: Void<Set<MessageHandlerCB>> = handlers.get(src + ':' + type);
+    const srcAndTypeHandler: Void<Set<MessageHandlerCb>> = handlers.get(src + ':' + type);
 
     if (srcAndTypeHandler instanceof Set) {
         callbacks.push(...srcAndTypeHandler.values());
     }
 
     // Now notify all listeners that want to be notified regardless of the source of the event.
-    const typeHandler: Void<Set<MessageHandlerCB>> = handlers.get(type);
+    const typeHandler: Void<Set<MessageHandlerCb>> = handlers.get(type);
 
     if (typeHandler instanceof Set) {
         callbacks.push(...typeHandler.values());

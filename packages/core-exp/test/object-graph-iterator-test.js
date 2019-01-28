@@ -14,10 +14,7 @@ const expect = chai.expect;
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const ObjectUtils = require('../lib/util/object.js');
 const Storage = require('../lib/storage.js');
-const {
-    iterateGraphFromObject,
-    iterateGraphFromAllVersionsOfIdObject
-} = require('../lib/object-graph-iterator.js');
+const {iterateGraphFromObject} = require('../lib/object-graph-iterator.js');
 
 const clone = require('../lib/util/clone-object.js').clone;
 
