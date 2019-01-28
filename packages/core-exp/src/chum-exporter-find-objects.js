@@ -74,7 +74,7 @@ import {createChumExporterCollector} from './chum-exporter-collector.js';
 import {initStorageMonitor} from './chum-exporter-storage-monitor.js';
 import {findForPerson as findAccessObjsForPerson} from './find-access-objects.js';
 import {createMessageBus} from './message-bus.js';
-import {iterate, iterateAllVersionsOfIdObject} from './object-graph-iterator.js';
+import {iterateGraphFromObject, iterateGraphFromAllVersionsOfIdObject} from './object-graph-iterator.js';
 import {getObjectWithType} from './storage-unversioned-objects.js';
 import {isNumber} from './util/type-checks.js';
 
@@ -229,8 +229,8 @@ const createIterateOverAccessibleGraphFn = (
     };
 
     return accessObj.type === 'IdAccess' ?
-        iterateAllVersionsOfIdObject(accessObj.id.idHash, collector, options) :
-        iterate(accessObj.object.hash, collector, options);
+        iterateGraphFromAllVersionsOfIdObject(accessObj.id.idHash, collector, options) :
+        iterateGraphFromObject(accessObj.object.hash, collector, options);
 };
 
 /**

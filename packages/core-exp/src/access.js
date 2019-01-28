@@ -30,7 +30,7 @@ import type {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './sto
  */
 type PersonAndGroupIdRefs = [Array<ReferenceToIdObj>, Array<ReferenceToIdObj>];
 
-import {iterate} from './object-graph-iterator.js';
+import {iterateGraphFromObject} from './object-graph-iterator.js';
 import {getObjectByIdObj} from './storage-versioned-objects.js';
 import {
     ensureReferenceObject,
@@ -135,7 +135,7 @@ async function graphHasIdLinks (hash: SHA256Hash): Promise<boolean> {
         // graph the iterator will finish and return `true`. The "await" enables the try/catch
         // for this promise.
         return !(
-            await iterate(
+            await iterateGraphFromObject(
                 hash,
                 stopIteratorIfIdLinkFound,
                 {
