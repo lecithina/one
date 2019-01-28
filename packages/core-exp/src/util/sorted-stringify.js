@@ -13,8 +13,11 @@
  */
 
 import type {AnyObject} from '../core-types.js';
+
 import {PLATFORMS} from '../platforms.js';
 import {platform} from '../system/platform.js';
+import {uniqueArrayFromArray} from './function.js';
+import {isObject} from './type-checks.js';
 
 /**
  * Internal JSON string build function for (pure) objects and for Error objects (common code
@@ -52,7 +55,7 @@ const buildObjString = (
             jsonStr += '"' + keys[i] + '":' + actualStringify(
                 obj[keys[i]],
                 // Each call needs an independent copy of "seenObjects"
-                new Set([...seenObjects])
+                new Set(seenObjects)
             );
         }
     }
@@ -74,7 +77,7 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
 
     // Circle detection - Like the native stringify function we do not handle circles, but we want
     // to detect them early and not through a stack overflow
-    if (typeof obj === 'object' && obj !== null) {
+    if (isObject(obj)) {
         if (seenObjects.has(obj)) {
             throw new Error('Object cannot be stringified because it has a circle');
         }
@@ -90,7 +93,7 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
             // NOTE: Before converting to a more "fancy" loop make a performance comparison
             for (let i = 0; i < obj.length; i++) {
                 // Each call needs an independent copy of "seenObjects"
-                jsonStr += actualStringify(obj[i], new Set([...seenObjects]));
+                jsonStr += actualStringify(obj[i], new Set(seenObjects));
 
                 if (i < obj.length - 1) {
                     jsonStr += ',';
@@ -124,14 +127,12 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
             // a Set object conversion and back to an array
             return buildObjString(
                 obj,
-                [
-                    ...new Set([
-                        // Guaranteed to be included on any platform:
-                        'name', 'message', 'stack',
-                        // Any additional Error object properties
-                        ...Reflect.ownKeys(obj)
-                    ])
-                ],
+                uniqueArrayFromArray([
+                    // Guaranteed to be included on any platform:
+                    'name', 'message', 'stack',
+                    // Any additional Error object properties
+                    ...Reflect.ownKeys(obj)
+                ]),
                 seenObjects
             );
 

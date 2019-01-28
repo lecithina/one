@@ -39,6 +39,7 @@ import type {MessageBusObj} from './message-bus.js';
 
 import {getInstanceName} from './instance.js';
 import {createMessageBus} from './message-bus.js';
+import {uniqueArrayFromArray} from './util/function.js';
 import {isObject, isString} from './util/type-checks.js';
 
 const MessageBus: MessageBusObj = createMessageBus('logger');
@@ -172,7 +173,12 @@ function log (type: string, src: string, messages: $ReadOnlyArray<mixed>): void 
                 if (isString(msg.message) && isString(msg.stack)) {
                     // Make sure to include all guaranteed-to-be-there Error properties on all
                     // platforms, and go through a set to ensure we include them only once
-                    return [...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(msg)])]
+                    return uniqueArrayFromArray([
+                        'name',
+                        'message',
+                        'stack',
+                        ...Reflect.ownKeys(msg)
+                    ])
                     .map((key: string): mixed => msg[key])
                     .join(' ');
                 }
