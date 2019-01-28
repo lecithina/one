@@ -29,16 +29,21 @@ import {clone} from './util/clone-object.js';
 import {createEventSource} from './util/event-source.js';
 
 /**
+ * Exported for plan-existing-result.js to be able to send events about previously created
+ * objects. Depending on the version map update policy those may still lead to actual storage
+ * state changes, and depending on the application's use of those events even no storage state
+ * change, just the fact that the object was to be created (even if it already exists), may lead
+ * to state application changes.
  * @private
  * @type {EventSource<UnversionedObjectResult>}
  */
-const newObjEventSource: EventSource<UnversionedObjectResult<OneUnversionedObjectTypes>> = createEventSource();
+export const unversionedObjEvent: EventSource<UnversionedObjectResult<OneUnversionedObjectTypes>> = createEventSource();
 
 /**
  * @static
  * @type {EventSourceConsumer<UnversionedObjectResult>}
  */
-export const onUnversionedObj: EventSourceConsumer<UnversionedObjectResult<OneUnversionedObjectTypes>> = newObjEventSource.consumer;
+export const onUnversionedObj: EventSourceConsumer<UnversionedObjectResult<OneUnversionedObjectTypes>> = unversionedObjEvent.consumer;
 
 /**
  * Converts the input object to microdata (string) and then calls storeUTF8Clob()
@@ -93,7 +98,7 @@ export async function storeUnversionedObject<T: OneUnversionedObjectTypes> (
         status: objFileWriteResult.status
     };
 
-    newObjEventSource.dispatch(objCreationResult);
+    unversionedObjEvent.dispatch(objCreationResult);
 
     return objCreationResult;
 }
