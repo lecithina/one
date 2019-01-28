@@ -14,7 +14,10 @@ const expect = chai.expect;
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const ObjectUtils = require('../lib/util/object.js');
 const Storage = require('../lib/storage.js');
-const ObjectGraphIterator = require('../lib/object-graph-iterator.js');
+const {
+    iterateGraphFromObject,
+    iterateGraphFromAllVersionsOfIdObject
+} = require('../lib/object-graph-iterator.js');
 
 const clone = require('../lib/util/clone-object.js').clone;
 
@@ -436,7 +439,7 @@ describe('Object graph iterator test', () => {
 
         const seqBottomUp/*: Array<[SHA256Hash, Array<?string>, Array<SHA256Hash>]> */ = [];
 
-        const status1 = await ObjectGraphIterator.iterate(
+        const status1 = await iterateGraphFromObject(
             rootHash,
             ({hash, _obj, links, path, hashesForIdReferences}/*: IteratorCbParam */) => {
                 seqBottomUp.push([
@@ -464,7 +467,7 @@ describe('Object graph iterator test', () => {
 
         const seqTopDown/*: Array<[SHA256Hash, Array<?string>, Array<SHA256Hash>]> */ = [];
 
-        const status2 = await ObjectGraphIterator.iterate(
+        const status2 = await iterateGraphFromObject(
             rootHash,
             ({hash, _obj, path, hashesForIdReferences}/*: IteratorCbParam */) => {
                 seqTopDown.push([
@@ -563,7 +566,7 @@ describe('Object graph iterator test', () => {
 
             const seqBottomUp = [];
 
-            const status1 = await ObjectGraphIterator.iterate(
+            const status1 = await iterateGraphFromObject(
                 rootHash,
                 ({hash, _obj, path}/*: IteratorCbParam*/) => {
                     seqBottomUp.push([
@@ -581,7 +584,7 @@ describe('Object graph iterator test', () => {
 
             const seqTopDown = [];
 
-            const status2 = await ObjectGraphIterator.iterate(
+            const status2 = await iterateGraphFromObject(
                 rootHash,
                 ({hash, _obj, path}/*: IteratorCbParam*/) => {
                     seqTopDown.push([
@@ -681,7 +684,7 @@ describe('Object graph iterator test', () => {
 
         try {
             let count = 0;
-            status = await ObjectGraphIterator.iterate(
+            status = await iterateGraphFromObject(
                 rootHash,
                 ({_hash, _obj, path}/*: IteratorCbParam*/) => {
                     if (count === 10) {
@@ -741,7 +744,7 @@ describe('Object graph iterator test', () => {
 
             try {
                 let count = 0;
-                status = await ObjectGraphIterator.iterate(
+                status = await iterateGraphFromObject(
                     rootHash,
                     ({_hash, _idHash, _obj, path}/*: IteratorCbParam*/) => {
                         if (count === 10) {

@@ -61,7 +61,8 @@ export type IteratorCbParam = {|
 |};
 
 /**
- * The options object parameter of the {@link module:object-graph-iterator.iterate|iterate}
+ * The options object parameter of the
+ * {@link module:object-graph-iterator.iterateGraphFromObject|iterateGraphFromObject}
  * function.
  * @typedef {Object} ObjectGraphIteratorOptions
  * @property {boolean} [topDown] - Invoke callback for root nodes first, or for leave nodes?
@@ -74,9 +75,9 @@ export type IteratorCbParam = {|
  * hashes can be newer than the root object. ID references violate this rule, that is why the
  * iterator gets a new timestamp for each version when it iterates over those. All other
  * objects, those linked by (non-ID) references, use the timestamp of the root(-most) object!
- * **Note:** This parameter should **not** be set when using {@link iterateAllVersionsOfIdObject}
- * because when iterating over an ID object the iterator automatically uses each version's
- * timestamp.
+ * **Note:** This parameter should **not** be set when using
+ * {@link iterateGraphFromAllVersionsOfIdObject} because when iterating over an ID object the
+ * iterator automatically uses each version's timestamp.
  */
 export type ObjectGraphIteratorOptions = {
     topDown?: boolean,
@@ -346,7 +347,7 @@ async function walk (
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
  * whose name property is `StopIterator`.
  */
-export async function iterate (
+export async function iterateGraphFromObject (
     hash: SHA256Hash,
     cb: (IteratorCbParam) => Void<Promise<void>>,
     {
@@ -381,7 +382,7 @@ export async function iterate (
 }
 
 /**
- * Same as {@link iterate} but it takes an ID hash instead of a hash and calls the iterator for
+ * Same as {@link iterateGraphFromObject} but it takes an ID hash instead of a hash and calls the iterator for
  * each version of the ID object.
  * @static
  * @async
@@ -396,7 +397,7 @@ export async function iterate (
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
  * whose name property is `StopIterator`.
  */
-export async function iterateAllVersionsOfIdObject (
+export async function iterateGraphFromAllVersionsOfIdObject (
     idHash: SHA256Hash,
     cb: (IteratorCbParam) => Void<Promise<void>>,
     {
