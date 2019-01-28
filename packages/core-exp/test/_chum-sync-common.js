@@ -72,14 +72,8 @@ module.exports.grantAccess = async (o/*: SetAccessParam*/)/*: Promise<AnyObjectC
  */
 module.exports.checkExistence = async (hash/*: SHA256Hash*/)/*: Promise<boolean>*/ => {
     try {
-        await Storage.getObject(hash);
-
-        return true;
+        return await Storage.exists(hash);
     } catch (err) {
-        if (err.name === 'FileNotFoundError') {
-            return false;
-        }
-
         err.stack += (new Error()).stack;
         throw err;
     }
