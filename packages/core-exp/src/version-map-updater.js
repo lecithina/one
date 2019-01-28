@@ -190,7 +190,9 @@ async function serializedAppendEntry (
             break;
 
         case VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN:
-            // Combination of the two options above
+            // Note that it is sufficient if the current Plan created (or attempted to create)
+            // the object at *any* time, it doe snot have to be the latest entry. We just want
+            // to ensure there is an entry for this Plan at all.
             if (mapData.includes(planHash) && mapData.endsWith(objectHash + '\n')) {
                 return;
             }
