@@ -136,7 +136,14 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
                 seenObjects
             );
 
-        case '[object Function]':
+        case '[object Function]': {
+            if (platform === PLATFORMS.LOW_JS) {
+                throw new Error('function.toString() unsupported on low.js');
+            }
+
+            return obj.toString();
+        }
+
         case '[object RegExp]':
             return obj.toString();
 
