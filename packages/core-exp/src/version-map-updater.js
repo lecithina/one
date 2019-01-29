@@ -43,7 +43,7 @@
  */
 
 import type {FileCreationStatus, VersionUpdatePolicyValues} from './storage.js';
-import type {OneVersionedObjectTypes, Void} from './core-types.js';
+import type {Void} from './core-types.js';
 
 import {serializeWithType} from './util/promise.js';
 import {
