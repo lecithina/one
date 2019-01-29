@@ -332,8 +332,8 @@ async function createNewPlanResult (
     // there, if this looks like a(n) (Un)VersionedObjectResult return type.
     const everyResultIsOkay: boolean = returnedObjResults.every(
         (result: AnyObjectCreation): boolean =>
-            typeof result === 'object' && result !== null &&
-            typeof result.obj === 'object' && result.obj !== null &&
+            isObject(result) &&
+            isObject(result.obj) &&
             typeof result.hash === 'string' &&
             typeof result.status === 'string'
     );

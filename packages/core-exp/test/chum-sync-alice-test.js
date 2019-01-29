@@ -51,6 +51,7 @@ const StorageStreams = require('../lib/system/storage-streams.js');
 const StorageHelpers = require('./_storage-helpers.js');
 // const ObjectUtils = require('../lib/object.js');
 // const Instance = require('../lib/instance.js');
+const {isObject} = require('../lib/util/type-checks.js');
 
 const SET_ACCESS_MODE = StorageBaseCommon.SET_ACCESS_MODE;
 
@@ -175,7 +176,7 @@ describe('ChumSync Alice tests', () => {
 
             const [resolve, reject] = requests.get(msg.id) || [];
 
-            if (typeof msg.error === 'object') {
+            if (isObject(msg.error)) {
                 reject(msg.error);
             } else {
                 resolve(msg.data);
