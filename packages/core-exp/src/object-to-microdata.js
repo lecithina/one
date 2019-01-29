@@ -75,7 +75,7 @@ import type {
 import {ORDERED_BY} from './core-types.js';
 import {getRecipe, resolveRuleInheritance} from './object-recipes.js';
 import {stringify} from './util/sorted-stringify.js';
-import {isHash} from './util/type-checks.js';
+import {isHash, isObject} from './util/type-checks.js';
 
 /**
  * ID objects have an attribute data-id-object="true" in their outer span tag. This replaces
@@ -291,7 +291,7 @@ function convertBasicType (
             // The rule must say this is an object (or the isTypeCorrect check above failed) -
             // but it must also actually BE an object. If it's just a regular type let its
             // implicitly called toString() method do the job.
-            if (typeof newVal === 'object' && newVal !== null) {
+            if (isObject(newVal)) {
                 if (rule.valueType === 'object') {
                     // Note: We need a deterministic stringify that produces the exact same
                     // string for similar objects, regardless of object property insertion order.
@@ -570,7 +570,7 @@ export function convertObjToMicrodata (
     obj: $ReadOnly<OneObjectTypes | OneVersionedIdObjectTypes>,
     makeIdObject?: boolean = false
 ): string {
-    if (typeof obj !== 'object') {
+    if (!isObject(obj)) {
         throw new TypeError('Parameter must be an object');
     }
 
