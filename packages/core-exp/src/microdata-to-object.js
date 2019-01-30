@@ -257,29 +257,28 @@ function stringToRegexp (val: string): RegExp {
  * wrong data in the first place.
  * @private
  * @param {string} val
- * @param {function(string)} [parser] - An optional parser function for JSON.parse
  * @returns {*} The returned value is the value encoded in the JSON string
  */
-function stringToObject (
-    val: string,
-    parser?: (string) => mixed = (json: string): mixed => JSON.parse(json)
-): mixed {
-    return parser(unescapeFromHtml(val));
+function stringToObject (val: string): mixed {
+    return JSON.parse(unescapeFromHtml(val));
 }
 
 /**
- * The eval is wrapped in a comma expression so that it is created in global scope
- * and not in the scope of this function - see http://stackoverflow.com/a/9107367/544779
- * We wrap the function in an anonymous function to prevent any names from leaking
- * to global space. The anonymous function is put inside an array because eval does
- * not want to evaluate an anonymous function directly.
- * Also see https://stackoverflow.com/q/1271516/544779
  * @private
  * @param {string} val
- * @returns {Function}
+ * @returns {Map<*>}
  */
-function stringToFunction (val: string): AnyFunction {
-    return (0, eval)('[function () { return ' + unescapeFromHtml(val) + ';}]')[0]();
+function stringToMap (val: string): Map<any, any> {
+    return new Map(JSON.parse(unescapeFromHtml(val)));
+}
+
+/**
+ * @private
+ * @param {string} val
+ * @returns {Set<*>}
+ */
+function stringToSet (val: string): Set<any> {
+    return new Set(JSON.parse(unescapeFromHtml(val)));
 }
 
 /**
@@ -307,7 +306,8 @@ function stringToFunction (val: string): AnyFunction {
  * @property {function(string):*} number - (string) => number
  * @property {function(string):*} regexp - (string) => RegExp
  * @property {function(string):*} object - (string) => Object
- * @property {function(string):*} function - (string) => Function
+ * @property {function(string):*} Map - (string) => Map
+ * @property {function(string):*} Set - (string) => Set
  */
 export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: (string, Void<AnyFunction>) => mixed} = {
     string: stringToString,
@@ -315,7 +315,8 @@ export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: (string, Void<AnyFunctio
     number: stringToNumber,
     regexp: stringToRegexp,
     object: stringToObject,
-    function: stringToFunction
+    Map: stringToMap,
+    Set: stringToSet
 };
 
 /**
@@ -424,7 +425,7 @@ export function parseValue (
         throw new Error(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
     }
 
-    const value: mixed = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr, rule.parser);
+    const value: mixed = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr);
 
     // This _must_ be a string value or somebody managed to sneak an impossible recipe
     // by our Recipe type check. In type-check's ensureRecipeRule() we ensure that a RegExp
