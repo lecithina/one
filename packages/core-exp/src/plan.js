@@ -631,7 +631,7 @@ async function callPlan (
     // order to avoid stringifying the arguments twice we simply pass them through to the actual
     // Plan-creating function.
     // TODO function arguments are not allowed
-    const sArgs: string = stringify(args, true);
+    const sArgs: string = stringify(args);
 
     // Create an ephemeral ID used to prevent running the same Plan, i.e. the exact same code
     // with the exact same arguments, more than once at the same time. Once a Plan's Plan is
