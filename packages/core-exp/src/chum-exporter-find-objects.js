@@ -14,13 +14,35 @@
  */
 
 import type {AddHashToCollectionAndWait, HashesCollectionApi} from './chum-exporter-collector.js';
-import type {FindAccessibleObjectsFn} from './chum-exporter-storage-monitor.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
 import type {TrackingPromiseObj} from './util/promise.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import type {AccessObj, IdAccessObj} from './core-types.js';
 import type {IteratorCbParam, ObjectGraphIteratorOptions} from './object-graph-iterator.js';
+
+/**
+ * Type for a function created by {@link createFindAccessibleObjects} that takes four parameters:
+ *
+ * 1. `createdAfter: number,`
+ * 2. `idObjectsLatestOnly: boolean,`
+ * 3. `keepRunning: boolean,`
+ * 4. `maxNotificationDelay: number`
+ *
+ * The function returns a promise that resolves with `undefined`.
+ * @typedef {Function} FindAccessibleObjectsFn
+ * @param {number} createdAfter
+ * @param {boolean} idObjectsLatestOnly
+ * @param {boolean} keepRunning
+ * @param {number} maxNotificationDelay
+ * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
+ */
+export type FindAccessibleObjectsFn = (
+    createdAfter: number,
+    idObjectsLatestOnly: boolean,
+    keepRunning: boolean,
+    maxNotificationDelay: number
+) => Promise<void>;
 
 /**
  * @typedef {Function} WaitForRemoteToCatchUpFn
@@ -38,7 +60,7 @@ export type WaitForRemoteToCatchUpFn = () => Promise<void>;
  * @param {IteratorCbParam} iteratorCbParam
  * @returns {undefined} Returns a promise that resolves with `undefined`
  */
-type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
+export type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
 
 /**
  * This structure is used to return values obtained from parsing the version map of a versioned
@@ -263,7 +285,6 @@ const createProcessAccessObjDataFn = (
     // StopIterator error was deliberately thrown
     let iteratorsCompleted: boolean = true;
 
-    // Clone the array to avoid mutating the original
     const mutableCloneOfAccessObjectData: Array<HashAndIdHashAndTimestamp> = [...accessObjectData];
 
     while (mutableCloneOfAccessObjectData.length > 0 && iteratorsCompleted) {

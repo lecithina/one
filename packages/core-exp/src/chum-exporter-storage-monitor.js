@@ -13,7 +13,11 @@
  * @module
  */
 
-import type {GraphIteratorFn, ProcessAccessObjsDataFn} from './chum-exporter-find-objects.js';
+import type {
+    GraphIteratorFn,
+    HashesCollectorFn,
+    ProcessAccessObjsDataFn
+} from './chum-exporter-find-objects.js';
 import type {
     AccessObj,
     GroupObj,
@@ -23,52 +27,9 @@ import type {
     Void
 } from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
-import type {IteratorCbParam} from './object-graph-iterator.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
 import type {VersionedObjectResult} from './storage.js';
 import type {NeverFailAsyncErrorWrappedFn, NeverFailAsyncErrorWrapper} from './util/function.js';
-
-/**
- * @typedef {Function} WaitForRemoteToCatchUpFn
- * @returns {Promise<undefined>}
- */
-export type WaitForRemoteToCatchUpFn = () => Promise<void>;
-
-/**
- * Type for a function created by {@link createFindAccessibleObjects} that takes four parameters:
- *
- * 1. `createdAfter: number,`
- * 2. `idObjectsLatestOnly: boolean,`
- * 3. `keepRunning: boolean,`
- * 4. `maxNotificationDelay: number`
- *
- * The function returns a promise that resolves with `undefined`.
- * @typedef {Function} FindAccessibleObjectsFn
- * @param {number} createdAfter
- * @param {boolean} idObjectsLatestOnly
- * @param {boolean} keepRunning
- * @param {number} maxNotificationDelay
- * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
- */
-export type FindAccessibleObjectsFn = (
-    createdAfter: number,
-    idObjectsLatestOnly: boolean,
-    keepRunning: boolean,
-    maxNotificationDelay: number
-) => Promise<void>;
-
-/**
- * Chum exporter callback function for the
- * {@link module:object-graph-iterator|object graph iterator} iterating over all accessible
- * objects starting from reference object links in {@link AccessObj|Access[Mutable]} objects.
- * The function collects hashes of accessible objects as well as ID object link hashes. It does
- * not collect objects created before a cutoff timestamp sent by the remote instance.
- * @private
- * @typedef {Function} HashesCollectorFn
- * @param {IteratorCbParam} [iteratorCbParam]
- * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
- */
-type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
 
 /**
  * See module {@link module:chum-exporter-storage-monitor|chum-exporter-storage-monitor}.

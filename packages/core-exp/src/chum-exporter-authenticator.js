@@ -13,7 +13,7 @@
  * @module
  */
 
-import type {FindAccessibleObjectsFn} from './chum-exporter-storage-monitor.js';
+import type {FindAccessibleObjectsFn} from './chum-exporter-find-objects.js';
 import type {AnyFunction, Void} from './core-types.js';
 import type {ExporterStats} from './chum-exporter.js';
 import type {MessageBusObj} from './message-bus.js';
