@@ -571,8 +571,8 @@ function convertObject (
  * Convert the Javascript object representation of a ONE object to microdata following the
  * rules in object-recipes.js. An exception is thrown if there is a problem during the conversion.
  * **Note** Any property not found in a rule is ignored - we iterate over the rules and
- * then check for a property on the object. Also, any rule for which there is no data is ignored
- * unless it is an ID rule, since properties identifying the object cannot be missing.
+ * then check for a property on the object. Also ignored are rules marked as *optional* if there
+ * indeed is no data for them.
  * @static
  * @param {OneObjectTypes} obj - A Javascript object describing a ONE object
  * @param {boolean} [makeIdObject=false] - If set to true only rules marked as ID-object rules are
