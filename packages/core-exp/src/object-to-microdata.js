@@ -396,16 +396,15 @@ function convertValue (
     // Our policy: Keep the function parameter immutable
     let newValues = val;
 
-    // If "valueType" is "object" the whole thing is JSON.stringified as-is, but the conversion
-    // function expects an array of values so we need to wrap it
-    if (rule.valueType === 'object') {
-        return convertBasicType(rule, [newValues]);
-    }
-
-    // If value is a single item, make it an array so that it has a "map" function. This way we
-    // don't need to differentiate between individual and array values - the output for both is
-    // the same except for being multiplied.
-    if (!Array.isArray(newValues)) {
+    // Wrap all non-list values in an array
+    // 1. If value is a single item, make it an array so that it has a "map" function. This way we
+    //    don't need to differentiate between individual and array values - the output for both is
+    //    the same except for being multiplied.
+    // 2. If the value is an "object" The whole value is JSON.stringified as-is, so there only
+    //    is a single value (lists are disallowed for this value type). Since that value can be
+    //    an array the first condition would be triggered and the wrapping for all non-list
+    //    values would not take place.
+    if (!Array.isArray(newValues) || rule.valueType === 'object') {
         newValues = [newValues];
     }
 
