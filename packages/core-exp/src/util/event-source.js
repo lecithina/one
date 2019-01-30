@@ -81,6 +81,7 @@
  */
 
 import type {Null} from '../core-types.js';
+import {isFunction} from './type-checks.js';
 
 /**
  * Event handler callback functions
@@ -146,7 +147,7 @@ export function createEventSource<T> (): EventSource<T> {
 
         listeners.add(fn);
 
-        if (API.onListenerChange !== null) {
+        if (isFunction(API.onListenerChange)) {
             API.onListenerChange(listeners.size - 1, listeners.size, fn);
         }
     }
