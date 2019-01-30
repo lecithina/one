@@ -237,12 +237,14 @@ module.exports = {
         // Disallow string concatenation when using _dirname and _filename
         'no-path-concat': 'error',
         // Disallow redeclaring variables
-        'no-redeclare': 'error',
+        'no-redeclare': ['error', { 'builtinGlobals': true }],
         // Disallows unnecessary return await
         'no-return-await': 'error',
         // Disallow Self Assignment
         'no-self-assign': 'error',
         'no-self-compare': 'error',
+        // Disallow variable declarations from shadowing variables declared in the outer scope
+        'no-shadow': 'error',
         'no-sync': 'error',
         // Disallow tabs in file
         'no-tabs': 'error',
