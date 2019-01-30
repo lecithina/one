@@ -394,18 +394,24 @@ function convertValue (
     }
 
     // Our policy: Keep the function parameter immutable
-    let newVal = val;
+    let newValues = val;
+
+    // If "valueType" is "object" the whole thing is JSON.stringified as-is, but the conversion
+    // function expects an array of values so we need to wrap it
+    if (rule.valueType === 'object') {
+        return convertBasicType(rule, [newValues]);
+    }
 
     // If value is a single item, make it an array so that it has a "map" function. This way we
     // don't need to differentiate between individual and array values - the output for both is
     // the same except for being multiplied.
-    if (!Array.isArray(newVal) || rule.valueType === 'object') {
-        newVal = [newVal];
+    if (!Array.isArray(newValues)) {
+        newValues = [newValues];
     }
 
     // The opposite of "missing value": there are too many.  If "valueType" is "object" the
     // "newVal" array is JSON-sorted-stringified.
-    if (rule.list === undefined && newVal.length > 1 && rule.valueType !== 'object') {
+    if (rule.list === undefined && newValues.length > 1 && rule.valueType !== 'object') {
         throw new Error(
             `Property "${rule.itemprop}" should not be array; Rule: ${stringify(rule)}`
         );
@@ -416,12 +422,12 @@ function convertValue (
     if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
         // Include another ONE object. We expect the value to be an array of objects of the
         // types given in the rule.
-        return convertIncludedObject(rule, newVal);
+        return convertIncludedObject(rule, newValues);
     } else if (Array.isArray(rule.rule)) {
         // Similar to "referenceTo", but instead of the rules of another ONE object the rules
         // are included in our own recipe, and the included object has no "type"
         return convertNestedObjects(
-            newVal,
+            newValues,
             rule.itemprop,
             rule.rule,
             rule.list !== ORDERED_BY.APP
@@ -430,7 +436,7 @@ function convertValue (
 
     // A single value of type string, number, boolean, regexp, or object. The first four
     // have a usable toString() method, objects have to be stringified.
-    return convertBasicType(rule, newVal);
+    return convertBasicType(rule, newValues);
 }
 
 /**
