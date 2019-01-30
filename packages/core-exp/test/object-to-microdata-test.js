@@ -94,7 +94,7 @@ describe('Object to Microdata conversion tests', () => {
         ].join(''));
     });
 
-    it('should convert "OneTest$TypeTest" object to microdata', () => {
+    it('should convert "OneTest$TypeTest" object (with array to json) to microdata', () => {
         const microdata/*: string*/ = convertObjToMicrodata({
             type: 'OneTest$TypeTest',
             string: ['winfried \'win\'fried\' "winfried""', ''],
@@ -113,15 +113,17 @@ describe('Object to Microdata conversion tests', () => {
                 new Set(),
                 new Set([1, 2, 3])
             ],
+            // OBJECT IS AN ARRAY test
             // Always stored as single value even if "list" was set (which checks forbid)
             object: [
                 {
                     array: [],
-                    bar: 'foo',
                     set: new Set([1, 2, 3]),
+                    bar: 'foo',
                     map: new Map([['key1', 'value1'], ['key2', 'value2']])
                 },
-                [1, 2, 3]
+                [1, 2, 3],
+                42
             ]
         });
 
@@ -136,11 +138,90 @@ describe('Object to Microdata conversion tests', () => {
                 '<span itemprop="number">42</span>',
                 '<span itemprop="number">1.2e+23</span>',
                 '<span itemprop="number">0.01</span>',
-                '<span itemprop="object">[{"array":[],"bar":"foo","map":[["key1","value1"],["key2","value2"]],"set":[1,2,3]},[1,2,3]]</span>',
+                '<span itemprop="object">',
+                '[',
+                    '{',
+                        '"array":[],',
+                        '"bar":"foo",',
+                        '"map":[["key1","value1"],["key2","value2"]],',
+                        '"set":[1,2,3]',
+                    '},',
+                    '[1,2,3],',
+                    '42',
+                ']',
+                '</span>',
                 '<span itemprop="Map">[]</span>',
                 '<span itemprop="Map">[["key1","value1"],["key2","value2"]]</span>',
                 '<span itemprop="Set">[]</span>',
                 '<span itemprop="Set">[1,2,3]</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+    });
+
+    /*
+    <span itemprop="object">42</span>
+    <span itemprop="object">[1,2,3]</span>
+    <span itemprop="object">{"array":[],"bar":"foo","map":[["key1","value1"],["key2","value2"]],"set":[1,2,3]}</span>
+     */
+
+    it('should convert "OneTest$TypeTest" (with nested array to json) to microdata', () => {
+        const microdata/*: string*/ = convertObjToMicrodata({
+            type: 'OneTest$TypeTest',
+            // OBJECT IS A NESTED ARRAY test
+            object: [
+                [
+                    {
+                        set: new Set([1, 2, 3]),
+                        map: new Map([['key1', 'value1'], ['key2', 'value2']]),
+                        array: [],
+                        bar: 'foo'
+                    }
+                ]
+            ]
+        });
+
+        expect(microdata).to.equal([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
+                '<span itemprop="object">',
+                '[[' +
+                    '{',
+                        '"array":[],',
+                        '"bar":"foo",',
+                        '"map":[["key1","value1"],["key2","value2"]],',
+                        '"set":[1,2,3]',
+                    '}' +
+                ']]',
+                '</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+    });
+
+    it('should convert "OneTest$TypeTest" (with object to json) to microdata', () => {
+        const microdata/*: string*/ = convertObjToMicrodata({
+            type: 'OneTest$TypeTest',
+            // OBJECT IS AN OBJECT test
+            object: {
+                set: new Set([1, 2, 3]),
+                map: new Map([['key1', 'value1'], ['key2', 'value2']]),
+                array: [],
+                bar: 'foo'
+            }
+        });
+
+        expect(microdata).to.equal([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
+                '<span itemprop="object">',
+                '{',
+                    '"array":[],',
+                    '"bar":"foo",',
+                    '"map":[["key1","value1"],["key2","value2"]],',
+                    '"set":[1,2,3]',
+                '}',
+                '</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
         ].join(''));
@@ -323,7 +404,8 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should FAIL to convert to ID object if the object is not versioned', () => {
-        const microdataFn = () => convertObjToMicrodata({
+        const microdataFn = () => convertObjToMicrodata(
+            {
                 type: 'OneTest$KeyValueMap',
                 object: 'ownerObjectHash',
                 name: 'Person => OneTest$Email',
@@ -338,7 +420,8 @@ describe('Object to Microdata conversion tests', () => {
                     }
                 ]
             },
-            true);
+            true
+        );
 
         expect(microdataFn).to.throw(TypeError, 'Cannot make ID object from unversioned obj.');
     });
@@ -354,7 +437,8 @@ describe('Object to Microdata conversion tests', () => {
         expect(microdataFn).to.throw(Error, 'Mandatory property "email" missing');
     });
 
-    it('should FAIL to convert object with an array on a single-value-property to microdata',
+    it(
+        'should FAIL to convert object with an array on a single-value-property to microdata',
         () => {
             // $FlowExpectedError - Test for failure
             const microdataFn = () => convertObjToMicrodata({
@@ -371,7 +455,8 @@ describe('Object to Microdata conversion tests', () => {
                 'Property "name" should not be array; Rule:' +
                 ' {"itemprop":"name","optional":true}'
             );
-        });
+        }
+    );
 
     it('should convert (a recursive) key-value map object to key-value map microdata', () => {
         const microdata = convertObjToMicrodata({
@@ -607,7 +692,8 @@ describe('Object to Microdata conversion tests', () => {
         });
 
         expect(convertFn).to.throw(
-            TypeError, `Property "string" value "${improperValue}" does not match RegExp /^[\\w"'\\s]*$/`
+            TypeError,
+            `Property "string" value "${improperValue}" does not match RegExp /^[\\w"'\\s]*$/`
         );
     });
 });
