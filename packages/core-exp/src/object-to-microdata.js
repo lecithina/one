@@ -75,7 +75,7 @@ import type {
 import {ORDERED_BY} from './core-types.js';
 import {getRecipe, resolveRuleInheritance} from './object-recipes.js';
 import {stringify} from './util/sorted-stringify.js';
-import {isHash, isObject} from './util/type-checks.js';
+import {getObjTypeName, isHash, isObject} from './util/type-checks.js';
 
 /**
  * ID objects have an attribute data-id-object="true" in their outer span tag. This replaces
@@ -228,11 +228,15 @@ function isTypeCorrect (newVal: mixed, valueType?: ValueTypeStrings = 'string'):
         return true;
     }
 
-    if (valueType === 'function' && Object.prototype.toString.call(newVal) === '[object Function]') {
+    if (valueType === 'regexp' && getObjTypeName(newVal) === 'RegExp') {
         return true;
     }
 
-    if (valueType === 'regexp' && Object.prototype.toString.call(newVal) === '[object RegExp]') {
+    if (valueType === 'Map' && getObjTypeName(newVal) === 'Map') {
+        return true;
+    }
+
+    if (valueType === 'Set' && getObjTypeName(newVal) === 'Set') {
         return true;
     }
 
@@ -292,18 +296,26 @@ function convertBasicType (
             // but it must also actually BE an object. If it's just a regular type let its
             // implicitly called toString() method do the job.
             if (isObject(newVal)) {
-                if (rule.valueType === 'object') {
-                    // Note: We need a deterministic stringify that produces the exact same
-                    // string for similar objects, regardless of object property insertion order.
-                    newVal = stringify(newVal);
-                } else if (rule.valueType === 'regexp') {
-                    // Regular expressions are objects but have an adequate toString() method
-                    newVal = newVal.toString();
-                } else {
-                    throw new TypeError(
-                        `Unexpected object as value for itemprop "${rule.itemprop}": ` +
-                        '", Value: ' + stringify(newVal)
-                    );
+                switch (rule.valueType) {
+                    case 'regexp':
+                        // Regular expressions are objects but have an adequate toString() method
+                        newVal = newVal.toString();
+                        break;
+
+                    case 'Map':
+                    case 'Set':
+                    case 'object':
+                        // Note: We need a deterministic stringify that produces the exact same
+                        // string for similar objects, regardless of object property insertion
+                        // order.
+                        newVal = stringify(newVal);
+                        break;
+
+                    default:
+                        throw new TypeError(
+                            `Unexpected object as value for itemprop "${rule.itemprop}": ` +
+                            '", Value: ' + stringify(newVal)
+                        );
                 }
             }
 

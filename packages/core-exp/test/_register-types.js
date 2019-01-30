@@ -141,16 +141,14 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             },
             {
                 itemprop: 'Map',
-                valueType: 'object',
-                // Array of Map objects
-                parser: (json/*: string*/) => JSON.parse(json).map(o => new Map(o)),
+                valueType: 'Map',
+                list: CoreTypes.ORDERED_BY.APP,
                 optional: true
             },
             {
                 itemprop: 'Set',
-                valueType: 'object',
-                // Array of Set objects
-                parser: (json/*: string*/) => JSON.parse(json).map(o => new Set(o)),
+                valueType: 'Set',
+                list: CoreTypes.ORDERED_BY.APP,
                 optional: true
             }
         ]

@@ -252,8 +252,9 @@ export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes
  * - boolean
  * - number
  * - regexp (A regular Expression object)
- * - object (includes arrays; option to specify a parser function for JSON.parse)
- * - function (Javascript code)
+ * - object (includes arrays)
+ * - Map (Javascript Map object)
+ * - Set (Javascript Set object)
  *
  * Conversion from and to the types is performed upon writing and reading ONE microdata objects:
  *
@@ -262,9 +263,16 @@ export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes
  * information. By default everything remains a string.
  *
  * @global
- * @typedef {("string"|"boolean"|"number"|'regexp'|"object"|"function")} ValueTypeStrings
+ * @typedef {("string"|"boolean"|"number"|'regexp'|"object"|"Map"|"Set)} ValueTypeStrings
  */
-export type ValueTypeStrings = 'string' | 'boolean' | 'number' | 'regexp' | 'object' | 'function';
+export type ValueTypeStrings =
+    'string'
+    | 'boolean'
+    | 'number'
+    | 'regexp'
+    | 'object'
+    | 'Map'
+    | 'Set';
 
 /**
  * There are two Access objects that are identical in structure and purpose except for in name:
@@ -987,8 +995,7 @@ export type PlanEndObj = {|
  *         },
  *         {
  *             itemprop: property3-name
- *             valueType: 'object',
- *             parser: json => new Map(JSON.parse(json))
+ *             valueType: 'Map'
  *         },
  *         {
  *             itemprop: property4-name
@@ -1054,57 +1061,55 @@ export type RecipeIdObj = {|
  * <PROJECT_HOME>/src/type-checks.js
  * @global
  * @typedef {Object} RecipeRule
- * @property {string} itemprop Create a microdata span tag with attribute "itemprop". Equivalent
+ * @property {string} itemprop - Create a microdata span tag with attribute "itemprop". Equivalent
  * to the "key" in a Javascript object literal. The equivalent of the "value" is, again similar
  * to a JS object, either another object (recursion: see "referenceTo" below) or an actual
  * value (string).
- * @property {boolean} [makeHref] If this is true, which it should be only for Reference links,
+ * @property {boolean} [makeHref] - If this is true, which it should be only for Reference links,
  * the microdata will show this property as HTML A link tag instead of as a span, pointing to
  * the value.
- * @property {Set<OneObjectTypeNames>} [referenceTo] Include another recipe as a sub-item. Create
+ * @property {Set<OneObjectTypeNames>} [referenceTo] - Include another recipe as a sub-item. Create
  * microdata span tag for complex data with attributes itemscope and
  * itemtype="http://refin.io/{THIS TYPE}". The actual values are placed in inner span tags with
  * an itemprop attribute. This is a list of acceptable types to include. The "itemprop" either
  * is a "Reference" object, or in imploded microdata those objects themselves are included. If
  * the list includes the type string '*' the meaning is "any type".
- * @property {Set<OneVersionedObjectTypeNames>} [idReferenceTo] Same as `referenceTo` but the
+ * @property {Set<OneVersionedObjectTypeNames>} [idReferenceTo] - Same as `referenceTo` but the
  * reference points to an ID hash.
- * @property {boolean} [isId=false] Whether this is an ID field for this type. If not present
+ * @property {boolean} [isId=false] - Whether this is an ID field for this type. If not present
  * "false" is assumed.
- * @property {('orderedByONE'|'orderedByApp')} [list] If missing the rule describes a single
+ * @property {('orderedByONE'|'orderedByApp')} [list] - If missing the rule describes a single
  * value. If set the rule describes a list of items represented by an Array object in Javascript.
  * See {@link module:object-recipes.LIST_OPTIONS|LIST_OPTIONS} for details.
  * **NOTE:** Use the exported `LIST_OPTIONS` object from the `object-recipes` module and not
  * static strings, because the actual values could change!
- * @property {boolean} [hashLink] If true the value or values are SHA-256 hashes pointing to
+ * @property {boolean} [hashLink] - If true the value or values are SHA-256 hashes pointing to
  * a concrete ONE object in storage. **Only the built-in "Reference" object type is allowed to
  * have such a property.**
- * @property {boolean} [idLink] If true the value or values are SHA-256 ID(!) hashes pointing to
+ * @property {boolean} [idLink] - If true the value or values are SHA-256 ID(!) hashes pointing to
  * all versions of a versioned One object. **Only the built-in "Reference" object type is allowed
  * to have such a property.**
- * @property {boolean} [clobLink] If true this property is a hash that points to a UTF-8 CLOB file
- * @property {boolean} [blobLink] If true this property is a hash that points to a BLOB file
- * @property {ValueTypeStrings} [valueType] The Javascript type of this property:
- * After reading microdata everything is a "string", settings this to "boolean", "number",
- * "object" (for JSON), "Map" or "Set" lets the Microdata => (JS) Object converter know that it
- * has to convert the strings to these types. The default is "string", because everything
- * already is a string anyway when stored as HTML microdata.
- * @property {function(string):*} [parser] When `valueType` is set to `object` it is possible to
- * add a parser function that gets the JSON string and returns the desired revived result type
- * @property {RegExp} [regexp] When the property type is `string` (default), this optional
+ * @property {boolean} [clobLink] - If true this property is a hash that points to a UTF-8 CLOB file
+ * @property {boolean} [blobLink] - If true this property is a hash that points to a BLOB file
+ * @property {ValueTypeStrings} [valueType] - The Javascript type of this property: After
+ * reading microdata everything is a "string". Setting this to "boolean", "number", "object"
+ * (for JSON), "Map" or "Set" lets the Microdata => (JS) Object converter know that it has to
+ * convert the strings to these types. The default is "string", because everything already is a
+ * string anyway when stored as HTML microdata.
+ * @property {RegExp} [regexp] - When the property type is `string` (default), this optional
  * parameter allows to specify a regular expression to check the string against. The check will
  * be performed when storing a ONE object in Javascript object format, specifically, when the
  * object is converted to microdata. This includes objects transferred via Chum exchanges with
  * other ONE instances, where each received object is converted and checked against its recipe.
- * @property {boolean} [optional] If undefined `false` is assumed, if set to `true` the property
+ * @property {boolean} [optional] - If undefined `false` is assumed, if set to `true` the property
  * may be left out.
- * @property {Array<RecipeRule>} [rule] An array of {@link RecipeRule} rules for a nested data
+ * @property {Array<RecipeRule>} [rule] - An array of {@link RecipeRule} rules for a nested data
  * property. It works just like including a full ONE object on a `referenceTo` enabled property
  * but without using an actual ONE object, only the data.
  * @property {string} [name] Optional name for this rule. This can be used for recursion, by
  * linking to a named rule. This can be done by linking to a named parent rule from within a
  * nested object array of rules.
- * @property {string} [inheritFromNamedRule] Optional link to a named rule. The current rule
+ * @property {string} [inheritFromNamedRule] - Optional link to a named rule. The current rule
  * *inherits* all properties of the linked rule and can override them or add to them with its
  * own properties.
  * **Note: It is only possible to link to rules in the same recipe.** Forward-links to rules at
@@ -1152,7 +1157,6 @@ export type RecipeRule = {|
     clobLink?: boolean,  // CLOB file link (plain hash)
     blobLink?: boolean,  // BLOB file link (plain hash)
     valueType?: ValueTypeStrings,
-    parser?: (json: string) => any,
     regexp?: RegExp,
     optional?: boolean,
     // Nested objects
@@ -1454,8 +1458,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
                 // receive an acknowledgement
                 // <span itemprop="unacknowledged">["hash1","hash2"]</span>
                 itemprop: 'unacknowledged',
-                valueType: 'object',
-                parser: json => new Set(JSON.parse(json)),
+                valueType: 'Set',
                 optional: true
             },
             {
@@ -1850,16 +1853,14 @@ export const CORE_RECIPES: Array<RecipeObj> = [
                         // type?: Set<OneObjectTypeNames | '*'>,
                         // <span itemprop="referenceTo">${...}</span>
                         itemprop: 'referenceTo',
-                        valueType: 'object',
-                        parser: json => new Set(JSON.parse(json)),
+                        valueType: 'Set',
                         optional: true
                     },
                     {
                         // type?: Set<OneVersionedObjectTypeNames | '*'>,
                         // <span itemprop="referenceTo">${...}</span>
                         itemprop: 'idReferenceTo',
-                        valueType: 'object',
-                        parser: json => new Set(JSON.parse(json)),
+                        valueType: 'Set',
                         optional: true
                     },
                     {
@@ -1902,15 +1903,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
                         // valueType?: ValueTypeStrings
                         // <span itemprop="valueType">...</span>
                         itemprop: 'valueType',
-                        regexp: /^(string|boolean|number|regexp|object|function)$/,
-                        optional: true
-                    },
-                    {
-                        // If valueType is 'object' one can have a custom "parser" function that
-                        // gets the JSON string as argument <span itemprop="parser">...Javascript
-                        // parser function body code...</span>
-                        itemprop: 'parser',
-                        valueType: 'function',
+                        regexp: /^(string|boolean|number|regexp|object|Map|Set)$/,
                         optional: true
                     },
                     {

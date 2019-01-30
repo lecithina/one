@@ -356,8 +356,10 @@ describe('Microdata to Object conversion tests', () => {
                 '<span itemprop="number">1.2e+23</span>',
                 '<span itemprop="number">0.01</span>',
                 '<span itemprop="object">[{"array":[1,2,3],"bar":"foo","obj":{}},[1,2,3]]</span>',
-                '<span itemprop="Map">[[],[["key1","value1"],["key2","value2"]]]</span>',
-                '<span itemprop="Set">[[],[1,2,3]]</span>',
+                '<span itemprop="Map">[]</span>',
+                '<span itemprop="Map">[["key1","value1"],["key2","value2"]]</span>',
+                '<span itemprop="Set">[]</span>',
+                '<span itemprop="Set">[1,2,3]</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
         ].join(''));
@@ -587,7 +589,6 @@ describe('Microdata to Object conversion tests', () => {
                 '<span itemprop="rule">',
                     '<span itemprop="itemprop">prop4</span>',
                     '<span itemprop="valueType">object</span>',
-                    '<span itemprop="parser">json =&gt; new Set(JSON.parse(json))</span>',
                 '</span>',
                 '<span itemprop="rule">',
                     '<span itemprop="itemprop">prop5</span>',
@@ -600,11 +601,6 @@ describe('Microdata to Object conversion tests', () => {
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
         ].join(''));
-
-        expect(obj.rule[3].parser.toString()).to.equal('json => new Set(JSON.parse(json))');
-        // HACK: "deep.equal" cannot compare a function. We just checked it so just for the test
-        // we replace it with a string so that makes it clear what it is supposed to be.
-        obj.rule[3].parser = 'json => new Set(JSON.parse(json))';
 
         expect(obj).to.deep.equal({
             type: 'Recipe',
@@ -633,8 +629,7 @@ describe('Microdata to Object conversion tests', () => {
                 },
                 {
                     itemprop: 'prop4',
-                    valueType: 'object',
-                    parser: 'json => new Set(JSON.parse(json))'  // SEE HACK COMMENT ABOVE
+                    valueType: 'object'
                 },
                 {
                     itemprop: 'prop5',
