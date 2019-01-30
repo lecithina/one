@@ -14,10 +14,8 @@
 
 import type {AnyObject} from '../core-types.js';
 
-import {PLATFORMS} from '../platforms.js';
-import {platform} from '../system/platform.js';
 import {uniqueArrayFromArray} from './function.js';
-import {isObject} from './type-checks.js';
+import {getObjTypeName, isObject} from './type-checks.js';
 
 /**
  * Internal JSON string build function for (pure) objects and for Error objects (common code
@@ -31,7 +29,8 @@ import {isObject} from './type-checks.js';
 const buildObjString = (
     obj: $ReadOnly<AnyObject>,
     keys: Array<string>,
-    seenObjects: Set<AnyObject>
+    seenObjects: Set<AnyObject>,
+    allowFunctions: boolean
 ): string => {
     keys.sort();
 
@@ -55,7 +54,8 @@ const buildObjString = (
             jsonStr += '"' + keys[i] + '":' + actualStringify(
                 obj[keys[i]],
                 // Each call needs an independent copy of "seenObjects"
-                new Set(seenObjects)
+                new Set(seenObjects),
+                allowFunctions
             );
         }
     }
@@ -72,7 +72,7 @@ const buildObjString = (
  * @param {Set<Object>} seenObjects
  * @returns {string} Returns a JSON string
  */
-function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
+function actualStringify (obj: any, seenObjects: Set<AnyObject>, allowFunctions: boolean): string {
     let jsonStr = '';
 
     // Circle detection - Like the native stringify function we do not handle circles, but we want
@@ -85,15 +85,15 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
         seenObjects.add(obj);
     }
 
-    switch (Object.prototype.toString.call(obj)) {
+    switch (getObjTypeName(obj)) {
 
-        case '[object Array]': {
+        case 'Array': {
             jsonStr = '[';
 
             // NOTE: Before converting to a more "fancy" loop make a performance comparison
             for (let i = 0; i < obj.length; i++) {
                 // Each call needs an independent copy of "seenObjects"
-                jsonStr += actualStringify(obj[i], new Set(seenObjects));
+                jsonStr += actualStringify(obj[i], new Set(seenObjects), allowFunctions);
 
                 if (i < obj.length - 1) {
                     jsonStr += ',';
@@ -103,23 +103,12 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
             return jsonStr + ']';
         }
 
-        case '[object Object]': {
-            // HACK/WORKAROUND for React Native and low.js bugs
-            // https://github.com/facebook/react-native/issues/19594
-            // https://github.com/neonious/lowjs/issues/32
-            if (
-                (platform === PLATFORMS.REACT_NATIVE || platform === PLATFORMS.LOW_JS) &&
-                (obj instanceof Set || obj instanceof Map)
-            ) {
-                return actualStringify([...obj], seenObjects);
-            }
-
+        case 'Object':
             return typeof obj.toJSON === 'function' ?
-                actualStringify(obj.toJSON(), seenObjects) :
-                buildObjString(obj, Object.keys(obj), seenObjects);
-        }
+                actualStringify(obj.toJSON(), seenObjects, allowFunctions) :
+                buildObjString(obj, Object.keys(obj), seenObjects, allowFunctions);
 
-        case '[object Error]':
+        case 'Error':
             // About the "keys" (2nd parameter):
             // Make sure "name", "message" and "stack" are in the array because during testing
             // Firefox did not have "stack" and the name (e.g. "TypeError" was missing too; also
@@ -133,41 +122,42 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
                     // Any additional Error object properties
                     ...Reflect.ownKeys(obj)
                 ]),
-                seenObjects
+                seenObjects,
+                allowFunctions
             );
 
-        case '[object Function]': {
-            if (platform === PLATFORMS.LOW_JS) {
-                throw new Error('function.toString() unsupported on low.js');
+        case 'Function': {
+            if (allowFunctions) {
+                return `[function: ${obj.name}]`;
             }
 
-            return obj.toString();
+            throw new Error(`Encountered function ${String(obj)}: Functions are not allowed`);
         }
 
-        case '[object RegExp]':
+        case 'RegExp':
             return obj.toString();
 
-        case '[object Date]':
+        case 'Date':
             return '"' + obj.toJSON() + '"';
 
-        case '[object Set]':
-            return actualStringify([...obj], seenObjects);
+        case 'Set':
+            return actualStringify([...obj], seenObjects, allowFunctions);
 
-        case '[object Map]':
-            return actualStringify([...obj], seenObjects);
+        case 'Map':
+            return actualStringify([...obj], seenObjects, allowFunctions);
 
-        case '[object Undefined]':
+        case 'Undefined':
             // Same as JSON.stringify for compatibility. The special case when stringify gets
             // "undefined" as its only input is handled in the exported parent function, the
             // case where object property values are undefined is handled in buildObjString()
             return 'null';
 
-        case '[object Symbol]':
-            // Same as JSON.stringify for compatibility
+        case 'Symbol':
             throw new Error(`Encountered symbol ${String(obj)}: Symbols are not allowed`);
 
         default:
             return JSON.stringify(obj);
+
     }
 }
 
@@ -209,13 +199,13 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
  * @static
  * @param {*} obj - A value or an object.
  * @returns {string} Returns a JSON string
- */
-export function stringify (obj: any): string {
+ */ // TODO remove temporary hack "allowFunctions"
+export function stringify (obj: any, allowFunctions: boolean = false): string {
     // Same behavior as JSON.stringify
     if (obj === undefined) {
         return obj;
     }
 
     // Use an inner function to hide the internal circle detection array parameter
-    return actualStringify(obj, new Set());
+    return actualStringify(obj, new Set(), allowFunctions);
 }

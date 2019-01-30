@@ -630,7 +630,8 @@ async function callPlan (
     // hash by themselves: the name of the module and the sorted-stringified parameters. In
     // order to avoid stringifying the arguments twice we simply pass them through to the actual
     // Plan-creating function.
-    const sArgs: string = stringify(args);
+    // TODO function arguments are not allowed
+    const sArgs: string = stringify(args, true);
 
     // Create an ephemeral ID used to prevent running the same Plan, i.e. the exact same code
     // with the exact same arguments, more than once at the same time. Once a Plan's Plan is
