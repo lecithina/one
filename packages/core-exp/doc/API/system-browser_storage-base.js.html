@@ -177,7 +177,7 @@ export function initStorage (
             );
 
             // $FlowIssue - no entry for "onclose" in interface IDBDatabase
-            db.onclose = _event => undefined;
+            db.onclose = ignore => undefined;
 
             db.onversionchange = (event: IDBVersionChangeEvent) => {
                 if (event.newVersion === null) {

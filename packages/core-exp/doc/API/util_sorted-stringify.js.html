@@ -42,10 +42,8 @@
 
 import type {AnyObject} from '../core-types.js';
 
-import {PLATFORMS} from '../platforms.js';
-import {platform} from '../system/platform.js';
 import {uniqueArrayFromArray} from './function.js';
-import {isObject} from './type-checks.js';
+import {getObjTypeName, isFunction, isObject, isSymbol} from './type-checks.js';
 
 /**
  * Internal JSON string build function for (pure) objects and for Error objects (common code
@@ -68,11 +66,7 @@ const buildObjString = (
     for (let i = 0; i &lt; keys.length; i++) {
         // Compatibility with JSON.stringify: object properties that are undefined or point to a
         // symbol are excluded
-        if (
-            obj[keys[i]] !== undefined &amp;&amp;
-            // $FlowIssue - https://github.com/facebook/flow/issues/1015 ("symbol")
-            typeof obj[keys[i]] !== 'symbol'
-        ) {
+        if (obj[keys[i]] !== undefined &amp;&amp; !isSymbol(obj[keys[i]])) {
             // If a property is undefined it is skipped, so checking what we added to the JSON
             // string thus far is a better option than the others that I thought of, including
             // building an array and then calling join(',') on it (wasted memory allocation).
@@ -113,9 +107,12 @@ function actualStringify (obj: any, seenObjects: Set&lt;AnyObject>): string {
         seenObjects.add(obj);
     }
 
-    switch (Object.prototype.toString.call(obj)) {
+    // Extra variable to make it available for error messages
+    const typeName: string = getObjTypeName(obj);
 
-        case '[object Array]': {
+    switch (typeName) {
+
+        case 'Array': {
             jsonStr = '[';
 
             // NOTE: Before converting to a more "fancy" loop make a performance comparison
@@ -131,23 +128,15 @@ function actualStringify (obj: any, seenObjects: Set&lt;AnyObject>): string {
             return jsonStr + ']';
         }
 
-        case '[object Object]': {
-            // HACK/WORKAROUND for React Native and low.js bugs
-            // https://github.com/facebook/react-native/issues/19594
-            // https://github.com/neonious/lowjs/issues/32
-            if (
-                (platform === PLATFORMS.REACT_NATIVE || platform === PLATFORMS.LOW_JS) &amp;&amp;
-                (obj instanceof Set || obj instanceof Map)
-            ) {
-                return actualStringify([...obj], seenObjects);
-            }
-
-            return typeof obj.toJSON === 'function' ?
+        case 'Object':
+            // toJSON() does *not* have to return a string, so its return value still has to be
+            // stringified:
+            // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify#toJSON()_behavior
+            return isFunction(obj.toJSON) ?
                 actualStringify(obj.toJSON(), seenObjects) :
-                buildObjString(obj, Object.keys(obj), seenObjects);
-        }
+                buildObjString(obj, Reflect.ownKeys(obj), seenObjects);
 
-        case '[object Error]':
+        case 'Error':
             // About the "keys" (2nd parameter):
             // Make sure "name", "message" and "stack" are in the array because during testing
             // Firefox did not have "stack" and the name (e.g. "TypeError" was missing too; also
@@ -164,31 +153,38 @@ function actualStringify (obj: any, seenObjects: Set&lt;AnyObject>): string {
                 seenObjects
             );
 
-        case '[object Function]':
-        case '[object RegExp]':
+        case 'RegExp':
             return obj.toString();
 
-        case '[object Date]':
+        case 'Date':
             return '"' + obj.toJSON() + '"';
 
-        case '[object Set]':
+        case 'Set':
             return actualStringify([...obj], seenObjects);
 
-        case '[object Map]':
+        case 'Map':
             return actualStringify([...obj], seenObjects);
 
-        case '[object Undefined]':
+        case 'Null':
+        case 'Undefined':
             // Same as JSON.stringify for compatibility. The special case when stringify gets
             // "undefined" as its only input is handled in the exported parent function, the
             // case where object property values are undefined is handled in buildObjString()
             return 'null';
 
-        case '[object Symbol]':
-            // Same as JSON.stringify for compatibility
-            throw new Error(`Encountered symbol ${String(obj)}: Symbols are not allowed`);
+        case 'Function':
+            return `[function: ${obj.name}]`;
+
+        // case 'Function':
+        case 'Promise':
+        case 'Symbol':
+            throw new Error(
+                `Encountered ${String(obj)}: ${typeName}s are not allowed`
+            );
 
         default:
             return JSON.stringify(obj);
+
     }
 }
 
@@ -231,10 +227,13 @@ function actualStringify (obj: any, seenObjects: Set&lt;AnyObject>): string {
  * @param {*} obj - A value or an object.
  * @returns {string} Returns a JSON string
  */
-export function stringify (obj: any): string {
-    // Same behavior as JSON.stringify
+export function stringify (obj: mixed): string {
     if (obj === undefined) {
-        return obj;
+        // Flow type HACK: we don't document that "undefined" can be returned because we try to
+        // prevent it from happening in the first place by not allowing it as input type, but if
+        // it should happen - Flow types can be ignored after all - the behavior should to be
+        // same as JSON.stringify.
+        return (obj: any);
     }
 
     // Use an inner function to hide the internal circle detection array parameter

@@ -60,12 +60,13 @@ import {
     removeRecipeFromWorkingMemory,
     temporarilyAddRecipeToRuntime
 } from './object-recipes.js';
-import {calculateIdHashOfObj} from './util/object.js';
 import {initStorage} from './system/storage-base.js';
 import {getObjectWithType} from './storage-unversioned-objects.js';
 import {getObjectByIdHash} from './storage-versioned-objects.js';
 import {VERSION_UPDATES} from './storage-base-common.js';
 import {createManyObjectsThroughPurePlan} from './plan.js';
+import {calculateIdHashOfObj} from './util/object.js';
+import {isObject} from './util/type-checks.js';
 
 const MessageBus: MessageBusObj = createMessageBus('instance');
 
@@ -282,7 +283,7 @@ export async function registerRecipes (
     // appears as sub-Plan in the results of the calling Plan.
     // NOTE: We have no way to detect if this is run from a Plan, this requires that the
     // programmer provides this parameter. We have to believe what we are told.
-    const planFn = typeof WriteAPI === 'object' ?
+    const planFn = isObject(WriteAPI) ?
         WriteAPI.createManyObjectsThroughPureSubPlan :
         createManyObjectsThroughPurePlan;
 

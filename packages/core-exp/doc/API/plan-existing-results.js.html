@@ -59,8 +59,8 @@ import type {
 
 import {ensureVersionedObjectTypeName, isVersionedObjectType} from './object-recipes.js';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common.js';
-import {getObject} from './storage-unversioned-objects.js';
-import {getVersionedObjectByHash} from './storage-versioned-objects.js';
+import {getObject, unversionedObjEvent} from './storage-unversioned-objects.js';
+import {getVersionedObjectByHash, versionedObjEvent} from './storage-versioned-objects.js';
 import {createVersionMapOrAppendEntry} from './version-map-updater.js';
 
 /**
@@ -91,12 +91,16 @@ async function createPreviousUnversionedObjectResult (
         throw err;
     }
 
-    return {
+    const objCreationResult: UnversionedObjectResult&lt;OneUnversionedObjectTypes> = {
         obj,
         hash: previousResult.reference.hash,
         // DIFFERENT: The object (obviously) already exists this time around
         status: CREATION_STATUS.EXISTS
     };
+
+    unversionedObjEvent.dispatch(objCreationResult);
+
+    return objCreationResult;
 }
 
 /**
@@ -120,37 +124,32 @@ async function createPreviousVersionedObjectCreation (
     planEndObj: PlanEndObj,
     versionMapPolicy: VersionMapUpdatePolicy
 ): Promise&lt;VersionedObjectResult&lt;OneVersionedObjectTypes>> {
-    if (previousResult.idHash === undefined) {
+    // For Flow, which assumes the "previousResult" object could be mutated by the functions we
+    // call below, so the type refinement just below would be ignored.
+    const prevIdHash: Void&lt;SHA256Hash> = previousResult.idHash;
+
+    if (prevIdHash === undefined) {
         throw new Error(
             'Expecting a versioned object result, but there is no ID hash in previous ' +
             'Plan result' + JSON.stringify(previousResult)
         );
     }
 
-    // For Flow, which assumes the "previousResult" object could be mutated by the functions we
-    // call below
-    const prevIdHash: SHA256Hash = previousResult.idHash;
-
     let obj: OneVersionedObjectTypes;
 
-    let timestamp: Void&lt;number> = previousResult.timestamp;
+    let timestamp: Void&lt;number>;
 
     try {
         // FLow type cast: We presume without check that this is an unversioned object, because
         // we got the hash from the list of unversioned results in the PlanEnd object
-        obj = (
-            ((
-                await getVersionedObjectByHash(previousResult.reference.hash)
-            ): any): OneVersionedObjectTypes
-        );
+        obj = await getVersionedObjectByHash(previousResult.reference.hash);
 
         // Returning previous Plan results should still update the version map - depending on
         // the given version map policy (default is to always update it).
-        const newTimestamp: Void&lt;number> = await createVersionMapOrAppendEntry(
+        timestamp = await createVersionMapOrAppendEntry(
             prevIdHash,
             planEndObj.plan,
             previousResult.reference.hash,
-            obj,   // for version map update subscribers
             CREATION_STATUS.EXISTS,
             (
                 versionMapPolicy[ensureVersionedObjectTypeName(previousResult.type)] ||
@@ -158,26 +157,24 @@ async function createPreviousVersionedObjectCreation (
                 VERSION_UPDATES.ALWAYS
             )
         );
-
-        // Depending on the versionMapPolicy there may not be a new version map entry, in that
-        // case we use the previous timestamp. If we add a new version map entry we use the new
-        // timestamp though and don't use the stored value from the original object creation.
-        timestamp = newTimestamp === undefined ?
-            timestamp :
-            newTimestamp;
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    return {
+    const objCreationResult: VersionedObjectResult&lt;OneVersionedObjectTypes> = {
         obj,
         hash: previousResult.reference.hash,
         idHash: prevIdHash,
         // DIFFERENT: The object (obviously) already exists this time around
         status: CREATION_STATUS.EXISTS,
+        // DIFFERENT: The timestamp of *this* run of the Plan
         timestamp
     };
+
+    versionedObjEvent.dispatch(objCreationResult);
+
+    return objCreationResult;
 }
 
 /**
@@ -205,13 +202,11 @@ export async function getPreviousResult (
 ): Promise&lt;PlanResult> {
     let results: Array&lt;AnyObjectCreation>;
 
-    const previousResults: Array&lt;ObjectCreationResult> = previousPlanEndObj.object;
-
     try {
         results = await Promise.all(
             previousPlanEndObj.returns.map(
                 (hash: SHA256Hash): Promise&lt;AnyObjectCreation> => {
-                    const previousResult: Void&lt;ObjectCreationResult> = previousResults.find(
+                    const previousResult: Void&lt;ObjectCreationResult> = previousPlanEndObj.object.find(
                         (r: ObjectCreationResult) => r.reference.hash === hash
                     );
 

@@ -134,10 +134,10 @@ function iterateObjectUsingRecipe (
                 } else {
                     // For Flow, which assumes mutability of the "rule" object in conjunction
                     // with function calls
-                    const rules: Array&lt;RecipeRule> = actualRule.rule;
+                    const actualRules: Array&lt;RecipeRule> = actualRule.rule;
 
                     for (const o: OneObjectTypes of obj[actualRule.itemprop]) {
-                        iterateObjectUsingRecipe(o, rules, linkLists);
+                        iterateObjectUsingRecipe(o, actualRules, linkLists);
                     }
                 }
             } else if (actualRule.blobLink === true) {

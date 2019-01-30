@@ -147,12 +147,12 @@ const LIST_OPTIONS_VALUES: Set&lt;$Values&lt;typeof ORDERED_BY>> = new Set(
  * The Javascript types supported in ONE object values. These type strings are used in ONE object
  * recipes to describe values. ONE automatically converts from and to these values when writing
  * or reading a ONE object microdata representation.
- * Set object containing the values "string"|"boolean"|"number"|"regexp"|"object"|"function"
+ * Set object containing the values "string"|"boolean"|"number"|"regexp"|"object"|"Map"|"Set
  * @private
  * @type {Set&lt;ValueTypeStrings>}
  */
 const JS_TYPE_STRINGS: Set&lt;ValueTypeStrings> = new Set([
-    'string', 'boolean', 'number', 'regexp', 'object', 'function'
+    'string', 'boolean', 'number', 'regexp', 'object', 'Map', 'Set'
 ]);
 
 /**
@@ -363,8 +363,8 @@ export function ensureReferenceToIdObject (thing: mixed): ReferenceToIdObj {
  */
 export function isEventSourceConsumer (thing: mixed): boolean %checks {
     return isObject(thing) &amp;&amp;
-    isFunction(thing.addListener) &amp;&amp;
-    isFunction(thing.removeListener);
+        isFunction(thing.addListener) &amp;&amp;
+        isFunction(thing.removeListener);
 }
 
 /**
@@ -427,11 +427,36 @@ const ALLOWED_WITH_NESTED_RULES: Set&lt;string> = new Set([
  *    valid properties
  * 2. The two cached properties are used to determine if the RecipeRule definition for a new ONE
  *    object property has all required rule properties, and that they are of the expected type
+ *
+ * The only property every RecipeRule object *must* have is `itemprop`. Without anything else
+ * this describes a string property. All other RecipeRule properties allow further customization
+ * of the ONE object property they describe.
+ *
+ * @example
+ *
+ * Map {
+ *   'itemprop' => { valueType: 'string', optional: false },
+ *   'makeHref' => { valueType: 'boolean', optional: true },
+ *   'referenceTo' => { valueType: 'Set', optional: true },
+ *   'idReferenceTo' => { valueType: 'Set', optional: true },
+ *   'isId' => { valueType: 'boolean', optional: true },
+ *   'list' => { valueType: 'string', optional: true },
+ *   'hashLink' => { valueType: 'boolean', optional: true },
+ *   'idLink' => { valueType: 'boolean', optional: true },
+ *   'clobLink' => { valueType: 'boolean', optional: true },
+ *   'blobLink' => { valueType: 'boolean', optional: true },
+ *   'valueType' => { valueType: 'string', optional: true },
+ *   'regexp' => { valueType: 'regexp', optional: true },
+ *   'rule' => { valueType: 'string', optional: true },
+ *   'optional' => { valueType: 'boolean', optional: true },
+ *   'name' => { valueType: 'string', optional: true },
+ *   'inheritFromNamedRule' => { valueType: 'string', optional: true }
+ * }
  * @private
  * @type {Map&lt;string,CachedRuleProperties>}
  */
 const RECIPE_RULE_PROPERTIES: Map&lt;string, CachedRuleProperties> = (() => {
-    // Dynamic creation of runtime constants for the RecipeRule type-checker: Try to infer some
+    // Dynamic creation of runtime constants for the RecipeRule type-checker: Try to infer the
     // properties dynamically from the Recipe recipe instead of having to hard-code them into the
     // function's code.
     const recipeRecipeObj: Void&lt;RecipeObj> = CORE_RECIPES.find(
@@ -440,7 +465,7 @@ const RECIPE_RULE_PROPERTIES: Map&lt;string, CachedRuleProperties> = (() => {
 
     /*::
     // For Flow: We know we hard-coded that recipe in core-types.js - and if it is not there a
-    // crash is okay.
+    // crash further down is okay anyway.
     if (recipeRecipeObj === undefined) {
         throw new Error('No "Recipe" recipe');
     }
@@ -469,6 +494,17 @@ const RECIPE_RULE_PROPERTIES: Map&lt;string, CachedRuleProperties> = (() => {
         )
     );
 })();  // IIFE
+
+/**
+ * Returns the value of an object's Symbol.toStringTag
+ * http://2ality.com/2015/09/well-known-symbols-es6.html#symboltostringtag-string
+ * @param {Object} o - Any object
+ * @returns {string}
+ */
+export function getObjTypeName (o: mixed): string {
+    // "[object TypeName]" ==> "[object ".length === 8
+    return Object.prototype.toString.call(o).slice(8, -1);
+}
 
 /**
  * @private
@@ -507,23 +543,40 @@ function ensureRecipeRule (
 
     // Checks based on dynamically created meta information from the rules for RecipeRules
     for (const [prop, {valueType, optional}]: [string, CachedRuleProperties] of RECIPE_RULE_PROPERTIES) {
-        if (thing[prop] === undefined &amp;&amp; !optional) {
+        if (thing[prop] === undefined) {
+            if (optional) {
+                continue;
+            }
+
+            // This only catches "itemprop", the only mandatory RecipeRule property (right now)
             throw new TypeError(
                 `Rule #${index}: "${prop}" is missing but is not marked as optional`
             );
         }
 
         if (
-            thing[prop] !== undefined &amp;&amp;
             // The valueType does not apply to nested rules
             thing.rule === undefined &amp;&amp;
-            // Possible types: string | boolean | number | regexp | object | function
-            // "regexp" and "function" cannot be tested using typeof
-            (thing.regexp === undefined || valueType === 'function') &amp;&amp;
+            // "regexp", "Map", "Set" cannot be tested using "typeof"
+            valueType !== 'regexp' &amp;&amp;
+            valueType !== 'Map' &amp;&amp;
+            valueType !== 'Set' &amp;&amp;
             typeof thing[prop] !== valueType
         ) {
             throw new TypeError(
                 `Rule #${index}: "${prop}" must be ${valueType} but is ${typeof thing[prop]}`
+            );
+        }
+
+        if (valueType === 'Map' &amp;&amp; getObjTypeName(thing[prop]) !== 'Map') {
+            throw new TypeError(
+                `Rule #${index}: "${prop}" must be a Map but is ${getObjTypeName(thing[prop])}`
+            );
+        }
+
+        if (valueType === 'Set' &amp;&amp; getObjTypeName(thing[prop]) !== 'Set') {
+            throw new TypeError(
+                `Rule #${index}: "${prop}" must be a Set but is ${getObjTypeName(thing[prop])}`
             );
         }
     }
@@ -584,7 +637,7 @@ function ensureRecipeRule (
         throw new TypeError(
             `Rule #${index}: "referenceTo" must be a Set of ONE object type strings or "*",\n` +
             'but it is currently set to ' +
-            `${String(thing.referenceTo)} (${Object.prototype.toString.call(thing.referenceTo)})`
+            `${String(thing.referenceTo)} (${getObjTypeName(thing.referenceTo)})`
         );
     }
 
@@ -599,7 +652,7 @@ function ensureRecipeRule (
         throw new TypeError(
             `Rule #${index}: "idReferenceTo" must be a Set of ONE object type strings or "*",\n` +
             'but it is currently set to ' +
-            `${String(thing.idReferenceTo)} (${Object.prototype.toString.call(thing.idReferenceTo)})`
+            `${String(thing.idReferenceTo)} (${getObjTypeName(thing.idReferenceTo)})`
         );
     }
 
@@ -634,7 +687,7 @@ function ensureRecipeRule (
         );
     }
 
-    if (thing.regexp !== undefined &amp;&amp; Object.prototype.toString.call(thing.regexp) !== '[object RegExp]') {
+    if (thing.regexp !== undefined &amp;&amp; getObjTypeName(thing.regexp) !== 'RegExp') {
         throw new TypeError(
             `Rule #${index}: "regexp" is not a RegExp object` +
             stringify(thing)

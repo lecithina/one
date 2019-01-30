@@ -607,7 +607,7 @@ seconds, because it will make less and less of a difference very quickly with in
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="chum-exporter-storage-monitor.js.html">chum-exporter-storage-monitor.js</a>, <a href="chum-exporter-storage-monitor.js.html#line71">line 71</a>
+        <a href="chum-exporter-storage-monitor.js.html">chum-exporter-storage-monitor.js</a>, <a href="chum-exporter-storage-monitor.js.html#line34">line 34</a>
     </li></ul></dd>
     
 
@@ -1485,8 +1485,9 @@ binary file is &quot;UTF8&quot;.</p>
 <li>boolean</li>
 <li>number</li>
 <li>regexp (A regular Expression object)</li>
-<li>object (includes arrays; option to specify a parser function for JSON.parse)</li>
-<li>function (Javascript code)</li>
+<li>object (includes arrays)</li>
+<li>Map (Javascript Map object)</li>
+<li>Set (Javascript Set object)</li>
 </ul>
 <p>Conversion from and to the types is performed upon writing and reading ONE microdata objects:</p>
 <p>When reading microdata and creating a Javascript object representation of the ONE object
@@ -1515,7 +1516,10 @@ information. By default everything remains a string.</p>
 <span class="param-type">"object"</span>
 |
 
-<span class="param-type">"function"</span>
+<span class="param-type">"Map"</span>
+|
+
+<span class="param-type">"Set"</span>
 
 
         </li>
@@ -1818,7 +1822,7 @@ the latest version</em> of a group is granted access!</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line269">line 269</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line277">line 277</a>
     </li></ul></dd>
     
 
@@ -2048,7 +2052,7 @@ the latest version</em> of a group is granted access!</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line348">line 348</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line356">line 356</a>
     </li></ul></dd>
     
 
@@ -2525,7 +2529,7 @@ optional and &quot;FYI&quot;. The main fields are the other transfers-recording 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line385">line 385</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line393">line 393</a>
     </li></ul></dd>
     
 
@@ -2720,7 +2724,7 @@ optional and &quot;FYI&quot;. The main fields are the other transfers-recording 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line461">line 461</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line469">line 469</a>
     </li></ul></dd>
     
 
@@ -2999,7 +3003,7 @@ much of their respective data.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line523">line 523</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line531">line 531</a>
     </li></ul></dd>
     
 
@@ -3273,7 +3277,7 @@ database, if this is not set a default of &quot;OneDB&quot; is used. This option
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line592">line 592</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line600">line 600</a>
     </li></ul></dd>
     
 
@@ -3579,7 +3583,7 @@ require() or import calls from its code</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line657">line 657</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line665">line 665</a>
     </li></ul></dd>
     
 
@@ -3813,7 +3817,7 @@ versions of the same Person object</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line719">line 719</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line727">line 727</a>
     </li></ul></dd>
     
 
@@ -4161,7 +4165,7 @@ such as node.js or <code>npm</code> modules. We only have their name but no hash
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line767">line 767</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line775">line 775</a>
     </li></ul></dd>
     
 
@@ -4772,7 +4776,7 @@ ASSUME IT IS ORDERED (i.e. we will keep the order we get from the module).</p></
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line863">line 863</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line871">line 871</a>
     </li></ul></dd>
     
 
@@ -4816,8 +4820,7 @@ written microdata representation).</p>
         },
         {
             itemprop: property3-name
-            valueType: 'object',
-            parser: json => new Map(JSON.parse(json))
+            valueType: 'Map'
         },
         {
             itemprop: property4-name
@@ -4989,7 +4992,7 @@ written microdata representation).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line965">line 965</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line973">line 973</a>
     </li></ul></dd>
     
 
@@ -5467,47 +5470,11 @@ to have such a property.</strong></p></td>
                 </td>
             
 
-            <td class="description last"><p>The Javascript type of this property:
-After reading microdata everything is a &quot;string&quot;, settings this to &quot;boolean&quot;, &quot;number&quot;,
-&quot;object&quot; (for JSON), &quot;Map&quot; or &quot;Set&quot; lets the Microdata =&gt; (JS) Object converter know that it
-has to convert the strings to these types. The default is &quot;string&quot;, because everything
-already is a string anyway when stored as HTML microdata.</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>parser</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-                </td>
-            
-
-            
-                <td class="default">
-                
-                </td>
-            
-
-            <td class="description last"><p>When <code>valueType</code> is set to <code>object</code> it is possible to
-add a parser function that gets the JSON string and returns the desired revived result type</p></td>
+            <td class="description last"><p>The Javascript type of this property: After
+reading microdata everything is a &quot;string&quot;. Setting this to &quot;boolean&quot;, &quot;number&quot;, &quot;object&quot;
+(for JSON), &quot;Map&quot; or &quot;Set&quot; lets the Microdata =&gt; (JS) Object converter know that it has to
+convert the strings to these types. The default is &quot;string&quot;, because everything already is a
+string anyway when stored as HTML microdata.</p></td>
         </tr>
 
     
@@ -5754,7 +5721,7 @@ that inherits may not be inherited from by another rule.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line1048">line 1048</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line1055">line 1055</a>
     </li></ul></dd>
     
 
@@ -5915,7 +5882,7 @@ possible ONE cannot recognize that the respective property is holding a link.</p
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line1165">line 1165</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line1169">line 1169</a>
     </li></ul></dd>
     
 
@@ -6081,7 +6048,7 @@ object are stored under a hash dependent on the ID hash.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line1203">line 1203</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line1207">line 1207</a>
     </li></ul></dd>
     
 
@@ -6706,7 +6673,7 @@ Requests for CLOBs and ONE objects: <code>utf8</code></p></td>
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#EventSourceConsumer">EventSourceConsumer</a>.&lt;(string|ArrayBuffer)></span>
+<span class="param-type">EventSourceConsumer.&lt;(string|ArrayBuffer)></span>
 
 
             
@@ -9672,338 +9639,6 @@ either <code>storeUnversionedObject</code> or <code>storeVersionedObject</code><
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
         <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line508">line 508</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-            
-                
-<h4 class="name" id="EventSourceConsumer">EventSourceConsumer</h4>
-
-
-
-
-<div class="description">
-    <p>Object with functions for the intended consumer of events.
-This object is part of the <a href="global.html#EventSource">EventSource</a> object type created by <code>util/event-source.js</code>'s
-<a href="module-util_event-source.html#.createEventSource">createEventSource</a> method.</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Object</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>EventSource.consumer.addListener</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Add an event handler
-function, unless this exact function is already subscribed, in which case an error is thrown</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>EventSource.consumer.removeListener</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Remove an event
-handler function, unless the given function is not subscribed, in which case an error is thrown</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_event-source.js.html">util/event-source.js</a>, <a href="util_event-source.js.html#line81">line 81</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-            
-                
-<h4 class="name" id="EventSource">EventSource</h4>
-
-
-
-
-<div class="description">
-    <p>Object type created by <code>util/event-source.js</code>'s
-<a href="module-util_event-source.html#.createEventSource">createEventSource</a> method.</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Object</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>consumer</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#EventSourceConsumer">EventSourceConsumer</a></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Object with functions for the intended consumer of
-events. This object can be exposed on API object property appropriately named to reflect the
-event type, e.g. &quot;onData&quot;, &quot;onError&quot;.</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>onListenerChange</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">null</span>
-|
-
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>WRITABLE &mdash;
-Default is <code>null</code>. Assign an event handler function that gets called every time a listener
-function is added or removed. The event handler receives the old and the new number of
-listeners as arguments, as well as the event handler function that was added or removed (in that
-order).</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>dispatch</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>A non-public function to send an event to all subscribed
-listeners. Any arguments given to the function are given as-is to all event handler functions.</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_event-source.js.html">util/event-source.js</a>, <a href="util_event-source.js.html#line97">line 97</a>
     </li></ul></dd>
     
 
