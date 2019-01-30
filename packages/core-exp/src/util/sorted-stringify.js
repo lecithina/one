@@ -15,7 +15,7 @@
 import type {AnyObject} from '../core-types.js';
 
 import {uniqueArrayFromArray} from './function.js';
-import {getObjTypeName, isObject} from './type-checks.js';
+import {getObjTypeName, isFunction, isObject, isSymbol} from './type-checks.js';
 
 /**
  * Internal JSON string build function for (pure) objects and for Error objects (common code
@@ -38,11 +38,7 @@ const buildObjString = (
     for (let i = 0; i < keys.length; i++) {
         // Compatibility with JSON.stringify: object properties that are undefined or point to a
         // symbol are excluded
-        if (
-            obj[keys[i]] !== undefined &&
-            // $FlowIssue - https://github.com/facebook/flow/issues/1015 ("symbol")
-            typeof obj[keys[i]] !== 'symbol'
-        ) {
+        if (obj[keys[i]] !== undefined && !isSymbol(obj[keys[i]])) {
             // If a property is undefined it is skipped, so checking what we added to the JSON
             // string thus far is a better option than the others that I thought of, including
             // building an array and then calling join(',') on it (wasted memory allocation).
@@ -83,7 +79,10 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
         seenObjects.add(obj);
     }
 
-    switch (getObjTypeName(obj)) {
+    // Extra variable to make it available for error messages
+    const typeName: string = getObjTypeName(obj);
+
+    switch (typeName) {
 
         case 'Array': {
             jsonStr = '[';
@@ -102,9 +101,12 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
         }
 
         case 'Object':
-            return typeof obj.toJSON === 'function' ?
+            // toJSON() does *not* have to return a string, so its return value still has to be
+            // stringified:
+            // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify#toJSON()_behavior
+            return isFunction(obj.toJSON) ?
                 actualStringify(obj.toJSON(), seenObjects) :
-                buildObjString(obj, Object.keys(obj), seenObjects);
+                buildObjString(obj, Reflect.ownKeys(obj), seenObjects);
 
         case 'Error':
             // About the "keys" (2nd parameter):
@@ -123,10 +125,6 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
                 seenObjects
             );
 
-        case 'Function':
-            return `[function: ${obj.name}]`;
-            // throw new Error(`Encountered function ${String(obj)}: Functions are not allowed`);
-
         case 'RegExp':
             return obj.toString();
 
@@ -139,14 +137,22 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
         case 'Map':
             return actualStringify([...obj], seenObjects);
 
+        case 'Null':
         case 'Undefined':
             // Same as JSON.stringify for compatibility. The special case when stringify gets
             // "undefined" as its only input is handled in the exported parent function, the
             // case where object property values are undefined is handled in buildObjString()
             return 'null';
 
+        case 'Function':
+            return `[function: ${obj.name}]`;
+
+        // case 'Function':
+        case 'Promise':
         case 'Symbol':
-            throw new Error(`Encountered symbol ${String(obj)}: Symbols are not allowed`);
+            throw new Error(
+                `Encountered ${String(obj)}: ${typeName}s are not allowed`
+            );
 
         default:
             return JSON.stringify(obj);
@@ -194,11 +200,11 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
  * @returns {string} Returns a JSON string
  */
 export function stringify (obj: mixed): string {
-    // Same behavior as JSON.stringify
     if (obj === undefined) {
         // Flow type HACK: we don't document that "undefined" can be returned because we try to
         // prevent it from happening in the first place by not allowing it as input type, but if
-        // it should happen the behavior has to be this.
+        // it should happen - Flow types can be ignored after all - the behavior should to be
+        // same as JSON.stringify.
         return (obj: any);
     }
 
