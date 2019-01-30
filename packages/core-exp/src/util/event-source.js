@@ -42,27 +42,40 @@
  *
  * @example
  *
- * const onDataEventSource = createEventSource();
- * const onErrorEventSource = createEventSource();
+ * function createSomethingAsynchronous () {
+ *     // The two EventSource objects REMAIN PRIVATE
+ *     const onDataEventSource = createEventSource();
+ *     const onErrorEventSource = createEventSource();
  *
- * const someObj = {
- *     onData: onDataEventSource.consumer,
- *     onError: onErrorEventSource.consumer
- * };
+ *     // If this functionality is needed
+ *     onDataEventSource.onListenerChange = (oldSize, newSize) => {
+ *         // Start a process as soon as there is at least one listener
+ *         // Stop a process if there is no listener any more
+ *     };
+ *
+ *     function receiveAsynchronousResults(data, err) {
+ *         if (err) {
+ *             return onErrorEventSource.dispatch(err);
+ *         }
+ *
+ *         onDataEventSource.dispatch(data);
+ *     }
+ *
+ *     ...
+ *     // Do something that periodically calls receiveAsynchronousResults()
+ *     ...
+ *
+ *     // The two EventSourceConsumer objects ARE EXPORTED
+ *     return {
+ *         onData: onDataEventSource.consumer,
+ *         onError: onErrorEventSource.consumer
+ *     };
+ * }
+ *
+ * const someObj = createSomethingAsynchronous();
  *
  * someObj.onData.addListener(data => processData(data));
  * someObj.onError.addListener(error => console.log(error));
- *
- * someObj.onListenerChange = (oldSize, newSize) => {
- *    // Start a process when there is at least one listener
- *    // Stop a process when there is no (more) listener
- * };
- *
- * // later...
- * onDataEventSource.dispatch(someData);
- *
- * // somewhere else...
- * onErrorEventSource.dispatch(new Error('Boom!'));
  *
  * @module
  */
