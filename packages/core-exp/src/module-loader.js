@@ -249,7 +249,7 @@ async function loadModuleFromOneStorage (name: string): Promise<LoadModule> {
         // (crypto-hashes) of the dependencies.
         // Recursion: All dependencies on other modules are listed in the Module object.
         dependencies = await Promise.all(
-            (moduleObj.requires || []).map((name: string) => loadModule(name))
+            (moduleObj.requires || []).map((dep: string) => loadModule(dep))
         );
     } catch (err) {
         err.stack += (new Error()).stack;

@@ -229,8 +229,8 @@ describe('Storage base test', () => {
         for (let i = 0; i < 16; i++) {
             const uint8Array = new Uint8Array(64 * 1002);  // ca. 1 MB - but not exactly
 
-            for (let i = 0; i < uint8Array.byteLength; i++) {
-                uint8Array[i] = Math.floor(Math.random() * 255) + 1;
+            for (let j = 0; j < uint8Array.byteLength; j++) {
+                uint8Array[j] = Math.floor(Math.random() * 255) + 1;
             }
 
             blobStream.write(uint8Array.buffer);

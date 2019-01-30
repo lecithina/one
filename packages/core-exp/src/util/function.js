@@ -429,7 +429,7 @@ export function flat<T, X> (
  * @returns {Array<T>} Returns a new array without duplicate entries
  */
 export function uniqueArrayFromArray<T> (array: Array<T>): Array<T> {
-    return array.filter((item, index, array) => array.indexOf(item) === index);
+    return array.filter((item, index, arr) => arr.indexOf(item) === index);
 }
 
 /**

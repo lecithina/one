@@ -170,7 +170,7 @@ describe('Object helpers tests', () => {
     });
 
     it('should create a read-only real-time tracking object of an object', () => {
-        const obj/*: AnyObject*/ = {
+        const o/*: AnyObject*/ = {
             a: 1,
             b: true,
             c: [1, 2, 3],
@@ -178,7 +178,7 @@ describe('Object helpers tests', () => {
             s: Symbol.for('test')
         };
 
-        const trackingObj = ObjectUtils.createReadonlyTrackingObj(obj);
+        const trackingObj = ObjectUtils.createReadonlyTrackingObj(o);
 
         const readFn = key => () => trackingObj[key];
 
@@ -200,33 +200,33 @@ describe('Object helpers tests', () => {
         expect(writeFn('s')).to.throw(Error, 'Write access to "s" denied');
 
         // Does it track changes?
-        obj.a = 42;
-        obj.b = false;
-        obj.s = Symbol.for('other');
+        o.a = 42;
+        o.b = false;
+        o.s = Symbol.for('other');
         expect(trackingObj.a).to.equal(42);
         expect(trackingObj.b).to.equal(false);
         expect(trackingObj.s).to.equal(Symbol.for('other'));
 
         // Change the type of value (temporarily)
         // Does it deny access now?
-        obj.a = [5, 6, 7];
+        o.a = [5, 6, 7];
         expect(readFn('a')).to.throw(Error, 'Access to "a" denied: Reference to a mutable object');
 
         // Reset to original state
-        obj.a = 1;
-        obj.b = true;
-        obj.s = Symbol.for('test');
+        o.a = 1;
+        o.b = true;
+        o.s = Symbol.for('test');
 
         // Access to all properties including object references (DANGER - mutable)
-        const trackingObjWithReferences = ObjectUtils.createReadonlyTrackingObj(obj, true);
+        const trackingObjWithReferences = ObjectUtils.createReadonlyTrackingObj(o, true);
 
-        expect(trackingObjWithReferences).to.deep.equal(obj);
-        obj.a = 123;
-        obj.b = 123;
-        obj.c = false;
-        obj.s = Symbol.for('luck');
+        expect(trackingObjWithReferences).to.deep.equal(o);
+        o.a = 123;
+        o.b = 123;
+        o.c = false;
+        o.s = Symbol.for('luck');
         trackingObjWithReferences.d.newProp = 1;  // Mutate the referenced object - no protection
-        expect(trackingObjWithReferences).to.deep.equal(obj);
+        expect(trackingObjWithReferences).to.deep.equal(o);
     });
 
     after(() => {

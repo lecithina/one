@@ -360,9 +360,9 @@ async function createTestObjects (WriteStorage) {
     const results = [];
 
     // SERIALIZED TO GUARANTEE FIXED SEQUENCE (for version map entries specifically)
-    for (const o of objs) {
+    for (const oo of objs) {
         results.push(
-            await WriteStorage.storeVersionedObject(o)
+            await WriteStorage.storeVersionedObject(oo)
         );
     }
 
@@ -409,21 +409,21 @@ describe('Object graph iterator test', () => {
 
         expect(planResults.length).to.equal(21);
 
-        planResults.forEach(result => {
+        planResults.forEach(res => {
             const newItem = {
-                hash: result.hash,
-                idHash: result.idHash
+                hash: res.hash,
+                idHash: res.idHash
             };
 
-            const previousByNameEntry = testObjsByName.get(result.obj.name);
+            const previousByNameEntry = testObjsByName.get(res.obj.name);
 
             if (Array.isArray(previousByNameEntry)) {
                 previousByNameEntry.push(newItem);
             } else {
-                testObjsByName.set(result.obj.name, [newItem]);
+                testObjsByName.set(res.obj.name, [newItem]);
             }
 
-            testObjsByHash.set(result.hash, result.obj.name);
+            testObjsByHash.set(res.hash, res.obj.name);
         });
     });
 

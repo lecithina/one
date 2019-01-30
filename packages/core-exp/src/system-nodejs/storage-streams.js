@@ -74,8 +74,8 @@ function moveFromTempToObjectSpace (
         stat(newWithPath, (err: ?ErrnoError, stats: Stats) => {
             if (err && err.code === 'ENOENT') {
                 // "No such file or directory" - perfect, go ahead.
-                rename(oldWithPath, newWithPath, (err: ?ErrnoError) => {
-                    if (err && err.code === 'ENOENT') {
+                rename(oldWithPath, newWithPath, (renameErr: ?ErrnoError) => {
+                    if (renameErr && renameErr.code === 'ENOENT') {
                         reject(
                             decorateAsFileNotFoundError(
                                 new Error(),
@@ -83,8 +83,8 @@ function moveFromTempToObjectSpace (
                                 'tmp'
                             )
                         );
-                    } else if (err) {
-                        reject(err);
+                    } else if (renameErr) {
+                        reject(renameErr);
                     } else {
                         resolve(CREATION_STATUS.NEW);
                     }
@@ -94,8 +94,8 @@ function moveFromTempToObjectSpace (
                 reject(err);
             } else if (stats.isFile()) {
                 // The target file already exists (and we assume it is the exact same contents)
-                unlink(oldWithPath, (err: ?ErrnoError) => {
-                    if (err && err.code === 'ENOENT') {
+                unlink(oldWithPath, (unlinkErr: ?ErrnoError) => {
+                    if (unlinkErr && unlinkErr.code === 'ENOENT') {
                         // The file we were supposed to rename no longer exists. While this is
                         // seemingly okay since the target already exists so that it seems we've
                         // got what we wanted the disappearance of the file is unexpected.
@@ -106,9 +106,9 @@ function moveFromTempToObjectSpace (
                                 'tmp'
                             )
                         );
-                    } else if (err) {
-                        err.stack += (new Error()).stack;
-                        reject(err);
+                    } else if (unlinkErr) {
+                        unlinkErr.stack += (new Error()).stack;
+                        reject(unlinkErr);
                     } else {
                         resolve(CREATION_STATUS.EXISTS);
                     }

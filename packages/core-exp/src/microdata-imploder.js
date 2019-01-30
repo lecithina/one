@@ -12,7 +12,7 @@
  * @module
  */
 
-import type {ReferenceObj, ReferenceToIdObj, Void} from './core-types.js';
+import type {RecipeRule, ReferenceObj, ReferenceToIdObj, Void} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
 import type {ArrayValueMap} from './util/function.js';
 
@@ -225,9 +225,7 @@ const createMapFn = (
     itemprop: string,
     values: $ReadOnlyArray<ImploderSectionWithReference>
 ): Promise<ImploderSectionWithMicrodata> => {
-    const rule = getRecipe(objType).rule.find(
-        rule => rule.itemprop === itemprop
-    );
+    const rule = getRecipe(objType).rule.find((r: RecipeRule) => r.itemprop === itemprop);
 
     if (rule === undefined) {
         throw new Error(`No rule for "${itemprop}" found in recipe for "${objType}"`);
