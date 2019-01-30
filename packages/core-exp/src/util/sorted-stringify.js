@@ -29,8 +29,7 @@ import {getObjTypeName, isObject} from './type-checks.js';
 const buildObjString = (
     obj: $ReadOnly<AnyObject>,
     keys: Array<string>,
-    seenObjects: Set<AnyObject>,
-    allowFunctions: boolean
+    seenObjects: Set<AnyObject>
 ): string => {
     keys.sort();
 
@@ -54,8 +53,7 @@ const buildObjString = (
             jsonStr += '"' + keys[i] + '":' + actualStringify(
                 obj[keys[i]],
                 // Each call needs an independent copy of "seenObjects"
-                new Set(seenObjects),
-                allowFunctions
+                new Set(seenObjects)
             );
         }
     }
@@ -72,7 +70,7 @@ const buildObjString = (
  * @param {Set<Object>} seenObjects
  * @returns {string} Returns a JSON string
  */
-function actualStringify (obj: any, seenObjects: Set<AnyObject>, allowFunctions: boolean): string {
+function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
     let jsonStr = '';
 
     // Circle detection - Like the native stringify function we do not handle circles, but we want
@@ -93,7 +91,7 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>, allowFunctions:
             // NOTE: Before converting to a more "fancy" loop make a performance comparison
             for (let i = 0; i < obj.length; i++) {
                 // Each call needs an independent copy of "seenObjects"
-                jsonStr += actualStringify(obj[i], new Set(seenObjects), allowFunctions);
+                jsonStr += actualStringify(obj[i], new Set(seenObjects));
 
                 if (i < obj.length - 1) {
                     jsonStr += ',';
@@ -105,8 +103,8 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>, allowFunctions:
 
         case 'Object':
             return typeof obj.toJSON === 'function' ?
-                actualStringify(obj.toJSON(), seenObjects, allowFunctions) :
-                buildObjString(obj, Object.keys(obj), seenObjects, allowFunctions);
+                actualStringify(obj.toJSON(), seenObjects) :
+                buildObjString(obj, Object.keys(obj), seenObjects);
 
         case 'Error':
             // About the "keys" (2nd parameter):
@@ -122,17 +120,12 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>, allowFunctions:
                     // Any additional Error object properties
                     ...Reflect.ownKeys(obj)
                 ]),
-                seenObjects,
-                allowFunctions
+                seenObjects
             );
 
-        case 'Function': {
-            if (allowFunctions) {
-                return `[function: ${obj.name}]`;
-            }
-
-            throw new Error(`Encountered function ${String(obj)}: Functions are not allowed`);
-        }
+        case 'Function':
+            return `[function: ${obj.name}]`;
+            // throw new Error(`Encountered function ${String(obj)}: Functions are not allowed`);
 
         case 'RegExp':
             return obj.toString();
@@ -141,10 +134,10 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>, allowFunctions:
             return '"' + obj.toJSON() + '"';
 
         case 'Set':
-            return actualStringify([...obj], seenObjects, allowFunctions);
+            return actualStringify([...obj], seenObjects);
 
         case 'Map':
-            return actualStringify([...obj], seenObjects, allowFunctions);
+            return actualStringify([...obj], seenObjects);
 
         case 'Undefined':
             // Same as JSON.stringify for compatibility. The special case when stringify gets
@@ -199,13 +192,16 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>, allowFunctions:
  * @static
  * @param {*} obj - A value or an object.
  * @returns {string} Returns a JSON string
- */ // TODO remove temporary hack "allowFunctions"
-export function stringify (obj: any, allowFunctions: boolean = false): string {
+ */
+export function stringify (obj: mixed): string {
     // Same behavior as JSON.stringify
     if (obj === undefined) {
-        return obj;
+        // Flow type HACK: we don't document that "undefined" can be returned because we try to
+        // prevent it from happening in the first place by not allowing it as input type, but if
+        // it should happen the behavior has to be this.
+        return (obj: any);
     }
 
     // Use an inner function to hide the internal circle detection array parameter
-    return actualStringify(obj, new Set(), allowFunctions);
+    return actualStringify(obj, new Set());
 }
