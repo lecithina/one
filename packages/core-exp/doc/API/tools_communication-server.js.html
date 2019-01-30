@@ -241,7 +241,7 @@ function onConnection (ws: WebSocket): void {
             currentMembers.delete(ws);
 
             // PARTNER_DISCONNECT, see src/websocket-promisifier.js
-            currentMembers.forEach((ws: WebSocket) => ws.close(4011));
+            currentMembers.forEach((websocket: WebSocket) => websocket.close(4011));
 
             if (currentMembers.size === 0) {
                 Groups.delete(groupName);

@@ -72,16 +72,21 @@ import {clone} from './util/clone-object.js';
 import {createEventSource} from './util/event-source.js';
 
 /**
+ * Exported for plan-existing-result.js to be able to send events about previously created
+ * objects. Depending on the version map update policy those may still lead to actual storage
+ * state changes, and depending on the application's use of those events even no storage state
+ * change, just the fact that the object was to be created (even if it already exists), may lead
+ * to state application changes.
  * @private
  * @type {EventSource&lt;VersionedObjectResult>}
  */
-const newObjEventSource: EventSource&lt;VersionedObjectResult&lt;OneVersionedObjectTypes>> = createEventSource();
+export const versionedObjEvent: EventSource&lt;VersionedObjectResult&lt;OneVersionedObjectTypes>> = createEventSource();
 
 /**
  * @static
  * @type {EventSourceConsumer&lt;VersionedObjectResult>}
  */
-export const onVersionedObj: EventSourceConsumer&lt;VersionedObjectResult&lt;OneVersionedObjectTypes>> = newObjEventSource.consumer;
+export const onVersionedObj: EventSourceConsumer&lt;VersionedObjectResult&lt;OneVersionedObjectTypes>> = versionedObjEvent.consumer;
 
 /**
  * Object writing policy:
@@ -194,7 +199,6 @@ export async function storeVersionedObject&lt;T: OneVersionedObjectTypes> (
                 objId,                       // map filename
                 planHash,                    // key
                 objFileWriteResult.hash,     // value
-                clonedObj,                   // for version map update subscribers
                 objFileWriteResult.status,   // 'NEW' or 'EXISTS'
                 versionMapUpdatePolicy
             )
@@ -212,7 +216,7 @@ export async function storeVersionedObject&lt;T: OneVersionedObjectTypes> (
         timestamp
     };
 
-    newObjEventSource.dispatch(objCreationResult);
+    versionedObjEvent.dispatch(objCreationResult);
 
     return objCreationResult;
 }

@@ -103,7 +103,7 @@ import type {
 import {ORDERED_BY} from './core-types.js';
 import {getRecipe, resolveRuleInheritance} from './object-recipes.js';
 import {stringify} from './util/sorted-stringify.js';
-import {isHash} from './util/type-checks.js';
+import {getObjTypeName, isHash, isObject} from './util/type-checks.js';
 
 /**
  * ID objects have an attribute data-id-object="true" in their outer span tag. This replaces
@@ -256,11 +256,15 @@ function isTypeCorrect (newVal: mixed, valueType?: ValueTypeStrings = 'string'):
         return true;
     }
 
-    if (valueType === 'function' &amp;&amp; Object.prototype.toString.call(newVal) === '[object Function]') {
+    if (valueType === 'regexp' &amp;&amp; getObjTypeName(newVal) === 'RegExp') {
         return true;
     }
 
-    if (valueType === 'regexp' &amp;&amp; Object.prototype.toString.call(newVal) === '[object RegExp]') {
+    if (valueType === 'Map' &amp;&amp; getObjTypeName(newVal) === 'Map') {
+        return true;
+    }
+
+    if (valueType === 'Set' &amp;&amp; getObjTypeName(newVal) === 'Set') {
         return true;
     }
 
@@ -319,19 +323,27 @@ function convertBasicType (
             // The rule must say this is an object (or the isTypeCorrect check above failed) -
             // but it must also actually BE an object. If it's just a regular type let its
             // implicitly called toString() method do the job.
-            if (typeof newVal === 'object' &amp;&amp; newVal !== null) {
-                if (rule.valueType === 'object') {
-                    // Note: We need a deterministic stringify that produces the exact same
-                    // string for similar objects, regardless of object property insertion order.
-                    newVal = stringify(newVal);
-                } else if (rule.valueType === 'regexp') {
-                    // Regular expressions are objects but have an adequate toString() method
-                    newVal = newVal.toString();
-                } else {
-                    throw new TypeError(
-                        `Unexpected object as value for itemprop "${rule.itemprop}": ` +
-                        '", Value: ' + stringify(newVal)
-                    );
+            if (isObject(newVal)) {
+                switch (rule.valueType) {
+                    case 'regexp':
+                        // Regular expressions are objects but have an adequate toString() method
+                        newVal = newVal.toString();
+                        break;
+
+                    case 'Map':
+                    case 'Set':
+                    case 'object':
+                        // Note: We need a deterministic stringify that produces the exact same
+                        // string for similar objects, regardless of object property insertion
+                        // order.
+                        newVal = stringify(newVal);
+                        break;
+
+                    default:
+                        throw new TypeError(
+                            `Unexpected object as value for itemprop "${rule.itemprop}": ` +
+                            '", Value: ' + stringify(newVal)
+                        );
                 }
             }
 
@@ -410,18 +422,23 @@ function convertValue (
     }
 
     // Our policy: Keep the function parameter immutable
-    let newVal = val;
+    let newValues = val;
 
-    // If value is a single item, make it an array so that it has a "map" function. This way we
-    // don't need to differentiate between individual and array values - the output for both is
-    // the same except for being multiplied.
-    if (!Array.isArray(newVal) || rule.valueType === 'object') {
-        newVal = [newVal];
+    // Wrap all non-list values in an array
+    // 1. If value is a single item, make it an array so that it has a "map" function. This way we
+    //    don't need to differentiate between individual and array values - the output for both is
+    //    the same except for being multiplied.
+    // 2. If the value is an "object" The whole value is JSON.stringified as-is, so there only
+    //    is a single value (lists are disallowed for this value type). Since that value can be
+    //    an array the first condition would be triggered and the wrapping for all non-list
+    //    values would not take place.
+    if (!Array.isArray(newValues) || rule.valueType === 'object') {
+        newValues = [newValues];
     }
 
     // The opposite of "missing value": there are too many.  If "valueType" is "object" the
     // "newVal" array is JSON-sorted-stringified.
-    if (rule.list === undefined &amp;&amp; newVal.length > 1 &amp;&amp; rule.valueType !== 'object') {
+    if (rule.list === undefined &amp;&amp; newValues.length > 1 &amp;&amp; rule.valueType !== 'object') {
         throw new Error(
             `Property "${rule.itemprop}" should not be array; Rule: ${stringify(rule)}`
         );
@@ -432,12 +449,12 @@ function convertValue (
     if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
         // Include another ONE object. We expect the value to be an array of objects of the
         // types given in the rule.
-        return convertIncludedObject(rule, newVal);
+        return convertIncludedObject(rule, newValues);
     } else if (Array.isArray(rule.rule)) {
         // Similar to "referenceTo", but instead of the rules of another ONE object the rules
         // are included in our own recipe, and the included object has no "type"
         return convertNestedObjects(
-            newVal,
+            newValues,
             rule.itemprop,
             rule.rule,
             rule.list !== ORDERED_BY.APP
@@ -446,7 +463,7 @@ function convertValue (
 
     // A single value of type string, number, boolean, regexp, or object. The first four
     // have a usable toString() method, objects have to be stringified.
-    return convertBasicType(rule, newVal);
+    return convertBasicType(rule, newValues);
 }
 
 /**
@@ -582,8 +599,8 @@ function convertObject (
  * Convert the Javascript object representation of a ONE object to microdata following the
  * rules in object-recipes.js. An exception is thrown if there is a problem during the conversion.
  * **Note** Any property not found in a rule is ignored - we iterate over the rules and
- * then check for a property on the object. Also, any rule for which there is no data is ignored
- * unless it is an ID rule, since properties identifying the object cannot be missing.
+ * then check for a property on the object. Also ignored are rules marked as *optional* if there
+ * indeed is no data for them.
  * @static
  * @param {OneObjectTypes} obj - A Javascript object describing a ONE object
  * @param {boolean} [makeIdObject=false] - If set to true only rules marked as ID-object rules are
@@ -598,7 +615,7 @@ export function convertObjToMicrodata (
     obj: $ReadOnly&lt;OneObjectTypes | OneVersionedIdObjectTypes>,
     makeIdObject?: boolean = false
 ): string {
-    if (typeof obj !== 'object') {
+    if (!isObject(obj)) {
         throw new TypeError('Parameter must be an object');
     }
 

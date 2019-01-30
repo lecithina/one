@@ -49,6 +49,34 @@ import {PLATFORMS} from '../platforms.js';
  * @type {string}
  */
 export const platform = PLATFORMS.REACT_NATIVE;
+
+// React Native issue: https://github.com/facebook/react-native/issues/19594
+
+if (Object.prototype.toString.call(new Map()) !== '[object Map]') {
+    Object.defineProperty(
+        Map.prototype,
+        Symbol.toStringTag,
+        {
+            writable: false,
+            enumerable: false,
+            configurable: true,
+            value: 'Map'
+        }
+    );
+}
+
+if (Object.prototype.toString.call(new Set()) !== '[object Set]') {
+    Object.defineProperty(
+        Set.prototype,
+        Symbol.toStringTag,
+        {
+            writable: false,
+            enumerable: false,
+            configurable: true,
+            value: 'Set'
+        }
+    );
+}
 </code></pre>
         </article>
     </section>

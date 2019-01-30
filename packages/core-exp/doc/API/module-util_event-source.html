@@ -143,27 +143,40 @@ hidden behind that API.</p></div>
 
     <h5>Example</h5>
     
-    <pre class="prettyprint"><code>const onDataEventSource = createEventSource();
-const onErrorEventSource = createEventSource();
+    <pre class="prettyprint"><code>function createSomethingAsynchronous () {
+    // The two EventSource objects REMAIN PRIVATE
+    const onDataEventSource = createEventSource();
+    const onErrorEventSource = createEventSource();
 
-const someObj = {
-    onData: onDataEventSource.consumer,
-    onError: onErrorEventSource.consumer
-};
+    // If this functionality is needed
+    onDataEventSource.onListenerChange = (oldSize, newSize) => {
+        // Start a process as soon as there is at least one listener
+        // Stop a process if there is no listener any more
+    };
+
+    function receiveAsynchronousResults(data, err) {
+        if (err) {
+            return onErrorEventSource.dispatch(err);
+        }
+
+        onDataEventSource.dispatch(data);
+    }
+
+    ...
+    // Do something that periodically calls receiveAsynchronousResults()
+    ...
+
+    // The two EventSourceConsumer objects ARE EXPORTED
+    return {
+        onData: onDataEventSource.consumer,
+        onError: onErrorEventSource.consumer
+    };
+}
+
+const someObj = createSomethingAsynchronous();
 
 someObj.onData.addListener(data => processData(data));
-someObj.onError.addListener(error => console.log(error));
-
-someObj.onListenerChange = (oldSize, newSize) => {
-   // Start a process when there is at least one listener
-   // Stop a process when there is no (more) listener
-};
-
-// later...
-onDataEventSource.dispatch(someData);
-
-// somewhere else...
-onErrorEventSource.dispatch(new Error('Boom!'));</code></pre>
+someObj.onError.addListener(error => console.log(error));</code></pre>
 
 
 
@@ -194,7 +207,7 @@ onErrorEventSource.dispatch(new Error('Boom!'));</code></pre>
     
 
     
-    <h4 class="name" id=".createEventSource"><span class="type-signature">(static) </span>createEventSource<span class="signature">()</span><span class="type-signature"> &rarr; {<a href="global.html#EventSource">EventSource</a>}</span></h4>
+    <h4 class="name" id=".createEventSource"><span class="type-signature">(static) </span>createEventSource<span class="signature">()</span><span class="type-signature"> &rarr; {EventSource}</span></h4>
     
 
     
@@ -204,7 +217,7 @@ onErrorEventSource.dispatch(new Error('Boom!'));</code></pre>
 
 
 <div class="description">
-    <p>Creates an <a href="global.html#EventSource">EventSource</a> with an <a href="global.html#EventSourceConsumer">EventSourceConsumer</a> object with public methods
+    <p>Creates an EventSource with an EventSourceConsumer object with public methods
 for consumers of the event, and non-public methods for the code that is the source of the
 events and is publishing the interface.</p>
 </div>
@@ -248,7 +261,7 @@ events and is publishing the interface.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_event-source.js.html">util/event-source.js</a>, <a href="util_event-source.js.html#line119">line 119</a>
+        <a href="util_event-source.js.html">util/event-source.js</a>, <a href="util_event-source.js.html#line133">line 133</a>
     </li></ul></dd>
     
 
@@ -275,13 +288,13 @@ events and is publishing the interface.</p>
 
         
 <div class="param-desc">
-    <p>Returns an <a href="global.html#EventSource">EventSource</a> object</p>
+    <p>Returns an EventSource object</p>
 </div>
 
 
 
     <p>Type: 
-<span class="param-type"><a href="global.html#EventSource">EventSource</a></span>
+<span class="param-type">EventSource</span>
 
 </p>
 

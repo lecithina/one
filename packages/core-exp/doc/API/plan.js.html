@@ -360,8 +360,8 @@ async function createNewPlanResult (
     // there, if this looks like a(n) (Un)VersionedObjectResult return type.
     const everyResultIsOkay: boolean = returnedObjResults.every(
         (result: AnyObjectCreation): boolean =>
-            typeof result === 'object' &amp;&amp; result !== null &amp;&amp;
-            typeof result.obj === 'object' &amp;&amp; result.obj !== null &amp;&amp;
+            isObject(result) &amp;&amp;
+            isObject(result.obj) &amp;&amp;
             typeof result.hash === 'string' &amp;&amp;
             typeof result.status === 'string'
     );
@@ -658,6 +658,7 @@ async function callPlan (
     // hash by themselves: the name of the module and the sorted-stringified parameters. In
     // order to avoid stringifying the arguments twice we simply pass them through to the actual
     // Plan-creating function.
+    // TODO function arguments are not allowed
     const sArgs: string = stringify(args);
 
     // Create an ephemeral ID used to prevent running the same Plan, i.e. the exact same code

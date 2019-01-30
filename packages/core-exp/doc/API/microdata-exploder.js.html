@@ -215,7 +215,7 @@ async function parseValue (
         throw new Error(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
     }
 
-    const value = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr, rule.parser);
+    const value: mixed = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr);
 
     // This _must_ be a string value or somebody managed to sneak an impossible recipe
     // by our Recipe type check. In type-check's ensureRecipeRule() we ensure that a RegExp
