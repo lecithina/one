@@ -77,9 +77,9 @@ module.exports.deleteTestDB = isBrowser ?
                     if (stats.isDirectory()) {
                         resolve(deleteDirectory(filePath));
                     } else {
-                        fs.unlink(filePath, err => {
-                            if (err) {
-                                return reject(err);
+                        fs.unlink(filePath, err2 => {
+                            if (err2) {
+                                return reject(err2);
                             }
                             resolve();
                         });
@@ -101,9 +101,9 @@ module.exports.deleteTestDB = isBrowser ?
                         files.map(file => deleteFile(dir, file))
                     )
                     .then(() => {
-                        fs.rmdir(dir, err => {
-                            if (err) {
-                                return reject(err);
+                        fs.rmdir(dir, err2 => {
+                            if (err2) {
+                                return reject(err2);
                             }
 
                             resolve();

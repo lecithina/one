@@ -69,9 +69,9 @@ export async function createObjects (
                 personCreation.push(
                     await WriteStorage.storeVersionedObject(ownerId)
                 );
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
+            } catch (errStoringOwner) {
+                errStoringOwner.stack += (new Error()).stack;
+                throw errStoringOwner;
             }
         } else {
             err.stack += (new Error()).stack;

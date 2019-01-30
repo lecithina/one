@@ -66,7 +66,7 @@ export function clone<O> (objectToBeCloned: $ReadOnly<O>): O {
     // clone.
     const seenObjects: Map<any, any> = new Map();
 
-    const clone = <T> (obj: $ReadOnly<T>): T => {
+    const cloneFunc = <T> (obj: $ReadOnly<T>): T => {
         // Primitive type - stops recursion. Flow does not let us use (obj !== Object(obj))
         if (!isObject(obj)) {
             return obj;
@@ -119,11 +119,11 @@ export function clone<O> (objectToBeCloned: $ReadOnly<O>): O {
         seenObjects.set(obj, objectClone);
 
         for (const prop: string of Reflect.ownKeys(obj)) {
-            objectClone[prop] = isObject(obj[prop]) ? clone(obj[prop]) : obj[prop];
+            objectClone[prop] = isObject(obj[prop]) ? cloneFunc(obj[prop]) : obj[prop];
         }
 
         return objectClone;
     };
 
-    return clone(objectToBeCloned);
+    return cloneFunc(objectToBeCloned);
 }

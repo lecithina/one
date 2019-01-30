@@ -258,7 +258,7 @@ const CONTENT_START = require('../lib/map-append.js').CONTENT_START;
 
 const getKeyValueMapRule = (type, itemprop) => {
     const rule = ObjectRecipes.getType(type).find(
-        rule => rule.itemprop === itemprop
+        r => r.itemprop === itemprop
     );
 
     if (rule) {

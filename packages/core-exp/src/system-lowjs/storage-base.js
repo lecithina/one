@@ -101,12 +101,12 @@ function cleanTempFiles (): Promise<void> {
             // while it won't be resolved until the last unlink() completes and not a single
             // error was encountered.
             files.forEach((file: string): void => {
-                unlink(join(STORAGE_DIR.tmp, file), (err: ?ErrnoError): void => {
+                unlink(join(STORAGE_DIR.tmp, file), (unlinkErr: ?ErrnoError): void => {
                     counter -= 1;
 
-                    if (err) {
-                        err.stack += (new Error()).stack;
-                        reject(err);
+                    if (unlinkErr) {
+                        unlinkErr.stack += (new Error()).stack;
+                        reject(unlinkErr);
                     } else if (counter === 0) {
                         resolve();
                     }
