@@ -263,7 +263,7 @@ export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes
  * information. By default everything remains a string.
  *
  * @global
- * @typedef {("string"|"boolean"|"number"|'regexp'|"object"|"Map"|"Set)} ValueTypeStrings
+ * @typedef {("string"|"boolean"|"number"|'regexp'|"object"|"Map"|"Set")} ValueTypeStrings
  */
 export type ValueTypeStrings =
     'string'
