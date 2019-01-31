@@ -70,12 +70,14 @@ export type PlanWritersPromises = {|
  * @property {Array<FileCreation>} clobs
  * @property {Array<FileCreation>} blobs
  * @property {Array<SHA256Hash>} subPlans
+ * @property {Array<Error>} errors
  */
 export type WritersResults = {|
     objects: Array<ObjectCreationResult>,
     clobs: Array<FileCreation>,
     blobs: Array<FileCreation>,
-    subPlans: Array<SHA256Hash>
+    subPlans: Array<SHA256Hash>,
+    errors: Array<Error>
 |};
 
 import {createMessageBus} from './message-bus.js';
@@ -150,16 +152,18 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
         settleParallel(writers.subPlans)
     ]);
 
+    const errors: Array<Error> = [];
+
     objectsBulkResults.forEach((o: Array<AnyObjectCreation> | Error) => {
-        if (!(o instanceof Error)) {
+        if (o instanceof Error) {
+            errors.push(o);
+        } else {
             objectsResults.push(...o);
         }
     });
 
     // NOTE: Since we don't handle the errors - we are a 3rd party only listening in to the
-    // object creation - we can simply ignore failures.
-
-    // TODO Write errors into PlanEnd?
+    // object creation - we don't need to have catch-handlers.
 
     return {
         objects: objectsResults.reduce(
@@ -167,7 +171,9 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
                 acc: Array<ObjectCreationResult>,
                 o: Error | AnyObjectCreation
             ): Array<ObjectCreationResult> => {
-                if (!(o instanceof Error)) {
+                if (o instanceof Error) {
+                    errors.push(o);
+                } else {
                     acc.push({
                         // We want a "Reference" ONE object in here so that reverse maps from the
                         // referenced objects back to the referencing PlanEnd object (where these
@@ -191,7 +197,9 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
 
         clobs: clobsResults.reduce(
             (acc: Array<FileCreation>, o: Error | FileCreation): Array<FileCreation> => {
-                if (!(o instanceof Error)) {
+                if (o instanceof Error) {
+                    errors.push(o);
+                } else {
                     acc.push(o);
                 }
 
@@ -202,7 +210,9 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
 
         blobs: blobsResults.reduce(
             (acc: Array<FileCreation>, o: Error | FileCreation): Array<FileCreation> => {
-                if (!(o instanceof Error)) {
+                if (o instanceof Error) {
+                    errors.push(o);
+                } else {
                     acc.push(o);
                 }
 
@@ -217,14 +227,18 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
         // respective sub-Plan. Plan-rollback can simply use recursion.
         subPlans: subPlansResults.reduce(
             (acc: Array<SHA256Hash>, o: Error | PlanResult): Array<SHA256Hash> => {
-                if (!(o instanceof Error)) {
+                if (o instanceof Error) {
+                    errors.push(o);
+                } else {
                     acc.push(o.planEnd.plan);
                 }
 
                 return acc;
             },
             []
-        )
+        ),
+
+        errors
     };
 }
 
@@ -354,7 +368,6 @@ async function createNewPlanResult (
         throw err;
     }
 
-    // TODO Add errors to the logged results (like Chum)? From collectWriterResults()
     const planEndObj: PlanEndObj = {
         type: 'PlanEnd',
         plan: planHash,
@@ -371,6 +384,7 @@ async function createNewPlanResult (
         object: writerResults.objects,
         clob: writerResults.clobs,
         blob: writerResults.blobs,
+        errors: writerResults.errors.length === 0 ? undefined : writerResults.errors,
         // This is a set less or equal than the hashes of "object" above - but the Plan
         // module does not have to return all object creation results of all objects it
         // creates. It may just return a top level "root" object and not child objects

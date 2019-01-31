@@ -925,34 +925,35 @@ export type ObjectCreationResult = {|
  * @global
  * @typedef {Object} PlanEndObj
  * @property {'PlanEnd'} type
- * @property {SHA256Hash} plan The hash of the Plan object this PlanEnd object belongs to
- * @property {number} startTime Timestamp in milliseconds taken when the Plan was started,
+ * @property {SHA256Hash} plan - The hash of the Plan object this PlanEnd object belongs to
+ * @property {number} startTime - Timestamp in milliseconds taken when the Plan was started,
  * just before writing the Plan object
- * @property {number} endTime Timestamp in milliseconds taken when the Plan was finished,
+ * @property {number} endTime - Timestamp in milliseconds taken when the Plan was finished,
  * just before writing the PlanEnd object
- * @property {SHA256Hash[]} child Array of hashes pointing to Plan objects of sub-Plans of
+ * @property {Array<SHA256Hash>} child - Array of hashes pointing to Plan objects of sub-Plans of
  * this Plan.
  *
- * @property {Object} object Array of objects pointing to all objects created by this Plan.
- * @property {ReferenceObj} object.reference Instead of the actual object as in
+ * @property {Object} object - Array of objects pointing to all objects created by this Plan.
+ * @property {ReferenceObj} object.reference - Instead of the actual object as in
  * {@link VersionedObjectResult} here we have a versioned object reference with the hash
  * and the ID hash
- * @property {OneObjectTypeNames} object.type Since we don't have the actual object as in
- * {@link VersionedObjectResult} object.where the type is available on the `type` property the ONE
+ * @property {OneObjectTypeNames} object.type - Since we don't have the actual object as in
+ * {@link VersionedObjectResult} object where the type is available on the `type` property the ONE
  * object type name of the created object is stored in this property
- * @property {ObjectCreationStatus} object.status The object is completely new (no previous
+ * @property {ObjectCreationStatus} object.status - The object is completely new (no previous
  * version either), a new version was created, or the exact same version already existed
- * @property {SHA256Hash} [object.idHash] The ID hash if it is a versioned object
- * @property {number} [object.timestamp] Timestamp of the version map entry, if this is data for a
- * versioned object
+ * @property {SHA256Hash} [object.idHash] - The ID hash if it is a versioned object
+ * @property {number} [object.timestamp] - Timestamp of the version map entry, if this is data for
+ * a versioned object
  *
- * @property {SHA256Hash[]} [clob] Array of hashes pointing to all CLOB (UTF-8) text files
+ * @property {Array<SHA256Hash>} [clob] - Array of hashes pointing to all CLOB (UTF-8) text files
  * created by this Plan. **Note:** The order may be randomly determined by the
  * asynchronous object creation.
- * @property {SHA256Hash[]} [blob] Array of hashes pointing to all BLOB files created by
+ * @property {Array<SHA256Hash>} [blob] - Array of hashes pointing to all BLOB files created by
  * this Plan. **Note:** The order may be randomly determined by the asynchronous object
  * creation.
- * @property {SHA256Hash} [returns] Array of hashes of those objects actually returned by the Plan
+ * @property {Array<Error>} errors
+ * @property {SHA256Hash} [returns] - Array of hashes of those objects actually returned by the Plan
  * module's object creation function.
  * **Note:** If this array is ordered or random because of the asynchronous nature of object
  * creation (if nothing else is, at least the writes are) depends on the module's code. WE
@@ -967,6 +968,7 @@ export type PlanEndObj = {|
     object: Array<ObjectCreationResult>,
     clob: Array<FileCreation>,
     blob: Array<FileCreation>,
+    errors: Void<Array<Error>>,
     returns: Array<SHA256Hash>
 |};
 
@@ -1804,6 +1806,11 @@ export const CORE_RECIPES: Array<RecipeObj> = [
                         regexp: /^(new|exists)$/
                     }
                 ]
+            },
+            {
+                itemprop: 'errors',
+                valueType: 'object',
+                optional: true
             },
             {
                 // Hashes of the objects actually returned by the Plan-creation function. The

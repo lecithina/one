@@ -211,6 +211,7 @@ describe('Object helpers tests', () => {
                         status: 'new'
                     }
                 ],
+                errors: [],
                 returns: [
                     ensureHash('96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544')
                 ]
