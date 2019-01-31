@@ -204,10 +204,15 @@ export async function initStorage (
     // In case we get a slash-using path string, normalize for the current platform
     const normalizedBaseDir: string = join(...directory.split('/'));
 
-    const instanceExists: boolean = await fileExists(join(normalizedBaseDir, instanceIdHash));
+    // ======================================================================
+    // LOW.JS PLATFORM LIMIT: 127 characters for paths
+    // NO PER INSTANCE DIRECTORY ON THIS PLATFORM
+    // ======================================================================
+
+    const instanceExists: boolean = await fileExists(join(normalizedBaseDir));
 
     if (!instanceExists && !createIfMissing) {
-        throw new Error('Instance with ID hash ' + instanceIdHash + ' does not exist');
+        throw new Error('Storage directory does not exist');
     }
 
     // Prepend the given directory to the already chosen sub-directory names. The storage space
@@ -216,13 +221,12 @@ export async function initStorage (
     // new object deliberately to avoid problems with other modules' imports of that
     // object reference.
     for (const key: StorageDirTypes of Object.keys(STORAGE_DIR)) {
-        STORAGE_DIR[key] = join(normalizedBaseDir, instanceIdHash, key);
+        STORAGE_DIR[key] = join(normalizedBaseDir, key);
     }
 
     try {
         // Only try to create the base directory but nothing else. The parent must exist.
         await mkDirs(normalizedBaseDir);
-        await mkDirs(join(normalizedBaseDir, instanceIdHash));
         await mkDirs(...Object.keys(STORAGE_DIR).map((key: StorageDirTypes) => STORAGE_DIR[key]));
         await cleanTempFiles();
     } catch (err) {
