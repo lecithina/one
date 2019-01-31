@@ -152,14 +152,16 @@ async function loadAndCompile (
 
     // The returned type depends on the code that is run, but in our case this always is a
     // function since we wrap the script in one.
-    // The eval is wrapped in a comma expression so that it is created in global scope and not
+    // The eval is wrapped in a comma expression so that IT IS CREATED IN GLOBAL SCOPE and not
     // in the scope of this function - see http://stackoverflow.com/a/9107367/544779
-    //noinspection CommaExpressionJS
     const compiled: (AnyObject, (string) => any, typeof moduleObj) => void = (0, eval)(
-        // No newline in front of "script" because that would shift line numbers. An
+        // No newline in front of "code" because that would shift line numbers by one. An
         // explanation of "sourceURL" can be found here:
         // https://www.html5rocks.com/en/tutorials/developertools/sourcemaps/#toc-sourceurl
-        `(function (exports, require, module) {${code}
+        // An added "use strict" is needed to force strict mode if "code" does not already
+        // supply it, because indirect calls to eval() don't inherit the strict mode of the
+        // calling code.
+        `(function (exports, require, module) {"use strict"; ${code}
             //# sourceURL=${moduleName}
             });`
     );
