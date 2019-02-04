@@ -12,7 +12,7 @@
  * @module
  */
 
-import type {AnyObject} from '../core-types.js';
+import type {AnyObject, Null} from '../core-types.js';
 
 import {uniqueArrayFromArray} from './function.js';
 import {getObjTypeName, isFunction, isObject, isSymbol} from './type-checks.js';
@@ -23,13 +23,14 @@ import {getObjTypeName, isFunction, isObject, isSymbol} from './type-checks.js';
  * @private
  * @param {Object} obj
  * @param {Array<string>} keys - MUTATED (sorted in place)
- * @param {Set<Object>} seenObjects
+ * @param {Set<Object>|null} seenObjects - This is set to `null` when the `obj` parameter is not
+ * an object.
  * @returns {string}
  */
 const buildObjString = (
     obj: $ReadOnly<AnyObject>,
     keys: Array<string>,
-    seenObjects: Set<AnyObject>
+    seenObjects: Null<Set<AnyObject>>
 ): string => {
     keys.sort();
 
@@ -48,8 +49,11 @@ const buildObjString = (
 
             jsonStr += '"' + keys[i] + '":' + actualStringify(
                 obj[keys[i]],
-                // Each call needs an independent copy of "seenObjects"
-                new Set(seenObjects)
+                // BRANCHING: Each item creates a different branch and therefore needs a
+                // copy, otherwise the branches would detect objects in another branch which
+                // are not a circle.
+                // Optimization: The (expensive) clone operation is only needed for objects.
+                isObject(obj[keys[i]]) ? new Set(seenObjects) : null
             );
         }
     }
@@ -63,15 +67,22 @@ const buildObjString = (
  * Inner stringify function: The "seenObjects" parameter is not visible in the public function.
  * @private
  * @param {*} obj - A value or an object.
- * @param {Set<Object>} seenObjects
+ * @param {Set<Object>|null} seenObjects - This is set to `null` when the `obj` parameter is not
+ * an object
  * @returns {string} Returns a JSON string
  */
-function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
+function actualStringify (obj: any, seenObjects: Null<Set<AnyObject>>): string {
     let jsonStr = '';
 
     // Circle detection - Like the native stringify function we do not handle circles, but we want
-    // to detect them early and not through a stack overflow
-    if (isObject(obj)) {
+    // to detect them early and not through a stack overflow.
+    // "null" is used as part of an optimization: When the value is an object (or array) we will
+    // need to clone seenObjects for very sub-item (if it is an object). If it is a simple value it
+    // is not used at all and cloning the Set would be useless. So if seenObjects is null there
+    // already was an isObject check before the recursive call to this function.
+    if (seenObjects !== null) {
+        // obj is an object and not a simple value, and it could lead to a circle through its
+        // sub-items (array items or object properties can be objects we already encountered)
         if (seenObjects.has(obj)) {
             throw new Error('Object cannot be stringified because it has a circle');
         }
@@ -90,7 +101,14 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
             // NOTE: Before converting to a more "fancy" loop make a performance comparison
             for (let i = 0; i < obj.length; i++) {
                 // Each call needs an independent copy of "seenObjects"
-                jsonStr += actualStringify(obj[i], new Set(seenObjects));
+                jsonStr += actualStringify(
+                    obj[i],
+                    // BRANCHING: Each item creates a different branch and therefore needs a
+                    // copy, otherwise the branches would detect objects in another branch which
+                    // are not a circle.
+                    // Optimization: The (expensive) clone operation is only needed for objects.
+                    isObject(obj[i]) ? new Set(seenObjects) : null
+                );
 
                 if (i < obj.length - 1) {
                     jsonStr += ',';
@@ -101,9 +119,14 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
         }
 
         case 'Object':
-            // toJSON() does *not* have to return a string, so its return value still has to be
-            // stringified:
-            // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify#toJSON()_behavior
+            // 1. toJSON() does *not* have to return a string, so its return value still has to be
+            //    stringified. However, it can be anything so we have to call the main stringifier
+            //    can can't call buildObjString in case toJSON() does not return an object.
+            //    https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify#toJSON()_behavior
+
+            // 2. Note about circle detection: The object returned by toJSON() will probably be a
+            //    new (but identical) one each time so circle detection would fail, but it was
+            //    already done before we get here using the original object.
             return isFunction(obj.toJSON) ?
                 actualStringify(obj.toJSON(), seenObjects) :
                 buildObjString(obj, Reflect.ownKeys(obj), seenObjects);
@@ -139,9 +162,9 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
 
         case 'Null':
         case 'Undefined':
-            // Same as JSON.stringify for compatibility. The special case when stringify gets
-            // "undefined" as its only input is handled in the exported parent function, the
-            // case where object property values are undefined is handled in buildObjString()
+            // Same as JSON.stringify for compatibility. The special case when stringify() gets
+            // "undefined" as input is handled in the exported parent function, the case where
+            // object property values are undefined is handled in buildObjString()
             return 'null';
 
         case 'Function':
@@ -150,11 +173,10 @@ function actualStringify (obj: any, seenObjects: Set<AnyObject>): string {
         // case 'Function':
         case 'Promise':
         case 'Symbol':
-            throw new Error(
-                `Encountered ${String(obj)}: ${typeName}s are not allowed`
-            );
+            throw new Error(`Encountered ${String(obj)}: ${typeName}s are not allowed`);
 
         default:
+            // All simple types incl. special values such as NaN
             return JSON.stringify(obj);
 
     }
@@ -209,5 +231,8 @@ export function stringify (obj: mixed): string {
     }
 
     // Use an inner function to hide the internal circle detection array parameter
-    return actualStringify(obj, new Set());
+    return actualStringify(
+        obj,
+        isObject(obj) ? new Set() : null
+    );
 }
