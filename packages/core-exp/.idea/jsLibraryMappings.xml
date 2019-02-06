@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="JavaScriptLibraryMappings">
-    <file url="file://$PROJECT_DIR$/performance" libraries="{Node.js Core}" />
     <file url="file://$PROJECT_DIR$/src/system-browser" libraries="{HTML, HTTP Response Handler}" />
     <file url="file://$PROJECT_DIR$/src/system-lowjs" libraries="{Node.js Core}" />
     <file url="file://$PROJECT_DIR$/src/system-nodejs" libraries="{Node.js Core}" />
     <file url="file://$PROJECT_DIR$/src/tools" libraries="{Node.js Core}" />
-    <file url="file://$PROJECT_DIR$/test" libraries="{@types/mocha, @types/sinon, HTML, Node.js Core}" />
+    <file url="file://$PROJECT_DIR$/test" libraries="{HTML, Node.js Core}" />
     <file url="PROJECT" libraries="{HTML, one.core, one.core/node_modules}" />
   </component>
 </project>
