@@ -76,7 +76,7 @@ function transform (code, options) {
  */
 function usage () {
     console.log(`
-Usage: node build.js or ./build.js [help] [node|browser|rn] [-m commonjs|systemjs|umd] [-f script.js]
+Usage: node build.js or ./build.js [help] [node|browser|rn] [-m es2015|commonjs|systemjs|umd] [-f script.js]
 
 Options:
 
@@ -309,21 +309,32 @@ async function run () {
         usage();
     }
 
-    let moduleTarget = 'commonjs';
-
     const mIndex = process.argv.findIndex(arg => arg.startsWith('-m'));
 
     if (mIndex >= 0) {
-        moduleTarget = process.argv[mIndex + 1];
+        const moduleTarget = (process.argv[mIndex + 1] || '').toLowerCase();
 
-        if (moduleTarget === undefined ||
-            !['commonjs', 'systemjs', 'umd'].includes(moduleTarget.toLocaleLowerCase())) {
-            throw Error('Option -m detected but no valid module system string (see usage with -h)');
+        switch (moduleTarget.toLocaleLowerCase()) {
+            case 'es2015':
+                console.log('MODULE SYSTEM: ES 2015 import/export module syntax');
+                break;
+
+            case 'commonjs':
+            case 'systemjs':
+            case 'umd':
+                console.log(`MODULE SYSTEM: ${moduleTarget} import/export module syntax`);
+                BABEL_OPTS.plugins.push(BABEL_MODULE_TARGETS[moduleTarget]);
+                break;
+
+            default:
+                throw new Error(
+                    'Option -m detected but no valid module system string (see usage with -h)'
+                );
         }
-        moduleTarget = moduleTarget.toLocaleLowerCase();
+    } else {
+        console.log('MODULE SYSTEM: CommonJS import/export module syntax');
+        BABEL_OPTS.plugins.push(BABEL_MODULE_TARGETS.commonjs);
     }
-
-    BABEL_OPTS.plugins.push(BABEL_MODULE_TARGETS[moduleTarget]);
 
     // Called by a watcher process for a single file?
     const fIndex = process.argv.findIndex(arg => arg.startsWith('-f'));
@@ -332,7 +343,7 @@ async function run () {
         const file = process.argv[fIndex + 1];
 
         if (typeof file !== 'string') {
-            throw Error('Option -f detected but no filename');
+            throw new Error('Option -f detected but no filename');
         }
 
         if (file.startsWith('src/')) {
@@ -343,4 +354,7 @@ async function run () {
     }
 }
 
-run().catch(console.log);
+run().catch(err => {
+    console.log(err.message);
+    process.exit(1);
+});
