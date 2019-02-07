@@ -316,9 +316,11 @@ async function run () {
     if (mIndex >= 0) {
         moduleTarget = process.argv[mIndex + 1];
 
-        if (!['commonjs', 'systemjs', 'umd'].includes(moduleTarget.toLocaleLowerCase())) {
+        if (moduleTarget === undefined ||
+            !['commonjs', 'systemjs', 'umd'].includes(moduleTarget.toLocaleLowerCase())) {
             throw Error('Option -m detected but no valid module system string (see usage with -h)');
         }
+        moduleTarget = moduleTarget.toLocaleLowerCase();
     }
 
     BABEL_OPTS.plugins.push(BABEL_MODULE_TARGETS[moduleTarget]);
