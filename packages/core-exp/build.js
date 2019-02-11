@@ -57,7 +57,7 @@ const writeFile = promisify(fs.writeFile);
  * @param {Object} options - See https://babeljs.io/docs/en/options
  * @returns {Promise<string>} Returns the transformed code string
  */
-function transform (code, options) {
+function transform (code/*: string*/, options/*: Object*/)/*: Promise<string>*/ {
     return new Promise((resolve, reject) => {
         // See https://babeljs.io/docs/en/babel-core
         // result: {code, map, ast}
@@ -74,7 +74,7 @@ function transform (code, options) {
 /**
  * @returns {undefined}
  */
-function usage () {
+function usage ()/*: void*/ {
     console.log(`
 Usage: node build.js or ./build.js [help] [node|browser|rn] [-m es2015|commonjs|systemjs|umd] [-f script.js]
 
@@ -111,7 +111,7 @@ Options:
  * @param {string} dir
  * @returns {Promise<undefined>}
  */
-function mkDirExistOkay (dir) {
+function mkDirExistOkay (dir/*: string*/)/*: Promise<void>*/ {
     return mkDir(dir).catch(err => {
         if (err.code !== 'EEXIST') {
             throw err;
@@ -124,7 +124,7 @@ function mkDirExistOkay (dir) {
  * @param {string} file
  * @returns {Promise<undefined>}
  */
-async function deleteFile (dir/*: string*/, file/*: string*/) {
+async function deleteFile (dir/*: string*/, file/*: string*/)/*: Promise<void>*/ {
     const filePath = join(dir, file);
     const stats = await lstat(filePath);
 
@@ -139,7 +139,7 @@ async function deleteFile (dir/*: string*/, file/*: string*/) {
  * @param {string} dir
  * @returns {Promise<undefined>}
  */
-async function deleteDirectory (dir/*: string*/) {
+async function deleteDirectory (dir/*: string*/)/*: Promise<void>*/ {
     let files;
 
     try {
@@ -165,7 +165,10 @@ async function deleteDirectory (dir/*: string*/) {
  * @param {boolean} [clean=false]
  * @returns {Promise<undefined>}
  */
-async function mkAllDestDirs (directories/*: Array<string>*/, clean/*: boolean*/ = false) {
+async function mkAllDestDirs (
+    directories/*: Array<string>*/,
+    clean/*: boolean*/ = false
+)/*: Promise<void>*/ {
     const LIBSUBDIRS = ['system', ...directories.filter(dir => !dir.includes('system-'))];
 
     if (clean) {
@@ -188,7 +191,7 @@ async function mkAllDestDirs (directories/*: Array<string>*/, clean/*: boolean*/
  * @param {string} file
  * @returns {Promise<undefined>}
  */
-async function transformAndWriteJsFile (dir/*: string*/, file/*: string*/) {
+async function transformAndWriteJsFile (dir/*: string*/, file/*: string*/)/*: Promise<void>*/ {
     const code = await readFile(join(__dirname, 'src', dir, file), 'utf8');
 
     if (!code) {
@@ -224,7 +227,7 @@ async function transformAndWriteJsFile (dir/*: string*/, file/*: string*/) {
  * @param {string} system
  * @returns {Promise<undefined>}
  */
-async function processOneFile (file/*: string*/, system/*: string*/) {
+async function processOneFile (file/*: string*/, system/*: string*/)/*: Promise<void>*/ {
     const filePath = file.split('/');
 
     if (filePath.length === 2) {
@@ -249,7 +252,7 @@ async function processOneFile (file/*: string*/, system/*: string*/) {
  * @param {string} system
  * @returns {Promise<undefined>}
  */
-async function processAllFiles (system/*: string*/) {
+async function processAllFiles (system/*: string*/)/*: Promise<void>*/ {
     console.log(`
 ----------------------------
  Building all for ${system}
@@ -287,7 +290,7 @@ async function processAllFiles (system/*: string*/) {
 /**
  * @returns {Promise<undefined>}
  */
-async function run () {
+async function run ()/*: Promise<void>*/ {
     if (
         process.argv.includes('h') || process.argv.includes('-h') ||
         process.argv.includes('help') || process.argv.includes('--help')
