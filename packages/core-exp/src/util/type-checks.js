@@ -188,7 +188,6 @@ export function isString (thing: mixed): boolean %checks {
  * @returns {boolean}
  */
 export function isSymbol (thing: mixed): boolean %checks {
-    // $FlowIssue https://github.com/facebook/flow/issues/1015
     return typeof thing === 'symbol';
 }
 
