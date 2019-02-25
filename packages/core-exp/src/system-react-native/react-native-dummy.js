@@ -8,8 +8,10 @@
  * @module
  */
 
-/*::
-import type {AnyObject} from './core-types.js';
+// For npm package react-native-sha256/sha256.js
+// which has a statement 'const {NativeModules} = require('react-native');'
 
+/*::
+import type {AnyObject} from '../core-types.js';
 declare export default {NativeModules: AnyObject};
 */
