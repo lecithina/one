@@ -603,7 +603,6 @@ describe('Object graph iterator test', () => {
             // console.log(
             //     seqBottomUp.map(
             //         ([hash, path, hashesForIdRefs]) =>
-            //             // $FlowExpectedError - we know array "path" is not empty
             //             '[getHash(\'' + path[path.length - 1] + '\'), [' +
             //             path.map(s => `'${String(s)}'`).join(', ') +
             //             ']]'
@@ -636,7 +635,6 @@ describe('Object graph iterator test', () => {
             // console.log(
             //     seqTopDown.map(
             //         ([hash, path, hashesForIdRefs]) =>
-            //             // $FlowExpectedError - we know array "path" is not empty
             //             '[getHash(\'' + path[path.length - 1] + '\'), [' +
             //             path.map(s => `'${String(s)}'`).join(', ') +
             //             ']]'
