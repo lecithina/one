@@ -22,9 +22,9 @@ import {join} from 'path';
 // ONE modules have to be pre-loaded if rollup or webpack are used and they do tree-shaking,
 // since Plan modules have no indication in the code that they are used
 import * as Access from '../access';
-// import * as ChumSync from '../chum-sync';
 import * as Identity from '../identity';
 import * as InstanceUpdater from '../instance-updater.js';
+// import * as ChumSync from '../chum-sync';
 // import * as ModuleImporter from '../module-importer';
 
 
