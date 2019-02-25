@@ -231,7 +231,6 @@ export function createFileReadStream (
             stream.resume();
         },
         cancel: () => {
-            // $FlowIssue - https://github.com/facebook/flow/issues/4999
             stream.destroy(new Error('Cancel streams'));
         },
         promise: streamTracker.promise
@@ -278,7 +277,6 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
         // least right now (v8) destroy() calls close(), but we use the newer function.
         // Also see comment at https://github.com/nodejs/node/issues/2006#issuecomment-314070986
 
-        // $FlowIssue - It does not know destroy() (are you kidding me?)
         stream.destroy();
 
         // Remove the temporary file and ignore errors occurring during that step - that error
