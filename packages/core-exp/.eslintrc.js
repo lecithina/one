@@ -80,6 +80,7 @@ module.exports = {
         'flowtype/no-existential-type': 'off',
         'flowtype/no-flow-fix-me-comments': 'off',
         'flowtype/no-mutable-array': 'off',
+        'flowtype/no-mixed': 'off',
         'flowtype/no-primitive-constructor-types': 'error',
         'flowtype/no-types-missing-file-annotation': 'off',
         // mocha tests use expect(...) which would trigger this rule
