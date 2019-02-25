@@ -20,6 +20,8 @@ import {default as RNFetchBlob} from 'react-native-fetch-blob';
 
 import {getStorageDirs} from './storage-base.js';
 
+const {exists: fileExists, unlink} = RNFetchBlob.fs;
+
 /**
  * Interface to react-native-fetch-blob's method unlink()
  * {@link https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API#unlinkpathstringpromise} This method removes an entry from storage. If the key does not exist nothing happens, no error is thrown.
@@ -47,9 +49,9 @@ export async function deleteFile (
 
     try {
         // The "await" enables the try/catch for this promise.
-        return await RNFetchBlob.fs.unlink(file);
+        return await unlink(file);
     } catch (err) {
-        const exists: boolean = await RNFetchBlob.fs.exists(file);
+        const exists: boolean = await fileExists(file);
 
         // Ignore errors if the file does not exist.
         if (exists) {
