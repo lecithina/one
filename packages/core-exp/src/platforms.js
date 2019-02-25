@@ -22,12 +22,14 @@
  * @type {Object}
  * @property {'node'} NODE_JS
  * @property {'low'} LOW_JS
+ * @property {'moddable'} MODDABLE
  * @property {'rn'} REACT_NATIVE
  * @property {'browser'} BROWSER
  */
 export const PLATFORMS = {
     NODE_JS: 'node',
     LOW_JS: 'low',
+    MODDABLE: 'moddable',
     REACT_NATIVE: 'rn',
     BROWSER: 'browser'
 };
