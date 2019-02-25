@@ -428,7 +428,10 @@ export function createWebsocketPromisifier (
     const services: Map<number, Map<number, AnyFunction>> = new Map();
 
     // 1. Internal use to find a service
-    const getService: FindServiceByChannelAndId = (channel: number, id: number): Void<AnyFunction> => {
+    const getService: FindServiceByChannelAndId = (
+        channel: number,
+        id: number
+    ): Void<AnyFunction> => {
         const channelServices: Void<Map<number, AnyFunction>> = services.get(channel);
 
         if (channelServices === undefined) {
