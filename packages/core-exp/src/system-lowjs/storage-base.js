@@ -126,7 +126,6 @@ function mkDirs (...directories: Array<string>): Promise<void> {
         let count: number = directories.length;
 
         for (const directory: string of directories) {
-            // $FlowIssue - Flow wrongly insists on the optional "mode" parameter
             mkdir(directory, (err: ?ErrnoError): void => {
                 count -= 1;
 
