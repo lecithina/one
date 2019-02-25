@@ -36,6 +36,8 @@ import {getTypeFromMicrodata} from '../util/object.js';
 import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
 import {isHash} from '../util/type-checks.js';
 
+const {exists: fileExists, ls, mkdir, readFile, appendFile, createFile, writeFile} = RNFetchBlob.fs;
+
 /**
  * This sets the names for the sub-directories - the initStorage() method prepends the parent-level
  * storage directory.
@@ -82,7 +84,7 @@ async function mkDirs (...directories: Array<string>): Promise<void> {
             try {
                 // In case of success this function's promise resolves with boolean "true", which
                 // we can ignore
-                await RNFetchBlob.fs.mkdir(directory);
+                await mkdir(directory);
             } catch (err) {
                 if (err && err.code !== 'EEXIST') {
                     err.stack += (new Error()).stack;
@@ -128,7 +130,7 @@ export async function initStorage (
         throw new TypeError('The first parameter is not a hash');
     }
 
-    const instanceExists: boolean = await RNFetchBlob.fs.exists(directory + '/' + instanceIdHash);
+    const instanceExists: boolean = await fileExists(directory + '/' + instanceIdHash);
 
     if (!instanceExists && !createIfMissing) {
         throw new Error('Instance with ID hash ' + instanceIdHash + ' does not exist');
@@ -176,7 +178,7 @@ export async function readUTF8TextFile (
     let value: Null<string> = null;
 
     try {
-        value = await RNFetchBlob.fs.readFile(STORAGE_DIR[type] + '/' + filename, 'utf8');
+        value = await readFile(STORAGE_DIR[type] + '/' + filename, 'utf8');
     } catch (err) {
         // This string is from package react-native-fetch-blob' function readFile(), files
         // android/src/main/java/com/RNFetchBlob/RNFetchBlobFS.java and
@@ -223,7 +225,7 @@ export async function writeUTF8TextFile (
 
     try {
         // Unlike RNFB.fs.writeFile() RNFB.fs.createFile() throws an error if the file exists
-        await RNFetchBlob.fs.createFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
+        await createFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
     } catch (err) {
         if (err.code !== 'EEXIST') {
             err.stack += (new Error()).stack;
@@ -277,7 +279,7 @@ export async function writeUTF8SystemMapFile (
 
     try {
         // Unlike RNFB.fs.createFile() RNFB.fs.writeFile() silently overwrites existing files
-        await RNFetchBlob.fs.writeFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
+        await writeFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -323,7 +325,7 @@ export async function appendUTF8SystemMapFile (
     try {
         // Returns nr. of bytes written (ignored), and silently creates the file if it does not
         // exist
-        await RNFetchBlob.fs.appendFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
+        await appendFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -381,7 +383,7 @@ export async function exists (
 
     try {
         // The "await" enables the try/catch for the promise
-        return await RNFetchBlob.fs.exists(STORAGE_DIR[type] + '/' + filename);
+        return await fileExists(STORAGE_DIR[type] + '/' + filename);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -396,7 +398,7 @@ export async function exists (
 export async function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
     try {
         // The "await" enables the try/catch for the promise
-        return await RNFetchBlob.fs.ls(STORAGE_DIR.objects);
+        return await ls(STORAGE_DIR.objects);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -411,7 +413,7 @@ export async function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
 export async function listAllIdHashes (): Promise<Array<SHA256Hash>> {
     try {
         // The "await" enables the try/catch for the promise
-        return await RNFetchBlob.fs.ls(STORAGE_DIR['version-maps']);
+        return await ls(STORAGE_DIR['version-maps']);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -426,7 +428,7 @@ export async function listAllIdHashes (): Promise<Array<SHA256Hash>> {
 export async function listAllReverseMapNames (): Promise<Array<string>> {
     try {
         // The "await" enables the try/catch for the promise
-        return await RNFetchBlob.fs.ls(STORAGE_DIR['reverse-maps']);
+        return await ls(STORAGE_DIR['reverse-maps']);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
