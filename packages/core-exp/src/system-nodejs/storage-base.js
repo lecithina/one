@@ -68,7 +68,7 @@ const STORAGE_DIR = {
  */
 export function getStorageDirs (type: StorageDirTypes): string {
     if (STORAGE_DIR.objects === '') {
-        throw new Error('DB not initialized');
+        throw new Error('Storage not initialized');
     }
 
     return STORAGE_DIR[type];
