@@ -13,8 +13,10 @@
  * @module
  */
 
-import {Digest} from "crypt";
-import Hex from "hex";
+/* eslint-disable import/no-unresolved */
+
+import {Digest} from 'crypt';
+import Hex from 'hex';
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
@@ -30,11 +32,12 @@ export function createCryptoHash (s: string): Promise<SHA256Hash> {
 
     d.write(s);
 
-    const digest = d.close();
+    // Uses characters 0123456789ABCDEF
+    const digest: string = Hex.toString(d.close());
 
     // Flow type-cast to SHA256Hash
     return Promise.resolve((
-        (Hex.toString(digest).toLowerCase(): any): SHA256Hash
+        (digest.toLowerCase(): any): SHA256Hash
     ));
 }
 

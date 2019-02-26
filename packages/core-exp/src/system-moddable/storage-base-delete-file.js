@@ -31,18 +31,20 @@
 
 import type {StorageDirTypes} from '../storage-base-common.js';
 
-// import {getStorageDirs} from './storage-base.js';
+// eslint-disable-next-line import/no-unresolved
+import {File} from 'file';
+
+/* eslint-disable require-await */
 
 /**
  * This method removes a file from storage. If the file does not exist nothing happens, no error
  * is thrown.
  * @static
- * @param {string} filename - The name of the file to be deleted
+ * @param {string} file - The name of the file to be deleted
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`.
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-export function deleteFile (filename: string, type: StorageDirTypes = 'objects'): Promise<void> {
-    // TODO
-    return Promise.reject(new Error('Not implemented'));
+export async function deleteFile (file: string, type: StorageDirTypes = 'objects'): Promise<void> {
+    File.delete(type.charAt(0) + '-' + file);
 }
