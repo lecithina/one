@@ -15,6 +15,10 @@
 
 [options]
 module.name_mapper='^react-native$' -> '<PROJECT_ROOT>/src/system-react-native/react-native-dummy.js'
+module.name_mapper='^base64$' -> '<PROJECT_ROOT>/src/system-moddable/base64-dummy.js'
+module.name_mapper='^crypt$' -> '<PROJECT_ROOT>/src/system-moddable/crypt-dummy.js'
+module.name_mapper='^file$' -> '<PROJECT_ROOT>/src/system-moddable/file-dummy.js'
+module.name_mapper='^hex$' -> '<PROJECT_ROOT>/src/system-moddable/hex-dummy.js'
 module.name_mapper='^websocket$' -> '<PROJECT_ROOT>/src/system-moddable/websocket-dummy.js'
 module.ignore_non_literal_requires=true
 suppress_comment=\\(.\\|\n\\)*\\$FlowFixMe
