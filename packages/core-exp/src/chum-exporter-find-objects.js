@@ -367,8 +367,29 @@ export const createFindAccessibleObjects = (
     .catch(ignore => undefined)
     .then(() => {
         stopIterator = true;
+        // IMPORTANT: In order for this to never be undefined we must ensure that object is
+        // indeed created synchronously when the other function is executed. That means between
+        // setting of this promise failure callback and the assigment to hashesCollection THERE
+        // MUST BE NO "await"
         hashesCollection.stop();
     });
+
+    const onError = (err: Error): void => {
+        stopIterator = true;
+        // This also rejects the exporterTracker promise (in the parent module)
+        findObjectsTracker.reject(err);
+        logError(err);
+    };
+
+    // Note: This assigment needs to come before any "await" suspends this function, or the
+    // exporterTracker promise callback that relies on it being set may find an undefined value.
+    const hashesCollection: HashesCollectionApi = createChumExporterCollector(
+        WebsocketObj.send,
+        onError,
+        addAccessibleHashToCache,
+        subscribeToOnAcknowledgeMsg,
+        maxNotificationDelay
+    );
 
     // STEP #1
     // Access objects are root objects pointing to graphs of linked ONE objects accessible to
@@ -382,21 +403,6 @@ export const createFindAccessibleObjects = (
     MessageBus.send(
         'log',
         'Found Access[Mutable] object hashes: ' + JSON.stringify(accessObjectData)
-    );
-
-    const onError = (err: Error): void => {
-        stopIterator = true;
-        // This also rejects the exporterTracker promise (in the parent module)
-        findObjectsTracker.reject(err);
-        logError(err);
-    };
-
-    const hashesCollection: HashesCollectionApi = createChumExporterCollector(
-        WebsocketObj.send,
-        onError,
-        addAccessibleHashToCache,
-        subscribeToOnAcknowledgeMsg,
-        maxNotificationDelay
     );
 
     // Used when keepRunning is true, then we need to monitor ID object link hashes for updates
