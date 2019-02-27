@@ -8,11 +8,12 @@
   "scripts": {
     "install": "node ./build.js node",
     "test": "mocha test/*-test.js",
-    "build-node": "./build.js node",
-    "build-low": "./build.js low",
-    "build-browser": "./build.js browser",
-    "build-react-native": "./build.js rn",
-    "make-docs": "rm -rf ./doc/API/ && jsdoc --verbose -a undefined -a public -c jsdoc.json"
+    "build-node": "node ./build.js node",
+    "build-low": "node ./build.js low",
+    "build-browser": "node ./build.js browser",
+    "build-react-native": "node ./build.js rn",
+    "make-docs": "rm -rf ./doc/API/ && jsdoc --verbose -a undefined -a public -c jsdoc.json",
+    "tools-commserver": "node lib/tools/communication-server.js"
   },
   "dependencies": {
     "@babel/core": "*",
