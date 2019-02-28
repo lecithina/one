@@ -313,6 +313,33 @@ export function getNCharacters (
 }
 
 /**
+ * @private
+ * @static
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {Array<string>}
+ */
+function readdir (type?: StorageDirTypes = 'objects'): Array<string> {
+    const iterator = new Iterator(STORAGE_BASE);
+
+    const files: Array<string> = [];
+
+    let item;
+
+    // noinspection AssignmentResultUsedJS
+    while (item = iterator.next()) {  // eslint-disable-line no-cond-assign
+        if (item.length === undefined) {
+            // Impossible
+        }
+
+        if (item.name.startsWith(type.charAt(0))) {
+            files.push(item.name);
+        }
+    }
+
+    return files;
+}
+
+/**
  * @static
  * @param {string} filename - With full path
  * @param {StorageDirTypes} [type='objects']
@@ -335,18 +362,13 @@ export async function exists (  // eslint-disable-line require-await
  * @returns {Promise<Array<string>>}
  */
 export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
-    return new Promise((resolve, reject): void => {
-        readdir('', (err: ?ErrnoError, files: Array<string>): void => {
-            if (err) {
-                err.stack += (new Error()).stack;
-                reject(err);
-            } else {
-                resolve(
-                    // No checks: We assume the storage state to be normal.
-                    ((files: any): Array<SHA256Hash>)
-                );
-            }
-        });
+    return new Promise((resolve, _reject): void => {
+        const files: Array<string> = readdir();
+
+        resolve(
+            // No checks: We assume the storage state to be normal.
+            ((files: any): Array<SHA256Hash>)
+        );
     });
 }
 
@@ -355,18 +377,13 @@ export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
  * @returns {Promise<Array<string>>}
  */
 export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
-    return new Promise((resolve, reject): void => {
-        readdir('v-', (err: ?ErrnoError, files: Array<string>): void => {
-            if (err) {
-                err.stack += (new Error()).stack;
-                reject(err);
-            } else {
-                resolve(
-                    // No checks: We assume the storage state to be normal.
-                    ((files: any): Array<SHA256Hash>)
-                );
-            }
-        });
+    return new Promise((resolve, _reject): void => {
+        const files: Array<string> = readdir('version-maps');
+
+        resolve(
+            // No checks: We assume the storage state to be normal.
+            ((files: any): Array<SHA256Hash>)
+        );
     });
 }
 
@@ -375,15 +392,10 @@ export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
  * @returns {Promise<Array<string>>}
  */
 export function listAllReverseMapNames (): Promise<Array<string>> {
-    return new Promise((resolve, reject): void => {
-        readdir('r-', (err: ?ErrnoError, files: Array<string>): void => {
-            if (err) {
-                err.stack += (new Error()).stack;
-                reject(err);
-            } else {
-                resolve(files);
-            }
-        });
+    return new Promise((resolve, _reject): void => {
+        const files: Array<string> = readdir('reverse-maps');
+
+        resolve(files);
     });
 }
 
