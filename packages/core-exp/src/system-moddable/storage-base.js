@@ -53,7 +53,7 @@ export async function initStorage (  // eslint-disable-line require-await
     instanceIdHash: SHA256Hash, createIfMissing?: boolean = false, directory?: string
 ): Promise<void> {
     if (directory !== undefined) {
-        STORAGE_BASE = directory;
+        STORAGE_BASE = directory.endsWith('/') ? directory : directory + '/';
     }
 }
 
@@ -77,7 +77,7 @@ export function readUTF8TextFile (
             throw new TypeError('No filename given');
         }
 
-        const file: moddable$File = new File(STORAGE_BASE + type.charAt(0) + '-' + filename);
+        const file: moddable$File = new File(STORAGE_BASE + type.charAt(0) + filename);
 
         let contents: string;
 
@@ -128,21 +128,22 @@ export function writeUTF8TextFile (
             throw new TypeError('No filename given');
         }
 
-        writeFile(
-            filename,
-            contents,
-            {flag: 'wx'},  // 'wx' - Like 'w' but fails if path exists
-            (err: ?ErrnoError): void => {
-                if (err && err.code === 'EEXIST') {
-                    resolve(CREATION_STATUS.EXISTS);
-                } else if (err) {
-                    err.stack += (new Error()).stack;
-                    reject(err);
-                } else {
-                    resolve(CREATION_STATUS.NEW);
-                }
-            }
-        );
+        const path: string = STORAGE_BASE + type.charAt(0) + filename;
+
+        if (File.exists(path)) {
+            return resolve(CREATION_STATUS.EXISTS);
+        }
+
+        const file: moddable$File = new File(path, true);
+
+        try {
+            file.write(contents);
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            return reject(err);
+        }
+
+        resolve(CREATION_STATUS.NEW);
     });
 }
 
@@ -186,19 +187,22 @@ export function writeUTF8SystemMapFile (
             );
         }
 
-        writeFile(
-            filename,
-            contents,
-            {flag: 'w'},  // 'w' - Override existing file
-            (err: ?ErrnoError): void => {
-                if (err) {
-                    err.stack += (new Error()).stack;
-                    reject(err);
-                } else {
-                    resolve(CREATION_STATUS.NEW);
-                }
-            }
-        );
+        const path: string = STORAGE_BASE + type.charAt(0) + filename;
+
+        const file: moddable$File = new File(path, true);
+
+        // To make sure this overrides the file if it already exists.
+        // Performs fseek(file, 0, SEEK_SET) on ESP32
+        file.position = 0;
+
+        try {
+            file.write(contents);
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            return reject(err);
+        }
+
+        resolve(CREATION_STATUS.NEW);
     });
 }
 
@@ -238,15 +242,22 @@ export function appendUTF8SystemMapFile (
             );
         }
 
+        const path: string = STORAGE_BASE + type.charAt(0) + filename;
+
         // Silently creates the file if it does not exist
-        appendFile(filename, contents, (err: ?ErrnoError) => {
-            if (err) {
-                err.stack += (new Error()).stack;
-                reject(err);
-            } else {
-                resolve(CREATION_STATUS.NEW);
-            }
-        });
+        const file: moddable$File = new File(path, true);
+
+        // Performs fseek(file, length, SEEK_SET) on ESP32
+        file.position = file.length;
+
+        try {
+            file.write(contents);
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            return reject(err);
+        }
+
+        resolve(CREATION_STATUS.NEW);
     });
 }
 
@@ -254,8 +265,12 @@ export function appendUTF8SystemMapFile (
  * This function supports the higher-level storage function that determines a stored files type.
  * By default the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
  * position as well as the number of bytes can be adjusted.
+ *
+ * The method only works for the "objects" container, not for reverse maps, version maps or
+ * temporary files. If used on a binary file it will produce garbage, but that is okay because
+ * the function is used to be able to identify ONE objects.
  * @static
- * @param {string} filename
+ * @param {string} filename Hash of a ONE object or CLOB stored in the "objects" container.
  * @param {number} [position=0]
  * @param {number} [length=100]
  * @returns {Promise<string>} Returns length characters of the contents of the given file.
@@ -273,39 +288,27 @@ export function getNCharacters (
             throw new TypeError('No filename given');
         }
 
-        const onRead = (fd: number) => (_err: ?ErrnoError, _read: number, buf: Buffer): void => {
-            close(fd, (err: ?ErrnoError): void => {
-                if (err) {
-                    err.stack += (new Error()).stack;
-                    reject(err);
-                } else {
-                    resolve(buf.toString('utf8'));
-                }
-            });
-        };
+        // The file type always is "object"
+        const file: moddable$File = new File(STORAGE_BASE + 'o' + filename);
 
-        const onOpen = (err: ?ErrnoError, fd): void => {
-            // Only one of "err" or "fd" is set
-            if (err && err.code === 'EEXIST') {
-                reject(
+        file.position = position;
+
+        let contents: string;
+
+        try {
+            contents = file.read(String, length);
+        } catch (err) {
+            if (err.message.toLowerCase().startsWith('file not found')) {
+                return reject(
                     decorateAsFileNotFoundError(new Error(), filename, 'objects')
                 );
-            } else if (err) {
-                err.stack += (new Error()).stack;
-                reject(err);
-            } else {
-                read(
-                    fd,
-                    Buffer.alloc(length),
-                    0,  // the offset in the buffer to start writing at
-                    length,  // an integer specifying the number of bytes to read.
-                    position,  // an integer specifying where to begin reading from in the file
-                    onRead(fd)
-                );
             }
-        };
 
-        open(filename, 'r', onOpen);
+            err.stack += (new Error()).stack;
+            return reject(err);
+        }
+
+        resolve(contents);
     });
 }
 
@@ -316,7 +319,7 @@ export function getNCharacters (
  * @returns {Promise<boolean>}
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-export async function exists (
+export async function exists (  // eslint-disable-line require-await
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise<boolean> {
@@ -324,7 +327,7 @@ export async function exists (
         throw new TypeError('No filename given');
     }
 
-    return File.exists(filename);
+    return File.exists(STORAGE_BASE + type.charAt(0) + filename);
 }
 
 /**
