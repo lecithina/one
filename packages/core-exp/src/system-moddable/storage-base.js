@@ -35,17 +35,10 @@ import {createCryptoHash} from './crypto-helpers.js';
 import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
 import {getTypeFromMicrodata} from '../util/object.js';
 
+let STORAGE_BASE = '/spiffs/';
+
 /**
- * The node.js specific storage initialization involves creation of the given directory if it
- * does not exist yet (but this is not recursive so the parent directory has to already exist).
- *
- * **Note:**
- * The `directory` parameter is declared as "optional" even though it is not because this
- * platform-specific implementation of this method is only one implementation and others don't
- * require a parameter. An application using ONE with Flow types might get errors depending on
- * which platform specific version is in `lib/system/` so we need to keep the APIs of the
- * different platform files synchronized. That means no static typing, but there is a runtime
- * check anyway.
+ * There is nothing to initialize on the "Moddable" platform. There only is a flat SPIFFS filesystem
  * @static
  * @async
  * @param {SHA256Hash} instanceIdHash
@@ -54,17 +47,17 @@ import {getTypeFromMicrodata} from '../util/object.js';
  * rejected with an error.
  * @param {string} [directory]
  * @returns {Promise<undefined>}
- * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
-export async function initStorage (
+export async function initStorage (  // eslint-disable-line require-await
     // eslint-disable-next-line no-unused-vars
     instanceIdHash: SHA256Hash, createIfMissing?: boolean = false, directory?: string
 ): Promise<void> {
-    // Do nothing
+    if (directory !== undefined) {
+        STORAGE_BASE = directory;
+    }
 }
 
 /**
- * Promisified version of node.js method fs.readFile()
  * @static
  * @param {string} filename
  * @param {StorageDirTypes} [type='objects']
@@ -84,26 +77,24 @@ export function readUTF8TextFile (
             throw new TypeError('No filename given');
         }
 
-        // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
-        readFile(
-            filename,
-            'utf8',
-            (err: ?ErrnoError, contents: string): void => {
-                // Create a new error (with stacktrace - albeit a limited one), because these
-                // node.js functions don't send one. Then copy (only) the error code to the new
-                // error.
-                if (err && err.code === 'ENOENT') {
-                    reject(
-                        decorateAsFileNotFoundError(new Error(), filename, type)
-                    );
-                } else if (err) {
-                    err.stack += (new Error()).stack;
-                    reject(err);
-                } else {
-                    resolve(contents);
-                }
+        const file: moddable$File = new File(STORAGE_BASE + type.charAt(0) + '-' + filename);
+
+        let contents: string;
+
+        try {
+            contents = file.read(String);
+        } catch (err) {
+            if (err.message.toLowerCase().startsWith('file not found')) {
+                return reject(
+                    decorateAsFileNotFoundError(new Error(), filename, type)
+                );
             }
-        );
+
+            err.stack += (new Error()).stack;
+            return reject(err);
+        }
+
+        resolve(contents);
     });
 }
 
