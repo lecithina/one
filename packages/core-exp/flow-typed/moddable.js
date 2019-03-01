@@ -40,8 +40,9 @@ declare class moddable$Server {
 
 // https://github.com/Moddable-OpenSource/moddable/blob/public/documentation/files/files.md#file
 declare class moddable$File {
-    constructor (path: string, write: boolean): moddable$File;
-    read (String | ArrayBuffer, count: number): string | ArrayBuffer;
+    constructor (path: string, write?: boolean): moddable$File;
+    read (typeof String, count?: number): string;
+    read (typeof ArrayBuffer, count?: number): ArrayBuffer;
     write (...values: Array<string | ArrayBuffer>): void;
     close (): void;
     +length: number;

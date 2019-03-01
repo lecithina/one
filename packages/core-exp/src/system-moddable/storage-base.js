@@ -35,17 +35,10 @@ import {createCryptoHash} from './crypto-helpers.js';
 import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
 import {getTypeFromMicrodata} from '../util/object.js';
 
+let STORAGE_BASE = '/spiffs/';
+
 /**
- * The node.js specific storage initialization involves creation of the given directory if it
- * does not exist yet (but this is not recursive so the parent directory has to already exist).
- *
- * **Note:**
- * The `directory` parameter is declared as "optional" even though it is not because this
- * platform-specific implementation of this method is only one implementation and others don't
- * require a parameter. An application using ONE with Flow types might get errors depending on
- * which platform specific version is in `lib/system/` so we need to keep the APIs of the
- * different platform files synchronized. That means no static typing, but there is a runtime
- * check anyway.
+ * There is nothing to initialize on the "Moddable" platform. There only is a flat SPIFFS filesystem
  * @static
  * @async
  * @param {SHA256Hash} instanceIdHash
@@ -54,17 +47,17 @@ import {getTypeFromMicrodata} from '../util/object.js';
  * rejected with an error.
  * @param {string} [directory]
  * @returns {Promise<undefined>}
- * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
-export async function initStorage (
+export async function initStorage (  // eslint-disable-line require-await
     // eslint-disable-next-line no-unused-vars
     instanceIdHash: SHA256Hash, createIfMissing?: boolean = false, directory?: string
 ): Promise<void> {
-    // Do nothing
+    if (directory !== undefined) {
+        STORAGE_BASE = directory.endsWith('/') ? directory : directory + '/';
+    }
 }
 
 /**
- * Promisified version of node.js method fs.readFile()
  * @static
  * @param {string} filename
  * @param {StorageDirTypes} [type='objects']
@@ -84,26 +77,24 @@ export function readUTF8TextFile (
             throw new TypeError('No filename given');
         }
 
-        // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
-        readFile(
-            filename,
-            'utf8',
-            (err: ?ErrnoError, contents: string): void => {
-                // Create a new error (with stacktrace - albeit a limited one), because these
-                // node.js functions don't send one. Then copy (only) the error code to the new
-                // error.
-                if (err && err.code === 'ENOENT') {
-                    reject(
-                        decorateAsFileNotFoundError(new Error(), filename, type)
-                    );
-                } else if (err) {
-                    err.stack += (new Error()).stack;
-                    reject(err);
-                } else {
-                    resolve(contents);
-                }
+        const file: moddable$File = new File(STORAGE_BASE + type.charAt(0) + filename);
+
+        let contents: string;
+
+        try {
+            contents = file.read(String);
+        } catch (err) {
+            if (err.message.toLowerCase().startsWith('file not found')) {
+                return reject(
+                    decorateAsFileNotFoundError(new Error(), filename, type)
+                );
             }
-        );
+
+            err.stack += (new Error()).stack;
+            return reject(err);
+        }
+
+        resolve(contents);
     });
 }
 
@@ -137,21 +128,22 @@ export function writeUTF8TextFile (
             throw new TypeError('No filename given');
         }
 
-        writeFile(
-            filename,
-            contents,
-            {flag: 'wx'},  // 'wx' - Like 'w' but fails if path exists
-            (err: ?ErrnoError): void => {
-                if (err && err.code === 'EEXIST') {
-                    resolve(CREATION_STATUS.EXISTS);
-                } else if (err) {
-                    err.stack += (new Error()).stack;
-                    reject(err);
-                } else {
-                    resolve(CREATION_STATUS.NEW);
-                }
-            }
-        );
+        const path: string = STORAGE_BASE + type.charAt(0) + filename;
+
+        if (File.exists(path)) {
+            return resolve(CREATION_STATUS.EXISTS);
+        }
+
+        const file: moddable$File = new File(path, true);
+
+        try {
+            file.write(contents);
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            return reject(err);
+        }
+
+        resolve(CREATION_STATUS.NEW);
     });
 }
 
@@ -195,19 +187,22 @@ export function writeUTF8SystemMapFile (
             );
         }
 
-        writeFile(
-            filename,
-            contents,
-            {flag: 'w'},  // 'w' - Override existing file
-            (err: ?ErrnoError): void => {
-                if (err) {
-                    err.stack += (new Error()).stack;
-                    reject(err);
-                } else {
-                    resolve(CREATION_STATUS.NEW);
-                }
-            }
-        );
+        const path: string = STORAGE_BASE + type.charAt(0) + filename;
+
+        const file: moddable$File = new File(path, true);
+
+        // To make sure this overrides the file if it already exists.
+        // Performs fseek(file, 0, SEEK_SET) on ESP32
+        file.position = 0;
+
+        try {
+            file.write(contents);
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            return reject(err);
+        }
+
+        resolve(CREATION_STATUS.NEW);
     });
 }
 
@@ -247,15 +242,22 @@ export function appendUTF8SystemMapFile (
             );
         }
 
+        const path: string = STORAGE_BASE + type.charAt(0) + filename;
+
         // Silently creates the file if it does not exist
-        appendFile(filename, contents, (err: ?ErrnoError) => {
-            if (err) {
-                err.stack += (new Error()).stack;
-                reject(err);
-            } else {
-                resolve(CREATION_STATUS.NEW);
-            }
-        });
+        const file: moddable$File = new File(path, true);
+
+        // Performs fseek(file, length, SEEK_SET) on ESP32
+        file.position = file.length;
+
+        try {
+            file.write(contents);
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            return reject(err);
+        }
+
+        resolve(CREATION_STATUS.NEW);
     });
 }
 
@@ -263,8 +265,12 @@ export function appendUTF8SystemMapFile (
  * This function supports the higher-level storage function that determines a stored files type.
  * By default the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
  * position as well as the number of bytes can be adjusted.
+ *
+ * The method only works for the "objects" container, not for reverse maps, version maps or
+ * temporary files. If used on a binary file it will produce garbage, but that is okay because
+ * the function is used to be able to identify ONE objects.
  * @static
- * @param {string} filename
+ * @param {string} filename Hash of a ONE object or CLOB stored in the "objects" container.
  * @param {number} [position=0]
  * @param {number} [length=100]
  * @returns {Promise<string>} Returns length characters of the contents of the given file.
@@ -282,40 +288,55 @@ export function getNCharacters (
             throw new TypeError('No filename given');
         }
 
-        const onRead = (fd: number) => (_err: ?ErrnoError, _read: number, buf: Buffer): void => {
-            close(fd, (err: ?ErrnoError): void => {
-                if (err) {
-                    err.stack += (new Error()).stack;
-                    reject(err);
-                } else {
-                    resolve(buf.toString('utf8'));
-                }
-            });
-        };
+        // The file type always is "object"
+        const file: moddable$File = new File(STORAGE_BASE + 'o' + filename);
 
-        const onOpen = (err: ?ErrnoError, fd): void => {
-            // Only one of "err" or "fd" is set
-            if (err && err.code === 'EEXIST') {
-                reject(
+        file.position = position;
+
+        let contents: string;
+
+        try {
+            contents = file.read(String, length);
+        } catch (err) {
+            if (err.message.toLowerCase().startsWith('file not found')) {
+                return reject(
                     decorateAsFileNotFoundError(new Error(), filename, 'objects')
                 );
-            } else if (err) {
-                err.stack += (new Error()).stack;
-                reject(err);
-            } else {
-                read(
-                    fd,
-                    Buffer.alloc(length),
-                    0,  // the offset in the buffer to start writing at
-                    length,  // an integer specifying the number of bytes to read.
-                    position,  // an integer specifying where to begin reading from in the file
-                    onRead(fd)
-                );
             }
-        };
 
-        open(filename, 'r', onOpen);
+            err.stack += (new Error()).stack;
+            return reject(err);
+        }
+
+        resolve(contents);
     });
+}
+
+/**
+ * @private
+ * @static
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {Array<string>}
+ */
+function readdir (type?: StorageDirTypes = 'objects'): Array<string> {
+    const iterator = new Iterator(STORAGE_BASE);
+
+    const files: Array<string> = [];
+
+    let item;
+
+    // noinspection AssignmentResultUsedJS
+    while (item = iterator.next()) {  // eslint-disable-line no-cond-assign
+        if (item.length === undefined) {
+            // Impossible
+        }
+
+        if (item.name.startsWith(type.charAt(0))) {
+            files.push(item.name);
+        }
+    }
+
+    return files;
 }
 
 /**
@@ -325,7 +346,7 @@ export function getNCharacters (
  * @returns {Promise<boolean>}
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-export async function exists (
+export async function exists (  // eslint-disable-line require-await
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise<boolean> {
@@ -333,7 +354,7 @@ export async function exists (
         throw new TypeError('No filename given');
     }
 
-    return File.exists(filename);
+    return File.exists(STORAGE_BASE + type.charAt(0) + filename);
 }
 
 /**
@@ -341,18 +362,13 @@ export async function exists (
  * @returns {Promise<Array<string>>}
  */
 export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
-    return new Promise((resolve, reject): void => {
-        readdir('', (err: ?ErrnoError, files: Array<string>): void => {
-            if (err) {
-                err.stack += (new Error()).stack;
-                reject(err);
-            } else {
-                resolve(
-                    // No checks: We assume the storage state to be normal.
-                    ((files: any): Array<SHA256Hash>)
-                );
-            }
-        });
+    return new Promise((resolve, _reject): void => {
+        const files: Array<string> = readdir();
+
+        resolve(
+            // No checks: We assume the storage state to be normal.
+            ((files: any): Array<SHA256Hash>)
+        );
     });
 }
 
@@ -361,18 +377,13 @@ export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
  * @returns {Promise<Array<string>>}
  */
 export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
-    return new Promise((resolve, reject): void => {
-        readdir('v-', (err: ?ErrnoError, files: Array<string>): void => {
-            if (err) {
-                err.stack += (new Error()).stack;
-                reject(err);
-            } else {
-                resolve(
-                    // No checks: We assume the storage state to be normal.
-                    ((files: any): Array<SHA256Hash>)
-                );
-            }
-        });
+    return new Promise((resolve, _reject): void => {
+        const files: Array<string> = readdir('version-maps');
+
+        resolve(
+            // No checks: We assume the storage state to be normal.
+            ((files: any): Array<SHA256Hash>)
+        );
     });
 }
 
@@ -381,15 +392,10 @@ export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
  * @returns {Promise<Array<string>>}
  */
 export function listAllReverseMapNames (): Promise<Array<string>> {
-    return new Promise((resolve, reject): void => {
-        readdir('r-', (err: ?ErrnoError, files: Array<string>): void => {
-            if (err) {
-                err.stack += (new Error()).stack;
-                reject(err);
-            } else {
-                resolve(files);
-            }
-        });
+    return new Promise((resolve, _reject): void => {
+        const files: Array<string> = readdir('reverse-maps');
+
+        resolve(files);
     });
 }
 

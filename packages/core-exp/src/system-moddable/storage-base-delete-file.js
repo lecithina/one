@@ -46,5 +46,5 @@ import {File} from 'file';
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
 export async function deleteFile (file: string, type: StorageDirTypes = 'objects'): Promise<void> {
-    File.delete(type.charAt(0) + '-' + file);
+    File.delete(type.charAt(0) + file);
 }
