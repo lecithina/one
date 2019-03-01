@@ -1069,8 +1069,6 @@ describe('ChumSync Alice tests', () => {
             const bob = await bobPromise;
             expect(alice.obj.errors.length).to.equal(0);
             expect(bob.obj.errors.length).to.equal(0);
-            // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
-            // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
         } catch (err) {
             MessageBus.send('error', err);
             expect(false, err).to.be.true;

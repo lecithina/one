@@ -250,6 +250,7 @@ process.on('message', (msg/*: ProcessComRequest*/)/*: void*/ => {
 
                 ModuleLoader.load(moduleName).then(() => {
                     const module = ModuleLoader.requireModule(moduleName);
+                    // module[fnName]('blub');
                     send({id: msg.id, data: module.hasOwnProperty(fnName)});
                 });
                 break;
