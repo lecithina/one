@@ -52,10 +52,11 @@ const StorageHelpers = require('./_storage-helpers.js');
 // const ObjectUtils = require('../lib/object.js');
 // const Instance = require('../lib/instance.js');
 const {isObject} = require('../lib/util/type-checks.js');
+const ModuleLoader = require('../lib/module-loader.js');
 
 const SET_ACCESS_MODE = StorageBaseCommon.SET_ACCESS_MODE;
 
-require('../lib/logger.js').start({includeInstanceName: true, types: ['error', 'alert']});
+// require('../lib/logger.js').start({includeInstanceName: true, types: ['error', 'alert']});
 
 const fs = require('fs');
 const util = require('util');
@@ -997,6 +998,85 @@ describe('ChumSync Alice tests', () => {
             expect(errors.length, errors.join('\n')).to.equal(0);
         }
     );
+
+    it('should send the module to bob, load it there and check some of the content', async function () {
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(5000);
+
+        // create module
+        const fnName = 'someFunction';
+        const code = `module.exports.${fnName} = msg => console.log(msg);`;
+        const moduleName = 'test';
+        const moduleRef = `@module/${moduleName}`;
+
+        // store it and grant access
+        const moduleRes = await Storage.createSingleObjectThroughImpurePlan(
+            {module: '@one/module-importer'},
+            {moduleName, code}
+        );
+        await grantAccess({
+            id: {
+                type: 'ReferenceToId',
+                idHash: moduleRes.idHash
+            },
+            person: [bobIdRef],
+            group: [],
+            mode: SET_ACCESS_MODE.REPLACE
+        });
+
+        // load it
+        await ModuleLoader.load(moduleRef);
+
+        // retrieve it
+        const requiredModule = ModuleLoader.requireModule(moduleRef);
+
+        expect(requiredModule.hasOwnProperty(fnName)).to.be.true;
+
+        // share it with bob
+        await grantAccess({
+            object: {
+                type: 'Reference',
+                hash: moduleRes.hash
+            },
+            person: [bobIdRef],
+            group: [],
+            mode: StorageBaseCommon.SET_ACCESS_MODE.REPLACE
+        });
+
+        // Run a chum sync
+        const bobPromise/*: Promise<VersionedObjectResult<ChumObj>>*/ = sendToBob(
+            FUNCTION.emptyChum
+        );
+
+        bobPromise.catch(e => console.log('BOB:', e));
+
+        const alice/*: VersionedObjectResult<ChumObj>*/ =
+            await Storage.createSingleObjectThroughImpurePlan(
+                {module: '@one/chum-sync'},
+                defaultInitialChumObj,
+                Conf.alice.instance.name
+            );
+
+        // tell bob to check fore the module hash
+        const result = await sendToBob(FUNCTION.checkExistence, moduleRes.hash);
+        expect(result).to.equal(true);
+
+        // bob will try to load the module and test if it has the same function as the send one.
+        const sameName = await sendToBob(FUNCTION.moduleTest, {moduleName: moduleRef, fnName});
+        expect(sameName).to.be.true;
+
+        try {
+            const bob = await bobPromise;
+            expect(alice.obj.errors.length).to.equal(0);
+            expect(bob.obj.errors.length).to.equal(0);
+            // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+            // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
+        } catch (err) {
+            MessageBus.send('error', err);
+            expect(false, err).to.be.true;
+        }
+
+    });
 
     after(async () => {
         MessageBus.send('log', 'END OF CHUM TESTS - Cleaning up');
