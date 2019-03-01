@@ -76,7 +76,7 @@ function transform (code/*: string*/, options/*: Object*/)/*: Promise<string>*/ 
  */
 function usage ()/*: void*/ {
     console.log(`
-Usage: node build.js or ./build.js [help] [node|browser|rn] [-m es2015|commonjs|systemjs|umd] [-f script.js]
+Usage: node build.js or ./build.js [help] [node|browser|rn|low|moddable] [-m es2015|commonjs|systemjs|umd] [-f script.js]
 
 Options:
 
@@ -86,10 +86,12 @@ Options:
 
   node       Build for node.js
   low        Build for low.js
+  moddable   Build for Moddable
   browser    Build for webbrowsers
   rn         Build for React Native
 
-  -m Choose the target module system. Default is CommonJS, other options are SystemJS and UMD.
+  -m Choose the target module system. Default is CommonJS, other options are ES2015, 
+     SystemJS and UMD (all names need to be without any capitalization).
 
   The -f option is for processing source files individually, usually by a watcher process:
 
@@ -304,6 +306,8 @@ async function run ()/*: Promise<void>*/ {
         system = 'nodejs';
     } else if (process.argv.includes('low') || process.argv.includes('lowjs')) {
         system = 'lowjs';
+    } else if (process.argv.includes('mod') || process.argv.includes('moddable')) {
+        system = 'moddable';
     } else if (process.argv.includes('browser')) {
         system = 'browser';
     } else if (process.argv.includes('rn') || process.argv.includes('react-native')) {
