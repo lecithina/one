@@ -332,7 +332,7 @@ describe('ChumSync Alice tests', () => {
             );
 
         // tell bob to check fore the testPersonObj it should have arrived after the chum sync
-        const result = await sendToBob(FUNCTION.checkExistence, testRes.idHash);
+        const result = await sendToBob(FUNCTION.checkExistence, testRes.hash);
 
         expect(result).to.equal(true);
 
