@@ -1062,8 +1062,8 @@ describe('ChumSync Alice tests', () => {
         expect(result).to.equal(true);
 
         // bob will try to load the module and test if it has the same function as the send one.
-        const sameName = await sendToBob(FUNCTION.moduleTest, {moduleName: moduleRef, fnName});
-        expect(sameName).to.be.true;
+        const hasSameFunction = await sendToBob(FUNCTION.moduleTest, {moduleName: moduleRef, fnName});
+        expect(hasSameFunction).to.be.true;
 
         try {
             const bob = await bobPromise;
