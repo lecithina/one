@@ -246,7 +246,7 @@ describe('ChumSync Alice tests', () => {
         }
     );
 
-    it('should run a full sync', async function () {
+    it('should run a full sync with object access', async function () {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
@@ -282,6 +282,57 @@ describe('ChumSync Alice tests', () => {
 
         // tell bob to check fore the testPersonObj it should have arrived after the chum sync
         const result = await sendToBob(FUNCTION.checkExistence, testRes.hash);
+
+        expect(result).to.equal(true);
+
+        try {
+            const bob = await bobPromise;
+            expect(alice.obj.errors.length).to.equal(0);
+            expect(bob.obj.errors.length).to.equal(0);
+            // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+            // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
+        } catch (err) {
+            MessageBus.send('error', err);
+            expect(false, err).to.be.true;
+        }
+    });
+
+    it('should run a full sync with id access', async function () {
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(10000);
+
+        const testRes/*: VersionedObjectResult<PersonObj>*/ = await createObj({
+            type: 'Person',
+            email: 'testperson@mail.com',
+            name: 'Tester',
+            secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
+        });
+
+        await grantAccess({
+            id: {
+                type: 'ReferenceToId',
+                idHash: testRes.idHash
+            },
+            person: [bobIdRef],
+            group: [],
+            mode: StorageBaseCommon.SET_ACCESS_MODE.REPLACE
+        });
+
+        const bobPromise/*: Promise<VersionedObjectResult<ChumObj>>*/ = sendToBob(
+            FUNCTION.emptyChum
+        );
+
+        bobPromise.catch(e => console.log('BOB:', e));
+
+        const alice/*: VersionedObjectResult<ChumObj>*/ =
+            await Storage.createSingleObjectThroughImpurePlan(
+                {module: '@one/chum-sync'},
+                defaultInitialChumObj,
+                Conf.alice.instance.name
+            );
+
+        // tell bob to check fore the testPersonObj it should have arrived after the chum sync
+        const result = await sendToBob(FUNCTION.checkExistence, testRes.idHash);
 
         expect(result).to.equal(true);
 
