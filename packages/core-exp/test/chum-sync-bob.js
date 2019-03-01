@@ -28,8 +28,9 @@ const {
     grantAccess
 } = require('./_chum-sync-common.js');
 
-require('../lib/logger.js').start({includeInstanceName: true, types: ['error']});
-// require('../lib/logger.js').start({includeInstanceName: true});
+// require('../lib/logger.js').start({includeInstanceName: true, types: ['error']});
+
+const ModuleLoader = require('../lib/module-loader.js');
 
 let Conf;
 let waitedForInit = false;
@@ -241,6 +242,16 @@ process.on('message', (msg/*: ProcessComRequest*/)/*: void*/ => {
                 iterations = msg.data;
                 // start storage event listener
                 installStorageEventHandler();
+                break;
+            }
+
+            case FUNCTION.moduleTest: {
+                const {moduleName, fnName} = msg.data;
+
+                ModuleLoader.load(moduleName).then(() => {
+                    const module = ModuleLoader.requireModule(moduleName);
+                    send({id: msg.id, data: module.hasOwnProperty(fnName)});
+                });
                 break;
             }
 
