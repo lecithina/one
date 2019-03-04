@@ -25,6 +25,8 @@ declare class moddable$Base64 {
 // https://github.com/Moddable-OpenSource/moddable/blob/public/modules/network/websocket/websocket.js
 declare class moddable$Client {
     constructor (dictionary: {[string]: any}): moddable$Client;
+    protocol: string,
+    state: 0 | 1 | 2 | 3 | 4,
     callback: (msg: 1 | 2 | 3 | 4, value?: string | ArrayBuffer) => void,
     write (msg: ArrayBuffer | string): void;
     close (): void;
