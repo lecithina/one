@@ -55,15 +55,29 @@ const writeFile = promisify(fs.writeFile);
 /**
  * @param {string} code
  * @param {Object} options - See https://babeljs.io/docs/en/options
+ * @param {boolean} [removeEndings=false]
  * @returns {Promise<string>} Returns the transformed code string
  */
-function transform (code/*: string*/, options/*: Object*/)/*: Promise<string>*/ {
+function transform (
+    code/*: string*/,
+    options/*: Object*/,
+    removeEndings/*: boolean*/ = false
+)/*: Promise<string>*/ {
     return new Promise((resolve, reject) => {
         // See https://babeljs.io/docs/en/babel-core
         // result: {code, map, ast}
         babel.transform(code, options, (err, result) => {
             if (err) {
                 return reject(err);
+            }
+
+            if (removeEndings) {
+                return resolve(
+                    result.code.replace(
+                        /(\nimport [^"']+["'])([^"']+).js(["'];)/gm,
+                        '$1$2$3'
+                    )
+                );
             }
 
             resolve(result.code);
@@ -191,9 +205,15 @@ async function mkAllDestDirs (
 /**
  * @param {string} dir
  * @param {string} file
+ * @param {boolean} removeEndings - If true, the code is processed to remove ".js" endings from
+ * filenames in import statements
  * @returns {Promise<undefined>}
  */
-async function transformAndWriteJsFile (dir/*: string*/, file/*: string*/)/*: Promise<void>*/ {
+async function transformAndWriteJsFile (
+    dir/*: string*/,
+    file/*: string*/,
+    removeEndings/*: boolean*/
+)/*: Promise<void>*/ {
     const code = await readFile(join(__dirname, 'src', dir, file), 'utf8');
 
     if (!code) {
@@ -209,7 +229,7 @@ async function transformAndWriteJsFile (dir/*: string*/, file/*: string*/)/*: Pr
     const destination = join(__dirname, relDestination);
 
     try {
-        const transformedCode = await transform(code, BABEL_OPTS);
+        const transformedCode = await transform(code, BABEL_OPTS, removeEndings);
         await writeFile(destination, transformedCode, {flag: 'w'});
     } catch (err) {
         return console.error(`Error processing ${file}:\n`, err);
@@ -234,7 +254,7 @@ async function processOneFile (file/*: string*/, system/*: string*/)/*: Promise<
 
     if (filePath.length === 2) {
         // e.g. [ 'src', 'plan.js' ]
-        await transformAndWriteJsFile('', filePath[1]);
+        await transformAndWriteJsFile('', filePath[1], system === 'moddable');
     } else if (filePath.length === 3) {
         // Ignore any system files unless they belong to the currently targeted platform
         if (filePath[1].startsWith('system') && filePath[1] !== `system-${system}`) {
@@ -244,7 +264,7 @@ async function processOneFile (file/*: string*/, system/*: string*/)/*: Promise<
 
         // For example, [ 'src', 'util', 'function.js' ], or
         // [ 'src', 'system-nodejs', 'storage-base.js' ] if system === 'nodejs'
-        await transformAndWriteJsFile(filePath[1], filePath[2]);
+        await transformAndWriteJsFile(filePath[1], filePath[2], system === 'moddable');
     } else {
         throw new Error('Path has more parts than the expected 2 or 3: ' + file);
     }
@@ -282,7 +302,7 @@ async function processAllFiles (system/*: string*/)/*: Promise<void>*/ {
         await Promise.all(
             (await readDir(join(__dirname, 'src', dir)))
             .filter(file => file.endsWith('.js'))
-            .map(file => transformAndWriteJsFile(join('.', dir), file))
+            .map(file => transformAndWriteJsFile(join('.', dir), file, system === 'moddable'))
         );
     }
 
@@ -338,7 +358,7 @@ async function run ()/*: Promise<void>*/ {
                     'Option -m detected but no valid module system string (see usage with -h)'
                 );
         }
-    } else {
+    } else if (system !== 'moddable') {
         console.log('MODULE SYSTEM: CommonJS import/export module syntax');
         BABEL_OPTS.plugins.push(BABEL_MODULE_TARGETS.commonjs);
     }
