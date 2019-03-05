@@ -136,7 +136,7 @@ function findEndTag (html: string, position: number): number {
  * @returns {(undefined|string)} Returns the ONE object microdata string of the ID object or
  * `undefined` if the object is not a versioned object and no ID object can be built
  */
-export function extractIdObject<T: OneObjectTypes> (
+function extractIdObject<T: OneObjectTypes> (
     microdata: string,
     expectedType?: $ElementType<T, 'type'> | '*' | Array<$ElementType<T, 'type'>> = '*'
 ): Void<string> {
@@ -263,7 +263,7 @@ export function extractIdObject<T: OneObjectTypes> (
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
  * hash if it is a versioned object.
  */
-export async function calculateIdHash<T: OneObjectTypes> (
+async function calculateIdHash<T: OneObjectTypes> (
     hash: SHA256Hash,
     expectedType?: $ElementType<T, 'type'> | '*' | $ReadOnlyArray<$ElementType<T, 'type'>> = '*'
 ): Promise<Void<SHA256Hash>> {
@@ -283,3 +283,5 @@ export async function calculateIdHash<T: OneObjectTypes> (
         throw err;
     }
 }
+
+export {extractIdObject, calculateIdHash};

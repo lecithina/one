@@ -58,7 +58,7 @@ import {isObject, isString} from './util/type-checks.js';
  * @param {...OneObjectType} objects - One or more ONE objects
  * @returns {Promise<Array<ObjectCreation>>}
  */
-export async function createObjects (
+async function createObjects (
     WriteStorage: WriteStorageApi,
     ...objects: $ReadOnlyArray<OneVersionedObjectTypes>
 ): Promise<Array<AnyObjectCreation>> {
@@ -92,3 +92,5 @@ export async function createObjects (
         throw err;
     }
 }
+
+export {createObjects};

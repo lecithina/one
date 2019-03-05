@@ -347,7 +347,7 @@ async function walk (
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
  * whose name property is `StopIterator`.
  */
-export async function iterateGraphFromObject (
+async function iterateGraphFromObject (
     hash: SHA256Hash,
     cb: (IteratorCbParam) => Void<Promise<void>>,
     {
@@ -397,7 +397,7 @@ export async function iterateGraphFromObject (
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
  * whose name property is `StopIterator`.
  */
-export async function iterateGraphFromAllVersionsOfIdObject (
+async function iterateGraphFromAllVersionsOfIdObject (
     idHash: SHA256Hash,
     cb: (IteratorCbParam) => Void<Promise<void>>,
     {
@@ -457,3 +457,8 @@ export async function iterateGraphFromAllVersionsOfIdObject (
 
     return true;
 }
+
+export {
+    iterateGraphFromObject,
+    iterateGraphFromAllVersionsOfIdObject
+};

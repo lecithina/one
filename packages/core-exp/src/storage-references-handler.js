@@ -49,7 +49,7 @@ import {findLinkedHashesInObject} from './util/object-find-links.js';
  * there most current version should be used.
  * @returns {Promise<undefined>}
  */
-export async function referenceObjectsHandler (
+async function referenceObjectsHandler (
     obj: $ReadOnly<OneObjectTypes>,
     writeResult: FileCreation,
     objIdHash?: SHA256Hash
@@ -148,3 +148,5 @@ export async function referenceObjectsHandler (
         throw err;
     }
 }
+
+export {referenceObjectsHandler};

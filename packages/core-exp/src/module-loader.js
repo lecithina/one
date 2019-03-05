@@ -113,7 +113,7 @@ const loadedModulesCache: Map<string, LoadModule> = new Map();
  * CommonJs require() statements
  * @returns {*} The export(s) of the module
  */
-export function requireModule (name: string): any {
+function requireModule (name: string): any {
     const translatedPath: string = translateRealToVirtualPath(name);
 
     // We used the js-ending-stripped version of the name when filling the cache so we do the
@@ -419,7 +419,7 @@ async function loadModule (pathAndName: string): Promise<LoadModule> {
  * modules and hashes of the ONE Module objects that were loaded lead by the main module itself,
  * and its hash if it was a versioned ONE module.
  */
-export async function load (name: string): Promise<LoadModule> {
+async function load (name: string): Promise<LoadModule> {
     if (typeof name !== 'string') {
         throw new TypeError('Mandatory parameter "name" must be a string');
     }
@@ -435,3 +435,5 @@ export async function load (name: string): Promise<LoadModule> {
         throw err;
     }
 }
+
+export {requireModule, load};

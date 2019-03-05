@@ -53,7 +53,7 @@ let OwnerId: Void<PersonObj>;
  * object} of the currently active instance, or `undefined` if the instance has not been
  * initialized yet
  */
-export function getInstanceName (): Void<string> {
+function getInstanceName (): Void<string> {
     return Instance === undefined ? Instance : Instance.name;
 }
 
@@ -71,7 +71,7 @@ export function getInstanceName (): Void<string> {
  * @param {InstanceOptionsObj} options - An object with options properties
  * @returns {Promise<InstanceObj>} Returns the Instance object
  */
-export async function initInstance ({
+async function initInstance ({
     type = 'InstanceOptions',  // eslint-disable-line no-unused-vars
     email,
     instanceName,
@@ -236,7 +236,7 @@ export async function initInstance ({
  * @returns {Array<ObjectCreation>} Returns the result of creating the new Instance object
  * and the new Recipe objects
  */
-export async function registerRecipes (
+async function registerRecipes (
     recipes: $ReadOnlyArray<RecipeObj>,
     WriteAPI?: WriteStorageApi
 ): Promise<Array<VersionedObjectResult<InstanceObj | RecipeObj | PersonObj>>> {
@@ -286,7 +286,7 @@ export async function registerRecipes (
  * @static
  * @returns {undefined}
  */
-export function closeInstance (): void {
+function closeInstance (): void {
     // Core recipes that must not be deleted are skipped (removeRecipeFromWorkingMemory() returns
     // false), return values (boolean, indicating recipe removal/failure) are ignored
     getKnownTypes()
@@ -296,3 +296,5 @@ export function closeInstance (): void {
 
     Instance = undefined;
 }
+
+export {getInstanceName, initInstance, registerRecipes, closeInstance};

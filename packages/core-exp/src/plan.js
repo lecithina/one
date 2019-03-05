@@ -741,7 +741,7 @@ async function callPlan (
  * @returns {Promise<Array<AnyObjectCreation>>} Resolves with the results of the Plan as an array
  * of {@link VersionedObjectResult} or {@link UnversionedObjectResult} objects.
  */
-export async function createManyObjectsThroughPurePlan (
+async function createManyObjectsThroughPurePlan (
     planOptions: PlanOptions,
     ...args: $ReadOnlyArray<any>
     // Flow return type contains "any" to prevent checking of the exact type of
@@ -790,7 +790,7 @@ export async function createManyObjectsThroughPurePlan (
  * @returns {Promise<AnyObjectCreation>} Resolves with the results of the Plan as a single
  * {@link VersionedObjectResult} or {@link UnversionedObjectResult} object.
  */
-export async function createSingleObjectThroughPurePlan (
+async function createSingleObjectThroughPurePlan (
     planOptions: PlanOptions,
     ...args: $ReadOnlyArray<any>
     // Flow return type contains "any" to prevent checking of the exact type of
@@ -840,7 +840,7 @@ export async function createSingleObjectThroughPurePlan (
  * @returns {Promise<AnyObjectCreation>} Resolves with the results of the Plan as a single
  * {@link VersionedObjectResult} or {@link UnversionedObjectResult} object.
  */
-export async function createManyObjectsThroughImpurePlan (
+async function createManyObjectsThroughImpurePlan (
     planOptions: PlanOptions,
     ...args: $ReadOnlyArray<any>
     // Flow return type contains "any" to prevent checking of the exact type of
@@ -885,7 +885,7 @@ export async function createManyObjectsThroughImpurePlan (
  * @returns {Promise<AnyObjectCreation>} Resolves with the results of the Plan as a single
  * {@link VersionedObjectResult} or {@link UnversionedObjectResult} object.
  */
-export async function createSingleObjectThroughImpurePlan (
+async function createSingleObjectThroughImpurePlan (
     planOptions: PlanOptions,
     ...args: $ReadOnlyArray<any>
     // Flow return type contains "any" to prevent checking of the exact type of
@@ -910,3 +910,10 @@ export async function createSingleObjectThroughImpurePlan (
         `Plan module ${planOptions.module} returned ${planResult.results.length} objects instead of 1`
     );
 }
+
+export {
+    createManyObjectsThroughPurePlan,
+    createSingleObjectThroughPurePlan,
+    createManyObjectsThroughImpurePlan,
+    createSingleObjectThroughImpurePlan
+};

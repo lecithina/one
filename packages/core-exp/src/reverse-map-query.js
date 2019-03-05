@@ -104,7 +104,7 @@ import {ensureHash} from './util/type-checks.js';
  * hashes (undefined for unversioned object hashes) of objects referencing the object(s) the
  * reverse map is for. If the map file does not exist an empty array is returned.
  */
-export async function getAllValues (
+async function getAllValues (
     mapName: string
 ): Promise<Array<ReverseMapEntry>> {
     if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
@@ -257,7 +257,7 @@ async function filterNonCurrentLinks (
  * function guarantees that there always are ID hashes, since it throws a `TypeError` if invoked
  * for unversioned object type reverse maps.
  */
-export async function getAllValuesLinkingMostCurrent (
+async function getAllValuesLinkingMostCurrent (
     mapName: string,
     createdAfter?: number
 ): Promise<Array<HashAndIdHashAndTimestamp>> {
@@ -293,7 +293,7 @@ export async function getAllValuesLinkingMostCurrent (
  * map for an unversioned object). The values are arrays of pairs of {@link ReverseMapEntry}
  * objects.
  */
-export async function getAllEntries (
+async function getAllEntries (
     mapName: string
 ): Promise<Map<SHA256Hash, Array<ReverseMapEntry>>> {
     if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
@@ -337,3 +337,5 @@ export async function getAllEntries (
 
     return from1HashToNTargets.mapObj;
 }
+
+export {getAllValues, getAllValuesLinkingMostCurrent, getAllEntries};

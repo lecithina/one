@@ -276,7 +276,7 @@ async function setAccessForOneObject (
  * @returns {Promise<Array<VersionedObjectResult>>} Returns the result of writing the Access
  * object.
  */
-export async function createObjects (
+async function createObjects (
     WriteStorage: WriteStorageApi,
     accessRequests: Array<SetAccessParam>
 ): Promise<Array<VersionedObjectResult<AccessObj | IdAccessObj>>> {
@@ -293,3 +293,5 @@ export async function createObjects (
         throw err;
     }
 }
+
+export {createObjects};

@@ -64,7 +64,7 @@ const MessageBus = createMessageBus('module-importer');
  * @param {string} name
  * @returns {string} Returns the translated path.
  */
-export function translateRealToVirtualPath (name: string): string {
+function translateRealToVirtualPath (name: string): string {
     if (name.startsWith('one.core/lib/')) {
         // 'one.core/lib/...' is used to import core ONE files into an app that has ONE in
         // node_modules/one/. We don't use that path component, we only deal with our own relative
@@ -141,7 +141,7 @@ function extractRequires (jsModuleCode: string): Array<string> {
  * @param {string} options.code - The entire Javascript code of the new module object (ready to run)
  * @returns {Promise<VersionedObjectResult>}
  */
-export async function createObjects (
+async function createObjects (
     WriteStorage: WriteStorageApi,
     {
         moduleName,
@@ -200,3 +200,5 @@ export async function createObjects (
         throw err;
     }
 }
+
+export {translateRealToVirtualPath, createObjects};

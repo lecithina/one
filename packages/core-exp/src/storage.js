@@ -630,7 +630,7 @@ export {onVersionedObj} from './storage-versioned-objects.js';
  * @param {SHA256Hash} hash - Hash of a text file in storage
  * @returns {Promise<string>} The content of the text file with the given hash
  */
-export async function getTextFile (hash: SHA256Hash): Promise<string> {
+async function getTextFile (hash: SHA256Hash): Promise<string> {
     let contents: string;
 
     try {
@@ -660,7 +660,7 @@ export async function getTextFile (hash: SHA256Hash): Promise<string> {
  * @param {SHA256Hash} hash - Hash of a ONE object in storage
  * @returns {Promise<string>} The microdata of the ONE object with the given hash
  */
-export async function getObjectAsMicrodata (hash: SHA256Hash): Promise<string> {
+async function getObjectAsMicrodata (hash: SHA256Hash): Promise<string> {
     let contents: string;
 
     try {
@@ -779,7 +779,7 @@ export {getAllVersionMapEntries} from './version-map-query.js';
  * The promise is rejected with an Error object whose name is set to "FileNotFoundError" if the
  * object does not exist.
  */
-export async function listVersionsByIdObj (
+async function listVersionsByIdObj (
     obj: $ReadOnly<OneVersionedObjectTypes>
 ): Promise<Array<VersionMapEntry>> {
     const idHash: SHA256Hash = await calculateIdHashOfObj(obj);
@@ -830,3 +830,5 @@ export {createManyObjectsThroughImpurePlan} from './plan.js';
  * @function
  */
 export {createSingleObjectThroughImpurePlan} from './plan.js';
+
+export {getTextFile, getObjectAsMicrodata, listVersionsByIdObj};

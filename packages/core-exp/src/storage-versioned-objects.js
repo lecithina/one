@@ -52,13 +52,13 @@ import {createEventSource} from './util/event-source.js';
  * @private
  * @type {EventSource<VersionedObjectResult>}
  */
-export const versionedObjEvent: EventSource<VersionedObjectResult<OneVersionedObjectTypes>> = createEventSource();
+const versionedObjEvent: EventSource<VersionedObjectResult<OneVersionedObjectTypes>> = createEventSource();
 
 /**
  * @static
  * @type {EventSourceConsumer<VersionedObjectResult>}
  */
-export const onVersionedObj: EventSourceConsumer<VersionedObjectResult<OneVersionedObjectTypes>> = versionedObjEvent.consumer;
+const onVersionedObj: EventSourceConsumer<VersionedObjectResult<OneVersionedObjectTypes>> = versionedObjEvent.consumer;
 
 /**
  * Object writing policy:
@@ -96,7 +96,7 @@ export const onVersionedObj: EventSourceConsumer<VersionedObjectResult<OneVersio
  * CREATION_STATUS.NEW if this particular object is new, CREATION_STATUS.EXISTS if it
  * already exists.
  */
-export async function storeVersionedObject<T: OneVersionedObjectTypes> (
+async function storeVersionedObject<T: OneVersionedObjectTypes> (
     obj: T,
     planHash: SHA256Hash,
     versionMapUpdatePolicy?: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
@@ -212,7 +212,7 @@ export async function storeVersionedObject<T: OneVersionedObjectTypes> (
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-export async function getObjectByIdHash<T: OneVersionedObjectTypes> (
+async function getObjectByIdHash<T: OneVersionedObjectTypes> (
     idHash: SHA256Hash,
     type?: $ElementType<T, 'type'> | '*' = '*',
     index?: number = -1
@@ -255,7 +255,7 @@ export async function getObjectByIdHash<T: OneVersionedObjectTypes> (
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-export async function getObjectByIdObj<T: OneVersionedObjectTypes> (
+async function getObjectByIdObj<T: OneVersionedObjectTypes> (
     obj: $ReadOnly<T | OneVersionedIdObjectTypes>,
     index?: number = -1
 ): Promise<VersionedObjectResult<T>> {
@@ -285,7 +285,7 @@ export async function getObjectByIdObj<T: OneVersionedObjectTypes> (
  * from the contents of the file referenced by "hash" - if possible. The promise is rejected with
  * an Error whose name property is set to "FileNotFoundError" if the object does not exist.
  */
-export async function getVersionedObjectByHash (
+async function getVersionedObjectByHash (
     hash: SHA256Hash
 ): Promise<OneVersionedObjectTypes> {
     let obj: OneObjectTypes;
@@ -304,3 +304,12 @@ export async function getVersionedObjectByHash (
 
     throw new TypeError(`Obj. of type ${obj.type} is not a versioned object`);
 }
+
+export {
+    versionedObjEvent,
+    onVersionedObj,
+    storeVersionedObject,
+    getObjectByIdHash,
+    getObjectByIdObj,
+    getVersionedObjectByHash
+};
