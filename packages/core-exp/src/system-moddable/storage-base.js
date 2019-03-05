@@ -29,7 +29,7 @@ import type {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '
  */
 
 // eslint-disable-next-line import/no-unresolved
-import {File, Iterator, System} from 'file';
+import {File, Iterator} from 'file';
 
 import {createCryptoHash} from './crypto-helpers.js';
 import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
@@ -48,7 +48,7 @@ let STORAGE_BASE = '/spiffs/';
  * @param {string} [directory]
  * @returns {Promise<undefined>}
  */
-export async function initStorage (  // eslint-disable-line require-await
+async function initStorage (  // eslint-disable-line require-await
     // eslint-disable-next-line no-unused-vars
     instanceIdHash: SHA256Hash, createIfMissing?: boolean = false, directory?: string
 ): Promise<void> {
@@ -67,7 +67,7 @@ export async function initStorage (  // eslint-disable-line require-await
  * @throws {Error} Rejects with an Error object whose name property is set to `FileNotFoundError`
  * if the file cannot be found
  */
-export function readUTF8TextFile (
+function readUTF8TextFile (
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise<string> {
@@ -113,7 +113,7 @@ export function readUTF8TextFile (
  * creation status string (new, exists).
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
  */
-export function writeUTF8TextFile (
+function writeUTF8TextFile (
     contents: string,
     filename: string,
     type?: StorageDirTypes = 'objects'
@@ -166,7 +166,7 @@ export function writeUTF8TextFile (
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-export function writeUTF8SystemMapFile (
+function writeUTF8SystemMapFile (
     contents: string,
     filename: string,
     type: 'version-maps' | 'reverse-maps'
@@ -221,7 +221,7 @@ export function writeUTF8SystemMapFile (
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-export function appendUTF8SystemMapFile (
+function appendUTF8SystemMapFile (
     contents: string,
     filename: string,
     type: 'reverse-maps' | 'version-maps'
@@ -270,7 +270,7 @@ export function appendUTF8SystemMapFile (
  * temporary files. If used on a binary file it will produce garbage, but that is okay because
  * the function is used to be able to identify ONE objects.
  * @static
- * @param {string} filename Hash of a ONE object or CLOB stored in the "objects" container.
+ * @param {string} filename - Hash of a ONE object or CLOB stored in the "objects" container.
  * @param {number} [position=0]
  * @param {number} [length=100]
  * @returns {Promise<string>} Returns length characters of the contents of the given file.
@@ -278,7 +278,7 @@ export function appendUTF8SystemMapFile (
  * @throws {Error} Throws an Error object whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  */
-export function getNCharacters (
+function getNCharacters (
     filename: string,
     position?: number = 0,
     length?: number = 100
@@ -346,7 +346,7 @@ function readdir (type?: StorageDirTypes = 'objects'): Array<string> {
  * @returns {Promise<boolean>}
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-export async function exists (  // eslint-disable-line require-await
+async function exists (  // eslint-disable-line require-await
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise<boolean> {
@@ -361,7 +361,7 @@ export async function exists (  // eslint-disable-line require-await
  * @static
  * @returns {Promise<Array<string>>}
  */
-export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
+function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
     return new Promise((resolve, _reject): void => {
         const files: Array<string> = readdir();
 
@@ -376,7 +376,7 @@ export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
  * @static
  * @returns {Promise<Array<string>>}
  */
-export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
+function listAllIdHashes (): Promise<Array<SHA256Hash>> {
     return new Promise((resolve, _reject): void => {
         const files: Array<string> = readdir('version-maps');
 
@@ -391,7 +391,7 @@ export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
  * @static
  * @returns {Promise<Array<string>>}
  */
-export function listAllReverseMapNames (): Promise<Array<string>> {
+function listAllReverseMapNames (): Promise<Array<string>> {
     return new Promise((resolve, _reject): void => {
         const files: Array<string> = readdir('reverse-maps');
 
@@ -408,7 +408,7 @@ export function listAllReverseMapNames (): Promise<Array<string>> {
  * @returns {Promise<string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
  * if the given string does not look like ONE object microdata
  */
-export async function getFileType (
+async function getFileType (
     hash: SHA256Hash
 ): Promise<string | 'BINARY'> {
     let firstChars: string;
@@ -436,7 +436,7 @@ export async function getFileType (
  * @param {string} str - A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
-export async function storeUTF8Clob (str: string): Promise<FileCreation> {
+async function storeUTF8Clob (str: string): Promise<FileCreation> {
     if (str === undefined || str.length === 0) {
         throw new TypeError('String undefined or it has zero length');
     }
@@ -471,8 +471,24 @@ export async function storeUTF8Clob (str: string): Promise<FileCreation> {
  * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
  * creation.
  */
-export function storeUnversionedObjects<T: OneUnversionedObjectTypes> (
+function storeUnversionedObjects<T: OneUnversionedObjectTypes> (
     _objs: $ReadOnlyArray<T>
 ): Promise<Array<UnversionedObjectResult<T>>> {
     return Promise.reject(new Error('Not implemented'));
 }
+
+export {
+    initStorage,
+    readUTF8TextFile,
+    writeUTF8TextFile,
+    writeUTF8SystemMapFile,
+    appendUTF8SystemMapFile,
+    getNCharacters,
+    exists,
+    listAllObjectHashes,
+    listAllIdHashes,
+    listAllReverseMapNames,
+    getFileType,
+    storeUTF8Clob,
+    storeUnversionedObjects
+};

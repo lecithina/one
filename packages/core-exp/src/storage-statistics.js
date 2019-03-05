@@ -41,7 +41,7 @@ import {calculatePlanEndHash} from './plan-PlanEnd-hash.js';
  * @async
  * @returns {Promise<StorageObjectsOverview>}
  */
-export async function storageObjectsOverview (): Promise<StorageObjectsOverview> {
+async function storageObjectsOverview (): Promise<StorageObjectsOverview> {
     let allHashes: Array<SHA256Hash>;
 
     try {
@@ -123,3 +123,5 @@ export async function storageObjectsOverview (): Promise<StorageObjectsOverview>
         typeCounts
     };
 }
+
+export {storageObjectsOverview};

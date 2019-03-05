@@ -166,7 +166,7 @@ async function createPreviousVersionedObjectCreation (
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
  * VersionedObjectResult objects plus the PlanEnd object.
  */
-export async function getPreviousResult (
+async function getPreviousResult (
     {
         versionMapPolicy = {}
     }: PlanOptions,
@@ -210,3 +210,5 @@ export async function getPreviousResult (
         results
     };
 }
+
+export {getPreviousResult};

@@ -133,7 +133,7 @@ function getNthLineSerialized (
  * @returns {Promise<SHA256Hash>} Returns a promise resolving with the SHA-256 object hash stored
  * for the given index
  */
-export async function getNthVersionMapHash (
+async function getNthVersionMapHash (
     idHash: SHA256Hash,
     index?: number = -1
 ): Promise<SHA256Hash> {
@@ -156,7 +156,7 @@ export async function getNthVersionMapHash (
  * version.
  * @returns {Promise<VersionMapEntry>} Returns a VersionMapEntry object
  */
-export async function getNthVersionMapEntry (
+async function getNthVersionMapEntry (
     idHash: SHA256Hash,
     index?: number = -1
 ): Promise<VersionMapEntry> {
@@ -212,7 +212,7 @@ async function getAllEntriesFn (
  * @returns {Promise<Array<VersionMapEntry>>} Returns a promise resolving with an array
  * of {@link VersionMapEntry} objects
  */
-export function getAllVersionMapEntries (
+function getAllVersionMapEntries (
     idHash: SHA256Hash
 ): Promise<Array<VersionMapEntry>> {
     return serializeWithType(
@@ -227,3 +227,9 @@ export function getAllVersionMapEntries (
         }
     );
 }
+
+export {
+    getNthVersionMapHash,
+    getNthVersionMapEntry,
+    getAllVersionMapEntries
+};

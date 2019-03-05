@@ -109,7 +109,7 @@ const MessageBus: MessageBusObj = createMessageBus('chum-exporter');
  * don't know if the recipient was able to successfully add them to their storage, as well as
  * the Person ID hash they used for authentication
  */
-export async function createChumExporter (
+async function createChumExporter (
     options: ChumExporterOptions
 ): Promise<ExporterStats> {
     const {
@@ -252,3 +252,5 @@ export async function createChumExporter (
 
     return exporterStats;
 }
+
+export {createChumExporter};
