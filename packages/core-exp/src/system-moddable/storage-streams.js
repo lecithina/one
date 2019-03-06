@@ -26,21 +26,26 @@ export const USE_BASE64 = undefined;
 
 /**
  * @static
+ * @param {SHA256Hash} _hash
+ * @param {('base64'|'utf8')} [_encoding]
  * @returns {SimpleReadStream} Returns a simple platform-independent readable stream.
  * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
  * @throws {Error} Throws an Error whose name is `FileNotFoundError` if the version map does not
  * exist
  */
-export function createFileReadStream (): SimpleReadStream {
+export function createFileReadStream (
+    _hash: SHA256Hash,
+    _encoding?: 'base64' | 'utf8'
+): SimpleReadStream {
     throw new Error('Unsupported on the "moddable" platform');
 }
 
 /**
  * @static
- * encoded string streams, `undefined` for binary streams
+ * @param {('base64'|'utf8')} [_encoding]
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream (): SimpleWriteStream {
+export function createFileWriteStream (_encoding?: 'base64' | 'utf8'): SimpleWriteStream {
     throw new Error('Unsupported on the "moddable" platform');
 }
 
