@@ -196,7 +196,7 @@ async function filterNonCurrentLinks (
         // The raw result will be one entry per ID hash with empty (undefined) items whenever the
         // reverse links don't point to the latest version of the referencing versioned object
         const rawResults: Array<Void<HashAndIdHashAndTimestamp>> = await Promise.all(
-            [...idHashesMap.keys()]
+            Array.from(idHashesMap.keys())
             .map(async (idHash: SHA256Hash): Promise<Void<HashAndIdHashAndTimestamp>> => {
                 const {timestamp, hash}: VersionMapEntry = await getNthVersionMapEntry(
                     idHash
