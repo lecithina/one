@@ -247,7 +247,7 @@ async function createChumExporter (
         '  remotePersonId: ' + String(exporterStats.remotePersonId) + '\n' +
         '  nrOfAccessible: ' + exporterStats.nrOfAccessible + '\n' +
         '  nrOfAcknowledged: ' + exporterStats.nrOfAcknowledged + '\n' +
-        '  sentWaitingForImporterAck: ' + JSON.stringify([...exporterStats.sentWaitingForImporterAck])
+        '  sentWaitingForImporterAck: ' + JSON.stringify(Array.from(exporterStats.sentWaitingForImporterAck))
     );
 
     return exporterStats;

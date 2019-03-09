@@ -314,7 +314,7 @@ export function createArrayValueMap<K, V> (
      */
     function map<U> (fn: (K, Array<V>) => U): Map<K, U> {
         return new Map(
-            [...mapObj].map(
+            Array.from(mapObj).map(
                 ([key, values]: [K, Array<V>]): [K, U] =>
                     [key, fn(key, values)]
             )
@@ -329,7 +329,7 @@ export function createArrayValueMap<K, V> (
     async function mapAsync<U> (fn: (K, Array<V>) => Promise<U>): Promise<Map<K, U>> {
         return new Map(
             await Promise.all(
-                [...mapObj].map(
+                Array.from(mapObj).map(
                     async ([key, values]: [K, Array<V>]): Promise<[K, U]> =>
                         [key, await fn(key, values)]
                 )

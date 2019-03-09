@@ -235,7 +235,7 @@ export function createChumExporterCollector (
      */
     function sendNow (timestamp?: number): Promise<void> {
         // Clone and then empty the array
-        const copy: Array<AccessibleObjectsList> = [...collectedHashes];
+        const copy: Array<AccessibleObjectsList> = Array.from(collectedHashes);
         collectedHashes.length = 0;
 
         // If sendNow() is called from the throttled function wrapper this is a NOOP (the timer

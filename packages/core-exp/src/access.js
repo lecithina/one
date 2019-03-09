@@ -107,8 +107,10 @@ function checkParams (accessRequest: SetAccessParam): PersonAndGroupIdRefs {
     if (
         !Array.isArray(personIdRefs) ||
         !Array.isArray(groupIdRefs) ||
-        ![...personIdRefs, ...groupIdRefs].every(
-            (item: mixed): boolean => isReferenceToIdObject(item)
+        !(
+            personIdRefs.concat(groupIdRefs).every(
+                (item: mixed): boolean => isReferenceToIdObject(item)
+            )
         )
     ) {
         throw new TypeError(

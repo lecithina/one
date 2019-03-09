@@ -564,7 +564,7 @@ function ensureRecipeRule (
 
     if (thing.list !== undefined && !LIST_OPTIONS_VALUES.has((thing.list: any))) {
         throw new TypeError(
-            '"list" must be one of undefined, ' + String([...LIST_OPTIONS_VALUES]) +
+            '"list" must be one of undefined, ' + String(Array.from(LIST_OPTIONS_VALUES)) +
             ' but is ' + stringify(thing.list)
         );
     }
@@ -602,7 +602,7 @@ function ensureRecipeRule (
             !(thing.referenceTo instanceof Set) ||
             // Should be <OneObjectTypeNames | '*'> but we only test "string" to enable "lazy
             // recipe registration", when a type is mentioned that is not yet registered
-            ![...thing.referenceTo].every(type => isString(type))
+            !Array.from(thing.referenceTo).every(type => isString(type))
         )
     ) {
         throw new TypeError(
@@ -617,7 +617,7 @@ function ensureRecipeRule (
         (
             !(thing.idReferenceTo instanceof Set) ||
             // Should be <OneVersionedObjectTypes | '*'> but we only check for string
-            ![...thing.idReferenceTo].every(type => isString(type))
+            !Array.from(thing.idReferenceTo).every(type => isString(type))
         )
     ) {
         throw new TypeError(
@@ -636,7 +636,7 @@ function ensureRecipeRule (
     if (thing.valueType !== undefined && !JS_TYPE_STRINGS.has((thing.valueType: any))) {
         throw new TypeError(
             `Rule #${index}: optional "valueType" must be one of ` +
-            `${[...JS_TYPE_STRINGS].join(',')} but is ${String(thing.valueType)}`
+            `${Array.from(JS_TYPE_STRINGS).join(',')} but is ${String(thing.valueType)}`
         );
     }
 
@@ -690,7 +690,7 @@ function ensureRecipeRule (
     ) {
         throw new TypeError(
             `Rule #${index}: "rule" can only be combined with [${
-                [...ALLOWED_WITH_NESTED_RULES].join(', ')
+                Array.from(ALLOWED_WITH_NESTED_RULES).join(', ')
                 }]; All keys: [${Object.keys(thing).join(', ')}]`
         );
     }

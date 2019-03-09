@@ -155,10 +155,10 @@ function actualStringify (obj: any, seenObjects: Null<Set<AnyObject>>): string {
             return '"' + obj.toJSON() + '"';
 
         case 'Set':
-            return actualStringify([...obj], seenObjects);
+            return actualStringify(Array.from(obj), seenObjects);
 
         case 'Map':
-            return actualStringify([...obj], seenObjects);
+            return actualStringify(Array.from(obj), seenObjects);
 
         case 'Null':
         case 'Undefined':

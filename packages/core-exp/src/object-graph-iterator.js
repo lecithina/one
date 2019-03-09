@@ -208,7 +208,10 @@ async function walk (
     seenHashes.add(hash);
 
     // Create a copy: Don't mutate input params unless necessary
-    const newPath: Array<SHA256Hash> = [...path, hash];
+    // TODO Cannot use the much simpler spread syntax because of issue on "Moddable" platform
+    //  https://github.com/Moddable-OpenSource/moddable/issues/140
+    const newPath: Array<SHA256Hash> = Array.from(path);
+    newPath.push(hash);
 
     let obj: OneObjectTypes;
 
@@ -221,7 +224,7 @@ async function walk (
 
     const links: LinkedObjectsList = findLinkedHashesInObject(obj);
 
-    const hashes: Array<SHA256Hash> = [...links.references];
+    const hashes: Array<SHA256Hash> = Array.from(links.references);
 
     try {
         // ID links need to be resolved into concrete object links before we begin and not just

@@ -285,7 +285,9 @@ const createProcessAccessObjDataFn = (
     // StopIterator error was deliberately thrown
     let iteratorsCompleted: boolean = true;
 
-    const mutableCloneOfAccessObjectData: Array<HashAndIdHashAndTimestamp> = [...accessObjectData];
+    const mutableCloneOfAccessObjectData: Array<HashAndIdHashAndTimestamp> = Array.from(
+        accessObjectData
+    );
 
     while (mutableCloneOfAccessObjectData.length > 0 && iteratorsCompleted) {
         // SERIAL EXECUTION in constant small steps - no use issuing too much I/O
@@ -465,7 +467,7 @@ export const createFindAccessibleObjects = (
 
         // Wait for any remaining and still unfulfilled websocket "send accessible hashes"
         // functions to finish
-        await Promise.all([...hashesCollection.activeSendPromises]);
+        await Promise.all(Array.from(hashesCollection.activeSendPromises));
 
         findObjectsTracker.resolve();
     } catch (err) {
