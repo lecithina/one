@@ -13,7 +13,7 @@
  * @module
  */
 
-import type {OneUnversionedObjectTypes} from '../core-types.js';
+import type {OneUnversionedObjectTypes, Void} from '../core-types.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
 import type {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage.js';
 
@@ -77,20 +77,24 @@ function readUTF8TextFile (
             throw new TypeError('No filename given');
         }
 
-        const file: moddable$File = new File(STORAGE_BASE + type.charAt(0) + filename);
-
+        let file: Void<moddable$File>;
         let contents: string;
 
         try {
+            file = new File(STORAGE_BASE + type.charAt(0) + filename);
             contents = file.read(String);
         } catch (err) {
-            if (err.message.toLowerCase().startsWith('file not found')) {
+            if (err.message.startsWith('File: file not found')) {
                 return reject(
                     decorateAsFileNotFoundError(new Error(), filename, type)
                 );
             }
 
             return reject(err);
+        } finally {
+            if (file !== undefined) {
+                file.close();
+            }
         }
 
         resolve(contents);
@@ -133,12 +137,17 @@ function writeUTF8TextFile (
             return resolve(CREATION_STATUS.EXISTS);
         }
 
-        const file: moddable$File = new File(path, true);
+        let file: Void<moddable$File>;
 
         try {
+            file = new File(path, true);
             file.write(contents);
         } catch (err) {
             return reject(err);
+        } finally {
+            if (file !== undefined) {
+                file.close();
+            }
         }
 
         resolve(CREATION_STATUS.NEW);
@@ -187,16 +196,20 @@ function writeUTF8SystemMapFile (
 
         const path: string = STORAGE_BASE + type.charAt(0) + filename;
 
-        const file: moddable$File = new File(path, true);
-
-        // To make sure this overrides the file if it already exists.
-        // Performs fseek(file, 0, SEEK_SET) on ESP32
-        file.position = 0;
+        let file: Void<moddable$File>;
 
         try {
+            file = new File(path, true);
+            // To make sure this overrides the file if it already exists.
+            // Performs fseek(file, 0, SEEK_SET) on ESP32
+            file.position = 0;
             file.write(contents);
         } catch (err) {
             return reject(err);
+        } finally {
+            if (file !== undefined) {
+                file.close();
+            }
         }
 
         resolve(CREATION_STATUS.NEW);
@@ -241,16 +254,20 @@ function appendUTF8SystemMapFile (
 
         const path: string = STORAGE_BASE + type.charAt(0) + filename;
 
-        // Silently creates the file if it does not exist
-        const file: moddable$File = new File(path, true);
-
-        // Performs fseek(file, length, SEEK_SET) on ESP32
-        file.position = file.length;
+        let file: Void<moddable$File>;
 
         try {
+            // Silently creates the file if it does not exist
+            file = new File(path, true);
+            // Performs fseek(file, length, SEEK_SET) on ESP32
+            file.position = file.length;
             file.write(contents);
         } catch (err) {
             return reject(err);
+        } finally {
+            if (file !== undefined) {
+                file.close();
+            }
         }
 
         resolve(CREATION_STATUS.NEW);
@@ -284,23 +301,25 @@ function getNCharacters (
             throw new TypeError('No filename given');
         }
 
-        // The file type always is "object"
-        const file: moddable$File = new File(STORAGE_BASE + 'o' + filename);
-
-        file.position = position;
-
+        let file: Void<moddable$File>;
         let contents: string;
 
         try {
+            file = new File(STORAGE_BASE + 'o' + filename);
+            file.position = position;
             contents = file.read(String, length);
         } catch (err) {
-            if (err.message.toLowerCase().startsWith('file not found')) {
+            if (err.message.startsWith('File: file not found')) {
                 return reject(
                     decorateAsFileNotFoundError(new Error(), filename, 'objects')
                 );
             }
 
             return reject(err);
+        } finally {
+            if (file !== undefined) {
+                file.close();
+            }
         }
 
         resolve(contents);
