@@ -178,7 +178,7 @@ const createOnNewAccessObjectFn = (
  * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
  * a promise that resolves when the iteration is over. It resolves with `true` when the
  * iteration completed, i.e. all objects in the graph were visited. It resolves with `false` if
- * the iterator was stopped by the callback using a `StopIterator` error.
+ * the iterator was stopped by the callback using a `StopIteratorError`.
  */
 const createIterateOverNewObjectVersionFn = (
     collector: HashesCollectorFn,

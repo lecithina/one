@@ -85,10 +85,45 @@ export type ObjectGraphIteratorOptions = {
     rootCreationTimestamp?: number
 };
 
+/**
+ * A `StopIteratorError` is a type of `Error` with a fixed name property string value.
+ * You can stop the object graph iteration without the iterator promise rejecting by throwing an
+ * Error whose `name` property is "StopIteratorError" from within the callback function. Any
+ * other error causes the iterator promise to reject with that error.
+ * @global
+ * @typedef {Object} StopIteratorError
+ * @augments {Error}
+ * @property {'StopIteratorError'} name - Fixed string 'StopIteratorError'
+ */
+export type StopIteratorError = Error & {
+    ...Error,
+    name: 'StopIteratorError'
+};
+
 import {flat} from './util/function.js';
 import {findLinkedHashesInObject} from './util/object-find-links.js';
 import {getObject} from './storage-unversioned-objects.js';
 import {getAllVersionMapEntries, getNthVersionMapEntry} from './version-map-query.js';
+
+/**
+ * A string constant `'StopIteratorError'` for the name property of errors of this type. This
+ * helps avoid having multiple versions of this same string in memory.
+ * @private
+ * @type {'StopIteratorError'}
+ */
+const STOP_ITERATOR_ERROR = 'StopIteratorError';
+
+/**
+ * Convenience function which creates an `Error` object with its name property set to
+ * `StopIteratorError`.
+ * @static
+ * @returns {StopIteratorError} Returns an error object with name property `StopIteratorError`
+ */
+export function createStopIteratorError (): StopIteratorError {
+    const e: StopIteratorError = (new Error(): any);
+    e.name = STOP_ITERATOR_ERROR;
+    return e;
+}
 
 /**
  * An ID hash stands for 1...n concrete objects. When iterating over the graph we need to
@@ -171,7 +206,7 @@ async function getHashesForIdHashes (
  * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
- * whose name property is `StopIterator`.
+ * whose name property is `StopIteratorError`.
  */
 async function walk (
     hash: SHA256Hash,
@@ -319,7 +354,7 @@ async function walk (
  *   version. Cycles created by ID object links are detected and iterated over only once.
  *
  * You can **stop iteration** without the iterator promise rejecting by throwing an Error
- * whose `name` property is "StopIterator" from within the callback function. Any other error
+ * whose `name` property is "StopIteratorError" from within the callback function. Any other error
  * causes the iterator promise to reject with that error.
  *
  * @static
@@ -334,7 +369,7 @@ async function walk (
  * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
- * whose name property is `StopIterator`.
+ * whose name property is `StopIteratorError`.
  */
 async function iterateGraphFromObject (
     hash: SHA256Hash,
@@ -359,7 +394,7 @@ async function iterateGraphFromObject (
     } catch (err) {
         // If the callback function throws this particular error the iterator just stops, but
         // the overall promise status remains a success.
-        if (err.name === 'StopIterator') {
+        if (err.name === STOP_ITERATOR_ERROR) {
             return false;
         }
 
@@ -383,7 +418,7 @@ async function iterateGraphFromObject (
  * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
- * whose name property is `StopIterator`.
+ * whose name property is `StopIteratorError`.
  */
 async function iterateGraphFromAllVersionsOfIdObject (
     idHash: SHA256Hash,
@@ -435,7 +470,7 @@ async function iterateGraphFromAllVersionsOfIdObject (
     } catch (err) {
         // If the callback function throws this particular error the iterator just stops, but
         // the overall promise status remains a success.
-        if (err.name === 'StopIterator') {
+        if (err.name === STOP_ITERATOR_ERROR) {
             return false;
         }
 

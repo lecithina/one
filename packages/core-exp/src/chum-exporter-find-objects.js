@@ -96,7 +96,11 @@ import {createChumExporterCollector} from './chum-exporter-collector.js';
 import {initStorageMonitor} from './chum-exporter-storage-monitor.js';
 import {findForPerson as findAccessObjsForPerson} from './find-access-objects.js';
 import {createMessageBus} from './message-bus.js';
-import {iterateGraphFromObject, iterateGraphFromAllVersionsOfIdObject} from './object-graph-iterator.js';
+import {
+    createStopIteratorError,
+    iterateGraphFromObject,
+    iterateGraphFromAllVersionsOfIdObject
+} from './object-graph-iterator.js';
 import {getObjectWithType} from './storage-unversioned-objects.js';
 import {isNumber} from './util/type-checks.js';
 
@@ -135,7 +139,7 @@ const SIMULTANEOUS_ITERATORS = 2;
  * @returns {HashesCollectorFn} Returns function to collect hash and type from the iterator and
  * place them in an array to collect some of them before sending the collected hashes to the
  * remote instance
- * @throws {Error} **The returned function** throws an Error with `name` set to `StopIterator`
+ * @throws {Error} **The returned function** throws an Error with `name` set to `StopIteratorError`
  * to stop the iterator it is called from. The iterator will stop but then not itself throw an
  * error if it sees this specially named error.
  */
@@ -148,12 +152,10 @@ const createIteratorObjectCb = (
     objectData: IteratorCbParam
 ): Promise<void> => {
     if (shouldStop()) {
-        const err: Error = new Error();
-        err.name = 'StopIterator';
         // Throwing this specific error stops the iterator without letting its promise
         // reject. This enables us to let only actual (unexpected) errors cause that promise
         // to reject.
-        throw err;
+        throw createStopIteratorError();
     }
 
     // SEQUENCE MATTERs - Collect ID hashes always, but hashes only after timestamp check
@@ -206,7 +208,7 @@ const createIteratorObjectCb = (
  * a promise that resolves when the iteration is over. It resolves with `true` when the
  * iteration completed, i.e. all objects in the graph were visited. It resolves with `false` if
  * the iterator was stopped by the callback using an error with its `name` property set to
- * `StopIterator`.
+ * `StopIteratorError`.
  */
 const createIterateOverAccessibleGraphFn = (
     collector: HashesCollectorFn,
@@ -282,7 +284,7 @@ const createProcessAccessObjDataFn = (
     );
 
     // If an iterator does not complete we want to stop altogether, because it means a
-    // StopIterator error was deliberately thrown
+    // StopIteratorError was deliberately thrown
     let iteratorsCompleted: boolean = true;
 
     const mutableCloneOfAccessObjectData: Array<HashAndIdHashAndTimestamp> = Array.from(

@@ -30,7 +30,7 @@ import type {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './sto
  */
 type PersonAndGroupIdRefs = [Array<ReferenceToIdObj>, Array<ReferenceToIdObj>];
 
-import {iterateGraphFromObject} from './object-graph-iterator.js';
+import {createStopIteratorError, iterateGraphFromObject} from './object-graph-iterator.js';
 import {getObjectByIdObj} from './storage-versioned-objects.js';
 import {
     ensureReferenceObject,
@@ -45,13 +45,11 @@ import {SET_ACCESS_MODE} from './storage-base-common.js';
  * @param {IteratorCbParam} object - Data of the current ONE object from the iterator
  * @returns {undefined} Returns nothing
  * @throws {Error} If the object has any ID object links  the function throws an error whose name
- * is set to "StopIterator"
+ * is set to "StopIteratorError"
  */
 function stopIteratorIfIdLinkFound ({links}: IteratorCbParam): void {
     if (links.idReferences.length > 0) {
-        const err: Error = new Error();
-        err.name = 'StopIterator';
-        throw err;
+        throw createStopIteratorError();
     }
 }
 
