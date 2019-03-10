@@ -17,6 +17,7 @@ const {
     createRethrowingAsyncErrorWrapper,
     flat,
     uniqueArrayFromArray,
+    concatArrays,
     memoize,
     throttleWithFixedDelay
 } = require('../lib/util/function.js');
@@ -73,6 +74,21 @@ describe('Function helpers tests', () => {
         expect(
             uniqueArrayFromArray([1, 2, 88, 3, 1, 2, 3, 4, 5, 6, 88, 7, 1, 2, 3, 8, 9, 88])
         ).to.deep.equal([1, 2, 88, 3, 4, 5, 6, 7, 8, 9]);
+    });
+
+    it('Should create one array from a list of arrays', () => {
+        expect(
+            concatArrays([1, 2, 88], [3], [1, 2, 3, 4, 5, 6, 88, 7, 1, 2], [3, 8, 9, 88])
+        ).to.deep.equal([1, 2, 88, 3, 1, 2, 3, 4, 5, 6, 88, 7, 1, 2, 3, 8, 9, 88]);
+        expect(
+            concatArrays([1, 2, 88], [], [3], [])
+        ).to.deep.equal([1, 2, 88, 3]);
+        expect(
+            concatArrays([1, 2, 88], undefined, [3, undefined])
+        ).to.deep.equal([1, 2, 88, 3, undefined]);
+        expect(
+            concatArrays([1, 2, 88], 42, 42, [3])
+        ).to.deep.equal([1, 2, 88, 42, 42, 3]);
     });
 
     function func (n/*: number*/)/*: Promise<number>*/ {

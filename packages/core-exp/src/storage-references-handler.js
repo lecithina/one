@@ -21,6 +21,7 @@ import {CREATION_STATUS} from './storage-base-common.js';
 import {getIdHash} from './storage-id-hash-cache.js';
 import {createReverseMapOrAppendEntry} from './reverse-map-updater.js';
 import {findLinkedHashesInObject} from './util/object-find-links.js';
+import {concatArrays} from './util/function.js';
 
 /**
  * Helper for `storeUnversionedObject()` and `storeVersionedObject()` that takes care of creating
@@ -128,10 +129,9 @@ async function referenceObjectsHandler (
 
     // Synchronous process of cresting the promises deliberately kept out of this try/catch.
     // The "await" (some day) allows a complete async. stacktrace
-    await Promise.all([
-        ...reverseIndexReferenceWriterPromises,
-        ...reverseIndexIdReferenceWriterPromises
-    ]);
+    await Promise.all(
+        concatArrays(reverseIndexReferenceWriterPromises, reverseIndexIdReferenceWriterPromises)
+    );
 }
 
 export {referenceObjectsHandler};

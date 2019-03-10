@@ -24,6 +24,7 @@ import type {
 } from './core-types.js';
 
 import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects.js';
+import {concatArrays} from './util/function.js';
 import {ensureRecipeObj} from './util/type-checks.js';
 import {calculateIdHashOfObj} from './util/object.js';
 
@@ -168,12 +169,12 @@ async function createObjects (
 
     // Convention: The Instance object creation result should always be in first place to make it
     // easier for the caller to locate without a search
-    return [
-        instanceCreation,
-        ...personCreation,  // May be empty - in that case nothing is inserted
-        ...recipeCreation,
-        ...moduleCreation
-    ];
+    return concatArrays(
+        (instanceCreation: any),  // Flow is confused and I don't know a better way
+        personCreation,  // May be empty - in that case nothing is inserted
+        recipeCreation,
+        moduleCreation
+    );
 }
 
 export {createObjects};

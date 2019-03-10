@@ -16,7 +16,7 @@
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
 import type {AccessObj, IdAccessObj, ReferenceToIdObj} from './core-types.js';
 
-import {flat} from './util/function.js';
+import {concatArrays, flat} from './util/function.js';
 import {getAllValuesLinkingMostCurrent} from './reverse-map-query.js';
 import {isHash} from './util/type-checks.js';
 
@@ -66,17 +66,17 @@ async function isAccessObjectForPerson (
 async function findForGroup (
     groupIdHash: SHA256Hash
 ): Promise<Array<HashAndIdHashAndTimestamp>> {
-    return [
-        ...(await getAllValuesLinkingMostCurrent(
+    return concatArrays(
+        (await getAllValuesLinkingMostCurrent(
             groupIdHash + '.I.to.Access'
         )),
-        ...(await getAllValuesLinkingMostCurrent(
+        (await getAllValuesLinkingMostCurrent(
             groupIdHash + '.I.to.AccessMutable'
         )),
-        ...(await getAllValuesLinkingMostCurrent(
+        (await getAllValuesLinkingMostCurrent(
             groupIdHash + '.I.to.IdAccess'
         ))
-    ];
+    );
 }
 
 /**
@@ -129,27 +129,26 @@ async function findForPerson (
     // Hashes from Access objects referencing the Person ID object directly. There is only
     // one reverse map to check, the one for the Person ID. Only (reverse) links to Access
     // objects that are the most recent version of their Access ID object may be used!
-    const accessHashesForPerson: Array<HashAndIdHashAndTimestamp> = await Promise.all([
-        ...(await getAllValuesLinkingMostCurrent(
-            // Reverse map naming is explained in reverse-map-updater.js
-            // "Access" points to an immutable graph (without ID hash links) so we can use
-            // the Access object's timestamp as upper limit creation date of the whole graph
-            personIdHash + '.I.to.Access', createdAfter
-        )),
-        ...(await getAllValuesLinkingMostCurrent(
-            // Reverse map naming is explained in reverse-map-updater.js
-            personIdHash + '.I.to.AccessMutable'
-        )),
-        ...(await getAllValuesLinkingMostCurrent(
-            // Reverse map naming is explained in reverse-map-updater.js
-            personIdHash + '.I.to.IdAccess'
-        ))
-    ]);
+    const accessHashesForPerson: Array<HashAndIdHashAndTimestamp> = await Promise.all(
+        concatArrays(
+            (await getAllValuesLinkingMostCurrent(
+                // Reverse map naming is explained in reverse-map-updater.js
+                // "Access" points to an immutable graph (without ID hash links) so we can use
+                // the Access object's timestamp as upper limit creation date of the whole graph
+                personIdHash + '.I.to.Access', createdAfter
+            )),
+            (await getAllValuesLinkingMostCurrent(
+                // Reverse map naming is explained in reverse-map-updater.js
+                personIdHash + '.I.to.AccessMutable'
+            )),
+            (await getAllValuesLinkingMostCurrent(
+                // Reverse map naming is explained in reverse-map-updater.js
+                personIdHash + '.I.to.IdAccess'
+            ))
+        )
+    );
 
-    return [
-        ...accessHashesForPerson,
-        ...flat(accessHashesFromGroups)
-    ];
+    return concatArrays(accessHashesForPerson, flat(accessHashesFromGroups));
 }
 
 export {

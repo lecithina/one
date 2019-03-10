@@ -15,6 +15,7 @@
 
 import type {AccessibleObjectsRequestOptions} from './chum-base.js';
 import type {OneObjectTypes, RecipeObj, Void} from './core-types.js';
+import {concatArrays} from './util/function.js';
 import type {LinkedObjectsList} from './util/object-find-links.js';
 import type {TrackingPromiseObj} from './util/promise.js';
 import type {
@@ -171,14 +172,14 @@ export function createRequestFunctions (
         const links: LinkedObjectsList = findLinkedHashesInObject(obj);
 
         await Promise.all(
-            [
-                ...links.references,
-                ...links.clobs,
-                ...links.blobs,
+            concatArrays(
+                links.references,
+                links.clobs,
+                links.blobs,
                 // Sent by the remote exporter: the concrete object hashes that ID references in
                 // the object let us access (if any, empty array if there are no ID references)
-                ...hashesForIdReferences
-            ]
+                hashesForIdReferences
+            )
             .map(async (hash: SHA256Hash): Promise<any> => {
                 const transfer: Void<Promise<AnyObjectCreation | FileCreation>> = objectTransfers.get(
                     hash
