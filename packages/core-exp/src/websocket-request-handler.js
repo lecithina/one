@@ -172,8 +172,6 @@ const createReadStreamHandler = (
     stream.onData.addListener(onStreamData);
 
     stream.promise.catch((err: Error) => {
-        err.stack += (new Error()).stack;
-
         MessageBus.send('error', err);
 
         ws.send(
@@ -299,8 +297,6 @@ const createRequestMsgHandler = (
         }
     })
     .catch((err: Error): void => {
-        err.stack += (new Error()).stack;
-
         MessageBus.send('error', err);
 
         ws.send(

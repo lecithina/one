@@ -107,16 +107,11 @@ const createOnNewGroupObjectFn = (
         return;
     }
 
-    try {
-        const accessObjectData: Array<HashAndIdHashAndTimestamp> = await findAccessForGroup(
-            newGroupObjectData.idHash
-        );
+    const accessObjectData: Array<HashAndIdHashAndTimestamp> = await findAccessForGroup(
+        newGroupObjectData.idHash
+    );
 
-        await processAccessObjData(accessObjectData);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    await processAccessObjData(accessObjectData);
 };
 
 /**
@@ -132,18 +127,13 @@ const createOnNewAccessObjectFn = (
 ): ProcessNewAccessObjFn => async (
     newAccessObjectData: $ReadOnly<VersionedObjectResult<AccessObj | IdAccessObj>>
 ): Promise<void> => {
-    try {
-        const isForPerson: boolean = await isAccessObjectForPerson(
-            personIdUsedByRemote,
-            newAccessObjectData.obj
-        );
+    const isForPerson: boolean = await isAccessObjectForPerson(
+        personIdUsedByRemote,
+        newAccessObjectData.obj
+    );
 
-        if (!isForPerson) {
-            return;
-        }
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
+    if (!isForPerson) {
+        return;
     }
 
     MessageBus.send(
@@ -159,18 +149,13 @@ const createOnNewAccessObjectFn = (
         }
     */
 
-    try {
-        await processAccessObjData([
-            {
-                hash: newAccessObjectData.hash,
-                idHash: newAccessObjectData.idHash,
-                timestamp: newAccessObjectData.timestamp
-            }
-        ]);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    await processAccessObjData([
+        {
+            hash: newAccessObjectData.hash,
+            idHash: newAccessObjectData.idHash,
+            timestamp: newAccessObjectData.timestamp
+        }
+    ]);
 };
 
 /**
@@ -202,32 +187,27 @@ const createIterateOverNewObjectVersionFn = (
 ): GraphIteratorFn => async (
     {hash, timestamp}: HashAndIdHashAndTimestamp
 ): Promise<boolean> => {
-    try {
-        // The "await" enables the try/catch for the promise
-        return await iterateGraphFromObject(
-            hash,
-            collector,
-            {
-                createdAfter,
-                // IMPORTANT - leave nodes first. This means that the remote importer that asks for
-                // a ONE object can be sure that it already received at least all the hashes of all
-                // dependencies, because the parent will come _after_all its direct and indirect
-                // children in the flat array of hashes of accessible objects. This means the remote
-                // importer can rely on either having the dependency (just retrieved or it already
-                // had it previously), or that there is an active transfer and an unfulfilled
-                // promise for the transfer to wait for. This is to ensure that the importer does
-                // not write an object until all dependencies have been saved: While we create a
-                // flat list and perform all transfers in parallel the partial sequentialization is
-                // implemented per received object on the side of the importer.
-                topDown: false,
-                idObjectsLatestOnly,
-                rootCreationTimestamp: timestamp
-            }
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return await iterateGraphFromObject(
+        hash,
+        collector,
+        {
+            createdAfter,
+            // IMPORTANT - leave nodes first. This means that the remote importer that asks for
+            // a ONE object can be sure that it already received at least all the hashes of all
+            // dependencies, because the parent will come _after_all its direct and indirect
+            // children in the flat array of hashes of accessible objects. This means the remote
+            // importer can rely on either having the dependency (just retrieved or it already
+            // had it previously), or that there is an active transfer and an unfulfilled
+            // promise for the transfer to wait for. This is to ensure that the importer does
+            // not write an object until all dependencies have been saved: While we create a
+            // flat list and perform all transfers in parallel the partial sequentialization is
+            // implemented per received object on the side of the importer.
+            topDown: false,
+            idObjectsLatestOnly,
+            rootCreationTimestamp: timestamp
+        }
+    );
 };
 
 /**

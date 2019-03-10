@@ -118,7 +118,6 @@ export function createFileReadStream (
                 decorateAsFileNotFoundError(new Error(), hash, 'objects')
             );
         } else {
-            err.stack += (new Error()).stack;
             streamTracker.reject(err);
         }
     });
@@ -196,7 +195,6 @@ export function createFileWriteStream (
             .catch(ignore => undefined)
             .then(() => {
                 // Send the notifications only now after cleanup
-                err.stack += (new Error()).stack;
                 streamTracker.reject(err);
             });
         });
@@ -207,16 +205,11 @@ export function createFileWriteStream (
         // errors don't matter, for them the cancellation of the stream itself is the error.
         streamTracker.reject(new Error('Write stream was canceled'));
 
-        try {
-            // Orderly end: Just finish with whatever we got thus far and then remove the temporary
-            // stream file
-            await stream.close();
+        // Orderly end: Just finish with whatever we got thus far and then remove the temporary
+        // stream file
+        await stream.close();
 
-            await unlink(getStorageDirs('tmp') + '/' + tmpFile);
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        await unlink(getStorageDirs('tmp') + '/' + tmpFile);
     }
 
     async function endFn (): Promise<FileCreation> {
@@ -256,7 +249,6 @@ export function createFileWriteStream (
             // Tell caller of end()
             return result;
         } catch (err) {
-            err.stack += (new Error()).stack;
             streamTracker.reject(err);
             throw err;
         }

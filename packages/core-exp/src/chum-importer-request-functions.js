@@ -216,18 +216,11 @@ export function createRequestFunctions (
         personIdHash: SHA256Hash,
         personPasswordHash: SHA256Hash
     ): Promise<void> {
-        let response: mixed;
-
-        try {
-            response = await wsSend(
-                MESSAGE_TYPES.AUTHENTICATE,
-                personIdHash,
-                personPasswordHash
-            );
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        const response: mixed = await wsSend(
+            MESSAGE_TYPES.AUTHENTICATE,
+            personIdHash,
+            personPasswordHash
+        );
 
         // It may seem excessive to check "nothing", but if we get something else this is worth
         // checking out, because whoever made the function return something probably assumes we
@@ -247,17 +240,10 @@ export function createRequestFunctions (
     async function sendAccessibleObjectsEventsRequest (
         options?: AccessibleObjectsRequestOptions
     ): Promise<void> {
-        let response: mixed;
-
-        try {
-            response = await wsSend(
-                MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-                options
-            );
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        const response: mixed = await wsSend(
+            MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
+            options
+        );
 
         if (response !== undefined) {
             throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
@@ -272,17 +258,10 @@ export function createRequestFunctions (
     async function sendGetRecipeRequest (
         type: string
     ): Promise<VersionedObjectResult<RecipeObj>> {
-        let microdata: mixed;
-
-        try {
-            microdata = await wsSend(
-                MESSAGE_TYPES.RECIPE,
-                type
-            );
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        const microdata: mixed = await wsSend(
+            MESSAGE_TYPES.RECIPE,
+            type
+        );
 
         if (typeof microdata !== 'string') {
             throw new TypeError(
@@ -303,12 +282,8 @@ export function createRequestFunctions (
         // memoized and therefore called only once for a given recipe (identified by the hash).
         temporarilyAddRecipeToRuntime(recipeObj);
 
-        try {
-            return await WriteStorage.storeVersionedObject(recipeObj);
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        // "await" for potential stacktrace in case of failure
+        return await WriteStorage.storeVersionedObject(recipeObj);
     }
 
     /**
@@ -329,17 +304,10 @@ export function createRequestFunctions (
         hash: SHA256Hash,
         hashesForIdReferences: $ReadOnlyArray<SHA256Hash>
     ): Promise<AnyObjectCreation> {
-        let microdata: mixed;
-
-        try {
-            microdata = await wsSend(
-                MESSAGE_TYPES.GET_OBJECT,
-                hash
-            );
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        const microdata: mixed = await wsSend(
+            MESSAGE_TYPES.GET_OBJECT,
+            hash
+        );
 
         if (typeof microdata !== 'string') {
             throw new TypeError(
@@ -368,14 +336,9 @@ export function createRequestFunctions (
 
         await waitForDependencies(obj, hashesForIdReferences);
 
-        try {
-            // Once all referenced/linked sub-objects have been stored it is finally okay to store
-            // the object. The "await" enables the try/catch for this promise.
-            return await WriteStorage.storeObject(obj);
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        // Once all referenced/linked sub-objects have been stored it is finally okay to store
+        // the object. The "await" (some day) allows a complete async. stacktrace
+        return await WriteStorage.storeObject(obj);
     }
 
     /**
@@ -388,8 +351,6 @@ export function createRequestFunctions (
         hash: SHA256Hash,
         clob?: boolean = false
     ): Promise<FileCreation> {
-        let blobResult: mixed;
-
         // Default: undefined, which leads to real binary streams (ArrayBuffer chunks)
         let encoding;
 
@@ -403,16 +364,11 @@ export function createRequestFunctions (
             encoding = 'utf8';
         }
 
-        try {
-            blobResult = await wsSend(
-                MESSAGE_TYPES.GET_BLOB,
-                hash,
-                encoding
-            );
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        const blobResult: mixed = await wsSend(
+            MESSAGE_TYPES.GET_BLOB,
+            hash,
+            encoding
+        );
 
         if (!isFileCreationResult(blobResult)) {
             throw new TypeError(
@@ -448,18 +404,10 @@ export function createRequestFunctions (
      * @returns {Promise<undefined>}
      */
     async function sendAcknowledgement (list: $ReadOnlyArray<SHA256Hash>): Promise<void> {
-        let response: mixed;
-
-        try {
-            // The "await" enables the try/catch for this promise.
-            response = await wsSend(
-                MESSAGE_TYPES.ACKNOWLEDGE,
-                list
-            );
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        const response: mixed = await wsSend(
+            MESSAGE_TYPES.ACKNOWLEDGE,
+            list
+        );
 
         // It may seem excessive to check "nothing", but if we get something else this is worth
         // reporting - there should not be any value.

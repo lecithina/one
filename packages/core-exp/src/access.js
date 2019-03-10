@@ -131,25 +131,20 @@ function checkParams (accessRequest: SetAccessParam): PersonAndGroupIdRefs {
  * @returns {Promise<boolean>}
  */
 async function graphHasIdLinks (hash: SHA256Hash): Promise<boolean> {
-    try {
-        // The callback stops the iterator if it encounters any ID link, which causes it to
-        // stop the iteration and return `false`. If there is no ID link in any object in the
-        // graph the iterator will finish and return `true`. The "await" enables the try/catch
-        // for this promise.
-        return !(
-            await iterateGraphFromObject(
-                hash,
-                stopIteratorIfIdLinkFound,
-                {
-                    topDown: false,
-                    idObjectsLatestOnly: false
-                }
-            )
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The callback stops the iterator if it encounters any ID link, which causes it to
+    // stop the iteration and return `false`. If there is no ID link in any object in the
+    // graph the iterator will finish and return `true`. The "await" enables the try/catch
+    // for this promise.
+    return !(
+        await iterateGraphFromObject(
+            hash,
+            stopIteratorIfIdLinkFound,
+            {
+                topDown: false,
+                idObjectsLatestOnly: false
+            }
+        )
+    );
 }
 
 /**
@@ -196,19 +191,13 @@ async function setAccessForOneObject (
         } catch (err) {
             // "File not found" is okay, there may not be a previous version
             if (err.name !== 'FileNotFoundError') {
-                err.stack += (new Error()).stack;
                 throw err;
             }
         }
     }
 
-    try {
-        // The "await" enables the try/catch for this promise.
-        return await WriteStorage.storeVersionedObject(accessObj);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return await WriteStorage.storeVersionedObject(accessObj);
 }
 
 /**
@@ -278,22 +267,17 @@ async function setAccessForOneObject (
  * @returns {Promise<Array<VersionedObjectResult>>} Returns the result of writing the Access
  * object.
  */
-async function createObjects (
+function createObjects (
     WriteStorage: WriteStorageApi,
     accessRequests: Array<SetAccessParam>
 ): Promise<Array<VersionedObjectResult<AccessObj | IdAccessObj>>> {
-    try {
-        // The "await" enables the try/catch for this promise.
-        return await Promise.all(
-            accessRequests.map(
-                (accessRequest: SetAccessParam): Promise<VersionedObjectResult<AccessObj | IdAccessObj>> =>
-                    setAccessForOneObject(WriteStorage, accessRequest)
-            )
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return Promise.all(
+        accessRequests.map(
+            (accessRequest: SetAccessParam): Promise<VersionedObjectResult<AccessObj | IdAccessObj>> =>
+                setAccessForOneObject(WriteStorage, accessRequest)
+        )
+    );
 }
 
 export {createObjects};

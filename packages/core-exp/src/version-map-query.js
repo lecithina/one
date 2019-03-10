@@ -65,15 +65,7 @@ async function getNthLine (
     // Our policy: Keep the function parameter immutable
     let newIndex: number = index;
 
-    let mapData: string;
-
-    try {
-        mapData = await readUTF8TextFile(idHash, 'version-maps');
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
+    const mapData: string = await readUTF8TextFile(idHash, 'version-maps');
     const total: number = mapData.length / LINE_LENGTH;
 
     if (newIndex > total - 1 || newIndex < -total) {
@@ -109,14 +101,7 @@ function getNthLineSerialized (
 ): Promise<string> {
     return serializeWithType(
         'Storage.write VersionMap ' + idHash,
-        async (): Promise<string> => {
-            try {
-                return await getNthLine(idHash, index);
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
-        }
+        (): Promise<string> => getNthLine(idHash, index)
     );
 }
 
@@ -181,14 +166,7 @@ async function getNthVersionMapEntry (
 async function getAllEntriesFn (
     idHash: SHA256Hash
 ): Promise<Array<VersionMapEntry>> {
-    let mapData: string;
-
-    try {
-        mapData = await readUTF8TextFile(idHash, 'version-maps');
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const mapData: string = await readUTF8TextFile(idHash, 'version-maps');
 
     // At the end we need to  "convince" Flow to accept our unproven ASSUMPTION that the line
     // splits into two SHA-256 hashes
@@ -217,14 +195,7 @@ function getAllVersionMapEntries (
 ): Promise<Array<VersionMapEntry>> {
     return serializeWithType(
         'Storage.write VersionMap ' + idHash,
-        async (): Promise<Array<VersionMapEntry>> => {
-            try {
-                return await getAllEntriesFn(idHash);
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
-        }
+        (): Promise<Array<VersionMapEntry>> => getAllEntriesFn(idHash)
     );
 }
 

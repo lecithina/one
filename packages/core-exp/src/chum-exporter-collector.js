@@ -110,9 +110,6 @@ const createSendAccessibleObjectsEventFn = (
 
     try {
         response = await responsePromise;
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
     } finally {
         activeSendPromises.delete(responsePromise);
     }

@@ -104,7 +104,6 @@ async function serializedAppendEntry (
         mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
-            err.stack += (new Error()).stack;
             throw err;
         }
     }
@@ -116,12 +115,7 @@ async function serializedAppendEntry (
 
     // We can ignore the result of the write operation: The status returned will always be
     // "NEW" and the name is fixed anyway.
-    try {
-        await appendUTF8SystemMapFile(newEntry, mapName, 'reverse-maps');
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    await appendUTF8SystemMapFile(newEntry, mapName, 'reverse-maps');
 
     return CREATION_STATUS.NEW;
 }
@@ -163,14 +157,8 @@ export function createReverseMapOrAppendEntry (
         // other, then one writes the new file, then the other. We can also limit serialization
         // to operations on one and the same map file.
         'Storage.write ReverseMap ' + mapName,
-        async (): Promise<ObjectCreationStatus> => {
-            try {
-                return await serializedAppendEntry(mapName, fromHash, toHash, toIdHash);
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
-        }
+        (): Promise<ObjectCreationStatus> =>
+            serializedAppendEntry(mapName, fromHash, toHash, toIdHash)
     );
 }
 
@@ -186,15 +174,7 @@ async function serializedRemoveEntry (
     mapName: string,
     toHash: SHA256Hash
 ): Promise<boolean> {
-    let mapContents: string;
-
-    try {
-        mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
+    const mapContents: string = await readUTF8TextFile(mapName, 'reverse-maps');
     const newMapContents: string = mapContents.replace(
         // Match any SHA-256 hash + ',' separator plus optional ID hash plus the given "to" hash,
         // plus line separator \n "global" flag: If there is more than one entry it means the
@@ -206,13 +186,7 @@ async function serializedRemoveEntry (
     );
 
     if (mapContents.length !== newMapContents.length) {
-        try {
-            await writeUTF8SystemMapFile(newMapContents, mapName, 'reverse-maps');
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-
+        await writeUTF8SystemMapFile(newMapContents, mapName, 'reverse-maps');
         return true;
     }
 
@@ -249,14 +223,6 @@ export function removeReverseMapEntry (mapName: string, toHash: SHA256Hash): Pro
         // other, then one writes the new file, then the other. We can also limit serialization to
         // operations on one and the same map file.
         'Storage.write ReverseMap ' + mapName,
-        async (): Promise<boolean> => {
-            try {
-                // The "await" enables the try/catch for this promise.
-                return await serializedRemoveEntry(mapName, toHash);
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
-        }
+        (): Promise<boolean> => serializedRemoveEntry(mapName, toHash)
     );
 }

@@ -231,10 +231,9 @@ export const createNeverFailAsyncErrorWrapper = (
     ...args: $ReadOnlyArray<mixed>
 ) => {
     try {
-        // The "await" enables the try/catch for the promise
+        // The "await" (some day) allows a complete async. stacktrace
         await fn(...args);
     } catch (err) {
-        err.stack += (new Error()).stack;
         onError(err);
     }
 };
@@ -267,10 +266,9 @@ export const createRethrowingAsyncErrorWrapper = (
     ...args: $ReadOnlyArray<mixed>
 ) => {
     try {
-        // The "await" enables the try/catch for the promise
+        // The "await" (some day) allows a complete async. stacktrace
         return await fn(...args);
     } catch (err) {
-        err.stack += (new Error()).stack;
         onError(err);
         throw err;
     }
@@ -531,7 +529,6 @@ export function throttleWithFixedDelay (
                         onError(err);
                     } else {
                         err.message = 'UNHANDLED EXCEPTION: No onError callback\n' + err.message;
-                        err.stack += (new Error()).stack;
                         // Leads to "Unhandled promise rejection" error, no other option
                         throw err;
                     }

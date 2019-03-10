@@ -206,13 +206,8 @@ async function loadScript (
     const cached: Void<Promise<ModuleCreationObj>> = scriptLoaderCache.get(moduleCodeHash);
 
     if (cached instanceof Promise) {
-        try {
-            // The "await" enables the try/catch for this promise.
-            return await cached;
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        // The "await" (some day) allows a complete async. stacktrace
+        return await cached;
     }
 
     // This MUST remain one promise - the scriptLoaderCache needs to be set right away, not
@@ -221,14 +216,9 @@ async function loadScript (
 
     scriptLoaderCache.set(moduleCodeHash, loaderPromise);
 
-    try {
-        // The "await" enables the try/catch for the loader promise. It is
-        // important that we wait AFTER putting the loader promise into the cache.
-        return await loaderPromise;
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" enables the try/catch for the loader promise. It is important that we wait
+    // AFTER putting the loader promise into the cache.
+    return await loaderPromise;
 }
 
 /**
@@ -239,24 +229,18 @@ async function loadScript (
  * @returns {Promise<ModuleCreationObj>}
  */
 async function loadModuleFromOneStorage (name: string): Promise<LoadModule> {
-    let moduleObj: ModuleObj;
-    let moduleHash: SHA256Hash;
-    let dependencies: Array<LoadModule>;
+    // {ModuleObj, SHA256Hash}
+    const {obj: moduleObj, hash: moduleHash}: {+obj: ModuleObj, hash: SHA256Hash} = await getObjectByIdObj(
+        {type: 'Module', name}
+    );
 
-    try {
-        ({obj: moduleObj, hash: moduleHash} = await getObjectByIdObj({type: 'Module', name}));
-
-        // Before running the module to set its exports we need to make sure all its
-        // dependencies are loaded, and we also need to collect the exact versions
-        // (crypto-hashes) of the dependencies.
-        // Recursion: All dependencies on other modules are listed in the Module object.
-        dependencies = await Promise.all(
-            (moduleObj.requires || []).map((dep: string) => loadModule(dep))
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // Before running the module to set its exports we need to make sure all its
+    // dependencies are loaded, and we also need to collect the exact versions
+    // (crypto-hashes) of the dependencies.
+    // Recursion: All dependencies on other modules are listed in the Module object.
+    const dependencies: Array<LoadModule> = await Promise.all(
+        (moduleObj.requires || []).map((dep: string) => loadModule(dep))
+    );
 
     // Collect names and/or hashes of modules the current module depends on. Merge the
     // results, they are all requirements and we just need all the hashes in a single
@@ -312,15 +296,8 @@ async function loadModuleFromOneStorage (name: string): Promise<LoadModule> {
         throw new Error(`"code" is undefined in Module ${JSON.stringify(moduleObj)}`);
     }
 
-    let moduleExports;
-
-    try {
-        // The cache for exports "loadedModulesExports" is set there
-        ({exports: moduleExports} = await loadScript(moduleObj.code, name));
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The cache for exports "loadedModulesExports" is set the
+    const {exports: moduleExports} = await loadScript(moduleObj.code, name);
 
     const result: LoadModule = {
         name,
@@ -424,16 +401,11 @@ async function load (name: string): Promise<LoadModule> {
         throw new TypeError('Mandatory parameter "name" must be a string');
     }
 
-    try {
-        // The "await" enables the try/catch for this promise.
-        return await serializeWithType(
-            'module-loader.load',
-            (): Promise<LoadModule> => loadModule(name)
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return await serializeWithType(
+        'module-loader.load',
+        (): Promise<LoadModule> => loadModule(name)
+    );
 }
 
 export {requireModule, load};

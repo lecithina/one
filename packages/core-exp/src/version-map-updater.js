@@ -139,31 +139,18 @@ async function serializedAppendEntry (
     // the whole file. This also creates the file if it does not exist yet. "Always" is the
     // default policy when none is set, or a new object is created, or the Plan set it explicitly.
     if (policy === VERSION_UPDATES.ALWAYS) {
-        try {
-            await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
 
         return timestampNumeric;
     }
 
     // No fast way to do this, we actually have to read the whole file now.
 
-    let mapData: string;
-
     // NOTE: We only get here when the version map already exists! That's because if after
     // writing the object we have a status of "new" for the object file the version map policy
     // is set to ALWAYS.
 
-    try {
-        mapData = await readUTF8TextFile(idHash, 'version-maps');
-    } catch (err) {
-        // No need to check for FileNotFound error, if that happens it's a real bug
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const mapData: string = await readUTF8TextFile(idHash, 'version-maps');
 
     // Note: Duplicate keys (Plan hashes) are okay! Even duplicate key/value entries.
 
@@ -201,12 +188,7 @@ async function serializedAppendEntry (
 
     }
 
-    try {
-        await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
 
     return timestampNumeric;
 }
@@ -241,17 +223,10 @@ export function createVersionMapOrAppendEntry (
         // the other, then one writes the new file, then the other. We can also limit
         // serialization to operations on one and the same map file.
         'Storage.write VersionMap ' + idHash,
-        async (): Promise<Void<number>> => {
-            try {
-                // The "await" enables the try/catch for the promise
-                return await serializedAppendEntry(
-                    idHash, planHash, objectHash, status, versionMapUpdatePolicy
-                );
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
-        }
+        (): Promise<Void<number>> =>
+            serializedAppendEntry(
+                idHash, planHash, objectHash, status, versionMapUpdatePolicy
+            )
     );
 }
 
@@ -267,14 +242,7 @@ async function serializedRemoveEntry (
     planHash: SHA256Hash,
     objectHash: SHA256Hash
 ): Promise<boolean> {
-    let mapData: string;
-
-    try {
-        mapData = await readUTF8TextFile(idHash, 'version-maps');
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const mapData: string = await readUTF8TextFile(idHash, 'version-maps');
 
     const newMapData: string = mapData.replace(
         // Match the 16 character timestamp plus the given Plan hash + ',' separator plus the given
@@ -287,13 +255,7 @@ async function serializedRemoveEntry (
     );
 
     if (mapData.length !== newMapData.length) {
-        try {
-            await writeUTF8SystemMapFile(newMapData, idHash, 'version-maps');
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-
+        await writeUTF8SystemMapFile(newMapData, idHash, 'version-maps');
         return true;
     }
 
@@ -335,14 +297,6 @@ export function removeVersionMapEntry (
         // the other, then one writes the new file, then the other. We can also limit
         // serialization to operations on one and the same map file.
         'Storage.write VersionMap ' + idHash,
-        async (): Promise<boolean> => {
-            try {
-                // The "await" enables the try/catch for the promise
-                return await serializedRemoveEntry(idHash, planHash, objectHash);
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
-        }
+        (): Promise<boolean> => serializedRemoveEntry(idHash, planHash, objectHash)
     );
 }

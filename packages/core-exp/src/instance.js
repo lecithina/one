@@ -111,21 +111,15 @@ async function initInstance ({
         }
     });
 
-    try {
-        // Throws an error if createIfMissing is falsy and the instance (and its directories)
-        // does not exist
-        await initStorage(instanceIdHash, createIfMissing, directory);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // Throws an error if createIfMissing is falsy and the instance (and its directories)
+    // does not exist
+    await initStorage(instanceIdHash, createIfMissing, directory);
 
     try {
         // Attempt to load the *latest* version, ignore "file not found"
         ({obj: Instance} = await getObjectByIdHash(instanceIdHash, 'Instance'));
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
-            err.stack += (new Error()).stack;
             throw err;
         }
     }
@@ -259,24 +253,19 @@ async function registerRecipes (
         WriteAPI.createManyObjectsThroughPureSubPlan :
         createManyObjectsThroughPurePlan;
 
-    try {
-        // The "await" enables the try/catch for this promise.
-        return (
-            // Flow type cast - createManyObjects() returns "any"
-            await planFn(
-                {
-                    module: '@one/instance-updater',
-                    versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
-                },
-                Instance.name,
-                OwnerId,
-                recipes
-            ): Array<VersionedObjectResult<InstanceObj | RecipeObj | PersonObj>>
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return (
+        // Flow type cast - createManyObjects() returns "any"
+        await planFn(
+            {
+                module: '@one/instance-updater',
+                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
+            },
+            Instance.name,
+            OwnerId,
+            recipes
+        ): Array<VersionedObjectResult<InstanceObj | RecipeObj | PersonObj>>
+    );
 }
 
 /**

@@ -97,13 +97,8 @@ export function createPlanStorageAPI (
 
         writers.objects.push(((writerPromise: any): Promise<AnyObjectCreation>));
 
-        try {
-            // The "await" enables the try/catch for this promise.
-            return await writerPromise;
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        // The "await" (some day) allows a complete async. stacktrace
+        return await writerPromise;
     }
 
     /**
@@ -123,13 +118,8 @@ export function createPlanStorageAPI (
 
         writers.objectsBulk.push(((writerPromise: any): Promise<Array<AnyObjectCreation>>));
 
-        try {
-            // The "await" enables the try/catch for this promise.
-            return await writerPromise;
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        // The "await" (some day) allows a complete async. stacktrace
+        return await writerPromise;
     }
 
     /**
@@ -148,13 +138,8 @@ export function createPlanStorageAPI (
 
         writers.objects.push(writerPromise);
 
-        try {
-            // The "await" enables the try/catch for this promise.
-            return await writerPromise;
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        // The "await" (some day) allows a complete async. stacktrace
+        return await writerPromise;
     }
 
     const createSingleObjectFn = (
@@ -167,15 +152,7 @@ export function createPlanStorageAPI (
 
         writers.subPlans.push(plan);
 
-        let planResult: PlanResult;
-
-        try {
-            planResult = await plan;
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-
+        const planResult: PlanResult = await plan;
         const nrResults: number = planResult.results.length;
 
         if (nrResults === 1) {
@@ -197,14 +174,7 @@ export function createPlanStorageAPI (
 
         writers.subPlans.push(plan);
 
-        let planResult: PlanResult;
-
-        try {
-            planResult = await plan;
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        const planResult: PlanResult = await plan;
 
         return planResult.results;
     };
@@ -215,13 +185,8 @@ export function createPlanStorageAPI (
 
             writers.clobs.push(writerPromise);
 
-            try {
-                // The "await" enables the try/catch for this promise.
-                return await writerPromise;
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
+            // The "await" (some day) allows a complete async. stacktrace
+            return await writerPromise;
         },
         createFileWriteStream: function (encoding?: 'base64' | 'utf8'): SimpleWriteStream {
             const stream: SimpleWriteStream = createFileWriteStream(encoding);

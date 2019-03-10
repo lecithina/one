@@ -42,30 +42,16 @@ import {calculatePlanEndHash} from './plan-PlanEnd-hash.js';
  * @returns {Promise<StorageObjectsOverview>}
  */
 async function storageObjectsOverview (): Promise<StorageObjectsOverview> {
-    let allHashes: Array<SHA256Hash>;
-
-    try {
-        allHashes = await listAllObjectHashes();
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const allHashes: Array<SHA256Hash> = await listAllObjectHashes();
 
     // This array is laid out "parallel" to allHashes, i.e. each element in this array corresponds
     // to the element in allHashes.
-    let types: Array<string>;
-
-    try {
-        types = await Promise.all(
-            // We assume it's okay to start a huge amount of I/O requests in parallel, that the
-            // OS is going to make sense of it. If it's not okay just wrap getFileType in
-            // PromiseUtils.serializeWithType('getFileType', () => getFileType(hash))
-            allHashes.map((hash: SHA256Hash): Promise<string> => getFileType(hash))
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const types: Array<string> = await Promise.all(
+        // We assume it's okay to start a huge amount of I/O requests in parallel, that the
+        // OS is going to make sense of it. If it's not okay just wrap getFileType in
+        // PromiseUtils.serializeWithType('getFileType', () => getFileType(hash))
+        allHashes.map((hash: SHA256Hash): Promise<string> => getFileType(hash))
+    );
 
     // The key (string) is a ONE object type name or 'BINARY'
     const typeCounts: {[string]: number} = types.reduce(

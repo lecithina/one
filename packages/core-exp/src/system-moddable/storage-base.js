@@ -90,7 +90,6 @@ function readUTF8TextFile (
                 );
             }
 
-            err.stack += (new Error()).stack;
             return reject(err);
         }
 
@@ -139,7 +138,6 @@ function writeUTF8TextFile (
         try {
             file.write(contents);
         } catch (err) {
-            err.stack += (new Error()).stack;
             return reject(err);
         }
 
@@ -198,7 +196,6 @@ function writeUTF8SystemMapFile (
         try {
             file.write(contents);
         } catch (err) {
-            err.stack += (new Error()).stack;
             return reject(err);
         }
 
@@ -253,7 +250,6 @@ function appendUTF8SystemMapFile (
         try {
             file.write(contents);
         } catch (err) {
-            err.stack += (new Error()).stack;
             return reject(err);
         }
 
@@ -304,7 +300,6 @@ function getNCharacters (
                 );
             }
 
-            err.stack += (new Error()).stack;
             return reject(err);
         }
 
@@ -411,14 +406,7 @@ function listAllReverseMapNames (): Promise<Array<string>> {
 async function getFileType (
     hash: SHA256Hash
 ): Promise<string | 'BINARY'> {
-    let firstChars: string;
-
-    try {
-        firstChars = await getNCharacters(hash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const firstChars: string = await getNCharacters(hash);
 
     return getTypeFromMicrodata(firstChars);
 }
@@ -443,15 +431,7 @@ async function storeUTF8Clob (str: string): Promise<FileCreation> {
 
     // The name for the microdata object is the crypto-hash over its text representation
     const hash: SHA256Hash = await createCryptoHash(str);
-
-    let status: ObjectCreationStatus;
-
-    try {
-        status = await writeUTF8TextFile(str, hash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const status: ObjectCreationStatus = await writeUTF8TextFile(str, hash);
 
     return {
         hash,

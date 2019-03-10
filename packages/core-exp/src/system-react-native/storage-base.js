@@ -87,7 +87,6 @@ async function mkDirs (...directories: Array<string>): Promise<void> {
                 await mkdir(directory);
             } catch (err) {
                 if (err && err.code !== 'EEXIST') {
-                    err.stack += (new Error()).stack;
                     throw err;
                 }
             }
@@ -145,14 +144,9 @@ export async function initStorage (
         STORAGE_DIR[key] = directory + '/' + instanceIdHash + '/' + key;
     }
 
-    try {
-        await mkDirs(directory);
-        await mkDirs(directory + '/' + instanceIdHash);
-        await mkDirs(...Object.keys(STORAGE_DIR).map((key: StorageDirTypes) => STORAGE_DIR[key]));
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    await mkDirs(directory);
+    await mkDirs(directory + '/' + instanceIdHash);
+    await mkDirs(...Object.keys(STORAGE_DIR).map((key: StorageDirTypes) => STORAGE_DIR[key]));
 }
 
 /**
@@ -187,7 +181,6 @@ export async function readUTF8TextFile (
             throw decorateAsFileNotFoundError(new Error(), filename, type);
         }
 
-        err.stack += (new Error()).stack;
         throw err;
     }
 
@@ -228,7 +221,6 @@ export async function writeUTF8TextFile (
         await createFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
     } catch (err) {
         if (err.code !== 'EEXIST') {
-            err.stack += (new Error()).stack;
             throw err;
         }
 
@@ -277,13 +269,8 @@ export async function writeUTF8SystemMapFile (
         );
     }
 
-    try {
-        // Unlike RNFB.fs.createFile() RNFB.fs.writeFile() silently overwrites existing files
-        await writeFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // Unlike RNFB.fs.createFile() RNFB.fs.writeFile() silently overwrites existing files
+    await writeFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
 
     return CREATION_STATUS.NEW;
 }
@@ -322,14 +309,9 @@ export async function appendUTF8SystemMapFile (
         );
     }
 
-    try {
-        // Returns nr. of bytes written (ignored), and silently creates the file if it does not
-        // exist
-        await appendFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // Returns nr. of bytes written (ignored), and silently creates the file if it does not
+    // exist
+    await appendFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
 
     return CREATION_STATUS.NEW;
 }
@@ -353,14 +335,7 @@ export async function getNCharacters (
     position?: number = 0,
     length?: number = 100
 ): Promise<string> {
-    let value: string;
-
-    try {
-        value = await readUTF8TextFile(filename);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const value: string = await readUTF8TextFile(filename);
 
     return value.substr(position, length);
 }
@@ -381,13 +356,8 @@ export async function exists (
         throw new TypeError('No filename given');
     }
 
-    try {
-        // The "await" enables the try/catch for the promise
-        return await fileExists(STORAGE_DIR[type] + '/' + filename);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return await fileExists(STORAGE_DIR[type] + '/' + filename);
 }
 
 /**
@@ -396,13 +366,8 @@ export async function exists (
  * @returns {Promise<Array<string>>}
  */
 export async function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
-    try {
-        // The "await" enables the try/catch for the promise
-        return await ls(STORAGE_DIR.objects);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return await ls(STORAGE_DIR.objects);
 }
 
 /**
@@ -411,13 +376,8 @@ export async function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
  * @returns {Promise<Array<string>>}
  */
 export async function listAllIdHashes (): Promise<Array<SHA256Hash>> {
-    try {
-        // The "await" enables the try/catch for the promise
-        return await ls(STORAGE_DIR['version-maps']);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return await ls(STORAGE_DIR['version-maps']);
 }
 
 /**
@@ -426,13 +386,8 @@ export async function listAllIdHashes (): Promise<Array<SHA256Hash>> {
  * @returns {Promise<Array<string>>}
  */
 export async function listAllReverseMapNames (): Promise<Array<string>> {
-    try {
-        // The "await" enables the try/catch for the promise
-        return await ls(STORAGE_DIR['reverse-maps']);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return await ls(STORAGE_DIR['reverse-maps']);
 }
 
 /**
@@ -447,14 +402,7 @@ export async function listAllReverseMapNames (): Promise<Array<string>> {
 export async function getFileType (
     hash: SHA256Hash
 ): Promise<string | 'BINARY'> {
-    let firstChars: string;
-
-    try {
-        firstChars = await getNCharacters(hash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const firstChars: string = await getNCharacters(hash);
 
     return getTypeFromMicrodata(firstChars);
 }
@@ -480,14 +428,7 @@ export async function storeUTF8Clob (str: string): Promise<FileCreation> {
     // The name for the microdata object is the crypto-hash over its text representation
     const hash: SHA256Hash = await createCryptoHash(str);
 
-    let status: ObjectCreationStatus;
-
-    try {
-        status = await writeUTF8TextFile(str, hash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const status: ObjectCreationStatus = await writeUTF8TextFile(str, hash);
 
     return {
         hash,
@@ -507,7 +448,7 @@ export async function storeUTF8Clob (str: string): Promise<FileCreation> {
  * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
  * creation.
  */
-export function storeUnversionedObjects <T: OneUnversionedObjectTypes> (
+export function storeUnversionedObjects<T: OneUnversionedObjectTypes> (
     _objs: $ReadOnlyArray<T>
 ): Promise<Array<UnversionedObjectResult<T>>> {
     return Promise.reject(new Error('Not implemented'));

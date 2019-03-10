@@ -227,24 +227,15 @@ async function createChumImporter ({
         WriteStorage, WebsocketObj.send
     );
 
-    try {
-        MessageBus.send(
-            'log',
-            'SENT: Authenticate as ' + personIdForAuthAtRemote + ' with ' + secretForAuthAtRemote
-        );
+    MessageBus.send(
+        'log',
+        `SENT: Authenticate as ${personIdForAuthAtRemote} with ${secretForAuthAtRemote}`
+    );
 
-        // This throws an error if authentication fails (we don't get an exact reason)
-        await RequestFunctions.sendAuthenticationRequest(
-            personIdForAuthAtRemote, secretForAuthAtRemote
-        );
-    } catch (err) {
-        // Replace the generic error message that we received. The remote websocket request
-        // handler only sends "Error", the local module creates an Error with just that word as
-        // text.
-        err.message = 'Authentication failure - Chum importer aborted';
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // This throws an error if authentication fails (we don't get an exact reason)
+    await RequestFunctions.sendAuthenticationRequest(
+        personIdForAuthAtRemote, secretForAuthAtRemote
+    );
 
     MessageBus.send('log', 'DONE: Authenticate as ' + personIdForAuthAtRemote);
 
@@ -326,8 +317,6 @@ async function createChumImporter ({
             importerTracker.promise
         ]);
     } catch (err) {
-        err.stack += (new Error()).stack;
-
         // Logging is done here because the caller waits for both importer and exporter and could
         // log only one error if both fail
         logError(err);
@@ -349,8 +338,6 @@ async function createChumImporter ({
     try {
         await registerRecipes(newRecipes, WriteStorage);
     } catch (err) {
-        err.stack += (new Error()).stack;
-
         // Logging is done here because the caller waits for both importer and exporter and could
         // log only one error if both fail
         logError(err);

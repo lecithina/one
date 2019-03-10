@@ -94,22 +94,17 @@ async function referenceObjectsHandler (
                 hash + '.H.to.' + obj.type :
                 idHash + '.I.to.' + obj.type;
 
-            try {
-                // Ignore the returned ObjectCreationStatus value
-                await createReverseMapOrAppendEntry(
-                    // #1: Map name depends on the reference target
-                    mapName,
-                    // #2: (Back) from hash - target of the reference (normal or ID reference)
-                    hash,
-                    // #3: (Back) to hash - the new object that contains the reference
-                    writeResult.hash,
-                    // #4: (Back) to ID hash, if the #3 referencing object is versioned
-                    objIdHash
-                );
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
+            // Ignore the returned ObjectCreationStatus value
+            await createReverseMapOrAppendEntry(
+                // #1: Map name depends on the reference target
+                mapName,
+                // #2: (Back) from hash - target of the reference (normal or ID reference)
+                hash,
+                // #3: (Back) to hash - the new object that contains the reference
+                writeResult.hash,
+                // #4: (Back) to ID hash, if the #3 referencing object is versioned
+                objIdHash
+            );
         });
 
     const reverseIndexIdReferenceWriterPromises: Array<Promise<void>> =
@@ -118,35 +113,25 @@ async function referenceObjectsHandler (
             // are for all versions and their names are therefore based on the ID hash.
             const mapName: string = hash + '.I.to.' + obj.type;
 
-            try {
-                // Ignore the returned ObjectCreationStatus value
-                await createReverseMapOrAppendEntry(
-                    // #1: Map name depends on the reference target
-                    mapName,
-                    // #2: (Back) from hash - target of the reference (normal or ID reference)
-                    hash,
-                    // #3: (Back) to hash - the new object that contains the reference
-                    writeResult.hash,
-                    // #4: (Back) to ID hash, if the #3 referencing object is versioned
-                    objIdHash
-                );
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
+            // Ignore the returned ObjectCreationStatus value
+            await createReverseMapOrAppendEntry(
+                // #1: Map name depends on the reference target
+                mapName,
+                // #2: (Back) from hash - target of the reference (normal or ID reference)
+                hash,
+                // #3: (Back) to hash - the new object that contains the reference
+                writeResult.hash,
+                // #4: (Back) to ID hash, if the #3 referencing object is versioned
+                objIdHash
+            );
         });
 
     // Synchronous process of cresting the promises deliberately kept out of this try/catch.
-    try {
-        // The "await" enables the try/catch for this promise.
-        await Promise.all([
-            ...reverseIndexReferenceWriterPromises,
-            ...reverseIndexIdReferenceWriterPromises
-        ]);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    await Promise.all([
+        ...reverseIndexReferenceWriterPromises,
+        ...reverseIndexIdReferenceWriterPromises
+    ]);
 }
 
 export {referenceObjectsHandler};

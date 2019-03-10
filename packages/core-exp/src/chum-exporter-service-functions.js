@@ -74,15 +74,12 @@ export const createAuthenticateFn = (
     let storedPerson: VersionedObjectResult<PersonObj>;
 
     try {
-        storedPerson = await getObjectByIdHash(
-            personIdHash, 'Person'
-        );
+        storedPerson = await getObjectByIdHash(personIdHash, 'Person');
     } catch (err) {
         if (err.name === 'FileNotFoundError') {
             throw new Error('Cannot authenticate ' + personIdHash);
         }
 
-        err.stack += (new Error()).stack;
         throw err;
     }
 
@@ -196,16 +193,8 @@ export const createSendRecipeFn = (
         name: type
     });
 
-    let recipeHash: SHA256Hash;
-    let microdata: string;
-
-    try {
-        recipeHash = await getNthVersionMapHash(recipeIdHash);
-        microdata = await readUTF8TextFile(recipeHash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const recipeHash: SHA256Hash = await getNthVersionMapHash(recipeIdHash);
+    const microdata: string = await readUTF8TextFile(recipeHash);
 
     logSentObject(recipeHash, recipeIdHash);
 
@@ -265,14 +254,7 @@ export const createSendBlobFn = (
         throw new Error('This object was already sent previously, ' + hash);
     }
 
-    let stream: SimpleReadStream;
-
-    try {
-        stream = await createFileReadStream(hash, encoding);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const stream: SimpleReadStream = await createFileReadStream(hash, encoding);
 
     // This runs in parallel (no "await"): Ignore stream errors, we are only interested in the
     // success event. Stream errors are handled in websocket-request-handler's
@@ -330,14 +312,7 @@ export const createSendObjectFn = (
         throw new Error('This object was already sent previously, ' + hash);
     }
 
-    let microdata: string;
-
-    try {
-        microdata = await readUTF8TextFile(hash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const microdata: string = await readUTF8TextFile(hash);
 
     if (!microdata.startsWith(MICRODATA_START)) {
         throw new Error('Requested file is not a ONE microdata object');

@@ -107,20 +107,11 @@ async function timeout<T> (
 
     const errorMsg: string = `Timeout: ${txt}`;
 
-    try {
-        // The "await" enables the try/catch for this promise.
-        return await Promise.race([
-            promise,
-            wait(delay).then(() => Promise.reject(new Error(errorMsg)))
-        ]);
-    } catch (err) {
-        // Just an aside: If it's a timeout error the stack already has this location.
-        if (err.message !== errorMsg) {
-            err.stack += (new Error()).stack;
-        }
-
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return await Promise.race([
+        promise,
+        wait(delay).then(() => Promise.reject(new Error(errorMsg)))
+    ]);
 }
 
 /*
@@ -218,10 +209,7 @@ function serialize<T> (...functions: Array<(...args: Array<any>) => Promise<T>>)
     // actually created and used, which is why we insert the catch() only here, internally. The
     // promises returned by the serializer remain uncaught!
     // NOTE: However, this may lead to the system not reporting an uncaught promise
-    p = p.catch((err: Error) => {
-        err.stack += (new Error()).stack;
-        return err;
-    });
+    p = p.catch((err: Error) => err);
 
     while (functions.length > 0) {
         p = p.then(functions.shift());
@@ -229,10 +217,7 @@ function serialize<T> (...functions: Array<(...args: Array<any>) => Promise<T>>)
         // See the comment above the same statement just above the while-loop for the same
         // statements.
         lastPromise = p;
-        p = p.catch((err: Error) => {
-            err.stack += (new Error()).stack;
-            return err;
-        });
+        p = p.catch((err: Error) => err);
     }
 
     return lastPromise;
@@ -288,13 +273,8 @@ async function serializeWithType<T> (
     // Remember the last promise in the chain
     promiseTypes.set(type, p);
 
-    try {
-        // The "await" enables the try/catch for this promise.
-        return await p;
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return await p;
 }
 
 /**
@@ -324,7 +304,6 @@ function settleParallel<T> (
                 try {
                     return await p;
                 } catch (err) {
-                    err.stack += (new Error()).stack;
                     // NOTE: No "throw" but a regular value return statement!
                     return err;
                 }
@@ -397,12 +376,7 @@ async function retry<T> (
         throw new TypeError(`Parameter must be a function but is ${typeof fn}`);
     }
 
-    try {
-        return await retryFn(fn, delay, delayMultiplier, retries);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    return await retryFn(fn, delay, delayMultiplier, retries);
 }
 
 /**

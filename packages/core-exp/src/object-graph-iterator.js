@@ -213,88 +213,74 @@ async function walk (
     const newPath: Array<SHA256Hash> = Array.from(path);
     newPath.push(hash);
 
-    let obj: OneObjectTypes;
-
-    try {
-        obj = await getObject(hash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
+    const obj: OneObjectTypes = await getObject(hash);
     const links: LinkedObjectsList = findLinkedHashesInObject(obj);
-
     const hashes: Array<SHA256Hash> = Array.from(links.references);
 
-    try {
-        // ID links need to be resolved into concrete object links before we begin and not just
-        // when we iterate over those objects, because the `topDown === true` callback wants
-        // to pass this information on.
-        const hashesForIdReferences: Array<HashAndIdHashAndTimestamp> = await getHashesForIdHashes(
-            links.idReferences,
-            idObjectsLatestOnly
+    // ID links need to be resolved into concrete object links before we begin and not just
+    // when we iterate over those objects, because the `topDown === true` callback wants
+    // to pass this information on.
+    const hashesForIdReferences: Array<HashAndIdHashAndTimestamp> = await getHashesForIdHashes(
+        links.idReferences,
+        idObjectsLatestOnly
+    );
+
+    // Parent before children (top down)
+    if (topDown) {
+        cb({
+            hash,
+            obj,
+            links,
+            path: newPath,
+            createdAtOrBefore: rootCreationTimestamp,
+            hashesForIdReferences: hashesForIdReferences.map(
+                (o: HashAndIdHashAndTimestamp): SHA256Hash => o.hash
+            )
+        });
+    }
+
+    // SEQUENTIAL asynchronous iteration to avoid too many simultaneous operations. This way
+    // we follow a single path to a single leaf node to the end before exploring the next path.
+    for (const childHash: SHA256Hash of hashes) {
+        // eslint-disable-next-line no-await-in-loop
+        await walk(
+            childHash,
+            newPath,
+            cb,
+            options,
+            seenHashes
         );
+    }
 
-        // Parent before children (top down)
-        if (topDown) {
-            cb({
-                hash,
-                obj,
-                links,
-                path: newPath,
-                createdAtOrBefore: rootCreationTimestamp,
-                hashesForIdReferences: hashesForIdReferences.map(
-                    (o: HashAndIdHashAndTimestamp): SHA256Hash => o.hash
-                )
-            });
-        }
+    // If the object has any ID links:
+    for (const {hash: childHash, timestamp}: HashAndIdHashAndTimestamp of hashesForIdReferences) {
+        // ID reference special: We have a timestamp for the current (sub-graph root-) object,
+        // since it can be newer than the "global" root object.
+        options.rootCreationTimestamp = timestamp;
 
-        // SEQUENTIAL asynchronous iteration to avoid too many simultaneous operations. This way
-        // we follow a single path to a single leaf node to the end before exploring the next path.
-        for (const childHash: SHA256Hash of hashes) {
-            // eslint-disable-next-line no-await-in-loop
-            await walk(
-                childHash,
-                newPath,
-                cb,
-                options,
-                seenHashes
-            );
-        }
+        // Sequentially - not in parallel
+        // eslint-disable-next-line no-await-in-loop
+        await walk(
+            childHash,
+            newPath,
+            cb,
+            options,
+            seenHashes
+        );
+    }
 
-        // If the object has any ID links:
-        for (const {hash: childHash, timestamp}: HashAndIdHashAndTimestamp of hashesForIdReferences) {
-            // ID reference special: We have a timestamp for the current (sub-graph root-) object,
-            // since it can be newer than the "global" root object.
-            options.rootCreationTimestamp = timestamp;
-
-            // Sequentially - not in parallel
-            // eslint-disable-next-line no-await-in-loop
-            await walk(
-                childHash,
-                newPath,
-                cb,
-                options,
-                seenHashes
-            );
-        }
-
-        // Parent after children (bottom up)
-        if (!topDown) {
-            await cb({
-                hash,
-                obj,
-                links,
-                path: newPath,
-                createdAtOrBefore: rootCreationTimestamp,
-                hashesForIdReferences: hashesForIdReferences.map(
-                    (o: HashAndIdHashAndTimestamp): SHA256Hash => o.hash
-                )
-            });
-        }
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
+    // Parent after children (bottom up)
+    if (!topDown) {
+        await cb({
+            hash,
+            obj,
+            links,
+            path: newPath,
+            createdAtOrBefore: rootCreationTimestamp,
+            hashesForIdReferences: hashesForIdReferences.map(
+                (o: HashAndIdHashAndTimestamp): SHA256Hash => o.hash
+            )
+        });
     }
 }
 
@@ -377,7 +363,6 @@ async function iterateGraphFromObject (
             return false;
         }
 
-        err.stack += (new Error()).stack;
         throw err;
     }
 
@@ -385,8 +370,8 @@ async function iterateGraphFromObject (
 }
 
 /**
- * Same as {@link iterateGraphFromObject} but it takes an ID hash instead of a hash and calls the iterator for
- * each version of the ID object.
+ * Same as {@link iterateGraphFromObject} but it takes an ID hash instead of a hash and calls the
+ * iterator for each version of the ID object.
  * @static
  * @async
  * @param {SHA256Hash} idHash - A SHA-256 ID hash of a versioned object
@@ -454,7 +439,6 @@ async function iterateGraphFromAllVersionsOfIdObject (
             return false;
         }
 
-        err.stack += (new Error()).stack;
         throw err;
     }
 

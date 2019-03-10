@@ -156,14 +156,7 @@ async function createObjects (
     // Note: We only use the hash. The status - "new" or "exists" - is of no consequence,
     // because if the file already exists we cannot conclude that the exact same ONE module
     // also exists....
-    let clobResult: FileCreation;
-
-    try {
-        clobResult = await WriteStorage.storeUTF8Clob(code);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const clobResult: FileCreation = await WriteStorage.storeUTF8Clob(code);
 
     // ...Still, if the exact same code already exists, log it, for now.
     if (clobResult.status === CREATION_STATUS.EXISTS) {
@@ -191,14 +184,8 @@ async function createObjects (
     };
 
     // Note: Nothing is written if the object already exists and is the latest version of this
-    // module (by ID hash).
-    try {
-        // The "await" enables the try/catch for this promise.
-        return await WriteStorage.storeVersionedObject(module);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // module (by ID hash). The "await" (some day) allows a complete async. stacktrace
+    return await WriteStorage.storeVersionedObject(module);
 }
 
 export {translateRealToVirtualPath, createObjects};

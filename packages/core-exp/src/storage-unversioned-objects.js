@@ -75,22 +75,9 @@ async function storeUnversionedObject<T: OneUnversionedObjectTypes> (
     // synchronous method already produces a full stacktrace if/when it throws, and we don't
     // want to add anything in that case.
     const objMicrodata: string = convertObjToMicrodata(clonedObj);
+    const objFileWriteResult: FileCreation = await storeUTF8Clob(objMicrodata);
 
-    let objFileWriteResult: FileCreation;
-
-    try {
-        objFileWriteResult = await storeUTF8Clob(objMicrodata);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
-    try {
-        await referenceObjectsHandler(clonedObj, objFileWriteResult);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    await referenceObjectsHandler(clonedObj, objFileWriteResult);
 
     const objCreationResult: UnversionedObjectResult<T> = {
         obj: clonedObj,
@@ -114,17 +101,10 @@ async function storeUnversionedObject<T: OneUnversionedObjectTypes> (
  * property is set to "FileNotFoundError" if the object does not exist.
  */
 async function getObject (hash: SHA256Hash): Promise<OneObjectTypes> {
-    let microdata: string;
-
     // Only the asynchronous function is inside the try block, convertObjToMicrodata() is
     // not because it is synchronous and if function throws it already produces a full stack
     // trace that we don't want to add anything to.
-    try {
-        microdata = await readUTF8TextFile(hash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const microdata: string = await readUTF8TextFile(hash);
 
     return convertMicrodataToObject(microdata);
 }
@@ -152,17 +132,10 @@ async function getObjectWithType<T: OneObjectTypes> (
     hash: SHA256Hash,
     type: $ElementType<T, 'type'> | '*' | Array<$ElementType<T, 'type'>>
 ): Promise<T> {
-    let microdata: string;
-
     // Only the asynchronous function is inside the try block, microdata-to-object.js's
     // convertMicrodataToObject() is not because it is synchronous and if function throws it
     // already produces a full stack trace that we don't want to add anything to.
-    try {
-        microdata = await readUTF8TextFile(hash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const microdata: string = await readUTF8TextFile(hash);
 
     // UNDOCUMENTED in the interface: "type" can also be '*' for any "type". This is a trick so
     // that this function can be called by getObjectByIdHash, where the "type" parameter is

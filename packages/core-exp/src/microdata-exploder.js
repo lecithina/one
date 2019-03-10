@@ -789,13 +789,8 @@ async function parseObject (
         throw new Error(`Failed to parse ${html.length - dataEnd + endStr.length} characters`);
     }
 
-    try {
-        // The "await" enables the try/catch for the promise
-        return await WriteStorage.storeObject(obj);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return await WriteStorage.storeObject(obj);
 }
 
 /**
@@ -846,17 +841,12 @@ async function explode (
         throw new TypeError('Mandatory string parameter (HTML) missing');
     }
 
-    try {
-        // The "await" enables the try/catch for this promise.
-        return await parseObject(
-            WriteStorage,
-            html,
-            new Set(Array.isArray(expectedType) ? expectedType : [expectedType])
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return await parseObject(
+        WriteStorage,
+        html,
+        new Set(Array.isArray(expectedType) ? expectedType : [expectedType])
+    );
 }
 
 export {explode};

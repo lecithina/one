@@ -631,14 +631,7 @@ export {onVersionedObj} from './storage-versioned-objects.js';
  * @returns {Promise<string>} The content of the text file with the given hash
  */
 async function getTextFile (hash: SHA256Hash): Promise<string> {
-    let contents: string;
-
-    try {
-        contents = await readUTF8TextFile(hash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const contents: string = await readUTF8TextFile(hash);
 
     if (contents.startsWith(MICRODATA_START)) {
         throw new TypeError(`File ${hash} seems to be ONE object microdata`);
@@ -661,14 +654,7 @@ async function getTextFile (hash: SHA256Hash): Promise<string> {
  * @returns {Promise<string>} The microdata of the ONE object with the given hash
  */
 async function getObjectAsMicrodata (hash: SHA256Hash): Promise<string> {
-    let contents: string;
-
-    try {
-        contents = await readUTF8TextFile(hash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const contents: string = await readUTF8TextFile(hash);
 
     if (contents.startsWith(MICRODATA_START)) {
         return contents;
@@ -682,7 +668,9 @@ async function getObjectAsMicrodata (hash: SHA256Hash): Promise<string> {
  * @static
  * @async
  */
-export {exists, getFileType, listAllIdHashes, listAllObjectHashes, readUTF8TextFile} from './system/storage-base.js';
+export {
+    exists, getFileType, listAllIdHashes, listAllObjectHashes, readUTF8TextFile
+} from './system/storage-base.js';
 
 /**
  * @see {@link module:storage-unversioned-objects.getObject|storage-unversioned-objects.getObject}
@@ -784,13 +772,8 @@ async function listVersionsByIdObj (
 ): Promise<Array<VersionMapEntry>> {
     const idHash: SHA256Hash = await calculateIdHashOfObj(obj);
 
-    try {
-        // The "await" enables the try/catch for this promise.
-        return await getAllVersionMapEntries(idHash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return await getAllVersionMapEntries(idHash);
 }
 
 // Create versioned objects with a Plan

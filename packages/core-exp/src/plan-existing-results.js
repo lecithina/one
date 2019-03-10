@@ -48,20 +48,13 @@ import {createVersionMapOrAppendEntry} from './version-map-updater.js';
 async function createPreviousUnversionedObjectResult (
     previousResult: ObjectCreationResult
 ): Promise<UnversionedObjectResult<OneUnversionedObjectTypes>> {
-    let obj: OneUnversionedObjectTypes;
-
-    try {
-        // FLow type cast: We presume without check that this is an unversioned object, because
-        // we got the hash from the list of unversioned results in the PlanEnd object
-        obj = (
-            ((
-                await getObject(previousResult.reference.hash)
-            ): any): OneUnversionedObjectTypes
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // FLow type cast: We presume without check that this is an unversioned object, because
+    // we got the hash from the list of unversioned results in the PlanEnd object
+    const obj: OneUnversionedObjectTypes = (
+        ((
+            await getObject(previousResult.reference.hash)
+        ): any): OneUnversionedObjectTypes
+    );
 
     const objCreationResult: UnversionedObjectResult<OneUnversionedObjectTypes> = {
         obj,
@@ -107,32 +100,23 @@ async function createPreviousVersionedObjectCreation (
         );
     }
 
-    let obj: OneVersionedObjectTypes;
+    // FLow type cast: We presume without check that this is an unversioned object, because
+    // we got the hash from the list of unversioned results in the PlanEnd object
+    const obj: OneVersionedObjectTypes = await getVersionedObjectByHash(previousResult.reference.hash);
 
-    let timestamp: Void<number>;
-
-    try {
-        // FLow type cast: We presume without check that this is an unversioned object, because
-        // we got the hash from the list of unversioned results in the PlanEnd object
-        obj = await getVersionedObjectByHash(previousResult.reference.hash);
-
-        // Returning previous Plan results should still update the version map - depending on
-        // the given version map policy (default is to always update it).
-        timestamp = await createVersionMapOrAppendEntry(
-            prevIdHash,
-            planEndObj.plan,
-            previousResult.reference.hash,
-            CREATION_STATUS.EXISTS,
-            (
-                versionMapPolicy[ensureVersionedObjectTypeName(previousResult.type)] ||
-                versionMapPolicy['*'] ||
-                VERSION_UPDATES.ALWAYS
-            )
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // Returning previous Plan results should still update the version map - depending on
+    // the given version map policy (default is to always update it).
+    const timestamp: Void<number> = await createVersionMapOrAppendEntry(
+        prevIdHash,
+        planEndObj.plan,
+        previousResult.reference.hash,
+        CREATION_STATUS.EXISTS,
+        (
+            versionMapPolicy[ensureVersionedObjectTypeName(previousResult.type)] ||
+            versionMapPolicy['*'] ||
+            VERSION_UPDATES.ALWAYS
+        )
+    );
 
     const objCreationResult: VersionedObjectResult<OneVersionedObjectTypes> = {
         obj,
@@ -172,38 +156,31 @@ async function getPreviousResult (
     }: PlanOptions,
     previousPlanEndObj: PlanEndObj
 ): Promise<PlanResult> {
-    let results: Array<AnyObjectCreation>;
+    const results: Array<AnyObjectCreation> = await Promise.all(
+        previousPlanEndObj.returns.map(
+            (hash: SHA256Hash): Promise<AnyObjectCreation> => {
+                const previousResult: Void<ObjectCreationResult> = previousPlanEndObj.object.find(
+                    (r: ObjectCreationResult) => r.reference.hash === hash
+                );
 
-    try {
-        results = await Promise.all(
-            previousPlanEndObj.returns.map(
-                (hash: SHA256Hash): Promise<AnyObjectCreation> => {
-                    const previousResult: Void<ObjectCreationResult> = previousPlanEndObj.object.find(
-                        (r: ObjectCreationResult) => r.reference.hash === hash
-                    );
-
-                    if (previousResult) {
-                        // Transform stored previous result into the appropriate format
-                        return isVersionedObjectType(previousResult.type) ?
-                            // The 2nd and 3rd parameter are used to also update the version map
-                            // if the policy says that it should be updated.
-                            createPreviousVersionedObjectCreation(
-                                previousResult, previousPlanEndObj, versionMapPolicy
-                            ) :
-                            createPreviousUnversionedObjectResult(previousResult);
-                    }
-
-                    throw new Error(
-                        `While recreating the result of Plan ${previousPlanEndObj.plan}: ` +
-                        `Hash ${hash} not found in the results of the previous PlanEnd object`
-                    );
+                if (previousResult) {
+                    // Transform stored previous result into the appropriate format
+                    return isVersionedObjectType(previousResult.type) ?
+                        // The 2nd and 3rd parameter are used to also update the version map
+                        // if the policy says that it should be updated.
+                        createPreviousVersionedObjectCreation(
+                            previousResult, previousPlanEndObj, versionMapPolicy
+                        ) :
+                        createPreviousUnversionedObjectResult(previousResult);
                 }
-            )
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+
+                throw new Error(
+                    `While recreating the result of Plan ${previousPlanEndObj.plan}: ` +
+                    `Hash ${hash} not found in the results of the previous PlanEnd object`
+                );
+            }
+        )
+    );
 
     return {
         planEnd: previousPlanEndObj,

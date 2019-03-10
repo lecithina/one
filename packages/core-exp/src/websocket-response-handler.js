@@ -270,7 +270,6 @@ export function createResponseHandler (
             .catch((err: Error) => {
                 // At this point informing the other party would be futile - for them the
                 // stream request was already over when they sent this last message
-                err.stack += (new Error()).stack;
                 reject(err);
             });
 
@@ -286,7 +285,6 @@ export function createResponseHandler (
             .catch((err: Error) => {
                 // At this point informing the other party would be futile - for them the
                 // stream request was already over when they sent this last message
-                err.stack += (new Error()).stack;
                 reject(err);
             });
         }
