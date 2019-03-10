@@ -239,8 +239,9 @@ module.exports = {
         'no-path-concat': 'error',
         // Disallow redeclaring variables
         'no-redeclare': ['error', { 'builtinGlobals': true }],
-        // Disallows unnecessary return await
-        'no-return-await': 'error',
+        // Disallows unnecessary return await: WE USE THAT - needed to (some day) get an async.
+        // stack trace
+        'no-return-await': 'off',
         // Disallow Self Assignment
         'no-self-assign': 'error',
         'no-self-compare': 'error',
