@@ -86,7 +86,6 @@ function cleanTempFiles (): Promise<void> {
     return new Promise((resolve, reject): void => {
         readdir(STORAGE_DIR.tmp, (err: ?ErrnoError, files: Array<string>): void => {
             if (err) {
-                err.stack += (new Error()).stack;
                 return reject(err);
             }
 
@@ -105,7 +104,6 @@ function cleanTempFiles (): Promise<void> {
                     counter -= 1;
 
                     if (unlinkErr) {
-                        unlinkErr.stack += (new Error()).stack;
                         reject(unlinkErr);
                     } else if (counter === 0) {
                         resolve();
@@ -130,7 +128,6 @@ function mkDirs (...directories: Array<string>): Promise<void> {
                 count -= 1;
 
                 if (err && err.code !== 'EEXIST') {
-                    err.stack += (new Error()).stack;
                     return reject(err);
                 }
 
@@ -156,7 +153,6 @@ function fileExists (file: string): Promise<boolean> {
                 if (err && err.code === 'ENOENT') {
                     resolve(false);
                 } else if (err) {
-                    err.stack += (new Error()).stack;
                     reject(err);
                 } else {
                     resolve(true);
@@ -218,16 +214,11 @@ export async function initStorage (
         STORAGE_DIR[key] = join(normalizedBaseDir, instanceIdHash, key);
     }
 
-    try {
-        // Only try to create the base directory but nothing else. The parent must exist.
-        await mkDirs(normalizedBaseDir);
-        await mkDirs(join(normalizedBaseDir, instanceIdHash));
-        await mkDirs(...Object.keys(STORAGE_DIR).map((key: StorageDirTypes) => STORAGE_DIR[key]));
-        await cleanTempFiles();
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // Only try to create the base directory but nothing else. The parent must exist.
+    await mkDirs(normalizedBaseDir);
+    await mkDirs(join(normalizedBaseDir, instanceIdHash));
+    await mkDirs(...Object.keys(STORAGE_DIR).map((key: StorageDirTypes) => STORAGE_DIR[key]));
+    await cleanTempFiles();
 }
 
 /**
@@ -264,7 +255,6 @@ export function readUTF8TextFile (
                         decorateAsFileNotFoundError(new Error(), filename, type)
                     );
                 } else if (err) {
-                    err.stack += (new Error()).stack;
                     reject(err);
                 } else {
                     resolve(contents);
@@ -312,7 +302,6 @@ export function writeUTF8TextFile (
                 if (err && err.code === 'EEXIST') {
                     resolve(CREATION_STATUS.EXISTS);
                 } else if (err) {
-                    err.stack += (new Error()).stack;
                     reject(err);
                 } else {
                     resolve(CREATION_STATUS.NEW);
@@ -368,7 +357,6 @@ export function writeUTF8SystemMapFile (
             {flag: 'w'},  // 'w' - Override existing file
             (err: ?ErrnoError): void => {
                 if (err) {
-                    err.stack += (new Error()).stack;
                     reject(err);
                 } else {
                     resolve(CREATION_STATUS.NEW);
@@ -417,7 +405,6 @@ export function appendUTF8SystemMapFile (
         // Silently creates the file if it does not exist
         appendFile(join(STORAGE_DIR[type], filename), contents, (err: ?ErrnoError) => {
             if (err) {
-                err.stack += (new Error()).stack;
                 reject(err);
             } else {
                 resolve(CREATION_STATUS.NEW);
@@ -452,7 +439,6 @@ export function getNCharacters (
         const onRead = (fd: number) => (_err: ?ErrnoError, _read: number, buf: Buffer): void => {
             close(fd, (err: ?ErrnoError): void => {
                 if (err) {
-                    err.stack += (new Error()).stack;
                     reject(err);
                 } else {
                     resolve(buf.toString('utf8'));
@@ -467,7 +453,6 @@ export function getNCharacters (
                     decorateAsFileNotFoundError(new Error(), filename, 'objects')
                 );
             } else if (err) {
-                err.stack += (new Error()).stack;
                 reject(err);
             } else {
                 read(
@@ -513,7 +498,6 @@ export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
     return new Promise((resolve, reject): void => {
         readdir(STORAGE_DIR.objects, (err: ?ErrnoError, files: Array<string>): void => {
             if (err) {
-                err.stack += (new Error()).stack;
                 reject(err);
             } else {
                 resolve(
@@ -533,7 +517,6 @@ export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
     return new Promise((resolve, reject): void => {
         readdir(STORAGE_DIR['version-maps'], (err: ?ErrnoError, files: Array<string>): void => {
             if (err) {
-                err.stack += (new Error()).stack;
                 reject(err);
             } else {
                 resolve(
@@ -553,7 +536,6 @@ export function listAllReverseMapNames (): Promise<Array<string>> {
     return new Promise((resolve, reject): void => {
         readdir(STORAGE_DIR['reverse-maps'], (err: ?ErrnoError, files: Array<string>): void => {
             if (err) {
-                err.stack += (new Error()).stack;
                 reject(err);
             } else {
                 resolve(files);
@@ -574,14 +556,7 @@ export function listAllReverseMapNames (): Promise<Array<string>> {
 export async function getFileType (
     hash: SHA256Hash
 ): Promise<string | 'BINARY'> {
-    let firstChars: string;
-
-    try {
-        firstChars = await getNCharacters(hash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const firstChars: string = await getNCharacters(hash);
 
     return getTypeFromMicrodata(firstChars);
 }
@@ -606,15 +581,7 @@ export async function storeUTF8Clob (str: string): Promise<FileCreation> {
 
     // The name for the microdata object is the crypto-hash over its text representation
     const hash: SHA256Hash = await createCryptoHash(str);
-
-    let status: ObjectCreationStatus;
-
-    try {
-        status = await writeUTF8TextFile(str, hash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const status: ObjectCreationStatus = await writeUTF8TextFile(str, hash);
 
     return {
         hash,

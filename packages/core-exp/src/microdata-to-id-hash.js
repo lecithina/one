@@ -275,13 +275,8 @@ async function calculateIdHash<T: OneObjectTypes> (
         return;
     }
 
-    try {
-        // The "await" enables the try/catch for this promise.
-        return await createCryptoHash(idObjectMicrodata);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return await createCryptoHash(idObjectMicrodata);
 }
 
 export {extractIdObject, calculateIdHash};

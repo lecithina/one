@@ -765,7 +765,6 @@ export function createWebsocketPromisifier (
                         handleJsonMsg(data);
                     }
                 } catch (err) {
-                    err.stack += (new Error()).stack;
                     MessageBus.send('error', err);
                     // No details are sent across the wire
                     ws.close(CLOSE_CODES.ERROR, 'Internal error handling received message');

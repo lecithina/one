@@ -163,13 +163,8 @@ function findAllReferenceHashes (
  * @returns {Promise<SHA256Hash>}
  */
 async function defaultReferenceToIdCallback (idHash: SHA256Hash): Promise<SHA256Hash> {
-    try {
-        const {hash} = await getNthVersionMapEntry(idHash);
-        return hash;
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const {hash} = await getNthVersionMapEntry(idHash);
+    return hash;
 }
 
 /**
@@ -313,15 +308,10 @@ async function implode (
     hash: SHA256Hash,
     idReferenceCallback?: (SHA256Hash) => SHA256Hash | Promise<SHA256Hash> = defaultReferenceToIdCallback
 ): Promise<string> {
-    try {
-        const microdata: string = await readUTF8TextFile(hash);
+    const microdata: string = await readUTF8TextFile(hash);
 
-        // The "await" enables the try/catch for the promise
-        return await implodeMicrodata(microdata, idReferenceCallback);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return await implodeMicrodata(microdata, idReferenceCallback);
 }
 
 export {

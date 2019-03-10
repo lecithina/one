@@ -39,33 +39,28 @@ const readDir = promisify(fsReaddir);
 export async function importJsModulesFromFs (
     directory: string = 'modules'
 ): Promise<Array<VersionedObjectResult<ModuleObj>>> {
-    try {
-        const files = await readDir(directory);
+    const files = await readDir(directory);
 
-        // The "await" enables the try/catch for "Promise.all()"
-        return await Promise.all(
-            files
-            .filter((filename: string): boolean => filename.endsWith('.js'))
-            .map(
-                async (filename: string): Promise<VersionedObjectResult<ModuleObj>> => {
-                    const code = await readFile(join(directory, filename), 'utf8');
+    // The "await" enables the try/catch for "Promise.all()"
+    return await Promise.all(
+        files
+        .filter((filename: string): boolean => filename.endsWith('.js'))
+        .map(
+            async (filename: string): Promise<VersionedObjectResult<ModuleObj>> => {
+                const code = await readFile(join(directory, filename), 'utf8');
 
-                    // Async. error stacktrace creation is handled by the outer function
-                    return createSingleObjectThroughPurePlan(
-                        {
-                            module: '@one/module-importer'
-                        },
-                        {
-                            moduleName: filename,
-                            version: '1.0',
-                            code
-                        }
-                    );
-                }
-            )
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+                // Async. error stacktrace creation is handled by the outer function
+                return createSingleObjectThroughPurePlan(
+                    {
+                        module: '@one/module-importer'
+                    },
+                    {
+                        moduleName: filename,
+                        version: '1.0',
+                        code
+                    }
+                );
+            }
+        )
+    );
 }

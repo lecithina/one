@@ -106,55 +106,50 @@ async function findForPerson (
 
     // NOTE: Reverse map naming is explained in reverse-map-updater.js (names are used below)
 
-    try {
-        // ACCESS OBJECT HASHES GRANTING ACCESS TO GROUPS (that the Person is a member of)
-        // Two steps: From Person => Group, then from *each* Group => Access (objects)
-        // Group objects are versioned ONE objects, and only the most current version grants any
-        // rights. Previous versions only record history. Look for groups that include the
-        // person, include those groups in the Access obj. search.
-        const groupHashes: Array<HashAndIdHashAndTimestamp> = await getAllValuesLinkingMostCurrent(
-            personIdHash + '.I.to.Group'
-        );
+    // ACCESS OBJECT HASHES GRANTING ACCESS TO GROUPS (that the Person is a member of)
+    // Two steps: From Person => Group, then from *each* Group => Access (objects)
+    // Group objects are versioned ONE objects, and only the most current version grants any
+    // rights. Previous versions only record history. Look for groups that include the
+    // person, include those groups in the Access obj. search.
+    const groupHashes: Array<HashAndIdHashAndTimestamp> = await getAllValuesLinkingMostCurrent(
+        personIdHash + '.I.to.Group'
+    );
 
-        // Hashes from Access objects referencing Group objects that reference the Person ID.
-        // There are as many reverse maps to check as there are (current) Group objects
-        // referencing the Person ID.
-        const accessHashesFromGroups: Array<Array<HashAndIdHashAndTimestamp>> = await Promise.all(
-            groupHashes.map(
-                ({idHash: groupIdHash}: HashAndIdHashAndTimestamp) => findForGroup(groupIdHash)
-            )
-        );
+    // Hashes from Access objects referencing Group objects that reference the Person ID.
+    // There are as many reverse maps to check as there are (current) Group objects
+    // referencing the Person ID.
+    const accessHashesFromGroups: Array<Array<HashAndIdHashAndTimestamp>> = await Promise.all(
+        groupHashes.map(
+            ({idHash: groupIdHash}: HashAndIdHashAndTimestamp) => findForGroup(groupIdHash)
+        )
+    );
 
-        // ACCESS OBJECT HASHES GRANTING ACCESS TO THE PERSON
-        // One step: From Person => Access (objects)
-        // Hashes from Access objects referencing the Person ID object directly. There is only
-        // one reverse map to check, the one for the Person ID. Only (reverse) links to Access
-        // objects that are the most recent version of their Access ID object may be used!
-        const accessHashesForPerson: Array<HashAndIdHashAndTimestamp> = await Promise.all([
-            ...(await getAllValuesLinkingMostCurrent(
-                // Reverse map naming is explained in reverse-map-updater.js
-                // "Access" points to an immutable graph (without ID hash links) so we can use
-                // the Access object's timestamp as upper limit creation date of the whole graph
-                personIdHash + '.I.to.Access', createdAfter
-            )),
-            ...(await getAllValuesLinkingMostCurrent(
-                // Reverse map naming is explained in reverse-map-updater.js
-                personIdHash + '.I.to.AccessMutable'
-            )),
-            ...(await getAllValuesLinkingMostCurrent(
-                // Reverse map naming is explained in reverse-map-updater.js
-                personIdHash + '.I.to.IdAccess'
-            ))
-        ]);
+    // ACCESS OBJECT HASHES GRANTING ACCESS TO THE PERSON
+    // One step: From Person => Access (objects)
+    // Hashes from Access objects referencing the Person ID object directly. There is only
+    // one reverse map to check, the one for the Person ID. Only (reverse) links to Access
+    // objects that are the most recent version of their Access ID object may be used!
+    const accessHashesForPerson: Array<HashAndIdHashAndTimestamp> = await Promise.all([
+        ...(await getAllValuesLinkingMostCurrent(
+            // Reverse map naming is explained in reverse-map-updater.js
+            // "Access" points to an immutable graph (without ID hash links) so we can use
+            // the Access object's timestamp as upper limit creation date of the whole graph
+            personIdHash + '.I.to.Access', createdAfter
+        )),
+        ...(await getAllValuesLinkingMostCurrent(
+            // Reverse map naming is explained in reverse-map-updater.js
+            personIdHash + '.I.to.AccessMutable'
+        )),
+        ...(await getAllValuesLinkingMostCurrent(
+            // Reverse map naming is explained in reverse-map-updater.js
+            personIdHash + '.I.to.IdAccess'
+        ))
+    ]);
 
-        return [
-            ...accessHashesForPerson,
-            ...flat(accessHashesFromGroups)
-        ];
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    return [
+        ...accessHashesForPerson,
+        ...flat(accessHashesFromGroups)
+    ];
 }
 
 export {

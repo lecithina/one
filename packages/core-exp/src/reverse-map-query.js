@@ -120,7 +120,6 @@ async function getAllValues (
             return [];
         }
 
-        err.stack += (new Error()).stack;
         throw err;
     }
 
@@ -192,40 +191,35 @@ async function filterNonCurrentLinks (
 
     // STEP 2 -- For each ID hash find the latest version hash
 
-    try {
-        // The raw result will be one entry per ID hash with empty (undefined) items whenever the
-        // reverse links don't point to the latest version of the referencing versioned object
-        const rawResults: Array<Void<HashAndIdHashAndTimestamp>> = await Promise.all(
-            Array.from(idHashesMap.keys())
-            .map(async (idHash: SHA256Hash): Promise<Void<HashAndIdHashAndTimestamp>> => {
-                const {timestamp, hash}: VersionMapEntry = await getNthVersionMapEntry(
-                    idHash
-                );
+    // The raw result will be one entry per ID hash with empty (undefined) items whenever the
+    // reverse links don't point to the latest version of the referencing versioned object
+    const rawResults: Array<Void<HashAndIdHashAndTimestamp>> = await Promise.all(
+        Array.from(idHashesMap.keys())
+        .map(async (idHash: SHA256Hash): Promise<Void<HashAndIdHashAndTimestamp>> => {
+            const {timestamp, hash}: VersionMapEntry = await getNthVersionMapEntry(
+                idHash
+            );
 
-                if (typeof createdAfter !== 'number' || timestamp > createdAfter) {
-                    const hashesSet: Void<Set<SHA256Hash>> = idHashesMap.get(idHash);
+            if (typeof createdAfter !== 'number' || timestamp > createdAfter) {
+                const hashesSet: Void<Set<SHA256Hash>> = idHashesMap.get(idHash);
 
-                    if (hashesSet instanceof Set && hashesSet.has(hash)) {
-                        return {
-                            hash,
-                            idHash,
-                            timestamp
-                        };
-                    }
+                if (hashesSet instanceof Set && hashesSet.has(hash)) {
+                    return {
+                        hash,
+                        idHash,
+                        timestamp
+                    };
                 }
-            })
-        );
+            }
+        })
+    );
 
-        // Filter all reverse map entries for ID hashes where that ID object's latest version does
-        // not link to the object the current reverse map is for.
-        // filter(Boolean) is a special Flow hack - the only array filter(...) Flow accepts for type
-        // refinement of array elements (and it only allows undefined or null but not `false`
-        // itself for falsy values!).
-        return rawResults.filter(Boolean);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // Filter all reverse map entries for ID hashes where that ID object's latest version does
+    // not link to the object the current reverse map is for.
+    // filter(Boolean) is a special Flow hack - the only array filter(...) Flow accepts for type
+    // refinement of array elements (and it only allows undefined or null but not `false`
+    // itself for falsy values!).
+    return rawResults.filter(Boolean);
 }
 
 /**
@@ -261,15 +255,10 @@ async function getAllValuesLinkingMostCurrent (
     mapName: string,
     createdAfter?: number
 ): Promise<Array<HashAndIdHashAndTimestamp>> {
-    try {
-        const values: Array<ReverseMapEntry> = await getAllValues(mapName);
+    const values: Array<ReverseMapEntry> = await getAllValues(mapName);
 
-        // The "await" enables the try/catch for this promise.
-        return await filterNonCurrentLinks(values, createdAfter);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return await filterNonCurrentLinks(values, createdAfter);
 }
 
 /**
@@ -309,7 +298,6 @@ async function getAllEntries (
             return new Map();
         }
 
-        err.stack += (new Error()).stack;
         throw err;
     }
 

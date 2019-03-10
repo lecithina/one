@@ -90,7 +90,6 @@ function moveFromTempToObjectSpace (
                     }
                 });
             } else if (err) {
-                err.stack += (new Error()).stack;
                 reject(err);
             } else if (stats.isFile()) {
                 // The target file already exists (and we assume it is the exact same contents)
@@ -107,7 +106,6 @@ function moveFromTempToObjectSpace (
                             )
                         );
                     } else if (unlinkErr) {
-                        unlinkErr.stack += (new Error()).stack;
                         reject(unlinkErr);
                     } else {
                         resolve(CREATION_STATUS.EXISTS);
@@ -208,7 +206,6 @@ export function createFileReadStream (
                 decorateAsFileNotFoundError(new Error(), hash, 'objects')
             );
         } else {
-            err.stack += (new Error()).stack;
             streamTracker.reject(err);
         }
     });
@@ -284,7 +281,6 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
         deleteFile(tmpFile, 'tmp')
         .catch(ignore => undefined)
         .then((): void => {
-            err.stack += (new Error()).stack;
             streamTracker.reject(err);
         });
     });
@@ -334,7 +330,6 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
             // This 'error' handler only is for the end() command. streamPromiseHooks.reject()
             // already is called in the outer 'error' handler which remains active.
             stream.once('error', (err: Error) => {
-                err.stack += (new Error()).stack;
                 reject(err);
             });
 
@@ -344,7 +339,6 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
                 deleteFile(tmpFile, 'tmp')
                 .then(() => resolve())
                 .catch((err: Error) => {
-                    err.stack += (new Error()).stack;
                     reject(err);
                 });
             });
@@ -357,7 +351,6 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
             // streamPromiseHooks.reject() already is called in the global 'error' handler which
             // remains active.
             stream.once('error', (err: Error): void => {
-                err.stack += (new Error()).stack;
                 reject(err);
             });
 
@@ -378,7 +371,6 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
                     resolve(result);
                 })
                 .catch((err: Error) => {
-                    err.stack += (new Error()).stack;
                     streamTracker.reject(err);
                     reject(err);
                 });

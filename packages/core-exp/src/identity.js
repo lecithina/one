@@ -74,23 +74,18 @@ async function createObjects (
         );
     }
 
-    try {
-        // The "await" enables the try/catch for this promise.
-        return await Promise.all(
-            objects.map(
-                (o: OneObjectTypes): Promise<AnyObjectCreation> => {
-                    if (!isObject(o) || !isString(o.type)) {
-                        throw new Error('Not a ONE object: ' + JSON.stringify(o));
-                    }
-
-                    return WriteStorage.storeObject(o);
+    // The "await" (some day) allows a complete async. stacktrace
+    return await Promise.all(
+        objects.map(
+            (o: OneObjectTypes): Promise<AnyObjectCreation> => {
+                if (!isObject(o) || !isString(o.type)) {
+                    throw new Error('Not a ONE object: ' + JSON.stringify(o));
                 }
-            )
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+
+                return WriteStorage.storeObject(o);
+            }
+        )
+    );
 }
 
 export {createObjects};

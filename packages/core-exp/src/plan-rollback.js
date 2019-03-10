@@ -107,7 +107,6 @@ const MessageBus: MessageBusObj = createMessageBus('plan-rollback');
 //     // contents in the map. If there is a FileNotFoundError remove the hash from the map. We end
 //     // up with both hash and contents of those ReverseMaps that exist for the object that we
 //     // want to rollback (remove).
-//     try {
 //         await Promise.all(
 //             potentialReverseMapNames.map(
 //                 async (mapName: string) => {
@@ -125,10 +124,6 @@ const MessageBus: MessageBusObj = createMessageBus('plan-rollback');
 //                 }
 //             )
 //         );
-//     } catch (err) {
-//         err.stack += (new Error()).stack;
-//         throw err;
-//     }
 //
 //     // Remove all entries made for this object in the ReverseMaps belonging to objects
 //     // referenced by this object.
@@ -173,17 +168,12 @@ async function rollback (
     // because there is nothing we can do anyway - this already _is_ an error handling method.
     // If something goes wrong there we get an exception and that is just as it should be.
 
-    try {
-        // At the very least remove the Plan file and the corresponding PlanEnd file if it
-        // exists (aborted Plans don't have one).
-        await Promise.all([
-            deleteFile(planHash),
-            deleteFile(planEndHash)
-        ]);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // At the very least remove the Plan file and the corresponding PlanEnd file if it
+    // exists (aborted Plans don't have one).
+    await Promise.all([
+        deleteFile(planHash),
+        deleteFile(planEndHash)
+    ]);
 
     // // Versioned objects can be rolled back easily because through their ReverseMaps we know if
     // // they are referenced from somewhere else. THE OBJECTS MAY POINT TO EACH OTHER! The objects
@@ -208,7 +198,6 @@ async function rollback (
     //     );
     // });
     //
-    // try {
     //     await Promise.all(
     //         Array.from(versionedObjectsRollbackJobsMap.values())
     //     );
@@ -218,8 +207,8 @@ async function rollback (
     //     // hash of this object as a pointer. We leave this to a "garbage collection" activity
     // that // scans the entire storage to determine unused objects.  // Recursion await
     // Promise.all( writersResults.subPlans.map( (hash: SHA256Hash): Promise<void> =>
-    // rollbackFinishedPlan(hash) ) ); } catch (err) { err.stack += (new Error()).stack; throw err;
-    // }  // Leftovers: unversioned objects, CLOBs, BLOBs. Removing them requires a full scan of
+    // rollbackFinishedPlan(hash) ) );
+    // Leftovers: unversioned objects, CLOBs, BLOBs. Removing them requires a full scan of
     // the // storage to see if they are being linked to from somewhere else. MessageBus.send(
     // 'log', 'Completed rollback of Plan ' + planHash + '\n' +  '- Versioned objects (rolled
     // back):\n' + writersResults.objects.map((result: AnyObjectCreation) => '  ' +
@@ -251,7 +240,6 @@ async function rollback (
 // MessageBus.send('log', 'ROLLBACK ' + planHash + ' (Rollback functionality disabled, W.I.P.)');
 // let planEndObj: PlanEndObj;
 //
-// try {
 //     planEndObj = await StorageUnversionedObjects.getObjectWithType(
 //         await calculatePlanEndHash(planHash), 'PlanEnd'
 //     );
@@ -261,8 +249,7 @@ async function rollback (
 // try/catch for this promise return await rollback( planHash, { versionedObjs:
 // planEndObj.objectVersioned, unversionedObjs: planEndObj.objectUnversioned || [], clobs:
 // planEndObj.clob || [], blobs: planEndObj.blob || [], subPlans: (planEndObj.child ||
-// []).map((child: UnversionedReferenceObj) => child.hash) } ); } catch (err) { err.stack +=
-// (new Error()).stack; throw err; }
+// []).map((child: UnversionedReferenceObj) => child.hash) } );
 // }
 
 export {

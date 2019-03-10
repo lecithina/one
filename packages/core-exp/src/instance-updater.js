@@ -64,19 +64,13 @@ async function createObjects (
         // a rare function call so cost is negligible.
         await getObjectByIdHash(ownerIdHash, 'Person');
     } catch (err) {
-        if (err.name === 'FileNotFoundError') {
-            try {
-                personCreation.push(
-                    await WriteStorage.storeVersionedObject(ownerId)
-                );
-            } catch (errStoringOwner) {
-                errStoringOwner.stack += (new Error()).stack;
-                throw errStoringOwner;
-            }
-        } else {
-            err.stack += (new Error()).stack;
+        if (err.name !== 'FileNotFoundError') {
             throw err;
         }
+
+        personCreation.push(
+            await WriteStorage.storeVersionedObject(ownerId)
+        );
     }
 
     // Used as ID-object to find or reference an existing Instance object - or, if none exists,
@@ -96,7 +90,6 @@ async function createObjects (
         ({obj: newInstanceObj} = await getObjectByIdObj(newInstanceObj));
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
-            err.stack += (new Error()).stack;
             throw err;
         }
     }
@@ -127,33 +120,25 @@ async function createObjects (
         moduleConstRef.map((ref: ReferenceObj): SHA256Hash => ref.hash)
     );
 
-    let recipeCreation: Array<VersionedObjectResult<RecipeObj>>;
-    let moduleCreation: Array<VersionedObjectResult<ModuleObj>>;
+    const recipeCreation: Array<VersionedObjectResult<RecipeObj>> = await Promise.all(
+        recipes.map((recipe: RecipeObj): Promise<VersionedObjectResult<RecipeObj>> => {
+            // This will throw an error if a Recipe object is invalid
+            ensureRecipeObj(recipe);
+            return WriteStorage.storeVersionedObject(recipe);
+        })
+    );
 
-    try {
-        recipeCreation = await Promise.all(
-            recipes.map((recipe: RecipeObj): Promise<VersionedObjectResult<RecipeObj>> => {
-                // This will throw an error if a Recipe object is invalid
-                ensureRecipeObj(recipe);
-                return WriteStorage.storeVersionedObject(recipe);
-            })
-        );
+    const moduleCreation: Array<VersionedObjectResult<ModuleObj>> = await Promise.all(
+        modules.map((module: ModuleObj): Promise<VersionedObjectResult<ModuleObj>> => {
+            if (module.type !== 'Module') {
+                throw new Error(
+                    'Expected Array of Module objects: ' + JSON.stringify(modules)
+                );
+            }
 
-        moduleCreation = await Promise.all(
-            modules.map((module: ModuleObj): Promise<VersionedObjectResult<ModuleObj>> => {
-                if (module.type !== 'Module') {
-                    throw new Error(
-                        'Expected Array of Module objects: ' + JSON.stringify(modules)
-                    );
-                }
-
-                return WriteStorage.storeVersionedObject(module);
-            })
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+            return WriteStorage.storeVersionedObject(module);
+        })
+    );
 
     recipeConstRef.push(
         ...recipeCreation
@@ -177,14 +162,9 @@ async function createObjects (
         }))
     );
 
-    let instanceCreation: VersionedObjectResult<InstanceObj>;
-
-    try {
-        instanceCreation = await WriteStorage.storeVersionedObject(newInstanceObj);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const instanceCreation: VersionedObjectResult<InstanceObj> = await WriteStorage.storeVersionedObject(
+        newInstanceObj
+    );
 
     // Convention: The Instance object creation result should always be in first place to make it
     // easier for the caller to locate without a search

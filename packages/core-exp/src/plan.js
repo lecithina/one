@@ -28,9 +28,8 @@ import type {PlanStorageApiAndWriters} from './plan-storage-api.js';
 import type {
     AnyObjectCreation,
     FileCreation,
-    FileCreationStatus,
     ObjectCreationStatus,
-    PlanOptions
+    PlanOptions, UnversionedObjectResult
 } from './storage.js';
 
 /**
@@ -332,7 +331,6 @@ async function createNewPlanResult (
             await collectWriterResults(writers)
         );
 
-        err.stack += (new Error()).stack;
         throw err;
     }
 
@@ -359,14 +357,7 @@ async function createNewPlanResult (
         );
     }
 
-    let writerResults: WritersResults;
-
-    try {
-        writerResults = await collectWriterResults(writers);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const writerResults: WritersResults = await collectWriterResults(writers);
 
     const planEndObj: PlanEndObj = {
         type: 'PlanEnd',
@@ -402,35 +393,30 @@ async function createNewPlanResult (
     // Keep this synchronous call out of the try/catch for the asynchronous function calls
     const planEndObjMicrodata: string = convertObjToMicrodata(planEndObj);
 
-    try {
-        // PlanEnd objects are stored under a fixed hash depending only on the Plan hash
-        const planEndHash: SHA256Hash = await calculatePlanEndHash(planHash);
+    // PlanEnd objects are stored under a fixed hash depending only on the Plan hash
+    const planEndHash: SHA256Hash = await calculatePlanEndHash(planHash);
 
-        // Create the PlanEnd object to mark the end of the Plan (transaction). We already have the
-        // object and we don't need the details of the result of storing it apart from if it
-        // succeeded or not, which we get for free because in case of failure an error is thrown.
-        // The PlanEnd object is stored under a fixed hash that only depends on the Plan hash but
-        // not the contents.
-        const status: ObjectCreationStatus = await writeUTF8TextFile(
-            planEndObjMicrodata,
-            planEndHash
-        );
+    // Create the PlanEnd object to mark the end of the Plan (transaction). We already have the
+    // object and we don't need the details of the result of storing it apart from if it
+    // succeeded or not, which we get for free because in case of failure an error is thrown.
+    // The PlanEnd object is stored under a fixed hash that only depends on the Plan hash but
+    // not the contents.
+    const status: ObjectCreationStatus = await writeUTF8TextFile(
+        planEndObjMicrodata,
+        planEndHash
+    );
 
-        // Since the PlanEnd object contains Reference objects we need to call the handler that
-        // writes or updates the reverse maps for the target objects to point to the PlanEnd object,
-        // something the regular object storing functions for both versioned and unversioned objects
-        // does too but not the low-level storage function that we used above.
-        await referenceObjectsHandler(
-            planEndObj,
-            {
-                hash: planEndHash,
-                status
-            }
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // Since the PlanEnd object contains Reference objects we need to call the handler that
+    // writes or updates the reverse maps for the target objects to point to the PlanEnd object,
+    // something the regular object storing functions for both versioned and unversioned objects
+    // does too but not the low-level storage function that we used above.
+    await referenceObjectsHandler(
+        planEndObj,
+        {
+            hash: planEndHash,
+            status
+        }
+    );
 
     return {
         planEnd: planEndObj,
@@ -460,9 +446,7 @@ async function handleExistingPurePlan (
     try {
         // This is (a) - If the promise resolves with a PlanEnd object this Plan was already
         // ran and is finished.
-        planEndObj = await getObjectWithType(
-            planEndHash, 'PlanEnd'
-        );
+        planEndObj = await getObjectWithType(planEndHash, 'PlanEnd');
     } catch (err) {
         if (err.name === 'FileNotFoundError') {
             // Plans that are still running don't end up here, they are prevented by the
@@ -471,22 +455,16 @@ async function handleExistingPurePlan (
             throw new Error(
                 `Found aborted Plan ${hash} (no corresponding PlanEnd object)`
             );
-        } else {
-            err.stack += (new Error()).stack;
-            throw err;
         }
+
+        throw err;
     }
 
     // We found a PlanEnd object, because if not an Error would be thrown; "force:true" is
     // useless if a Plan has no previous PlanEnd object.
 
-    try {
-        // The "await" statements enable the try/catch for these promises
-        return await getPreviousResult(planOptions, planEndObj);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" statements enable the try/catch for these promises
+    return await getPreviousResult(planOptions, planEndObj);
 }
 
 /**
@@ -517,16 +495,9 @@ async function createObjectsWithPlan (
     // written into the PlanEnd object.
     const planStartTime: number = Date.now();
 
-    let moduleLoader: LoadModule;
-
-    try {
-        // The module-loading is "serialized" just in case - unsure if it's actually necessary, but
-        // it does not hurt. The result of this first phase is the Plan object and it's hash.
-        moduleLoader = await loadModule(planOptions.module);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The module-loading is "serialized" just in case - unsure if it's actually necessary, but
+    // it does not hurt. The result of this first phase is the Plan object and it's hash.
+    const moduleLoader: LoadModule = await loadModule(planOptions.module);
 
     const planObj: PlanObj = {
         type: 'Plan',
@@ -575,20 +546,14 @@ async function createObjectsWithPlan (
         namedDependency: moduleLoader.namedDependencies
     };
 
-    let planStatus: FileCreationStatus;
-    let planHash: SHA256Hash;
-
     // If the Plan object already exists the "status" property of the creation result will be
     // CREATION_STATUS.EXISTS, meaning the exact same Plan already ran.
     // Note: "Existing Plan" !== "currently running Plan", which is why we have the additional
     // check in the calling function. But there is overlap, but the "same Plan is currently
     // running?" check takes precedence (it's in the calling function).
-    try {
-        ({hash: planHash, status: planStatus} = await storeUnversionedObject(planObj));
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const {hash: planHash, status: planStatus}: UnversionedObjectResult<PlanObj> = await storeUnversionedObject(
+        planObj
+    );
 
     MessageBus.send(
         'debug',
@@ -596,15 +561,10 @@ async function createObjectsWithPlan (
         ' Plan [' + planOptions.module + '] ' + sArgs.substr(0, 420)
     );
 
-    try {
-        // The "await" enables the try/catch for this promise.
-        return pure && planStatus === CREATION_STATUS.EXISTS ?
-            await handleExistingPurePlan(planHash, planOptions) :
-            await createNewPlanResult(planOptions, planHash, planStartTime, args);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return pure && planStatus === CREATION_STATUS.EXISTS ?
+        await handleExistingPurePlan(planHash, planOptions) :
+        await createNewPlanResult(planOptions, planHash, planStartTime, args);
 }
 
 /**
@@ -685,9 +645,6 @@ async function callPlan (
     try {
         // NOTE: NO "return" FROM THE try/catch because of the "finally"
         planResult = await planPromise;
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
     } finally {
         runningPlans.delete(stringPlanId);
     }
@@ -749,14 +706,7 @@ async function createManyObjectsThroughPurePlan (
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
     // to the exact type.
 ): Promise<Array<any>> {
-    let planResult: PlanResult;
-
-    try {
-        planResult = await callPlan(planOptions, true, args);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const planResult: PlanResult = await callPlan(planOptions, true, args);
 
     // Throw away the PlanEnd object which is there for internal uses.
     return planResult.results;
@@ -797,14 +747,7 @@ async function createSingleObjectThroughPurePlan (
     // "VersionedObjectResult". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type.
 ): Promise<any> {
-    let planResult: PlanResult;
-
-    try {
-        planResult = await callPlan(planOptions, true, args);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const planResult: PlanResult = await callPlan(planOptions, true, args);
 
     if (planResult.results.length === 1) {
         // Throw away the PlanEnd object which is there for internal uses.
@@ -848,14 +791,7 @@ async function createManyObjectsThroughImpurePlan (
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
     // to the exact type.
 ): Promise<Array<any>> {
-    let planResult: PlanResult;
-
-    try {
-        planResult = await callPlan(planOptions, true, args);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const planResult: PlanResult = await callPlan(planOptions, true, args);
 
     // Throw away the PlanEnd object which is there for internal uses.
     return planResult.results;
@@ -892,14 +828,7 @@ async function createSingleObjectThroughImpurePlan (
     // "VersionedObjectResult". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type.
 ): Promise<any> {
-    let planResult: PlanResult;
-
-    try {
-        planResult = await callPlan(planOptions, true, args);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const planResult: PlanResult = await callPlan(planOptions, true, args);
 
     if (planResult.results.length === 1) {
         // Throw away the PlanEnd object which is there for internal uses.

@@ -140,14 +140,7 @@ async function storeVersionedObject<T: OneVersionedObjectTypes> (
     // adding a useless I/O call when we get the exact same information when we try to write to
     // it anyway. We don't tell storeUTF8Clob() to ignore EEXIST errors because when an object
     // already exists we don't want to update the version map, but we simply do nothing.
-    let objFileWriteResult: FileCreation;
-
-    try {
-        objFileWriteResult = await storeUTF8Clob(objMicrodata);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const objFileWriteResult: FileCreation = await storeUTF8Clob(objMicrodata);
 
     // Optional, an optimization. If we don't put it into the cache and it is queried it would
     // have to be loaded from storage and calculated. We assume that there is a significant
@@ -156,29 +149,22 @@ async function storeVersionedObject<T: OneVersionedObjectTypes> (
     // referencing this one.
     setIdHash(objFileWriteResult.hash, objId);
 
-    let timestamp: Void<number>;
+    // The reverse and version map updates can be run in parallel.
+    // noinspection JSConsecutiveCommasInArrayLiteral
+    const [, timestamp]: [void, Void<number>] = await Promise.all([
+        referenceObjectsHandler(clonedObj, objFileWriteResult, objId),
 
-    try {
-        // The reverse and version map updates can be run in parallel.
-        // noinspection JSConsecutiveCommasInArrayLiteral
-        [, timestamp] = await Promise.all([
-            referenceObjectsHandler(clonedObj, objFileWriteResult, objId),
-
-            // Attempt to update the version map. If this succeeds we know the map and therefore
-            // previous version(s) of the object exist. The returned status is NEW or EXISTS
-            // depending on values were added or not.
-            createVersionMapOrAppendEntry(
-                objId,                       // map filename
-                planHash,                    // key
-                objFileWriteResult.hash,     // value
-                objFileWriteResult.status,   // 'NEW' or 'EXISTS'
-                versionMapUpdatePolicy
-            )
-        ]);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+        // Attempt to update the version map. If this succeeds we know the map and therefore
+        // previous version(s) of the object exist. The returned status is NEW or EXISTS
+        // depending on values were added or not.
+        createVersionMapOrAppendEntry(
+            objId,                       // map filename
+            planHash,                    // key
+            objFileWriteResult.hash,     // value
+            objFileWriteResult.status,   // 'NEW' or 'EXISTS'
+            versionMapUpdatePolicy
+        )
+    ]);
 
     const objCreationResult: VersionedObjectResult<T> = {
         obj: clonedObj,
@@ -217,22 +203,17 @@ async function getObjectByIdHash<T: OneVersionedObjectTypes> (
     type?: $ElementType<T, 'type'> | '*' = '*',
     index?: number = -1
 ): Promise<VersionedObjectResult<T>> {
-    try {
-        const {timestamp, hash}: VersionMapEntry = await getNthVersionMapEntry(idHash, index);
+    const {timestamp, hash}: VersionMapEntry = await getNthVersionMapEntry(idHash, index);
 
-        const obj: T = await getObjectWithType(hash, type);
+    const obj: T = await getObjectWithType(hash, type);
 
-        return {
-            obj,
-            hash,
-            idHash,
-            status: CREATION_STATUS.EXISTS,
-            timestamp
-        };
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    return {
+        obj,
+        hash,
+        idHash,
+        status: CREATION_STATUS.EXISTS,
+        timestamp
+    };
 }
 
 /**
@@ -261,13 +242,8 @@ async function getObjectByIdObj<T: OneVersionedObjectTypes> (
 ): Promise<VersionedObjectResult<T>> {
     const idHash: SHA256Hash = await calculateIdHashOfObj(obj);
 
-    try {
-        // The "await" enables the try/catch for the promise
-        return await getObjectByIdHash(idHash, obj.type, index);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return await getObjectByIdHash(idHash, obj.type, index);
 }
 
 /**
@@ -288,14 +264,7 @@ async function getObjectByIdObj<T: OneVersionedObjectTypes> (
 async function getVersionedObjectByHash (
     hash: SHA256Hash
 ): Promise<OneVersionedObjectTypes> {
-    let obj: OneObjectTypes;
-
-    try {
-        obj = await getObject(hash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const obj: OneObjectTypes = await getObject(hash);
 
     if (isVersionedObjectType(obj.type)) {
         // Force a Flow type cast: We KNOW now for sure that this is a versioned ONE object

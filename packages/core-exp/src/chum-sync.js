@@ -220,14 +220,12 @@ async function createObjects (
     };
 
     try {
-        const {obj: prevChumObj}: VersionedObjectResult<ChumObj> =
-            await getObjectByIdObj(chumObj);
+        const {obj: prevChumObj}: VersionedObjectResult<ChumObj> = await getObjectByIdObj(chumObj);
 
         // In case we don't get a synchronization and therefore no new highest timestamp
         chumObj.highestRemoteTimestamp = prevChumObj.highestRemoteTimestamp;
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
-            err.stack += (new Error()).stack;
             throw err;
         }
     }
@@ -290,7 +288,6 @@ async function createObjects (
         // unresolved.
         await websocketObj.connect(commServerUrl, commServerGroupName, connectTimeout);
     } catch (err) {
-        err.stack += (new Error()).stack;
         chumObj.errors.push(err);
         throw err;
     }
@@ -362,19 +359,14 @@ async function createObjects (
         }
     }
 
-    try {
-        MessageBus.send(
-            'log', 'END of chum-sync, writing new Chum object: ' + JSON.stringify(chumObj)
-        );
+    MessageBus.send(
+        'log', 'END of chum-sync, writing new Chum object: ' + JSON.stringify(chumObj)
+    );
 
-        chumEnded = true;
+    chumEnded = true;
 
-        // The "await" enables the try/catch for the promise
-        return await WriteStorage.storeVersionedObject(chumObj);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // The "await" (some day) allows a complete async. stacktrace
+    return await WriteStorage.storeVersionedObject(chumObj);
 }
 
 export {createObjects};

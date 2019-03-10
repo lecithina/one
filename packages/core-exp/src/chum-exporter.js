@@ -199,7 +199,6 @@ async function createChumExporter (
         // components stop wit an error if files were transferred.
         logRemotePersonIdHash(remoteId);
     } catch (err) {
-        err.stack += (new Error()).stack;
         logError(err);
 
         // POLICY DECISION
@@ -223,12 +222,6 @@ async function createChumExporter (
             WebsocketObj.promise.catch(ignore => undefined),
             exporterTracker.promise
         ]);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-
-        // We still make this a rejected promise because the parent decides whether or not to
-        // write a Chum object based on what it knows from **both** importer and exporter
-        throw err;
     } finally {
         MessageBus.send('log', 'AWAIT EXPORTER PROMISE - DONE');
         [
