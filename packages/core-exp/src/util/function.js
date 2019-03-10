@@ -24,7 +24,8 @@ import type {
 
 /**
  * The function returned by calling the {@link NeverFailAsyncErrorWrapper} function returned by
- * {@link module:function.createNeverFailAsyncErrorWrapper|`createNeverFailAsyncErrorWrapper`}. For an in-depth explanation see
+ * {@link module:function.createNeverFailAsyncErrorWrapper|`createNeverFailAsyncErrorWrapper`}. For
+ * an in-depth explanation see
  * {@link module:function.createNeverFailAsyncErrorWrapper|`createNeverFailAsyncErrorWrapper`}
  * @global
  * @typedef {Function} NeverFailAsyncErrorWrappedFn
@@ -35,7 +36,8 @@ export type NeverFailAsyncErrorWrappedFn<F: AnyAsyncFunction> = (...args: Argume
 
 /**
  * The function returned by
- * {@link module:function.createNeverFailAsyncErrorWrapper|`createNeverFailAsyncErrorWrapper`} For an in-depth explanation see
+ * {@link module:function.createNeverFailAsyncErrorWrapper|`createNeverFailAsyncErrorWrapper`} For
+ * an in-depth explanation see
  * {@link module:function.createNeverFailAsyncErrorWrapper|`createNeverFailAsyncErrorWrapper`}
  * @global
  * @typedef {Function} NeverFailAsyncErrorWrapper
@@ -426,8 +428,30 @@ export function flat<T, X> (
  * @param {Array<T>} array - An array potentially with duplicate items
  * @returns {Array<T>} Returns a new array without duplicate entries
  */
-export function uniqueArrayFromArray<T> (array: Array<T>): Array<T> {
-    return array.filter((item, index, arr) => arr.indexOf(item) === index);
+export function uniqueArrayFromArray<T> (array: $ReadOnlyArray<T>): Array<T> {
+    return array.filter(
+        (item: T, index: number, arr: $ReadOnlyArray<T>): boolean => arr.indexOf(item) === index
+    );
+}
+
+/*::
+declare function concatArrays<T> (...arrays: $ReadOnlyArray<$ReadOnlyArray<T>>): Array<T>
+declare function concatArrays<T> (...arrays: $ReadOnlyArray<T>): Array<T>
+declare function concatArrays<T> (...arrays: $ReadOnlyArray<T | $ReadOnlyArray<T>>): Array<T>
+ */
+
+/**
+ * Spreading into a new array using `[...arr1, ...ar2]` syntax still is unreliable. Example:
+ * {@link https://github.com/Moddable-OpenSource/moddable/issues/140}
+ * In addition, unlike spread syntax this function allows individual values and `undefined`. The
+ * latter is filtered out when it is a direct argument, if it is a value in one of the given
+ * arrays it will be included in the result array.
+ * @param {...(Array<T>|T)} arrays - List of arrays and/or individual elements to be concatenated
+ * into one new array (in the given order)
+ * @returns {Array<T>}
+ */
+export function concatArrays<T> (...arrays: Array<$ReadOnlyArray<T>>): Array<T> {
+    return Array.prototype.concat.apply([], arrays.filter(arr => arr !== undefined));
 }
 
 /**
