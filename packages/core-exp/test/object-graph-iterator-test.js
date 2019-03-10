@@ -744,7 +744,7 @@ describe('Object graph iterator test', () => {
                     ({_hash, _idHash, _obj, path}/*: IteratorCbParam*/) => {
                         if (count === 10) {
                             const err = new Error();
-                            err.name = 'StopIterator';
+                            err.name = 'StopIteratorError';
                             throw err;
                         }
 
