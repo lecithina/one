@@ -46,9 +46,7 @@ export function deleteFile (
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data
         // but there is no guarantee it actually happened.
-        transaction.oncomplete = (): void => {
-            resolve();
-        };
+        transaction.oncomplete = (): void => resolve();
 
         const objectStore: IDBObjectStore = transaction.objectStore(type);
 
@@ -56,9 +54,7 @@ export function deleteFile (
         // the key does not exist - which is what we want.
         const request: IDBRequest = objectStore.delete(filename);
 
-        request.onerror = (): void => {
-            reject(request.error);
-        };
+        request.onerror = (): void => reject(request.error);
 
         // Unused, because the delete is not final yet, only when the transaction is complete.
         // request.onsuccess = event => {};

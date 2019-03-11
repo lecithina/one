@@ -38,6 +38,42 @@ import {getTypeFromMicrodata} from '../util/object.js';
 let STORAGE_BASE = '/spiffs/';
 
 /**
+ * @private
+ * @static
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {Array<string>} Synchronous I/O on this platform, so the return value is not a promise
+ */
+function readdir (type?: StorageDirTypes = 'objects'): Array<string> {
+    const iterator = new Iterator(STORAGE_BASE);
+    const files: Array<string> = [];
+    let item;
+
+    // noinspection JSAssignmentUsedAsCondition,AssignmentResultUsedJS
+    while (item = iterator.next()) {  // eslint-disable-line no-cond-assign
+        if (item.name.startsWith(type.charAt(0))) {
+            files.push(item.name);
+        }
+    }
+
+    return files;
+}
+
+/**
+ * @private
+ * @static
+ * @returns {undefined} Synchronous I/O on this platform, so the return value is not a promise
+ */
+function wipeStorageFn (): void {
+    const iterator = new Iterator(STORAGE_BASE);
+    let item;
+
+    // noinspection JSAssignmentUsedAsCondition,AssignmentResultUsedJS
+    while (item = iterator.next()) {  // eslint-disable-line no-cond-assign
+        File.delete(STORAGE_BASE + item.name);
+    }
+}
+
+/**
  * There is nothing to initialize on the "Moddable" platform. There only is a flat SPIFFS filesystem
  * @static
  * @async
@@ -45,15 +81,23 @@ let STORAGE_BASE = '/spiffs/';
  * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
  * created, including all directories. If `false` and the instance does not exist the promise is
  * rejected with an error.
+ * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
+ * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @param {string} [directory]
  * @returns {Promise<undefined>}
  */
-async function initStorage (  // eslint-disable-line require-await
-    // eslint-disable-next-line no-unused-vars
-    instanceIdHash: SHA256Hash, createIfMissing?: boolean = false, directory?: string
+async function initStorage (            // eslint-disable-line require-await
+    instanceIdHash: SHA256Hash,         // eslint-disable-line no-unused-vars
+    createIfMissing?: boolean = false,  // eslint-disable-line no-unused-vars
+    wipeStorage?: boolean = false,
+    directory?: string
 ): Promise<void> {
     if (directory !== undefined) {
         STORAGE_BASE = directory.endsWith('/') ? directory : directory + '/';
+    }
+
+    if (wipeStorage) {
+        wipeStorageFn();
     }
 }
 
@@ -324,33 +368,6 @@ function getNCharacters (
 
         resolve(contents);
     });
-}
-
-/**
- * @private
- * @static
- * @param {StorageDirTypes} [type='objects']
- * @returns {Array<string>}
- */
-function readdir (type?: StorageDirTypes = 'objects'): Array<string> {
-    const iterator = new Iterator(STORAGE_BASE);
-
-    const files: Array<string> = [];
-
-    let item;
-
-    // noinspection AssignmentResultUsedJS
-    while (item = iterator.next()) {  // eslint-disable-line no-cond-assign
-        if (item.length === undefined) {
-            // Impossible
-        }
-
-        if (item.name.startsWith(type.charAt(0))) {
-            files.push(item.name);
-        }
-    }
-
-    return files;
 }
 
 /**
