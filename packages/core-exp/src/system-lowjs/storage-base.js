@@ -80,11 +80,12 @@ export function getStorageDirs (type: StorageDirTypes): string {
  * for whatever reason the file is not renamed to the SHA-256 of its contents it should be
  * removed since we don't know what to do with it and it has no function.
  * @private
+ * @param {string} dir
  * @returns {Promise<undefined>}
  */
-function cleanTempFiles (): Promise<void> {
+function wipeFilesFromDir (dir: string): Promise<void> {
     return new Promise((resolve, reject): void => {
-        readdir(STORAGE_DIR.tmp, (err: ?ErrnoError, files: Array<string>): void => {
+        readdir(dir, (err: ?ErrnoError, files: Array<string>): void => {
             if (err) {
                 return reject(err);
             }
@@ -179,6 +180,8 @@ function fileExists (file: string): Promise<boolean> {
  * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
  * created, including all directories. If `false` and the instance does not exist the promise is
  * rejected with an error.
+ * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
+ * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @param {string} [directory]
  * @returns {Promise<undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
@@ -186,6 +189,7 @@ function fileExists (file: string): Promise<boolean> {
 export async function initStorage (
     instanceIdHash: SHA256Hash,
     createIfMissing?: boolean = false,
+    wipeStorage?: boolean = false,
     directory?: string
 ): Promise<void> {
     if (directory === undefined) {
@@ -222,7 +226,14 @@ export async function initStorage (
     // Only try to create the base directory but nothing else. The parent must exist.
     await mkDirs(normalizedBaseDir);
     await mkDirs(...Object.keys(STORAGE_DIR).map((key: StorageDirTypes) => STORAGE_DIR[key]));
-    await cleanTempFiles();
+
+    if (wipeStorage) {
+        await Promise.all(
+            Object.keys(STORAGE_DIR)
+            .map((key: StorageDirTypes) => STORAGE_DIR[key])
+            .map((dir: string) => wipeFilesFromDir(dir))
+        );
+    }
 }
 
 /**

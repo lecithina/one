@@ -88,6 +88,8 @@ import {isHash} from '../util/type-checks.js';
 
 let database: Null<IDBDatabase> = null;
 
+const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps'];
+
 /**
  * @static
  * @returns {IDBDatabase} Returns the database instance
@@ -102,9 +104,44 @@ export function getDbInstance (): IDBDatabase {
 }
 
 /**
+ * @private
+ * @static
+ * @returns {Promise<undefined>}
+ */
+function wipeStorageFn (): Promise<void> {
+    return new Promise((resolve, reject): void => {
+        for (const type: string of STORAGE_TYPES) {
+            const transaction: IDBTransaction = getDbInstance().transaction(type, 'readwrite');
+
+            // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
+            // may not be on the disk yet. At this point the browser told the OS to write the data
+            // but there is no guarantee it actually happened.
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error);
+
+            const objectStore: IDBObjectStore = transaction.objectStore(type);
+            const getAllKeysRequest: IDBRequest = objectStore.getAllKeys();
+
+            getAllKeysRequest.onerror = () => reject(getAllKeysRequest.error);
+
+            // For a read task we can resolve from the request's success handler, no need to wait
+            // for the transaction's "oncomplete" handler.
+            getAllKeysRequest.onsuccess = (): void => {
+                for (const file: string of getAllKeysRequest.result) {
+                    const deleteRequest: IDBRequest = objectStore.delete(file);
+                    deleteRequest.onerror = (): void => reject(deleteRequest.error);
+                }
+            };
+        }
+    });
+}
+
+/**
  * @static
  * @param {SHA256Hash} instanceIdHash
  * @param {boolean} [_createIfMissing= false] - Ignored because on this platform it has no function
+ * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
+ * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @param {string} [name='OneDB')]
  * @returns {Promise<undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
@@ -112,6 +149,7 @@ export function getDbInstance (): IDBDatabase {
 export function initStorage (
     instanceIdHash: SHA256Hash,
     _createIfMissing?: boolean = false,
+    wipeStorage?: boolean = false,
     name?: string = 'OneDB'
 ): Promise<void> {
     return new Promise((resolve, reject): void => {
@@ -160,7 +198,7 @@ export function initStorage (
             // Now store is available to be populated
             // Unused because the onsuccess handler is automatically called.
             // request.transaction.oncomplete = event => {};
-            for (const type: string of ['objects', 'tmp', 'version-maps', 'reverse-maps']) {
+            for (const type: string of STORAGE_TYPES) {
                 if (!db.objectStoreNames.contains(type)) {
                     // We don't have keys (or structured data), nor indexes, so we do not need the
                     // IDBObjectStore object returned by the function. See
@@ -173,7 +211,12 @@ export function initStorage (
 
         request.onsuccess = (): void => {
             database = request.result;
-            resolve();
+
+            if (wipeStorage) {
+                wipeStorageFn().then(resolve).catch(reject);
+            } else {
+                resolve();
+            }
         };
     });
 }

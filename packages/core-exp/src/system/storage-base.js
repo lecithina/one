@@ -27,6 +27,8 @@ import type {StorageDirTypes} from '../storage-base-common.js';
  * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
  * created, including all directories. If `false` and the instance does not exist the promise is
  * rejected with an error.
+ * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
+ * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @param {...*} optionalArgs
  * @returns {Promise<undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
@@ -34,6 +36,7 @@ import type {StorageDirTypes} from '../storage-base-common.js';
 export async function initStorage (
     instanceIdHash: SHA256Hash,
     createIfMissing?: boolean = false,
+    wipeStorage?: boolean = false,
     ...optionalArgs: any
 ): Promise<void> {
     throw new Error('dummy');

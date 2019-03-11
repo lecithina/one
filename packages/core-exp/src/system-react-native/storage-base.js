@@ -36,7 +36,16 @@ import {getTypeFromMicrodata} from '../util/object.js';
 import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
 import {isHash} from '../util/type-checks.js';
 
-const {exists: fileExists, ls, mkdir, readFile, appendFile, createFile, writeFile} = RNFetchBlob.fs;
+const {
+    exists: fileExists,
+    ls,
+    mkdir,
+    readFile,
+    appendFile,
+    createFile,
+    writeFile,
+    unlink
+} = RNFetchBlob.fs;
 
 /**
  * This sets the names for the sub-directories - the initStorage() method prepends the parent-level
@@ -70,6 +79,7 @@ export function getStorageDirs (type: StorageDirTypes): string {
  * that filters EEXIST from the errors. That it can also create multiple directories instead of
  * taking just one parameter is the much less important reason.
  * @private
+ * @static
  * @param {...string} directories
  * @returns {Promise<undefined>}
  */
@@ -95,6 +105,25 @@ async function mkDirs (...directories: Array<string>): Promise<void> {
 }
 
 /**
+ * @private
+ * @static
+ * @param {...string} directories
+ * @returns {Promise<undefined>}
+ */
+async function wipeStorageFn (...directories: Array<string>): Promise<void> {
+    await Promise.all(
+        directories.map(
+            async (directory: string) => {
+                const files: Array<string> = await ls(directory);
+                await Promise.all(
+                    files.map((file: string) => unlink(directory + '/' + file))
+                );
+            }
+        )
+    );
+}
+
+/**
  * The react-native specific storage initialization involves creation of the given directory
  * if it does not exist yet (but this is not recursive so the parent directory has to already
  * exist).
@@ -112,6 +141,8 @@ async function mkDirs (...directories: Array<string>): Promise<void> {
  * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
  * created, including all directories. If `false` and the instance does not exist the promise is
  * rejected with an error.
+ * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
+ * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @param {string} [directory='/storage/emulated/0/ONE/']
  * @returns {Promise<undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
@@ -119,6 +150,7 @@ async function mkDirs (...directories: Array<string>): Promise<void> {
 export async function initStorage (
     instanceIdHash: SHA256Hash,
     createIfMissing?: boolean = false,
+    wipeStorage?: boolean = false,
     directory?: string = '/storage/emulated/0/ONE/'
 ): Promise<void> {
     if (directory === undefined) {
@@ -147,6 +179,12 @@ export async function initStorage (
     await mkDirs(directory);
     await mkDirs(directory + '/' + instanceIdHash);
     await mkDirs(...Object.keys(STORAGE_DIR).map((key: StorageDirTypes) => STORAGE_DIR[key]));
+
+    if (wipeStorage) {
+        await wipeStorageFn(
+            ...Object.keys(STORAGE_DIR).map((key: StorageDirTypes) => STORAGE_DIR[key])
+        );
+    }
 }
 
 /**
