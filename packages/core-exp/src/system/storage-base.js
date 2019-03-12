@@ -29,7 +29,7 @@ import type {StorageDirTypes} from '../storage-base-common.js';
  * rejected with an error.
  * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
- * @param {...*} optionalArgs
+ * @param {string} [directory] - Platform dependent optional identifier of the storage location
  * @returns {Promise<undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
@@ -37,7 +37,7 @@ export async function initStorage (
     instanceIdHash: SHA256Hash,
     createIfMissing?: boolean = false,
     wipeStorage?: boolean = false,
-    ...optionalArgs: any
+    directory?: string
 ): Promise<void> {
     throw new Error('dummy');
 }
