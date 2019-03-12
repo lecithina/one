@@ -21,7 +21,7 @@ import type {
     RecipeRule,
     Void
 } from './core-types.js';
-import type {ValueAndPosition} from './microdata-to-object.js';
+import type {ContextObj} from './microdata-to-object.js';
 
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {parseHeader} from './microdata-to-object.js';
@@ -140,10 +140,14 @@ function extractIdObject<T: OneObjectTypes> (
     microdata: string,
     expectedType?: $ElementType<T, 'type'> | '*' | Array<$ElementType<T, 'type'>> = '*'
 ): Void<string> {
+    const parseContext: ContextObj = {
+        html: microdata,
+        position: 0
+    };
     // This throws an error if there is no valid ONE microdata header (the rest is ignored)
-    const {value: type, position: openingSpanEnd}: ValueAndPosition<OneObjectTypeNames> = parseHeader(
-        microdata,
-        new Set(Array.isArray(expectedType) ? expectedType : [expectedType])
+    const type: OneObjectTypeNames = parseHeader(
+        new Set(Array.isArray(expectedType) ? expectedType : [expectedType]),
+        parseContext
     );
 
     if (!isVersionedObjectType(type)) {
@@ -155,12 +159,12 @@ function extractIdObject<T: OneObjectTypes> (
     // Outer ONE object <span> tag with the type information. Make it ID-object microdata by
     // inserting the virtual (never found in storage) attribute used to make hashes of ID
     // objects different from hashes of regular objects with (coincidentally) only ID properties
-    let idMicrodata = '<span ' + ID_OBJECT_ATTR + microdata.substring(5, openingSpanEnd);
+    let idMicrodata = '<span ' + ID_OBJECT_ATTR + microdata.substring(5, parseContext.position);
 
-    let firstTagStart: number = openingSpanEnd;
+    let firstTagStart: number = parseContext.position;
     // If the property is an array there can be more than one span tag for the same itemprop and
     // we will need to find the last one too.
-    let lastTagStart: number = openingSpanEnd;
+    let lastTagStart: number = parseContext.position;
 
     // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
     const rulesLength: number = recipe.rule.length;

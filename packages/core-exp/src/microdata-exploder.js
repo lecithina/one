@@ -58,8 +58,21 @@ import type {
     ReferenceToIdObj,
     Void
 } from './core-types.js';
-import type {ValueAndPosition} from './microdata-to-object.js';
 import type {AnyObjectCreation, WriteStorageApi} from './storage.js';
+
+/**
+ * This type is used in the ONE microdata parsing modules. It is used to return the value that a
+ * particular parser sub-function successfully parsed (if any) and up to what position in the
+ * microdata string it advanced.
+ * @private
+ * @typedef {Object} ValueAndPosition
+ * @property {*} value - Any value, this is the result of parsing a ONE microdata string.
+ * @property {number} position - The position in the microdata string up to which parsing got so far
+ */
+type ValueAndPosition<+T> = {|
+    +value: T,
+    +position: number
+|};
 
 import {CONVERSION_FUNCTIONS} from './microdata-to-object.js';
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';

@@ -12,8 +12,15 @@
  * @module
  */
 
-import type {RecipeRule, ReferenceObj, ReferenceToIdObj, Void} from './core-types.js';
-import type {ValueAndPosition} from './microdata-to-object.js';
+import type {
+    OneObjectTypeNames,
+    OneObjectTypes,
+    RecipeRule,
+    ReferenceObj,
+    ReferenceToIdObj,
+    Void
+} from './core-types.js';
+import type {ContextObj} from './microdata-to-object.js';
 import type {ArrayValueMap} from './util/function.js';
 
 /**
@@ -125,28 +132,27 @@ function findAllReferenceHashes (
         const itempropBegin = microdata.lastIndexOf('"', position - 1);
         const itemprop: string = microdata.substring(itempropBegin + 1, position);
 
-        const parsed: ValueAndPosition<Void<ReferenceObj | ReferenceToIdObj>> = parseInnerObject(
-            microdata,
-            REFERENCE,
-            itempropBegin - 15,  // '<span itemprop='.length
-            itemprop
-        );
+        const parseContext: ContextObj = {
+            html: microdata,
+            position: itempropBegin - 15  // '<span itemprop='.length
+        };
+        const obj: Void<OneObjectTypes> = parseInnerObject(REFERENCE, itemprop, parseContext);
 
-        if (parsed.value === undefined) {
+        if (obj === undefined) {
             throw new Error(
                 `Parsing of included object at itemprop "${itemprop}" (${itempropBegin - 15}) failed`
             );
         }
 
         // New position: End of this Reference object
-        position = parsed.position;
+        position = parseContext.position;
 
         returns.add(
             itemprop,
             {
                 start: itempropBegin - 15,
                 end: position,
-                reference: parsed.value
+                reference: ((obj: any): ReferenceObj | ReferenceToIdObj)
             }
         );
     }
@@ -265,10 +271,14 @@ async function implodeMicrodata (
         microdata
     );
 
-    const {value: objType} = parseHeader(microdata);
+    const parseContext = {
+        html: microdata,
+        position: 0
+    };
+    const type: OneObjectTypeNames = parseHeader(undefined, parseContext);
 
     const getFile = createGetFile(idReferenceCallback);
-    const mapFn = createMapFn(objType, getFile);
+    const mapFn = createMapFn(type, getFile);
 
     const loadedRefs: Map<string, ImploderSectionWithMicrodata> = await refs.mapAsync(mapFn);
 
