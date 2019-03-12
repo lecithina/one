@@ -113,7 +113,7 @@ async function initInstance ({
 
     // Throws an error if createIfMissing is falsy and the instance (and its directories)
     // does not exist
-    await initStorage(instanceIdHash, createIfMissing, directory);
+    await initStorage(instanceIdHash, createIfMissing, false, directory);
 
     try {
         // Attempt to load the *latest* version, ignore "file not found"
