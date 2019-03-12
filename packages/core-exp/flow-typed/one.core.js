@@ -90,13 +90,13 @@ type OneTest$EmailObj = {
     type: 'OneTest$Email',
     messageID: string,
     subject?: string,
-    from?: Array<{type: 'ReferenceToId', idHash: SHA256Hash}>,
-    to?: Array<{type: 'ReferenceToId', idHash: SHA256Hash}>,
+    from?: Array<Object>,
+    to?: Array<Object>,
     date?: number,
-    html?: SHA256Hash,
-    text?: SHA256Hash,
-    rawEmail?: SHA256Hash,
-    attachment?: Array<SHA256Hash>
+    html?: string,
+    text?: string,
+    rawEmail?: string,
+    attachment?: Array<string>
 };
 
 type OneTest$ImapAccountObj = {
