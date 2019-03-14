@@ -76,6 +76,7 @@ async function initInstance ({
     email,
     instanceName,
     createIfMissing,
+    wipeStorage = false,
     directory
 }: InstanceOptionsObj): Promise<InstanceObj> {
     // Our architecture is setup so that one Javascript runtime environment can run one
@@ -113,7 +114,7 @@ async function initInstance ({
 
     // Throws an error if createIfMissing is falsy and the instance (and its directories)
     // does not exist
-    await initStorage(instanceIdHash, createIfMissing, false, directory);
+    await initStorage(instanceIdHash, createIfMissing, wipeStorage, directory);
 
     try {
         // Attempt to load the *latest* version, ignore "file not found"
