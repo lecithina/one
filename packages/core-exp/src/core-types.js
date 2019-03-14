@@ -628,13 +628,15 @@ export type InstanceIdObj = {|
  * @global
  * @typedef {Object} InstanceOptionsObj
  * @property {'InstanceOptions'} type
- * @property {string} email The email address of the user owning this ONE application
+ * @property {string} email - The email address of the user owning this ONE application
  * instance
- * @property {string} instanceName A name given to the instance by the user
+ * @property {string} instanceName - A name given to the instance by the user
  * @property {boolean} [createIfMissing] If `true` and the instance does not yet exist
  * it is created, including all directories. If `false` and the instance does not exist the
  * promise is rejected with an error.
- * @property {string} [directory] For filesystem based storage (node.js) the directory
+ * @property {boolean} [wipeStorage] - If `true` **all files in storage will be deleted** when
+ * the instance is initialized. All files means *every single file*. Storage is wiped clean.
+ * @property {string} [directory] - For filesystem based storage (node.js) the directory
  * where this ONE instances can store and read its objects. On browsers the name of the IndexedDB
  * database, if this is not set a default of "OneDB" is used. This option is unused on mobile
  * (react-native).
@@ -644,6 +646,7 @@ export type InstanceOptionsObj = {
     email: string,
     instanceName: string,
     createIfMissing?: boolean,
+    wipeStorage?: boolean,
     directory?: string
 };
 
