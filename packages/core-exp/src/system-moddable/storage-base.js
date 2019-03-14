@@ -69,7 +69,9 @@ function wipeStorageFn (): void {
 
     // noinspection JSAssignmentUsedAsCondition,AssignmentResultUsedJS
     while (item = iterator.next()) {  // eslint-disable-line no-cond-assign
-        File.delete(STORAGE_BASE + item.name);
+        if (!File.delete(STORAGE_BASE + item.name)) {
+            throw new Error(`Could not delete ${STORAGE_BASE + item.name}`);
+        }
     }
 }
 
@@ -77,8 +79,8 @@ function wipeStorageFn (): void {
  * There is nothing to initialize on the "Moddable" platform. There only is a flat SPIFFS filesystem
  * @static
  * @async
- * @param {SHA256Hash} instanceIdHash
- * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
+ * @param {SHA256Hash} _instanceIdHash
+ * @param {boolean} [_createIfMissing] - If `true` and the instance does not yet exist it is
  * created, including all directories. If `false` and the instance does not exist the promise is
  * rejected with an error.
  * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
@@ -87,8 +89,8 @@ function wipeStorageFn (): void {
  * @returns {Promise<undefined>}
  */
 async function initStorage (            // eslint-disable-line require-await
-    instanceIdHash: SHA256Hash,         // eslint-disable-line no-unused-vars
-    createIfMissing?: boolean = false,  // eslint-disable-line no-unused-vars
+    _instanceIdHash: SHA256Hash,
+    _createIfMissing?: boolean = false,
     wipeStorage?: boolean = false,
     directory?: string
 ): Promise<void> {
