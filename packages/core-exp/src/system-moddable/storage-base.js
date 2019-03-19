@@ -40,17 +40,17 @@ let STORAGE_BASE = '/spiffs/';
 /**
  * @private
  * @static
- * @param {StorageDirTypes} [type='objects']
+ * @param {(undefined|'o'|'v'|'r')} [typeChar='o'] The first letter of the `StorageDirTypes` type
  * @returns {Array<string>} Synchronous I/O on this platform, so the return value is not a promise
  */
-function readdir (type?: StorageDirTypes = 'objects'): Array<string> {
+function readdir (typeChar?: string = 'o'): Array<string> {
     const iterator = new Iterator(STORAGE_BASE);
     const files: Array<string> = [];
     let item;
 
     // noinspection JSAssignmentUsedAsCondition,AssignmentResultUsedJS
     while (item = iterator.next()) {  // eslint-disable-line no-cond-assign
-        if (item.name.startsWith(type.charAt(0))) {
+        if (item.name.startsWith(typeChar)) {
             files.push(item.name);
         }
     }
@@ -396,11 +396,8 @@ async function exists (  // eslint-disable-line require-await
  */
 function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
     return new Promise((resolve, _reject): void => {
-        const files: Array<string> = readdir();
-
         resolve(
-            // No checks: We assume the storage state to be normal.
-            ((files: any): Array<SHA256Hash>)
+            ((readdir(): any): Array<SHA256Hash>)
         );
     });
 }
@@ -411,11 +408,8 @@ function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
  */
 function listAllIdHashes (): Promise<Array<SHA256Hash>> {
     return new Promise((resolve, _reject): void => {
-        const files: Array<string> = readdir('version-maps');
-
         resolve(
-            // No checks: We assume the storage state to be normal.
-            ((files: any): Array<SHA256Hash>)
+            ((readdir('v'): any): Array<SHA256Hash>)
         );
     });
 }
@@ -426,9 +420,9 @@ function listAllIdHashes (): Promise<Array<SHA256Hash>> {
  */
 function listAllReverseMapNames (): Promise<Array<string>> {
     return new Promise((resolve, _reject): void => {
-        const files: Array<string> = readdir('reverse-maps');
-
-        resolve(files);
+        resolve(
+            readdir('r')
+        );
     });
 }
 
