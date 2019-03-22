@@ -40,7 +40,7 @@ let STORAGE_BASE = '/spiffs/';
 /**
  * @private
  * @static
- * @param {(undefined|'o'|'v'|'r')} [typeChar='o'] The first letter of the `StorageDirTypes` type
+ * @param {(undefined|'o'|'v'|'r')} [typeChar='o'] - The first letter of the `StorageDirTypes` type
  * @returns {Array<string>} Synchronous I/O on this platform, so the return value is not a promise
  */
 function readdir (typeChar?: string = 'o'): Array<string> {
