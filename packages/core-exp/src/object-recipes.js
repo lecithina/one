@@ -172,8 +172,7 @@ export function ensureRecipe (type: string): OneObjectTypeNames {
  * }
  * ```
  * @static
- * @param {OneObjectTypeNames|string} type - The name of a ONE object type for which we have a
- *     recipe
+ * @param {OneObjectTypeNames|string} type - The name of a ONE type for which we have a recipe
  * @returns {RecipeObj} returns a Recipe object describing the ONE object type
  * @throws {TypeError} If the given type is unknown
  */
@@ -405,8 +404,6 @@ export function resolveRuleInheritance (source: RecipeRule): RecipeRule {
 // INITIALIZATION - Add the core ONE types to the runtime environment
 
 for (const recipe: RecipeObj of CORE_RECIPES) {
-    if (!recipes.has(recipe.name)) {
-        addRecipeToRuntime(recipe);
-        coreTypes.add(recipe.name);
-    }
+    addRecipeToRuntime(recipe);
+    coreTypes.add(recipe.name);
 }
