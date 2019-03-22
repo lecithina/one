@@ -38,10 +38,10 @@ import {isObject} from './type-checks.js';
  * These alternatives work for simple data-only objects without cycles:
  *
  * ### Shallow clones (**fastest option!**)
- * <code>const clone = Object.assign({}, obj)</code>
+ * <code>const clone = Object.assign({}, obj);</code>
  *
  * ### Deep clones
- * <code>const clone = JSON.parse(JSON.stringify(obj))</code>
+ * <code>const clone = JSON.parse(JSON.stringify(obj));</code>
  *
  * JSON.stringify does not work for special values such as Infinity, sparse arrays, NaN, undefined
  * and any built-in objects such as Date and does not deal with cycles and built-in object types

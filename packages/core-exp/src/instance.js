@@ -29,8 +29,8 @@ import {createMessageBus} from './message-bus.js';
 import {
     getKnownTypes,
     hasRecipe,
-    removeRecipeFromWorkingMemory,
-    temporarilyAddRecipeToRuntime
+    removeRecipeFromRuntime,
+    addRecipeToRuntime
 } from './object-recipes.js';
 import {initStorage} from './system/storage-base.js';
 import {getObjectWithType} from './storage-unversioned-objects.js';
@@ -49,7 +49,7 @@ let OwnerId: Void<PersonObj>;
 
 /**
  * @static
- * @returns {undefined|string} Returns the `name` property of the {@link InstanceObj|Instance
+ * @returns {string|undefined} Returns the `name` property of the {@link InstanceObj|Instance
  * object} of the currently active instance, or `undefined` if the instance has not been
  * initialized yet
  */
@@ -144,7 +144,7 @@ async function initInstance ({
     // those types
     await Promise.all(
         (Instance.recipe || []).map(async (ref: ReferenceObj): Promise<void> =>
-            temporarilyAddRecipeToRuntime(
+            addRecipeToRuntime(
                 await getObjectWithType(ref.hash, 'Recipe')
             )
         )
@@ -189,7 +189,7 @@ async function initInstance ({
  * const ObjectRecipes from 'one.core/lib/object-recipes.js');
  *
  * if (!ObjectRecipes.hasRecipe('Mailbox')) {
- *     ObjectRecipes.temporarilyAddRecipeToRuntime({
+ *     ObjectRecipes.addRecipeToRuntime({
  *         type: 'Recipe',
  *         name: 'Mailbox',
  *         rule: [
@@ -243,7 +243,7 @@ async function registerRecipes (
     // This will throw an error if there is a problem with a Recipe object.
     recipes
     .filter((recipe: RecipeObj) => !hasRecipe(recipe.name))
-    .forEach(temporarilyAddRecipeToRuntime);
+    .forEach(addRecipeToRuntime);
 
     // If we are given a storage write API object from a running Plan we will use its Plan
     // function instead of the global one, so that the Plan executed to update the instance
@@ -277,11 +277,11 @@ async function registerRecipes (
  * @returns {undefined}
  */
 function closeInstance (): void {
-    // Core recipes that must not be deleted are skipped (removeRecipeFromWorkingMemory() returns
+    // Core recipes that must not be deleted are skipped (removeRecipeFromRuntime() returns
     // false), return values (boolean, indicating recipe removal/failure) are ignored
     getKnownTypes()
     .forEach(
-        (type: OneObjectTypeNames): boolean => removeRecipeFromWorkingMemory(type)
+        (type: OneObjectTypeNames): boolean => removeRecipeFromRuntime(type)
     );
 
     Instance = undefined;
