@@ -40,11 +40,11 @@ import type {MessageBusObj} from './message-bus.js';
 import {getInstanceName} from './instance.js';
 import {createMessageBus} from './message-bus.js';
 import {uniqueArrayFromArray} from './util/function.js';
-import {isObject, isString} from './util/type-checks.js';
+import {getObjTypeName, isObject, isString} from './util/type-checks.js';
 
 const MessageBus: MessageBusObj = createMessageBus('logger');
 
-const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === '[object Window]';
+const isBrowser = typeof window !== 'undefined' && getObjTypeName(window) === 'Window';
 
 // ANSI terminal codes to turn on certain font effects
 const COLOR = isBrowser ? {
