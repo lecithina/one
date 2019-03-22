@@ -141,7 +141,7 @@ export function ensureRecipe (type: string): OneObjectTypeNames {
  *
  * ### Example
  *
- * See {@link module:object-recipes.temporarilyAddRecipeToRuntime|temporarilyAddRecipeToRuntime}
+ * See {@link module:object-recipes.addRecipeToRuntime|addRecipeToRuntime}
  * for an example of a definition of a versioned ONE object. Using that example of a `Mailbox`
  * object the following code
  * ```
@@ -172,7 +172,8 @@ export function ensureRecipe (type: string): OneObjectTypeNames {
  * }
  * ```
  * @static
- * @param {OneObjectTypeNames|string} type - The name of a ONE object type for which we have a recipe
+ * @param {OneObjectTypeNames|string} type - The name of a ONE object type for which we have a
+ *     recipe
  * @returns {RecipeObj} returns a Recipe object describing the ONE object type
  * @throws {TypeError} If the given type is unknown
  */
@@ -227,7 +228,7 @@ export function getRecipe (type: string): RecipeObj {
  * const ObjectRecipes from 'one.core/lib/object-recipes.js');
  *
  * if (!ObjectRecipes.hasRecipe('Mailbox')) {
- *     ObjectRecipes.temporarilyAddRecipeToRuntime({
+ *     ObjectRecipes.addRecipeToRuntime({
  *         type: 'Recipe',
  *         name: 'Mailbox',
  *         rule: [
@@ -265,18 +266,18 @@ export function getRecipe (type: string): RecipeObj {
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
  * (incomplete) tests detect
  */
-export function temporarilyAddRecipeToRuntime (
-    uncheckedRecipe: $ReadOnly<RecipeObj>
-): void {
+export function addRecipeToRuntime (uncheckedRecipe: $ReadOnly<RecipeObj>): void {
     // Throws a TypeError if it is not a valid Recipe object
     const recipe: RecipeObj = ensureRecipeObj(uncheckedRecipe);
 
+    // We could ignore this because it has no immediate effect, but code that avoids it usually
+    // is noticeable better - cleaner, more logical, easier to maintain.
     if (recipes.has(recipe.name)) {
         throw new Error(`A recipe for type "${recipe.name}" already exists`);
     }
 
-    // Note: "isId:true" is only allowed in top level rules, so we don't have to recurse into
-    // nested object rules
+    // "isId:true" is only allowed in top level rules, so we don't have to recurse into nested
+    // object rules and only have to examine the top level in this loop.
     if (recipe.rule.some((rule: RecipeRule): boolean | void => rule.isId)) {
         versioneObjects.add(recipe.name);
     }
@@ -286,10 +287,12 @@ export function temporarilyAddRecipeToRuntime (
     for (const [target, source]: [RecipeRule, RecipeRule] of links) {
         namedRulesMap.set(
             target,
-            // FLow type cast because Object.assign's result is untyped
-            ((
-                Object.assign({}, target, source, {inheritFromNamedRule: undefined}): any
-            ): RecipeRule)
+            Object.assign(
+                (({}: any): RecipeRule),  // Will be this type after the assigment
+                target,
+                source,
+                {inheritFromNamedRule: undefined}
+            )
         );
     }
 
@@ -305,7 +308,7 @@ export function temporarilyAddRecipeToRuntime (
  * @returns {boolean} Returns true if the recipe existed and has been removed, or false if the
  * recipe does not exist or if it is a core type that must not be removed.
  */
-export function removeRecipeFromWorkingMemory (type: string): boolean {
+export function removeRecipeFromRuntime (type: string): boolean {
     if (coreTypes.has(type)) {
         return false;
     }
@@ -320,7 +323,7 @@ export function removeRecipeFromWorkingMemory (type: string): boolean {
  *
  * ### Example
  *
- * See {@link module:object-recipes.temporarilyAddRecipeToRuntime|temporarilyAddRecipeToRuntime}
+ * See {@link module:object-recipes.addRecipeToRuntime|addRecipeToRuntime}
  * for an example of a definition of a versioned ONE object. Using that example of a `Mailbox`
  * object the following call would return `true` and the output would be `"Mailbox" is a
  * versioned type`:
@@ -403,7 +406,7 @@ export function resolveRuleInheritance (source: RecipeRule): RecipeRule {
 
 for (const recipe: RecipeObj of CORE_RECIPES) {
     if (!recipes.has(recipe.name)) {
-        temporarilyAddRecipeToRuntime(recipe);
+        addRecipeToRuntime(recipe);
         coreTypes.add(recipe.name);
     }
 }

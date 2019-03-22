@@ -63,7 +63,7 @@ import {MESSAGE_TYPES} from './chum-base.js';
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {convertMicrodataToObject} from './microdata-to-object.js';
 import {findLinkedHashesInObject} from './util/object-find-links.js';
-import {temporarilyAddRecipeToRuntime} from './object-recipes.js';
+import {addRecipeToRuntime} from './object-recipes.js';
 import {createTrackingPromise} from './util/promise.js';
 import {exists} from './system/storage-base.js';
 import {USE_BASE64} from './system/storage-streams.js';
@@ -281,7 +281,7 @@ export function createRequestFunctions (
         // The recipes won't be added to the instance until the end of the Chum. This won't lead
         // to "Recipe already exists" errors thrown by that function because this function is
         // memoized and therefore called only once for a given recipe (identified by the hash).
-        temporarilyAddRecipeToRuntime(recipeObj);
+        addRecipeToRuntime(recipeObj);
 
         // "await" for potential stacktrace in case of failure
         return await WriteStorage.storeVersionedObject(recipeObj);
