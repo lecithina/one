@@ -14,6 +14,7 @@
  */
 
 import {PLATFORMS} from '../platforms.js';
+import {getObjTypeName} from '../util/type-checks.js';
 
 /**
  * Platform-specific string constant, here: platforms:PLATFORMS.REACT_NATIVE
@@ -24,7 +25,7 @@ export const platform = PLATFORMS.REACT_NATIVE;
 
 // React Native issue: https://github.com/facebook/react-native/issues/19594
 
-if (Object.prototype.toString.call(new Map()) !== '[object Map]') {
+if (getObjTypeName(new Map()) !== 'Map') {
     Object.defineProperty(
         Map.prototype,
         Symbol.toStringTag,
@@ -37,7 +38,7 @@ if (Object.prototype.toString.call(new Map()) !== '[object Map]') {
     );
 }
 
-if (Object.prototype.toString.call(new Set()) !== '[object Set]') {
+if (getObjTypeName(new Set()) !== 'Set') {
     Object.defineProperty(
         Set.prototype,
         Symbol.toStringTag,
