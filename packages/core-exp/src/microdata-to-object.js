@@ -176,6 +176,11 @@ import type {
  * This type is used in the ONE microdata parsing modules. It is used to store the last value that
  * a particular parser sub-function successfully parsed (if any) as well as the position in the
  * microdata string up to which parsing has advanced.
+ *
+ * <i>Programming style note:</i> Most people would make the whole parser a class and use `this`
+ * as the context object. We chose to be explicit, which avoids `this` binding issues if an
+ * individual parsing function is to be used standalone (since we export a number of those
+ * individual partial parser functions that parse only a small section).
  * @typedef {Object} ContextObj
  * @property {string} html - Read-only property pointing to the microdata string being parsed
  * @property {number} position - The position in the microdata string up to which parsing got so far
