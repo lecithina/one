@@ -791,7 +791,7 @@ async function createManyObjectsThroughImpurePlan (
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
     // to the exact type.
 ): Promise<Array<any>> {
-    const planResult: PlanResult = await callPlan(planOptions, true, args);
+    const planResult: PlanResult = await callPlan(planOptions, false, args);
 
     // Throw away the PlanEnd object which is there for internal uses.
     return planResult.results;
@@ -828,7 +828,7 @@ async function createSingleObjectThroughImpurePlan (
     // "VersionedObjectResult". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type.
 ): Promise<any> {
-    const planResult: PlanResult = await callPlan(planOptions, true, args);
+    const planResult: PlanResult = await callPlan(planOptions, false, args);
 
     if (planResult.results.length === 1) {
         // Throw away the PlanEnd object which is there for internal uses.
