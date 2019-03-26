@@ -18,7 +18,7 @@
 // leads to @babel adding in its runtime helper _interopRequireDefault(). With this ES 2015
 // import syntax _only_ do we get @babel to produce the same coe that we would get if we wrote
 // this with CommonJS require() ourselves.
-import * as WebSocket from 'ws';
+import * as WS from 'ws';
 
 /**
  * Create a WebSocket object.
@@ -27,5 +27,5 @@ import * as WebSocket from 'ws';
  * @returns {WebSocket}
  */
 export function createWebSocket (url: string): WebSocket {
-    return new WebSocket(url);
+    return new WS(url);
 }
