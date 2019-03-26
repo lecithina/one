@@ -31,4 +31,3 @@ all=error
 unclear-type=off
 untyped-import=off
 dynamic-export=off
-
