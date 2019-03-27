@@ -35,7 +35,7 @@ import {getObject, getObjectWithType} from './storage-unversioned-objects.js';
 import {referenceObjectsHandler} from './storage-references-handler.js';
 import {calculateIdHashOfObj} from './util/object.js';
 import {convertObjToMicrodata} from './object-to-microdata.js';
-import {hasRecipe, isVersionedObjectType} from './object-recipes.js';
+import {isVersionedObjectType} from './object-recipes.js';
 import {setIdHash} from './storage-id-hash-cache.js';
 import {isObject} from './util/type-checks.js';
 import {getNthVersionMapEntry} from './version-map-query.js';
@@ -104,12 +104,6 @@ async function storeVersionedObject<T: OneVersionedObjectTypes> (
     if (!isObject(obj)) {
         throw new TypeError(
             `Parameter must be an object but is "${typeof obj}", value: ${JSON.stringify(obj)}`
-        );
-    }
-
-    if (!hasRecipe(obj.type)) {
-        throw new TypeError(
-            `Object is not a known ONE object type: ${JSON.stringify(obj)}`
         );
     }
 
@@ -267,7 +261,6 @@ async function getVersionedObjectByHash (
     const obj: OneObjectTypes = await getObject(hash);
 
     if (isVersionedObjectType(obj.type)) {
-        // Force a Flow type cast: We KNOW now for sure that this is a versioned ONE object
         return ((obj: any): OneVersionedObjectTypes);
     }
 
