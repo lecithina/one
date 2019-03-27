@@ -30,8 +30,9 @@ import type {
 } from './storage.js';
 
 import {ensureVersionedObjectTypeName, isVersionedObjectType} from './object-recipes.js';
+import {calculatePlanEndHash} from './plan-PlanEnd-hash.js';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common.js';
-import {getObject, unversionedObjEvent} from './storage-unversioned-objects.js';
+import {getObject, getObjectWithType, unversionedObjEvent} from './storage-unversioned-objects.js';
 import {getVersionedObjectByHash, versionedObjEvent} from './storage-versioned-objects.js';
 import {createVersionMapOrAppendEntry} from './version-map-updater.js';
 
@@ -132,7 +133,6 @@ async function createPreviousVersionedObjectCreation (
 }
 
 /**
- * WE ALREADY HAVE THIS PLAN'S RESULT(S):
  * This function is used by createObjectsWithPlan() when it is found the same Plan has already been
  * executed at some point and we already have its results. It retrieves objects from storage
  * based on concrete object hashes (and not ID-object hashes), and since objects don't change
@@ -141,24 +141,50 @@ async function createPreviousVersionedObjectCreation (
  *
  * The ONE object creation results returned to the caller by the previous Plan are stored in a
  * different format and have to be transformed back into object creation result objects.
- * @static
- * @async
+ *
+ * When this function is called the exact same Plan either
+ *  - Already ran and we can simply return the previous results,
+ *  - Already ran but didn't finish successfully.
+ * We find out if it finished by trying to load the Plan's matching PlanEnd object.
+ * @private
+ * @param {SHA256Hash} planHash
  * @param {PlanOptions} planOptions
- * @param {PlanEndObj} previousPlanEndObj
- * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
- * VersionedObjectResult objects plus the PlanEnd object.
+ * @returns {Promise<PlanResult>}
  */
-async function getPreviousResult (
+export async function handleExistingPurePlan (
+    planHash: SHA256Hash,
     {
         versionMapPolicy = {}
     }: PlanOptions,
-    previousPlanEndObj: PlanEndObj
 ): Promise<PlanResult> {
+    const planEndHash: SHA256Hash = await calculatePlanEndHash(planHash);
+
+    let planEndObj: PlanEndObj;
+
+    try {
+        // This is (a) - If the promise resolves with a PlanEnd object this Plan was already
+        // run and is finished.
+        planEndObj = await getObjectWithType(planEndHash, 'PlanEnd');
+    } catch (err) {
+        if (err.name === 'FileNotFoundError') {
+            // Plans that are still running don't end up here, they are prevented by the
+            // code in callPlan() which returns the promise of the already running Plan to
+            // the caller.
+            throw new Error(`Found aborted Plan ${planHash} (no corresponding PlanEnd object)`);
+        }
+
+        throw err;
+    }
+
+    // We found a PlanEnd object, because if not an Error would be thrown; "force:true" is
+    // useless if a Plan has no previous PlanEnd object.
+
+    // The "await" statements enable the try/catch for these promises
     const results: Array<AnyObjectCreation> = await Promise.all(
-        previousPlanEndObj.returns.map(
-            (hash: SHA256Hash): Promise<AnyObjectCreation> => {
-                const previousResult: Void<ObjectCreationResult> = previousPlanEndObj.object.find(
-                    (r: ObjectCreationResult) => r.reference.hash === hash
+        planEndObj.returns.map(
+            (objHash: SHA256Hash): Promise<AnyObjectCreation> => {
+                const previousResult: Void<ObjectCreationResult> = planEndObj.object.find(
+                    (r: ObjectCreationResult) => r.reference.hash === objHash
                 );
 
                 if (previousResult) {
@@ -168,24 +194,22 @@ async function getPreviousResult (
                         // if the policy says that it should be updated.
                         createPreviousVersionedObjectCreation(
                             previousResult,
-                            previousPlanEndObj.plan,
+                            planEndObj.plan,
                             versionMapPolicy
                         ) :
                         createPreviousUnversionedObjectResult(previousResult);
                 }
 
                 throw new Error(
-                    `While recreating the result of Plan ${previousPlanEndObj.plan}: ` +
-                    `Hash ${hash} not found in the results of the previous PlanEnd object`
+                    `While recreating the result of Plan ${planEndObj.plan}: ` +
+                    `Hash ${objHash} not found in the results of the previous PlanEnd object`
                 );
             }
         )
     );
 
     return {
-        planEnd: previousPlanEndObj,
+        planEnd: planEndObj,
         results
     };
 }
-
-export {getPreviousResult};
