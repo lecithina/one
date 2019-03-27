@@ -81,18 +81,19 @@ export type WritersResults = {|
 
 import {createMessageBus} from './message-bus.js';
 import {load as loadModule, requireModule} from './module-loader.js';
-import {writeUTF8TextFile} from './system/storage-base.js';
 import {hasRecipe} from './object-recipes.js';
 import {convertObjToMicrodata} from './object-to-microdata.js';
-import {settleParallel, timeout} from './util/promise.js';
-import {CREATION_STATUS} from './storage-base-common.js';
-import {createPlanStorageAPI} from './plan-storage-api.js';
-import {getObjectWithType, storeUnversionedObject} from './storage-unversioned-objects.js';
-import {getPreviousResult} from './plan-existing-results.js';
-import {rollback} from './plan-rollback.js';
-import {referenceObjectsHandler} from './storage-references-handler.js';
-import {isObject} from './util/type-checks.js';
+import {handleExistingPurePlan} from './plan-existing-results.js';
 import {calculatePlanEndHash} from './plan-PlanEnd-hash.js';
+import {createPlanStorageAPI} from './plan-storage-api.js';
+import {rollback} from './plan-rollback.js';
+import {CREATION_STATUS} from './storage-base-common.js';
+import {storeUnversionedObject} from './storage-unversioned-objects.js';
+import {referenceObjectsHandler} from './storage-references-handler.js';
+import {writeUTF8TextFile} from './system/storage-base.js';
+import {settleParallel, timeout} from './util/promise.js';
+import {isObject} from './util/type-checks.js';
+
 import {stringify} from './util/sorted-stringify.js';
 
 const MessageBus: MessageBusObj = createMessageBus('plan');
@@ -422,46 +423,6 @@ async function createNewPlanResult (
         planEnd: planEndObj,
         results: returnedObjResults
     };
-}
-
-/**
- * When this function is called the exact same Plan either
- *  - Already ran and we can simply return the previous results,
- *  - Already ran but didn't finish successfully.
- * We find out if it finished by trying to load the Plan's matching PlanEnd object.
- * @private
- * @param {SHA256Hash} hash
- * @param {PlanOptions} planOptions
- * @returns {Promise<PlanResult>}
- */
-async function handleExistingPurePlan (
-    hash: SHA256Hash,
-    planOptions: PlanOptions
-): Promise<PlanResult> {
-    const planEndHash: SHA256Hash = await calculatePlanEndHash(hash);
-
-    let planEndObj: PlanEndObj;
-
-    try {
-        // This is (a) - If the promise resolves with a PlanEnd object this Plan was already
-        // run and is finished.
-        planEndObj = await getObjectWithType(planEndHash, 'PlanEnd');
-    } catch (err) {
-        if (err.name === 'FileNotFoundError') {
-            // Plans that are still running don't end up here, they are prevented by the
-            // code in callPlan() which returns the promise of the already running Plan to
-            // the caller.
-            throw new Error(`Found aborted Plan ${hash} (no corresponding PlanEnd object)`);
-        }
-
-        throw err;
-    }
-
-    // We found a PlanEnd object, because if not an Error would be thrown; "force:true" is
-    // useless if a Plan has no previous PlanEnd object.
-
-    // The "await" statements enable the try/catch for these promises
-    return await getPreviousResult(planOptions, planEndObj);
 }
 
 /**
