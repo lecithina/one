@@ -274,8 +274,8 @@ async function createNewPlanResult (
         planOptions, planHash, callPlan
     );
 
-    // Synchronous, modules are be pre-loaded. This happened below at the beginning of
-    // createObjectsWithPlan().
+    // Synchronous - modules are pre-loaded. This happened below at the beginning of
+    // createObjectsWithPlan.
     const moduleExports: AnyObject = requireModule(planOptions.module);
 
     if (typeof moduleExports.createObjects !== 'function') {
@@ -425,6 +425,10 @@ async function createNewPlanResult (
 }
 
 /**
+ * When this function is called the exact same Plan either
+ *  - Already ran and we can simply return the previous results,
+ *  - Already ran but didn't finish successfully.
+ * We find out if it finished by trying to load the Plan's matching PlanEnd object.
  * @private
  * @param {SHA256Hash} hash
  * @param {PlanOptions} planOptions
@@ -434,11 +438,6 @@ async function handleExistingPurePlan (
     hash: SHA256Hash,
     planOptions: PlanOptions
 ): Promise<PlanResult> {
-    // At this point the exact same Plan either
-    //  - Already ran and we can simply return the previous results,
-    //  - Already ran but didn't finish successfully.
-    // We find out if it finished by trying to load the Plan's matching PlanEnd object.
-
     const planEndHash: SHA256Hash = await calculatePlanEndHash(hash);
 
     let planEndObj: PlanEndObj;
