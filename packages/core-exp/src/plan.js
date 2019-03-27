@@ -444,16 +444,14 @@ async function handleExistingPurePlan (
 
     try {
         // This is (a) - If the promise resolves with a PlanEnd object this Plan was already
-        // ran and is finished.
+        // run and is finished.
         planEndObj = await getObjectWithType(planEndHash, 'PlanEnd');
     } catch (err) {
         if (err.name === 'FileNotFoundError') {
             // Plans that are still running don't end up here, they are prevented by the
             // code in callPlan() which returns the promise of the already running Plan to
             // the caller.
-            throw new Error(
-                `Found aborted Plan ${hash} (no corresponding PlanEnd object)`
-            );
+            throw new Error(`Found aborted Plan ${hash} (no corresponding PlanEnd object)`);
         }
 
         throw err;
