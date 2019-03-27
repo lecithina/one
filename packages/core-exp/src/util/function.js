@@ -434,12 +434,6 @@ export function uniqueArrayFromArray<T> (array: $ReadOnlyArray<T>): Array<T> {
     );
 }
 
-/*::
-declare function concatArrays<T> (...arrays: $ReadOnlyArray<$ReadOnlyArray<T>>): Array<T>
-declare function concatArrays<T> (...arrays: $ReadOnlyArray<T>): Array<T>
-declare function concatArrays<T> (...arrays: $ReadOnlyArray<T | $ReadOnlyArray<T>>): Array<T>
- */
-
 /**
  * Spreading into a new array using `[...arr1, ...ar2]` syntax still is unreliable. Example:
  * {@link https://github.com/Moddable-OpenSource/moddable/issues/140}
@@ -450,8 +444,11 @@ declare function concatArrays<T> (...arrays: $ReadOnlyArray<T | $ReadOnlyArray<T
  * into one new array (in the given order)
  * @returns {Array<T>}
  */
-export function concatArrays<T> (...arrays: Array<$ReadOnlyArray<T>>): Array<T> {
-    return Array.prototype.concat.apply([], arrays.filter(arr => arr !== undefined));
+export function concatArrays<T, Item: $ReadOnlyArray<T> | T | void> (...arrays: Array<Item>): Array<T> {
+    return Array.prototype.concat.apply(
+        [],
+        arrays.filter(arr => arr !== undefined)
+    );
 }
 
 /**
