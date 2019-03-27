@@ -24,7 +24,7 @@ import {readUTF8TextFile, storeUTF8Clob} from './system/storage-base.js';
 import {referenceObjectsHandler} from './storage-references-handler.js';
 import {convertObjToMicrodata} from './object-to-microdata.js';
 import {convertMicrodataToObject} from './microdata-to-object.js';
-import {hasRecipe, isVersionedObjectType} from './object-recipes.js';
+import {isVersionedObjectType} from './object-recipes.js';
 import {clone} from './util/clone-object.js';
 import {createEventSource} from './util/event-source.js';
 
@@ -60,10 +60,6 @@ const onUnversionedObj: EventSourceConsumer<UnversionedObjectResult<OneUnversion
 async function storeUnversionedObject<T: OneUnversionedObjectTypes> (
     obj: T
 ): Promise<UnversionedObjectResult<T>> {
-    if (!hasRecipe(obj.type)) {
-        throw new TypeError(`Non-existing object type "${obj.type}"`);
-    }
-
     if (isVersionedObjectType(obj.type)) {
         throw new TypeError(`Object type "${obj.type}" is versioned`);
     }
