@@ -20,7 +20,8 @@ import type {
     ModuleObj,
     PersonObj,
     RecipeObj,
-    ReferenceObj
+    ReferenceObj,
+    Void
 } from './core-types.js';
 
 import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects.js';
@@ -55,9 +56,8 @@ async function createObjects (
 ): Promise<Array<VersionedObjectResult<InstanceObj | ModuleObj | RecipeObj | PersonObj>>> {
     const ownerIdHash: SHA256Hash = await calculateIdHashOfObj(ownerId);
 
-    // This is an array for convenience at the end, there will be zero or one elements and it
-    // will be much easier to have an empty array than no value
-    const personCreation: Array<VersionedObjectResult<PersonObj>> = [];
+    // Used only if the person object for the owner does not already exist
+    let personCreation: Void<VersionedObjectResult<PersonObj>>;
 
     try {
         // This could be simplified to a version map query to save the seemingly useless loading
@@ -69,9 +69,7 @@ async function createObjects (
             throw err;
         }
 
-        personCreation.push(
-            await WriteStorage.storeVersionedObject(ownerId)
-        );
+        personCreation = await WriteStorage.storeVersionedObject(ownerId);
     }
 
     // Used as ID-object to find or reference an existing Instance object - or, if none exists,
@@ -169,12 +167,7 @@ async function createObjects (
 
     // Convention: The Instance object creation result should always be in first place to make it
     // easier for the caller to locate without a search
-    return concatArrays(
-        (instanceCreation: any),  // Flow is confused and I don't know a better way
-        personCreation,  // May be empty - in that case nothing is inserted
-        recipeCreation,
-        moduleCreation
-    );
+    return concatArrays(instanceCreation, personCreation, recipeCreation, moduleCreation);
 }
 
 export {createObjects};
