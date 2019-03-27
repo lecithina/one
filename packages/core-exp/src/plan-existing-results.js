@@ -80,13 +80,13 @@ async function createPreviousUnversionedObjectResult (
  * @private
  * @param {ObjectCreationResult} previousResult - The previous result with a reference to
  * the object instead of the object itself
- * @param {PlanEndObj} planEndObj
+ * @param {SHA256Hash} planHash
  * @param {VersionMapUpdatePolicy} versionMapPolicy
  * @returns {Promise<VersionedObjectResult>}
  */
 async function createPreviousVersionedObjectCreation (
     previousResult: ObjectCreationResult,
-    planEndObj: PlanEndObj,
+    planHash: SHA256Hash,
     versionMapPolicy: VersionMapUpdatePolicy
 ): Promise<VersionedObjectResult<OneVersionedObjectTypes>> {
     // For Flow, which assumes the "previousResult" object could be mutated by the functions we
@@ -96,19 +96,17 @@ async function createPreviousVersionedObjectCreation (
     if (prevIdHash === undefined) {
         throw new Error(
             'Expecting a versioned object result, but there is no ID hash in previous ' +
-            'Plan result' + JSON.stringify(previousResult)
+            'Plan result ' + JSON.stringify(previousResult)
         );
     }
 
-    // FLow type cast: We presume without check that this is an unversioned object, because
-    // we got the hash from the list of unversioned results in the PlanEnd object
     const obj: OneVersionedObjectTypes = await getVersionedObjectByHash(previousResult.reference.hash);
 
     // Returning previous Plan results should still update the version map - depending on
     // the given version map policy (default is to always update it).
     const timestamp: Void<number> = await createVersionMapOrAppendEntry(
         prevIdHash,
-        planEndObj.plan,
+        planHash,
         previousResult.reference.hash,
         CREATION_STATUS.EXISTS,
         (
@@ -169,7 +167,9 @@ async function getPreviousResult (
                         // The 2nd and 3rd parameter are used to also update the version map
                         // if the policy says that it should be updated.
                         createPreviousVersionedObjectCreation(
-                            previousResult, previousPlanEndObj, versionMapPolicy
+                            previousResult,
+                            previousPlanEndObj.plan,
+                            versionMapPolicy
                         ) :
                         createPreviousUnversionedObjectResult(previousResult);
                 }
