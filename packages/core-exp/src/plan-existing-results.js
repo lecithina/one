@@ -20,7 +20,9 @@ import type {
     PlanEndObj,
     Void
 } from './core-types.js';
+import {convertMicrodataToObject} from './microdata-to-object.js';
 import type {PlanResult} from './plan.js';
+import {readUTF8TextFile} from './storage.js';
 import type {
     AnyObjectCreation,
     PlanOptions,
@@ -30,9 +32,8 @@ import type {
 } from './storage.js';
 
 import {ensureVersionedObjectTypeName, isVersionedObjectType} from './object-recipes.js';
-import {calculatePlanEndHash} from './plan-PlanEnd-hash.js';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common.js';
-import {getObject, getObjectWithType, unversionedObjEvent} from './storage-unversioned-objects.js';
+import {getObject, unversionedObjEvent} from './storage-unversioned-objects.js';
 import {getVersionedObjectByHash, versionedObjEvent} from './storage-versioned-objects.js';
 import {createVersionMapOrAppendEntry} from './version-map-updater.js';
 
@@ -157,14 +158,13 @@ export async function handleExistingPurePlan (
         versionMapPolicy = {}
     }: PlanOptions,
 ): Promise<PlanResult> {
-    const planEndHash: SHA256Hash = await calculatePlanEndHash(planHash);
-
     let planEndObj: PlanEndObj;
 
     try {
-        // This is (a) - If the promise resolves with a PlanEnd object this Plan was already
-        // run and is finished.
-        planEndObj = await getObjectWithType(planEndHash, 'PlanEnd');
+        const microdata: string = await readUTF8TextFile(planHash + '.PlanEnd');
+
+        // Type check unnecessary, there can only be PlanEnd objects under such filenames
+        planEndObj = convertMicrodataToObject(microdata);
     } catch (err) {
         if (err.name === 'FileNotFoundError') {
             // Plans that are still running don't end up here, they are prevented by the

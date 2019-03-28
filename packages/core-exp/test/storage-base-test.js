@@ -21,6 +21,7 @@ require('../lib/logger.js').start({types: ['error']});
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const Instance = require('../lib/instance.js');
+const {convertMicrodataToObject} = require('../lib/microdata-to-object.js');
 const ObjectUtils = require('../lib/util/object.js');
 const ObjectRecipes = require('../lib/object-recipes.js');
 const {convertObjToMicrodata} = require('../lib/object-to-microdata.js');
@@ -71,14 +72,6 @@ describe('Storage base test', () => {
             '</span>'
         );
 
-        const planEndHash = await CryptoHelpers.createCryptoHash(
-            /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://refin.io/PlanEnd">' +
-                '<span itemprop="plan">' + planHash + '</span>' +
-            '</span>'
-            /*eslint-enabled indent*/ // @formatter:on
-        );
-
         // const allStartupFiles = await StorageBase.listAllObjectHashes();
         // const actualObjects = new Map(
         //     (
@@ -101,7 +94,9 @@ describe('Storage base test', () => {
         );
 
         const planObj = await Storage.getObjectWithType(planHash, 'Plan');
-        const planEndObj = await Storage.getObjectWithType(planEndHash, 'PlanEnd');
+        const planEndObj = convertMicrodataToObject(
+            await StorageBase.readUTF8TextFile(planHash + '.PlanEnd')
+        );
 
         const ownerTimestamp = ownerObjVersionMap[0].timestamp;
         const instanceTimestamp = instanceObjVersionMap[0].timestamp;
@@ -180,9 +175,9 @@ describe('Storage base test', () => {
             (await StorageBase.listAllObjectHashes()).sort()
         ).to.deep.equal([
             '28cf2e0b8f149f4e93546df7cf3068feacd9823c38b5bfd5dd680470cd2378de',
+            '28cf2e0b8f149f4e93546df7cf3068feacd9823c38b5bfd5dd680470cd2378de.PlanEnd',
             '3a5cf86b9cc5903a2bd0bc0e3a9d3f3a6967ab67c197b01fcfc4a50b021f906c',
-            '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b',
-            'ad07b2746d78de31a5144e0da013cca1e0ac23850e4cdfe2e7a76fd8cbd5acdf'
+            '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b'
         ]);
         expect(
             (await StorageBase.listAllIdHashes()).sort()
@@ -434,7 +429,7 @@ describe('Storage base test', () => {
             await StorageBase.writeUTF8TextFile(
                 // $FlowExpectedError - Our test PlanEnd object is incomplete
                 convertObjToMicrodata(planEndObj),
-                '1111111111111111111111111111111111111111111111111111111111111111'
+                '1111111111111111111111111111111111111111111111111111111111111111.PlanEnd'
             )
         )
         .to.deep.equal(Storage.CREATION_STATUS.NEW);
@@ -443,7 +438,10 @@ describe('Storage base test', () => {
     it('should load the system objects using fixed hash (INTERNAL API)', async () => {
         expect(
             await StorageUnversionedObjects.getObjectWithType(
-                ('1111111111111111111111111111111111111111111111111111111111111111'/*: any*/),
+                (
+                    '1111111111111111111111111111111111111111111111111111111111111111.PlanEnd'
+                    /*: any*/
+                ),
                 'PlanEnd'
             )
         ).to.deep.equal(planEndObj);

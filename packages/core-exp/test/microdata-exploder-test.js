@@ -27,7 +27,9 @@ const MicrodataExploder = require('../lib/microdata-exploder.js');
 const ObjectUtils = require('../lib/util/object.js');
 const Storage = require('../lib/storage.js');
 
-const calculatePlanEndHash = require('../lib/plan-PlanEnd-hash.js').calculatePlanEndHash;
+const {convertMicrodataToObject} = require('../lib/microdata-to-object.js');
+const StorageBase = require('../lib/system/storage-base.js');
+
 const sortedStringify = require('../lib/util/sorted-stringify.js').stringify;
 const StorageTestInit = require('./_storage-helpers.js');
 
@@ -109,8 +111,7 @@ describe('Microdata Exploder tests', () => {
         nascha, // naschaImploded,
         mascha, wascha, sascha, tascha,
         codeCreationResult,
-        expectedPlanObjHash,
-        expectedPlanEndObjHash;
+        expectedPlanObjHash;
 
     // For this test replace these storage functions so that we don't actually go
     // to storage. Replace the replacement with the original in after().
@@ -233,9 +234,10 @@ describe('Microdata Exploder tests', () => {
         };
 
         expectedPlanObjHash = await ObjectUtils.calculateHashOfObj(expectedPlanObj);
-        expectedPlanEndObjHash = await calculatePlanEndHash(expectedPlanObjHash);
 
-        const planEnd = await Storage.getObjectWithType(expectedPlanEndObjHash, 'PlanEnd');
+        const planEnd = convertMicrodataToObject(
+            await StorageBase.readUTF8TextFile(expectedPlanObjHash + '.PlanEnd')
+        );
 
         expect(planEnd.object.length).to.equal(4);
         expect(planEnd.clob.length).to.equal(0);
@@ -267,9 +269,10 @@ describe('Microdata Exploder tests', () => {
         };
 
         expectedPlanObjHash = await ObjectUtils.calculateHashOfObj(expectedPlanObj);
-        expectedPlanEndObjHash = await calculatePlanEndHash(expectedPlanObjHash);
 
-        const planEnd = await Storage.getObjectWithType(expectedPlanEndObjHash, 'PlanEnd');
+        const planEnd = convertMicrodataToObject(
+            await StorageBase.readUTF8TextFile(expectedPlanObjHash + '.PlanEnd')
+        );
 
         expect(planEnd.object.length).to.equal(5);
         expect(planEnd.clob.length).to.equal(0);

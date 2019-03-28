@@ -14,25 +14,20 @@
  * @module
  */
 
-import type {PlanEndObj} from './core-types.js';
-
 /**
  * @typedef {Object<OneObjectTypeNames, number>} StorageObjectsOverview
  * @property {number} nrFiles
- * @property {Array<SHA256Hash>} nrUnfinishedPlans
+ * @property {Array<SHA256Hash>} unfinishedPlans
  */
 export type StorageObjectsOverview = {
     nrFiles: number,
-    nrUnfinishedPlans: Array<SHA256Hash>,
+    unfinishedPlans: Array<SHA256Hash>,
     typeCounts: {
         [string | 'BINARY']: number
     }
 };
 
-import {settleParallel} from './util/promise.js';
-import {getFileType, listAllObjectHashes} from './system/storage-base.js';
-import {getObjectWithType} from './storage-unversioned-objects.js';
-import {calculatePlanEndHash} from './plan-PlanEnd-hash.js';
+import {exists, getFileType, listAllObjectHashes} from './system/storage-base.js';
 
 /**
  * Checks the entire storage for aborted Plans (Plan object exists but no PlanEnd object). If a
@@ -75,26 +70,16 @@ async function storageObjectsOverview (): Promise<StorageObjectsOverview> {
         (_hash: SHA256Hash, index: number) => types[index] === 'Plan'
     );
 
-    // Find all PlanEnd objects for the Plans. "settleParallel" is a MUST since missing PlanEnd
-    // objects (causing rejected promises) is exactly what we are looking for.
-    // NO try/catch BECAUSE settleParallel() NEVER REJECTS
-    const planEndObjects: Array<PlanEndObj | Error> = await settleParallel(
+    const planEndObjectExists: Array<boolean> = await Promise.all(
         planHashes.map(
-            async (planHash: SHA256Hash): Promise<PlanEndObj> =>
-                // Not using StorageBase.exists(planHash), instead be even more stringent by
-                // checking the validity of the PlanEnd objects by reading and sending them
-                // through the parser (done by getObjectWithType) and also checking the type
-                getObjectWithType(
-                    await calculatePlanEndHash(planHash),
-                    'PlanEnd'
-                )
+            (planHash: SHA256Hash): Promise<boolean> => exists(planHash + '.PlanEnd')
         )
     );
 
     // Find all Plan hashes for which there is no PlanEnd object
-    const nrUnfinishedPlans: Array<SHA256Hash> = planEndObjects.reduce(
-        (arr: Array<SHA256Hash>, current: PlanEndObj | Error, index: number) => {
-            if (current instanceof Error) {
+    const unfinishedPlans: Array<SHA256Hash> = planEndObjectExists.reduce(
+        (arr: Array<SHA256Hash>, current: boolean, index: number) => {
+            if (!current) {
                 arr.push(planHashes[index]);
             }
 
@@ -105,7 +90,7 @@ async function storageObjectsOverview (): Promise<StorageObjectsOverview> {
 
     return {
         nrFiles: allHashes.length,
-        nrUnfinishedPlans,
+        unfinishedPlans: unfinishedPlans,
         typeCounts
     };
 }

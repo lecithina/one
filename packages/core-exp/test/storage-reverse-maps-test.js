@@ -18,6 +18,7 @@ require('../lib/logger.js').start({types: ['error']});
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const ObjectRecipes = require('../lib/object-recipes.js');
+const {convertMicrodataToObject} = require('../lib/microdata-to-object.js');
 const ReverseMapQuery = require('../lib/reverse-map-query.js');
 const Storage = require('../lib/storage.js');
 const StorageBase = require('../lib/system/storage-base.js');
@@ -370,16 +371,8 @@ describe('Storage reverse map test', () => {
             // 8 PlanEnd
             // =============================================================================
 
-            const expectedPlanEndObjHash = await CryptoHelpers.createCryptoHash(
-                /*eslint-disable indent*/ // @formatter:off
-                '<span itemscope itemtype="http://refin.io/PlanEnd">' +
-                    '<span itemprop="plan">' + expectedPlanObjHash + '</span>' +
-                '</span>'
-                /*eslint-enabled indent*/ // @formatter:on
-            );
-
-            const actualPlanEndObj = await Storage.getObjectWithType(
-                expectedPlanEndObjHash, 'PlanEnd'
+            const actualPlanEndObj = convertMicrodataToObject(
+                await StorageBase.readUTF8TextFile(expectedPlanObjHash + '.PlanEnd')
             );
 
             // SHA-256 variable - depends on startTime/endTime timestamps
@@ -426,15 +419,15 @@ describe('Storage reverse map test', () => {
                 '</span>';
                 /*eslint-enabled indent*/ // @formatter:on
 
-            expect(actualObjects.get(expectedPlanEndObjHash)).to.equal(expectedPlanEndObj);
+            expect(actualObjects.get(expectedPlanObjHash + '.PlanEnd')).to.equal(expectedPlanEndObj);
 
-            actualObjects.delete(expectedPlanEndObjHash);
+            actualObjects.delete(expectedPlanObjHash + '.PlanEnd');
 
             // =============================================================================
             // 9 Reverse map (OneTest$ReferenceTest => PlanEnd)
             // =============================================================================
 
-            const expectedReverseMap3Obj = expectedReferenceTestObjHash + ',,' + expectedPlanEndObjHash + '\n';
+            const expectedReverseMap3Obj = expectedReferenceTestObjHash + ',,' + expectedPlanObjHash + '\n';
 
             const expectedReverseMap3ObjHash = expectedReferenceTestObjHash + '.H.to.PlanEnd';
 
@@ -450,7 +443,7 @@ describe('Storage reverse map test', () => {
             // 10 Reverse map (OneTest$KeyValueMap => PlanEnd)
             // =============================================================================
 
-            const expectedReverseMap4Obj = expectedKeyValueMapObjHash + ',,' + expectedPlanEndObjHash + '\n';
+            const expectedReverseMap4Obj = expectedKeyValueMapObjHash + ',,' + expectedPlanObjHash + '\n';
 
             const expectedReverseMap4ObjHash = expectedKeyValueMapObjHash + '.H.to.PlanEnd';
 
@@ -464,7 +457,7 @@ describe('Storage reverse map test', () => {
             // 11 Reverse map (Person => PlanEnd)
             // =============================================================================
 
-            const expectedReverseMap5Obj = expectedPersonObjHash + ',,' + expectedPlanEndObjHash + '\n';
+            const expectedReverseMap5Obj = expectedPersonObjHash + ',,' + expectedPlanObjHash + '\n';
 
             const expectedReverseMap5ObjHash = expectedPersonIdHash + '.I.to.PlanEnd';
 

@@ -23,7 +23,6 @@ import {deleteFile} from './system/storage-base-delete-file.js';
 // import * as StorageVersionedObjects from './storage-versioned-objects.js';
 // import * as StorageReferencesHandler from './storage-references-handler.js';
 // import * as ObjectRecipes from './object-recipes.js');
-import {calculatePlanEndHash} from './plan-PlanEnd-hash.js';
 
 const MessageBus: MessageBusObj = createMessageBus('plan-rollback');
 
@@ -160,9 +159,7 @@ async function rollback (
     planHash: SHA256Hash,
     _writersResults: WritersResults
 ): Promise<void> {
-    const planEndHash: SHA256Hash = await calculatePlanEndHash(planHash);
-
-    MessageBus.send('log', `ROLLBACK: Delete Plan ${planHash} and PlanEnd ${planEndHash}`);
+    MessageBus.send('log', `ROLLBACK: Delete Plan ${planHash}`);
 
     // We don't look at the returns of any of the following specific rollback/delete functions
     // because there is nothing we can do anyway - this already _is_ an error handling method.
@@ -172,7 +169,7 @@ async function rollback (
     // exists (aborted Plans don't have one).
     await Promise.all([
         deleteFile(planHash),
-        deleteFile(planEndHash)
+        deleteFile(planHash + '.PlanEnd')
     ]);
 
     // // Versioned objects can be rolled back easily because through their ReverseMaps we know if
@@ -240,9 +237,7 @@ async function rollback (
 // MessageBus.send('log', 'ROLLBACK ' + planHash + ' (Rollback functionality disabled, W.I.P.)');
 // let planEndObj: PlanEndObj;
 //
-//     planEndObj = await StorageUnversionedObjects.getObjectWithType(
-//         await calculatePlanEndHash(planHash), 'PlanEnd'
-//     );
+//     planEndObj = await StorageUnversionedObjects.getObjectWithType(planHash + '.PlanEnd');
 //
 //     // This call can now use exactly the same API as the one for aborted Plans from the
 // function // that runs Plans in plan.  // The "await" enables the

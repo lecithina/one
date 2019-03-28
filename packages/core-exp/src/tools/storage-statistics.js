@@ -44,7 +44,7 @@ async function run () {
 
     const result: StorageObjectsOverview = await storageObjectsOverview();
 
-    const unfinished: Array<SHA256Hash> = result.nrUnfinishedPlans;
+    const unfinished: Array<SHA256Hash> = result.unfinishedPlans;
 
     let output: string = `
 Total nr. of files: ${result.nrFiles}

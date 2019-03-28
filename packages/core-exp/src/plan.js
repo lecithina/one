@@ -3,7 +3,7 @@
 
 /**
  * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
+ * @copyright REFINIO GmbH 2019
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
@@ -29,7 +29,8 @@ import type {
     AnyObjectCreation,
     FileCreation,
     ObjectCreationStatus,
-    PlanOptions, UnversionedObjectResult
+    PlanOptions,
+    UnversionedObjectResult
 } from './storage.js';
 
 /**
@@ -84,7 +85,6 @@ import {load as loadModule, requireModule} from './module-loader.js';
 import {hasRecipe} from './object-recipes.js';
 import {convertObjToMicrodata} from './object-to-microdata.js';
 import {handleExistingPurePlan} from './plan-existing-results.js';
-import {calculatePlanEndHash} from './plan-PlanEnd-hash.js';
 import {createPlanStorageAPI} from './plan-storage-api.js';
 import {rollback} from './plan-rollback.js';
 import {CREATION_STATUS} from './storage-base-common.js';
@@ -394,9 +394,6 @@ async function createNewPlanResult (
     // Keep this synchronous call out of the try/catch for the asynchronous function calls
     const planEndObjMicrodata: string = convertObjToMicrodata(planEndObj);
 
-    // PlanEnd objects are stored under a fixed hash depending only on the Plan hash
-    const planEndHash: SHA256Hash = await calculatePlanEndHash(planHash);
-
     // Create the PlanEnd object to mark the end of the Plan (transaction). We already have the
     // object and we don't need the details of the result of storing it apart from if it
     // succeeded or not, which we get for free because in case of failure an error is thrown.
@@ -404,7 +401,7 @@ async function createNewPlanResult (
     // not the contents.
     const status: ObjectCreationStatus = await writeUTF8TextFile(
         planEndObjMicrodata,
-        planEndHash
+        planHash + '.PlanEnd'
     );
 
     // Since the PlanEnd object contains Reference objects we need to call the handler that
@@ -414,7 +411,7 @@ async function createNewPlanResult (
     await referenceObjectsHandler(
         planEndObj,
         {
-            hash: planEndHash,
+            hash: planHash,
             status
         }
     );
