@@ -28,7 +28,7 @@ import {Client} from 'websocket';
 export function createWebSocket (url: string): WebSocket {
     const ws: moddable$Client = new Client({host: '', port: 80});
 
-    return {
+    return (({
         CONNECTING: 0,
         OPEN: 1,
         CLOSING: 2,
@@ -48,5 +48,5 @@ export function createWebSocket (url: string): WebSocket {
             ws.close();
             // onclose();
         }
-    };
+    }: any): WebSocket);
 }
