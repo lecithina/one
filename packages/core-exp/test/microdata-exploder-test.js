@@ -24,7 +24,6 @@ const expect = chai.expect;
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const MicrodataExploder = require('../lib/microdata-exploder.js');
-const ObjectUtils = require('../lib/util/object.js');
 const Storage = require('../lib/storage.js');
 
 const {convertMicrodataToObject} = require('../lib/microdata-to-object.js');
@@ -242,7 +241,7 @@ describe('Microdata Exploder tests', () => {
 
         expect(planEnd.object.length).to.equal(4);
         expect(planEnd.clob).to.be.undefined;
-        expect(planEnd.blob).to.be.undefined
+        expect(planEnd.blob).to.be.undefined;
 
         // console.log(JSON.stringify(planEnd, null, 4));
     });
@@ -277,7 +276,7 @@ describe('Microdata Exploder tests', () => {
 
         expect(planEnd.object.length).to.equal(5);
         expect(planEnd.clob).to.be.undefined;
-        expect(planEnd.blob).to.be.undefined
+        expect(planEnd.blob).to.be.undefined;
 
         // console.log(JSON.stringify(planEnd, null, 4));
     });
