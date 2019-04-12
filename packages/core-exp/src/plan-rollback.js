@@ -53,7 +53,7 @@ const MessageBus: MessageBusObj = createMessageBus('plan-rollback');
 //     const allHashes: SHA256Hash[] = await StorageBase.listAllObjectHashes();
 //
 //     // "settleParallel" because there may be unknown types for which we don't know the recipes,
-//     // which is okay because we only care about Plan/PlanEnd objects but they cause a rejected
+//     // which is okay because we only care about Plan objects but they cause a rejected
 //     // promise.
 //     const types: (OneObjectTypeNamesAndBinary | Error)[] = await PromiseUtils.settleParallel(
 //         // We assume it's okay to start a huge amount of I/O requests in parallel, that the
@@ -132,9 +132,9 @@ const MessageBus: MessageBusObj = createMessageBus('plan-rollback');
 /**
  * This function removes all traces left by a Plan from storage:
  *
- * - The {@link PlanObj|Plan} object
- * - The {@link PlanEndObj|PlanEnd} object (the latter may not exist, if this is the rollback of
- *   an aborted Plan that never finished)
+ * - The initial {@link PlanObj|Plan} object in temporary storage
+ * - The final {@link PlanObj|Plan} object in regular object storage. It may not exist, if
+ *   this is the rollback of an aborted Plan that never finished.
  * - All versioned objects created by the Plan unless they already existed, which includes
  *   modifying and possibly removing (if the removed object is the only version) the
  *   {@link VersionMapObj|VersionMap} and all {@link ReverseMapObj|ReverseMap} files
@@ -165,11 +165,11 @@ async function rollback (
     // because there is nothing we can do anyway - this already _is_ an error handling method.
     // If something goes wrong there we get an exception and that is just as it should be.
 
-    // At the very least remove the Plan file and the corresponding PlanEnd file if it
-    // exists (aborted Plans don't have one).
+    // At the very least remove the Plan file if it exists in object storage as well as the one
+    // in temporary storage. If the Plan finished only the former exists, otherwise only the latter.
     await Promise.all([
-        deleteFile(planHash),
-        deleteFile(planHash + '.PlanEnd')
+        deleteFile(planHash, 'objects'),
+        deleteFile(planHash, 'tmp')
     ]);
 
     // // Versioned objects can be rolled back easily because through their ReverseMaps we know if
@@ -225,7 +225,7 @@ async function rollback (
  * {@link VersionMapObj|VersionMap} entries caused by this Plan.
  *
  * Results of Plans including a full record of every file they created or modified (in the case
- * of ReverseMap and VersionMap system files) are stored in the {@link PlanEndObj|PlanEnd} object
+ * of ReverseMap and VersionMap system files) are stored in the {@link PlanObj|Plan} object
  * for the given Plan.
  * @static
  * @async
@@ -235,15 +235,15 @@ async function rollback (
  */
 // async function rollbackFinishedPlan (planHash: SHA256Hash): Promise<void> {
 // MessageBus.send('log', 'ROLLBACK ' + planHash + ' (Rollback functionality disabled, W.I.P.)');
-// let planEndObj: PlanEndObj;
+// let planObj: PlanObj;
 //
-//     planEndObj = await StorageUnversionedObjects.getObjectWithType(planHash + '.PlanEnd');
+//     planObj = await StorageUnversionedObjects.getObjectWithType(planHash);
 //
 //     // This call can now use exactly the same API as the one for aborted Plans from the
 // function // that runs Plans in plan.  // The "await" enables the
 // try/catch for this promise return await rollback( planHash, { versionedObjs:
-// planEndObj.objectVersioned, unversionedObjs: planEndObj.objectUnversioned || [], clobs:
-// planEndObj.clob || [], blobs: planEndObj.blob || [], subPlans: (planEndObj.child ||
+// planObj.objectVersioned, unversionedObjs: planObj.objectUnversioned || [], clobs:
+// planObj.clob || [], blobs: planObj.blob || [], subPlans: (planObj.child ||
 // []).map((child: UnversionedReferenceObj) => child.hash) } );
 // }
 

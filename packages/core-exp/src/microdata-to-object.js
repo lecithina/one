@@ -866,7 +866,6 @@ export function convertMicrodataToObject<T: OneObjectTypes> (
         position: 0
     };
 
-    // noinspection NestedConditionalExpressionJS
     const obj: OneObjectTypes = parseObject(
         new Set(Array.isArray(expectedType) ? expectedType : [expectedType]),
         CONTEXT

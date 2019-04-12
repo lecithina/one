@@ -70,7 +70,7 @@ export function createPlanStorageAPI (
     callPlan: (PlanOptions, boolean, $ReadOnlyArray<any>) => Promise<PlanResult>
 ): PlanStorageApiAndWriters {
     // Containers to collect all promises for the respective object type writers created by the
-    // module. To be used when creating the PlanEnd object at the end of the Plan.
+    // module. To be used when creating the Plan object at the end of the Plan.
     const writers: PlanWritersPromises = {
         objects: [],
         objectsBulk: [],
@@ -89,7 +89,7 @@ export function createPlanStorageAPI (
         // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
         // outside-facing API method does NOT allow the specification of a filename! This
         // is a feature reserved for writing certain internal ONE objects like system maps
-        // or PlanEnd objects that are stored under a fixed hash different from the one of
+        // or Plan objects that are stored under a fixed hash different from the one of
         // their actual content.
         const writerPromise: Promise<UnversionedObjectResult<T>> = internalStoreUnversionedObjectFn(
             obj
@@ -111,7 +111,7 @@ export function createPlanStorageAPI (
         // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
         // outside-facing API method does NOT allow the specification of a filename! This
         // is a feature reserved for writing certain internal ONE objects like system maps
-        // or PlanEnd objects that are stored under a fixed hash different from the one of
+        // or Plan objects that are stored under a fixed hash different from the one of
         // their actual content.
         const writerPromise: Promise<Array<UnversionedObjectResult<T>>> =
             internalStoreUnversionedObjectsFn(objs);

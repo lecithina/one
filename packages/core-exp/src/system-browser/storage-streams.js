@@ -266,7 +266,7 @@ function concatenateBuffersAndClearArray (buffers: Array<ArrayBuffer>): ArrayBuf
 
 /**
  * This method should not be called directly except for through the Plan, which wraps it to
- * intercept the result (error or success) to put it into the PlanEnd object logging the Plan's
+ * intercept the result (error or success) to put it into the Plan object logging the Plan's
  * file-creating actions.
  *
  * Have a look at the description of the {@link SimpleWriteStream} object returned by the method

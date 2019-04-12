@@ -162,7 +162,6 @@ async function setAccessForOneObject (
     // For Flow, which assumes the property could change during the asynchronous call
     const obj: Void<ReferenceObj> = accessRequest.object;
 
-    // noinspection NestedConditionalExpressionJS
     const accessObj: AccessObj | IdAccessObj =
         obj === undefined ?
             {

@@ -146,21 +146,21 @@ export type PromiseReturnType<F> = $Call<ExtractPromiseReturnType, F>;
  * The "type" property strings, not the Flow types.
  * @global
  * @typedef {
- *   "Link" | "Plan" | "PlanEnd" | "Reference" | 'ReferenceToId'
+ *   "Link" | "Plan" | "Reference" | 'ReferenceToId'
  * } OneUnversionedObjectTypeNames
  */
-export type OneUnversionedObjectTypeNames = 'Link' | 'Plan' | 'PlanEnd' | 'Reference' |
-    'ReferenceToId' | AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
+export type OneUnversionedObjectTypeNames = 'Link' | 'Plan' | 'Reference' | 'ReferenceToId' |
+    AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
 
 /**
  * The list only includes core ONE object types since this documentation is only for ONE core.
  * Applications add their own additional types.
  * @global
  * @typedef {
- *   PlanObj | PlanEndObj | ReferenceObj | ReferenceToIdObj | VersionMapObj
+ *   PlanObj | ReferenceObj | ReferenceToIdObj | VersionMapObj
  * } OneUnversionedObjectTypes
  */
-export type OneUnversionedObjectTypes = PlanObj | PlanEndObj | ReferenceObj | ReferenceToIdObj |
+export type OneUnversionedObjectTypes = PlanObj | ReferenceObj | ReferenceToIdObj |
     AppUnversionedObjectTypes;
 
 /**
@@ -778,9 +778,15 @@ export type PersonIdObj = {|
 /**
  * Plan is an *unversioned* object.
  *
+ * When a Plan starts it is written into temporary storage. When the Plan is finished the now
+ * complete Plan object is written into regular object storage, using the hash of the initial
+ * Plan object. This way Plan objects can be found only knowing the initial starting conditions
+ * of a Plan, without having to know the outcome and results.
+ *
  * ### Example
  *
- * Javascript representation:
+ * Javascript representation of a temporary initial Plan object written to temporary storage
+ * before a Plan is started:
  *
  * ```javascript
  * const obj = {
@@ -808,86 +814,24 @@ export type PersonIdObj = {|
  *   <span itemprop="namedDependency">mailparser</span>
  * </span>
  * ```
- * @global
- * @typedef {Object} PlanObj
- * @property {'Plan'} type
- * @property {string} parameters The (deterministic) JSON-stringified parameters the Plan was
- * called with
- * @property {string} [impureParam] Functions run as *impure Plans* use external state that is only
- * available after the function has been started, because it is obtained from an external
- * source. Pure Plans on the other hand are idempotent and always create the exact same result
- * (i.e. objects) when called with the exact same parameters. Since we cannot represent the at
- * Plan object creation still unknown external state we add this *dummy property*, which
- * is a timestamp combined with a random number as string. The random part serves two purposes:
- * For one, the timestamp only has millisecond resolution and it is plausible that there could
- * be calls to the same Plan within the same millisecond. Second, timestamps may not be
- * completely accurate all the time. If time is adjusted it is possible to end up with the same
- * timestamp again. Inclusion of this property into the Plan object leads to the creation of
- * a different Plan object and subsequent execution of the Plan module's code for the exact same
- * Plan module and parameters. Pure Plans, where this parameter remains undefined, instead
- * return an already existing result if the same Plan is called again.
- * @property {string} moduleName The name of the module the Plan was called to execute
- * @property {ReferenceObj} [moduleHash] Points to the Module object representing the code. This
- * is only set if the requested module is a versioned ONE module loaded from ONE storage.
- * @property {Array<ReferenceObj>} moduleDependency Module dependencies loaded from
- * {@link ModuleObj|Module} objects in ONE storage found by recursing into the modules loaded by
- * the Plan module
- * @property {Array<string>} namedDependency Module dependencies not loaded from ONE storage,
- * such as node.js or `npm` modules. We only have their name but no hash.
- */
-export type PlanObj = {|
-    type: 'Plan',
-    parameters: string,
-    impureParam?: string,
-    moduleName: string,
-    moduleHash?: ReferenceObj,
-    moduleDependency?: Array<ReferenceObj>,
-    namedDependency?: Array<string>
-|};
-
-/**
- * This is part of {@link PlanEndObj|PlanEnd} objects. The objects are created individually and
- * only later added to a {@link PlanEndObj|PlanEnd} object, which is why there is this separate
- * type instead of adding this object to the {@link PlanEndObj|PlanEnd} type.
- * @private
- * @typedef {Object} ObjectCreationResult
- * @property {ReferenceObj} reference Instead of the actual object as in
- * {@link VersionedObjectResult} here we have a versioned object reference with the hash
- * and the ID hash
- * @property {OneObjectTypeNames} type Since we don't have the actual object as in
- * {@link VersionedObjectResult} where the type is available on the `type` property the ONE
- * object type name of the created object is stored in this property
- * @property {ObjectCreationStatus} status The object is completely new (no previous
- * version either), a new version was created, or the exact same version already existed
- * @property {SHA256Hash} [idHash] The ID hash if it is a versioned object
- * @property {number} [timestamp] Timestamp of the version map entry, if this is data for a
- * versioned object
- */
-export type ObjectCreationResult = {|
-    reference: ReferenceObj,
-    type: OneObjectTypeNames,
-    status: ObjectCreationStatus,
-    idHash?: Void<SHA256Hash>,
-    timestamp?: Void<number>
-|};
-
-/**
- * For each Plan object marking the begin of a Plan (and transaction) there is a matching
- * PlanEnd object marking the end of the Plan (transaction). If there is a Plan but no
- * PlanEnd the Plan either is still being executed, or it did not finish. If there is a
- * PlanEnd it contains links to the objects previously created by the Plan.
- * PlanEnd objects, which are unversioned internal helper objects, are stored under a fixed
- * hash that only depends on the hash of the Plan object. This is so that we can find it
- * when we know the hash of the Plan object, but without knowing the data stored inside the
- * PlanEnd object. Since it marks the end of the Plan transaction we cannot link to it from
- * the Plan object - after all, for the transaction to work the Plan object must be written
- * before the transaction starts, and PlanEnd after the transaction is over.
+ *
+ * If there is a Plan in temporary storage the Plan either is still being executed, or it did
+ * not finish. If there is a Plan object in regular object storage it contains links to the objects
+ * previously created by the Plan.
  *
  * ### Example
  *
+ * Example for a final Plan object in regular object storage, written after a Plan was completed:
+ *
  * ```html
- * <span itemscope itemtype="http://refin.io/PlanEnd">
- *   <span itemprop="plan">${hash}</span>
+ * <span itemscope itemtype="http://refin.io/Plan">
+ *   <span itemprop="parameters">["214bc57....585644c949233e"]</span>
+ *   <span itemprop="moduleName">@module/email-blob-parser</span>
+ *   <span itemprop="moduleHash" itemscope itemtype="http://refin.io/Reference">
+ *     <a itemprop="hash" href="${hash}">${hash}</a>
+ *   </span>
+ *   <span itemprop="namedDependency">lib/system/storage-streams.js</span>
+ *   <span itemprop="namedDependency">mailparser</span>
  *   <span itemprop="startTime">1498556726286</span>
  *   <span itemprop="endTime">1498556726932</span>
  *   <span itemprop="objectVersioned">
@@ -926,53 +870,112 @@ export type ObjectCreationResult = {|
  * </span>
  * ```
  * @global
- * @typedef {Object} PlanEndObj
- * @property {'PlanEnd'} type
- * @property {SHA256Hash} plan - The hash of the Plan object this PlanEnd object belongs to
+ * @typedef {Object} PlanObj
+ * @property {'Plan'} type
+ * @property {string} parameters The (deterministic) JSON-stringified parameters the Plan was
+ * called with
+ * @property {string} [impureParam] Functions run as *impure Plans* use external state that is only
+ * available after the function has been started, because it is obtained from an external
+ * source. Pure Plans on the other hand are idempotent and always create the exact same result
+ * (i.e. objects) when called with the exact same parameters. Since we cannot represent the at
+ * Plan object creation still unknown external state we add this *dummy property*, which
+ * is a timestamp combined with a random number as string. The random part serves two purposes:
+ * For one, the timestamp only has millisecond resolution and it is plausible that there could
+ * be calls to the same Plan within the same millisecond. Second, timestamps may not be
+ * completely accurate all the time. If time is adjusted it is possible to end up with the same
+ * timestamp again. Inclusion of this property into the Plan object leads to the creation of
+ * a different Plan object and subsequent execution of the Plan module's code for the exact same
+ * Plan module and parameters. Pure Plans, where this parameter remains undefined, instead
+ * return an already existing result if the same Plan is called again.
+ * @property {string} moduleName The name of the module the Plan was called to execute
+ * @property {ReferenceObj} [moduleHash] Points to the Module object representing the code. This
+ * is only set if the requested module is a versioned ONE module loaded from ONE storage.
+ * @property {Array<ReferenceObj>} moduleDependency Module dependencies loaded from
+ * {@link ModuleObj|Module} objects in ONE storage found by recursing into the modules loaded by
+ * the Plan module
+ * @property {Array<string>} namedDependency Module dependencies not loaded from ONE storage,
+ * such as node.js or `npm` modules. We only have their name but no hash.
  * @property {number} startTime - Timestamp in milliseconds taken when the Plan was started,
  * just before writing the Plan object
- * @property {number} endTime - Timestamp in milliseconds taken when the Plan was finished,
- * just before writing the PlanEnd object
- * @property {Array<SHA256Hash>} child - Array of hashes pointing to Plan objects of sub-Plans of
- * this Plan.
  *
- * @property {Object} object - Array of objects pointing to all objects created by this Plan.
+ * @property {number} [endTime] - Timestamp in milliseconds taken when the Plan was finished,
+ * just before writing the final Plan object (*Only present finished Plans*)
+ * @property {Array<SHA256Hash>} [child] - Array of hashes pointing to Plan objects of sub-Plans of
+ * this Plan. (*Only present finished Plans*)
+ *
+ * @property {Object} [object] - Array of objects pointing to all objects created by this Plan.
+ * (*Only present finished Plans*)
  * @property {ReferenceObj} object.reference - Instead of the actual object as in
  * {@link VersionedObjectResult} here we have a versioned object reference with the hash
- * and the ID hash
+ * and the ID hash.
  * @property {OneObjectTypeNames} object.type - Since we don't have the actual object as in
  * {@link VersionedObjectResult} object where the type is available on the `type` property the ONE
- * object type name of the created object is stored in this property
+ * object type name of the created object is stored in this property.
  * @property {ObjectCreationStatus} object.status - The object is completely new (no previous
- * version either), a new version was created, or the exact same version already existed
- * @property {SHA256Hash} [object.idHash] - The ID hash if it is a versioned object
+ * version either), a new version was created, or the exact same version already existed.
+ * @property {SHA256Hash} [object.idHash] - The ID hash if it is a versioned object.
  * @property {number} [object.timestamp] - Timestamp of the version map entry, if this is data for
  * a versioned object
  *
  * @property {Array<SHA256Hash>} [clob] - Array of hashes pointing to all CLOB (UTF-8) text files
  * created by this Plan. **Note:** The order may be randomly determined by the
- * asynchronous object creation.
+ * asynchronous object creation. (*Only present finished Plans*)
  * @property {Array<SHA256Hash>} [blob] - Array of hashes pointing to all BLOB files created by
  * this Plan. **Note:** The order may be randomly determined by the asynchronous object
- * creation.
- * @property {Array<Error>} errors
+ * creation. (*Only present finished Plans*)
+ * @property {Array<Error>} [errors] (*Only present finished Plans*)
  * @property {SHA256Hash} [returns] - Array of hashes of those objects actually returned by the Plan
- * module's object creation function.
+ * module's object creation function. (*Only present finished Plans*)
  * **Note:** If this array is ordered or random because of the asynchronous nature of object
  * creation (if nothing else is, at least the writes are) depends on the module's code. WE
  * ASSUME IT IS ORDERED (i.e. we will keep the order we get from the module).
  */
-export type PlanEndObj = {|
-    type: 'PlanEnd',
-    plan: SHA256Hash,
-    startTime: number,
-    endTime: number,
-    child: Array<ReferenceObj>,
-    object: Array<ObjectCreationResult>,
-    clob: Array<FileCreation>,
-    blob: Array<FileCreation>,
-    errors: Void<Array<Error>>,
-    returns: Array<SHA256Hash>
+export type PlanObj = {|
+    type: 'Plan',
+    // The top-placed parameters are available before the Plan is started and are used to
+    // calculate the hash of the Plan object
+    parameters: string,
+    impureParam?: string,
+    moduleName: string,
+    moduleHash?: ReferenceObj,
+    moduleDependency?: Array<ReferenceObj>,
+    namedDependency?: Array<string>,
+    // This property is not used to compute the Plan hash
+    startTime?: number,
+    // From here on all properties are only present in finished Plans
+    endTime?: number,
+    child?: Array<ReferenceObj>,
+    object?: Array<ObjectCreationResult>,
+    clob?: Array<FileCreation>,
+    blob?: Array<FileCreation>,
+    errors?: Void<Array<Error>>,
+    returns?: Array<SHA256Hash>
+|};
+
+/**
+ * This is part of {@link PlanObj|Plan} objects. The objects are created individually and
+ * only later added to a {@link PlanObj|Plan} object, which is why there is this separate
+ * type instead of adding this object to the {@link PlanObj|Plan} type.
+ * @private
+ * @typedef {Object} ObjectCreationResult
+ * @property {ReferenceObj} reference Instead of the actual object as in
+ * {@link VersionedObjectResult} here we have a versioned object reference with the hash
+ * and the ID hash
+ * @property {OneObjectTypeNames} type Since we don't have the actual object as in
+ * {@link VersionedObjectResult} where the type is available on the `type` property the ONE
+ * object type name of the created object is stored in this property
+ * @property {ObjectCreationStatus} status The object is completely new (no previous
+ * version either), a new version was created, or the exact same version already existed
+ * @property {SHA256Hash} [idHash] The ID hash if it is a versioned object
+ * @property {number} [timestamp] Timestamp of the version map entry, if this is data for a
+ * versioned object
+ */
+export type ObjectCreationResult = {|
+    reference: ReferenceObj,
+    type: OneObjectTypeNames,
+    status: ObjectCreationStatus,
+    idHash?: Void<SHA256Hash>,
+    timestamp?: Void<number>
 |};
 
 /**
@@ -1683,22 +1686,6 @@ export const CORE_RECIPES: Array<RecipeObj> = [
                 itemprop: 'namedDependency',
                 list: ORDERED_BY.ONE,
                 optional: true
-            }
-        ]
-    },
-
-    {
-        type: 'Recipe',
-        name: 'PlanEnd',
-        rule: [
-            {
-                // The hash of the Plan that this object is for. Objects of this type are written
-                // when the respective Plan was successfully completed. Their writing marks the end
-                // of the transaction. Plans for which no PlanEnd object exists are considered
-                // incomplete and have to be rerun.
-                // <span itemprop="plan">${hash}</span>
-                itemprop: 'plan',
-                regexp: /^[0-9a-f]{64}$/  // Our type "SHA256Hash"
             },
             {
                 // The time the Plan object was created (and the Plan started). This cannot be in
@@ -1710,17 +1697,19 @@ export const CORE_RECIPES: Array<RecipeObj> = [
                 // milliseconds elapsed since 1 January 1970 00:00:00 UTC). It can easily be
                 // converted into a Date object at any time but is much easier to use as an
                 // integer, for example to find a minimum or maximum or for sorting dates.
-                valueType: 'number'
+                valueType: 'number',
+                optional: true
             },
             {
-                // The time the PlanEnd object was created (and the Plan ended).
+                // The time the final Plan object was created (and the Plan ended).
                 // <span itemprop="date">${Date}</span>
                 itemprop: 'endTime',
                 // While it's a "Date", we prefer the representation as integer (the number of
                 // milliseconds elapsed since 1 January 1970 00:00:00 UTC). It can easily be
                 // converted into a Date object at any time but is much easier to use as an
                 // integer, for example to find a minimum or maximum or for sorting dates.
-                valueType: 'number'
+                valueType: 'number',
+                optional: true
             },
             {
                 // The hashes of Plan objects created by the current Plan. Order will not be
@@ -1728,13 +1717,15 @@ export const CORE_RECIPES: Array<RecipeObj> = [
                 // such time-based randomness in the results.
                 itemprop: 'child',
                 referenceTo: new Set(['Plan']),
-                list: ORDERED_BY.ONE
+                list: ORDERED_BY.ONE,
+                optional: true
             },
             {
                 // The results of the Plan in the form of the creation results of all ONE objects
                 // created by that Plan.
                 itemprop: 'object',
                 list: ORDERED_BY.ONE,
+                optional: true,
                 rule: [
                     {
                         // A Reference to an object, so that there is a reverse map for each
@@ -1751,7 +1742,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
                         itemprop: 'type'
                     },
                     {
-                        // This property is used in PlanEnd's "object" array. In order to recreate
+                        // This property is used in Plan's "object" array. In order to recreate
                         // the original Plan result completely "status" (exists, new) needs to be
                         // stored as well for full documentation of the Plan's results.
                         // <span itemprop="status">${"new"|"exists"}</span>
@@ -1779,6 +1770,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
                 // by that Plan.
                 itemprop: 'clob',
                 list: ORDERED_BY.ONE,
+                optional: true,
                 rule: [
                     {
                         // The hash of a (UTF-8) CLOB object
@@ -1797,6 +1789,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
                 // by that Plan.
                 itemprop: 'blob',
                 list: ORDERED_BY.ONE,
+                optional: true,
                 rule: [
                     {
                         // The hash of a BLOB object
@@ -1831,7 +1824,8 @@ export const CORE_RECIPES: Array<RecipeObj> = [
                 // <span itemprop="returns">${hash}</span>
                 itemprop: 'returns',
                 list: ORDERED_BY.APP,
-                regexp: /^[0-9a-f]{64}$/  // Our type "SHA256Hash"
+                regexp: /^[0-9a-f]{64}$/,  // Our type "SHA256Hash"
+                optional: true
             }
         ]
     },

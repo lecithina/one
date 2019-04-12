@@ -28,6 +28,7 @@ const ObjectUtils = require('../lib/util/object.js');
 const Storage = require('../lib/storage.js');
 
 const {convertMicrodataToObject} = require('../lib/microdata-to-object.js');
+const {calculatePlanHash} = require('../lib/plan-hash.js');
 const StorageBase = require('../lib/system/storage-base.js');
 
 const sortedStringify = require('../lib/util/sorted-stringify.js').stringify;
@@ -233,15 +234,15 @@ describe('Microdata Exploder tests', () => {
             namedDependency: ['@one/microdata-exploder', '@one/object-to-microdata']
         };
 
-        expectedPlanObjHash = await ObjectUtils.calculateHashOfObj(expectedPlanObj);
+        expectedPlanObjHash = await calculatePlanHash(expectedPlanObj);
 
         const planEnd = convertMicrodataToObject(
-            await StorageBase.readUTF8TextFile(expectedPlanObjHash + '.PlanEnd')
+            await StorageBase.readUTF8TextFile(expectedPlanObjHash)
         );
 
         expect(planEnd.object.length).to.equal(4);
-        expect(planEnd.clob.length).to.equal(0);
-        expect(planEnd.blob.length).to.equal(0);
+        expect(planEnd.clob).to.be.undefined;
+        expect(planEnd.blob).to.be.undefined
 
         // console.log(JSON.stringify(planEnd, null, 4));
     });
@@ -268,15 +269,15 @@ describe('Microdata Exploder tests', () => {
             namedDependency: ['@one/microdata-exploder', '@one/object-to-microdata']
         };
 
-        expectedPlanObjHash = await ObjectUtils.calculateHashOfObj(expectedPlanObj);
+        expectedPlanObjHash = await calculatePlanHash(expectedPlanObj);
 
         const planEnd = convertMicrodataToObject(
-            await StorageBase.readUTF8TextFile(expectedPlanObjHash + '.PlanEnd')
+            await StorageBase.readUTF8TextFile(expectedPlanObjHash)
         );
 
         expect(planEnd.object.length).to.equal(5);
-        expect(planEnd.clob.length).to.equal(0);
-        expect(planEnd.blob.length).to.equal(0);
+        expect(planEnd.clob).to.be.undefined;
+        expect(planEnd.blob).to.be.undefined
 
         // console.log(JSON.stringify(planEnd, null, 4));
     });

@@ -21,7 +21,6 @@ require('../lib/logger.js').start({types: ['error']});
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const Instance = require('../lib/instance.js');
-const {convertMicrodataToObject} = require('../lib/microdata-to-object.js');
 const ObjectUtils = require('../lib/util/object.js');
 const ObjectRecipes = require('../lib/object-recipes.js');
 const {convertObjToMicrodata} = require('../lib/object-to-microdata.js');
@@ -30,6 +29,7 @@ const StorageUnversionedObjects = require('../lib/storage-unversioned-objects.js
 const StorageBase = require('../lib/system/storage-base.js');
 const Storage = require('../lib/storage.js');
 const {getAllVersionMapEntries} = require('../lib/version-map-query.js');
+const {calculatePlanHash} = require('../lib/plan-hash.js');
 
 const StorageTestInit = require('./_storage-helpers.js');
 
@@ -44,7 +44,7 @@ describe('Storage base test', () => {
             email: 'test@test.com'
         };
 
-        // 4 objects for Person (includes Plan, PlanEnd, and version map)
+        // 4 objects for Person (includes Plan, and version map)
         const ownerIdHash/*: SHA256Hash*/ = await ObjectUtils.calculateIdHashOfObj(owner);
         const ownerHash = await ObjectUtils.calculateHashOfObj(owner);
 
@@ -59,18 +59,15 @@ describe('Storage base test', () => {
             module: []
         };
 
-        // 4 objects for Instance (includes Plan, PlanEnd, and version map)
+        // 4 objects for Instance (includes Plan, and version map)
         const instanceIdHash = await ObjectUtils.calculateIdHashOfObj(instance);
         const instanceHash = await ObjectUtils.calculateHashOfObj(instance);
 
-        const planHash = await CryptoHelpers.createCryptoHash(
-            '<span itemscope itemtype="http://refin.io/Plan">' +
-            '<span itemprop="parameters">' +
-            '["test",{"email":"test@test.com","type":"Person"}]' +
-            '</span>' +
-            '<span itemprop="moduleName">@one/instance-updater</span>' +
-            '</span>'
-        );
+        const planHash = await calculatePlanHash({
+            type: 'Plan',
+            parameters: '["test",{"email":"test@test.com","type":"Person"}]',
+            moduleName: '@one/instance-updater'
+        });
 
         // const allStartupFiles = await StorageBase.listAllObjectHashes();
         // const actualObjects = new Map(
@@ -94,9 +91,6 @@ describe('Storage base test', () => {
         );
 
         const planObj = await Storage.getObjectWithType(planHash, 'Plan');
-        const planEndObj = convertMicrodataToObject(
-            await StorageBase.readUTF8TextFile(planHash + '.PlanEnd')
-        );
 
         const ownerTimestamp = ownerObjVersionMap[0].timestamp;
         const instanceTimestamp = instanceObjVersionMap[0].timestamp;
@@ -124,21 +118,18 @@ describe('Storage base test', () => {
             module: [],
             recipe: []
         });
+
+        // We don't know the exact timestamp, checking for "number" should be enough
+        expect(typeof planObj.startTime).to.equal('number');
+        expect(typeof planObj.endTime).to.equal('number');
+        expect(typeof planObj.object[0].timestamp).to.equal('number');
+        expect(typeof planObj.object[1].timestamp).to.equal('number');
         expect(planObj).to.deep.equal({
             type: 'Plan',
             parameters: '["test",{"email":"test@test.com","type":"Person"}]',
-            moduleName: '@one/instance-updater'
-        });
-        // We don't know the exact timestamp, checking for "number" should be enough
-        expect(typeof planEndObj.startTime).to.equal('number');
-        expect(typeof planEndObj.endTime).to.equal('number');
-        expect(typeof planEndObj.object[0].timestamp).to.equal('number');
-        expect(typeof planEndObj.object[1].timestamp).to.equal('number');
-        expect(planEndObj).to.deep.equal({
-            type: 'PlanEnd',
-            plan: planHash,
-            startTime: planEndObj.startTime,
-            endTime: planEndObj.endTime,
+            moduleName: '@one/instance-updater',
+            startTime: planObj.startTime,  // i.e. no check - unpredictable value
+            endTime: planObj.endTime,      // i.e. no check - unpredictable value
             object: [
                 {
                     reference: {
@@ -148,7 +139,7 @@ describe('Storage base test', () => {
                     type: 'Instance',
                     status: 'new',
                     idHash: instanceIdHash,
-                    timestamp: planEndObj.object[0].timestamp
+                    timestamp: planObj.object[0].timestamp
                 },
                 {
                     reference: {
@@ -158,24 +149,20 @@ describe('Storage base test', () => {
                     type: 'Person',
                     status: 'new',
                     idHash: ownerIdHash,
-                    timestamp: planEndObj.object[1].timestamp
+                    timestamp: planObj.object[1].timestamp
                 }
             ],
-            blob: [],
-            child: [],
-            clob: [],
             returns: [
                 instanceObjVersionMap[0].hash,
                 ownerObjVersionMap[0].hash
             ]
         });
-        // VersionMap and PlanEnd objects are FIXED HASH, so the unpredictable PlanEnd
-        // properties startTime, endTime don't matter
+        // VersionMap and Plan objects are FIXED HASH, so the unpredictable final Plan properties
+        // startTime, endTime and object creation results don't matter
         expect(
             (await StorageBase.listAllObjectHashes()).sort()
         ).to.deep.equal([
-            '28cf2e0b8f149f4e93546df7cf3068feacd9823c38b5bfd5dd680470cd2378de',
-            '28cf2e0b8f149f4e93546df7cf3068feacd9823c38b5bfd5dd680470cd2378de.PlanEnd',
+            '090ec33b3146f929a6d908c3c514df5cab85be16b81003e5424a28048c55c4c1',
             '3a5cf86b9cc5903a2bd0bc0e3a9d3f3a6967ab67c197b01fcfc4a50b021f906c',
             '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b'
         ]);
@@ -198,12 +185,7 @@ describe('Storage base test', () => {
             files.map(StorageBase.getFileType)
         );
 
-        expect(types.sort()).to.deep.equal([
-            'Instance',
-            'Person',
-            'Plan',
-            'PlanEnd'
-        ]);
+        expect(types.sort()).to.deep.equal(['Instance', 'Person', 'Plan']);
     });
 
     /**
@@ -399,37 +381,35 @@ describe('Storage base test', () => {
         }
     });
 
-    const planEndObj = {
-        type: 'PlanEnd',
-        plan: 'afafafafaccacacfafafdadaafafafafaccacac1afafafafaccacacfafafdada',
+    const finalPlanObj = {
+        type: 'Plan',
+        parameters: '',
+        moduleName: '',
         startTime: 1495478035283,
         endTime: 1495478035323,
-        // child: [],
         object: [
             {
                 type: 'Person',
                 reference: {
                     type: 'Reference',
-                    hash: '2222222222222222222222222222222222222222222222222222222222222222'
+                    hash: (
+                        '2222222222222222222222222222222222222222222222222222222222222222'/*: any*/
+                    )
                 },
                 status: 'new',
                 timestamp: 0
             }
         ],
-        blob: [],
-        child: [],
-        clob: [],
         returns: [
-            '2222222222222222222222222222222222222222222222222222222222222222'
+            ('2222222222222222222222222222222222222222222222222222222222222222'/*: any*/)
         ]
     };
 
     it('should store system objects using fixed hash (INTERNAL API)', async () => {
         expect(
             await StorageBase.writeUTF8TextFile(
-                // $FlowExpectedError - Our test PlanEnd object is incomplete
-                convertObjToMicrodata(planEndObj),
-                '1111111111111111111111111111111111111111111111111111111111111111.PlanEnd'
+                convertObjToMicrodata(finalPlanObj),
+                '1111111111111111111111111111111111111111111111111111111111111111'
             )
         )
         .to.deep.equal(Storage.CREATION_STATUS.NEW);
@@ -439,12 +419,12 @@ describe('Storage base test', () => {
         expect(
             await StorageUnversionedObjects.getObjectWithType(
                 (
-                    '1111111111111111111111111111111111111111111111111111111111111111.PlanEnd'
+                    '1111111111111111111111111111111111111111111111111111111111111111'
                     /*: any*/
                 ),
-                'PlanEnd'
+                'Plan'
             )
-        ).to.deep.equal(planEndObj);
+        ).to.deep.equal(finalPlanObj);
     });
 
     it('should FAIL to load a non-existing object', async () => {
@@ -544,6 +524,7 @@ describe('Storage base test', () => {
 
         const versions = await Storage.listVersionsByIdObj(obj);
 
+        // TODO
         // The implicit expectation is that there is no exception/rejected promise because of an
         // "unfinished Plan" (Plan object without PlanEnd object). Checking that there is only
         // one entry in the version table of the created object actually is secondary, even though
@@ -575,7 +556,6 @@ describe('Storage base test', () => {
         // Take the first key/value pair and then use it to compare with all the others
         const {/* timestamp, */ planHash, hash} = versions.shift();
 
-        // noinspection BadExpressionStatementJS
         expect(
             versions.reduce(
                 (_prev, {_timestamp, planHash: planHash2, hash: hash2}) =>
@@ -777,7 +757,7 @@ module.exports.createObjects = function (WriteStorage, name) {
                         });
 
                     /* ignore result */
-                    await WriteStorage.storeVersionedObject({
+                    const r = await WriteStorage.storeVersionedObject({
                         type: 'OneTest$Email',
                         messageID: 'xyz123.123@plan.com',
                         from: [
@@ -851,9 +831,15 @@ module.exports.createObjects = function (WriteStorage, name) {
             reverseMapsBeforePlan.forEach(file => reverseMapsAfterPlan.delete(file));
 
             // TODO: bring down to 0 by rolling back all versioned object related writes
+            // Remaining files:
+            // - 1 Email
+            // - 2 Person
             expect(filesAfterPlan.size).to.equal(3);
+            // - 1 version map for new Email
+            // - 1 version map for new Person (the other one already existed)
             expect(versionMapsAfterPlan.size).to.equal(2);
-            expect(reverseMapsAfterPlan.size).to.equal(3);
+            // - 2 reverse maps for Person => Email
+            expect(reverseMapsAfterPlan.size).to.equal(2);
         }
     );
 
