@@ -757,7 +757,7 @@ module.exports.createObjects = function (WriteStorage, name) {
                         });
 
                     /* ignore result */
-                    const r = await WriteStorage.storeVersionedObject({
+                    await WriteStorage.storeVersionedObject({
                         type: 'OneTest$Email',
                         messageID: 'xyz123.123@plan.com',
                         from: [
