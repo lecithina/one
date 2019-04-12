@@ -168,12 +168,13 @@ function actualStringify (obj: any, seenObjects: Null<Set<AnyObject>>): string {
             return 'null';
 
         case 'Function':
-            return `[function: ${obj.name}]`;
+            return '[FUNCTION]' + obj.toString();
+            // throw new TypeError(`Function cannot be stringified: function name "${obj.name}"`);
 
         // case 'Function':
         case 'Promise':
         case 'Symbol':
-            throw new Error(`Encountered ${String(obj)}: ${typeName}s are not allowed`);
+            throw new Error(`${typeName}s are not allowed: ${String(obj)}`);
 
         default:
             // All simple types incl. special values such as NaN

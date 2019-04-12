@@ -14,7 +14,7 @@
  * API object with the storage functions filled in. The Plan creation function is going to
  * observe what objects (including CLOBs/BLOBs and non-versioned objects, i.e. Map objects as
  * the only non-versioned type allowed to be created by apps) are created and include their
- * hashes in the PlanEnd object written at the end of a Plan. Apps or modules can use this API
+ * hashes in the final Plan object written at the end of a Plan. Apps or modules can use this API
  * to a) load objects, CLOBs and BLOBs, b) create Plans.
  * @module
  */
@@ -275,7 +275,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * Plans started using the {@link WriteStorageApi} object's methods
  * `createSingleObjectThroughSubPlan` and `createManyObjectsThroughSubPlan` given to the
  * `createObjects` function of a module executed through a Plan are sub-Plans under the current
- * Plan and listed in the current Plan's {@link PlanEndObj|`PlanEnd`} object's `child` array
+ * Plan and listed in the current Plan's final {@link PlanObj|``} object's `child` array
  * property. This option is not applied to sub-Plans executed within this Plan. They get their
  * options from their own Plan invocations.
  *

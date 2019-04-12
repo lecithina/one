@@ -30,7 +30,8 @@ export type StorageObjectsOverview = {
 import {exists, getFileType, listAllObjectHashes} from './system/storage-base.js';
 
 /**
- * Checks the entire storage for aborted Plans (Plan object exists but no PlanEnd object). If a
+ * TODO Look in tmp storage now
+ * Checks the entire storage for aborted Plans (Plan object exists but no Plan object). If a
  * Plan hash is given only that Plan is checked.
  * @static
  * @async
@@ -70,13 +71,14 @@ async function storageObjectsOverview (): Promise<StorageObjectsOverview> {
         (_hash: SHA256Hash, index: number) => types[index] === 'Plan'
     );
 
+    // TODO They are in tmp storage
     const planEndObjectExists: Array<boolean> = await Promise.all(
         planHashes.map(
-            (planHash: SHA256Hash): Promise<boolean> => exists(planHash + '.PlanEnd')
+            (planHash: SHA256Hash): Promise<boolean> => exists(planHash, 'tmp')
         )
     );
 
-    // Find all Plan hashes for which there is no PlanEnd object
+    // Find all Plan hashes for which there is no Plan object TODO
     const unfinishedPlans: Array<SHA256Hash> = planEndObjectExists.reduce(
         (arr: Array<SHA256Hash>, current: boolean, index: number) => {
             if (!current) {

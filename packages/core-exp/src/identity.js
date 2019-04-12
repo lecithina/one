@@ -39,7 +39,7 @@ import {isObject, isString} from './util/type-checks.js';
  *
  * // This example shows a function that creates a single Person object.
  * // Afterwards (at least) these ONE objects will have been created:
- * // Plan, PlanEnd, Person, VersionMap "Plan => Object".
+ * // Plan, Person, VersionMap "Plan => Object".
  * function justCreatePersonObj () {
  *     const personObj = {
  *         type: 'Person',

@@ -37,13 +37,13 @@ import {createEventSource} from './util/event-source.js';
  * @private
  * @type {EventSource<UnversionedObjectResult>}
  */
-const unversionedObjEvent: EventSource<UnversionedObjectResult<OneUnversionedObjectTypes>> = createEventSource();
+export const unversionedObjEvent: EventSource<UnversionedObjectResult<OneUnversionedObjectTypes>> = createEventSource();
 
 /**
  * @static
  * @type {EventSourceConsumer<UnversionedObjectResult>}
  */
-const onUnversionedObj: EventSourceConsumer<UnversionedObjectResult<OneUnversionedObjectTypes>> = unversionedObjEvent.consumer;
+export const onUnversionedObj: EventSourceConsumer<UnversionedObjectResult<OneUnversionedObjectTypes>> = unversionedObjEvent.consumer;
 
 /**
  * Converts the input object to microdata (string) and then calls storeUTF8Clob()
@@ -57,7 +57,7 @@ const onUnversionedObj: EventSourceConsumer<UnversionedObjectResult<OneUnversion
  * @returns {Promise<UnversionedObjectResult>} A promise with the result of the object
  * creation.
  */
-async function storeUnversionedObject<T: OneUnversionedObjectTypes> (
+export async function storeUnversionedObject<T: OneUnversionedObjectTypes> (
     obj: T
 ): Promise<UnversionedObjectResult<T>> {
     if (isVersionedObjectType(obj.type)) {
@@ -96,7 +96,7 @@ async function storeUnversionedObject<T: OneUnversionedObjectTypes> (
  * file referenced by "hash" - if possible. The promise is rejected with an Error whose name
  * property is set to "FileNotFoundError" if the object does not exist.
  */
-async function getObject (hash: SHA256Hash): Promise<OneObjectTypes> {
+export async function getObject (hash: SHA256Hash): Promise<OneObjectTypes> {
     // Only the asynchronous function is inside the try block, convertObjToMicrodata() is
     // not because it is synchronous and if function throws it already produces a full stack
     // trace that we don't want to add anything to.
@@ -124,7 +124,7 @@ async function getObject (hash: SHA256Hash): Promise<OneObjectTypes> {
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-async function getObjectWithType<T: OneObjectTypes> (
+export async function getObjectWithType<T: OneObjectTypes> (
     hash: SHA256Hash,
     type: $ElementType<T, 'type'> | '*' | Array<$ElementType<T, 'type'>>
 ): Promise<T> {
@@ -142,11 +142,3 @@ async function getObjectWithType<T: OneObjectTypes> (
 
     return convertMicrodataToObject(microdata, type);
 }
-
-export {
-    unversionedObjEvent,
-    onUnversionedObj,
-    storeUnversionedObject,
-    getObject,
-    getObjectWithType
-};

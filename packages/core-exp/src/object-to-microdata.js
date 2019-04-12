@@ -254,12 +254,7 @@ function isTypeCorrect (newVal: mixed, valueType?: ValueTypeStrings = 'string'):
     }
 
     // The basic types can be checked with "typeof"
-    // noinspection RedundantIfStatementJS - For more code clarity
-    if (BASE_TYPES.has(valueType) && typeof newVal === valueType) {
-        return true;
-    }
-
-    return false;
+    return BASE_TYPES.has(valueType) && typeof newVal === valueType;
 }
 
 /**

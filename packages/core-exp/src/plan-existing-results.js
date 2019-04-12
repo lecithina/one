@@ -17,12 +17,11 @@ import type {
     ObjectCreationResult,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
-    PlanEndObj,
+    PlanObj,
     Void
 } from './core-types.js';
-import {convertMicrodataToObject} from './microdata-to-object.js';
 import type {PlanResult} from './plan.js';
-import {readUTF8TextFile} from './storage.js';
+import {getObjectWithType} from './storage.js';
 import type {
     AnyObjectCreation,
     PlanOptions,
@@ -38,7 +37,7 @@ import {getVersionedObjectByHash, versionedObjEvent} from './storage-versioned-o
 import {createVersionMapOrAppendEntry} from './version-map-updater.js';
 
 /**
- * From the previous results of a Plan stored in the PlanEnd object this function recreates the
+ * From the previous results of a Plan stored in the Plan object this function recreates the
  * original {@link UnversionedObjectResult} object originally returned by the Plan
  * function ran for this Plan as part of an array of returned (versioned an/or unversioned)
  * object creation results.
@@ -51,7 +50,7 @@ async function createPreviousUnversionedObjectResult (
     previousResult: ObjectCreationResult
 ): Promise<UnversionedObjectResult<OneUnversionedObjectTypes>> {
     // FLow type cast: We presume without check that this is an unversioned object, because
-    // we got the hash from the list of unversioned results in the PlanEnd object
+    // we got the hash from the list of unversioned results in the Plan object
     const obj: OneUnversionedObjectTypes = (
         ((
             await getObject(previousResult.reference.hash)
@@ -71,7 +70,7 @@ async function createPreviousUnversionedObjectResult (
 }
 
 /**
- * From the previous results of a Plan stored in the PlanEnd object this function recreates the
+ * From the previous results of a Plan stored in the Plan object this function recreates the
  * original {@link VersionedObjectResult} object originally returned by the Plan
  * function ran for this Plan as part of an array of returned (versioned an/or unversioned)
  * object creation results.
@@ -82,7 +81,7 @@ async function createPreviousUnversionedObjectResult (
  * @private
  * @param {ObjectCreationResult} previousResult - The previous result with a reference to
  * the object instead of the object itself
- * @param {SHA256Hash} planHash
+ * @param {SHA256Hash} planHash - Needed to include in the update to the version map
  * @param {VersionMapUpdatePolicy} versionMapPolicy
  * @returns {Promise<VersionedObjectResult>}
  */
@@ -146,7 +145,7 @@ async function createPreviousVersionedObjectCreation (
  * When this function is called the exact same Plan either
  *  - Already ran and we can simply return the previous results,
  *  - Already ran but didn't finish successfully.
- * We find out if it finished by trying to load the Plan's matching PlanEnd object.
+ * We find out if it finished by trying to load the Plan's matching Plan object.
  * @private
  * @param {SHA256Hash} planHash
  * @param {PlanOptions} planOptions
@@ -158,32 +157,21 @@ export async function handleExistingPurePlan (
         versionMapPolicy = {}
     }: PlanOptions,
 ): Promise<PlanResult> {
-    let planEndObj: PlanEndObj;
+    const planObj: PlanObj = await getObjectWithType(planHash, 'Plan');
 
-    try {
-        const microdata: string = await readUTF8TextFile(planHash + '.PlanEnd');
-
-        // Type check unnecessary, there can only be PlanEnd objects under such filenames
-        planEndObj = convertMicrodataToObject(microdata);
-    } catch (err) {
-        if (err.name === 'FileNotFoundError') {
-            // Plans that are still running don't end up here, they are prevented by the
-            // code in callPlan() which returns the promise of the already running Plan to
-            // the caller.
-            throw new Error(`Found aborted Plan ${planHash} (no corresponding PlanEnd object)`);
-        }
-
-        throw err;
+    if (!Array.isArray(planObj.returns)) {
+        throw new Error(`No returns were recorded for plan ${planHash}`);
     }
-
-    // We found a PlanEnd object, because if not an Error would be thrown; "force:true" is
-    // useless if a Plan has no previous PlanEnd object.
 
     // The "await" statements enable the try/catch for these promises
     const results: Array<AnyObjectCreation> = await Promise.all(
-        planEndObj.returns.map(
+        planObj.returns.map(
             (objHash: SHA256Hash): Promise<AnyObjectCreation> => {
-                const previousResult: Void<ObjectCreationResult> = planEndObj.object.find(
+                if (!Array.isArray(planObj.object)) {
+                    throw new Error(`No object creation was recorded for plan ${planHash}`);
+                }
+
+                const previousResult: Void<ObjectCreationResult> = planObj.object.find(
                     (r: ObjectCreationResult) => r.reference.hash === objHash
                 );
 
@@ -194,22 +182,23 @@ export async function handleExistingPurePlan (
                         // if the policy says that it should be updated.
                         createPreviousVersionedObjectCreation(
                             previousResult,
-                            planEndObj.plan,
+                            planHash,
                             versionMapPolicy
                         ) :
                         createPreviousUnversionedObjectResult(previousResult);
                 }
 
                 throw new Error(
-                    `While recreating the result of Plan ${planEndObj.plan}: ` +
-                    `Hash ${objHash} not found in the results of the previous PlanEnd object`
+                    `While recreating the result of Plan ${planHash}: ` +
+                    `Hash ${objHash} not found in the results of the previous Plan object`
                 );
             }
         )
     );
 
     return {
-        planEnd: planEndObj,
+        plan: planObj,
+        planHash,
         results
     };
 }

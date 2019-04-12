@@ -264,7 +264,7 @@ function writeUTF8SystemMapFile (
 
 /**
  * **This function is reserved for system internal version-map and reverse-map files.** All other
- * files written by ONE are static, and apart from PlanEnd object files saved under the SHA-256
+ * files written by ONE are static, and apart from Plan object files saved under the SHA-256
  * hash of their contents.
  * @see module:system/storage-base.writeUTF8TextFile
  * @static

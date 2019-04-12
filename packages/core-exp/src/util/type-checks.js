@@ -77,6 +77,11 @@ declare function isEventSourceConsumer(x: mixed): boolean %checks (
 declare function isEventSource(x: mixed): boolean %checks (
     isObject(x) && isEventSourceConsumer(x.consumer)
 );
+declare function isInteractivePlanApi(x: mixed): boolean %checks (
+    isObject(x) &&
+    !(x instanceof Promise) &&
+    (x.promise instanceof Promise || isEventSourceConsumer(x.onEnd))
+);
 declare function isSimpleReadStream(x: mixed): boolean %checks (
     isObject(x) &&
     typeof x.pause === 'function' &&
@@ -347,6 +352,24 @@ export function isEventSourceConsumer (thing: mixed): boolean %checks {
  */
 export function isEventSource (thing: mixed): boolean %checks {
     return isObject(thing) && isEventSourceConsumer(thing.consumer);
+}
+
+/**
+ * Checks if a given object is {@link InteractivePlanApi|an API object of an interactive Plan}.
+ * Such an object is returned by `createObjects` functions of modules called through Plan function
+ * `createManyObjectsThroughInteractivePlan`. Such objects must not be a promise, which is what
+ * `createObjects` functions of regular Plans return and which is why we check it to guard
+ * against a mix up. They must include either a `promise` property that resolves with the result
+ * of the object creation, like any other Plan module promise, or with a property `onEnd` that is
+ * an {@link EventSource} to signal that the module is done and the Plan can be closed.
+ * @static
+ * @param {*} thing
+ * @returns {boolean}
+ */
+export function isInteractivePlanApi (thing: mixed): boolean %checks {
+    return isObject(thing) &&
+    !(thing instanceof Promise) &&
+    (thing.promise instanceof Promise || isEventSourceConsumer(thing.onEnd));
 }
 
 /**

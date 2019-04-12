@@ -321,7 +321,7 @@ describe('Sorted-stringify tests', () => {
     it('Should not stringify symbols', () => {
         expect(
             () => sortedStringify(Symbol.for('test'))
-        ).to.throw(Error, 'Encountered Symbol(test): Symbols are not allowed');
+        ).to.throw(Error, 'Symbols are not allowed: Symbol(test)');
 
         // Just like JSON.stringify, symbols on object properties are simply ignored
         expect(sortedStringify({foo: Symbol.for('test')})
@@ -331,9 +331,22 @@ describe('Sorted-stringify tests', () => {
     it('Should not stringify promises', () => {
         expect(
             () => sortedStringify(new Promise((_resolve, _reject) => undefined))
-        ).to.throw(Error, 'Encountered [object Promise]: Promises are not allowed');
+        ).to.throw(Error, 'Promises are not allowed: [object Promise]');
         expect(
             () => sortedStringify({foo: new Promise((_resolve, _reject) => undefined)})
-        ).to.throw(Error, 'Encountered [object Promise]: Promises are not allowed');
+        ).to.throw(Error, 'Promises are not allowed: [object Promise]');
+    });
+
+    it('Should not stringify functions', () => {
+        function test () {
+            // ...
+        }
+
+        expect(
+            () => sortedStringify(test)
+        ).to.throw(Error, 'Function cannot be stringified:');
+        expect(
+            () => sortedStringify({foo: test})
+        ).to.throw(Error, 'Function cannot be stringified:');
     });
 });

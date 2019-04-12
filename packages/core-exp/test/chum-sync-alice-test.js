@@ -580,7 +580,6 @@ describe('ChumSync Alice tests', () => {
                 throw new Error('No stopChum function');
             }
 
-            // noinspection JSUnusedAssignment
             stopChum();
 
             try {
@@ -817,7 +816,6 @@ describe('ChumSync Alice tests', () => {
                 throw new Error('No stopChum function');
             }
 
-            // noinspection JSUnusedAssignment
             stopChum();
 
             let bob, alice;

@@ -87,9 +87,7 @@ const onVersionedObj: EventSourceConsumer<VersionedObjectResult<OneVersionedObje
  * affected if the calling code mutates the object later. This is especially important because
  * the (cloned) object (reference) is included in the result returned by this function. Cloning
  * ensures the hash data matches the object even if the original object is mutated.
- * @param {SHA256Hash} planHash - The hash of the Plan this object was created with. If a Plan
- * fails we don't need the then non-existing PlanEnd object and the reverse map pointing to it
- * to be able to tell the Plan and we can roll the failed Plan back.
+ * @param {SHA256Hash} planHash - The hash of the Plan this object was created with.
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=1]
  * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes of the object
  * and of the accompanying (virtual) ID- and (real) Object object. The "status" is
@@ -143,14 +141,9 @@ async function storeVersionedObject<T: OneVersionedObjectTypes> (
     // referencing this one.
     setIdHash(objFileWriteResult.hash, objId);
 
-    // The reverse and version map updates can be run in parallel.
-    // noinspection JSConsecutiveCommasInArrayLiteral
+    // The reverse and version map updates are independent and can be run in parallel.
     const [, timestamp]: [void, Void<number>] = await Promise.all([
         referenceObjectsHandler(clonedObj, objFileWriteResult, objId),
-
-        // Attempt to update the version map. If this succeeds we know the map and therefore
-        // previous version(s) of the object exist. The returned status is NEW or EXISTS
-        // depending on values were added or not.
         createVersionMapOrAppendEntry(
             objId,                       // map filename
             planHash,                    // key
