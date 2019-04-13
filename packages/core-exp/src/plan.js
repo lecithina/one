@@ -283,6 +283,21 @@ async function createNewPlanResult (
     planObj: PlanObj,
     args: $ReadOnlyArray<any>
 ): Promise<PlanResult> {
+    const initialPlanObjMicrodata: string = convertObjToMicrodata(planObj);
+    const planStatus: FileCreationStatus = await writeUTF8TextFile(
+        initialPlanObjMicrodata,
+        planHash,
+        'tmp'
+    );
+
+    // Unexpected: This should never happen if temp. storage was cleaned and aborted Plans
+    // handled on instance initialization
+    if (planStatus === CREATION_STATUS.EXISTS) {
+        throw new Error(`Tmp. Plan object ${planHash} already exists`);
+    }
+
+    MessageBus.send('debug', `Run Plan [${planOptions.module}] ${planObj.parameters.substr(0, 420)}`);
+
     // Function given to the module which it can use to store objects. It lets us keep track of all
     // object creation actions of the module.
     const {api: writeStorageApi, writers}: PlanStorageApiAndWriters = createPlanStorageAPI(
@@ -400,7 +415,7 @@ async function createNewPlanResult (
     // "list:'orderedByApp'" set in the Plan recipe (i.e. it is ordered).
     planObj.returns = returnedObjResults.map((o: AnyObjectCreation): SHA256Hash => o.hash);
 
-    const planObjMicrodata: string = convertObjToMicrodata(planObj);
+    const finalPlanObjMicrodata: string = convertObjToMicrodata(planObj);
 
     // Create the final Plan object to mark the end of the Plan (transaction). We already have the
     // object and we don't need the details of the result of storing it apart from if it
@@ -408,7 +423,7 @@ async function createNewPlanResult (
     // The Plan object is stored under the hash of the initial Plan object created before the
     // Plan was started, independent of the results logged in the final Plan object.
     const status: ObjectCreationStatus = await writeUTF8TextFile(
-        planObjMicrodata,
+        finalPlanObjMicrodata,
         planHash
     );
 
@@ -512,15 +527,13 @@ async function buildInitialPlanObj (
  * Plan.
  * @private
  * @param {PlanOptions} planOptions
- * @param {boolean} pure - `true` for pure (idempotent) Plans, `false`for impure Plans
  * @param {Array<*>} args
- * @param {string} sArgs - sorted-stringified version of the arguments
+ * @param {string} sArgs - Stringified `args`
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
  * VersionedObjectResult objects plus the Plan object and its hash.
  */
-async function createObjectsWithPlan (
+async function createObjectsWithPurePlan (
     planOptions: PlanOptions,
-    pure: boolean,
     args: $ReadOnlyArray<any>,
     sArgs: string
     // Flow return type contains "any" to prevent checking of the exact type of
@@ -528,7 +541,7 @@ async function createObjectsWithPlan (
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
     // to the exact type.
 ): Promise<PlanResult> {
-    const planObj: PlanObj = await buildInitialPlanObj(planOptions, pure, sArgs);
+    const planObj: PlanObj = await buildInitialPlanObj(planOptions, true, sArgs);
 
     // If the Plan object already exists the "status" property of the creation result will be
     // CREATION_STATUS.EXISTS, meaning the exact same Plan already ran.
@@ -541,37 +554,55 @@ async function createObjectsWithPlan (
     // no need to run their code, we can simply return the previous results.
     // If pure is false there never is a previous Plan object because of the random "impureParam"
     // property that is then included in Plan hash calculation.
-    if (pure) {
-        let prevPlan: Void<PlanObj>;
+    let prevPlan: Void<PlanObj>;
 
-        try {
-            prevPlan = await getObjectWithType(planHash, 'Plan');
-        } catch (err) {
-            if (err.name !== 'FileNotFoundError') {
-                throw err;
-            }
-        }
-
-        if (prevPlan !== undefined) {
-            MessageBus.send('debug', `Get Plan [${planOptions.module}] ${sArgs.substr(0, 420)}`);
-            return await handleExistingPurePlan(planHash, prevPlan, planOptions);
+    try {
+        prevPlan = await getObjectWithType(planHash, 'Plan');
+    } catch (err) {
+        if (err.name !== 'FileNotFoundError') {
+            throw err;
         }
     }
 
-    const planObjMicrodata: string = convertObjToMicrodata(planObj);
-    const planStatus: FileCreationStatus = await writeUTF8TextFile(
-        planObjMicrodata,
-        planHash,
-        'tmp'
-    );
-
-    // Unexpected: This should never happen if temp. storage was cleaned and aborted Plans
-    // handled on instance initialization
-    if (planStatus === CREATION_STATUS.EXISTS) {
-        throw new Error(`Tmp. Plan object ${planHash} already exists`);
+    if (prevPlan !== undefined) {
+        MessageBus.send('debug', `Get Plan [${planOptions.module}] ${planObj.parameters.substr(0, 420)}`);
+        return await handleExistingPurePlan(planHash, prevPlan, planOptions);
     }
 
-    MessageBus.send('debug', `Run Plan [${planOptions.module}] ${sArgs.substr(0, 420)}`);
+    // The "await" (some day) allows a complete async. stacktrace
+    return await createNewPlanResult(planOptions, planHash, planObj, args);
+}
+
+/**
+ * Internal Plan creation function that returns the Plan object and the results of only the
+ * versioned objects that were created. There are two public API Plan-creating functions that
+ * extract exactly one or many (array) VersionedObjectResult objects from the Plan object
+ * and return it. Internally we can use the final Plan object's multitude of details about the
+ * Plan.
+ * @private
+ * @param {PlanOptions} planOptions
+ * @param {Array<*>} args
+ * @param {string} sArgs - Stringified `args`
+ * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
+ * VersionedObjectResult objects plus the Plan object and its hash.
+ */
+async function createObjectsWithImpurePlan (
+    planOptions: PlanOptions,
+    args: $ReadOnlyArray<any>,
+    sArgs: string
+    // Flow return type contains "any" to prevent checking of the exact type of
+    // "VersionedObjectResult". Since the module cannot be statically checked (provided as
+    // string name) Flow cannot determine the type. Callers of this function must use a typecast
+    // to the exact type.
+): Promise<PlanResult> {
+    const planObj: PlanObj = await buildInitialPlanObj(planOptions, false, sArgs);
+
+    // If the Plan object already exists the "status" property of the creation result will be
+    // CREATION_STATUS.EXISTS, meaning the exact same Plan already ran.
+    // Note: "Existing Plan" !== "currently running Plan", which is why we have the additional
+    // check in the calling function. But there is overlap, but the "same Plan is currently
+    // running?" check takes precedence (it's in the calling function).
+    const planHash: SHA256Hash = await calculatePlanHash(planObj);
 
     // The "await" (some day) allows a complete async. stacktrace
     return await createNewPlanResult(planOptions, planHash, planObj, args);
@@ -653,13 +684,16 @@ async function callPlan (
         return running;
     }
 
-    const planPromise: Promise<PlanResult> = createObjectsWithPlan(
-        planOptions,
-        pure,
-        args,
-        sArgs
-    );
+    const planPromise: Promise<PlanResult> = pure ?
+        createObjectsWithPurePlan(planOptions, args, sArgs) :
+        createObjectsWithImpurePlan(planOptions, args, sArgs);
 
+    // ===================================================================================
+    // IMPORTANT
+    // There must be no "await" before the Plan promise is added to the global cache map!
+    // Otherwise it is possible to start a Plan twice, which leads to an error because the
+    // same initial Plan object already exists in "tmp" storage.
+    // ===================================================================================
     runningPlans.set(stringPlanId, planPromise);
 
     let planResult: PlanResult;
