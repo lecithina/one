@@ -99,6 +99,7 @@ describe('Object deep clone tests', () => {
         if (value instanceof Error) {
             return [...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(value)])]
             .reduce((obj, key) => {
+                // $FlowExpectedError - "an index signature is missing in Error"
                 obj[key] = value[key];
                 return obj;
             }, {});
