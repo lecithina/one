@@ -436,36 +436,26 @@ async function createNewPlanResult (
 }
 
 /**
- * Internal Plan creation function that returns the Plan object and the results of only the
- * versioned objects that were created. There are two public API Plan-creating functions that
- * extract exactly one or many (array) VersionedObjectResult objects from the Plan object
- * and return it. Internally we can use the final Plan object's multitude of details about the
- * Plan.
+ * Loads the Plan module and builds the initial (temporary) Plan object as JS object in memory,
+ * it does not save it.
  * @private
  * @param {PlanOptions} planOptions
  * @param {boolean} pure - `true` for pure (idempotent) Plans, `false`for impure Plans
- * @param {Array<*>} args
  * @param {string} sArgs - sorted-stringified version of the arguments
- * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
- * VersionedObjectResult objects plus the Plan object and its hash.
+ * @returns {Promise<PlanObj>} Resolves with the Plan object (unsaved, just the JS object!)
  */
-async function createObjectsWithPlan (
+async function buildInitialPlanObj (
     planOptions: PlanOptions,
     pure: boolean,
-    args: $ReadOnlyArray<any>,
     sArgs: string
-    // Flow return type contains "any" to prevent checking of the exact type of
-    // "VersionedObjectResult". Since the module cannot be statically checked (provided as
-    // string name) Flow cannot determine the type. Callers of this function must use a typecast
-    // to the exact type.
-): Promise<PlanResult> {
+): Promise<PlanObj> {
     const planStartTime: number = Date.now();
 
     // The module-loading is "serialized" just in case - unsure if it's actually necessary, but
     // it does not hurt. The result of this first phase is the Plan object and it's hash.
     const moduleLoader: LoadModule = await loadModule(planOptions.module);
 
-    const planObj: PlanObj = {
+    return {
         type: 'Plan',
         // The native JSON.stringify()" results for unordered types like Object depends
         // on insertion order, so the same object can result in different strings. It
@@ -512,6 +502,33 @@ async function createObjectsWithPlan (
         namedDependency: moduleLoader.namedDependencies,
         startTime: planStartTime
     };
+}
+
+/**
+ * Internal Plan creation function that returns the Plan object and the results of only the
+ * versioned objects that were created. There are two public API Plan-creating functions that
+ * extract exactly one or many (array) VersionedObjectResult objects from the Plan object
+ * and return it. Internally we can use the final Plan object's multitude of details about the
+ * Plan.
+ * @private
+ * @param {PlanOptions} planOptions
+ * @param {boolean} pure - `true` for pure (idempotent) Plans, `false`for impure Plans
+ * @param {Array<*>} args
+ * @param {string} sArgs - sorted-stringified version of the arguments
+ * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
+ * VersionedObjectResult objects plus the Plan object and its hash.
+ */
+async function createObjectsWithPlan (
+    planOptions: PlanOptions,
+    pure: boolean,
+    args: $ReadOnlyArray<any>,
+    sArgs: string
+    // Flow return type contains "any" to prevent checking of the exact type of
+    // "VersionedObjectResult". Since the module cannot be statically checked (provided as
+    // string name) Flow cannot determine the type. Callers of this function must use a typecast
+    // to the exact type.
+): Promise<PlanResult> {
+    const planObj: PlanObj = await buildInitialPlanObj(planOptions, pure, sArgs);
 
     // If the Plan object already exists the "status" property of the creation result will be
     // CREATION_STATUS.EXISTS, meaning the exact same Plan already ran.
@@ -522,6 +539,8 @@ async function createObjectsWithPlan (
 
     // Pure Plans only depend on the input parameters. If their results already exist there is
     // no need to run their code, we can simply return the previous results.
+    // If pure is false there never is a previous Plan object because of the random "impureParam"
+    // property that is then included in Plan hash calculation.
     if (pure) {
         let prevPlan: Void<PlanObj>;
 
@@ -534,6 +553,7 @@ async function createObjectsWithPlan (
         }
 
         if (prevPlan !== undefined) {
+            MessageBus.send('debug', `Get Plan [${planOptions.module}] ${sArgs.substr(0, 420)}`);
             return await handleExistingPurePlan(planHash, prevPlan, planOptions);
         }
     }
@@ -545,11 +565,13 @@ async function createObjectsWithPlan (
         'tmp'
     );
 
-    MessageBus.send(
-        'debug',
-        (pure && planStatus === CREATION_STATUS.EXISTS ? 'Run' : 'Get existing') +
-        ' Plan [' + planOptions.module + '] ' + sArgs.substr(0, 420)
-    );
+    // Unexpected: This should never happen if temp. storage was cleaned and aborted Plans
+    // handled on instance initialization
+    if (planStatus === CREATION_STATUS.EXISTS) {
+        throw new Error(`Tmp. Plan object ${planHash} already exists`);
+    }
+
+    MessageBus.send('debug', `Run Plan [${planOptions.module}] ${sArgs.substr(0, 420)}`);
 
     // The "await" (some day) allows a complete async. stacktrace
     return await createNewPlanResult(planOptions, planHash, planObj, args);
