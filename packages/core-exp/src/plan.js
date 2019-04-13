@@ -257,18 +257,6 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
 }
 
 /**
- * Inner function used by createTempPlanObj() when it is found the same Plan has already been
- * executed at some point and we already have its results. The called module may be asynchronous
- * and return a promise, or synchronous and return an array of objects right away. The return type
- * allows for the possibility of *not* letting the entire promise reject if there is an error,
- * but instead to resolve normally and return any errors individually. It is up to the module
- * called to create the objects what to implement: It can reject or it can return Error objects (to
- * its parent too). The use case for returning Error objects is when there are lots of results,
- * instead of doing nothing if one or some of them fail you can still continue to work with the
- * ones that worked. An example is when you try to synchronize files or emails stored on an IMAP
- * server and only some of thousands of files fail. In such a case you probably don't want to just
- * throw away thousands of successful sync results and instead use what you've got, and next time
- * get only the files that failed.
  * @private
  * @param {PlanOptions} planOptions
  * @param {SHA256Hash} planHash - The SHA-256 of the Plan object for this Plan.
