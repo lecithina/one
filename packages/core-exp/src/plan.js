@@ -18,6 +18,7 @@ import type {MessageBusObj} from './message-bus.js';
 import type {LoadModule} from './module-loader.js';
 import type {AnyObject, ObjectCreationResult, PlanObj, ReferenceObj, Void} from './core-types.js';
 import type {PlanStorageApiAndWriters} from './plan-storage-api.js';
+import {getObjectWithType} from './storage.js';
 import type {
     AnyObjectCreation,
     FileCreation,
@@ -517,8 +518,27 @@ async function createObjectsWithPlan (
     // Note: "Existing Plan" !== "currently running Plan", which is why we have the additional
     // check in the calling function. But there is overlap, but the "same Plan is currently
     // running?" check takes precedence (it's in the calling function).
-    const planObjMicrodata: string = convertObjToMicrodata(planObj);
     const planHash: SHA256Hash = await calculatePlanHash(planObj);
+
+    // Pure Plans only depend on the input parameters. If their results already exist there is
+    // no need to run their code, we can simply return the previous results.
+    if (pure) {
+        let prevPlan: Void<PlanObj>;
+
+        try {
+            prevPlan = await getObjectWithType(planHash, 'Plan');
+        } catch (err) {
+            if (err.name !== 'FileNotFoundError') {
+                throw err;
+            }
+        }
+
+        if (prevPlan !== undefined) {
+            return await handleExistingPurePlan(planHash, prevPlan, planOptions);
+        }
+    }
+
+    const planObjMicrodata: string = convertObjToMicrodata(planObj);
     const planStatus: FileCreationStatus = await writeUTF8TextFile(
         planObjMicrodata,
         planHash,
@@ -532,9 +552,7 @@ async function createObjectsWithPlan (
     );
 
     // The "await" (some day) allows a complete async. stacktrace
-    return pure && planStatus === CREATION_STATUS.EXISTS ?
-        await handleExistingPurePlan(planHash, planOptions) :
-        await createNewPlanResult(planOptions, planHash, planObj, args);
+    return await createNewPlanResult(planOptions, planHash, planObj, args);
 }
 
 /**

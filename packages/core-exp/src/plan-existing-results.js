@@ -21,7 +21,6 @@ import type {
     Void
 } from './core-types.js';
 import type {PlanResult} from './plan.js';
-import {getObjectWithType} from './storage.js';
 import type {
     AnyObjectCreation,
     PlanOptions,
@@ -148,17 +147,17 @@ async function createPreviousVersionedObjectCreation (
  * We find out if it finished by trying to load the Plan's matching Plan object.
  * @private
  * @param {SHA256Hash} planHash
+ * @param {PlanObj} planObj
  * @param {PlanOptions} planOptions
  * @returns {Promise<PlanResult>}
  */
 export async function handleExistingPurePlan (
     planHash: SHA256Hash,
+    planObj: PlanObj,
     {
         versionMapPolicy = {}
     }: PlanOptions,
 ): Promise<PlanResult> {
-    const planObj: PlanObj = await getObjectWithType(planHash, 'Plan');
-
     if (!Array.isArray(planObj.returns)) {
         throw new Error(`No returns were recorded for plan ${planHash}`);
     }
