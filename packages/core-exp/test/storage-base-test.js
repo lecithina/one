@@ -303,9 +303,9 @@ describe('Storage base test', () => {
             WriteStorage/*: WriteStorageApi*/
             // $FlowExpectedError - that's the point!
         )/*: Promise<AnyObjectCreation>*/ => WriteStorage.storeUnversionedObject({
-                type: 'Person',
-                email: 'winfried@mail.com'
-            });
+            type: 'Person',
+            email: 'winfried@mail.com'
+        });
 
         const moduleCode = '"use strict;"\n' +
             'module.exports.createObjects = ' +
@@ -341,17 +341,17 @@ describe('Storage base test', () => {
             WriteStorage/*: WriteStorageApi*/
             // $FlowExpectedError - that's the point!
         )/*: Promise<AnyObjectCreation>*/ => WriteStorage.storeVersionedObject({
-                type: 'OneTest$KeyValueMap',
-                name: 'test 1 Obj',
-                keyJsType: 'number',
-                valueJsType: 'string',
-                item: [
-                    {
-                        key: 42,
-                        value: ['The answer to everything']
-                    }
-                ]
-            });
+            type: 'OneTest$KeyValueMap',
+            name: 'test 1 Obj',
+            keyJsType: 'number',
+            valueJsType: 'string',
+            item: [
+                {
+                    key: 42,
+                    value: ['The answer to everything']
+                }
+            ]
+        });
 
         const moduleCode = '"use strict;"\n' +
             'module.exports.createObjects = ' +
@@ -506,7 +506,31 @@ describe('Storage base test', () => {
         expect(getLastObject.obj).to.deep.equal(testObjects[4]);
     });
 
-    it('should handle the same Plan being started more than once simultaneously', async () => {
+    it('should fail if the same Plan is being run more than once simultaneously', async () => {
+        const obj = {
+            type: 'Person',
+            email: 'otherGuy@demo.com',
+            name: 'Other Guy'
+        };
+
+        try {
+            await Promise.all([
+                Storage.createSingleObjectThroughPurePlan({module: '@one/identity'}, obj),
+                Storage.createSingleObjectThroughPurePlan({module: '@one/identity'}, obj),
+                Storage.createSingleObjectThroughPurePlan({module: '@one/identity'}, obj),
+                Storage.createSingleObjectThroughPurePlan({module: '@one/identity'}, obj),
+                Storage.createSingleObjectThroughPurePlan({module: '@one/identity'}, obj),
+                Storage.createSingleObjectThroughPurePlan({module: '@one/identity'}, obj)
+            ]);
+        } catch (err) {
+            expect(err.name).to.equal('Error');
+            expect(err.message).to.include(
+                'Previous tmp. Plan ceff31f390220b1128059896a0cb9250bcff8e0a891a6df10684d771b1f73c20 (@one/identity) already exists'
+            );
+        }
+    });
+
+    it.skip('should handle the same Plan being started more than once simultaneously', async () => {
         const obj = {
             type: 'Person',
             email: 'otherGuy@demo.com',
