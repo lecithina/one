@@ -59,7 +59,9 @@ import {storeVersionedObject as internalStoreVersionedObjectFn} from './storage-
  * @static
  * @param {PlanOptions} planOptions
  * @param {SHA256Hash} planHash - The hash of the Plan creating the objects
- * @param {function(PlanOptions,Array<*>):Promise<PlanResult>} callPlan
+ * @param {function(PlanOptions)} checkPlanParams
+ * @param {function(PlanOptions,Array<*>):Promise<PlanResult>} createObjectsWithPurePlan
+ * @param {function(PlanOptions,Array<*>):Promise<PlanResult>} createObjectsWithImpurePlan
  * @returns {PlanStorageApiAndWriters} A {@link PlanStorageApiAndWriters} object
  */
 export function createPlanStorageAPI (
@@ -67,7 +69,9 @@ export function createPlanStorageAPI (
         versionMapPolicy = {}
     }: PlanOptions,
     planHash: SHA256Hash,
-    callPlan: (PlanOptions, boolean, $ReadOnlyArray<any>) => Promise<PlanResult>
+    checkPlanParams: (PlanOptions) => void,
+    createObjectsWithPurePlan: (PlanOptions, $ReadOnlyArray<any>) => Promise<PlanResult>,
+    createObjectsWithImpurePlan: (PlanOptions, $ReadOnlyArray<any>) => Promise<PlanResult>
 ): PlanStorageApiAndWriters {
     // Containers to collect all promises for the respective object type writers created by the
     // module. To be used when creating the Plan object at the end of the Plan.
@@ -148,7 +152,11 @@ export function createPlanStorageAPI (
         planOptions: PlanOptions,
         ...args: $ReadOnlyArray<any>
     ): Promise<any> {
-        const plan: Promise<PlanResult> = callPlan(planOptions, pure, args);
+        checkPlanParams(planOptions);
+
+        const plan: Promise<PlanResult> = pure ?
+            createObjectsWithPurePlan(planOptions, args) :
+            createObjectsWithImpurePlan(planOptions, args);
 
         writers.subPlans.push(plan);
 
@@ -170,7 +178,11 @@ export function createPlanStorageAPI (
         planOptions: PlanOptions,
         ...args: $ReadOnlyArray<any>
     ): Promise<Array<any>> {
-        const plan: Promise<PlanResult> = callPlan(planOptions, pure, args);
+        checkPlanParams(planOptions);
+
+        const plan: Promise<PlanResult> = pure ?
+            createObjectsWithPurePlan(planOptions, args) :
+            createObjectsWithImpurePlan(planOptions, args);
 
         writers.subPlans.push(plan);
 
