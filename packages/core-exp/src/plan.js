@@ -267,7 +267,11 @@ async function createNewPlanResult (
     // Function given to the module which it can use to store objects. It lets us keep track of all
     // object creation actions of the module.
     const {api: writeStorageApi, writers}: PlanStorageApiAndWriters = createPlanStorageAPI(
-        planOptions, planHash, callPlan
+        planOptions,
+        planHash,
+        checkPlanParams,
+        createObjectsWithPurePlan,
+        createObjectsWithImpurePlan
     );
 
     // Synchronous - modules are pre-loaded. This happened below at the beginning of
@@ -524,7 +528,7 @@ async function createObjectsWithPurePlan (
     }
 
     // The "await" (some day) allows a complete async. stacktrace
-    return await createNewPlanResult(planOptions, planHash, planObj,args);
+    return await createNewPlanResult(planOptions, planHash, planObj, args);
 }
 
 /**
@@ -575,31 +579,6 @@ function checkPlanParams (planOptions: PlanOptions): void {
             'ONE object types or "*" for a default policy.'
         );
     }
-}
-
-/**
- * Wrapper around the Plan functions for executing non-interactive pure and impure Plans. The
- * wrapper creates the the Plan's promise and puts it into a global cache used to detect when
- * the same Plan is being executed twice (right now in memory, this is independent of Plans
- * already finished and results put into storage).
- * @private
- * @param {PlanOptions} planOptions - Plan options passed through from the Plan API function
- * @param {boolean} pure - `true` for pure (idempotent) Plans, `false`for impure Plans
- * @param {*} args - Arguments for the createObjects() function of the Plan module
- * @returns {Promise<PlanResult>} Resolves with the results of the Plan
- */
-async function callPlan (
-    planOptions: PlanOptions,
-    pure: boolean,
-    args: $ReadOnlyArray<any>
-): Promise<PlanResult> {
-    checkPlanParams(planOptions);
-
-    const planPromise: Promise<PlanResult> = pure ?
-        createObjectsWithPurePlan(planOptions, args) :
-        createObjectsWithImpurePlan(planOptions, args);
-
-    return await planPromise;
 }
 
 /**
@@ -767,7 +746,11 @@ export async function createManyObjectsThroughInteractivePlan (
     // Function given to the module which it can use to store objects. It lets us keep track of all
     // object creation actions of the module.
     const {api: writeStorageApi, writers}: PlanStorageApiAndWriters = createPlanStorageAPI(
-        planOptions, planHash, callPlan
+        planOptions,
+        planHash,
+        checkPlanParams,
+        createObjectsWithPurePlan,
+        createObjectsWithImpurePlan
     );
 
     // Synchronous - modules are pre-loaded. This happened below at the beginning of
@@ -845,7 +828,9 @@ export async function createManyObjectsThroughPurePlan (
     planOptions: PlanOptions,
     ...args: $ReadOnlyArray<any>
 ): Promise<Array<any>> {
-    const planResult: PlanResult = await callPlan(planOptions, true, args);
+    checkPlanParams(planOptions);
+
+    const planResult: PlanResult = await createObjectsWithPurePlan(planOptions, args);
 
     // Throw away the Plan object which is there for internal uses.
     return planResult.results;
@@ -883,7 +868,9 @@ export async function createSingleObjectThroughPurePlan (
     planOptions: PlanOptions,
     ...args: $ReadOnlyArray<any>
 ): Promise<any> {
-    const planResult: PlanResult = await callPlan(planOptions, true, args);
+    checkPlanParams(planOptions);
+
+    const planResult: PlanResult = await createObjectsWithPurePlan(planOptions, args);
 
     if (planResult.results.length === 1) {
         // Throw away the Plan object which is there for internal uses.
@@ -923,7 +910,9 @@ export async function createManyObjectsThroughImpurePlan (
     planOptions: PlanOptions,
     ...args: $ReadOnlyArray<any>
 ): Promise<Array<any>> {
-    const planResult: PlanResult = await callPlan(planOptions, false, args);
+    checkPlanParams(planOptions);
+
+    const planResult: PlanResult = await createObjectsWithImpurePlan(planOptions, args);
 
     // Throw away the Plan object which is there for internal uses.
     return planResult.results;
@@ -957,7 +946,9 @@ export async function createSingleObjectThroughImpurePlan (
     planOptions: PlanOptions,
     ...args: $ReadOnlyArray<any>
 ): Promise<any> {
-    const planResult: PlanResult = await callPlan(planOptions, false, args);
+    checkPlanParams(planOptions);
+
+    const planResult: PlanResult = await createObjectsWithImpurePlan(planOptions, args);
 
     if (planResult.results.length === 1) {
         // Throw away the Plan object which is there for internal uses.
