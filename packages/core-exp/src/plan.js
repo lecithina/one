@@ -581,7 +581,7 @@ function checkPlanParams (planOptions: PlanOptions): void {
     }
 }
 
-/**
+/*
  * @private
  * @static
  * @async
@@ -591,7 +591,7 @@ function checkPlanParams (planOptions: PlanOptions): void {
  * @param {PlanWritersPromises} writers
  * @returns {Promise<void>}
  */
-async function waitForEndOfInteractivePlan (
+/* async function waitForEndOfInteractivePlan (
     planObj: PlanObj,
     planHash: SHA256Hash,
     planApiObj: InteractivePlanApi,
@@ -691,9 +691,9 @@ async function waitForEndOfInteractivePlan (
             }
         )
     ]);
-}
+} */
 
-/**
+/*
  * This Plan creation function creates an impure Plan (i.e. even if there are previous executions
  * of this Plan we always run this Plan fresh) that returns a promise resolving with a
  * {@link InteractivePlanApi} object with API function to control execution of the Plan module.
@@ -722,7 +722,8 @@ async function waitForEndOfInteractivePlan (
  * @returns {Promise<AnyObjectCreation>} Resolves with the results of the Plan as a single
  * {@link VersionedObjectResult} or {@link UnversionedObjectResult} object.
  */
-export async function createManyObjectsThroughInteractivePlan (
+
+/* export async function createManyObjectsThroughInteractivePlan (
     planOptions: PlanOptions,
     ...args: $ReadOnlyArray<any>
 ): Promise<InteractivePlanApi> {
@@ -772,11 +773,12 @@ export async function createManyObjectsThroughInteractivePlan (
 
     // RUN DETACHED:
     // Schedule an asynchronous function to wait for the end of the interactive Plan to write
-    // the final Plan object
+    // the final Plan object. This function's promise must not be rejected since it cannot be
+    // caught, all error handling must happen inside the function.
     waitForEndOfInteractivePlan(planObj, planHash, apiObj, writers).catch(ignore => undefined);
 
     return apiObj;
-}
+} */
 
 /**
  * Plan does not exist:
