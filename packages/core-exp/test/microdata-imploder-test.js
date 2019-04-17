@@ -111,13 +111,28 @@ describe('Microdata Imploder tests', () => {
                     to: [createIdRefObj(person2), createIdRefObj(person3)],
                     date: 1438418318011,
                     subject: 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
-                    html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
-                    text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                    html: {
+                        type: 'ReferenceToClob',
+                        hash: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4'
+                    },
+                    text: {
+                        type: 'ReferenceToBlob',
+                        hash: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+                    },
                     attachment: [
-                        '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
-                        'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+                        {
+                            type: 'ReferenceToBlob',
+                            hash: '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'
+                        },
+                        {
+                            type: 'ReferenceToBlob',
+                            hash: 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+                        }
                     ],
-                    rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
+                    rawEmail: {
+                        type: 'ReferenceToBlob',
+                        hash: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
+                    }
                 }
             );
 

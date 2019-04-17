@@ -345,14 +345,20 @@ export function parseValue (
     // When/if needed - not yet, apparently (replaces "rule" in the code)
     // const actualRule: RecipeRule = resolveRuleInheritance(rule);
 
-    if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
-        // An included object: This is its own ONE object. Normally it is a Reference or
-        // ReferenceToId object, but in imploded microdata this is the referenced object itself.
-        return parseInnerObject(
-            new Set([rule.referenceTo instanceof Set ? 'Reference' : 'ReferenceToId']),
-            rule.itemprop,
-            CONTEXT
-        );
+    let refType: Void<'Reference' | 'ReferenceToBlob' | 'ReferenceToClob' | 'ReferenceToId'>;
+
+    if (rule.referenceTo instanceof Set) {
+        refType = 'Reference';
+    } else if (rule.idReferenceTo instanceof Set) {
+        refType = 'ReferenceToId';
+    } else if (rule.blobReference === true) {
+        refType = 'ReferenceToBlob';
+    } else if (rule.clobReference === true) {
+        refType = 'ReferenceToClob';
+    }
+
+    if (refType !== undefined) {
+        return parseInnerObject(new Set([refType]), rule.itemprop, CONTEXT);
     }
 
     if (Array.isArray(rule.rule)) {

@@ -703,7 +703,10 @@ describe('ChumSync Alice tests', () => {
             const clobAttachmentRes = await createObj({
                 type: 'OneTest$ClobAttachment',
                 dataType: 'utf8',
-                data: clobRes.hash
+                data: {
+                    type: 'ReferenceToClob',
+                    hash: clobRes.hash
+                }
             });
 
             await grantAccess({
@@ -738,7 +741,10 @@ describe('ChumSync Alice tests', () => {
             const blobAttachment = {
                 type: 'OneTest$BlobAttachment',
                 dataType: 'html',
-                data: blobRes.hash
+                data: {
+                    type: 'ReferenceToBlob',
+                    hash: blobRes.hash
+                }
             };
 
             const blobAttachmentRes = await createObj(blobAttachment);
@@ -774,7 +780,10 @@ describe('ChumSync Alice tests', () => {
             const bigBlobAttachment = {
                 type: 'OneTest$BlobAttachment',
                 dataType: 'image',
-                data: bigBlobRes.hash
+                data: {
+                    type: 'ReferenceToBlob',
+                    hash: bigBlobRes.hash
+                }
             };
 
             const bigBlobAttachmentRes = await createObj(bigBlobAttachment);

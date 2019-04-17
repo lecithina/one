@@ -90,13 +90,13 @@ type OneTest$EmailObj = {
     type: 'OneTest$Email',
     messageID: string,
     subject?: string,
-    from?: Array<Object>,
-    to?: Array<Object>,
+    from?: Array<{type: 'ReferenceToId', idHash: string}>,
+    to?: Array<{type: 'ReferenceToId', idHash: string}>,
     date?: number,
-    html?: string,
-    text?: string,
-    rawEmail?: string,
-    attachment?: Array<string>
+    html?: {type: 'ReferenceToClob', hash: string},
+    text?: {type: 'ReferenceToBlob', hash: string},
+    rawEmail?: {type: 'ReferenceToBlob', hash: string},
+    attachment?: Array<{type:'ReferenceToBlob', hash: string}>
 };
 
 type OneTest$ImapAccountObj = {
@@ -114,23 +114,23 @@ type OneTest$ReferenceTestObj = {
 type OneTest$VersionedReferenceTestObj = {
     type: 'OneTest$VersionedReferenceTest',
     name: string,
-    versionedRef?: Array<{type: 'Reference', hash: SHA256Hash}>,
-    unversionedRef?: Array<{type: 'Reference', hash: SHA256Hash}>,
-    idRef?: Array<{type:'ReferenceToId', idHash: SHA256Hash}>,
-    clob?: Array<SHA256Hash>,
-    blob?: Array<SHA256Hash>
+    versionedRef?: Array<{type: 'Reference', hash: string}>,
+    unversionedRef?: Array<{type: 'Reference', hash: string}>,
+    idRef?: Array<{type: 'ReferenceToId', idHash: string}>,
+    clob?: Array<string>,
+    blob?: Array<string>
 };
 
 type OneTest$MatryoschkaObj = {|
     type: 'OneTest$Matryoschka',
     name?: string,
-    child?: Array<{type: 'Reference', hash: SHA256Hash} | OneTest$MatryoschkaObj>
+    child?: Array<{type: 'Reference', hash: string} | OneTest$MatryoschkaObj>
 |};
 
 type OneTest$IdPropIsReference = {|
     type: 'OneTest$IdPropIsReference',
-    id1: Array<{type: 'Reference', hash: SHA256Hash} | {type: 'Person', email: string}>,
-    id2: Array<{inner: {type: 'Reference', hash: SHA256Hash} | {type: 'Person', email: string}}>,
+    id1: Array<{type: 'Reference', hash: string} | {type: 'Person', email: string}>,
+    id2: Array<{inner: {type: 'Reference', hash: string} | {type: 'Person', email: string}}>,
     data: Array<string>
 |};
 
@@ -148,11 +148,11 @@ type OneTest$TestUnversionedObj = {|
 type OneTest$ClobAttachmentObj = {|
     type: 'OneTest$ClobAttachment',
     dataType: string,
-    data: SHA256Hash
+    data: {type: 'ReferenceToClob', hash: string}
 |};
 
 type OneTest$BlobAttachmentObj = {|
     type: 'OneTest$BlobAttachment',
     dataType: string,
-    data: SHA256Hash
+    data: {type: 'ReferenceToBlob', hash: string}
 |};

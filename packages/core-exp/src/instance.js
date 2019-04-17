@@ -163,23 +163,7 @@ async function initInstance ({
  * range of conceivable problems.
  *
  * A recipe for a ONE object type consists of arrays of objects describing the data properties.
- * Allowed rule properties are explained in {@link RecipeRule}, short summary:
- *
- * Mandatory:
- *
- * - itemprop: string
- *
- * Optional:
- *
- * - makeHref: boolean
- * - referenceTo: Set<OneObjectTypeNames | '*'>  // '*' means any known ONE object type
- * - isId: boolean
- * - list: 'orderedByONE'|'orderedByApp'
- * - hashLink: boolean -- object link (plain hash)
- * - idLink: boolean -- object ID link (plain hash)
- * - clobLink: boolean -- CLOB file link (plain hash)
- * - blobLink: boolean -- BLOB file link (plain hash)
- * - valueType: ValueTypeStrings ('string' | 'boolean' | 'number' | 'object')
+ * Allowed rule properties are explained in {@link RecipeRule}:
  *
  * ### Example
  *

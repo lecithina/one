@@ -93,7 +93,19 @@ function parseValue (
     position: number,
     rule: RecipeRule
 ): ValueAndPosition<Void<string>> {
-    if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
+    let refType: Void<'Reference' | 'ReferenceToBlob' | 'ReferenceToClob' | 'ReferenceToId'>;
+
+    if (rule.referenceTo instanceof Set) {
+        refType = 'Reference';
+    } else if (rule.idReferenceTo instanceof Set) {
+        refType = 'ReferenceToId';
+    } else if (rule.blobReference === true) {
+        refType = 'ReferenceToBlob';
+    } else if (rule.clobReference === true) {
+        refType = 'ReferenceToClob';
+    }
+
+    if (refType !== undefined) {
         // An included object.
         const {value, position: newPosition}: ValueAndPosition<Void<string>> = parseObject(
             html,

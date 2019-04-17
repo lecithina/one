@@ -92,12 +92,27 @@ describe('Find accessible objects test', () => {
                 ],
                 subject: 'Holladiyo Didudeldei #1',
                 date: 1438418318011,
-                rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
-                html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
-                text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                rawEmail: {
+                    type: 'ReferenceToBlob',
+                    hash: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
+                },
+                html: {
+                    type: 'ReferenceToClob',
+                    hash: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4'
+                },
+                text: {
+                    type: 'ReferenceToBlob',
+                    hash: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+                },
                 attachment: [
-                    '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
-                    'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+                    {
+                        type: 'ReferenceToBlob',
+                        hash: '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'
+                    },
+                    {
+                        type: 'ReferenceToBlob',
+                        hash: 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+                    }
                 ]
             };
 
@@ -112,12 +127,27 @@ describe('Find accessible objects test', () => {
                 ],
                 subject: 'Holladiyo Didudeldei #2',
                 date: 1438418318022,
-                rawEmail: '123425d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
-                html: '1234c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
-                text: '1234d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                rawEmail: {
+                    type: 'ReferenceToBlob',
+                    hash: '123425d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
+                },
+                html: {
+                    type: 'ReferenceToClob',
+                    hash: '1234c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4'
+                },
+                text: {
+                    type: 'ReferenceToBlob',
+                    hash: '1234d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+                },
                 attachment: [
-                    '12343c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
-                    '1234eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+                    {
+                        type: 'ReferenceToBlob',
+                        hash: '12343c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'
+                    },
+                    {
+                        type: 'ReferenceToBlob',
+                        hash: '1234eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+                    }
                 ]
             };
 
@@ -132,12 +162,27 @@ describe('Find accessible objects test', () => {
                 ],
                 subject: 'Holladiyo Didudeldei #3',
                 date: 1438418318033,
-                rawEmail: '000025d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
-                html: '0000c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
-                text: '0000d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                rawEmail: {
+                    type: 'ReferenceToBlob',
+                    hash: '000025d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
+                },
+                html: {
+                    type: 'ReferenceToClob',
+                    hash: '0000c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4'
+                },
+                text: {
+                    type: 'ReferenceToBlob',
+                    hash: '0000d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+                },
                 attachment: [
-                    '00003c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
-                    '0000eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+                    {
+                        type: 'ReferenceToBlob',
+                        hash: '00003c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'
+                    },
+                    {
+                        type: 'ReferenceToBlob',
+                        hash: '0000eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+                    }
                 ]
             };
 
@@ -200,8 +245,26 @@ describe('Find accessible objects test', () => {
                             idHash: email3IdHash
                         }
                     ],
-                    clob: [clobHash1, clobHash2],
-                    blob: [blobHash1, blobHash2]
+                    clob: [
+                        {
+                            type: 'ReferenceToClob',
+                            hash: clobHash1
+                        },
+                        {
+                            type: 'ReferenceToClob',
+                            hash: clobHash2
+                        }
+                    ],
+                    blob: [
+                        {
+                            type: 'ReferenceToBlob',
+                            hash: blobHash1
+                        },
+                        {
+                            type: 'ReferenceToBlob',
+                            hash: blobHash2
+                        }
+                    ]
                 }
             );
 

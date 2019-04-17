@@ -171,23 +171,23 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             },
             {
                 itemprop: 'html',
-                clobLink: true,
+                clobReference: true,
                 optional: true
             },
             {
                 itemprop: 'text',
-                clobLink: true,
+                blobReference: true,
                 optional: true
             },
             {
                 itemprop: 'attachment',
-                blobLink: true,
+                blobReference: true,
                 list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             },
             {
                 itemprop: 'rawEmail',
-                blobLink: true,
+                blobReference: true,
                 optional: true
             }
         ]
@@ -326,13 +326,13 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             },
             {
                 itemprop: 'clob',
-                clobLink: true,
+                clobReference: true,
                 list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             },
             {
                 itemprop: 'blob',
-                blobLink: true,
+                blobReference: true,
                 list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             }
@@ -366,13 +366,13 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             },
             {
                 itemprop: 'clob',
-                clobLink: true,
+                clobReference: true,
                 list: CoreTypes.ORDERED_BY.APP,
                 optional: true
             },
             {
                 itemprop: 'blob',
-                blobLink: true,
+                blobReference: true,
                 list: CoreTypes.ORDERED_BY.APP,
                 optional: true
             }
@@ -460,7 +460,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             },
             {
                 itemprop: 'data',
-                clobLink: true
+                clobReference: true
             }
         ]
     },
@@ -474,7 +474,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             },
             {
                 itemprop: 'data',
-                blobLink: true
+                blobReference: true
             }
         ]
     }

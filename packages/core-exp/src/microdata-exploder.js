@@ -108,19 +108,21 @@ async function parseValue (
     // When/if needed - not yet, apparently (replaces "rule" in the code)
     // const actualRule: RecipeRule = resolveRuleInheritance(rule);
 
-    if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
+    let refType: Void<Array<OneObjectTypeNames | '*'>>;
+
+    if (rule.referenceTo instanceof Set) {
+        refType = ['Reference', ...rule.referenceTo];
+    } else if (rule.idReferenceTo instanceof Set) {
+        refType = ['ReferenceToId', ...rule.idReferenceTo];
+    }
+
+    if (refType !== undefined) {
         // An included object: This is its own ONE object. Normally it is a Reference or
         // ReferenceToId object, but in imploded microdata this is the referenced object itself.
         const {value, position: newPosition}: ValueAndPosition<Void<ReferenceObj | ReferenceToIdObj>> = await parseInnerObject(
             WriteStorage,
             html,
-            new Set(
-                rule.referenceTo instanceof Set ?
-                    ['Reference', ...rule.referenceTo] :
-                    // Type cast to "any": Flow does not understand that because of the if() above
-                    // we know for sure that idReferenceTo is a Set
-                    ['ReferenceToId', ...(rule.idReferenceTo: any)]
-            ),
+            new Set(refType),
             position,
             rule
         );
@@ -129,6 +131,12 @@ async function parseValue (
             value,
             position: newPosition
         };
+    }
+
+    if (rule.blobReference === true) {
+        // BASE64 encoded binary file
+    } else if (rule.clobReference === true) {
+        // UTF-8 encoded text file
     }
 
     if (Array.isArray(rule.rule)) {

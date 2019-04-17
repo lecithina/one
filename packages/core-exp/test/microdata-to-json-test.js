@@ -18,28 +18,48 @@ describe('Microdata to JSON conversion tests', () => {
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-                '<span itemprop="from" itemscope itemtype="http://refin.io/Reference">',
-                    '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                '<span itemprop="from" itemscope itemtype="http://refin.io/ReferenceToId">',
+                    '<a itemprop="idHash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
                         'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</a>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://refin.io/Reference">',
-                    '<a itemprop="hash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
+                    '<a itemprop="idHash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
                         '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</a>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://refin.io/Reference">',
-                    '<a itemprop="hash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
+                '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
+                    '<a itemprop="idHash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
                         'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
                     '</a>',
                 '</span>',
-                '<span itemprop="date">1438418318011</span>',
+                '<span itemprop="date">1438418318000</span>',
                 '<span itemprop="subject">Zwei Anhänge</span>',
-                '<span itemprop="html">7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4</span>',
-                '<span itemprop="text">0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="attachment">7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71</span>',
-                '<span itemprop="attachment">d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965</span>',
-                '<span itemprop="rawEmail">59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95</span>',
+                '<span itemprop="html" itemscope itemtype="http://refin.io/ReferenceToClob">',
+                    '<a itemprop="hash" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' +
+                        '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' +
+                    '</a>',
+                '</span>',
+                '<span itemprop="text" itemscope itemtype="http://refin.io/ReferenceToBlob">',
+                    '<a itemprop="hash" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
+                        '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
+                    '</a>',
+                '</span>',
+                '<span itemprop="attachment" itemscope itemtype="http://refin.io/ReferenceToBlob">',
+                    '<a itemprop="hash" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' +
+                        '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' +
+                    '</a>',
+                '</span>',
+                '<span itemprop="attachment" itemscope itemtype="http://refin.io/ReferenceToBlob">',
+                    '<a itemprop="hash" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' +
+                        'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' +
+                    '</a>',
+                '</span>',
+                '<span itemprop="rawEmail" itemscope itemtype="http://refin.io/ReferenceToBlob">',
+                    '<a itemprop="hash" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' +
+                        '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' +
+                    '</a>',
+                '</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
         ].join(''));
@@ -49,29 +69,44 @@ describe('Microdata to JSON conversion tests', () => {
             messageID: 'dummy-123.123@dummy.com',
             from: [
                 {
-                    type: 'Reference',
-                    hash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
+                    type: 'ReferenceToId',
+                    idHash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
                 }
             ],
             to: [
                 {
-                    type: 'Reference',
-                    hash: '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
+                    type: 'ReferenceToId',
+                    idHash: '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
                 },
                 {
-                    type: 'Reference',
-                    hash: 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208'
+                    type: 'ReferenceToId',
+                    idHash: 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208'
                 }
             ],
-            date: 1438418318011,
+            date: 1438418318000,
             subject: 'Zwei Anhänge',
-            html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
-            text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+            html: {
+                type: 'ReferenceToClob',
+                hash: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4'
+            },
+            text: {
+                type: 'ReferenceToBlob',
+                hash: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+            },
             attachment: [
-                '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
-                'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+                {
+                    type: 'ReferenceToBlob',
+                    hash: '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'
+                },
+                {
+                    type: 'ReferenceToBlob',
+                    hash: 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+                }
             ],
-            rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
+            rawEmail: {
+                type: 'ReferenceToBlob',
+                hash: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
+            }
         }));
     });
 
@@ -184,27 +219,25 @@ describe('Microdata to JSON conversion tests', () => {
     it('should FAIL to convert broken HTML in a microdata "OneTest$Email" object to a JS object', () => {
         const jsonFn = () => MicrodataToJSON.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://refin.io/OneTest$Email"',  // ERROR
+            '<span itemscope itemtype="http://refin.io/OneTest$Email"', // ERROR
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-                '<span itemprop="from" itemscope itemtype="http://refin.io/Reference">',
-                    '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
-                    '<span itemprop="type">Person</span>',
+                '<span itemprop="from" itemscope itemtype="http://refin.io/ReferenceToId">',
+                    '<a itemprop="idHash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                        'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
+                    '</a>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://refin.io/Reference">',
-                    '<a itemprop="hash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
-                    '<span itemprop="type">Person</span>',
+                '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
+                    '<a itemprop="idHash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                        '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
+                    '</a>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://refin.io/Reference">',
-                    '<a itemprop="hash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208</a>',
-                    '<span itemprop="type">Person</span>',
+                '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
+                    '<a itemprop="idHash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
+                        'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
+                    '</a>',
                 '</span>',
                 '<span itemprop="date">1438418318000</span>',
                 '<span itemprop="subject">Zwei Anhänge</span>',
-                '<span itemprop="html">7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4</span>',
-                '<span itemprop="text">0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="attachment">7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71</span>',
-                '<span itemprop="attachment">d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965</span>',
-                '<span itemprop="rawEmail">59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
         ].join(''));
@@ -216,30 +249,28 @@ describe('Microdata to JSON conversion tests', () => {
         () => {
             const jsonFn = () => MicrodataToJSON.convert([
                 /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://refin.io/OneTest$Email">',
-                '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-                '<span itemprop="fake">UNKNOWN TAG</span>',
-                '<span itemprop="from" itemscope itemtype="http://refin.io/Reference">',
-                    '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
-                    '<span itemprop="type">Person</span>',
-                '</span>',
-                '<span itemprop="to" itemscope itemtype="http://refin.io/Reference">',
-                    '<a itemprop="hash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
-                    '<span itemprop="type">Person</span>',
-                '</span>',
-                '<span itemprop="to" itemscope itemtype="http://refin.io/Reference">',
-                    '<a itemprop="hash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208</a>',
-                    '<span itemprop="type">Person</span>',
-                '</span>',
-                '<span itemprop="date">1438418318000</span>',
-                '<span itemprop="subject">Zwei Anhänge</span>',
-                '<span itemprop="html">7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4</span>',
-                '<span itemprop="text">0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="attachment">7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71</span>',
-                '<span itemprop="attachment">d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965</span>',
-                '<span itemprop="rawEmail">59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95</span>',
-            '</span>'
-            /*eslint-enabled indent*/ // @formatter:on
+                '<span itemscope itemtype="http://refin.io/OneTest$Email">',
+                    '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
+                    '<span itemprop="fake">UNKNOWN TAG</span>',
+                    '<span itemprop="from" itemscope itemtype="http://refin.io/ReferenceToId">',
+                        '<a itemprop="idHash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                            'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
+                        '</a>',
+                    '</span>',
+                    '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
+                        '<a itemprop="idHash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                            '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
+                        '</a>',
+                    '</span>',
+                    '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
+                        '<a itemprop="idHash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
+                            'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
+                        '</a>',
+                    '</span>',
+                    '<span itemprop="date">1438418318000</span>',
+                    '<span itemprop="subject">Zwei Anhänge</span>',
+                '</span>'
+                /*eslint-enabled indent*/ // @formatter:on
             ].join(''));
 
             expect(jsonFn).to.throw(Error, 'Expected end-tag </span> not found (position: 114)');
@@ -279,10 +310,10 @@ describe('Microdata to JSON conversion tests', () => {
                 '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>',
                 '<span itemprop="delimiter">/</span>',
                 '<span itemprop="mailbox" itemscope itemtype="http://refin.io/ReferenceToId">',
-                    `<span itemprop="idHash">${inboxIdHash}</span>`,
+                    `<a itemprop="idHash" href="${inboxIdHash}">${inboxIdHash}</a>`,
                 '</span>',
                 '<span itemprop="mailbox" itemscope itemtype="http://refin.io/ReferenceToId">',
-                    `<span itemprop="idHash">${sentIdHash}</span>`,
+                    `<a itemprop="idHash" href="${sentIdHash}">${sentIdHash}</a>`,
                 '</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
