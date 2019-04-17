@@ -155,6 +155,7 @@ describe('Microdata Imploder tests', () => {
                     ],
                     preorderedReferenceItem: [
                         {
+                            // SUB-TEST: Same name as a property in the parent layer
                             name: 'Preordered nested Reference 1',
                             nestedReference1: [
                                 createRefObj(person1), createRefObj(person2), createRefObj(person3)
