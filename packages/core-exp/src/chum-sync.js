@@ -64,7 +64,7 @@
 
 import type {MessageBusObj} from './message-bus.js';
 import type {VersionedObjectResult, WriteStorageApi} from './storage.js';
-import type {ChumObj, ReferenceObj} from './core-types.js';
+import type {ChumObj, ReferenceObj, ReferenceToBlobObj} from './core-types.js';
 import type {WebsocketPromisifierAPI, WebsocketStatistics} from './websocket-promisifier.js';
 import type {ExporterStats} from './chum-exporter.js';
 
@@ -140,15 +140,18 @@ const createLogSentObjectFn = (
  * Creates a function that lets importer and exporter and their submodules log received and sent
  * BLOBs directly to the prepared Chum object.
  * @private
- * @param {Array<SHA256Hash>} hashes
+ * @param {Array<SHA256Hash>} blobs
  * @returns {function(SHA256Hash)}
  */
 const createLogSentBlobFn = (
-    hashes: Array<SHA256Hash>
+    blobs: Array<ReferenceToBlobObj>
 ) => (
     hash: SHA256Hash
 ): void => {
-    hashes.push(hash);
+    blobs.push({
+        type: 'ReferenceToBlob',
+        hash
+    });
 };
 
 /**

@@ -59,6 +59,10 @@ const findLinksInIncludedOneObj = (
         linkLists.idReferences.push(subObj.idHash);
     } else if (subObj.type === 'Reference') {
         linkLists.references.push(subObj.hash);
+    } else if (subObj.type === 'ReferenceToBlob') {
+        linkLists.blobs.push(subObj.hash);
+    } else if (subObj.type === 'ReferenceToClob') {
+        linkLists.clobs.push(subObj.hash);
     } else {
         // RECURSION: An included object that may contain its own links. If we get here it means
         // we are dealing with an *imploded object*.
@@ -89,7 +93,10 @@ function iterateObjectUsingRecipe (
         // If the expected property actually has a value in the given object:
         if (obj[actualRule.itemprop] !== undefined) {
             // A ONE object, either directly included or a Reference object pointing to it.
-            if (actualRule.referenceTo instanceof Set || actualRule.idReferenceTo instanceof Set) {
+            if (
+                actualRule.referenceTo instanceof Set || actualRule.idReferenceTo instanceof Set ||
+                actualRule.blobReference === true || actualRule.clobReference === true
+            ) {
                 // Flow forces us to be very specific and not rely on "truthy" values for
                 // booleans that could also be undefined for "false"
                 if (actualRule.list === undefined) {
@@ -111,18 +118,6 @@ function iterateObjectUsingRecipe (
                     for (const o: OneObjectTypes of obj[actualRule.itemprop]) {
                         iterateObjectUsingRecipe(o, actualRules, linkLists);
                     }
-                }
-            } else if (actualRule.blobLink === true) {
-                if (actualRule.list === undefined) {
-                    linkLists.blobs.push(obj[actualRule.itemprop]);
-                } else {
-                    linkLists.blobs.push(...obj[actualRule.itemprop]);
-                }
-            } else if (actualRule.clobLink === true) {
-                if (actualRule.list === undefined) {
-                    linkLists.clobs.push(obj[actualRule.itemprop]);
-                } else {
-                    linkLists.clobs.push(...obj[actualRule.itemprop]);
                 }
             }
         }

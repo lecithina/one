@@ -297,7 +297,7 @@ async function loadModuleFromOneStorage (name: string): Promise<LoadModule> {
     }
 
     // The cache for exports "loadedModulesExports" is set the
-    const {exports: moduleExports} = await loadScript(moduleObj.code, name);
+    const {exports: moduleExports} = await loadScript(moduleObj.code.hash, name);
 
     const result: LoadModule = {
         name,

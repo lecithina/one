@@ -413,7 +413,12 @@ function convertValue (
 
     // If rule.[id]referenceTo is not a Set object just let it crash and burn - such an error of
     // broken recipe rule-sets should only happen during development.
-    if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
+    if (
+        rule.referenceTo instanceof Set ||
+        rule.idReferenceTo instanceof Set ||
+        rule.blobReference === true ||
+        rule.clobReference === true
+    ) {
         // Include another ONE object. We expect the value to be an array of objects of the
         // types given in the rule.
         return convertIncludedObject(rule, newValues);

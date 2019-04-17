@@ -114,9 +114,10 @@ describe('Storage reverse map test', () => {
             expect(codeCreationResult.obj.name).to.equal('@module/ReferenceTestPlan');
             // $FlowExpectedError - requires is optional but here always present
             expect(codeCreationResult.obj.requires.length).to.equal(0);
-            expect(codeCreationResult.obj.code).to.equal(
-                await CryptoHelpers.createCryptoHash(moduleCodeForReferenceTestPlan)
-            );
+            expect(codeCreationResult.obj.code).to.deep.equal({
+                type: 'ReferenceToClob',
+                hash: await CryptoHelpers.createCryptoHash(moduleCodeForReferenceTestPlan)
+            });
 
             const filesBeforePlan = new Set(
                 await StorageBase.listAllObjectHashes()
@@ -314,7 +315,9 @@ describe('Storage reverse map test', () => {
                         '</a>' +
                     '</span>' +
                     '<span itemprop="idRef" itemscope itemtype="http://refin.io/ReferenceToId">' +
-                        '<span itemprop="idHash">' + expectedPersonIdHash + '</span>' +
+                        '<a itemprop="idHash" href="' + expectedPersonIdHash + '">' +
+                        expectedPersonIdHash +
+                        '</a>' +
                     '</span>' +
                 '</span>';
                 /*eslint-enabled indent*/ // @formatter:on
@@ -383,6 +386,15 @@ describe('Storage reverse map test', () => {
                     '<span itemprop="endTime">' + actualPlanObj.endTime + '</span>' +
                     '<span itemprop="object">' +
                         '<span itemprop="reference" itemscope itemtype="http://refin.io/Reference">' +
+                            '<a itemprop="hash" href="' + expectedReferenceTestObjHash + '">' +
+                                expectedReferenceTestObjHash +
+                            '</a>' +
+                        '</span>' +
+                        '<span itemprop="type">OneTest$ReferenceTest</span>' +
+                        '<span itemprop="status">new</span>' +
+                    '</span>' +
+                    '<span itemprop="object">' +
+                        '<span itemprop="reference" itemscope itemtype="http://refin.io/Reference">' +
                             '<a itemprop="hash" href="' + expectedKeyValueMapObjHash + '">' +
                                 expectedKeyValueMapObjHash +
                             '</a>' +
@@ -399,20 +411,11 @@ describe('Storage reverse map test', () => {
                         '<span itemprop="type">Person</span>' +
                         '<span itemprop="status">new</span>' +
                         '<span itemprop="idHash">' +
-                            actualPlanObj.object[1].idHash +
+                            actualPlanObj.object[2].idHash +
                         '</span>' +
                         '<span itemprop="timestamp">' +
-                            actualPlanObj.object[1].timestamp +
+                            actualPlanObj.object[2].timestamp +
                         '</span>' +
-                    '</span>' +
-                    '<span itemprop="object">' +
-                        '<span itemprop="reference" itemscope itemtype="http://refin.io/Reference">' +
-                            '<a itemprop="hash" href="' + expectedReferenceTestObjHash + '">' +
-                                expectedReferenceTestObjHash +
-                            '</a>' +
-                        '</span>' +
-                        '<span itemprop="type">OneTest$ReferenceTest</span>' +
-                        '<span itemprop="status">new</span>' +
                     '</span>' +
                     '<span itemprop="returns">' + expectedPersonObjHash + '</span>' +
                 '</span>';

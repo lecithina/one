@@ -205,9 +205,10 @@ describe('Microdata Exploder tests', () => {
         expect(codeCreationResult.obj.name).to.equal('@module/ExplodeObj');
         expect(codeCreationResult.obj.requires).to.deep
         .equal(['@one/microdata-exploder.js', '@one/object-to-microdata.js']);
-        expect(codeCreationResult.obj.code).to.equal(
-            await CryptoHelpers.createCryptoHash(moduleCode)
-        );
+        expect(codeCreationResult.obj.code).to.deep.equal({
+            type: 'ReferenceToClob',
+            hash: await CryptoHelpers.createCryptoHash(moduleCode)
+        });
     });
 
     it('should explode a OneTest$Email microdata ONE object', async () => {

@@ -134,21 +134,21 @@ describe('Storage base test', () => {
                 {
                     reference: {
                         type: 'Reference',
-                        hash: instanceObjVersionMap[0].hash
-                    },
-                    type: 'Instance',
-                    status: 'new',
-                    idHash: instanceIdHash,
-                    timestamp: planObj.object[0].timestamp
-                },
-                {
-                    reference: {
-                        type: 'Reference',
                         hash: ownerObjVersionMap[0].hash
                     },
                     type: 'Person',
                     status: 'new',
                     idHash: ownerIdHash,
+                    timestamp: planObj.object[0].timestamp
+                },
+                {
+                    reference: {
+                        type: 'Reference',
+                        hash: instanceObjVersionMap[0].hash
+                    },
+                    type: 'Instance',
+                    status: 'new',
+                    idHash: instanceIdHash,
                     timestamp: planObj.object[1].timestamp
                 }
             ],
@@ -163,14 +163,14 @@ describe('Storage base test', () => {
             (await StorageBase.listAllObjectHashes()).sort()
         ).to.deep.equal([
             '090ec33b3146f929a6d908c3c514df5cab85be16b81003e5424a28048c55c4c1',
-            '3a5cf86b9cc5903a2bd0bc0e3a9d3f3a6967ab67c197b01fcfc4a50b021f906c',
-            '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b'
+            '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b',
+            'f4ea42e2059fbbe5995813bdd357d6285d0c7a2d3804d5af11a8e325bb9f4ae1'
         ]);
         expect(
             (await StorageBase.listAllIdHashes()).sort()
         ).to.deep.equal([
-            'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d',
-            'd59cafc16be4cdd155544ea9cc5041a69c14421a6fcb346c64988eed771e9060'
+            '4fd5dc77f40729f991f6e4f988a7387c0bba922e1b5a8f6b58c740a699729a09',
+            'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d'
         ]);
     });
 
@@ -259,7 +259,10 @@ describe('Storage base test', () => {
             ],
             subject: 'Zwei Anhänge',
             date: 1438418318001,
-            attachment: [blobResult.hash]
+            attachment: [{
+                type: 'ReferenceToBlob',
+                hash: blobResult.hash
+            }]
         });
 
 
@@ -280,9 +283,10 @@ describe('Storage base test', () => {
         expect(codeCreationResult.obj.type).to.equal('Module');
         expect(codeCreationResult.obj.name).to.equal('@module/CreateVariousObjects');
         expect(codeCreationResult.obj.requires).to.deep.equal([]);
-        expect(codeCreationResult.obj.code).to.equal(
-            await CryptoHelpers.createCryptoHash(moduleCode)
-        );
+        expect(codeCreationResult.obj.code).to.deep.equal({
+            type: 'ReferenceToClob',
+            hash: await CryptoHelpers.createCryptoHash(moduleCode)
+        });
 
         // EXECUTE TEST MODULE
         const planResults/*: Array<AnyObjectCreation>*/ = await Storage.createManyObjectsThroughPurePlan(
@@ -317,9 +321,10 @@ describe('Storage base test', () => {
         expect(codeCreationResult.obj.type).to.equal('Module');
         expect(codeCreationResult.obj.name).to.equal('@module/FAILtoCreateVersionedObject');
         expect(codeCreationResult.obj.requires).to.deep.equal([]);
-        expect(codeCreationResult.obj.code).to.equal(
-            await CryptoHelpers.createCryptoHash(moduleCode)
-        );
+        expect(codeCreationResult.obj.code).to.deep.equal({
+            type: 'ReferenceToClob',
+            hash: await CryptoHelpers.createCryptoHash(moduleCode)
+        });
 
         // EXECUTE TEST MODULE
         try {
@@ -363,9 +368,10 @@ describe('Storage base test', () => {
         expect(codeCreationResult.obj.type).to.equal('Module');
         expect(codeCreationResult.obj.name).to.equal('@module/FAILtoCreateUnversionedObject');
         expect(codeCreationResult.obj.requires).to.deep.equal([]);
-        expect(codeCreationResult.obj.code).to.equal(
-            await CryptoHelpers.createCryptoHash(moduleCode)
-        );
+        expect(codeCreationResult.obj.code).to.deep.equal({
+            type: 'ReferenceToClob',
+            hash: await CryptoHelpers.createCryptoHash(moduleCode)
+        });
 
         // EXECUTE TEST MODULE
         try {
@@ -755,9 +761,10 @@ module.exports.createObjects = function (WriteStorage, name) {
             expect(result.obj.type).to.equal('Module');
             expect(result.obj.name).to.equal('@module/CreateRandomPerson');
             expect(result.obj.requires).to.deep.equal(['@one/system/crypto-helpers.js']);
-            expect(result.obj.code).to.equal(
-                await CryptoHelpers.createCryptoHash(moduleCodeForRandomPersonObj)
-            );
+            expect(result.obj.code).to.deep.equal({
+                type: 'ReferenceToClob',
+                hash: await CryptoHelpers.createCryptoHash(moduleCodeForRandomPersonObj)
+            });
         }
     );
 
@@ -810,9 +817,10 @@ module.exports.createObjects = function (WriteStorage, name) {
             expect(result.obj.type).to.equal('Module');
             expect(result.obj.name).to.equal('@module/CrashingPlan');
             expect(result.obj.requires.length).to.equal(0);
-            expect(result.obj.code).to.equal(
-                await CryptoHelpers.createCryptoHash(moduleCodeForCrashingPlan)
-            );
+            expect(result.obj.code).to.deep.equal({
+                type: 'ReferenceToClob',
+                hash: await CryptoHelpers.createCryptoHash(moduleCodeForCrashingPlan)
+            });
 
             // Let one of the Person objects in the test already exist, so that the rollback
             // only removes the latest version but not all of them. This ensures that the new
@@ -955,9 +963,10 @@ module.exports.createObjects = function (WriteStorage, name) {
             expect(result.obj.type).to.equal('Module');
             expect(result.obj.name).to.equal('@module/CreateUnversionedSingleTest');
             expect(result.obj.requires.length).to.equal(0);
-            expect(result.obj.code).to.equal(
-                await CryptoHelpers.createCryptoHash(moduleCodeForPerfTestSingle)
-            );
+            expect(result.obj.code).to.equal({
+                type: 'ReferenceToClob',
+                hash: await CryptoHelpers.createCryptoHash(moduleCodeForPerfTestSingle)
+            });
 
             const start = Date.now();
             console.log('Start one-by-one unversioned obj. creation... (this may take a while)');
@@ -1015,9 +1024,10 @@ module.exports.createObjects = function (WriteStorage, name) {
             expect(result.obj.type).to.equal('Module');
             expect(result.obj.name).to.equal('@module/CreateUnversionedBulkTest');
             expect(result.obj.requires.length).to.equal(0);
-            expect(result.obj.code).to.equal(
-                await CryptoHelpers.createCryptoHash(moduleCodeForPerfTestBulk)
-            );
+            expect(result.obj.code).to.equal({
+                type: 'ReferenceToClob',
+                hash: await CryptoHelpers.createCryptoHash(moduleCodeForPerfTestBulk)
+            });
 
             const start = Date.now();
             console.log('Start bulk unversioned obj. creation... (this may take a while)');

@@ -396,9 +396,10 @@ describe('Object graph iterator test', () => {
         expect(result.obj.name).to.equal('@module/CreateTestObjects');
         expect(result.obj.requires).to.deep
         .equal(['@one/util/clone-object.js', '@one/util/object.js']);
-        expect(result.obj.code).to.equal(
-            await CryptoHelpers.createCryptoHash(moduleCode)
-        );
+        expect(result.obj.code).to.deep.equal({
+            type: 'ReferenceToClob',
+            hash: await CryptoHelpers.createCryptoHash(moduleCode)
+        });
 
         const planResults = await Storage.createManyObjectsThroughPurePlan(
             {

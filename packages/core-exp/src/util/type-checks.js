@@ -19,6 +19,8 @@ import type {
     RecipeObj,
     RecipeRule,
     ReferenceObj,
+    ReferenceToBlobObj,
+    ReferenceToClobObj,
     ReferenceToIdObj,
     ValueTypeStrings,
     Void
@@ -68,6 +70,14 @@ declare function isReferenceObj(x: mixed): boolean %checks(
 declare function isReferenceToIdObj(x: mixed): boolean %checks(
     typeof x === 'object' && x !== null && x.type === 'ReferenceToId' &&
     x.hash === undefined && typeof x.idHash === 'string'
+);
+declare function isReferenceToBlobObj(x: mixed): boolean %checks(
+    typeof x === 'object' && x !== null && x.type === 'ReferenceToBlob' &&
+    x.idHash === undefined && typeof x.hash === 'string'
+);
+declare function isReferenceToClobObj(x: mixed): boolean %checks(
+    typeof x === 'object' && x !== null && x.type === 'ReferenceToClob' &&
+    x.idHash === undefined && typeof x.hash === 'string'
 );
 declare function isEventSourceConsumer(x: mixed): boolean %checks (
     isObject(x) &&
@@ -268,14 +278,9 @@ export function ensureHash (thing: mixed): SHA256Hash {
 }
 
 /**
- * This is a thorough yet loose type check: If the minimum expected properties (type, hash and/or
- * id) are present and of the correct type true is returned. There is no check of additional
- * properties. The actual Reference object properties are checked, however.
- * FUNCTION: This must be a function declaration or Flow will have issues with "%checks", which
- * declares this a function that does type refinement.
  * @static
  * @param {*} thing - Any value
- * @returns {boolean} True if the given value is a ONE Reference object
+ * @returns {boolean} True if the given value is a ONE Reference object to another ONE object
  */
 export function isReferenceObject (thing: mixed): boolean %checks {
     return isObject(thing) &&
@@ -285,8 +290,6 @@ export function isReferenceObject (thing: mixed): boolean %checks {
 }
 
 /**
- * This is a refinement of the `isReferenceObject` check that also checks that the `id` property
- * but no `hash` property is present.
  * @static
  * @param {*} thing - Any value
  * @returns {boolean} True if the given value is a ONE ID Reference object
@@ -296,6 +299,30 @@ export function isReferenceToIdObject (thing: mixed): boolean %checks {
         countProperties(thing) === 2 &&
         thing.type === 'ReferenceToId' &&
         isHash(thing.idHash);
+}
+
+/**
+ * @static
+ * @param {*} thing - Any value
+ * @returns {boolean} True if the given value is a ONE Reference object to a BLOB file
+ */
+export function isReferenceToBlobObject (thing: mixed): boolean %checks {
+    return isObject(thing) &&
+        countProperties(thing) === 2 &&
+        thing.type === 'ReferenceToBlob' &&
+        isHash(thing.hash);
+}
+
+/**
+ * @static
+ * @param {*} thing - Any value
+ * @returns {boolean} True if the given value is a ONE Reference object to a CLOB file
+ */
+export function isReferenceToClobObject (thing: mixed): boolean %checks {
+    return isObject(thing) &&
+        countProperties(thing) === 2 &&
+        thing.type === 'ReferenceToClob' &&
+        isHash(thing.hash);
 }
 
 /**
@@ -327,7 +354,39 @@ export function ensureReferenceToIdObject (thing: mixed): ReferenceToIdObj {
         return ((thing: any): ReferenceToIdObj);
     }
 
-    throw new TypeError(`Value "${stringify(thing)}" is not a ONE ID Reference object`);
+    throw new TypeError(`Value "${stringify(thing)}" is not a ONE ReferenceToId object`);
+}
+
+/**
+ * The function returns the given value after making sure it is a ONE ReferenceToBlobObj object to
+ * a BLOB file. It throws a TypeError if this is not the case.
+ * @static
+ * @param {*} thing
+ * @returns {ReferenceToBlobObj} Returns the ONE ReferenceToBlobObj object
+ * @throws {TypeError}
+ */
+export function ensureReferenceToBlobObject (thing: mixed): ReferenceToBlobObj {
+    if (isReferenceObject(thing)) {
+        return ((thing: any): ReferenceToBlobObj);
+    }
+
+    throw new TypeError(`Value "${stringify(thing)}" is not a ONE ReferenceToBlob object`);
+}
+
+/**
+ * The function returns the given value after making sure it is a ONE ReferenceToClobObj object to
+ * a CLOB (UTF-8) file. It throws a TypeError if this is not the case.
+ * @static
+ * @param {*} thing
+ * @returns {ReferenceToClobObj} Returns the ONE ReferenceToClobObj object
+ * @throws {TypeError}
+ */
+export function ensureReferenceToClobObject (thing: mixed): ReferenceToClobObj {
+    if (isReferenceObject(thing)) {
+        return ((thing: any): ReferenceToClobObj);
+    }
+
+    throw new TypeError(`Value "${stringify(thing)}" is not a ONE ReferenceToClob object`);
 }
 
 /**
@@ -367,8 +426,8 @@ export function isEventSource (thing: mixed): boolean %checks {
  */
 export function isInteractivePlanApi (thing: mixed): boolean %checks {
     return isObject(thing) &&
-    !(thing instanceof Promise) &&
-    thing.promise instanceof Promise;
+        !(thing instanceof Promise) &&
+        thing.promise instanceof Promise;
 }
 
 /**
@@ -432,6 +491,8 @@ const ALLOWED_WITH_NESTED_RULES: Set<string> = new Set([
  *   'makeHref' => { valueType: 'boolean', optional: true },
  *   'referenceTo' => { valueType: 'Set', optional: true },
  *   'idReferenceTo' => { valueType: 'Set', optional: true },
+ *   'blobReference' => { valueType: 'boolean', optional: true },
+ *   'clobReference' => { valueType: 'boolean', optional: true },
  *   'isId' => { valueType: 'boolean', optional: true },
  *   'list' => { valueType: 'string', optional: true },
  *   'hashLink' => { valueType: 'boolean', optional: true },
@@ -649,9 +710,37 @@ function ensureRecipeRule (
         );
     }
 
-    if (thing.referenceTo !== undefined && thing.idReferenceTo !== undefined) {
+    if (
+        thing.blobReference !== undefined && typeof thing.blobReference !== 'boolean'
+    ) {
         throw new TypeError(
-            `Rule #${index}: Only one of "referenceTo" and "idReferenceTo" can be specified`
+            `Rule #${index}: "blobReference" must be boolean,\n` +
+            'but it is currently set to ' +
+            `${String(thing.blobReference)} (${getObjTypeName(thing.blobReference)})`
+        );
+    }
+
+    if (
+        thing.clobReference !== undefined && typeof thing.clobReference !== 'boolean'
+    ) {
+        throw new TypeError(
+            `Rule #${index}: "clobReference" must be boolean,\n` +
+            'but it is currently set to ' +
+            `${String(thing.clobReference)} (${getObjTypeName(thing.clobReference)})`
+        );
+    }
+
+    let refCount = 0;
+
+    for (const refType of ['referenceTo', 'blobReference', 'clobReference', 'idReferenceTo']) {
+        if (thing[refType] !== undefined) {
+            refCount += 1;
+        }
+    }
+
+    if (refCount > 1) {
+        throw new TypeError(
+            `Rule #${index}: Only one of "referenceTo", "blobReference", "clobReference", "idReferenceTo" can be used`
         );
     }
 

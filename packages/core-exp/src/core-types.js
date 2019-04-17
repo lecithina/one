@@ -17,7 +17,7 @@
  * @module
  */
 
-import type {FileCreation, ObjectCreationStatus} from './storage.js';
+import type {ObjectCreationStatus} from './storage.js';
 import type {WebsocketStatistics} from './websocket-promisifier.js';
 
 /**
@@ -146,10 +146,11 @@ export type PromiseReturnType<F> = $Call<ExtractPromiseReturnType, F>;
  * The "type" property strings, not the Flow types.
  * @global
  * @typedef {
- *   "Link" | "Plan" | "Reference" | 'ReferenceToId'
+ *   "Link" | "Plan" | "Reference" | "ReferenceToBlob" | "ReferenceToClob" | "ReferenceToId"
  * } OneUnversionedObjectTypeNames
  */
-export type OneUnversionedObjectTypeNames = 'Link' | 'Plan' | 'Reference' | 'ReferenceToId' |
+export type OneUnversionedObjectTypeNames = 'Link' | 'Plan' | 'Reference' | 'ReferenceToBlob' |
+    'ReferenceToClob' | 'ReferenceToId' |
     AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
 
 /**
@@ -157,11 +158,12 @@ export type OneUnversionedObjectTypeNames = 'Link' | 'Plan' | 'Reference' | 'Ref
  * Applications add their own additional types.
  * @global
  * @typedef {
- *   PlanObj | ReferenceObj | ReferenceToIdObj | VersionMapObj
+ *   PlanObj | ReferenceObj | ReferenceToIdObj | ReferenceToBlobObj | ReferenceToClobObj |
+ *   VersionMapObj
  * } OneUnversionedObjectTypes
  */
 export type OneUnversionedObjectTypes = PlanObj | ReferenceObj | ReferenceToIdObj |
-    AppUnversionedObjectTypes;
+    ReferenceToBlobObj | ReferenceToClobObj | AppUnversionedObjectTypes;
 
 /**
  * A list of all string constants for all *versioned* ONE object types.
@@ -226,9 +228,9 @@ export type OneObjectTypeNamesAndBinary = OneObjectTypeNames | 'BINARY';
 /**
  * Static strings: One of {@link OneObjectTypeNames} or "`BINARY`" or "`UTF8`" for binary (BLOB)
  * or UTF-8 (CLOB) files that are not ONE objects (which are UTF-8 too). "UTF8" is used by chum
- * exporter and importer respectively for hash links marked as `clobLink` in object recipes. The
- * storage function `getFileType` only recognizes ONE objects and "BINARY", it does not check if a
- * binary file is "UTF8".
+ * exporter and importer respectively for `clobReference` links. The storage function
+ * `getFileType` only recognizes ONE objects and "BINARY", it does not check if a binary file is
+ * "UTF8".
  * @global
  * @typedef {(OneObjectTypeNames|'BINARY'|'UTF8')} OneObjectTypeNamesAndBinaryAndUTF8
  */
@@ -423,9 +425,11 @@ export type IdAccessIdObj = {|
  * others, we get older objects linked from such a root node in any case. This timestamp is only
  * used to filter root nodes.
  * @property {Array<ReferenceObj>} AtoBObjects Record of all transfers from A to B
- * @property {Array<SHA256Hash>} AtoBOther Record of all transfers from A to B
+ * @property {Array<ReferenceToBlobObj|ReferenceToClobObj>} AtoBOther Record of all transfers from
+ * A to B
  * @property {Array<ReferenceObj>} BtoAObjects Record of all transfers from B to A
- * @property {Array<SHA256Hash>} BtoAOther Record of all transfers from B to A
+ * @property {Array<ReferenceToBlobObj|ReferenceToClobObj>} BtoAOther Record of all transfers from
+ * B to A
  * @property {Array<Error>} errors Record of exceptions encountered while running
  * @property {Set<SHA256Hash>} [unacknowledged] List of hashes of files sent for which we did not
  * receive an acknowledgement that it was successfully stored by the importer. **NOTE:**
@@ -441,8 +445,8 @@ export type ChumObj = {|
     highestRemoteTimestamp: number,
     AtoBObjects: Array<ReferenceObj>,
     BtoAObjects: Array<ReferenceObj>,
-    AtoBOther: Array<SHA256Hash>,
-    BtoAOther: Array<SHA256Hash>,
+    AtoBOther: Array<ReferenceToBlobObj>,
+    BtoAOther: Array<ReferenceToBlobObj>,
     errors: Array<Error>,
     unacknowledged?: Set<SHA256Hash>,
     statistics?: WebsocketStatistics
@@ -712,7 +716,7 @@ export type ModuleObj = {|
     provides?: Array<string>,
     requires?: Array<string>,
     version?: string,
-    code?: SHA256Hash
+    code?: ReferenceToClobObj
 |};
 
 /**
@@ -917,12 +921,12 @@ export type PersonIdObj = {|
  * @property {number} [object.timestamp] - Timestamp of the version map entry, if this is data for
  * a versioned object
  *
- * @property {Array<SHA256Hash>} [clob] - Array of hashes pointing to all CLOB (UTF-8) text files
- * created by this Plan. **Note:** The order may be randomly determined by the
- * asynchronous object creation. (*Only present finished Plans*)
- * @property {Array<SHA256Hash>} [blob] - Array of hashes pointing to all BLOB files created by
- * this Plan. **Note:** The order may be randomly determined by the asynchronous object
+ * @property {Array<BlobCreationResult>} [blob] - Array of hashes pointing to all BLOB files
+ * created by this Plan. **Note:** The order may be randomly determined by the asynchronous object
  * creation. (*Only present finished Plans*)
+ * @property {Array<ClobCreationResult>} [clob] - Array of hashes pointing to all CLOB (UTF-8)
+ * text files created by this Plan. **Note:** The order may be randomly determined by the
+ * asynchronous object creation. (*Only present finished Plans*)
  * @property {Array<Error>} [errors] (*Only present finished Plans*)
  * @property {SHA256Hash} [returns] - Array of hashes of those objects actually returned by the Plan
  * module's object creation function. (*Only present finished Plans*)
@@ -946,8 +950,8 @@ export type PlanObj = {|
     endTime?: number,
     child?: Array<ReferenceObj>,
     object?: Array<ObjectCreationResult>,
-    clob?: Array<FileCreation>,
-    blob?: Array<FileCreation>,
+    blob?: Array<BlobCreationResult>,
+    clob?: Array<ClobCreationResult>,
     errors?: Void<Array<Error>>,
     returns?: Array<SHA256Hash>
 |};
@@ -958,16 +962,16 @@ export type PlanObj = {|
  * type instead of adding this object to the {@link PlanObj|Plan} type.
  * @private
  * @typedef {Object} ObjectCreationResult
- * @property {ReferenceObj} reference Instead of the actual object as in
+ * @property {ReferenceObj} reference - Instead of the actual object as in
  * {@link VersionedObjectResult} here we have a versioned object reference with the hash
  * and the ID hash
- * @property {OneObjectTypeNames} type Since we don't have the actual object as in
+ * @property {OneObjectTypeNames} type - Since we don't have the actual object as in
  * {@link VersionedObjectResult} where the type is available on the `type` property the ONE
  * object type name of the created object is stored in this property
- * @property {ObjectCreationStatus} status The object is completely new (no previous
+ * @property {ObjectCreationStatus} status - The object is completely new (no previous
  * version either), a new version was created, or the exact same version already existed
- * @property {SHA256Hash} [idHash] The ID hash if it is a versioned object
- * @property {number} [timestamp] Timestamp of the version map entry, if this is data for a
+ * @property {SHA256Hash} [idHash] - The ID hash if it is a versioned object
+ * @property {number} [timestamp] - Timestamp of the version map entry, if this is data for a
  * versioned object
  */
 export type ObjectCreationResult = {|
@@ -976,6 +980,34 @@ export type ObjectCreationResult = {|
     status: ObjectCreationStatus,
     idHash?: Void<SHA256Hash>,
     timestamp?: Void<number>
+|};
+
+/**
+ * This is part of {@link PlanObj|Plan} objects. The objects are created individually and
+ * only later added to a {@link PlanObj|Plan} object, which is why there is this separate
+ * type instead of adding this object to the {@link PlanObj|Plan} type.
+ * @private
+ * @typedef {Object} BlobCreationResult
+ * @property {ReferenceToBlobObj} reference- Reference to the BLOB file
+ * @property {ObjectCreationStatus} status - The file is new or it already existed
+ */
+export type BlobCreationResult = {|
+    reference: ReferenceToBlobObj,
+    status: ObjectCreationStatus
+|};
+
+/**
+ * This is part of {@link PlanObj|Plan} objects. The objects are created individually and
+ * only later added to a {@link PlanObj|Plan} object, which is why there is this separate
+ * type instead of adding this object to the {@link PlanObj|Plan} type.
+ * @private
+ * @typedef {Object} ClobCreationResult
+ * @property {ReferenceToClobObj} reference- Reference to the BLOB file
+ * @property {ObjectCreationStatus} status - The file is new or it already existed
+ */
+export type ClobCreationResult = {|
+    reference: ReferenceToClobObj,
+    status: ObjectCreationStatus
 |};
 
 /**
@@ -1084,6 +1116,10 @@ export type RecipeIdObj = {|
  * the list includes the type string '*' the meaning is "any type".
  * @property {Set<OneVersionedObjectTypeNames>} [idReferenceTo] - Same as `referenceTo` but the
  * reference points to an ID hash.
+ * @property {boolean} [clobReference] - Same as `referenceTo` but the reference points to a
+ * CLOB (UTF-8) hash. It also is just a boolean value.
+ * @property {boolean} [blobReference] - Same as `referenceTo` but the reference points to a
+ * BLOB hash. It also is just a boolean value.
  * @property {boolean} [isId=false] - Whether this is an ID field for this type. If not present
  * "false" is assumed.
  * @property {('orderedByONE'|'orderedByApp')} [list] - If missing the rule describes a single
@@ -1092,13 +1128,13 @@ export type RecipeIdObj = {|
  * **NOTE:** Use the exported `LIST_OPTIONS` object from the `object-recipes` module and not
  * static strings, because the actual values could change!
  * @property {boolean} [hashLink] - If true the value or values are SHA-256 hashes pointing to
- * a concrete ONE object in storage. **Only the built-in "Reference" object type is allowed to
- * have such a property.**
+ * a concrete ONE object in storage. **Only the built-in "Reference[...]" object types are
+ * allowed to have such a property.**
  * @property {boolean} [idLink] - If true the value or values are SHA-256 ID(!) hashes pointing to
  * all versions of a versioned One object. **Only the built-in "Reference" object type is allowed
  * to have such a property.**
- * @property {boolean} [clobLink] - If true this property is a hash that points to a UTF-8 CLOB file
  * @property {boolean} [blobLink] - If true this property is a hash that points to a BLOB file
+ * @property {boolean} [clobLink] - If true this property is a hash that points to a UTF-8 CLOB file
  * @property {ValueTypeStrings} [valueType] - The Javascript type of this property: After
  * reading microdata everything is a "string". Setting this to "boolean", "number", "object"
  * (for JSON), "Map" or "Set" lets the Microdata => (JS) Object converter know that it has to
@@ -1158,12 +1194,15 @@ export type RecipeRule = {|
     makeHref?: boolean,
     referenceTo?: Set<OneObjectTypeNames | '*'>,  // Reference or included ("imploded") objects
     idReferenceTo?: Set<OneVersionedObjectTypeNames | '*'>,  // Reference to (virtual) ID objects
+    clobReference?: boolean,  // Reference to CLOB file
+    blobReference?: boolean,  // Reference to BLOB file
     isId?: boolean,
     list?: 'orderedByONE' | 'orderedByApp',
+    // The next four are used inside the four Reference types
     hashLink?: boolean,  // ONE object link (plain hash - reserved for Reference objects)
     idLink?: boolean,    // ID object link (plain hash - reserved for Reference objects)
-    clobLink?: boolean,  // CLOB file link (plain hash)
     blobLink?: boolean,  // BLOB file link (plain hash)
+    clobLink?: boolean,  // CLOB file link (plain hash)
     valueType?: ValueTypeStrings,
     regexp?: RegExp,
     optional?: boolean,
@@ -1177,8 +1216,8 @@ export type RecipeRule = {|
 /**
  * **Note:**
  *
- * Links to objects **must** be done using the "Reference" object type (and one of the three
- * Flow types all representing this object for the three kinds of links).
+ * Links to objects **must** be done using the "Reference" object type (and one of the  Flow
+ * types all representing this object for the different kinds of links).
  *
  * Applications should never store a hash in a normal string property. While it is of course
  * possible ONE cannot recognize that the respective property is holding a link.
@@ -1220,8 +1259,8 @@ export type ReferenceObj = {|
  *
  * **Note:**
  *
- * Links to objects **must** be done using the "Reference" object type (and one of the three
- * Flow types all representing this object for the three kinds of links).
+ * Links to objects **must** be done using the "Reference" object type (and one of the  Flow
+ * types all representing this object for the different kinds of links).
  *
  * Applications should never store a hash in a normal string property. While it is of course
  * possible ONE cannot recognize that the respective property is holding a link.
@@ -1242,7 +1281,7 @@ export type ReferenceObj = {|
  * Reference to an ID object:
  * ```html
  * <span itemprop="..." itemscope itemtype="http://refin.io/ReferenceToId">
- *   <span itemprop="idHash">${idHash}</span>
+ *   <a itemprop="idHash" href="${idHash}">${idHash}</span>
  * </span>
  * ```
  * @global
@@ -1255,6 +1294,82 @@ export type ReferenceObj = {|
 export type ReferenceToIdObj = {|
     type: 'ReferenceToId',
     idHash: SHA256Hash
+|};
+
+/**
+ * **Note:**
+ *
+ * Links to objects **must** be done using the "Reference" object type (and one of the  Flow
+ * types all representing this object for the different kinds of links).
+ *
+ * Applications should never store a hash in a normal string property. While it is of course
+ * possible ONE cannot recognize that the respective property is holding a link.
+ *
+ * ### Example
+ *
+ * Javascript representation:
+ *
+ * ```javascript
+ * const obj = {
+ *     type: 'ReferenceToBlob',
+ *     hash: hash
+ * };
+ * ```
+ *
+ * HTML microdata representation:
+ *
+ * Reference to a binary BLOB file:
+ * ```html
+ * <span itemprop="..." itemscope itemtype="http://refin.io/ReferenceToBlob">
+ *   <a itemprop="hash" href="${hash}">${hash}</a>
+ * </span>
+ * ```
+ * @global
+ * @typedef {Object} ReferenceToBlobObj
+ * @property {'ReferenceToBlob'} type
+ * @property {SHA256Hash} hash The hash of the BLOB file being referenced
+ */
+export type ReferenceToBlobObj = {|
+    type: 'ReferenceToBlob',
+    hash: SHA256Hash
+|};
+
+/**
+ * **Note:**
+ *
+ * Links to objects **must** be done using the "Reference" object type (and one of the  Flow
+ * types all representing this object for the different kinds of links).
+ *
+ * Applications should never store a hash in a normal string property. While it is of course
+ * possible ONE cannot recognize that the respective property is holding a link.
+ *
+ * ### Example
+ *
+ * Javascript representation:
+ *
+ * ```javascript
+ * const obj = {
+ *     type: 'ReferenceToClob',
+ *     hash: hash
+ * };
+ * ```
+ *
+ * HTML microdata representation:
+ *
+ * Reference to a UTF-8 encoded CLOB file:
+ * ```html
+ * <span itemprop="..." itemscope itemtype="http://refin.io/ReferenceToClob">
+ *   <a itemprop="hash" href="${hash}">${hash}</a>
+ * </span>
+ * ```
+ * @global
+ * @typedef {Object} ReferenceToClobObj
+ * @property {'ReferenceToClob'} type
+ * @property {SHA256Hash} hash The hash of the UTF-8 CLOB file being referenced
+ */
+export type ReferenceToClobObj = {|
+    type: 'ReferenceToClob',
+    hash: SHA256Hash
 |};
 
 /**
@@ -1451,14 +1566,14 @@ export const CORE_RECIPES: Array<RecipeObj> = [
                 // Links to CLOBs or BLOBs
                 // <span itemprop="AtoBOther">hash</span>
                 itemprop: 'AtoBOther',
-                blobLink: true,
+                blobReference: true,
                 list: ORDERED_BY.ONE
             },
             {
                 // Links to CLOBs or BLOBs
                 // <span itemprop="BtoAOther">hash</span>
                 itemprop: 'BtoAOther',
-                blobLink: true,
+                blobReference: true,
                 list: ORDERED_BY.ONE
             },
             {
@@ -1620,7 +1735,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
                 // Pointer to a Javascript file stored as CLOB and named for its crypto-hash
                 // <span itemprop="code">${hash}</span>
                 itemprop: 'code',
-                clobLink: true
+                clobReference: true
             }
         ]
     },
@@ -1766,25 +1881,6 @@ export const CORE_RECIPES: Array<RecipeObj> = [
                 ]
             },
             {
-                // The results of the Plan in the form of the creation results of all CLOBs created
-                // by that Plan.
-                itemprop: 'clob',
-                list: ORDERED_BY.ONE,
-                optional: true,
-                rule: [
-                    {
-                        // The hash of a (UTF-8) CLOB object
-                        // <span itemprop="hash">${hash}</span>
-                        itemprop: 'hash',
-                        clobLink: true
-                    },
-                    {
-                        itemprop: 'status',
-                        regexp: /^(new|exists)$/
-                    }
-                ]
-            },
-            {
                 // The results of the Plan in the form of the creation results of all BLOBs created
                 // by that Plan.
                 itemprop: 'blob',
@@ -1792,12 +1888,43 @@ export const CORE_RECIPES: Array<RecipeObj> = [
                 optional: true,
                 rule: [
                     {
-                        // The hash of a BLOB object
-                        // <span itemprop="hash">${hash}</span>
-                        itemprop: 'hash',
-                        blobLink: true
+                        // <span itemprop="object" itemscope
+                        // itemtype="http://refin.io/ReferenceToBlob">
+                        //   <a itemprop="hash" href="${hash}">${hash}</a>
+                        // </span>
+                        itemprop: 'reference',
+                        blobReference: true
                     },
                     {
+                        // This property is used in Plan's "object" array. In order to recreate
+                        // the original Plan result completely "status" (exists, new) needs to be
+                        // stored as well for full documentation of the Plan's results.
+                        // <span itemprop="status">${"new"|"exists"}</span>
+                        itemprop: 'status',
+                        regexp: /^(new|exists)$/
+                    }
+                ]
+            },
+            {
+                // The results of the Plan in the form of the creation results of all CLOBs created
+                // by that Plan.
+                itemprop: 'clob',
+                list: ORDERED_BY.ONE,
+                optional: true,
+                rule: [
+                    {
+                        // <span itemprop="object" itemscope
+                        // itemtype="http://refin.io/ReferenceToClob">
+                        //   <a itemprop="hash" href="${hash}">${hash}</a>
+                        // </span>
+                        itemprop: 'reference',
+                        clobReference: true
+                    },
+                    {
+                        // This property is used in Plan's "object" array. In order to recreate
+                        // the original Plan result completely "status" (exists, new) needs to be
+                        // stored as well for full documentation of the Plan's results.
+                        // <span itemprop="status">${"new"|"exists"}</span>
                         itemprop: 'status',
                         regexp: /^(new|exists)$/
                     }
@@ -1854,17 +1981,23 @@ export const CORE_RECIPES: Array<RecipeObj> = [
                         optional: true
                     },
                     {
-                        // type?: Set<OneObjectTypeNames | '*'>,
-                        // <span itemprop="referenceTo">${...}</span>
                         itemprop: 'referenceTo',
                         valueType: 'Set',
                         optional: true
                     },
                     {
-                        // type?: Set<OneVersionedObjectTypeNames | '*'>,
-                        // <span itemprop="referenceTo">${...}</span>
                         itemprop: 'idReferenceTo',
                         valueType: 'Set',
+                        optional: true
+                    },
+                    {
+                        itemprop: 'blobReference',
+                        valueType: 'boolean',
+                        optional: true
+                    },
+                    {
+                        itemprop: 'clobReference',
+                        valueType: 'boolean',
                         optional: true
                     },
                     {
@@ -1959,6 +2092,32 @@ export const CORE_RECIPES: Array<RecipeObj> = [
 
     {
         type: 'Recipe',
+        name: 'ReferenceToBlob',
+        rule: [
+            {
+                itemprop: 'hash',
+                blobLink: true,
+                makeHref: true,
+                optional: false
+            }
+        ]
+    },
+
+    {
+        type: 'Recipe',
+        name: 'ReferenceToClob',
+        rule: [
+            {
+                itemprop: 'hash',
+                clobLink: true,
+                makeHref: true,
+                optional: false
+            }
+        ]
+    },
+
+    {
+        type: 'Recipe',
         name: 'ReferenceToId',
         rule: [
             {
@@ -1966,6 +2125,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
                 // <span itemprop="idHash">${hash}</span>
                 itemprop: 'idHash',
                 idLink: true,
+                makeHref: true,
                 optional: false
             }
         ]

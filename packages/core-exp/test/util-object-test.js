@@ -157,7 +157,9 @@ describe('Object helpers tests', () => {
             await ObjectUtils.calculateHashOfObj({
                 type: 'OneTest$Email',
                 messageID: 'dummy-123.123@dummy.com',
+                // $FlowExpectedError - deliberately the wrong object type
                 from: [{type: 'Person', email: 'Asomeone@somewhere.org'}],
+                // $FlowExpectedError - deliberately the wrong object type
                 to: [{type: 'Person', email: 'Bsomeother@someother.com'}],
                 subject: 'Imploded dummy email',
                 date: 1438424218122

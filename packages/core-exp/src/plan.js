@@ -14,13 +14,20 @@
  * @module
  */
 
-import type {AnyObject, ObjectCreationResult, PlanObj, ReferenceObj, Void} from './core-types.js';
+import type {
+    AnyObject,
+    BlobCreationResult,
+    ClobCreationResult,
+    ObjectCreationResult,
+    PlanObj,
+    ReferenceObj,
+    Void
+} from './core-types.js';
 // import type {MessageBusObj} from './message-bus.js';
 import type {LoadModule} from './module-loader.js';
 import type {PlanStorageApiAndWriters} from './plan-storage-api.js';
 import type {
-    AnyObjectCreation,
-    FileCreation,
+    AnyObjectCreation, FileCreation,
     FileCreationStatus,
     ObjectCreationStatus,
     PlanOptions
@@ -58,15 +65,15 @@ export type InteractivePlanApi = {
  * @typedef {Object} PlanWritersPromises
  * @property {Array<Promise<AnyObjectCreation>>} objects
  * @property {Array<Promise<Array<AnyObjectCreation>>>} objectsBulk
- * @property {Array<Promise<FileCreation>>} clobs
  * @property {Array<Promise<FileCreation>>} blobs
+ * @property {Array<Promise<FileCreation>>} clobs
  * @property {Array<Promise<PlanResult>>} subPlans
  */
 export type PlanWritersPromises = {|
     objects: Array<Promise<AnyObjectCreation>>,
     objectsBulk: Array<Promise<Array<AnyObjectCreation>>>,
-    clobs: Array<Promise<FileCreation>>,
     blobs: Array<Promise<FileCreation>>,
+    clobs: Array<Promise<FileCreation>>,
     subPlans: Array<Promise<PlanResult>>
 |};
 
@@ -74,15 +81,15 @@ export type PlanWritersPromises = {|
  * @private
  * @typedef {Object} WritersResults
  * @property {Array<ObjectCreationResult>} objects
- * @property {Array<FileCreation>} clobs
- * @property {Array<FileCreation>} blobs
+ * @property {Array<BlobCreationResult>} blobs
+ * @property {Array<ClobCreationResult>} clobs
  * @property {Array<SHA256Hash>} subPlans
  * @property {Array<Error>} errors
  */
 export type WritersResults = {|
     objects: Array<ObjectCreationResult>,
-    clobs: Array<FileCreation>,
-    blobs: Array<FileCreation>,
+    blobs: Array<BlobCreationResult>,
+    clobs: Array<ClobCreationResult>,
     subPlans: Array<SHA256Hash>,
     errors: Array<Error>
 |};
@@ -125,8 +132,8 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
     const [
         objectsResults,
         objectsBulkResults,
-        clobsResults,
         blobsResults,
+        clobsResults,
         subPlansResults
     ]: [
         Array<AnyObjectCreation | Error>,
@@ -137,8 +144,8 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
         ] = await Promise.all([
         settleParallel(writers.objects),
         settleParallel(writers.objectsBulk),
-        settleParallel(writers.clobs),
         settleParallel(writers.blobs),
+        settleParallel(writers.clobs),
         settleParallel(writers.subPlans)
     ]);
 
@@ -186,11 +193,20 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
         ),
 
         clobs: clobsResults.reduce(
-            (acc: Array<FileCreation>, o: Error | FileCreation): Array<FileCreation> => {
+            (
+                acc: Array<ClobCreationResult>,
+                o: Error | FileCreation
+            ): Array<ClobCreationResult> => {
                 if (o instanceof Error) {
                     errors.push(o);
                 } else {
-                    acc.push(o);
+                    acc.push({
+                        reference: {
+                            type: 'ReferenceToClob',
+                            hash: o.hash
+                        },
+                        status: o.status
+                    });
                 }
 
                 return acc;
@@ -199,11 +215,20 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
         ),
 
         blobs: blobsResults.reduce(
-            (acc: Array<FileCreation>, o: Error | FileCreation): Array<FileCreation> => {
+            (
+                acc: Array<BlobCreationResult>,
+                o: Error | FileCreation
+            ): Array<BlobCreationResult> => {
                 if (o instanceof Error) {
                     errors.push(o);
                 } else {
-                    acc.push(o);
+                    acc.push({
+                        reference: {
+                            type: 'ReferenceToBlob',
+                            hash: o.hash
+                        },
+                        status: o.status
+                    });
                 }
 
                 return acc;

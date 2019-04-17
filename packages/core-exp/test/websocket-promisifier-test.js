@@ -90,8 +90,14 @@ receptive fields are required.
 
         return WriteStorage.storeUnversionedObject({
             type: 'OneTest$ReferenceTest',
-            clob: [clobResult.hash],
-            blob: [blobResult.hash]
+            clob: [{
+                type: 'ReferenceToClob',
+                hash: clobResult.hash
+            }],
+            blob: [{
+                type: 'ReferenceToBlob',
+                hash: blobResult.hash
+            }]
         });
     }
 ).toString();
@@ -250,11 +256,11 @@ describe('WebSocket promisifier and Streams tests', () => {
     it('should get utf8 text file through a stream from the remote site', async () => {
         const result = await WS1.send(
             MESSAGE_TYPES.GET_OBJECT,
-            fileCreationResult.obj.clob[0],
+            fileCreationResult.obj.clob[0].hash,
             'utf8'
         );
         expect(result).to.deep.equal({
-            'hash': fileCreationResult.obj.clob[0],
+            'hash': fileCreationResult.obj.clob[0].hash,
             'status': 'exists'
         });
     });
@@ -262,11 +268,11 @@ describe('WebSocket promisifier and Streams tests', () => {
     it('should get binary file through a stream from the remote site', async () => {
         const result = await WS1.send(
             MESSAGE_TYPES.GET_OBJECT,
-            fileCreationResult.obj.blob[0]
+            fileCreationResult.obj.blob[0].hash
         );
 
         expect(result).to.deep.equal({
-            'hash': fileCreationResult.obj.blob[0],
+            'hash': fileCreationResult.obj.blob[0].hash,
             'status': 'exists'
         });
     });
@@ -274,11 +280,11 @@ describe('WebSocket promisifier and Streams tests', () => {
     it('should get binary file through a base64 stream from the remote site', async () => {
         const result = await WS1.send(
             MESSAGE_TYPES.GET_OBJECT,
-            fileCreationResult.obj.blob[0],
+            fileCreationResult.obj.blob[0].hash,
             'base64'
         );
         expect(result).to.deep.equal({
-            'hash': fileCreationResult.obj.blob[0],
+            'hash': fileCreationResult.obj.blob[0].hash,
             'status': 'exists'
         });
     });
@@ -303,14 +309,14 @@ describe('WebSocket promisifier and Streams tests', () => {
             fileStreams.push(
                 WS1.send(
                     MESSAGE_TYPES.GET_OBJECT,
-                    fileCreationResult.obj.blob[0]
+                    fileCreationResult.obj.blob[0].hash
                 )
                 .catch(err => err)
             );
             fileStreams.push(
                 WS1.send(
                     MESSAGE_TYPES.GET_OBJECT,
-                    fileCreationResult.obj.blob[0],
+                    fileCreationResult.obj.blob[0].hash,
                     'base64'
                 )
                 .catch(err => err)
@@ -325,7 +331,7 @@ describe('WebSocket promisifier and Streams tests', () => {
 
         fileStreamResults.forEach(result => {
             expect(result).to.deep.equal({
-                'hash': fileCreationResult.obj.blob[0],
+                'hash': fileCreationResult.obj.blob[0].hash,
                 'status': 'exists'
             });
         });

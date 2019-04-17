@@ -120,9 +120,10 @@ describe('Microdata to ID-hash tests', () => {
         expect(codeCreationResult.obj.type).to.equal('Module');
         expect(codeCreationResult.obj.name).to.equal('@module/TestObjsCreation');
         expect(codeCreationResult.obj.requires.length).to.equal(0);
-        expect(codeCreationResult.obj.code).to.equal(
-            await CryptoHelpers.createCryptoHash(moduleCode)
-        );
+        expect(codeCreationResult.obj.code).to.deep.equal({
+            type: 'ReferenceToClob',
+            hash: await CryptoHelpers.createCryptoHash(moduleCode)
+        });
 
         testObjs = await Storage.createManyObjectsThroughPurePlan(
             {
@@ -168,9 +169,9 @@ describe('Microdata to ID-hash tests', () => {
                 // 2nd ID property: okay
                 '<span itemprop="id2">',
                     '<span itemprop="inner" itemscope itemtype="http://refin.io/Reference">',
-                        '<span itemprop="hash">',
+                        '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">',
                             'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
-                        '</span>',
+                        '</a>',
                     '</span>',
                 '</span>',
                 '<span itemprop="data">Random data</span>',
@@ -196,9 +197,9 @@ describe('Microdata to ID-hash tests', () => {
             '<span itemscope itemtype="http://refin.io/OneTest$IdPropIsReference">',
                 // 1st ID property: okay
                 '<span itemprop="id1" itemscope itemtype="http://refin.io/Reference">',
-                    '<span itemprop="hash">',
+                    '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">',
                         'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
-                    '</span>',
+                    '</a>',
                 '</span>',
                 // 2nd ID property: nested inner property must be ReferenceToId
                 '<span itemprop="id2">',
