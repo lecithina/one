@@ -387,7 +387,7 @@ describe('Microdata to JSON conversion tests', () => {
     it('should convert nested key-value map microdata to key-value map object', () => {
         const json = MicrodataToJSON.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://refin.io/OneTest$NestedKeyValueMap">',
+            '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
                 '<span itemprop="item">',
                     '<span itemprop="key">key1</span>',
@@ -413,7 +413,7 @@ describe('Microdata to JSON conversion tests', () => {
         ].join(''));
 
         expect(json).to.deep.equal(JSON.stringify({
-            type: 'OneTest$NestedKeyValueMap',
+            type: 'OneTest$KeyValueMap',
             name: 'Test Map',
             item: [
                 {
@@ -433,14 +433,14 @@ describe('Microdata to JSON conversion tests', () => {
 
         const json2 = MicrodataToJSON.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://refin.io/OneTest$NestedKeyValueMap">',
+            '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
         ].join(''));
 
         expect(json2).to.deep.equal(JSON.stringify({
-            type: 'OneTest$NestedKeyValueMap',
+            type: 'OneTest$KeyValueMap',
             name: 'Test Map',
             item: []
         }));

@@ -19,32 +19,12 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 itemprop: 'name'
             },
             {
-                itemprop: 'keyJsType'
+                itemprop: 'keyJsType',
+                optional: true
             },
             {
-                itemprop: 'valueJsType'
-            },
-            {
-                itemprop: 'item',
-                rule: [
-                    {
-                        itemprop: 'key'
-                    },
-                    {
-                        itemprop: 'value',
-                        list: CoreTypes.ORDERED_BY.ONE
-                    }
-                ],
-                list: CoreTypes.ORDERED_BY.APP
-            }
-        ]
-    },
-    {
-        type: 'Recipe',
-        name: 'OneTest$NestedKeyValueMap',
-        rule: [
-            {
-                itemprop: 'name'
+                itemprop: 'valueJsType',
+                optional: true
             },
             {
                 itemprop: 'item',
