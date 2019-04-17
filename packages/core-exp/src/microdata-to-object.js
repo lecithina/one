@@ -97,6 +97,7 @@
  *    { itemprop: 'valueJsType' },
  *    {
  *        itemprop: 'item',
+ *        list: 'orderedByApp',
  *        rule: [
  *          {
  *            itemprop: 'key'
@@ -105,8 +106,7 @@
  *            itemprop: 'value',
  *            list: CoreTypes.ORDERED_BY.ONE
  *          }
- *        ],
- *        list: 'orderedByApp'
+ *        ]
  *    }
  * ]
  * ```
