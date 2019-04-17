@@ -269,6 +269,10 @@ async function createNewPlanResult (
     const {api: writeStorageApi, writers}: PlanStorageApiAndWriters = createPlanStorageAPI(
         planOptions,
         planHash,
+        // Sending them as direct parameters instead of using module exports: 1) Avoid circular
+        // import, 2) since all exports are global, i.e. all other code can see and use all
+        // exports, not exporting them is a code encapsulation measure to ensure only the code
+        // that is supposed to see these functions gets a pointer.
         checkPlanParams,
         createObjectsWithPurePlan,
         createObjectsWithImpurePlan
@@ -749,6 +753,10 @@ function checkPlanParams (planOptions: PlanOptions): void {
     const {api: writeStorageApi, writers}: PlanStorageApiAndWriters = createPlanStorageAPI(
         planOptions,
         planHash,
+        // Sending them as direct parameters instead of using module exports: 1) Avoid circular
+        // import, 2) since all exports are global, i.e. all other code can see and use all
+        // exports, not exporting them is a code encapsulation measure to ensure only the code
+        // that is supposed to see these functions gets a pointer.
         checkPlanParams,
         createObjectsWithPurePlan,
         createObjectsWithImpurePlan
