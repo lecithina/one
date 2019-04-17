@@ -271,11 +271,13 @@ async function implodeMicrodata (
         microdata
     );
 
-    const parseContext = {
-        html: microdata,
-        position: 0
-    };
-    const type: OneObjectTypeNames = parseHeader(undefined, parseContext);
+    const type: OneObjectTypeNames = parseHeader(
+        undefined,
+        {
+            html: microdata,
+            position: 0
+        }
+    );
 
     const getFile = createGetFile(idReferenceCallback);
     const mapFn = createMapFn(type, getFile);
@@ -293,8 +295,7 @@ async function implodeMicrodata (
 
     imploadedMicrodata += microdata.substring(lastPosition);
 
-    // If there were no references in the microdata the original string is returned.
-    return imploadedMicrodata === '' ? microdata : imploadedMicrodata;
+    return imploadedMicrodata;
 }
 
 /**
