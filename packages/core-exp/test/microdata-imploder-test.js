@@ -20,7 +20,7 @@ const chai = require('chai');
 const expect = chai.expect;
 
 const MicrodataImploder = require('../lib/microdata-imploder.js');
-// const {convertObjToMicrodata} = require('../lib/object-to-microdata.js');
+const {convertObjToMicrodata} = require('../lib/object-to-microdata.js');
 const Storage = require('../lib/storage.js');
 const StorageTestInit = require('./_storage-helpers.js');
 
@@ -332,6 +332,11 @@ describe('Microdata Imploder tests', () => {
             );
         }
     );
+
+    it('should handle an object with nothing to implode', async () => {
+        expect(await MicrodataImploder.implode(person1.hash))
+        .to.equal(convertObjToMicrodata(person1.obj));
+    });
 
     it('should return FileNotFound error if the given hash does not exist', async () => {
         try {
