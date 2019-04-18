@@ -45,7 +45,7 @@ require('../lib/logger.js').start({types: ['error']});
 const UUID = Math.random().toString(36).substring(2) + (new Date()).getTime().toString(36);
 
 // Produce text and binary files for the websocket-stream tests
-const moduleCodeForTestFileCreation = `
+const moduleCodeForWsTestFileCreation = `
 'use strict;'
 
 module.exports.createObjects = ` + (
@@ -143,12 +143,12 @@ describe('WebSocket promisifier and Streams tests', () => {
         await StorageTestInit.init();
 
         await StorageTestInit.createCodeModule(
-            'TestFileCreation', moduleCodeForTestFileCreation
+            'WsTestFileCreation', moduleCodeForWsTestFileCreation
         );
 
         fileCreationResult = await Storage.createSingleObjectThroughPurePlan(
             {
-                module: '@module/TestFileCreation',
+                module: '@module/WsTestFileCreation',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
             }
         );
