@@ -55,10 +55,13 @@ import type {
     OneObjectTypes,
     RecipeRule,
     ReferenceObj,
+    ReferenceToBlobObj,
+    ReferenceToClobObj,
     ReferenceToIdObj,
     Void
 } from './core-types.js';
-import type {AnyObjectCreation, WriteStorageApi} from './storage.js';
+import type {SimpleWriteStream} from './storage-base-common.js';
+import type {AnyObjectCreation, FileCreation, WriteStorageApi} from './storage.js';
 
 /**
  * This type is used in the ONE microdata parsing modules. It is used to return the value that a
@@ -74,7 +77,7 @@ type ValueAndPosition<+T> = {|
     +position: number
 |};
 
-import {CONVERSION_FUNCTIONS} from './microdata-to-object.js';
+import {CONVERSION_FUNCTIONS, unescapeFromHtml} from './microdata-to-object.js';
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
 import {ensureHash, isHash, isString} from './util/type-checks.js';
 
@@ -83,6 +86,95 @@ import {ensureHash, isHash, isString} from './util/type-checks.js';
  * @typedef {Array<OneObjectTypeNames|SHA256Hash>} TypeAndHashAndIdHash
  */
 type TypeAndHashAndIdHash = [OneObjectTypeNames, SHA256Hash, Void<SHA256Hash>];
+
+/**
+ * Parses the base64 encoded string in an imploded ReferenceToBlob <span> tag and saves the BLOB.
+ * @private
+ * @param {WriteStorageApi} WriteStorage
+ * @param {string} html
+ * @param {number} position
+ * @param {RecipeRule} rule
+ * @returns {Promise<ValueAndPosition>}
+ */
+async function parseInnerBlob (
+    WriteStorage: WriteStorageApi,
+    html: string,
+    position: number,
+    rule: RecipeRule
+): Promise<ValueAndPosition<Void<ReferenceToBlobObj>>> {
+    if (!html.substr(position).startsWith('<span itemprop="' + rule.itemprop + '" data-hash=')) {
+        return {
+            value: undefined,
+            position
+        };
+    }
+
+    const start: number = position + BLOB_START_LENGTH + rule.itemprop.length;
+    const end: number = html.indexOf('<', start);
+
+    const stream: SimpleWriteStream = WriteStorage.createFileWriteStream('base64');
+
+    stream.write(html.slice(start, end));
+    stream.end();
+
+    const writeResult: FileCreation = await stream.promise;
+
+    return {
+        value: {
+            type: 'ReferenceToBlob',
+            hash: writeResult.hash
+        },
+        position: end + 7 // '</span>'.length
+    };
+}
+
+/**
+ * Parses the HTML-escaped string in an imploded ReferenceToClob <span> tag and saves the
+ * UTF-8 CLOB.
+ * @private
+ * @param {WriteStorageApi} WriteStorage
+ * @param {string} html
+ * @param {number} position
+ * @param {RecipeRule} rule
+ * @returns {Promise<ValueAndPosition>}
+ */
+async function parseInnerClob (
+    WriteStorage: WriteStorageApi,
+    html: string,
+    position: number,
+    rule: RecipeRule
+): Promise<ValueAndPosition<Void<ReferenceToClobObj>>> {
+    if (!html.substr(position).startsWith('<span itemprop="' + rule.itemprop + '" data-hash=')) {
+        return {
+            value: undefined,
+            position
+        };
+    }
+
+    const start: number = position + BLOB_START_LENGTH + rule.itemprop.length;
+    const end: number = html.indexOf('<', start);
+
+    const writeResult: FileCreation = await await WriteStorage.storeUTF8Clob(
+        unescapeFromHtml(html.slice(start, end))
+    );
+
+    return {
+        value: {
+            type: 'ReferenceToClob',
+            hash: writeResult.hash
+        },
+        position: end + 7 // '</span>'.length
+    };
+}
+
+/**
+ * This is the opening tag of included CLOB and BLOB (base64 encoded) files. 64 is the hash
+ * string length; the itemprop string length, here left empty, also needs to be
+ * added ro get the full length.
+ * @private
+ * @type {number}
+ */
+const BLOB_START_LENGTH = '<span itemprop="" data-hash="">'.length + 64;
 
 /**
  * This function starts parsing the given HTML string at the given position for a span tag with
@@ -119,40 +211,28 @@ async function parseValue (
     if (refType !== undefined) {
         // An included object: This is its own ONE object. Normally it is a Reference or
         // ReferenceToId object, but in imploded microdata this is the referenced object itself.
-        const {value, position: newPosition}: ValueAndPosition<Void<ReferenceObj | ReferenceToIdObj>> = await parseInnerObject(
+        return await parseInnerObject(
             WriteStorage,
             html,
             new Set(refType),
             position,
             rule
         );
-
-        return {
-            value,
-            position: newPosition
-        };
-    }
-
-    if (rule.blobReference === true) {
-        // BASE64 encoded binary file
+    } else if (rule.blobReference === true) {
+        return await parseInnerBlob(WriteStorage, html, position, rule);
     } else if (rule.clobReference === true) {
-        // UTF-8 encoded text file
+        return await parseInnerClob(WriteStorage, html, position, rule);
     }
 
     if (Array.isArray(rule.rule)) {
         // A nested object (no "itemscope" and no "itemtype") that is part of the current object.
-        const {value, position: newPosition}: ValueAndPosition<Void<{[string]: mixed}>> = await parseNestedData(
+        return await parseNestedData(
             WriteStorage,
             html,
             rule.rule,
             position,
             rule.itemprop
         );
-
-        return {
-            value,
-            position: newPosition
-        };
     }
 
     let startStr: string,

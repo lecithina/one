@@ -71,7 +71,7 @@ function readBlobAsBase64 (hash/*: SHA256Hash*/)/*: Promise<string>*/ {
     });
 }
 
-const moduleCodeForTestFileCreation = `
+const moduleCodeForImploderTestFileCreation = `
 'use strict;'
 
 module.exports.createObjects = ` + (
@@ -229,12 +229,12 @@ describe('Microdata Imploder tests', () => {
             await StorageTestInit.init();
 
             await StorageTestInit.createCodeModule(
-                'TestFileCreation', moduleCodeForTestFileCreation
+                'ImploderTestFileCreation', moduleCodeForImploderTestFileCreation
             );
 
             [person1, person2, person3, email] = await Storage.createManyObjectsThroughPurePlan(
                 {
-                    module: '@module/TestFileCreation',
+                    module: '@module/ImploderTestFileCreation',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
                 }
             );
@@ -446,14 +446,12 @@ describe('Microdata Imploder tests', () => {
                 '<span itemprop="html" data-hash="' + email.obj.html.hash + '">' +
                     escapeForHtml(await Storage.readUTF8TextFile(email.obj.html.hash)) +
                 '</span>' +
-
                 '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx1].hash + '">' +
                     await readBlobAsBase64(email.obj.attachment[idx1].hash) +
                 '</span>' +
                 '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx2].hash + '">' +
                     await readBlobAsBase64(email.obj.attachment[idx2].hash) +
                 '</span>' +
-
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
         );
