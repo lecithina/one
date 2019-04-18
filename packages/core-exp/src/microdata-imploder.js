@@ -17,10 +17,13 @@ import type {
     OneObjectTypes,
     RecipeRule,
     ReferenceObj,
+    ReferenceToBlobObj,
+    ReferenceToClobObj,
     ReferenceToIdObj,
     Void
 } from './core-types.js';
 import type {ContextObj} from './microdata-to-object.js';
+import type {SimpleReadStream} from './storage-base-common.js';
 import type {ArrayValueMap} from './util/function.js';
 
 /**
@@ -34,7 +37,7 @@ import type {ArrayValueMap} from './util/function.js';
 type ImploderSectionWithReference = {|
     start: number,
     end: number,
-    reference: ReferenceObj | ReferenceToIdObj
+    reference: ReferenceObj | ReferenceToIdObj | ReferenceToBlobObj | ReferenceToClobObj
 |};
 
 /**
@@ -57,8 +60,9 @@ import {createArrayValueMap} from './util/function.js';
 import {parseHeader, parseInnerObject} from './microdata-to-object.js';
 import {MICRODATA_START} from './util/object.js';
 import {getRecipe} from './object-recipes.js';
-import {maybeSortAndCreateString} from './object-to-microdata.js';
+import {escapeForHtml, maybeSortAndCreateString} from './object-to-microdata.js';
 import {readUTF8TextFile} from './system/storage-base.js';
+import {createFileReadStream} from './system/storage-streams.js';
 import {isString} from './util/type-checks.js';
 import {getNthVersionMapEntry} from './version-map-query.js';
 
@@ -66,9 +70,9 @@ import {getNthVersionMapEntry} from './version-map-query.js';
  * Convenience constant to create only a single Set object when we tell microdata-to-object's
  * parseObject() function to expect a "Reference"
  * @private
- * @type {Set<'Reference','ReferenceToId'>}
+ * @type {Set<'Reference','ReferenceToId','ReferenceToBlob','ReferenceToClob'>}
  */
-const REFERENCE = new Set(['Reference', 'ReferenceToId']);
+const REFERENCE = new Set(['Reference', 'ReferenceToId', 'ReferenceToBlob', 'ReferenceToClob']);
 
 /**
  * Begins with <span itemprop="propertyName" -- we don't know the property name but we try
@@ -116,11 +120,13 @@ function findAllReferenceHashes (
         // objects.
         const endOfMatchedString: number = position + SEARCH_STR_LENGTH;
 
-        // The type string must be "Reference" or "ReferenceToId". "Reference" already is part
+        // The type string must be "Reference[ToId|ToBlob|ToClob]". "Reference" already is part
         // of the search string.
         if (
             microdata.substr(endOfMatchedString, 2) !== '">' &&
-            microdata.substr(endOfMatchedString, 6) !== 'ToId">'
+            microdata.substr(endOfMatchedString, 6) !== 'ToId">' &&
+            microdata.substr(endOfMatchedString, 8) !== 'ToBlob">' &&
+            microdata.substr(endOfMatchedString, 8) !== 'ToClob">'
         ) {
             // Not a reference. This cannot happen with core ONE types, but any app could
             // register a type that starts with "Reference...".
@@ -174,6 +180,27 @@ async function defaultReferenceToIdCallback (idHash: SHA256Hash): Promise<SHA256
 }
 
 /**
+ * Reads a binary file in its entirety and returns it as Base64 encoded string.
+ * @private
+ * @param {SHA256Hash} hash
+ * @returns {Promise<string>}
+ */
+function readBlobAsBase64 (hash: SHA256Hash): Promise<string> {
+    return new Promise((resolve, reject): void => {
+        const stream: SimpleReadStream = createFileReadStream(hash, 'base64');
+
+        let data: string = '';
+
+        stream.onData.addListener((chunk: string | ArrayBuffer) => {
+            data += (chunk: any);  // We know it is a string
+        });
+
+        stream.promise.catch((err: Error) => reject(err));
+        stream.promise.then(() => resolve(data));
+    });
+}
+
+/**
  * Creates an asynchronous  function that given an `itemprop` string and a Reference object
  * loads the referenced object's microdata and inserts the itemprop string in the surrounding
  * top-level span tag in preparation of insertion of this object to take the place of the
@@ -186,29 +213,40 @@ const createGetFile = (
     idReferenceCallback: (SHA256Hash) => SHA256Hash | Promise<SHA256Hash>
 ) => async (
     itemprop: string,
-    reference: $ReadOnly<ReferenceObj | ReferenceToIdObj>
+    reference: $ReadOnly<ReferenceObj | ReferenceToIdObj | ReferenceToBlobObj | ReferenceToClobObj>
 ): Promise<string> => {
     // If it is an ID reference one concrete version has to be chosen
     const hash: SHA256Hash = reference.idHash === undefined ?
         reference.hash :
         await idReferenceCallback(reference.idHash);
 
-    let microdata: string = await readUTF8TextFile(hash);
+    if (reference.type === 'Reference' || reference.type === 'ReferenceToId') {
+        // Recursion: implode the included object itself before including it
+        const data: string = await implodeMicrodata(
+            await readUTF8TextFile(hash),
+            idReferenceCallback
+        );
 
-    // Recursion: implode the included object itself before including it
-    microdata = await implodeMicrodata(microdata, idReferenceCallback);
-
-    // INJECT the "itemprop" and also attribute(s) with the Reference hash
-    // attribute of the property with the reference. This changes the opening tag of
-    // the included ONE object microdata from
-    //   <span itemscope itemType="http://refin.io/TYPE">...
-    // to
-    //   <span itemprop="ITEMPROP" data-hash="..." itemScope itemType="http://refin.io/TYPE">...
-    return microdata.substring(0, 5) +
-        ` itemprop="${itemprop}"` +
-        ` data-hash="${hash}"` +
-        (reference.idHash === undefined ? '' : ` data-id-hash="${reference.idHash}"`) +
-        microdata.substring(5);
+        // INJECT the "itemprop" and also attribute(s) with the Reference hash
+        // attribute of the property with the reference. This changes the opening tag of
+        // the included ONE object microdata from
+        //   <span itemscope itemType="http://refin.io/TYPE">...
+        // to
+        //   <span itemprop="ITEMPROP" data-hash="..." itemScope itemType="http://refin.io/TYPE">...
+        return `<span itemprop="${itemprop}" data-hash="${hash}"` +
+            (reference.idHash === undefined ? '' : ` data-id-hash="${reference.idHash}"`) +
+            data.substring(5);
+    } else if (reference.type === 'ReferenceToClob') {
+        return `<span itemprop="${itemprop}" data-hash="${hash}">` +
+            escapeForHtml(await readUTF8TextFile(hash)) +
+            '</span>';
+    } else if (reference.type === 'ReferenceToBlob') {
+        return `<span itemprop="${itemprop}" data-hash="${hash}">` +
+            await readBlobAsBase64(reference.hash) +
+            '</span>';
+    } else {
+        throw new Error('Impossible');
+    }
 };
 
 /**
@@ -221,7 +259,9 @@ const createGetFile = (
  */
 const createMapFn = (
     objType: string,
-    getFile: (string, ReferenceObj | ReferenceToIdObj) => Promise<string>
+    getFile: (
+        string, ReferenceObj | ReferenceToIdObj | ReferenceToBlobObj | ReferenceToClobObj
+    ) => Promise<string>
 ) => async (
     itemprop: string,
     values: $ReadOnlyArray<ImploderSectionWithReference>
