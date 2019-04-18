@@ -186,18 +186,15 @@ async function defaultReferenceToIdCallback (idHash: SHA256Hash): Promise<SHA256
  * @returns {Promise<string>}
  */
 function readBlobAsBase64 (hash: SHA256Hash): Promise<string> {
-    return new Promise((resolve, reject): void => {
-        const stream: SimpleReadStream = createFileReadStream(hash, 'base64');
+    const stream: SimpleReadStream = createFileReadStream(hash, 'base64');
 
-        let data: string = '';
+    let data: string = '';
 
-        stream.onData.addListener((chunk: string | ArrayBuffer) => {
-            data += (chunk: any);  // We know it is a string
-        });
-
-        stream.promise.catch((err: Error) => reject(err));
-        stream.promise.then(() => resolve(data));
+    stream.onData.addListener((chunk: string | ArrayBuffer) => {
+        data += (chunk: any);  // We know it is a string
     });
+
+    return stream.promise.then(() => data);
 }
 
 /**
