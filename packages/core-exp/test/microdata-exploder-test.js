@@ -6,8 +6,10 @@
 /*::
 import type {
     AnyObjectCreation,
+    FileCreation,
     UnversionedObjectResult,
-    VersionedObjectResult
+    VersionedObjectResult,
+    WriteStorageApi
 } from '../lib/storage.js.flow';
 import type {
     ReferenceToIdObj,
@@ -17,6 +19,7 @@ import type {
     OneVersionedObjectTypes,
     OneObjectTypes
 } from '../lib/core-types.js.flow';
+import type {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
 */
 
 const chai = require('chai');
@@ -27,8 +30,10 @@ const MicrodataExploder = require('../lib/microdata-exploder.js');
 const Storage = require('../lib/storage.js');
 
 const {convertMicrodataToObject} = require('../lib/microdata-to-object.js');
+const {escapeForHtml} = require('../lib/object-to-microdata.js');
 const {calculatePlanHash} = require('../lib/plan-hash.js');
 const StorageBase = require('../lib/system/storage-base.js');
+const {createFileReadStream} = require('../lib/system/storage-streams.js');
 
 const sortedStringify = require('../lib/util/sorted-stringify.js').stringify;
 const StorageTestInit = require('./_storage-helpers.js');
@@ -40,18 +45,143 @@ const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObj*/ => ({
     hash: o.hash
 });
 
-const createIdRefObj = (
-    o/*: VersionedObjectResult<OneVersionedObjectTypes>*/
-)/*: ReferenceToIdObj*/ => ({
-    type: 'ReferenceToId',
-    idHash: o.idHash
-});
-
 // Plan options to call the "identity" Plan module that stores the given objects
 const identity = {
     module: '@one/identity',
     versionMapPolicy: {'Person': Storage.VERSION_UPDATES.NONE}
 };
+
+/**
+ * Reads a binary file in its entirety and returns it as Base64 encoded string.
+ * @private
+ * @param {SHA256Hash} hash
+ * @returns {Promise<string>}
+ */
+function readBlobAsBase64 (hash/*: SHA256Hash*/)/*: Promise<string>*/ {
+    return new Promise((resolve, reject) => {
+        const stream/*: SimpleReadStream*/ = createFileReadStream(hash, 'base64');
+
+        let data/*: string*/ = '';
+
+        stream.onData.addListener(chunk => {
+            data += (chunk/*: any*/);  // We know it is a string
+        });
+
+        stream.promise.catch(err => reject(err));
+        stream.promise.then(() => resolve(data));
+    });
+}
+
+const moduleCodeForExploderTestFileCreation = `
+'use strict;'
+
+module.exports.createObjects = ` + (
+    async function (WriteStorage/*: WriteStorageApi*/) {
+        const clobResult/*: FileCreation*/ = await WriteStorage.storeUTF8Clob(`
+<h2>5.3 Somatosensory Neurons have Receptive Fields</h2>h2>
+
+<p>Each subcortical somatosensory neuron responds to modality-specific stimuli applied to a specific
+region of the body or face.</p>
+
+<p>For example, an axon in the medial lemniscus (i.e., the fiber tract) that responds to tactile
+stimulation of the right index finger pad will not respond to tactile stimulation of any other
+area in the hand, body or face. The stimulated area producing the response is called the neuron’s
+receptive field (Figure 5.3). The neuron’s receptive field can also be defined anatomically as
+that area of the sense organ (i.e., skin, muscles or joints) innervated directly or indirectly by
+the neuron. Consequently, a somatosensory neuron can be described to channel information about
+stimulus location - as well as stimulus modality. Furthermore, the size of a neuron’s receptive
+field is related to the body area innervated/represented. The receptive fields of neurons
+innervating/representing the finger pads, lips, and tongue are the smallest, whereas those of
+neurons innervating/representing the shoulders, back and legs are the largest. For greater
+accuracy in locating the point of stimulus contact or movement, smaller cutaneous receptive fields
+are required. For fine motor control, as in playing the piano or speaking, small proprioceptive
+receptive fields are required.</p>
+
+`.repeat(5));
+
+        const blob1Stream/*: SimpleWriteStream*/ = WriteStorage.createFileWriteStream();
+        blob1Stream.promise.catch(err => console.log(err));
+
+        for (let i = 0; i < 10; i++) {
+            const uint8Array = new Uint8Array(64 * 1002);
+
+            for (let j = 0; j < uint8Array.byteLength; j++) {
+                uint8Array[j] = i * j;
+            }
+
+            blob1Stream.write(uint8Array.buffer);
+        }
+
+        const blob1Result/*: FileCreation*/ = await blob1Stream.end();
+
+        const blob2Stream/*: SimpleWriteStream*/ = WriteStorage.createFileWriteStream();
+        blob2Stream.promise.catch(err => console.log(err));
+
+        const uint8Array = new Uint8Array(256);
+
+        for (let j = 0; j < uint8Array.byteLength; j++) {
+            uint8Array[j] = j * j;
+        }
+
+        blob2Stream.write(uint8Array.buffer);
+
+        const blob2Result/*: FileCreation*/ = await blob2Stream.end();
+
+        const objCreationResults = [];
+
+        for (const p of [
+            {type: 'Person', email: 'Asomeone@somewhere.org'},
+            {type: 'Person', email: 'Bsomeother@someother.com'},
+            {type: 'Person', email: 'Cyetanother@somewhereelse.com'}
+        ]) {
+            objCreationResults.push(
+                // eslint-disable-next-line no-await-in-loop
+                await WriteStorage.storeVersionedObject(p)
+            );
+        }
+
+        objCreationResults.push(
+            await WriteStorage.storeVersionedObject({
+                type: 'OneTest$Email',
+                messageID: 'dummy-123.123@dummy.com',
+                from: [
+                    {
+                        type: 'ReferenceToId',
+                        idHash: objCreationResults[0].idHash
+                    }
+                ],
+                to: [
+                    {
+                        type: 'ReferenceToId',
+                        idHash: objCreationResults[1].idHash
+                    },
+                    {
+                        type: 'ReferenceToId',
+                        idHash: objCreationResults[2].idHash
+                    }
+                ],
+                date: 1438418318011,
+                subject: 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
+                html: {
+                    type: 'ReferenceToClob',
+                    hash: clobResult.hash
+                },
+                attachment: [
+                    {
+                        type: 'ReferenceToBlob',
+                        hash: blob1Result.hash
+                    },
+                    {
+                        type: 'ReferenceToBlob',
+                        hash: blob2Result.hash
+                    }
+                ]
+            })
+        );
+
+        return objCreationResults;
+    }
+).toString();
 
 /**
  * STUB FUNCTION - in real code the module is expected to contain the code that obtains the
@@ -65,26 +195,6 @@ const identity = {
 function explode (WriteStorage, microdata/*: string*/) {
     return MicrodataExploder.explode(WriteStorage, microdata);
 }
-
-const createEmailImploded = (person1, person2, person3) =>
-    /*eslint-disable indent*/ // @formatter:off
-    '<span itemscope itemtype="http://refin.io/OneTest$Email">' +
-        '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
-        '<span itemprop="from" data-hash="' + person1.hash + '" data-id-hash="' + person1.idHash + '" itemscope itemtype="http://refin.io/Person">' +
-            '<span itemprop="email">A_someone@somewhere.org</span>' +
-        '</span>' +
-        '<span itemprop="to" data-hash="' + person2.hash + '" data-id-hash="' + person2.idHash + '" itemscope itemtype="http://refin.io/Person">' +
-            '<span itemprop="email">B_someother@someother.com</span>' +
-        '</span>' +
-        '<span itemprop="to" data-hash="' + person3.hash + '" data-id-hash="' + person3.idHash + '" itemscope itemtype="http://refin.io/Person">' +
-            '<span itemprop="email">C_yetanother@somewhereelse.com</span>' +
-        '</span>' +
-        '<span itemprop="date">1438418318011</span>' +
-        '<span itemprop="subject">' +
-            'SUBJECT' +
-        '</span>' +
-    '</span>';
-    /*eslint-enabled indent*/ // @formatter:on
 
 const createNaschaImploded = (tascha, sascha, wascha, mascha) =>
     /*eslint-disable indent*/ // @formatter:off
@@ -107,7 +217,7 @@ const createNaschaImploded = (tascha, sascha, wascha, mascha) =>
 
 describe('Microdata Exploder tests', () => {
     let person1, person2, person3,
-        email, // emailImploded,
+        email, emailImploded,
         nascha, // naschaImploded,
         mascha, wascha, sascha, tascha,
         codeCreationResult,
@@ -119,34 +229,48 @@ describe('Microdata Exploder tests', () => {
     before(async () => {
         await StorageTestInit.init();
 
-        [person1, person2, person3] = await Storage.createManyObjectsThroughPurePlan(
-            identity,
-            // "A", "B", "C" as first letter is to set the alphabetic order when used in list
-            // properties ordered by ONE after conversion to microdata
-            {type: 'Person', email: 'A_someone@somewhere.org'},
-            {type: 'Person', email: 'B_someother@someother.com'},
-            {type: 'Person', email: 'C_yetanother@somewhereelse.com'}
+        await StorageTestInit.createCodeModule(
+            'ExploderTestFileCreation', moduleCodeForExploderTestFileCreation
         );
 
-        [email] = await Storage.createManyObjectsThroughPurePlan(
-            identity,
+        [person1, person2, person3, email] = await Storage.createManyObjectsThroughPurePlan(
             {
-                type: 'OneTest$Email',
-                messageID: 'dummy-123.123@dummy.com',
-                from: [createIdRefObj(person1)],
-                to: [createIdRefObj(person2), createIdRefObj(person3)],
-                date: 1438418318011,
-                subject: 'SUBJECT'
+                module: '@module/ExploderTestFileCreation',
+                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
             }
-            // {
-            //     type: 'OneTest$Email',
-            //     messageID: 'dummy-123.123@dummy.com',
-            //     from: [person1.obj],
-            //     to: [person1.obj, person2.obj, person3.obj],
-            //     date: 1438418318011,
-            //     subject: 'SUBJECT'
-            // }
         );
+
+        const [idx1, idx2] = email.obj.attachment[0].hash < email.obj.attachment[1].hash ?
+            [1, 0] : [0, 1];
+
+        emailImploded =
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://refin.io/OneTest$Email">' +
+                '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
+                '<span itemprop="from" data-hash="' + person1.hash + '" data-id-hash="' + person1.idHash + '" itemscope itemtype="http://refin.io/Person">' +
+                    '<span itemprop="email">Asomeone@somewhere.org</span>' +
+                '</span>' +
+                '<span itemprop="to" data-hash="' + person2.hash + '" data-id-hash="' + person2.idHash + '" itemscope itemtype="http://refin.io/Person">' +
+                    '<span itemprop="email">Bsomeother@someother.com</span>' +
+                '</span>' +
+                '<span itemprop="to" data-hash="' + person3.hash + '" data-id-hash="' + person3.idHash + '" itemscope itemtype="http://refin.io/Person">' +
+                    '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
+                '</span>' +
+                '<span itemprop="date">1438418318011</span>' +
+                '<span itemprop="subject">' +
+                    'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' +
+                '</span>' +
+                '<span itemprop="html" data-hash="' + email.obj.html.hash + '">' +
+                    escapeForHtml(await Storage.readUTF8TextFile(email.obj.html.hash)) +
+                '</span>' +
+                '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx1].hash + '">' +
+                    await readBlobAsBase64(email.obj.attachment[idx1].hash) +
+                '</span>' +
+                '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx2].hash + '">' +
+                    await readBlobAsBase64(email.obj.attachment[idx2].hash) +
+                '</span>' +
+            '</span>';
+            /*eslint-enabled indent*/ // @formatter:on
 
         [mascha, wascha] = await Storage.createManyObjectsThroughPurePlan(
             identity,
@@ -218,14 +342,14 @@ describe('Microdata Exploder tests', () => {
                     module: '@module/ExplodeObj',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
                 },
-                createEmailImploded(person1, person2, person3)
+                emailImploded
             );
 
         expect(planResults.obj).to.deep.equal(email.obj);
 
         const expectedPlanObj = {
             type: 'Plan',
-            parameters: sortedStringify([createEmailImploded(person1, person2, person3)]),
+            parameters: sortedStringify([emailImploded]),
             moduleName: '@module/ExplodeObj',
             moduleHash: {
                 type: 'Reference',
@@ -241,8 +365,8 @@ describe('Microdata Exploder tests', () => {
         );
 
         expect(planEnd.object.length).to.equal(4);
-        expect(planEnd.clob).to.be.undefined;
-        expect(planEnd.blob).to.be.undefined;
+        expect(planEnd.clob.length).to.equal(1);
+        expect(planEnd.blob.length).to.equal(2);
 
         // console.log(JSON.stringify(planEnd, null, 4));
     });
