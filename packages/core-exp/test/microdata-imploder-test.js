@@ -6,22 +6,28 @@
 /*::
 import type {
     AnyObjectCreation,
-    VersionedObjectResult
+    FileCreation,
+    VersionedObjectResult,
+    WriteStorageApi
 } from '../lib/storage.js.flow';
 import type {
+    ReferenceToBlobObj,
+    ReferenceToClobObj,
     ReferenceToIdObj,
     OneVersionedObjectTypes,
     PersonObj,
     ReferenceObj
 } from '../lib/core-types.js.flow';
+import type {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
  */
 
 const chai = require('chai');
 const expect = chai.expect;
 
 const MicrodataImploder = require('../lib/microdata-imploder.js');
-const {convertObjToMicrodata} = require('../lib/object-to-microdata.js');
+const {convertObjToMicrodata, escapeForHtml} = require('../lib/object-to-microdata.js');
 const Storage = require('../lib/storage.js');
+const {createFileReadStream} = require('../lib/system/storage-streams.js');
 const StorageTestInit = require('./_storage-helpers.js');
 
 require('../lib/logger.js').start({includeInstanceName: true, types: ['error']});
@@ -44,6 +50,138 @@ const identity = {
     versionMapPolicy: {'Person': Storage.VERSION_UPDATES.NONE}
 };
 
+/**
+ * Reads a binary file in its entirety and returns it as Base64 encoded string.
+ * @private
+ * @param {SHA256Hash} hash
+ * @returns {Promise<string>}
+ */
+function readBlobAsBase64 (hash/*: SHA256Hash*/)/*: Promise<string>*/ {
+    return new Promise((resolve, reject) => {
+        const stream/*: SimpleReadStream*/ = createFileReadStream(hash, 'base64');
+
+        let data/*: string*/ = '';
+
+        stream.onData.addListener(chunk => {
+            data += (chunk/*: any*/);  // We know it is a string
+        });
+
+        stream.promise.catch(err => reject(err));
+        stream.promise.then(() => resolve(data));
+    });
+}
+
+const moduleCodeForTestFileCreation = `
+'use strict;'
+
+module.exports.createObjects = ` + (
+    async function (WriteStorage/*: WriteStorageApi*/) {
+        const clobResult/*: FileCreation*/ = await WriteStorage.storeUTF8Clob(`
+<h2>5.3 Somatosensory Neurons have Receptive Fields</h2>h2>
+
+<p>Each subcortical somatosensory neuron responds to modality-specific stimuli applied to a specific
+region of the body or face.</p>
+
+<p>For example, an axon in the medial lemniscus (i.e., the fiber tract) that responds to tactile
+stimulation of the right index finger pad will not respond to tactile stimulation of any other
+area in the hand, body or face. The stimulated area producing the response is called the neuron’s
+receptive field (Figure 5.3). The neuron’s receptive field can also be defined anatomically as
+that area of the sense organ (i.e., skin, muscles or joints) innervated directly or indirectly by
+the neuron. Consequently, a somatosensory neuron can be described to channel information about
+stimulus location - as well as stimulus modality. Furthermore, the size of a neuron’s receptive
+field is related to the body area innervated/represented. The receptive fields of neurons
+innervating/representing the finger pads, lips, and tongue are the smallest, whereas those of
+neurons innervating/representing the shoulders, back and legs are the largest. For greater
+accuracy in locating the point of stimulus contact or movement, smaller cutaneous receptive fields
+are required. For fine motor control, as in playing the piano or speaking, small proprioceptive
+receptive fields are required.</p>
+
+`.repeat(4));
+
+        const blob1Stream/*: SimpleWriteStream*/ = WriteStorage.createFileWriteStream();
+        blob1Stream.promise.catch(err => console.log(err));
+
+        for (let i = 0; i < 10; i++) {
+            const uint8Array = new Uint8Array(64 * 1002);
+
+            for (let j = 0; j < uint8Array.byteLength; j++) {
+                uint8Array[j] = i * j;
+            }
+
+            blob1Stream.write(uint8Array.buffer);
+        }
+
+        const blob1Result/*: FileCreation*/ = await blob1Stream.end();
+
+        const blob2Stream/*: SimpleWriteStream*/ = WriteStorage.createFileWriteStream();
+        blob2Stream.promise.catch(err => console.log(err));
+
+        const uint8Array = new Uint8Array(256);
+
+        for (let j = 0; j < uint8Array.byteLength; j++) {
+            uint8Array[j] = j * j;
+        }
+
+        blob2Stream.write(uint8Array.buffer);
+
+        const blob2Result/*: FileCreation*/ = await blob2Stream.end();
+
+        const objCreationResults = [];
+
+        for (const p of [
+            {type: 'Person', email: 'Asomeone@somewhere.org'},
+            {type: 'Person', email: 'Bsomeother@someother.com'},
+            {type: 'Person', email: 'Cyetanother@somewhereelse.com'}
+        ]) {
+            objCreationResults.push(
+                // eslint-disable-next-line no-await-in-loop
+                await WriteStorage.storeVersionedObject(p)
+            );
+        }
+
+        objCreationResults.push(
+            await WriteStorage.storeVersionedObject({
+                type: 'OneTest$Email',
+                messageID: 'dummy-123.123@dummy.com',
+                from: [
+                    {
+                        type: 'ReferenceToId',
+                        idHash: objCreationResults[0].idHash
+                    }
+                ],
+                to: [
+                    {
+                        type: 'ReferenceToId',
+                        idHash: objCreationResults[1].idHash
+                    },
+                    {
+                        type: 'ReferenceToId',
+                        idHash: objCreationResults[2].idHash
+                    }
+                ],
+                date: 1438418318011,
+                subject: 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
+                html: {
+                    type: 'ReferenceToClob',
+                    hash: clobResult.hash
+                },
+                attachment: [
+                    {
+                        type: 'ReferenceToBlob',
+                        hash: blob1Result.hash
+                    },
+                    {
+                        type: 'ReferenceToBlob',
+                        hash: blob2Result.hash
+                    }
+                ]
+            })
+        );
+
+        return objCreationResults;
+    }
+).toString();
+
 // Overwrite the storage method so that the test does not actually store anything.
 describe('Microdata Imploder tests', () => {
     // const p1 = {type: 'Person', email: 'Asomeone@somewhere.org'};
@@ -56,13 +194,10 @@ describe('Microdata Imploder tests', () => {
     //     to: [p2, p3],
     //     date: 1438418318011,
     //     subject: 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
-    //     html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
-    //     text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
     //     attachment: [
     //         '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
     //         'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
     //     ],
-    //     rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
     // };
     const maschaObj = {type: 'OneTest$Matryoschka', name: 'Mascha'};
     const waschaObj = {type: 'OneTest$Matryoschka', name: 'Wascha'};
@@ -93,46 +228,14 @@ describe('Microdata Imploder tests', () => {
         try {
             await StorageTestInit.init();
 
-            [person1, person2, person3] = await Storage.createManyObjectsThroughPurePlan(
-                identity,
-                // "A", "B", "C" as first letter is to set the alphabetic order when used in list
-                // properties ordered by ONE after conversion to microdata
-                {type: 'Person', email: 'Asomeone@somewhere.org'},
-                {type: 'Person', email: 'Bsomeother@someother.com'},
-                {type: 'Person', email: 'Cyetanother@somewhereelse.com'}
+            await StorageTestInit.createCodeModule(
+                'TestFileCreation', moduleCodeForTestFileCreation
             );
 
-            [email] = await Storage.createManyObjectsThroughPurePlan(
-                identity,
+            [person1, person2, person3, email] = await Storage.createManyObjectsThroughPurePlan(
                 {
-                    type: 'OneTest$Email',
-                    messageID: 'dummy-123.123@dummy.com',
-                    from: [createIdRefObj(person1)],
-                    to: [createIdRefObj(person2), createIdRefObj(person3)],
-                    date: 1438418318011,
-                    subject: 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
-                    html: {
-                        type: 'ReferenceToClob',
-                        hash: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4'
-                    },
-                    text: {
-                        type: 'ReferenceToBlob',
-                        hash: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
-                    },
-                    attachment: [
-                        {
-                            type: 'ReferenceToBlob',
-                            hash: '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'
-                        },
-                        {
-                            type: 'ReferenceToBlob',
-                            hash: 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
-                        }
-                    ],
-                    rawEmail: {
-                        type: 'ReferenceToBlob',
-                        hash: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
-                    }
+                    module: '@module/TestFileCreation',
+                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
                 }
             );
 
@@ -215,14 +318,50 @@ describe('Microdata Imploder tests', () => {
             [
                 'from',
                 [
-                    {start: 114, end: 289, reference: createIdRefObj(person1)}
+                    {start: 114, end: 355, reference: createIdRefObj(person1)}
                 ]
             ],
             [
                 'to',
                 [
-                    {start: 289, end: 462, reference: createIdRefObj(person2)},
-                    {start: 462, end: 635, reference: createIdRefObj(person3)}
+                    {start: 355, end: 594, reference: createIdRefObj(person2)},
+                    {start: 594, end: 833, reference: createIdRefObj(person3)}
+                ]
+            ],
+            [
+                'html',
+                [
+                    {
+                        start: 983,
+                        end: 1224,
+                        reference: {
+                            type: 'ReferenceToClob',
+                            hash: email.obj.html.hash
+                        }
+                    }
+                ]
+            ],
+            [
+                'attachment',
+                [
+                    {
+                        start: 1224,
+                        end: 1471,
+                        reference: {
+                            type: 'ReferenceToBlob',
+                            hash: email.obj.attachment[0].hash < email.obj.attachment[1].hash ?
+                                email.obj.attachment[0].hash : email.obj.attachment[1].hash
+                        }
+                    },
+                    {
+                        start: 1471,
+                        end: 1718,
+                        reference: {
+                            type: 'ReferenceToBlob',
+                            hash: email.obj.attachment[0].hash > email.obj.attachment[1].hash ?
+                                email.obj.attachment[0].hash : email.obj.attachment[1].hash
+                        }
+                    }
                 ]
             ]
         ]);
@@ -281,6 +420,9 @@ describe('Microdata Imploder tests', () => {
     // });
 
     it('should implode an OneTest$Email microdata ONE object', async () => {
+        const [idx1, idx2] = email.obj.attachment[0].hash < email.obj.attachment[1].hash ?
+            [0, 1] : [1, 0];
+
         expect(
             await MicrodataImploder.implode(email.hash)
         )
@@ -301,21 +443,17 @@ describe('Microdata Imploder tests', () => {
                 '<span itemprop="subject">' +
                     'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' +
                 '</span>' +
-                '<span itemprop="html">' +
-                    '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' +
+                '<span itemprop="html" data-hash="' + email.obj.html.hash + '">' +
+                    escapeForHtml(await Storage.readUTF8TextFile(email.obj.html.hash)) +
                 '</span>' +
-                '<span itemprop="text">' +
-                    '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
+
+                '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx1].hash + '">' +
+                    await readBlobAsBase64(email.obj.attachment[idx1].hash) +
                 '</span>' +
-                '<span itemprop="attachment">' +
-                    '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' +
+                '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx2].hash + '">' +
+                    await readBlobAsBase64(email.obj.attachment[idx2].hash) +
                 '</span>' +
-                '<span itemprop="attachment">' +
-                    'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' +
-                '</span>' +
-                '<span itemprop="rawEmail">' +
-                    '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' +
-                '</span>' +
+
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
         );
