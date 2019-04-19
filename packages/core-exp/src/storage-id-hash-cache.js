@@ -45,7 +45,7 @@ import type {LruMapObj} from './util/lru-map.js';
 import {createLruMap} from './util/lru-map.js';
 import {calculateIdHash} from './microdata-to-id-hash.js';
 
-const ID_HASH_CACHE_MAX_SIZE = 2000;
+const ID_HASH_CACHE_MAX_SIZE = 500;
 
 const idHashCache: LruMapObj<SHA256Hash, SHA256Hash> = createLruMap(ID_HASH_CACHE_MAX_SIZE);
 
