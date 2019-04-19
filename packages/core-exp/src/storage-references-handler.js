@@ -50,7 +50,7 @@ import {concatArrays} from './util/function.js';
  * there most current version should be used.
  * @returns {Promise<undefined>}
  */
-async function referenceObjectsHandler (
+export async function referenceObjectsHandler (
     obj: $ReadOnly<OneObjectTypes>,
     writeResult: FileCreation,
     objIdHash?: SHA256Hash
@@ -133,5 +133,3 @@ async function referenceObjectsHandler (
         concatArrays(reverseIndexReferenceWriterPromises, reverseIndexIdReferenceWriterPromises)
     );
 }
-
-export {referenceObjectsHandler};

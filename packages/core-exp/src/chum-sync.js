@@ -178,7 +178,7 @@ function nrOfTotalLoggedTransfers (chumObj: $ReadOnly<ChumObj>): number {
  * @returns {Promise<VersionedObjectResult>} Resolves with the result of storing the new Chum
  * object.
  */
-async function createObjects (
+export async function createObjects (
     WriteStorage: WriteStorageApi,
     {
         commServerUrl,
@@ -371,5 +371,3 @@ async function createObjects (
     // The "await" (some day) allows a complete async. stacktrace
     return await WriteStorage.storeVersionedObject(chumObj);
 }
-
-export {createObjects};

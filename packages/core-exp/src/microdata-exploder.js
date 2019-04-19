@@ -933,7 +933,7 @@ async function parseObject (
  * inner objects were stored separately and replaced by Reference objects.
  * @throws {(Error|TypeError)}
  */
-async function explode (
+export async function explode (
     WriteStorage: WriteStorageApi,
     html: string,
     expectedType?: OneObjectTypeNames | '*' | $ReadOnlyArray<OneObjectTypeNames> = '*'
@@ -949,5 +949,3 @@ async function explode (
         new Set(Array.isArray(expectedType) ? expectedType : [expectedType])
     );
 }
-
-export {explode};

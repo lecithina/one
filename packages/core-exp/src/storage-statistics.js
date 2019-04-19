@@ -37,7 +37,7 @@ import {exists, getFileType, listAllObjectHashes} from './system/storage-base.js
  * @async
  * @returns {Promise<StorageObjectsOverview>}
  */
-async function storageObjectsOverview (): Promise<StorageObjectsOverview> {
+export async function storageObjectsOverview (): Promise<StorageObjectsOverview> {
     const allHashes: Array<SHA256Hash> = await listAllObjectHashes();
 
     // This array is laid out "parallel" to allHashes, i.e. each element in this array corresponds
@@ -96,5 +96,3 @@ async function storageObjectsOverview (): Promise<StorageObjectsOverview> {
         typeCounts
     };
 }
-
-export {storageObjectsOverview};

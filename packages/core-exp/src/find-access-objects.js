@@ -32,7 +32,7 @@ import {isHash} from './util/type-checks.js';
  * @returns {Promise<boolean>} Returns `true` if the given Access object grants access to the
  * given Person ID, `false` otherwise
  */
-async function isAccessObjectForPerson (
+export async function isAccessObjectForPerson (
     personIdHash: SHA256Hash,
     accessObj: $ReadOnly<AccessObj | IdAccessObj>
 ): Promise<boolean> {
@@ -63,7 +63,7 @@ async function isAccessObjectForPerson (
  * @returns {Promise<Array<HashAndIdHashAndTimestamp>>} Array of `{hash, idHash, timestamp}`
  * objects
  */
-async function findForGroup (
+export async function findForGroup (
     groupIdHash: SHA256Hash
 ): Promise<Array<HashAndIdHashAndTimestamp>> {
     return concatArrays(
@@ -96,7 +96,7 @@ async function findForGroup (
  * @returns {Promise<Array<HashAndIdHashAndTimestamp>>} Array of `{hash, idHash, timestamp}`
  * objects
  */
-async function findForPerson (
+export async function findForPerson (
     personIdHash: SHA256Hash,
     createdAfter?: number
 ): Promise<Array<HashAndIdHashAndTimestamp>> {
@@ -150,9 +150,3 @@ async function findForPerson (
 
     return concatArrays(accessHashesForPerson, flat(accessHashesFromGroups));
 }
-
-export {
-    isAccessObjectForPerson,
-    findForGroup,
-    findForPerson
-};

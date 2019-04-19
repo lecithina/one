@@ -88,7 +88,7 @@ function wipeStorageFn (): void {
  * @param {string} [directory]
  * @returns {Promise<undefined>}
  */
-async function initStorage (            // eslint-disable-line require-await
+export async function initStorage (            // eslint-disable-line require-await
     _instanceIdHash: SHA256Hash,
     _createIfMissing?: boolean = false,
     wipeStorage?: boolean = false,
@@ -113,7 +113,7 @@ async function initStorage (            // eslint-disable-line require-await
  * @throws {Error} Rejects with an Error object whose name property is set to `FileNotFoundError`
  * if the file cannot be found
  */
-function readUTF8TextFile (
+export function readUTF8TextFile (
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise<string> {
@@ -162,7 +162,7 @@ function readUTF8TextFile (
  * creation status string (new, exists).
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
  */
-function writeUTF8TextFile (
+export function writeUTF8TextFile (
     contents: string,
     filename: string,
     type?: StorageDirTypes = 'objects'
@@ -219,7 +219,7 @@ function writeUTF8TextFile (
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-function writeUTF8SystemMapFile (
+export function writeUTF8SystemMapFile (
     contents: string,
     filename: string,
     type: 'version-maps' | 'reverse-maps'
@@ -277,7 +277,7 @@ function writeUTF8SystemMapFile (
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-function appendUTF8SystemMapFile (
+export function appendUTF8SystemMapFile (
     contents: string,
     filename: string,
     type: 'reverse-maps' | 'version-maps'
@@ -337,7 +337,7 @@ function appendUTF8SystemMapFile (
  * @throws {Error} Throws an Error object whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  */
-function getNCharacters (
+export function getNCharacters (
     filename: string,
     position?: number = 0,
     length?: number = 100
@@ -379,7 +379,7 @@ function getNCharacters (
  * @returns {Promise<boolean>}
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-async function exists (  // eslint-disable-line require-await
+export async function exists (  // eslint-disable-line require-await
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise<boolean> {
@@ -394,7 +394,7 @@ async function exists (  // eslint-disable-line require-await
  * @static
  * @returns {Promise<Array<string>>}
  */
-function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
+export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
     return new Promise((resolve, _reject): void => {
         resolve(
             ((readdir(): any): Array<SHA256Hash>)
@@ -406,7 +406,7 @@ function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
  * @static
  * @returns {Promise<Array<string>>}
  */
-function listAllIdHashes (): Promise<Array<SHA256Hash>> {
+export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
     return new Promise((resolve, _reject): void => {
         resolve(
             ((readdir('v'): any): Array<SHA256Hash>)
@@ -418,7 +418,7 @@ function listAllIdHashes (): Promise<Array<SHA256Hash>> {
  * @static
  * @returns {Promise<Array<string>>}
  */
-function listAllReverseMapNames (): Promise<Array<string>> {
+export function listAllReverseMapNames (): Promise<Array<string>> {
     return new Promise((resolve, _reject): void => {
         resolve(
             readdir('r')
@@ -435,7 +435,7 @@ function listAllReverseMapNames (): Promise<Array<string>> {
  * @returns {Promise<string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
  * if the given string does not look like ONE object microdata
  */
-async function getFileType (
+export async function getFileType (
     hash: SHA256Hash
 ): Promise<string | 'BINARY'> {
     const firstChars: string = await getNCharacters(hash);
@@ -456,7 +456,7 @@ async function getFileType (
  * @param {string} str - A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
-async function storeUTF8Clob (str: string): Promise<FileCreation> {
+export async function storeUTF8Clob (str: string): Promise<FileCreation> {
     if (str === undefined || str.length === 0) {
         throw new TypeError('String undefined or it has zero length');
     }
@@ -483,24 +483,8 @@ async function storeUTF8Clob (str: string): Promise<FileCreation> {
  * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
  * creation.
  */
-function storeUnversionedObjects<T: OneUnversionedObjectTypes> (
+export function storeUnversionedObjects<T: OneUnversionedObjectTypes> (
     _objs: $ReadOnlyArray<T>
 ): Promise<Array<UnversionedObjectResult<T>>> {
     return Promise.reject(new Error('Not implemented'));
 }
-
-export {
-    initStorage,
-    readUTF8TextFile,
-    writeUTF8TextFile,
-    writeUTF8SystemMapFile,
-    appendUTF8SystemMapFile,
-    getNCharacters,
-    exists,
-    listAllObjectHashes,
-    listAllIdHashes,
-    listAllReverseMapNames,
-    getFileType,
-    storeUTF8Clob,
-    storeUnversionedObjects
-};

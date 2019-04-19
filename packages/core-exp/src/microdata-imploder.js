@@ -102,7 +102,7 @@ const SEARCH_STR_LENGTH: number = SEARCH_STR.length;
  * strings as key and arrays of {@link ImploderSectionWithReference} objects as values - one for
  * each Reference object it finds after applying the optional "properties" (inclusive) filter
  */
-function findAllReferenceHashes (
+export function findAllReferenceHashes (
     microdata: string
 ): ArrayValueMap<string, ImploderSectionWithReference> {
     const returns: ArrayValueMap<string, ImploderSectionWithReference> = createArrayValueMap();
@@ -352,7 +352,7 @@ async function implodeMicrodata (
  * be the same as the input object's microdata if no ONE objects are referenced in that object or if
  * the options filtered out the existing references.
  */
-async function implode (
+export async function implode (
     hash: SHA256Hash,
     idReferenceCallback?: (SHA256Hash) => SHA256Hash | Promise<SHA256Hash> = defaultReferenceToIdCallback
 ): Promise<string> {
@@ -361,8 +361,3 @@ async function implode (
     // The "await" (some day) allows a complete async. stacktrace
     return await implodeMicrodata(microdata, idReferenceCallback);
 }
-
-export {
-    findAllReferenceHashes,
-    implode
-};

@@ -47,7 +47,7 @@ import {calculateIdHashOfObj} from './util/object.js';
  * object and, if provided Recipe and Module objects. The Instance object creation result always
  * is in the first position.
  */
-async function createObjects (
+export async function createObjects (
     WriteStorage: WriteStorageApi,
     instanceName: string,
     ownerId: PersonObj,
@@ -169,5 +169,3 @@ async function createObjects (
     // easier for the caller to locate without a search
     return concatArrays(instanceCreation, personCreation, recipeCreation, moduleCreation);
 }
-
-export {createObjects};

@@ -166,7 +166,7 @@ const createProcessHashesFn = (
  * @returns {Promise<number>} Returns the time on the remote instance as milliseconds since
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
-async function createChumImporter ({
+export async function createChumImporter ({
     WriteStorage,
     WebsocketObj,
     logSavedObject,
@@ -356,5 +356,3 @@ async function createChumImporter ({
 
     return remoteTimestamp;
 }
-
-export {createChumImporter};
