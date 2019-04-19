@@ -25,6 +25,7 @@ import {referenceObjectsHandler} from './storage-references-handler.js';
 import {convertObjToMicrodata} from './object-to-microdata.js';
 import {convertMicrodataToObject} from './microdata-to-object.js';
 import {isVersionedObjectType} from './object-recipes.js';
+import {setIdHash} from './storage-id-hash-cache.js';
 import {clone} from './util/clone-object.js';
 import {createEventSource} from './util/event-source.js';
 
@@ -74,6 +75,12 @@ export async function storeUnversionedObject<T: OneUnversionedObjectTypes> (
     // want to add anything in that case.
     const objMicrodata: string = convertObjToMicrodata(clonedObj);
     const objFileWriteResult: FileCreation = await storeUTF8Clob(objMicrodata);
+
+    // Optional, an optimization. Useful when the object written is referenced by another one
+    // and the referenceObjectsHandler then attempts to find the ID hash because it does not
+    // know it is an unversioned object. At least the Plan object written at the end of a Plan
+    // has such a reference.
+    setIdHash(objFileWriteResult.hash, null);
 
     await referenceObjectsHandler(clonedObj, objFileWriteResult);
 
