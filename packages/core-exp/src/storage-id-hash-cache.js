@@ -51,6 +51,8 @@ const idHashCache: LruMapObj<SHA256Hash, SHA256Hash> = createLruMap(ID_HASH_CACH
 
 /**
  * Add an ID hash to the ID hash cache (LRU).
+ *
+ * Currently called by storage-versioned-objects' function storeVersionedObject().
  * @static
  * @param {SHA256Hash} hash
  * @param {SHA256Hash} idHash
@@ -65,6 +67,8 @@ export function setIdHash (hash: SHA256Hash, idHash: SHA256Hash): void {
  * returning it also store it in the ID hash cache. If the ID hash has to be calculate the
  * microdata of the given object is loaded, the ID properties are extracted directly from this
  * string, and the SHA-256 of the ID object microdata is calculated.
+ *
+ * Currently called by storage-references-handler's function referenceObjectsHandler().
  * @static
  * @async
  * @param {SHA256Hash} hash - Hash of a ONE object
