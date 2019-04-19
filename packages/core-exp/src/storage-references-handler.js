@@ -82,9 +82,10 @@ export async function referenceObjectsHandler (
 
     const allLinks: LinkedObjectsList = findLinkedHashesInObject(obj);
 
-    // Do for each Reference[ToId] object:
+    // Do for each Reference[To[Id|Blob|Clob]] object:
     //     Update the reverse map belonging to the referenced object by adding an entry
     //     that points back to the current object `obj`
+
     const reverseIndexReferenceWriterPromises: Array<Promise<void>> =
         allLinks.references.map(async (hash: SHA256Hash): Promise<void> => {
             // A reverse map belongs to the referenced object. Reverse maps of versioned objects
@@ -127,9 +128,29 @@ export async function referenceObjectsHandler (
             );
         });
 
+    const reverseIndexBlobReferenceWriterPromises: Array<Promise<void>> =
+        concatArrays(allLinks.blobs, allLinks.clobs)
+        .map(async (hash: SHA256Hash): Promise<void> => {
+            // Ignore the returned ObjectCreationStatus value
+            await createReverseMapOrAppendEntry(
+                // #1: Map name depends on the reference target
+                hash + '.H.to.' + obj.type,
+                // #2: (Back) from hash - target of the reference (normal or ID reference)
+                hash,
+                // #3: (Back) to hash - the new object that contains the reference
+                writeResult.hash,
+                // #4: (Back) to ID hash, if the #3 referencing object is versioned
+                objIdHash
+            );
+        });
+
     // Synchronous process of cresting the promises deliberately kept out of this try/catch.
     // The "await" (some day) allows a complete async. stacktrace
     await Promise.all(
-        concatArrays(reverseIndexReferenceWriterPromises, reverseIndexIdReferenceWriterPromises)
+        concatArrays(
+            reverseIndexReferenceWriterPromises,
+            reverseIndexIdReferenceWriterPromises,
+            reverseIndexBlobReferenceWriterPromises
+        )
     );
 }
