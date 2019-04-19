@@ -4,11 +4,17 @@
 /* eslint-disable no-console, arrow-parens */
 
 /*::
-import type {AnyObjectCreation,VersionedObjectResult,WriteStorageApi} from '../lib/storage.js.flow';
+import type {
+    AnyObjectCreation,
+    FileCreation,
+    VersionedObjectResult,
+    WriteStorageApi
+} from '../lib/storage.js.flow';
 import type {
     InstanceObj,ModuleObj,PersonObj,PlanObj,RecipeObj,ReferenceObj,OneUnversionedObjectTypes,
     OneVersionedObjectTypes
 } from '../lib/core-types.js.flow';
+import type {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
  */
 
 const expect = require('chai').expect;
@@ -42,7 +48,7 @@ const identity = {
  * @returns {Promise<undefined>}
  */
 async function fn (WriteStorage/*: WriteStorageApi*/) {
-    const unversioned = await WriteStorage.storeUnversionedObject({
+    const kvMap = await WriteStorage.storeUnversionedObject({
         type: 'OneTest$KeyValueMap',
         name: 'Demo Map',
         keyJsType: 'string',
@@ -69,31 +75,97 @@ async function fn (WriteStorage/*: WriteStorageApi*/) {
         name: 'Mr. Reference Test'
     };
 
-    const versioned = await WriteStorage.storeVersionedObject(versionedObj);
+    const person = await WriteStorage.storeVersionedObject(versionedObj);
 
-    await WriteStorage.storeUnversionedObject({
+    const clobResult/*: FileCreation*/ = await WriteStorage.storeUTF8Clob(`
+<h2>5.3 Somatosensory Neurons have Receptive Fields</h2>h2>
+
+<p>Each subcortical somatosensory neuron responds to modality-specific stimuli applied to a specific
+region of the body or face.</p>
+
+<p>For example, an axon in the medial lemniscus (i.e., the fiber tract) that responds to tactile
+stimulation of the right index finger pad will not respond to tactile stimulation of any other
+area in the hand, body or face. The stimulated area producing the response is called the neuron’s
+receptive field (Figure 5.3). The neuron’s receptive field can also be defined anatomically as
+that area of the sense organ (i.e., skin, muscles or joints) innervated directly or indirectly by
+the neuron. Consequently, a somatosensory neuron can be described to channel information about
+stimulus location - as well as stimulus modality. Furthermore, the size of a neuron’s receptive
+field is related to the body area innervated/represented. The receptive fields of neurons
+innervating/representing the finger pads, lips, and tongue are the smallest, whereas those of
+neurons innervating/representing the shoulders, back and legs are the largest. For greater
+accuracy in locating the point of stimulus contact or movement, smaller cutaneous receptive fields
+are required. For fine motor control, as in playing the piano or speaking, small proprioceptive
+receptive fields are required.</p>
+
+`.repeat(4));
+
+    const blob1Stream/*: SimpleWriteStream*/ = WriteStorage.createFileWriteStream();
+    blob1Stream.promise.catch(err => console.log(err));
+
+    for (let i = 0; i < 10; i++) {
+        const uint8Array = new Uint8Array(64 * 1002);
+
+        for (let j = 0; j < uint8Array.byteLength; j++) {
+            uint8Array[j] = (i * j) % 255;
+        }
+
+        blob1Stream.write(uint8Array.buffer);
+    }
+
+    const blob1Result/*: FileCreation*/ = await blob1Stream.end();
+
+    const blob2Stream/*: SimpleWriteStream*/ = WriteStorage.createFileWriteStream();
+    blob2Stream.promise.catch(err => console.log(err));
+
+    const uint8Array = new Uint8Array(256);
+
+    for (let j = 0; j < uint8Array.byteLength; j++) {
+        uint8Array[j] = (j * j) % 255;
+    }
+
+    blob2Stream.write(uint8Array.buffer);
+
+    const blob2Result/*: FileCreation*/ = await blob2Stream.end();
+
+    const refParent = await WriteStorage.storeUnversionedObject({
         type: 'OneTest$ReferenceTest',
         versionedRef: [
             {
                 type: 'Reference',
-                hash: versioned.hash
+                hash: person.hash
             }
         ],
         unversionedRef: [
             {
                 type: 'Reference',
-                hash: unversioned.hash
+                hash: kvMap.hash
             }
         ],
         idRef: [
             {
                 type: 'ReferenceToId',
-                idHash: versioned.idHash
+                idHash: person.idHash
+            }
+        ],
+        clob: [
+            {
+                type: 'ReferenceToClob',
+                hash: clobResult.hash
+            }
+        ],
+        blob: [
+            {
+                type: 'ReferenceToBlob',
+                hash: blob1Result.hash
+            },
+            {
+                type: 'ReferenceToBlob',
+                hash: blob2Result.hash
             }
         ]
     });
 
-    return versioned;
+    return [kvMap, person, refParent];
 }
 
 describe('Storage reverse map test', () => {
@@ -139,7 +211,7 @@ describe('Storage reverse map test', () => {
             // - 2 reverse maps OneTest$KeyValueMap, Person => OneTest$ReferenceTest
             // - 2 reverse maps OneTest$KeyValueMap, Person => Plan
             // - 1 Plan object (final version in object storage)
-            await Storage.createSingleObjectThroughPurePlan(
+            const [kvMap, person, refParent] = await Storage.createManyObjectsThroughPurePlan(
                 {
                     module: '@module/ReferenceTestPlan',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
@@ -165,43 +237,41 @@ describe('Storage reverse map test', () => {
                 return Array.from(s);
             })();
 
-            let actualObjects;
-            let actualVersionMaps;
-            let actualReverseMaps;
+            const actualObjects = new Map(
+                (
+                    await Promise.all(
+                        filesAfterPlan.map(file => StorageBase.readUTF8TextFile(file))
+                    )
+                )
+                .map((obj, index) => [filesAfterPlan[index], obj])
+            );
 
-            try {
-                actualObjects = new Map(
-                    (
-                        await Promise.all(
-                            filesAfterPlan.map(file => StorageBase.readUTF8TextFile(file))
+            const actualVersionMaps = new Map(
+                (
+                    await Promise.all(
+                        versionMapFilesAfterPlan.map(
+                            file => StorageBase.readUTF8TextFile(file, 'version-maps')
                         )
                     )
-                    .map((obj, index) => [filesAfterPlan[index], obj])
-                );
-                actualVersionMaps = new Map(
-                    (
-                        await Promise.all(
-                            versionMapFilesAfterPlan.map(
-                                file => StorageBase.readUTF8TextFile(file, 'version-maps')
-                            )
+                )
+                .map((obj, index) => [versionMapFilesAfterPlan[index], obj])
+            );
+
+            const actualReverseMaps = new Map(
+                (
+                    await Promise.all(
+                        reverseMapFilesAfterPlan.map(
+                            file => StorageBase.readUTF8TextFile(file, 'reverse-maps')
                         )
                     )
-                    .map((obj, index) => [versionMapFilesAfterPlan[index], obj])
-                );
-                actualReverseMaps = new Map(
-                    (
-                        await Promise.all(
-                            reverseMapFilesAfterPlan.map(
-                                file => StorageBase.readUTF8TextFile(file, 'reverse-maps')
-                            )
-                        )
-                    )
-                    .map((obj, index) => [reverseMapFilesAfterPlan[index], obj])
-                );
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
+                )
+                .map((obj, index) => [reverseMapFilesAfterPlan[index], obj])
+            );
+
+            // The sequence of the two BLOB references in the ReferenceTest object depends on
+            // their actual string values.
+            const [idx1, idx2] = refParent.obj.blob[0].hash < refParent.obj.blob[1].hash ?
+                [0, 1] : [1, 0];
 
             // =============================================================================
             // Checking the results
@@ -319,6 +389,21 @@ describe('Storage reverse map test', () => {
                         expectedPersonIdHash +
                         '</a>' +
                     '</span>' +
+                    '<span itemprop="clob" itemscope itemtype="http://refin.io/ReferenceToClob">' +
+                        '<a itemprop="hash" href="' + refParent.obj.clob[0].hash + '">' +
+                            refParent.obj.clob[0].hash +
+                        '</a>' +
+                    '</span>' +
+                    '<span itemprop="blob" itemscope itemtype="http://refin.io/ReferenceToBlob">' +
+                        '<a itemprop="hash" href="' + refParent.obj.blob[idx1].hash + '">' +
+                            refParent.obj.blob[idx1].hash +
+                        '</a>' +
+                    '</span>' +
+                    '<span itemprop="blob" itemscope itemtype="http://refin.io/ReferenceToBlob">' +
+                        '<a itemprop="hash" href="' + refParent.obj.blob[idx2].hash + '">' +
+                            refParent.obj.blob[idx2].hash +
+                        '</a>' +
+                    '</span>' +
                 '</span>';
                 /*eslint-enabled indent*/ // @formatter:on
 
@@ -417,7 +502,33 @@ describe('Storage reverse map test', () => {
                             actualPlanObj.object[2].timestamp +
                         '</span>' +
                     '</span>' +
+                    '<span itemprop="blob">' +
+                        '<span itemprop="reference" itemscope itemtype="http://refin.io/ReferenceToBlob">' +
+                            '<a itemprop="hash" href="' + refParent.obj.blob[idx1].hash + '">' +
+                            refParent.obj.blob[idx1].hash +
+                            '</a>' +
+                        '</span>' +
+                        '<span itemprop="status">new</span>' +
+                    '</span>' +
+                    '<span itemprop="blob">' +
+                        '<span itemprop="reference" itemscope itemtype="http://refin.io/ReferenceToBlob">' +
+                            '<a itemprop="hash" href="' + refParent.obj.blob[idx2].hash + '">' +
+                            refParent.obj.blob[idx2].hash +
+                            '</a>' +
+                        '</span>' +
+                        '<span itemprop="status">new</span>' +
+                    '</span>' +
+                    '<span itemprop="clob">' +
+                        '<span itemprop="reference" itemscope itemtype="http://refin.io/ReferenceToClob">' +
+                            '<a itemprop="hash" href="' + refParent.obj.clob[0].hash + '">' +
+                            refParent.obj.clob[0].hash +
+                            '</a>' +
+                        '</span>' +
+                        '<span itemprop="status">new</span>' +
+                    '</span>' +
+                    '<span itemprop="returns">' + kvMap.hash + '</span>' +
                     '<span itemprop="returns">' + expectedPersonObjHash + '</span>' +
+                    '<span itemprop="returns">' + refParent.hash + '</span>' +
                 '</span>';
                 /*eslint-enabled indent*/ // @formatter:on
 
