@@ -417,6 +417,8 @@ async function createNewPlanResult (
     // "list:'orderedByApp'" set in the Plan recipe (i.e. it is ordered).
     planObj.returns = returnedResults.map((o: AnyObjectCreation): SHA256Hash => o.hash);
 
+    // We cannot use the storeUnversionedObject method because that method does not allow
+    // setting a different name (hash) for the object/file.
     const finalPlanObjMicrodata: string = convertObjToMicrodata(planObj);
 
     // Create the final Plan object to mark the end of the Plan (transaction). We already have the
