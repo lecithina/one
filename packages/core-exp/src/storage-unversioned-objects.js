@@ -64,7 +64,9 @@ export async function storeUnversionedObject<T: OneUnversionedObjectTypes> (
         throw new TypeError(`Object type "${obj.type}" is versioned`);
     }
 
-    // Trading (mostly memory-) efficiency for correctness: Insurance against mutation
+    // Trading (mostly memory-) efficiency for correctness: Insurance against mutation. We
+    // return the object in the result, and in that result the included object should match the
+    // hash even if the original object is mutated by the caller.
     const clonedObj: T = clone(obj);
 
     // We have an extra variable to keep this outside the try/catch below because this
