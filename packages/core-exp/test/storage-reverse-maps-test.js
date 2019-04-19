@@ -102,8 +102,8 @@ receptive fields are required.</p>
     const blob1Stream/*: SimpleWriteStream*/ = WriteStorage.createFileWriteStream();
     blob1Stream.promise.catch(err => console.log(err));
 
-    for (let i = 0; i < 10; i++) {
-        const uint8Array = new Uint8Array(64 * 1002);
+    for (let i = 1; i < 2; i++) {
+        const uint8Array = new Uint8Array(256);
 
         for (let j = 0; j < uint8Array.byteLength; j++) {
             uint8Array[j] = (i * j) % 255;
@@ -237,6 +237,7 @@ describe('Storage reverse map test', () => {
                 return Array.from(s);
             })();
 
+            // TODO This also reads the two BLOB objects as text, we just ignore them (below)
             const actualObjects = new Map(
                 (
                     await Promise.all(
@@ -416,6 +417,28 @@ describe('Storage reverse map test', () => {
 
             if (!actualObjects.delete(expectedReferenceTestObjHash)) {
                 console.log('Could not delete expectedReferenceTestObjHash');
+            }
+
+            // =============================================================================
+            // 5.1. OneTest$ReferenceTest: 1 CLOB and 2 BLOB files
+            // =============================================================================
+
+            expect(actualObjects.get(refParent.obj.clob[0].hash)).to
+            .equal(await StorageBase.readUTF8TextFile(refParent.obj.clob[0].hash));
+
+            if (!actualObjects.delete(refParent.obj.clob[0].hash)) {
+                console.log('Could not delete CLOB');
+            }
+
+            // Don't check the BLOB files. For one, they were read into actualObjects as text, but
+            // they are not important either, because this test is about the reverse maps not
+            // the files.
+            if (!actualObjects.delete(refParent.obj.blob[0].hash)) {
+                console.log('Could not delete BLOB0');
+            }
+
+            if (!actualObjects.delete(refParent.obj.blob[1].hash)) {
+                console.log('Could not delete BLOB1');
             }
 
             // =============================================================================
