@@ -274,6 +274,7 @@ module.exports = {
                 'vars': 'all',
                 'args': 'all',
                 'argsIgnorePattern': '^_|^ignore',
+                'varsIgnorePattern': '^_|^ignore',
                 'caughtErrors': 'all',
                 'caughtErrorsIgnorePattern': '^ignore'
             }
