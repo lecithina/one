@@ -39,7 +39,7 @@
  * @module
  */
 
-import type {Void} from './core-types.js';
+import type {Null, Void} from './core-types.js';
 import type {LruMapObj} from './util/lru-map.js';
 
 import {createLruMap} from './util/lru-map.js';
@@ -47,18 +47,28 @@ import {calculateIdHash} from './microdata-to-id-hash.js';
 
 const ID_HASH_CACHE_MAX_SIZE = 500;
 
-const idHashCache: LruMapObj<SHA256Hash, SHA256Hash> = createLruMap(ID_HASH_CACHE_MAX_SIZE);
+/**
+ * The value includes `null` so that hashes of unversioned objects can also be keys. We cannot
+ * use `undefined` since that would be in conflict with the `undefined` returned for no matching
+ * key.
+ * @private
+ * @static
+ * @type {LruMapObj<SHA256Hash, null|SHA256Hash>}
+ */
+const idHashCache: LruMapObj<SHA256Hash, Null<SHA256Hash>> = createLruMap(ID_HASH_CACHE_MAX_SIZE);
 
 /**
  * Add an ID hash to the ID hash cache (LRU).
  *
- * Currently called by storage-versioned-objects' function storeVersionedObject().
+ * Currently called by storage-versioned-objects' function storeVersionedObject() and by
+ * storage-unversioned-objects' function storeUnversionedObject() (the latter to fill the cache
+ * with negatives too).
  * @static
  * @param {SHA256Hash} hash
- * @param {SHA256Hash} idHash
+ * @param {(null|SHA256Hash)} idHash
  * @returns {undefined}
  */
-export function setIdHash (hash: SHA256Hash, idHash: SHA256Hash): void {
+export function setIdHash (hash: SHA256Hash, idHash: Null<SHA256Hash>): void {
     idHashCache.set(hash, idHash);
 }
 
@@ -77,17 +87,19 @@ export function setIdHash (hash: SHA256Hash, idHash: SHA256Hash): void {
  * hash if it is a versioned object.
  */
 export async function getIdHash (hash: SHA256Hash): Promise<Void<SHA256Hash>> {
-    const cachedIdHash: Void<SHA256Hash> = idHashCache.get(hash);
+    const cachedIdHash: Void<Null<SHA256Hash>> = idHashCache.get(hash);
 
     if (cachedIdHash !== undefined) {
-        return cachedIdHash;
+        // null is the cached value for unversioned object hashes
+        return cachedIdHash === null ? undefined : cachedIdHash;
     }
 
     const idHash: Void<SHA256Hash> = await calculateIdHash(hash);
 
-    if (idHash !== undefined) {
-        idHashCache.set(hash, idHash);
-    }
+    idHashCache.set(
+        hash,
+        idHash === undefined ? null : idHash
+    );
 
     return idHash;
 }
