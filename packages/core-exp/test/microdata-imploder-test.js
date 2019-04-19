@@ -105,7 +105,7 @@ receptive fields are required.</p>
             const uint8Array = new Uint8Array(64 * 1002);
 
             for (let j = 0; j < uint8Array.byteLength; j++) {
-                uint8Array[j] = i * j;
+                uint8Array[j] = (i * j) % 255;
             }
 
             blob1Stream.write(uint8Array.buffer);
@@ -119,7 +119,7 @@ receptive fields are required.</p>
         const uint8Array = new Uint8Array(256);
 
         for (let j = 0; j < uint8Array.byteLength; j++) {
-            uint8Array[j] = j * j;
+            uint8Array[j] = j % 255;
         }
 
         blob2Stream.write(uint8Array.buffer);

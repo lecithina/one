@@ -106,7 +106,7 @@ receptive fields are required.</p>
             const uint8Array = new Uint8Array(64 * 1002);
 
             for (let j = 0; j < uint8Array.byteLength; j++) {
-                uint8Array[j] = i * j;
+                uint8Array[j] = (i * j) % 255;
             }
 
             blob1Stream.write(uint8Array.buffer);
@@ -120,7 +120,7 @@ receptive fields are required.</p>
         const uint8Array = new Uint8Array(256);
 
         for (let j = 0; j < uint8Array.byteLength; j++) {
-            uint8Array[j] = j * j;
+            uint8Array[j] = (j * j) % 255;
         }
 
         blob2Stream.write(uint8Array.buffer);
@@ -139,6 +139,20 @@ receptive fields are required.</p>
                 await WriteStorage.storeVersionedObject(p)
             );
         }
+
+        const [idx1, idx2] = blob1Result.hash < blob2Result.hash ?
+            [0, 1] : [1, 0];
+
+        const attachments = [
+            {
+                type: 'ReferenceToBlob',
+                hash: blob1Result.hash
+            },
+            {
+                type: 'ReferenceToBlob',
+                hash: blob2Result.hash
+            }
+        ];
 
         objCreationResults.push(
             await WriteStorage.storeVersionedObject({
@@ -166,16 +180,7 @@ receptive fields are required.</p>
                     type: 'ReferenceToClob',
                     hash: clobResult.hash
                 },
-                attachment: [
-                    {
-                        type: 'ReferenceToBlob',
-                        hash: blob1Result.hash
-                    },
-                    {
-                        type: 'ReferenceToBlob',
-                        hash: blob2Result.hash
-                    }
-                ]
+                attachment: [attachments[idx1], attachments[idx2]]
             })
         );
 
@@ -241,7 +246,7 @@ describe('Microdata Exploder tests', () => {
         );
 
         const [idx1, idx2] = email.obj.attachment[0].hash < email.obj.attachment[1].hash ?
-            [1, 0] : [0, 1];
+            [0, 1] : [1, 0];
 
         emailImploded =
             /*eslint-disable indent*/ // @formatter:off
