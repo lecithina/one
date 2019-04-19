@@ -211,7 +211,7 @@ describe('Storage reverse map test', () => {
             // - 2 reverse maps OneTest$KeyValueMap, Person => OneTest$ReferenceTest
             // - 2 reverse maps OneTest$KeyValueMap, Person => Plan
             // - 1 Plan object (final version in object storage)
-            const [kvMap, person, refParent] = await Storage.createManyObjectsThroughPurePlan(
+            const [kvMap, _person, refParent] = await Storage.createManyObjectsThroughPurePlan(
                 {
                     module: '@module/ReferenceTestPlan',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
@@ -602,6 +602,91 @@ describe('Storage reverse map test', () => {
             ).to.equal(expectedReverseMap5Obj);
 
             actualReverseMaps.delete(expectedReverseMap5ObjHash);
+
+            // =============================================================================
+            // 12 Reverse map (CLOB => Plan)
+            // =============================================================================
+
+            const expectedReverseMap6Obj = refParent.obj.clob[0].hash + ',,' + expectedPlanObjHash + '\n';
+
+            const expectedReverseMap6ObjHash = refParent.obj.clob[0].hash + '.H.to.Plan';
+
+            expect(
+                actualReverseMaps.get(expectedReverseMap6ObjHash)
+            ).to.equal(expectedReverseMap6Obj);
+
+            actualReverseMaps.delete(expectedReverseMap6ObjHash);
+
+            // =============================================================================
+            // 13 Reverse map (BLOB-0 => Plan)
+            // =============================================================================
+
+            const expectedReverseMap7Obj = refParent.obj.blob[0].hash + ',,' + expectedPlanObjHash + '\n';
+
+            const expectedReverseMap7ObjHash = refParent.obj.blob[0].hash + '.H.to.Plan';
+
+            expect(
+                actualReverseMaps.get(expectedReverseMap7ObjHash)
+            ).to.equal(expectedReverseMap7Obj);
+
+            actualReverseMaps.delete(expectedReverseMap7ObjHash);
+
+            // =============================================================================
+            // 14 Reverse map (BLOB-1 => Plan)
+            // =============================================================================
+
+            const expectedReverseMap8Obj = refParent.obj.blob[1].hash + ',,' + expectedPlanObjHash + '\n';
+
+            const expectedReverseMap8ObjHash = refParent.obj.blob[1].hash + '.H.to.Plan';
+
+            expect(
+                actualReverseMaps.get(expectedReverseMap8ObjHash)
+            ).to.equal(expectedReverseMap8Obj);
+
+            actualReverseMaps.delete(expectedReverseMap8ObjHash);
+
+            // =============================================================================
+            // 15 Reverse map (CLOB => OneTest$ReferenceTest)
+            // =============================================================================
+
+            const expectedReverseMap9Obj = refParent.obj.clob[0].hash + ',,' + expectedReferenceTestObjHash + '\n';
+
+            const expectedReverseMap9ObjHash = refParent.obj.clob[0].hash + '.H.to.OneTest$ReferenceTest';
+
+            expect(
+                actualReverseMaps.get(expectedReverseMap9ObjHash)
+            ).to.equal(expectedReverseMap9Obj);
+
+            actualReverseMaps.delete(expectedReverseMap9ObjHash);
+
+            // =============================================================================
+            // 16 Reverse map (BLOB-0 => OneTest$ReferenceTest)
+            // =============================================================================
+
+            const expectedReverseMap10Obj = refParent.obj.blob[0].hash + ',,' + expectedReferenceTestObjHash + '\n';
+
+            const expectedReverseMap10ObjHash = refParent.obj.blob[0].hash + '.H.to.OneTest$ReferenceTest';
+
+            expect(
+                actualReverseMaps.get(expectedReverseMap10ObjHash)
+            ).to.equal(expectedReverseMap10Obj);
+
+            actualReverseMaps.delete(expectedReverseMap10ObjHash);
+
+            // =============================================================================
+            // 16 Reverse map (BLOB-1 => OneTest$ReferenceTest)
+            // =============================================================================
+
+            const expectedReverseMap11Obj = refParent.obj.blob[1].hash + ',,' + expectedReferenceTestObjHash + '\n';
+
+            const expectedReverseMap11ObjHash = refParent.obj.blob[1].hash + '.H.to.OneTest$ReferenceTest';
+
+            expect(
+                actualReverseMaps.get(expectedReverseMap11ObjHash)
+            ).to.equal(expectedReverseMap11Obj);
+
+            actualReverseMaps.delete(expectedReverseMap11ObjHash);
+
 
             // =============================================================================
             // FINAL TALLY
