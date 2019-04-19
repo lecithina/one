@@ -155,7 +155,7 @@ const MessageBus: MessageBusObj = createMessageBus('plan-rollback');
  * @returns {Promise<undefined>} Returns nothing, the rollback either succeeds of it does not.
  * If it does not the promise is rejected with the error.
  */
-async function rollback (
+export async function rollback (
     planHash: SHA256Hash,
     _writersResults: WritersResults
 ): Promise<void> {
@@ -233,7 +233,7 @@ async function rollback (
  * @returns {Promise<undefined>} Returns nothing, the rollback either succeeds of it does not.
  * If it does not the promise is rejected with the error.
  */
-// async function rollbackFinishedPlan (planHash: SHA256Hash): Promise<void> {
+// export async function rollbackFinishedPlan (planHash: SHA256Hash): Promise<void> {
 // MessageBus.send('log', 'ROLLBACK ' + planHash + ' (Rollback functionality disabled, W.I.P.)');
 // let planObj: PlanObj;
 //
@@ -246,8 +246,3 @@ async function rollback (
 // planObj.clob || [], blobs: planObj.blob || [], subPlans: (planObj.child ||
 // []).map((child: UnversionedReferenceObj) => child.hash) } );
 // }
-
-export {
-    // rollbackFinishedPlan,
-    rollback
-};

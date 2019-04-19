@@ -45,9 +45,7 @@ import {File} from 'file';
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`.
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-async function deleteFile (file: string, type: StorageDirTypes = 'objects'): Promise<void> {
+export async function deleteFile (file: string, type: StorageDirTypes = 'objects'): Promise<void> {
     // Synchronous operation on this platform
     File.delete(type.charAt(0) + file);
 }
-
-export {deleteFile};
