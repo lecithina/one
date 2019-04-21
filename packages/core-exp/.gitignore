@@ -43,3 +43,5 @@ node_modules
 .idea/shelf/**
 
 .vscode/**
+
+.nyc_output/**
