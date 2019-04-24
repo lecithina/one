@@ -2,8 +2,6 @@
 <project version="4">
   <component name="TypeScriptCompiler">
     <option name="enableServiceForProjectsWithoutConfig" value="false" />
-    <option name="typeScriptServiceDirectory" value="$PROJECT_DIR$/../.npm-packages/lib/node_modules/typescript" />
     <option name="useService" value="false" />
-    <option name="versionType" value="SERVICE_DIRECTORY" />
   </component>
 </project>
