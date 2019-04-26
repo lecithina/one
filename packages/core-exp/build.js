@@ -52,9 +52,14 @@ const BABEL_OPTS = {
         // 'minify'
     ],
     plugins: [
+        [
+            '@babel/plugin-transform-typescript',
+            {
+                strictMode: true
+            }
+        ],
         '@babel/proposal-class-properties',
         '@babel/proposal-object-rest-spread'
-        // '@babel/plugin-transform-typescript',
         // '@babel/plugin-transform-runtime'
     ],
     comments: false,
@@ -205,10 +210,6 @@ async function mkAllDestDirs (directories, clean = false) {
     await mkDirExistOkay(join(__dirname, 'lib'));
 
     for (const dir of LIBSUBDIRS) {
-        if (clean) {
-            await deleteDirectory(join(__dirname, 'lib', dir));
-        }
-
         await mkDirExistOkay(join(__dirname, 'lib', dir));
     }
 }
