@@ -2,10 +2,6 @@
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-/*::
-import {LruMapObj} from '../lib/util/lru-map.js.flow';
- */
-
 const expect = require('chai').expect;
 
 const {createLruMap} = require('../lib/util/lru-map.js');

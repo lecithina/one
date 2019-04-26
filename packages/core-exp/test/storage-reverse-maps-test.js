@@ -2,20 +2,6 @@
 
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
-/*::
-import {
-    AnyObjectCreation,
-    FileCreation,
-    VersionedObjectResult,
-    WriteStorageApi
-} from '../lib/storage.js.flow';
-import {
-    InstanceObj,ModuleObj,PersonObj,PlanObj,RecipeObj,ReferenceObj,OneUnversionedObjectTypes,
-    OneVersionedObjectTypes
-} from '../lib/core-types.js.flow';
-import {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
- */
-
 const expect = require('chai').expect;
 
 // Load the logger module - it will listen on the MessageBus and log certain events
@@ -43,10 +29,10 @@ const identity = {
 };
 
 /**
- * @param {Object} WriteStorage
- * @returns {Promise<undefined>}
+ * @param {WriteStorageApi} WriteStorage
+ * @returns {Promise<void>}
  */
-async function fn (WriteStorage/*: WriteStorageApi*/) {
+async function fn (WriteStorage) {
     const kvMap = await WriteStorage.storeUnversionedObject({
         type: 'OneTest$KeyValueMap',
         name: 'Demo Map',

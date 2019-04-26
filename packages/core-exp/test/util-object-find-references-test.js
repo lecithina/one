@@ -71,7 +71,8 @@ const testMicrodata = [
     /*eslint-enabled indent*/ // @formatter:on
 ].join('');
 
-let testMicrodataHash/*: SHA256Hash*/;
+/** @type SHA256Hash*/
+let testMicrodataHash;
 
 const refTestObj = {
     type: 'OneTest$ReferenceTest',
@@ -146,7 +147,7 @@ describe('Object find references tests', () => {
 
         testMicrodataHash = await CryptoHelpers.createCryptoHash(testMicrodata);
 
-        files[(testMicrodataHash/*: string*/)] = testMicrodata;
+        files[testMicrodataHash] = testMicrodata;
     });
 
     // It has an ID reference
