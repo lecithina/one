@@ -2,10 +2,6 @@
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-/*::
-import {RecipeObj} from '../lib/core-types.js.flow';
- */
-
 const expect = require('chai').expect;
 
 const CoreTypes = require('../lib/core-types.js');

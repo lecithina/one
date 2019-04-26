@@ -2,25 +2,6 @@
 
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
-/*::
-import {
-    AnyObjectCreation,
-    FileCreation,
-    UnversionedObjectResult,
-    VersionedObjectResult,
-    WriteStorageApi
-} from '../lib/storage.js.flow';
-import {
-    ReferenceToIdObj,
-    PersonObj,
-    ReferenceObj,
-    OneUnversionedObjectTypes,
-    OneVersionedObjectTypes,
-    OneObjectTypes
-} from '../lib/core-types.js.flow';
-import {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
-*/
-
 const chai = require('chai');
 const expect = chai.expect;
 

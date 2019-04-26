@@ -2,17 +2,6 @@
 
 /* eslint-disable no-console, arrow-parens, no-await-in-loop, @typescript-eslint/no-var-requires */
 
-/*::
-import {
-  AnyObjectCreation, FileCreation, VersionedObjectResult, UnversionedObjectResult,
-  WriteStorageApi
-} from '../lib/storage.js.flow';
-import {SimpleWriteStream} from '../lib/storage-base-common.js.flow';
-import {
-  InstanceObj,PersonObj,PlanObj,RecipeObj,ReferenceObj
-} from '../lib/core-types.js.flow';
- */
-
 const expect = require('chai').expect;
 
 // Load the logger module - it will listen on the MessageBus and log certain events

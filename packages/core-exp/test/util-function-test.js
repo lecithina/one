@@ -2,12 +2,6 @@
 
 /* eslint-disable no-console, no-await-in-loop, arrow-parens, require-jsdoc, @typescript-eslint/no-var-requires */
 
-/*::
-import {
-  NeverFailAsyncErrorWrapper, NeverFailAsyncErrorWrappedFn, ThrottledFunction
-} from '../lib/util/function.js.flow';
- */
-
 const chai = require('chai');
 const expect = chai.expect;
 
@@ -90,7 +84,11 @@ describe('Function helpers tests', () => {
         ).to.deep.equal([1, 2, 88, 42, 42, 3]);
     });
 
-    function func (n/*: number*/)/*: Promise<number>*/ {
+    /**
+     * @param {number} n
+     * @returns {Promise<number>}
+     */
+    function func (n) {
         if (n < 10) {
             return Promise.resolve(n);
         } else if (n < 20) {
