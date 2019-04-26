@@ -47,7 +47,7 @@ export interface LinkedObjectsList {
  * @private
  * @param {OneObjectTypes} subObj
  * @param {LinkedObjectsList} linkLists - MUTATED (IN-OUT PARAMETER) for efficiency
- * @returns {Promise<undefined>}
+ * @returns {undefined}
  */
 const findLinksInIncludedOneObj = (
     subObj: Readonly<OneObjectTypes>,
