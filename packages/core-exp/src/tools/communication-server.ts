@@ -101,7 +101,7 @@ function registerNewClient (ws: WebSocket, msg: unknown): Void<string> {
     // used there because the comm.server may not have the ONE source code always available.
 
     if (!isString(msg)) {
-        console.log('Invalid message (expected a JSON string): ' + JSON.stringify(msg));
+        log('Invalid message (expected a JSON string): ' + JSON.stringify(msg));
         return ws.close(4001, 'Invalid message (expected a JSON string)');
     }
 
@@ -110,14 +110,14 @@ function registerNewClient (ws: WebSocket, msg: unknown): Void<string> {
     try {
         msgObj = ensureRegistrationMsg(JSON.parse(msg));
     } catch (err) {
+        log('Invalid JSON: ' + err.message);
+
         // JSON.parse throws SyntaxError, ensureRegistrationMsg throws TypeError, so we expect
         // TypeErrors to come from our own type check function and use its message strings
         if (err.name === 'TypeError') {
-            console.log('Registration error: ' + err.message);
             return ws.close(4001, err.message);
         }
 
-        console.log('Invalid JSON: ' + err.message);
         return ws.close(4001, 'Invalid JSON');
     }
 
@@ -136,7 +136,7 @@ function registerNewClient (ws: WebSocket, msg: unknown): Void<string> {
         // TODO long term security fixes
         //  - Authenticate new clients through the group owner (the 1st client)
         //  - Group opening client can set size restriction in its group-creating message
-        console.log('Group full: ' + currentMembers.size);
+        log('Group full: ' + currentMembers.size);
         return ws.close(4001, 'Group is already full');
     }
 
@@ -224,13 +224,9 @@ function onConnection (ws: WebSocket): void {
     };
 
     ws.onmessage = (ev: {data: WebSocket.Data; type: string; target: WebSocket}) => {
-        const message = ev.data;
+        const message = ev.data as any;
 
         // log(message);
-
-        if (!isString(message) && !(message instanceof ArrayBuffer)) {
-            throw new Error('Received unknown message type, ' + JSON.stringify(message));
-        }
 
         if (typeof groupName === 'string') {
             broadcastMessageToGroup(groupName, message, ws);
