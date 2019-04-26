@@ -24,6 +24,7 @@
     },
     "include": [
         "src",
+        "build.js",
         "node_modules/typescript/lib/typescriptServices.d.ts"
     ],
     "exclude": [
