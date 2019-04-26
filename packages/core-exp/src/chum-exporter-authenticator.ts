@@ -13,7 +13,7 @@
  */
 
 import {FindAccessibleObjectsFn} from './chum-exporter-find-objects.js';
-import {SHA256Hash, Void} from './core-types.js';
+import {AnyFunction, SHA256Hash, Void} from './core-types.js';
 import {ExporterStats} from './chum-exporter.js';
 import {MessageBusObj} from './message-bus.js';
 import {
@@ -211,7 +211,7 @@ export const createOnAuthenticatedFn = ({
         )
     );
 
-    const services = [
+    const services: Array<[number, AnyFunction]> = [
         [
             MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
             createFindAccessibleObjectsFn(
@@ -247,7 +247,7 @@ export const createOnAuthenticatedFn = ({
                 onAcknowledgeMsg
             )
         ]
-    ] as const;
+    ];
 
     services.forEach(
         ([id, fn]) => WebsocketObj.addService(0, id, serviceFnErrorWrapper(fn))
