@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-ignore
 'use strict';
 
 /*
@@ -20,9 +21,13 @@ const fs = require('fs');
 const {join} = require('path');
 const {promisify} = require('util');
 
+// @ts-ignore
 const babel = require('@babel/core');
 
-// One of them will be added to the BABEL_OPTS.plugin array
+/**
+ * One of them will be added to the BABEL_OPTS.plugin array
+ * @type {{systemjs: string, commonjs: *[], umd: string}}
+ */
 const BABEL_MODULE_TARGETS = {
     // See https://babeljs.io/docs/en/next/babel-plugin-transform-modules-commonjs.html
     'commonjs': [
@@ -38,6 +43,9 @@ const BABEL_MODULE_TARGETS = {
     'umd': '@babel/plugin-transform-modules-umd'
 };
 
+/**
+ * @type {{presets: string[], comments: boolean, filename: string, plugins: Array<any>}}
+ */
 const BABEL_OPTS = {
     presets: [
         '@babel/preset-typescript'
@@ -49,7 +57,8 @@ const BABEL_OPTS = {
         // '@babel/plugin-transform-typescript',
         // '@babel/plugin-transform-runtime'
     ],
-    comments: false
+    comments: false,
+    filename: ''
 };
 
 const chmod = promisify(fs.chmod);
@@ -67,15 +76,11 @@ const writeFile = promisify(fs.writeFile);
  * @param {boolean} [removeEndings=false]
  * @returns {Promise<string>} Returns the transformed code string
  */
-function transform (
-    code/*: string*/,
-    options/*: Object*/,
-    removeEndings/*: boolean*/ = false
-)/*: Promise<string>*/ {
+function transform (code, options, removeEndings = false) {
     return new Promise((resolve, reject) => {
         // See https://babeljs.io/docs/en/babel-core
         // result: {code, map, ast}
-        babel.transform(code, options, (err, result) => {
+        babel.transform(code, options, (/** @type Error*/err, /** @type Object*/result) => {
             if (err) {
                 return reject(err);
             }
@@ -95,9 +100,9 @@ function transform (
 }
 
 /**
- * @returns {undefined}
+ * @returns {void}
  */
-function usage ()/*: void*/ {
+function usage () {
     console.log(`
 Usage: node build.js or ./build.js [help] [node|browser|rn|low|moddable] [-m es2015|commonjs|systemjs|umd] [-f script.js]
 
@@ -134,9 +139,9 @@ Options:
 
 /**
  * @param {string} dir
- * @returns {Promise<undefined>}
+ * @returns {Promise<void>}
  */
-function mkDirExistOkay (dir/*: string*/)/*: Promise<void>*/ {
+function mkDirExistOkay (dir) {
     return mkDir(dir).catch(err => {
         if (err.code !== 'EEXIST') {
             throw err;
@@ -147,9 +152,9 @@ function mkDirExistOkay (dir/*: string*/)/*: Promise<void>*/ {
 /**
  * @param {string} dir
  * @param {string} file
- * @returns {Promise<undefined>}
+ * @returns {Promise<void>}
  */
-async function deleteFile (dir/*: string*/, file/*: string*/)/*: Promise<void>*/ {
+async function deleteFile (dir, file) {
     const filePath = join(dir, file);
     const stats = await lstat(filePath);
 
@@ -162,9 +167,9 @@ async function deleteFile (dir/*: string*/, file/*: string*/)/*: Promise<void>*/
 
 /**
  * @param {string} dir
- * @returns {Promise<undefined>}
+ * @returns {Promise<void>}
  */
-async function deleteDirectory (dir/*: string*/)/*: Promise<void>*/ {
+async function deleteDirectory (dir) {
     let files;
 
     try {
@@ -188,12 +193,9 @@ async function deleteDirectory (dir/*: string*/)/*: Promise<void>*/ {
 /**
  * @param {Array<string>} directories
  * @param {boolean} [clean=false]
- * @returns {Promise<undefined>}
+ * @returns {Promise<void>}
  */
-async function mkAllDestDirs (
-    directories/*: Array<string>*/,
-    clean/*: boolean*/ = false
-)/*: Promise<void>*/ {
+async function mkAllDestDirs (directories, clean = false) {
     const LIBSUBDIRS = ['system', ...directories.filter(dir => !dir.includes('system-'))];
 
     if (clean) {
@@ -216,13 +218,9 @@ async function mkAllDestDirs (
  * @param {string} file
  * @param {boolean} removeEndings - If true, the code is processed to remove ".js" endings from
  * filenames in import statements
- * @returns {Promise<undefined>}
+ * @returns {Promise<void>}
  */
-async function transformAndWriteJsFile (
-    dir/*: string*/,
-    file/*: string*/,
-    removeEndings/*: boolean*/
-)/*: Promise<void>*/ {
+async function transformAndWriteJsFile (dir, file, removeEndings) {
     const code = await readFile(join(__dirname, 'src', dir, file), 'utf8');
 
     if (!code) {
@@ -233,7 +231,9 @@ async function transformAndWriteJsFile (
         join('lib', 'system', file) :
         join('lib', dir, file);
 
-    console.log(`Processing file ${join('src', dir, file)}  ⇒  ${relDestination.replace(/\.ts$/, '')}[.ts]`);
+    console.log(
+        `Processing file ${join('src', dir, file)} ⇒ ${relDestination.replace(/\.ts$/, '')}[.ts]`
+    );
 
     const destination = join(__dirname, relDestination.replace(/\.ts$/, ''));
 
@@ -258,13 +258,13 @@ async function transformAndWriteJsFile (
  * Expecting "file" to get relative paths starting with the folder directly (not with "./")
  * @param {string} file
  * @param {string} system
- * @returns {Promise<undefined>}
+ * @returns {Promise<void>}
  */
-async function processOneFile (file/*: string*/, system/*: string*/)/*: Promise<void>*/ {
+async function processOneFile (file, system) {
     const filePath = file.split('/');
 
     if (filePath.length === 2) {
-        // e.g. [ 'src', 'plan.js' ]
+        // e.g. [ 'src', 'plan.ts' ]
         await transformAndWriteJsFile('', filePath[1], system === 'moddable');
     } else if (filePath.length === 3) {
         // Ignore any system files unless they belong to the currently targeted platform
@@ -283,9 +283,9 @@ async function processOneFile (file/*: string*/, system/*: string*/)/*: Promise<
 
 /**
  * @param {string} system
- * @returns {Promise<undefined>}
+ * @returns {Promise<void>}
  */
-async function processAllFiles (system/*: string*/)/*: Promise<void>*/ {
+async function processAllFiles (system) {
     console.log(`
 ----------------------------
  Building all for ${system}
@@ -321,9 +321,9 @@ async function processAllFiles (system/*: string*/)/*: Promise<void>*/ {
 }
 
 /**
- * @returns {Promise<undefined>}
+ * @returns {Promise<void>}
  */
-async function run ()/*: Promise<void>*/ {
+async function run () {
     if (
         process.argv.includes('h') || process.argv.includes('-h') ||
         process.argv.includes('help') || process.argv.includes('--help')
@@ -361,6 +361,7 @@ async function run ()/*: Promise<void>*/ {
             case 'systemjs':
             case 'umd':
                 console.log(`MODULE SYSTEM: ${moduleTarget} import/export module syntax`);
+                // @ts-ignore
                 BABEL_OPTS.plugins.push(BABEL_MODULE_TARGETS[moduleTarget]);
                 break;
 
