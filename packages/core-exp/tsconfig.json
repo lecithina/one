@@ -3,10 +3,7 @@
         "noEmit": true,
         "outDir": "./lib/",
         "esModuleInterop": true,
-        "lib": [
-            "ESNext",
-            "DOM"
-        ],
+        "lib": ["ESNext", "DOM"],
         "module": "CommonJS",
         "target": "ESNext",
         "strict": true,

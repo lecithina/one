@@ -4,6 +4,7 @@
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const Storage = require('../lib/storage.js');
+const {isString} = require('../lib/util/type-checks.js');
 
 // string values because the debug output is much easier to read
 const FUNCTION = {
@@ -29,8 +30,16 @@ module.exports.FUNCTION = FUNCTION;
  */
 module.exports.errObjConverter = function (_key, value) {
     if (value instanceof Error) {
-        return [...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(value)])]
+        return [
+            ...new Set([
+                'name',
+                'message',
+                'stack',
+                ...Reflect.ownKeys(value).filter(isString)
+            ])
+        ]
         .reduce((obj, key) => {
+            // @ts-ignore
             obj[key] = value[key];
             return obj;
         }, {});
