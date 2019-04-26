@@ -20,6 +20,7 @@
 const fs = require('fs');
 const {join} = require('path');
 const {promisify} = require('util');
+const {exec} = require('child_process');
 
 // @ts-ignore
 const babel = require('@babel/core');
@@ -44,7 +45,12 @@ const BABEL_MODULE_TARGETS = {
 };
 
 /**
- * @type {{presets: string[], comments: boolean, filename: string, plugins: Array<any>}}
+ * @type {{
+ *   presets: string[],
+ *   plugins: Array<any>,
+ *   comments: boolean,
+ *   filename: string
+ * }}
  */
 const BABEL_OPTS = {
     presets: [
@@ -59,8 +65,8 @@ const BABEL_OPTS = {
             }
         ],
         '@babel/proposal-class-properties',
-        '@babel/proposal-object-rest-spread'
-        // '@babel/plugin-transform-runtime'
+        '@babel/proposal-object-rest-spread',
+        '@babel/plugin-transform-runtime'
     ],
     comments: false,
     filename: ''
@@ -318,7 +324,30 @@ async function processAllFiles (system) {
         );
     }
 
-    console.log(`\nDone (target ${system}).`);
+    console.log('\nCalling tsc to create declaration and map files...');
+
+    exec(
+        'tsc ' +
+        '--declaration --outDir lib/ --emitDeclarationOnly --declarationMap --allowJs false' +
+        ' --checkJs false --noEmit false &&' +
+        'rm -r lib/system-*',
+        (error, stdout, stderr) => {
+            if (error) {
+                console.error(`exec error: ${error}`);
+                return;
+            }
+
+            if (stdout) {
+                console.log(`stdout: ${stdout}`);
+            }
+
+            if (stderr) {
+                console.log(`stderr: ${stderr}`);
+            }
+
+            console.log(`\nDone (target ${system}).`);
+        }
+    );
 }
 
 /**
