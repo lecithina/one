@@ -249,7 +249,7 @@
       <scope name="one.core Source and Tests" level="WARNING" enabled="true" />
     </inspection_tool>
     <inspection_tool class="JSCheckFunctionSignatures" enabled="true" level="WEAK WARNING" enabled_by_default="false">
-      <scope name="one.core Source and Tests" level="WARNING" enabled="true" />
+      <scope name="one.core Source and Tests" level="WARNING" enabled="false" />
     </inspection_tool>
     <inspection_tool class="JSClosureCompilerSyntax" enabled="false" level="WARNING" enabled_by_default="false">
       <scope name="one.core Source and Tests" level="WARNING" enabled="false" />
@@ -357,7 +357,7 @@
       <scope name="one.core Source and Tests" level="WARNING" enabled="false" />
     </inspection_tool>
     <inspection_tool class="JSUnusedAssignment" enabled="true" level="WARNING" enabled_by_default="false">
-      <scope name="one.core Source and Tests" level="WARNING" enabled="true" />
+      <scope name="one.core Source and Tests" level="WARNING" enabled="false" />
     </inspection_tool>
     <inspection_tool class="JSUnusedGlobalSymbols" enabled="false" level="WARNING" enabled_by_default="false">
       <scope name="one.core Source and Tests" level="WARNING" enabled="false" />
@@ -528,6 +528,7 @@
     <inspection_tool class="StringLiteralBreaksHTMLJS" enabled="false" level="WARNING" enabled_by_default="false">
       <scope name="one.core Source and Tests" level="WARNING" enabled="false" />
     </inspection_tool>
+    <inspection_tool class="SuspiciousTypeOfGuard" enabled="false" level="WARNING" enabled_by_default="false" />
     <inspection_tool class="SwitchStatementWithNoDefaultBranchJS" enabled="false" level="WARNING" enabled_by_default="false">
       <scope name="one.core Source and Tests" level="WARNING" enabled="false" />
     </inspection_tool>
@@ -558,6 +559,8 @@
     <inspection_tool class="TrivialIfJS" enabled="true" level="WARNING" enabled_by_default="false">
       <scope name="one.core Source and Tests" level="WARNING" enabled="true" />
     </inspection_tool>
+    <inspection_tool class="TypeScriptPreferShortImport" enabled="false" level="WARNING" enabled_by_default="false" />
+    <inspection_tool class="TypeScriptValidateJSTypes" enabled="false" level="WEAK WARNING" enabled_by_default="false" />
     <inspection_tool class="UnnecessaryContinueJS" enabled="true" level="WARNING" enabled_by_default="false">
       <scope name="one.core Source and Tests" level="WARNING" enabled="true" />
     </inspection_tool>

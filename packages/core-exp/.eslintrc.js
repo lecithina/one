@@ -3,39 +3,13 @@ module.exports = {
     // eslint recommended defaults can be found in [INSTALL_DIR]/eslint/conf/eslint.json
     'extends': [
         'eslint:recommended',
-        'plugin:flowtype/recommended',
-        'plugin:import/errors',
-        'plugin:import/warnings'
+        'plugin:@typescript-eslint/recommended'
     ],
-    'parser': 'babel-eslint',
+    'parser': '@typescript-eslint/parser',
     'parserOptions': {
-        'ecmaVersion': 6,
-        'ecmaFeatures': {
-            'impliedStrict': false,
-            'arrowFunctions': true,
-            'binaryLiterals': true,
-            'blockBindings': true,
-            'classes': false,  // NO WAY!
-            'defaultParams': true,
-            'destructuring': true,
-            'forOf': true,
-            'generators': true,
-            'modules': false,  // turn on when moving to true ES 2015 modules
-            'newTarget': true,
-            'objectLiteralComputedProperties': true,
-            'objectLiteralDuplicateProperties': false,
-            'objectLiteralShorthandMethods': true,
-            'objectLiteralShorthandProperties': true,
-            'octalLiterals': false,
-            'regexUFlag': true,
-            'regexYFlag': true,
-            'restParams': true,
-            'spread': true,
-            'superInFunctions': false,
-            'templateStrings': true,
-            'unicodeCodePointEscapes': true
-        },
-        'sourceType': 'module'
+        'ecmaFeatures': {},
+        'project': './tsconfig.json',
+        'tsconfigRootDir': '.'
     },
     'env': {
         'es6': true,
@@ -44,8 +18,7 @@ module.exports = {
         'browser': true
     },
     'plugins': [
-        'flowtype',
-        'import',
+        '@typescript-eslint',
         'jsdoc'
     ],
     'rules': {
@@ -72,55 +45,29 @@ module.exports = {
         'jsdoc/require-returns': 'error',
         'jsdoc/valid-types': 'error',
 
-        'flowtype/array-style-complex-type': ['warn', 'verbose'],
-        'flowtype/array-style-simple-type': ['warn', 'verbose'],
-        'flowtype/boolean-style': ['error', 'boolean'],
-        'flowtype/define-flow-type': 'error',
-        'flowtype/delimiter-dangle': 'error',
-        'flowtype/generic-spacing': ['error', 'never'],
-        'flowtype/newline-after-flow-annotation': 'off',
-        'flowtype/no-dupe-keys': 'error',
-        'flowtype/no-existential-type': 'off',
-        'flowtype/no-flow-fix-me-comments': 'off',
-        'flowtype/no-mutable-array': 'off',
-        'flowtype/no-mixed': 'off',
-        'flowtype/no-primitive-constructor-types': 'error',
-        'flowtype/no-types-missing-file-annotation': 'off',
-        // mocha tests use expect(...) which would trigger this rule
-        'flowtype/no-unused-expressions': 'off',
-        'flowtype/no-weak-types': [
+        '@typescript-eslint/prefer-interface': 'off',
+        '@typescript-eslint/array-type': 'off',
+        '@typescript-eslint/indent': ['off', 2],
+        '@typescript-eslint/no-use-before-define': 'off',
+        '@typescript-eslint/no-unused-vars': [
+            'warn',
+            {
+                'vars': 'all',
+                'args': 'all',
+                'argsIgnorePattern': '^_|^ignore',
+                'varsIgnorePattern': '^_|^ignore',
+                'caughtErrors': 'all',
+                'caughtErrorsIgnorePattern': '^ignore'
+            }
+        ],
+        '@typescript-eslint/no-explicit-any': 'off',
+        '@typescript-eslint/explicit-function-return-type': [
             'error',
             {
-                'any': false,
-                'Object': true,
-                'Function': true
+                allowExpressions: true,
+                allowTypedFunctionExpressions: true
             }
         ],
-        'flowtype/object-type-delimiter': 'error',
-        'flowtype/require-compound-type-alias': 'off',
-        'flowtype/require-exact-type': 'off',
-        'flowtype/require-parameter-type': ['off', {'excludeArrowFunctions': 'expressionsOnly'}],
-        'flowtype/require-return-type': ['off', {'excludeArrowFunctions': 'expressionsOnly'}],
-        'flowtype/require-types-at-top': 'off',
-        'flowtype/require-valid-file-annotation': [
-            'off',
-            'always',
-            {
-                'annotationStyle': 'line'
-            }
-        ],
-        'flowtype/require-variable-type': 'off',
-        'flowtype/semi': 'error',
-        'flowtype/sort-keys': 'off',
-        'flowtype/space-after-type-colon': ['error', 'always'],
-        'flowtype/space-before-generic-bracket': ['error', 'never'],
-        'flowtype/space-before-type-colon': ['error', 'never'],
-        'flowtype/type-id-match': 'off',
-        'flowtype/type-import-style': 'off',
-        'flowtype/union-intersection-spacing': ['error', 'always'],
-        'flowtype/use-flow-type': 'error',
-
-        'import/no-duplicates': 'error',
 
         // -------------------------------------------------------------------------
         // eslint rules
@@ -241,7 +188,7 @@ module.exports = {
         // Disallow string concatenation when using _dirname and _filename
         'no-path-concat': 'error',
         // Disallow redeclaring variables
-        'no-redeclare': ['error', { 'builtinGlobals': true }],
+        'no-redeclare': ['error', {'builtinGlobals': true}],
         // Disallows unnecessary return await: WE USE THAT - needed to (some day) get an async.
         // stack trace
         'no-return-await': 'off',
@@ -269,7 +216,7 @@ module.exports = {
         // Disallow negating the left operand of relational operators
         'no-unsafe-negation': 'error',
         'no-unused-vars': [
-            'warn',
+            'off',
             {
                 'vars': 'all',
                 'args': 'all',
@@ -305,6 +252,7 @@ module.exports = {
             {'blankLine': 'any', 'prev': 'case', 'next': '*'},
             {'blankLine': 'always', 'prev': '*', 'next': ['export', 'cjs-export']},
             {'blankLine': 'always', 'prev': ['export', 'cjs-export'], 'next': '*'},
+            {'blankLine': 'any', 'prev': ['export', 'cjs-export'], 'next': ['export', 'cjs-export']},
             {'blankLine': 'always', 'prev': '*', 'next': ['while', 'switch', 'for']},
             {'blankLine': 'always', 'prev': '*', 'next': ['block', 'block-like']},
             {'blankLine': 'any', 'prev': 'case', 'next': ['block', 'block-like']},
@@ -373,9 +321,6 @@ module.exports = {
         'use-isnan': 'error'
     },
     'settings': {
-        'flowtype': {
-            'onlyFilesWithFlowAnnotation': false
-        },
         'jsdoc': {
             'tagNamePreference': {
                 'function': 'function',

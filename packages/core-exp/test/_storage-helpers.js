@@ -1,11 +1,6 @@
-// @flow
 'use strict';
 
-/* eslint-disable no-console */
-
-/*::
-import type {AnyObject, InstanceObj} from '../lib/core-types.js.flow';
- */
+/* eslint-disable no-console, @typescript-eslint/no-var-requires, @typescript-eslint/no-use-before-define */
 
 const Instance = require('../lib/instance.js');
 const StorageBase = require('../lib/system/storage-base.js');
@@ -17,12 +12,7 @@ const TestTypes = require('./_register-types.js');
 const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === '[object Window]';
 const defaultDbName = 'testDb';
 
-// This is only used when the system is "browser". If the contents of lib/system/ is something
-// different from browser files Flow will find that the "db" property is not defined. To prevent
-// that we use the inline Flow type annotation and to make the intention completely clear we
-// include the isBrowser switch to prevent loading any other storage-base module but the one for
-// the browser.
-const StorageBaseBrowser/*: AnyObject*/ = isBrowser ? require('../lib/system/storage-base.js') : {};
+const StorageBaseBrowser = isBrowser ? require('../lib/system/storage-base.js') : {};
 
 module.exports.deleteTestDB = isBrowser ?
 

@@ -1,8 +1,9 @@
-// @flow
 'use strict';
 
+/* eslint-disable @typescript-eslint/no-var-requires */
+
 /*::
-import type {RecipeObj} from '../lib/core-types.js.flow';
+import {RecipeObj} from '../lib/core-types.js.flow';
  */
 
 const expect = require('chai').expect;

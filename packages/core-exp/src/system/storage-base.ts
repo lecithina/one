@@ -1,0 +1,250 @@
+'use strict';
+
+/**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/* eslint-disable @typescript-eslint/no-unused-vars, require-await */
+
+/**
+ * @module
+ */
+
+import {OneUnversionedObjectTypes, SHA256Hash} from '../core-types.js';
+import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage.js';
+import {StorageDirTypes} from '../storage-base-common.js';
+
+/**
+ * The arguments are different depending on the concrete platform. React Native and node.js want
+ * a directory (string), for example, the browser wants a name of an IndexedDB database.
+ * @static
+ * @async
+ * @param {SHA256Hash} instanceIdHash
+ * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
+ * created, including all directories. If `false` and the instance does not exist the promise is
+ * rejected with an error.
+ * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
+ * the instance is initialized. All files means *every single file*. Storage is wiped clean.
+ * @param {string} [directory] - Platform dependent optional identifier of the storage location
+ * @returns {Promise<undefined>}
+ * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
+ */
+export async function initStorage (
+    instanceIdHash: SHA256Hash,
+    createIfMissing: boolean = false,
+    wipeStorage: boolean = false,
+    directory?: string
+): Promise<void> {
+    throw new Error('dummy');
+}
+
+/**
+ * @static
+ * @async
+ * @param {string} filename
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {Promise<string>}
+ * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
+ * cannot be found
+ */
+export async function readUTF8TextFile (
+    filename: string,
+    type: StorageDirTypes = 'objects'
+): Promise<string> {
+    throw new Error('dummy');
+}
+
+/**
+ * **Note that existing files will not be overwritten!** That is because this function is
+ * made for our special context, where all files are stored under their SHA-256 hash as name, so
+ * overwriting a file would make no sense.
+ *
+ * **This function MUST be called from a "serialized" parent function that limits access to
+ * the given filename to one function (promise) at a time!**
+ * @static
+ * @async
+ * @param {string} contents
+ * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string (new, exists).
+ * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
+ */
+export async function writeUTF8TextFile (
+    contents: string,
+    filename: string,
+    type: StorageDirTypes = 'objects'
+): Promise<ObjectCreationStatus> {
+    throw new Error('dummy');
+}
+
+/**
+ * Used in version-map-updater and reverse-map-updater when removing entries from maps as part
+ * of Plan rollback.
+ *
+ * **Note that existing files will be overwritten!** That is because this function is made
+ * for our special context, where all files are stored under their SHA-256 hash as name, so
+ * overwriting a file would make no sense.
+ *
+ * **This function MUST be called from a "serialized" parent function that limits access to
+ * the given filename to one function (promise) at a time!**
+ *
+ * The file is silently created if it does not exist.
+ * @static
+ * @async
+ * @param {string} contents
+ * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
+ * @param {('version-maps' | 'reverse-maps')} type
+ * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string (new).
+ * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
+ * the 3rd parameter is not "reverse-maps" or "version-maps"
+ */
+export async function writeUTF8SystemMapFile (
+    contents: string,
+    filename: string,
+    type: 'version-maps' | 'reverse-maps'
+): Promise<ObjectCreationStatus> {
+    throw new Error('dummy');
+}
+
+/**
+ * **This function is reserved for system internal version-map and reverse-map files.** All other
+ * files written by ONE are static, and apart from Plan object files saved under the SHA-256
+ * hash of their contents.
+ * @static
+ * @async
+ * @param {string} contents
+ * @param {string} filename - Plain filename without directory
+ * @param {('reverse-maps'|'version-maps')} type
+ * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
+ * method
+ * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
+ * the 3rd parameter is not "reverse-maps" or "version-maps"
+ */
+export async function appendUTF8SystemMapFile (
+    contents: string,
+    filename: string,
+    type: 'reverse-maps' | 'version-maps'
+): Promise<ObjectCreationStatus> {
+    throw new Error('dummy');
+}
+
+/**
+ * This function supports the higher-level storage function that determines a stored files type.
+ * By default the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
+ * position as well as the number of bytes can be adjusted.
+ * @static
+ * @async
+ * @param {string} filename
+ * @param {number} [position=0]
+ * @param {number} [length=100]
+ * @returns {Promise<string>} Returns length characters of the contents of the given file.
+ * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
+ * cannot be found
+ */
+export async function getNCharacters (
+    filename: string,
+    position: number = 0,
+    length: number = 100
+): Promise<string> {
+    throw new Error('dummy');
+}
+
+/**
+ * @static
+ * @async
+ * @param {string} filename - With full path
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {Promise<boolean>}
+ * @throws {TypeError} Throws a `TypeError` if no filename is given
+ */
+export async function exists (
+    filename: string,
+    type: StorageDirTypes = 'objects'
+): Promise<boolean> {
+    throw new Error('dummy');
+}
+
+/**
+ * @static
+ * @async
+ * @returns {Promise<SHA256Hash[]>}
+ */
+export async function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
+    throw new Error('dummy');
+}
+
+/**
+ * @static
+ * @async
+ * @returns {Promise<SHA256Hash[]>}
+ */
+export async function listAllIdHashes (): Promise<Array<SHA256Hash>> {
+    throw new Error('dummy');
+}
+
+/**
+ * @static
+ * @async
+ * @returns {Promise<Array<string>>}
+ */
+export async function listAllReverseMapNames (): Promise<Array<string>> {
+    throw new Error('dummy');
+}
+
+/**
+ * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
+ * object it simply returns "BINARY".
+ * @static
+ * @async
+ * @param {SHA256Hash} hash - Hash identifying a ONE object in storage
+ * @returns {Promise<string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
+ * if the given string does not look like ONE object microdata
+ */
+export async function getFileType (hash: SHA256Hash): Promise<string | 'BINARY'> {
+    throw new Error('dummy');
+}
+
+/**
+ * The string will be stored under the name resulting from calculation of a crypto-hash over the
+ * string.
+ *
+ * This function is safe to be used in multi-step asynchronous writing operations: It only
+ * writes to files using their contents' SHA-256 as filename. That means even if, as part
+ * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
+ * possible to lose anything.
+ * @static
+ * @async
+ * @param {string} str - A UTF-8 string
+ * @returns {Promise<FileCreation>} A promise with the result of the object creation.
+ */
+export async function storeUTF8Clob (str: string): Promise<FileCreation> {
+    throw new Error('dummy');
+}
+
+/**
+ * **TESTING ONLY** (that's why it is declared as private by JSDoc tag)
+ *
+ * **No reverse map updates**
+ *
+ * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
+ * @private
+ * @static
+ * @async
+ * @param {Array<OneUnversionedObjectTypes>} objs - Unversioned ONE objects in Javascript object
+ * form.
+ * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
+ * creation.
+ */
+export async function storeUnversionedObjects<T extends OneUnversionedObjectTypes> (
+    objs: ReadonlyArray<T>
+): Promise<Array<UnversionedObjectResult<T>>> {
+    throw new Error('dummy');
+}

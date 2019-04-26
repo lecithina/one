@@ -1,17 +1,16 @@
-// @flow
 'use strict';
 
-/* eslint-disable no-console, arrow-parens */
+/* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
 /*::
-import type {
+import {
     AnyObjectCreation,
     FileCreation,
     UnversionedObjectResult,
     VersionedObjectResult,
     WriteStorageApi
 } from '../lib/storage.js.flow';
-import type {
+import {
     ReferenceToIdObj,
     PersonObj,
     ReferenceObj,
@@ -19,7 +18,7 @@ import type {
     OneVersionedObjectTypes,
     OneObjectTypes
 } from '../lib/core-types.js.flow';
-import type {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
+import {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
 */
 
 const chai = require('chai');

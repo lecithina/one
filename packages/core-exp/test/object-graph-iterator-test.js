@@ -1,12 +1,6 @@
-// @flow
 'use strict';
 
-/* eslint-disable no-console, no-await-in-loop, arrow-parens */
-
-/*::
-import type {Null} from '../lib/core-types.js.flow';
-import type {IteratorCbParam} from '../lib/object-graph-iterator.js.flow';
- */
+/* eslint-disable no-console, no-await-in-loop, arrow-parens, @typescript-eslint/no-var-requires */
 
 const chai = require('chai');
 const expect = chai.expect;

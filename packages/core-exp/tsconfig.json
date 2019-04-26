@@ -1,0 +1,36 @@
+{
+    "compilerOptions": {
+        "noEmit": true,
+        "outDir": "./lib/",
+        "isolatedModules": true,
+        "esModuleInterop": true,
+        "lib": [
+            "esnext",
+            "dom"
+        ],
+        "module": "commonjs",
+        "target": "esnext",
+        "strict": true,
+        "strictBindCallApply": true,
+        "newLine": "LF",
+        "allowJs": true,
+        "checkJs": true,
+        "noUnusedLocals": true,
+        "removeComments": true,
+        "preserveConstEnums": true,
+        "sourceMap": true,
+        "forceConsistentCasingInFileNames": true,
+        "noImplicitReturns": true
+    },
+    "include": [
+        "src",
+        "node_modules/typescript/lib/typescriptServices.d.ts"
+    ],
+    "exclude": [
+        ".*.js",
+        "lib/**",
+        "doc/**",
+        "flow-typed/**",
+        "tools/**"
+    ]
+}

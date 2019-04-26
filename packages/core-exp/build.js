@@ -1,8 +1,15 @@
 #!/usr/bin/env node
-// @flow
 'use strict';
 
-/* eslint-disable global-require, no-await-in-loop, no-console, require-jsdoc */
+/*
+  eslint-disable
+  global-require,
+  no-await-in-loop,
+  no-console,
+  require-jsdoc,
+  @typescript-eslint/no-var-requires,
+  @typescript-eslint/no-use-before-define
+ */
 
 /**
  * @file Build project files for node.js, React-Native or for browsers, and strip Flow type
@@ -33,12 +40,14 @@ const BABEL_MODULE_TARGETS = {
 
 const BABEL_OPTS = {
     presets: [
-        '@babel/preset-flow'
+        '@babel/preset-typescript'
         // 'minify'
     ],
     plugins: [
+        '@babel/proposal-class-properties',
+        '@babel/proposal-object-rest-spread'
         // '@babel/plugin-transform-typescript',
-        '@babel/plugin-transform-runtime'
+        // '@babel/plugin-transform-runtime'
     ],
     comments: false
 };
@@ -224,21 +233,23 @@ async function transformAndWriteJsFile (
         join('lib', 'system', file) :
         join('lib', dir, file);
 
-    console.log(`Processing file ${join('src', dir, file)}  ⇒  ${relDestination}[.flow]`);
+    console.log(`Processing file ${join('src', dir, file)}  ⇒  ${relDestination.replace(/\.ts$/, '')}[.ts]`);
 
-    const destination = join(__dirname, relDestination);
+    const destination = join(__dirname, relDestination.replace(/\.ts$/, ''));
+
+    BABEL_OPTS.filename = file;
 
     try {
         const transformedCode = await transform(code, BABEL_OPTS, removeEndings);
-        await writeFile(destination, transformedCode, {flag: 'w'});
+        await writeFile(destination + '.js', transformedCode, {flag: 'w'});
     } catch (err) {
         return console.error(`Error processing ${file}:\n`, err);
     }
 
-    if (destination.endsWith(join('tools', file))) {
-        await chmod(destination, '755');
+    if (destination.endsWith(join('tools', file.replace(/\.ts$/, '')))) {
+        await chmod(destination + '.js', '755');
     } else {
-        await writeFile(destination + '.flow', code, {flag: 'w'});
+        // await writeFile(destination + '.ts', code, {flag: 'w'});
     }
 }
 
@@ -301,7 +312,7 @@ async function processAllFiles (system/*: string*/)/*: Promise<void>*/ {
 
         await Promise.all(
             (await readDir(join(__dirname, 'src', dir)))
-            .filter(file => file.endsWith('.js'))
+            .filter(file => file.endsWith('.ts'))
             .map(file => transformAndWriteJsFile(join('.', dir), file, system === 'moddable'))
         );
     }

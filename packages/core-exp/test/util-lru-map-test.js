@@ -1,8 +1,9 @@
-// @flow
 'use strict';
 
+/* eslint-disable @typescript-eslint/no-var-requires */
+
 /*::
-import type {LruMapObj} from '../lib/util/lru-map.js.flow';
+import {LruMapObj} from '../lib/util/lru-map.js.flow';
  */
 
 const expect = require('chai').expect;

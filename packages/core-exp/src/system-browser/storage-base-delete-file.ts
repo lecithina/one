@@ -1,0 +1,61 @@
+'use strict';
+
+/**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * @private
+ * @module
+ */
+
+import {StorageDirTypes} from '../storage-base-common.js';
+
+import {getDbInstance} from './storage-base.js';
+
+/**
+ * This method removes an entry from the IndexedDB database. If the key does not exist nothing
+ * happens, no error is thrown.
+ *
+ * **Note:** There will be no error if the file to be deleted does not exist to begin with.
+ * @static
+ * @param {string} filename - The key to be deleted from the database
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`.
+ * @throws {TypeError} Throws a `TypeError` if no filename is given of the IndexedDB database
+ * has not yet been initialized
+ */
+export function deleteFile (
+    filename: string,
+    type: StorageDirTypes = 'objects'
+): Promise<void> {
+    return new Promise((resolve, reject): void => {
+        // Errors created inside the promise because this could legitimately happen in production.
+        // NOTE: throw synchronous errors (also prevents any further execution of the function),
+        // reject() is used for ASYNCHRONOUS errors.
+        if (filename === undefined) {
+            throw new TypeError('No filename given');
+        }
+
+        const transaction: IDBTransaction = getDbInstance().transaction(type, 'readwrite');
+
+        // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
+        // may not be on the disk yet. At this point the browser told the OS to write the data
+        // but there is no guarantee it actually happened.
+        transaction.oncomplete = (): void => resolve();
+
+        const objectStore: IDBObjectStore = transaction.objectStore(type);
+
+        // According to https://stackoverflow.com/a/14636293/544779 there will be no error if
+        // the key does not exist - which is what we want.
+        const request: IDBRequest = objectStore.delete(filename);
+
+        request.onerror = (): void => reject(request.error);
+
+        // Unused, because the delete is not final yet, only when the transaction is complete.
+        // request.onsuccess = event => {};
+    });
+}

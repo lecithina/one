@@ -1,5 +1,6 @@
-// @flow
 'use strict';
+
+/* eslint-disable @typescript-eslint/no-var-requires */
 
 const expect = require('chai').expect;
 
@@ -437,7 +438,6 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should not convert imploded object', () => {
-        // $FlowFixMe - Imploded objects don't yet have Flow support
         const microdataFn = () => convertObjToMicrodata({
             type: 'Access',
             object: {
@@ -462,7 +462,6 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should FAIL to convert imploded object with incorrect reference type', () => {
-        // $FlowFixMe - Imploded objects don't yet have Flow support
         const microdataFn = () => convertObjToMicrodata({
             type: 'Grant',
             accessIsGrantedTo: {
@@ -503,7 +502,6 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should FAIL to convert object with a missing ID property to microdata', () => {
-        // $FlowExpectedError - Test for failure
         const microdataFn = () => convertObjToMicrodata({
             type: 'Person',
             // ID property "email" is missing
@@ -516,7 +514,6 @@ describe('Object to Microdata conversion tests', () => {
     it(
         'should FAIL to convert object with an array on a single-value-property to microdata',
         () => {
-            // $FlowExpectedError - Test for failure
             const microdataFn = () => convertObjToMicrodata({
                 type: 'Person',
                 email: 'foo@test.com',

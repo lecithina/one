@@ -1,5 +1,6 @@
-// @flow
 'use strict';
+
+/* eslint-disable @typescript-eslint/no-var-requires */
 
 const expect = require('chai').expect;
 
@@ -299,7 +300,6 @@ describe('Object find references tests', () => {
     });
 
     after(() => {
-        // $FlowExpectedError - Flow does not know about restore() - that's okay
         StorageUnversionedObjects.getObject.restore();
     });
 });

@@ -1,7 +1,6 @@
-// @flow
 'use strict';
 
-/* eslint-disable padding-line-between-statements */
+/* eslint-disable padding-line-between-statements, @typescript-eslint/no-var-requires */
 
 const expect = require('chai').expect;
 

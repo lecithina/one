@@ -1,20 +1,19 @@
-// @flow
 'use strict';
 
-/* eslint-disable no-console, arrow-parens */
+/* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
 /*::
-import type {
+import {
     AnyObjectCreation,
     FileCreation,
     VersionedObjectResult,
     WriteStorageApi
 } from '../lib/storage.js.flow';
-import type {
+import {
     InstanceObj,ModuleObj,PersonObj,PlanObj,RecipeObj,ReferenceObj,OneUnversionedObjectTypes,
     OneVersionedObjectTypes
 } from '../lib/core-types.js.flow';
-import type {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
+import {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
  */
 
 const expect = require('chai').expect;
@@ -184,7 +183,6 @@ describe('Storage reverse map test', () => {
 
             expect(codeCreationResult.obj.type).to.equal('Module');
             expect(codeCreationResult.obj.name).to.equal('@module/ReferenceTestPlan');
-            // $FlowExpectedError - requires is optional but here always present
             expect(codeCreationResult.obj.requires.length).to.equal(0);
             expect(codeCreationResult.obj.code).to.deep.equal({
                 type: 'ReferenceToClob',
@@ -362,7 +360,6 @@ describe('Storage reverse map test', () => {
             const expectedPersonVersionMapObj = expectedPlanObjHash + ',' + expectedPersonObjHash + '\n';
 
             expect(
-                // $FlowExpectedError - ignore Flow's complaint about possible undefined
                 actualVersionMaps.get(expectedPersonIdHash).substr(17)
             ).to.equal(expectedPersonVersionMapObj);
 
