@@ -1,16 +1,11 @@
-// @flow
 'use strict';
 
-/* eslint-disable arrow-parens */
-
-/*::
-import type {RecipeObj, RecipeRule} from '../lib/core-types.js.flow';
- */
+/* eslint-disable arrow-parens, @typescript-eslint/no-var-requires */
 
 const CoreTypes = require('../lib/core-types.js');
 const ObjectRecipes = require('../lib/object-recipes.js');
 
-const RECIPES/*: Array<RecipeObj>*/ = [
+const RECIPES = [
     {
         type: 'Recipe',
         name: 'OneTest$KeyValueMap',
@@ -483,8 +478,8 @@ const RECIPES/*: Array<RecipeObj>*/ = [
 module.exports.RECIPES = RECIPES;
 
 module.exports.VERSIONED_OBJECTS = RECIPES.reduce(
-    (arr/*: Array<string>*/, recipe/*: RecipeObj*/)/*: Array<string>*/ => {
-        if (recipe.rule.some((rule/*: RecipeRule*/)/*: boolean*/ => rule.isId === true)) {
+    (arr, recipe) => {
+        if (recipe.rule.some(rule => rule.isId === true)) {
             arr.push(recipe.name);
         }
 
@@ -494,7 +489,7 @@ module.exports.VERSIONED_OBJECTS = RECIPES.reduce(
 );
 
 module.exports.addTestTypes = function () {
-    RECIPES.forEach((recipe/*: RecipeObj*/) => {
+    RECIPES.forEach(recipe => {
         if (!ObjectRecipes.hasRecipe(recipe.name)) {
             ObjectRecipes.addRecipeToRuntime(recipe);
         }

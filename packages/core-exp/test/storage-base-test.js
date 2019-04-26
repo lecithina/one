@@ -1,15 +1,14 @@
-// @flow
 'use strict';
 
-/* eslint-disable no-console, arrow-parens, no-await-in-loop */
+/* eslint-disable no-console, arrow-parens, no-await-in-loop, @typescript-eslint/no-var-requires */
 
 /*::
-import type {
+import {
   AnyObjectCreation, FileCreation, VersionedObjectResult, UnversionedObjectResult,
   WriteStorageApi
 } from '../lib/storage.js.flow';
-import type {SimpleWriteStream} from '../lib/storage-base-common.js.flow';
-import type {
+import {SimpleWriteStream} from '../lib/storage-base-common.js.flow';
+import {
   InstanceObj,PersonObj,PlanObj,RecipeObj,ReferenceObj
 } from '../lib/core-types.js.flow';
  */
@@ -303,10 +302,7 @@ describe('Storage base test', () => {
 
     it('should FAIL to store a versioned object unversioned', async () => {
         // CREATE TEST MODULE
-        const objectCreationFAILModule = (
-            WriteStorage/*: WriteStorageApi*/
-            // $FlowExpectedError - that's the point!
-        )/*: Promise<AnyObjectCreation>*/ => WriteStorage.storeUnversionedObject({
+        const objectCreationFAILModule = WriteStorage => WriteStorage.storeUnversionedObject({
             type: 'Person',
             email: 'winfried@mail.com'
         });
@@ -342,10 +338,7 @@ describe('Storage base test', () => {
 
     it('should FAIL to store an unversioned object versioned', async () => {
         // CREATE TEST MODULE
-        const objectCreationFAILModule = (
-            WriteStorage/*: WriteStorageApi*/
-            // $FlowExpectedError - that's the point!
-        )/*: Promise<AnyObjectCreation>*/ => WriteStorage.storeVersionedObject({
+        const objectCreationFAILModule = WriteStorage => WriteStorage.storeVersionedObject({
             type: 'OneTest$KeyValueMap',
             name: 'test 1 Obj',
             keyJsType: 'number',

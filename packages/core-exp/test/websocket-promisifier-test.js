@@ -1,16 +1,6 @@
-// @ flow
 'use strict';
 
-/* eslint-disable no-console, arrow-parens */
-
-/*::
-import type {AnyObject, Null, Void} from '../lib/core-types.js.flow';
-import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js.flow';
-import type {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
-import type {
-  FileCreation, UnversionedObjectResult, WriteStorageApi
-} from '../lib/storage.js.flow';
- */
+/* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
 /*******************************************************************
  *
@@ -49,8 +39,11 @@ const moduleCodeForWsTestFileCreation = `
 'use strict;'
 
 module.exports.createObjects = ` + (
-    async function (WriteStorage/*: WriteStorageApi*/) {
-        const clobResult/*: FileCreation*/ = await WriteStorage.storeUTF8Clob(`
+    /**
+     * @param {Object} WriteStorage
+     */
+    async function (WriteStorage) {
+        const clobResult/** FileCreation*/ = await WriteStorage.storeUTF8Clob(`
 5.3 Somatosensory Neurons have Receptive Fields
 
 Each subcortical somatosensory neuron responds to modality-specific stimuli applied to a specific
@@ -72,7 +65,8 @@ receptive fields are required.
 
 `.repeat(100));
 
-        const blobStream/*: SimpleWriteStream*/ = WriteStorage.createFileWriteStream();
+        /** @type import('../src/storage-base-common.js').SimpleWriteStream */
+        const blobStream = WriteStorage.createFileWriteStream();
 
         blobStream.promise.catch(err => console.log(err));
 
@@ -86,7 +80,8 @@ receptive fields are required.
             blobStream.write(uint8Array.buffer);
         }
 
-        const blobResult/*: FileCreation*/ = await blobStream.end();
+        /** @type import('../src/storage.js').FileCreation */
+        const blobResult = await blobStream.end();
 
         return WriteStorage.storeUnversionedObject({
             type: 'OneTest$ReferenceTest',
@@ -109,28 +104,29 @@ const MESSAGE_TYPES = {
 };
 
 describe('WebSocket promisifier and Streams tests', () => {
-    let WS1/*: WebsocketPromisifierAPI */;
-    let WS2/*: WebsocketPromisifierAPI */;
+    let WS1/** WebsocketPromisifierAPI */;
+    let WS2/** WebsocketPromisifierAPI */;
 
     let fileCreationResult;
 
+    /* @param {SHA256Hash} hash*/
     const getObjectThroughStream = (
-        hash/*: SHA256Hash*/,
-        encoding/*: Void<'base64'>*/
-    )/*: SimpleReadStream*/ => Storage.createFileReadStream(hash, encoding);
+        hash,
+        encoding/** Void<'base64'>*/
+    )/** SimpleReadStream*/ => Storage.createFileReadStream(hash, encoding);
 
-    const doMath = (n/*: number */)/*: number*/ => {
+    const doMath = (n/** number */)/** number*/ => {
         return n * n;
     };
 
-    const doNothing = async ()/*: Promise<void>*/ => {
+    const doNothing = async ()/** Promise<void>*/ => {
         await PromiseUtils.wait(10);
     };
 
     const commServerUrl = 'ws://127.0.0.1:8000/';
     const commServerGroupName = 'tests-' + UUID;
 
-    const fakeWritestorageApiObj/*: AnyObject*/ = {
+    const fakeWritestorageApiObj/** AnyObject*/ = {
         createFileWriteStream: StorageStreams.createFileWriteStream
     };
 
@@ -221,7 +217,8 @@ describe('WebSocket promisifier and Streams tests', () => {
             code: 0
         };
 
-        const wsObj/*: WebsocketPromisifierAPI*/ = WSPromisifier.createWebsocketPromisifier(fakeWritestorageApiObj);
+        /** @type WebsocketPromisifierAPI */
+        const wsObj = WSPromisifier.createWebsocketPromisifier(fakeWritestorageApiObj);
 
         try {
             await wsObj.connect(commServerUrl, commServerGroupName);

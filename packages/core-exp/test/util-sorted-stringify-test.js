@@ -1,7 +1,6 @@
-// @flow
 'use strict';
 
-/* eslint-disable require-jsdoc, no-sparse-arrays */
+/* eslint-disable require-jsdoc, no-sparse-arrays, @typescript-eslint/no-var-requires */
 
 const expect = require('chai').expect;
 

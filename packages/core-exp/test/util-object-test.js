@@ -1,10 +1,6 @@
-// @flow
 'use strict';
 
-/*::
-import type {AnyObject} from '../lib/core-types.js';
-import type {LinkedObjectsList} from '../lib/util/object-find-links.js.flow';
- */
+/* eslint-disable @typescript-eslint/no-var-requires */
 
 const expect = require('chai').expect;
 
@@ -134,7 +130,6 @@ describe('Object helpers tests', () => {
     it('calculateIdHashOfObj should throw an error when given an imploded object', async () => {
         try {
             // This object has an ID property that is a reference
-            // $FlowExpectedError - Types for ONE objects don't included imploded representation
             await ObjectUtils.calculateIdHashOfObj({
                 type: 'Instance',
                 name: 'Instance Name',
@@ -157,9 +152,7 @@ describe('Object helpers tests', () => {
             await ObjectUtils.calculateHashOfObj({
                 type: 'OneTest$Email',
                 messageID: 'dummy-123.123@dummy.com',
-                // $FlowExpectedError - deliberately the wrong object type
                 from: [{type: 'Person', email: 'Asomeone@somewhere.org'}],
-                // $FlowExpectedError - deliberately the wrong object type
                 to: [{type: 'Person', email: 'Bsomeother@someother.com'}],
                 subject: 'Imploded dummy email',
                 date: 1438424218122
@@ -232,7 +225,6 @@ describe('Object helpers tests', () => {
     });
 
     after(() => {
-        // $FlowExpectedError - Flow does not know about restore() - that's okay
         StorageUnversionedObjects.getObject.restore();
     });
 });

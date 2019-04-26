@@ -1,13 +1,6 @@
-// @flow
 'use strict';
 
-/* eslint-disable no-await-in-loop */
-
-/*::
-import type {Null} from '../lib/core-types.js.flow';
-import type {IteratorCbParam} from '../lib/object-graph-iterator.js.flow';
-import type {WriteStorageApi} from '../lib/storage.js.flow';
- */
+/* eslint-disable no-await-in-loop, @typescript-eslint/no-var-requires */
 
 const expect = require('chai').expect;
 

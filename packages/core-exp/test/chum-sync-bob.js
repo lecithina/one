@@ -1,18 +1,6 @@
-// @flow
 'use strict';
 
-/* eslint-disable no-console, arrow-parens */
-
-/*::
-import type {
-    ChumObj, PersonObj, AccessObj, ReferenceToIdObj, ReferenceObj,
-    OneUnversionedObjectTypes, OneVersionedObjectTypes
-} from '../lib/core-types.js.flow';
-import type {
-    AnyObjectCreation, SetAccessMode, SetAccessParam, VersionedObjectResult
-} from '../lib/storage.js.flow';
-import type {ProcessComRequest, ProcessComResponse} from './chum-sync-alice-test.js';
- */
+/* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
 const ObjectUtils = require('../lib/util/object.js');
 const MessageBus = require('../lib/message-bus.js').createMessageBus('test:chum-sync-bob');
@@ -39,14 +27,9 @@ let stop;
 let iterations;
 
 function send (obj/*: ProcessComResponse*/)/*: void*/ {
-    const json = JSON.stringify(obj, errObjConverter);
-
-    // Make Flow happy
-    if (typeof process.send !== 'function') {
-        throw Error('process.send is not a function');
-    }
-
-    return process.send(json);
+    return process.send(
+        JSON.stringify(obj, errObjConverter)
+    );
 }
 
 async function init ()/*: Promise<void>*/ {
@@ -125,16 +108,6 @@ async function onGoingChum ()/*: Promise<VersionedObjectResult<ChumObj>>*/ {
     );
 }
 
-function installStorageEventHandler ()/*: void*/ {
-    MessageBus.on('StoredOneObjects', filterStorageEvents);
-    MessageBus.send('info', 'Started storage listener');
-}
-
-function removeStorageEventHandler ()/*: void*/ {
-    MessageBus.remove('StoredOneObjects', filterStorageEvents);
-    MessageBus.send('info', 'Stopped storage listener');
-}
-
 function filterStorageEvents (_, msg/*: any*/)/*: void*/ {
     if (msg.type === 'OneTest$TestVersioned') {
         if (msg.start === 0) {
@@ -151,6 +124,16 @@ function filterStorageEvents (_, msg/*: any*/)/*: void*/ {
         console.log(`receivedTime: ${now}ms`);
         console.log(`time diff: ${now - msg.date}ms`);*/
     }
+}
+
+function installStorageEventHandler ()/*: void*/ {
+    MessageBus.on('StoredOneObjects', filterStorageEvents);
+    MessageBus.send('info', 'Started storage listener');
+}
+
+function removeStorageEventHandler ()/*: void*/ {
+    MessageBus.remove('StoredOneObjects', filterStorageEvents);
+    MessageBus.send('info', 'Stopped storage listener');
 }
 
 process.on('message', (msg/*: ProcessComRequest*/)/*: void*/ => {
@@ -250,7 +233,7 @@ process.on('message', (msg/*: ProcessComRequest*/)/*: void*/ => {
 
                 ModuleLoader.load(moduleName).then(() => {
                     const module = ModuleLoader.requireModule(moduleName);
-                    // module[fnName]('blub');
+                    // module[fnName]('blob');
                     send({id: msg.id, data: module.hasOwnProperty(fnName)});
                 });
                 break;

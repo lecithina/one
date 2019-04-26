@@ -1,35 +1,11 @@
-// @flow
 'use strict';
 
-/* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens */
+/* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens, @typescript-eslint/no-var-requires */
 
 /*
  * If you want to adjust the directory you will have to do it here and in chumSyncTestBob
  * Conf.NAME.initialDataObj.directory
  */
-
-/*::
-import type {
-    AccessObj,
-    ChumObj,
-    ReferenceToIdObj,
-    PersonObj,
-    ReferenceObj
-} from '../lib/core-types.js.flow';
-import type {SetAccessMode, SetAccessParam, VersionedObjectResult} from '../lib/storage.js.flow';
-
-export type ProcessComRequest = {|
-    type: number,
-    id: number,
-    data?: mixed
-|};
-
-export type ProcessComResponse = {|
-    id: number,
-    data?: mixed,
-    error?: Error
-|};
-*/
 
 const chai = require('chai');
 const expect = chai.expect;
@@ -723,10 +699,8 @@ describe('ChumSync Alice tests', () => {
             // CREATE BLOB
             // ##################################################################################
 
-            // ArrayBuffer is a lie it's a normal Buffer but then Flow is happy and it
-            // works anyway xD
-            // eslint-disable-next-line
-            const blobBuffer/*: ArrayBuffer*/ = await readFile(__dirname + '/index.html');
+            // eslint-disable-next-line no-path-concat
+            const blobBuffer = await readFile(__dirname + '/index.html');
 
             /**
              * This method (createFileWriteStream) should not be called directly except for
@@ -763,10 +737,9 @@ describe('ChumSync Alice tests', () => {
             // CREATE BIG (13.9MB) BLOB
             // ##################################################################################
 
-            // ArrayBuffer is a lie it's a normal Buffer but then Flow is happy and it
-            // works anyway xD
-            // eslint-disable-next-line
-            const bigBlobBuffer/*: ArrayBuffer*/ = await readFile(__dirname + '/heic1501a.jpg');
+            // eslint-disable-next-line no-path-concat
+            const bigBlobBuffer = await readFile(__dirname + '/heic1501a.jpg');
+
             /**
              * This method (createFileWriteStream) should not be called directly except for
              * through the Plan, which wraps it to intercept the result (error or success)

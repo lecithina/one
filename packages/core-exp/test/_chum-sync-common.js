@@ -1,17 +1,6 @@
-// @flow
 'use strict';
 
-/* eslint-disable no-console, arrow-parens */
-
-/*::
-import type {
-    ChumObj, PersonObj, AccessObj, OneObjectTypes, ReferenceToIdObj, ReferenceObj
-} from '../lib/core-types.js.flow';
-import type {
-    AnyObjectCreation, SetAccessMode, SetAccessParam, VersionedObjectResult
-} from '../lib/storage.js.flow';
-import type {ProcessComRequest, ProcessComResponse} from './chum-sync-alice-test.js';
- */
+/* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires, @typescript-eslint/no-var-requires */
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const Storage = require('../lib/storage.js');
@@ -38,11 +27,10 @@ module.exports.FUNCTION = FUNCTION;
  * @param {*} value
  * @returns {Object}
  */
-module.exports.errObjConverter = function (_key/*: string*/, value/*: mixed*/)/*: mixed*/ {
+module.exports.errObjConverter = function (_key, value) {
     if (value instanceof Error) {
         return [...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(value)])]
         .reduce((obj, key) => {
-            // $FlowExpectedError - "an index signature is missing in Error"
             obj[key] = value[key];
             return obj;
         }, {});
@@ -55,9 +43,9 @@ module.exports.errObjConverter = function (_key/*: string*/, value/*: mixed*/)/*
  * @param {SetAccessParam} o
  * @returns {Promise<Array<AnyObjectCreation>>}
  */
-module.exports.grantAccess = async (o/*: SetAccessParam*/)/*: Promise<AnyObjectCreation[]>*/ => {
+module.exports.grantAccess = async o => {
     try {
-        // const result/*: Array<VersionedObjectResult<AccessObj>>*/ =
+        // const result =
         return await Storage.createManyObjectsThroughPurePlan(
             {module: '@one/access'},
             [o]
@@ -72,7 +60,7 @@ module.exports.grantAccess = async (o/*: SetAccessParam*/)/*: Promise<AnyObjectC
  * @param {SHA256Hash} hash
  * @returns {Promise<boolean>}
  */
-module.exports.checkExistence = async (hash/*: SHA256Hash*/)/*: Promise<boolean>*/ => {
+module.exports.checkExistence = async hash => {
     try {
         return await Storage.exists(hash);
     } catch (err) {
@@ -85,7 +73,7 @@ module.exports.checkExistence = async (hash/*: SHA256Hash*/)/*: Promise<boolean>
  * @param {OneObjectTypes} object
  * @returns {Promise<AnyObjectCreation>}
  */
-module.exports.createObj = async (object/*: OneObjectTypes*/)/*: Promise<any>*/ => {
+module.exports.createObj = async object => {
     try {
         return await Storage.createSingleObjectThroughPurePlan(
             {

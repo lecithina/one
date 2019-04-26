@@ -1,5 +1,6 @@
-// @flow
 'use strict';
+
+/* eslint-disable @typescript-eslint/no-var-requires */
 
 const chai = require('chai');
 const expect = chai.expect;
@@ -85,7 +86,6 @@ describe('Object deep clone tests', () => {
 
         expect(original.num).to.equal(42);
         expect(original.arr).to.deep.equal([1, 2, 3, 4, 5]);
-        // $FlowExpectedError - Ignore "property not found in c.obj"
         expect(original.obj.newProp).to.be.undefined;
     });
 
@@ -99,7 +99,6 @@ describe('Object deep clone tests', () => {
         if (value instanceof Error) {
             return [...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(value)])]
             .reduce((obj, key) => {
-                // $FlowExpectedError - "an index signature is missing in Error"
                 obj[key] = value[key];
                 return obj;
             }, {});
@@ -110,7 +109,7 @@ describe('Object deep clone tests', () => {
 
     it('Should clone Error objects', () => {
         const err0 = new Error('Foo error');
-        // $FlowExpectedError
+
         err0.code = 1000;
 
         const c0 = clone({prop: err0});
@@ -126,9 +125,7 @@ describe('Object deep clone tests', () => {
 
         const err2 = new EvalError('Foo type error');
         err2.fileName = 'file';
-        // $FlowExpectedError
         err2.code = 123;
-        // $FlowExpectedError
         err2.extraProp = new Date(123456);
 
         const c2 = clone(err2);

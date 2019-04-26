@@ -1,10 +1,9 @@
-// @flow
 'use strict';
 
-/* eslint-disable no-console, no-await-in-loop, arrow-parens, require-jsdoc */
+/* eslint-disable no-console, no-await-in-loop, arrow-parens, require-jsdoc, @typescript-eslint/no-var-requires */
 
 /*::
-import type {
+import {
   NeverFailAsyncErrorWrapper, NeverFailAsyncErrorWrappedFn, ThrottledFunction
 } from '../lib/util/function.js.flow';
  */
@@ -118,7 +117,6 @@ describe('Function helpers tests', () => {
         );
         expect(r1).to.deep.equal({isError: true, msg: 'I am a failed promise!'});
         expect(error).to.be.instanceof(TypeError);
-        // $FlowExpectedError - the onError callback is called and set "error" unknown to Flow
         expect(error.message).to.equal('I am a failed promise!');
 
         error = null;
@@ -128,7 +126,6 @@ describe('Function helpers tests', () => {
         );
         expect(r2).to.deep.equal({isError: true, msg: 'Boo!'});
         expect(error).to.be.instanceof(TypeError);
-        // $FlowExpectedError - the onError callback is called and set "error" unknown to Flow
         expect(error.message).to.equal('Boo!');
     });
 
@@ -147,7 +144,6 @@ describe('Function helpers tests', () => {
         const r1 = await wrappedFunc(15).catch(_err => true);
         expect(r1).to.be.undefined;
         expect(error).to.be.instanceof(TypeError);
-        // $FlowExpectedError - the onError callback is called and set "error" unknown to Flow
         expect(error.message).to.equal('I am a failed promise!');
 
         error = null;
@@ -155,7 +151,6 @@ describe('Function helpers tests', () => {
         const r2 = await wrappedFunc(25).catch(_err => true);
         expect(r2).to.be.undefined;
         expect(error).to.be.instanceof(TypeError);
-        // $FlowExpectedError - the onError callback is called and set "error" unknown to Flow
         expect(error.message).to.equal('Boo!');
     });
 
