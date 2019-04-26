@@ -144,6 +144,7 @@ const createOnNewAccessObjectFn = (
         {
             hash: newAccessObjectData.hash,
             idHash: newAccessObjectData.idHash,
+            // We know, but TS doesn't, that there always is a timestamp for new versioned objects
             timestamp: newAccessObjectData.timestamp as number
         }
     ]);
