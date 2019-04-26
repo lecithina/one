@@ -1,6 +1,6 @@
 'use strict';
 
-/* eslint-disable arrow-parens, @typescript-eslint/no-var-requires */
+/* eslint-disable arrow-parens, @typescript-eslint/no-var-requires,jsdoc/require-returns */
 
 const CoreTypes = require('../lib/core-types.js');
 const ObjectRecipes = require('../lib/object-recipes.js');
@@ -477,9 +477,17 @@ const RECIPES = [
 
 module.exports.RECIPES = RECIPES;
 
+/**
+ * @type {string[]}
+ */
 module.exports.VERSIONED_OBJECTS = RECIPES.reduce(
+    /**
+     * @param {string[]} arr
+     * @param {RecipeObj} recipe
+     * @returns {*}
+     */
     (arr, recipe) => {
-        if (recipe.rule.some(rule => rule.isId === true)) {
+        if (recipe.rule.some(/** @param {RecipeRule} rule*/rule => rule.isId === true)) {
             arr.push(recipe.name);
         }
 
@@ -488,8 +496,11 @@ module.exports.VERSIONED_OBJECTS = RECIPES.reduce(
     []
 );
 
+/**
+ * @returns {void}
+ */
 module.exports.addTestTypes = function () {
-    RECIPES.forEach(recipe => {
+    RECIPES.forEach(/** @param {RecipeObj} recipe*/ recipe => {
         if (!ObjectRecipes.hasRecipe(recipe.name)) {
             ObjectRecipes.addRecipeToRuntime(recipe);
         }
