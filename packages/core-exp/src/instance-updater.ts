@@ -166,5 +166,7 @@ export async function createObjects (
 
     // Convention: The Instance object creation result should always be in first place to make it
     // easier for the caller to locate without a search
-    return concatArrays(instanceCreation, personCreation, recipeCreation, moduleCreation);
+    return concatArrays<VersionedObjectResult<InstanceObj | ModuleObj | RecipeObj | PersonObj>>(
+        instanceCreation, personCreation, recipeCreation, moduleCreation
+    );
 }
