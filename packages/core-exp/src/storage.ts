@@ -536,7 +536,7 @@ export interface SetAccessParam {
 export interface WriteStorageApi {
     storeUTF8Clob: (str: string) => Promise<FileCreation>;
     createFileWriteStream: (encoding?: Void<'base64' | 'utf8'>) => SimpleWriteStream;
-    storeNodeJSReadStream?: (readStream: any) => Promise<FileCreation>;
+    storeNodeJSReadStream?: (readStream: NodeJS.ReadStream) => Promise<FileCreation>;
     storeUnversionedObject: <T extends OneUnversionedObjectTypes> (obj: T) => Promise<UnversionedObjectResult<T>>;
     storeVersionedObject: <T extends OneVersionedObjectTypes> (obj: T) => Promise<VersionedObjectResult<T>>;
     storeObject: <T extends OneObjectTypes> (obj: T) => Promise<AnyObjectCreation>;

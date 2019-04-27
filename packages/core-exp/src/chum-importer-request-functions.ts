@@ -46,7 +46,7 @@ import {isFileCreationResult} from './util/type-checks.js';
  * @returns {Promise<AnyObjectCreation|FileCreation>} Returns a promise that resolves with a
  * file or object creation result
  */
-type MemoizedTransferFn = (hash: SHA256Hash, data: any) => Promise<AnyObjectCreation | FileCreation>;
+type MemoizedTransferFn = (hash: SHA256Hash, optional?: any) => Promise<AnyObjectCreation | FileCreation>;
 
 /**
  * @typedef {Object} ImporterRequestFunctions

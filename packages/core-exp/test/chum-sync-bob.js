@@ -108,7 +108,12 @@ async function onGoingChum ()/*: Promise<VersionedObjectResult<ChumObj>>*/ {
     );
 }
 
-function filterStorageEvents (_, msg/*: any*/)/*: void*/ {
+/**
+ * @param {*} _
+ * @param {Object} msg
+ * @returns {void}
+ */
+function filterStorageEvents (_, msg) {
     if (msg.type === 'OneTest$TestVersioned') {
         if (msg.start === 0) {
             start = msg.date;

@@ -237,8 +237,8 @@ describe('Function helpers tests', () => {
             throw new Error('An error');
         };
 
-        let error/*: any*/ = null;
-        const onError = (err/*: Error*/) => {
+        let error = null;
+        const onError = err => {
             error = err;
         };
 
@@ -266,12 +266,15 @@ describe('Function helpers tests', () => {
             throw new Error('An asynchronous error');
         };
 
-        let error/*: any*/ = null;
-        const onError = (err/*: Error*/) => {
+        let error = null;
+        const onError = err => {
             error = err;
         };
 
-        const {throttled}/*: ThrottledFunction*/ = throttleWithFixedDelay(
+        /**
+         * @type {ThrottledFunction}
+         */
+        const {throttled} = throttleWithFixedDelay(
             testFn,
             DELAY,
             onError

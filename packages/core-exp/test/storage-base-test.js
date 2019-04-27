@@ -381,7 +381,7 @@ describe('Storage base test', () => {
                 reference: {
                     type: 'Reference',
                     hash: (
-                        '2222222222222222222222222222222222222222222222222222222222222222'/*: any*/
+                        '2222222222222222222222222222222222222222222222222222222222222222'
                     )
                 },
                 status: 'new',
@@ -389,7 +389,7 @@ describe('Storage base test', () => {
             }
         ],
         returns: [
-            ('2222222222222222222222222222222222222222222222222222222222222222'/*: any*/)
+            '2222222222222222222222222222222222222222222222222222222222222222'
         ]
     };
 
@@ -406,10 +406,7 @@ describe('Storage base test', () => {
     it('should load the system objects using fixed hash (INTERNAL API)', async () => {
         expect(
             await StorageUnversionedObjects.getObjectWithType(
-                (
-                    '1111111111111111111111111111111111111111111111111111111111111111'
-                    /*: any*/
-                ),
+                '1111111111111111111111111111111111111111111111111111111111111111',
                 'Plan'
             )
         ).to.deep.equal(finalPlanObj);
@@ -417,7 +414,7 @@ describe('Storage base test', () => {
 
     it('should FAIL to load a non-existing object', async () => {
         expect(
-            await Storage.getObject(('INVALID HASH'/*: any*/))
+            await Storage.getObject('INVALID HASH')
             .catch(err => ({isFileNotFoundError: err.name === 'FileNotFoundError'}))
         )
         .to.deep.equal({isFileNotFoundError: true});

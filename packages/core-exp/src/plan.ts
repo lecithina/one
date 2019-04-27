@@ -14,7 +14,6 @@
  */
 
 import {
-    AnyObject,
     BlobCreationResult,
     ClobCreationResult,
     ObjectCreationResult,
@@ -47,7 +46,7 @@ import {writeUTF8TextFile} from './system/storage-base.js';
 import {deleteFile} from './system/storage-base-delete-file.js';
 import {settleParallel, timeout} from './util/promise.js';
 import {getObjectWithType} from './storage.js';
-import {isObject} from './util/type-checks.js';
+import {isFunction, isObject} from './util/type-checks.js';
 
 import {stringify} from './util/sorted-stringify.js';
 
@@ -305,9 +304,9 @@ async function createNewPlanResult (
 
     // Synchronous - modules are pre-loaded. This happened below at the beginning of
     // buildInitialPlanObj.
-    const moduleExports: AnyObject = requireModule(planOptions.module);
+    const moduleExports = requireModule(planOptions.module);
 
-    if (typeof moduleExports.createObjects !== 'function') {
+    if (!isObject(moduleExports) || !isFunction(moduleExports.createObjects)) {
         throw new Error(`Module ${planOptions.module} has no createObjects() function`);
     }
 

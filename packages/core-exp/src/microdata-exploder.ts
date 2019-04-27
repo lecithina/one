@@ -332,7 +332,7 @@ async function parseArrayOfValues (
     rule: RecipeRule
 ): Promise<ValueAndPosition<Void<Array<unknown>>>> {
     let newPosition: number = position;
-    let value: any;
+    let value: unknown;
 
     const values = [];
 
@@ -388,7 +388,7 @@ async function parseNestedData (
     const obj: Record<string, unknown> = {};
 
     let newPosition: number = position + startStr.length;
-    let value: any;
+    let value: unknown;
 
     // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
     const rulesLength: number = rules.length;
