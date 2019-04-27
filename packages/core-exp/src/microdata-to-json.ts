@@ -199,7 +199,7 @@ function parseArray (
     rule: RecipeRule
 ): ValueAndPosition<Void<string>> {
     let newPosition: number = position;
-    let value: any;
+    let value: unknown;
 
     const values = [];
 
@@ -258,7 +258,7 @@ function parseNestedData (
     let dataJSON = '';
 
     let newPosition: number = position + startStr.length;
-    let value: any;
+    let value: unknown;
 
     // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
     const rulesLength: number = rules.length;
@@ -327,7 +327,7 @@ function parseData (
     let dataJSON = '';
 
     let newPosition: number = position;
-    let value: any;
+    let value: unknown;
 
     // An old-fashioned loop to reduce overhead.
     for (const rule of rules) {

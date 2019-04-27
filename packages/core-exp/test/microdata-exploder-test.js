@@ -41,10 +41,10 @@ function readBlobAsBase64 (hash/*: SHA256Hash*/)/*: Promise<string>*/ {
     return new Promise((resolve, reject) => {
         const stream/*: SimpleReadStream*/ = createFileReadStream(hash, 'base64');
 
-        let data/*: string*/ = '';
+        let data = '';
 
         stream.onData.addListener(chunk => {
-            data += (chunk/*: any*/);  // We know it is a string
+            data += chunk;  // We know it is a string
         });
 
         stream.promise.catch(err => reject(err));
@@ -175,9 +175,9 @@ receptive fields are required.</p>
  * encapsulate ALL code though, including the code that lead to the object.
  * @param {Object} WriteStorage
  * @param {string} microdata
- * @returns {string}
+ * @returns {Promise<AnyObjectCreation>}
  */
-function explode (WriteStorage, microdata/*: string*/) {
+function explode (WriteStorage, microdata) {
     return MicrodataExploder.explode(WriteStorage, microdata);
 }
 

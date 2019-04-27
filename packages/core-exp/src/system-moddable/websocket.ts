@@ -42,7 +42,7 @@ export function createWebSocket (url: string): WebSocket {
         onerror: (_ev: Event) => undefined,
         binaryType: 'arraybuffer',
         url,
-        send: (data: any) => ws.write(data),
+        send: (data: unknown) => ws.write(data),
         close: (_code?: number, _reason?: string) => {
             ws.close();
             // onclose();

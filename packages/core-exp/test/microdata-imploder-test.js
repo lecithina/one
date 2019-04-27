@@ -39,12 +39,13 @@ const identity = {
  */
 function readBlobAsBase64 (hash/*: SHA256Hash*/)/*: Promise<string>*/ {
     return new Promise((resolve, reject) => {
-        const stream/*: SimpleReadStream*/ = createFileReadStream(hash, 'base64');
+        /** @type {SimpleReadStream} */
+        const stream = createFileReadStream(hash, 'base64');
 
-        let data/*: string*/ = '';
+        let data = '';
 
         stream.onData.addListener(chunk => {
-            data += (chunk/*: any*/);  // We know it is a string
+            data += chunk;  // We know it is a string
         });
 
         stream.promise.catch(err => reject(err));
@@ -474,7 +475,7 @@ describe('Microdata Imploder tests', () => {
     it('should return FileNotFound error if the given hash does not exist', async () => {
         try {
             await MicrodataImploder.implode(
-                ('000000000000000000000000000000000fffffffffffffffffffffffffffffff'/*: any*/)
+                '000000000000000000000000000000000fffffffffffffffffffffffffffffff'
             );
             expect(false).to.equal(true);
         } catch (err) {

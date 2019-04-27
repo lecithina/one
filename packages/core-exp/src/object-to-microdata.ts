@@ -199,7 +199,7 @@ function convertIncludedObject (
             // Test the type of imploded-representation objects replacing a "Reference"
             // object: Either it is the "Reference" object itself, or one of the types it
             // can point to.
-            // !rule.idReferenceTo.has('*') && !rule.idReferenceTo.has((obj.type: any))
+            // !rule.idReferenceTo.has('*') && !rule.idReferenceTo.has(obj.type)
             if (rule.idReferenceTo instanceof Set && obj.type !== REFERENCE_TO_ID) {
                 throw createError(REFERENCE_TO_ID, obj.type, objects);
             }
@@ -271,7 +271,7 @@ function convertBasicType (
     values: ReadonlyArray<any>
 ): string {
     return maybeSortAndCreateString(
-        values.map((val: any): string => {
+        values.map((val): string => {
             // After this check we don't need to look at the actual type of the value any more,
             // because we will already have established that they are of the type expected for
             // the given rule (the given itemprop)
@@ -366,7 +366,7 @@ function convertBasicType (
  */
 function convertValue (
     rule: Readonly<RecipeRule>,
-    val: any
+    val: unknown
 ): string {
     // If there is no value for a rule in the recipe then we simply leave out the output for that
     // rule - missing value on the input is reflected in the output. If this is an ID property a
@@ -387,8 +387,8 @@ function convertValue (
         throw new Error(`property "${rule.itemprop}" should be an array`);
     }
 
-    // Our policy: Keep the function parameter immutable
-    let newValues = val;
+    // Our policy: Keep the function parameter immutable - and turn it into an array if it isn't one
+    let newValues: Array<unknown> = val as Array<unknown>;
 
     // Wrap all non-list values in an array
     // 1. If value is a single item, make it an array so that it has a "map" function. This way we

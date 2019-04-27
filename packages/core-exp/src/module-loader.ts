@@ -46,7 +46,7 @@ import {translateRealToVirtualPath} from './module-importer.js';
  */
 export interface LoadModule {
     name: string;
-    exports: any;
+    exports: unknown;
     hash?: SHA256Hash;    // the concrete Module (and with it the code CLOB code file) for the name
     moduleDependencies: Array<SHA256Hash>;
     namedDependencies: Array<string>;
@@ -112,7 +112,7 @@ const loadedModulesCache: Map<string, LoadModule> = new Map();
  * CommonJs require() statements
  * @returns {*} The export(s) of the module
  */
-export function requireModule (name: string): any {
+export function requireModule (name: string): unknown {
     const translatedPath: string = translateRealToVirtualPath(name);
 
     // We used the js-ending-stripped version of the name when filling the cache so we do the
@@ -335,7 +335,7 @@ async function loadModule (pathAndName: string): Promise<LoadModule> {
     }
 
     let result: Void<LoadModule>;
-    let moduleExports: any;
+    let moduleExports: unknown;
 
     // Here still with the filename...
     const path: Array<string> = pathAndNameWithoutJsEnding.split('/');
