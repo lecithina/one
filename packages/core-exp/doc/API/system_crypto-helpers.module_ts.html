@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Module: ts</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Module: ts</h1>
+
+    
+
+
+
+
+<section>
+
+<header>
+    
+</header>
+
+<article>
+    <div class="container-overview">
+    
+        
+
+        
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="system_crypto-helpers.ts.html">system/crypto-helpers.ts</a>, <a href="system_crypto-helpers.ts.html#line12">line 12</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+        
+    
+    </div>
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+        <h3 class="subsection-title">Methods</h3>
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".createCryptoHash"><span class="type-signature">(async, static) </span>createCryptoHash<span class="signature">(s)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>>}</span></h4>
+    
+
+    
+
+
+
+    <h5 class="params">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>s</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The input string</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
+implementation depends on the platform. This function is asynchronous because the hash
+function of the crypto API implemented in browsers is asynchronous.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="system_crypto-helpers.ts.html">system/crypto-helpers.ts</a>, <a href="system_crypto-helpers.ts.html#line18">line 18</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns a promise that resolves with the SHA-256 hash over the
+input string</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type">Promise.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
+
+</p>
+
+
+
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".createRandomHexString"><span class="type-signature">(static) </span>createRandomHexString<span class="signature">(length<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {string}</span></h4>
+    
+
+    
+
+
+
+    <h5 class="params">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>length</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    80
+                
+                </td>
+            
+
+            <td class="description last"><p>Length must be an even number</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Helper function that creates a random string consisting of hexadecimal characters.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="system_crypto-helpers.ts.html">system/crypto-helpers.ts</a>, <a href="system_crypto-helpers.ts.html#line32">line 32</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>A random string consisting of hexadecimal characters of the given length or 80
+characters long</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type">string</span>
+
+</p>
+
+
+
+
+    
+
+
+
+
+
+        
+    
+
+    
+
+    
+</article>
+
+</section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">ts</a></li><li><a href="chum-sync.module_ts.html">ts</a></li><li><a href="core-types.module_ts.html">ts</a></li><li><a href="identity.module_ts.html">ts</a></li><li><a href="instance.module_ts.html">ts</a></li><li><a href="message-bus.module_ts.html">ts</a></li><li><a href="microdata-exploder.module_ts.html">ts</a></li><li><a href="microdata-imploder.module_ts.html">ts</a></li><li><a href="microdata-to-id-hash.module_ts.html">ts</a></li><li><a href="microdata-to-json.module_ts.html">ts</a></li><li><a href="microdata-to-object.module_ts.html">ts</a></li><li><a href="module-importer.module_ts.html">ts</a></li><li><a href="object-graph-iterator.module_ts.html">ts</a></li><li><a href="object-recipes.module_ts.html">ts</a></li><li><a href="object-to-microdata.module_ts.html">ts</a></li><li><a href="platforms.module_ts.html">ts</a></li><li><a href="reverse-map-query.module_ts.html">ts</a></li><li><a href="storage-base-common.module_ts.html">ts</a></li><li><a href="storage-statistics.module_ts.html">ts</a></li><li><a href="storage.module_ts.html">ts</a></li><li><a href="system_crypto-helpers.module_ts.html">ts</a></li><li><a href="system_platform.module_ts.html">ts</a></li><li><a href="system_storage-base-delete-file.module_ts.html">ts</a></li><li><a href="system_storage-base.module_ts.html">ts</a></li><li><a href="system_storage-streams.module_ts.html">ts</a></li><li><a href="tools_communication-server.module_ts.html">ts</a></li><li><a href="tools_storage-statistics.module_ts.html">ts</a></li><li><a href="util_clone-object.module_ts.html">ts</a></li><li><a href="util_event-source.module_ts.html">ts</a></li><li><a href="util_function.module_ts.html">ts</a></li><li><a href="util_lru-map.module_ts.html">ts</a></li><li><a href="util_object-find-links.module_ts.html">ts</a></li><li><a href="util_object.module_ts.html">ts</a></li><li><a href="util_promise.module_ts.html">ts</a></li><li><a href="util_queue.module_ts.html">ts</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">ts</a></li><li><a href="util_sorted-stringify.module_ts.html">ts</a></li><li><a href="util_type-checks.module_ts.html">ts</a></li><li><a href="version-map-query.module_ts.html">ts</a></li><li><a href="websocket-promisifier.module_ts.html">ts</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>
