@@ -14,6 +14,9 @@
 import {Void} from '../core-types.js';
 import {MessageBusObj} from '../message-bus.js';
 
+import {createMessageBus} from '../message-bus.js';
+import {isFunction, isObject} from './type-checks.js';
+
 /**
  * Type describing the resolve() callback function received by the `new Promise()` creation
  * callback function.
@@ -48,9 +51,6 @@ export interface TrackingPromiseObj<T> {
     resolve: PromiseResolveCb<T>;
     reject: PromiseRejectCb;
 }
-
-import {createMessageBus} from '../message-bus.js';
-import {isFunction, isObject} from './type-checks.js';
 
 const MessageBus: MessageBusObj = createMessageBus('util/promise');
 
