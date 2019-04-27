@@ -2,6 +2,7 @@
     "compilerOptions": {
         "noEmit": true,
         "outDir": "./lib/",
+        "downlevelIteration": true,
         "esModuleInterop": true,
         "lib": ["ESNext", "DOM"],
         "module": "CommonJS",
