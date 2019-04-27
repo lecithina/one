@@ -326,7 +326,7 @@ function buildMemberNav(items, itemHeading, itemsSeen, linktoFn) {
                 } else {
                     displayName = item.name;
                 }
-                itemsNav += '<li>' + linktoFn(item.longname, displayName.replace(/\b(module|event):/g, '')) + '</li>';
+                itemsNav += '<li>' + linktoFn(item.longname, displayName.replace(/\b\.(module|event):[tj]s/g, '')) + '</li>';
 
                 itemsSeen[item.longname] = true;
             }
@@ -649,7 +649,7 @@ exports.publish = function(taffyData, opts, tutorials) {
         var myNamespaces = helper.find(namespaces, {longname: longname});
 
         if (myModules.length) {
-            generate('Module: ' + myModules[0].name, myModules, helper.longnameToUrl[longname]);
+            generate('Module: ' + myModules[0].longname.replace(/.module:ts/, ''), myModules, helper.longnameToUrl[longname]);
         }
 
         if (myClasses.length) {
