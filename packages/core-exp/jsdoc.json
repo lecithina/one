@@ -14,14 +14,15 @@
         "node_modules/jsdoc-babel"
     ],
     "babel": {
-        "extensions": ["ts"],
+        "extensions": ["js","ts","jsx","tsx"],
         "presets": ["@babel/preset-typescript"],
         "plugins": [],
         "babelrc": false
     },
     "templates": {
         "default": {
-            "includeDate": false
+            "includeDate": false,
+            "useLongnameInNav": true
         },
         "cleverLinks": false,
         "monospaceLinks": false
