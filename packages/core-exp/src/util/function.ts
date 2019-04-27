@@ -369,7 +369,7 @@ function flatten<T> (
 
         if (Array.isArray(value) && currentDepth < depth) {
             result.push(
-                ...flatten(value as Array<Array<T> | T>, depth, currentDepth + 1)
+                ...flatten(value, depth, currentDepth + 1)
             );
         } else {
             result.push(value as T);
