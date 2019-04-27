@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: system-lowjs/crypto-helpers.ts</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: system-lowjs/crypto-helpers.ts</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>'use strict';
+
+/**
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * @private
+ * @module
+ */
+
+import {createHash} from 'crypto';
+import {SHA256Hash} from '../core-types.js';
+
+/**
+ * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
+ * implementation depends on the platform. This function is asynchronous because the hash
+ * function of the crypto API implemented in browsers is asynchronous.
+ * @static
+ * @param {string} s - The input string
+ * @returns {Promise&lt;SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
+ * input string
+ */
+export function createCryptoHash (s: string): Promise&lt;SHA256Hash> {
+    return Promise.resolve(
+        createHash('sha256')
+        .update(s, 'utf8')
+        .digest('hex') as SHA256Hash
+    );
+}
+
+/**
+ * Helper function that creates a random string consisting of hexadecimal characters.
+ * @static
+ * @param {number} [length=80] - Length must be an even number
+ * @returns {string} A random string consisting of hexadecimal characters of the given length or 80
+ * characters long
+ */
+export function createRandomHexString (length: number = 80): string {
+    // HACK: quick and not all that dirty random string creation that works anywhere.
+    // We don't have any requirements for security, we don't use these for encryption, so no
+    // need to use a great source of randomness. All we want is a quick random string.
+    let rnd = '';
+
+    while (rnd.length &lt; length) {
+        rnd += Math.floor(Math.random() * Number.MAX_SAFE_INTEGER).toString(16);
+    }
+
+    return rnd.substr(0, length);
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">ts</a></li><li><a href="chum-sync.module_ts.html">ts</a></li><li><a href="core-types.module_ts.html">ts</a></li><li><a href="identity.module_ts.html">ts</a></li><li><a href="instance.module_ts.html">ts</a></li><li><a href="message-bus.module_ts.html">ts</a></li><li><a href="microdata-exploder.module_ts.html">ts</a></li><li><a href="microdata-imploder.module_ts.html">ts</a></li><li><a href="microdata-to-id-hash.module_ts.html">ts</a></li><li><a href="microdata-to-json.module_ts.html">ts</a></li><li><a href="microdata-to-object.module_ts.html">ts</a></li><li><a href="module-importer.module_ts.html">ts</a></li><li><a href="object-graph-iterator.module_ts.html">ts</a></li><li><a href="object-recipes.module_ts.html">ts</a></li><li><a href="object-to-microdata.module_ts.html">ts</a></li><li><a href="platforms.module_ts.html">ts</a></li><li><a href="reverse-map-query.module_ts.html">ts</a></li><li><a href="storage-base-common.module_ts.html">ts</a></li><li><a href="storage-statistics.module_ts.html">ts</a></li><li><a href="storage.module_ts.html">ts</a></li><li><a href="system_crypto-helpers.module_ts.html">ts</a></li><li><a href="system_platform.module_ts.html">ts</a></li><li><a href="system_storage-base-delete-file.module_ts.html">ts</a></li><li><a href="system_storage-base.module_ts.html">ts</a></li><li><a href="system_storage-streams.module_ts.html">ts</a></li><li><a href="tools_communication-server.module_ts.html">ts</a></li><li><a href="tools_storage-statistics.module_ts.html">ts</a></li><li><a href="util_clone-object.module_ts.html">ts</a></li><li><a href="util_event-source.module_ts.html">ts</a></li><li><a href="util_function.module_ts.html">ts</a></li><li><a href="util_lru-map.module_ts.html">ts</a></li><li><a href="util_object-find-links.module_ts.html">ts</a></li><li><a href="util_object.module_ts.html">ts</a></li><li><a href="util_promise.module_ts.html">ts</a></li><li><a href="util_queue.module_ts.html">ts</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">ts</a></li><li><a href="util_sorted-stringify.module_ts.html">ts</a></li><li><a href="util_type-checks.module_ts.html">ts</a></li><li><a href="version-map-query.module_ts.html">ts</a></li><li><a href="websocket-promisifier.module_ts.html">ts</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

@@ -40,10 +40,10 @@
   },
   "devDependencies": {
     "@types/base64-js": "*",
-    "@types/chai": "^4.1.7",
+    "@types/chai": "*",
     "@types/mocha": "*",
     "@types/node": "*",
-    "@types/ws": "^6.0.1",
+    "@types/ws": "*",
     "@typescript-eslint/eslint-plugin": "*",
     "@typescript-eslint/parser": "*",
     "chai": "*",

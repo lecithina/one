@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: access.ts</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: access.ts</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>'use strict';
+
+/**
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * This is a module that is used with a Plan creation function.
+ * @module
+ */
+
+import {AccessObj, IdAccessObj, ReferenceToIdObj, SHA256Hash, Void} from './core-types.js';
+import {IteratorCbParam} from './object-graph-iterator.js';
+import {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage.js';
+
+/**
+ * Pair of arrays of ID object references `[Array&lt;ReferenceToIdObj>, Array&lt;ReferenceToIdObj>]`
+ * @private
+ * @typedef {Array&lt;Array&lt;ReferenceToIdObj>>} PersonAndGroupIdRefs
+ */
+type PersonAndGroupIdRefs = [Array&lt;ReferenceToIdObj>, Array&lt;ReferenceToIdObj>];
+
+import {createStopIteratorError, iterateGraphFromObject} from './object-graph-iterator.js';
+import {getObjectByIdObj} from './storage-versioned-objects.js';
+import {
+    ensureReferenceObject,
+    ensureReferenceToIdObject,
+    isReferenceToIdObject
+} from './util/type-checks.js';
+
+import {SET_ACCESS_MODE} from './storage-base-common.js';
+
+/**
+ * @private
+ * @param {IteratorCbParam} object - Data of the current ONE object from the iterator
+ * @returns {undefined} Returns nothing
+ * @throws {Error} If the object has any ID object links  the function throws an error whose name
+ * is set to "StopIteratorError"
+ */
+function stopIteratorIfIdLinkFound ({links}: IteratorCbParam): void {
+    if (links.idReferences.length > 0) {
+        throw createStopIteratorError();
+    }
+}
+
+/**
+ * @private
+ * @param {SetAccessParam} accessRequest
+ * @returns {Array&lt;Array&lt;ReferenceToIdObj>>} Returns a pair of Array&lt;ReferenceToIdObj> for
+ * person and group, defaulting to an empty array if they are missing from the given input
+ * parameters
+ * @throws {TypeError} If there are missing oir conflicting parameters a `TypeError` is thrown
+ */
+function checkParams (accessRequest: SetAccessParam): PersonAndGroupIdRefs {
+    if (
+        accessRequest.mode !== SET_ACCESS_MODE.ADD &amp;&amp;
+        accessRequest.mode !== SET_ACCESS_MODE.REPLACE
+    ) {
+        throw new TypeError(
+            '"mode" must be set and have value Storage.SET_ACCESS_MODE.[ADD|REPLACE]; ' +
+            'Set-Access request: ' + JSON.stringify(accessRequest)
+        );
+    }
+
+    if (accessRequest.object === undefined &amp;&amp; accessRequest.id === undefined) {
+        throw new TypeError('No object or ID reference is provided');
+    }
+
+    if (accessRequest.object !== undefined &amp;&amp; accessRequest.id !== undefined) {
+        throw new TypeError('Only one of object or ID reference can be provided');
+    }
+
+    if (accessRequest.object !== undefined) {
+        ensureReferenceObject(accessRequest.object);
+    }
+
+    if (accessRequest.id !== undefined) {
+        ensureReferenceToIdObject(accessRequest.id);
+    }
+
+    const personIdRefs: Array&lt;ReferenceToIdObj> = accessRequest.person === undefined ?
+        [] :
+        accessRequest.person;
+
+    const groupIdRefs: Array&lt;ReferenceToIdObj> = accessRequest.group === undefined ?
+        [] :
+        accessRequest.group;
+
+    // NOTE: An empty array is allowed! This creates an Access objects without any grants, which
+    // revokes any grants set in the previous version of the Access object. We place no
+    // restriction on the `mode`, so it is possible to use mode="add" and an empty array to
+    // create a new Access object that is exactly the same as the last one. Whether this writes
+    // anything to storage - it would only affect the version map - depends on the Plan's
+    // `versionMapPolicy`.
+    if (
+        !Array.isArray(personIdRefs) ||
+        !Array.isArray(groupIdRefs) ||
+        !(
+            personIdRefs.concat(groupIdRefs).every(
+                (item: unknown): boolean => isReferenceToIdObject(item)
+            )
+        )
+    ) {
+        throw new TypeError(
+            '"person" and "group" parameters must be arrays of ID reference objects; ' +
+            'Set-Access request: ' + JSON.stringify(accessRequest)
+        );
+    }
+
+    return [personIdRefs, groupIdRefs];
+}
+
+/**
+ * Helper for non-ID references which checks if the object tree whose root is the referenced
+ * object contains any ID links. Such links include *future* versions of objects, making the
+ * tree mutable compared to its current state.
+ * @private
+ * @param {SHA256Hash} hash - Hash pointing to a concrete object
+ * @returns {Promise&lt;boolean>}
+ */
+async function graphHasIdLinks (hash: SHA256Hash): Promise&lt;boolean> {
+    // The callback stops the iterator if it encounters any ID link, which causes it to
+    // stop the iteration and return `false`. If there is no ID link in any object in the
+    // graph the iterator will finish and return `true`. The "await" enables the try/catch
+    // for this promise.
+    return !(
+        await iterateGraphFromObject(
+            hash,
+            stopIteratorIfIdLinkFound,
+            {
+                topDown: false,
+                idObjectsLatestOnly: false
+            }
+        )
+    );
+}
+
+/**
+ * The function creates an Access object or an IdAccess object
+ * @private
+ * @param {WriteStorageApi} WriteStorage
+ * @param {SetAccessParam} accessRequest
+ * @returns {Promise&lt;VersionedObjectResult>}
+ * @throws {TypeError} If there are missing oir conflicting parameters a `TypeError` is thrown
+ */
+async function setAccessForOneObject (
+    WriteStorage: WriteStorageApi,
+    accessRequest: SetAccessParam
+): Promise&lt;VersionedObjectResult&lt;AccessObj | IdAccessObj>> {
+    const [personIdRefs, groupIdRefs]: PersonAndGroupIdRefs = checkParams(accessRequest);
+
+    let accessObj: Void&lt;IdAccessObj | AccessObj>;
+
+    if (accessRequest.object !== undefined &amp;&amp; accessRequest.id !== undefined) {
+        throw new Error(
+            'SetAccessParam: Only and exactly one of "object" or "id" must be set; ' +
+            JSON.stringify(accessRequest)
+        );
+    }
+
+    if (accessRequest.id !== undefined) {
+        accessObj = {
+            type: 'IdAccess',
+            id: accessRequest.id,
+            person: personIdRefs,
+            group: groupIdRefs
+        };
+    }
+
+    if (accessRequest.object !== undefined) {
+        accessObj = {
+            type: (await graphHasIdLinks(accessRequest.object.hash)) ? 'AccessMutable' : 'Access',
+            object: accessRequest.object,
+            person: personIdRefs,
+            group: groupIdRefs
+        };
+    }
+
+    if (accessObj === undefined) {
+        throw new Error('SetAccessParam param: neither "object" nor "id" are set');
+    }
+
+    if (accessRequest.mode === SET_ACCESS_MODE.ADD) {
+        try {
+            const {obj: previousAccessObj}: VersionedObjectResult&lt;AccessObj | IdAccessObj> =
+                await getObjectByIdObj(accessObj);
+
+            accessObj.person.push(...previousAccessObj.person);
+            accessObj.group.push(...previousAccessObj.group);
+        } catch (err) {
+            // "File not found" is okay, there may not be a previous version
+            if (err.name !== 'FileNotFoundError') {
+                throw err;
+            }
+        }
+    }
+
+    // The "await" (some day) allows a complete async. stacktrace
+    return await WriteStorage.storeVersionedObject(accessObj);
+}
+
+/**
+ * Create one Access object for a given versioned ONE object.  Access objects have "references"
+ * and not just a simple SHA-256 hash for linkage to the target object because objects should be
+ * linked through reference links, but more importantly, only Reference object links trigger the
+ * writing of reverse maps, which makes it possible to start from a given Person and find all
+ * Access objects that reference it. For any given versioned object find all Access objects
+ * referencing it (granting access to someone).
+ * If the `person` or `group` array is empty an Access object without grants is created if no
+ * previous Access object existed for the given object. If there already is one and `mode` is
+ * `mode` is "add" (constant `Storage.SET_ACCESS_MODE.ADD`) only a new version map entry is
+ * created (depending on the Plan's options), if `mode` is "replace" a new most current Access
+ * object version is created without grants, thereby revoking any access rights that may
+ * previously have existed.
+ *
+ * @example
+ *
+ * // Set access right for two objects (Array of two SetAccessParam objects)
+ * // Result: Array with two VersionedObjectResult&lt;AccessObj> objects
+ * const access: ObjectCreation = await Storage.createManyObjectsThroughPlan(
+ *     {
+ *         module: '@one/access',
+ *         versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+ *     },
+ *     [
+ *         {
+ *             object: {
+ *                 type: 'Reference',
+ *                 hash: objectHash
+ *             },
+ *             person: [
+ *                 {
+ *                     type: 'ReferenceToId',
+ *                     id: personIdHash
+ *                 },
+ *                 {
+ *                     type: 'ReferenceToId',
+ *                     id: anotherPersonIdHash
+ *                 }
+ *             ],
+ *             group: [],
+ *             mode: Storage.SET_ACCESS_MODE.ADD
+ *         },
+ *         {
+ *             object: {
+ *                 type: 'Reference',
+ *                 hash: objectHash
+ *             },
+ *             person: [
+ *                 {
+ *                     type: 'ReferenceToId',
+ *                     id: personIdHash
+ *                 }
+ *             ],
+ *             group: [],
+ *             mode: Storage.SET_ACCESS_MODE.REPLACE
+ *         }
+ *     ]
+ * );
+ *
+ * @static
+ * @async
+ * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
+ * @param {Array&lt;SetAccessParam>} accessRequests - An array of object/person-references Reference
+ * objects. For each object access rights are created for the corresponding Person objects.
+ * @returns {Promise&lt;Array&lt;VersionedObjectResult>>} Returns the result of writing the Access
+ * object.
+ */
+export function createObjects (
+    WriteStorage: WriteStorageApi,
+    accessRequests: Array&lt;SetAccessParam>
+): Promise&lt;Array&lt;VersionedObjectResult&lt;AccessObj | IdAccessObj>>> {
+    // The "await" (some day) allows a complete async. stacktrace
+    return Promise.all(
+        accessRequests.map(
+            (accessRequest: SetAccessParam): Promise&lt;VersionedObjectResult&lt;AccessObj | IdAccessObj>> =>
+                setAccessForOneObject(WriteStorage, accessRequest)
+        )
+    );
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">ts</a></li><li><a href="chum-sync.module_ts.html">ts</a></li><li><a href="core-types.module_ts.html">ts</a></li><li><a href="identity.module_ts.html">ts</a></li><li><a href="instance.module_ts.html">ts</a></li><li><a href="message-bus.module_ts.html">ts</a></li><li><a href="microdata-exploder.module_ts.html">ts</a></li><li><a href="microdata-imploder.module_ts.html">ts</a></li><li><a href="microdata-to-id-hash.module_ts.html">ts</a></li><li><a href="microdata-to-json.module_ts.html">ts</a></li><li><a href="microdata-to-object.module_ts.html">ts</a></li><li><a href="module-importer.module_ts.html">ts</a></li><li><a href="object-graph-iterator.module_ts.html">ts</a></li><li><a href="object-recipes.module_ts.html">ts</a></li><li><a href="object-to-microdata.module_ts.html">ts</a></li><li><a href="platforms.module_ts.html">ts</a></li><li><a href="reverse-map-query.module_ts.html">ts</a></li><li><a href="storage-base-common.module_ts.html">ts</a></li><li><a href="storage-statistics.module_ts.html">ts</a></li><li><a href="storage.module_ts.html">ts</a></li><li><a href="system_crypto-helpers.module_ts.html">ts</a></li><li><a href="system_platform.module_ts.html">ts</a></li><li><a href="system_storage-base-delete-file.module_ts.html">ts</a></li><li><a href="system_storage-base.module_ts.html">ts</a></li><li><a href="system_storage-streams.module_ts.html">ts</a></li><li><a href="tools_communication-server.module_ts.html">ts</a></li><li><a href="tools_storage-statistics.module_ts.html">ts</a></li><li><a href="util_clone-object.module_ts.html">ts</a></li><li><a href="util_event-source.module_ts.html">ts</a></li><li><a href="util_function.module_ts.html">ts</a></li><li><a href="util_lru-map.module_ts.html">ts</a></li><li><a href="util_object-find-links.module_ts.html">ts</a></li><li><a href="util_object.module_ts.html">ts</a></li><li><a href="util_promise.module_ts.html">ts</a></li><li><a href="util_queue.module_ts.html">ts</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">ts</a></li><li><a href="util_sorted-stringify.module_ts.html">ts</a></li><li><a href="util_type-checks.module_ts.html">ts</a></li><li><a href="version-map-query.module_ts.html">ts</a></li><li><a href="websocket-promisifier.module_ts.html">ts</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

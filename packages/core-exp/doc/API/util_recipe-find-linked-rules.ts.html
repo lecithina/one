@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: util/recipe-find-linked-rules.ts</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: util/recipe-find-linked-rules.ts</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>'use strict';
+
+/**
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2018
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * @module
+ */
+
+import {RecipeRule, Void} from '../core-types.js';
+
+/**
+ * @private
+ * @typedef {Object}
+ * @property {Map&lt;string, RecipeRule>} names
+ * @property {Set&lt;RecipeRule>} links
+ */
+interface NamesAndLinks {
+    names: Map&lt;string, RecipeRule>;
+    links: Set&lt;RecipeRule>;
+}
+
+/**
+ * This function does two separate things while recursively iterating over the (possibly nested)
+ * rules of a ONE object recipe:
+ *
+ * 1. Collect a Map (rule.name => rule) of all named rules
+ * 2. Collect a Set of all rules that inherit from another rule (in the same recipe)
+ *
+ * The two collections are returned, during *this* function no connection is made between them.
+ * @private
+ * @param {Array&lt;RecipeRule>} rules
+ * @param {Map&lt;string, RecipeRule>} [names=new Map()] - A Map for fast access by name. Key: "name"
+ * property of the named rule; Value: the entire named rule object
+ * @param {Set&lt;RecipeRule>} [links=new Set()] - All rules that inherit from another rule
+ * @returns {NamesAndLinks}
+ */
+function findAllNamesAndLinks (
+    rules: ReadonlyArray&lt;RecipeRule>,
+    names: Map&lt;string, RecipeRule> = new Map(),
+    links: Set&lt;RecipeRule> = new Set()
+): NamesAndLinks {
+    for (const rule of rules) {
+        // For Flow
+        const name: Void&lt;string> = rule.name;
+
+        if (name !== undefined) {
+            // Rule names may not be duplicate (which one would a link point to?)
+            if (names.has(name)) {
+                throw new TypeError(`Rule name ${name} found twice`);
+            }
+
+            names.set(name, rule);
+        }
+
+        if (rule.inheritFromNamedRule !== undefined) {
+            // Links may be duplicated, but since we only check if a link leads to a name that
+            // exists we don't need to count them and a Set can be used
+            links.add(rule);
+        }
+
+        // Recursion, nested rules for nested objects
+        if (Array.isArray(rule.rule)) {
+            findAllNamesAndLinks(rule.rule, names, links);
+        }
+    }
+
+    return {
+        names,
+        links
+    };
+}
+
+/**
+ * For a given set of rules (of a ONE recipe object) this function creates a Map of all rules in
+ * the (possibly nested) set of rules that inherit from another rule to the rule it inherits
+ * from. The map can be used to quickly get the entire linked rule, of which the source rule only
+ * has the name.
+ * @static
+ * @param {Array&lt;RecipeRule>} rules
+ * @returns {Map&lt;RecipeRule, RecipeRule>} Returns a Map where the key is the rule that inherits
+ * from another rule, and the value is the rule it inherits from
+ * @throws {TypeError} Throws a TypeError a) if there are multiple rules using the same name, or
+ * b) if there is no rule of the name given in a link
+ */
+export function findAllLinkedRules (
+    rules: ReadonlyArray&lt;RecipeRule>
+): Map&lt;RecipeRule, RecipeRule> {
+    const {names, links}: NamesAndLinks = findAllNamesAndLinks(rules);
+
+    const namedLinks: Map&lt;RecipeRule, RecipeRule> = new Map();
+
+    for (const link of links) {
+        if (link.inheritFromNamedRule === undefined) {
+            // For Flow, which ignores the type refinement check in findAllNamesAndLinks
+            throw new Error('No inheritFromNamedRule (impossible to get here)');
+        }
+
+        const name: Void&lt;RecipeRule> = names.get(link.inheritFromNamedRule);
+
+        if (name === undefined) {
+            throw new TypeError(`Link to non-existent rule "${String(link.inheritFromNamedRule)}"`);
+        }
+
+        namedLinks.set(link, name);
+    }
+
+    return namedLinks;
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">ts</a></li><li><a href="chum-sync.module_ts.html">ts</a></li><li><a href="core-types.module_ts.html">ts</a></li><li><a href="identity.module_ts.html">ts</a></li><li><a href="instance.module_ts.html">ts</a></li><li><a href="message-bus.module_ts.html">ts</a></li><li><a href="microdata-exploder.module_ts.html">ts</a></li><li><a href="microdata-imploder.module_ts.html">ts</a></li><li><a href="microdata-to-id-hash.module_ts.html">ts</a></li><li><a href="microdata-to-json.module_ts.html">ts</a></li><li><a href="microdata-to-object.module_ts.html">ts</a></li><li><a href="module-importer.module_ts.html">ts</a></li><li><a href="object-graph-iterator.module_ts.html">ts</a></li><li><a href="object-recipes.module_ts.html">ts</a></li><li><a href="object-to-microdata.module_ts.html">ts</a></li><li><a href="platforms.module_ts.html">ts</a></li><li><a href="reverse-map-query.module_ts.html">ts</a></li><li><a href="storage-base-common.module_ts.html">ts</a></li><li><a href="storage-statistics.module_ts.html">ts</a></li><li><a href="storage.module_ts.html">ts</a></li><li><a href="system_crypto-helpers.module_ts.html">ts</a></li><li><a href="system_platform.module_ts.html">ts</a></li><li><a href="system_storage-base-delete-file.module_ts.html">ts</a></li><li><a href="system_storage-base.module_ts.html">ts</a></li><li><a href="system_storage-streams.module_ts.html">ts</a></li><li><a href="tools_communication-server.module_ts.html">ts</a></li><li><a href="tools_storage-statistics.module_ts.html">ts</a></li><li><a href="util_clone-object.module_ts.html">ts</a></li><li><a href="util_event-source.module_ts.html">ts</a></li><li><a href="util_function.module_ts.html">ts</a></li><li><a href="util_lru-map.module_ts.html">ts</a></li><li><a href="util_object-find-links.module_ts.html">ts</a></li><li><a href="util_object.module_ts.html">ts</a></li><li><a href="util_promise.module_ts.html">ts</a></li><li><a href="util_queue.module_ts.html">ts</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">ts</a></li><li><a href="util_sorted-stringify.module_ts.html">ts</a></li><li><a href="util_type-checks.module_ts.html">ts</a></li><li><a href="version-map-query.module_ts.html">ts</a></li><li><a href="websocket-promisifier.module_ts.html">ts</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>
