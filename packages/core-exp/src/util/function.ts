@@ -27,7 +27,7 @@ import {isFunction} from './type-checks.js';
  * @returns {Promise<undefined>} Returns a promise that always resolves with `undefined` and
  * *never rejects*.
  */
-export type NeverFailAsyncErrorWrappedFn<F extends AnyAsyncFunction> = (...args: any[]) => Promise<void>;
+export type NeverFailAsyncErrorWrappedFn<F extends AnyAsyncFunction> = (...args: Parameters<F>) => Promise<void>;
 
 /**
  * The function returned by
@@ -52,7 +52,7 @@ export type NeverFailAsyncErrorWrapper = <F extends AnyAsyncFunction> (fn: F) =>
  * @returns {Promise<*>} Returns a promise that resolves either with the return value of the
  * wrapped function, or it resolves with `undefined` if an error was thrown.
  */
-export type RethrowingAsyncErrorWrappedFn<F extends AnyFunction> = (args: any[]) => Promise<Void<ReturnType<F>>>;
+export type RethrowingAsyncErrorWrappedFn<F extends AnyFunction> = (...args: Parameters<F>) => Promise<unknown>;
 
 /**
  * The function returned by
@@ -223,8 +223,8 @@ export const createNeverFailAsyncErrorWrapper = (
 ): NeverFailAsyncErrorWrapper => <F extends AnyAsyncFunction> (
     fn: F
 ): NeverFailAsyncErrorWrappedFn<F> => async (
-    ...args: ReadonlyArray<unknown>
-) => {
+    ...args: Parameters<F>
+): Promise<void> => {
     try {
         // The "await" (some day) allows a complete async. stacktrace
         await fn(...args);
@@ -255,11 +255,11 @@ export const createNeverFailAsyncErrorWrapper = (
  */
 export const createRethrowingAsyncErrorWrapper = (
     onError: (err: Error) => void
-): RethrowingAsyncErrorWrapper => <F extends AnyAsyncFunction> (
+): RethrowingAsyncErrorWrapper => <F extends AnyFunction> (
     fn: F
 ): RethrowingAsyncErrorWrappedFn<F> => async (
-    ...args: ReadonlyArray<unknown>
-): Promise<ReturnType<F>> => {
+    ...args: Parameters<F>
+): Promise<unknown> => {
     try {
         // The "await" (some day) allows a complete async. stacktrace
         return await fn(...args);
@@ -513,7 +513,7 @@ export function throttleWithFixedDelay (
     delay: number,
     onError?: (err: Error) => void
 ): ThrottledFunction {
-    let timeoutId: Void<unknown>;
+    let timeoutId: Void<any>;
 
     const cancel = (): void => {
         clearTimeout(timeoutId);

@@ -617,7 +617,7 @@ export function createWebsocketPromisifier (
 
             statistics.requestsSentTotal += 1;
 
-            const timeoutId: unknown = setTimeout(
+            const timeoutId = setTimeout(
                 () => {
                     ws.close(CLOSE_CODES.CONNECT_TIMEOUT, 'Connection timeout');
 

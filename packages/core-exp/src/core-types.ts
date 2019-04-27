@@ -20,7 +20,7 @@ import {ObjectCreationStatus} from './storage.js';
 import {WebsocketStatistics} from './websocket-promisifier.js';
 
 /**
- * Opaque type name alias for strings that are SHA-256 hashes.
+ * (Simulated) opaque type name alias for strings that are SHA-256 hashes.
  * @global
  * @typedef {string} SHA256Hash
  */
