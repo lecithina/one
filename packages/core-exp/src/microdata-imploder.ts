@@ -21,7 +21,7 @@ import {
     ReferenceToIdObj, SHA256Hash,
     Void
 } from './core-types.js';
-import {ContextObj} from './microdata-to-object.js';
+import {ParseContext} from './microdata-to-object.js';
 import {SimpleReadStream} from './storage-base-common.js';
 import {ArrayValueMap} from './util/function.js';
 
@@ -37,7 +37,8 @@ import {isReferenceToIdObject, isString} from './util/type-checks.js';
 import {getNthVersionMapEntry} from './version-map-query.js';
 
 /**
- * Type of the values returned by module {@link module:microdata-imploder|microdata-imploder's}
+ * Type of the values returned by module
+ * {@link microdata-imploder.module:ts|microdata-imploder's}
  * `findAllReferenceHashes` function.
  * @typedef {Object} ImploderSectionWithReference
  * @property {number} start
@@ -142,7 +143,7 @@ export function findAllReferenceHashes (
         const itempropBegin = microdata.lastIndexOf('"', position - 1);
         const itemprop: string = microdata.substring(itempropBegin + 1, position);
 
-        const parseContext: ContextObj = {
+        const parseContext: ParseContext = {
             html: microdata,
             position: itempropBegin - 15  // '<span itemprop='.length
         };

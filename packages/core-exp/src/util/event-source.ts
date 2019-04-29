@@ -94,7 +94,8 @@ export type EventHandlerCb<T> = (param: T) => void | Promise<void>;
 /**
  * Object with functions for the intended consumer of events.
  * This object is part of the {@link EventSource} object type created by `util/event-source.js`'s
- * {@link module:util/event-source.createEventSource|createEventSource} method.
+ * {@link util/event-source.module:ts.createEventSource|`util/event-source.createEventSource`}
+ * method.
  * @global
  * @typedef {Object} EventSourceConsumer
  * @property {function(function(T))} EventSource.consumer.addListener - Add an event handler
@@ -109,7 +110,8 @@ export interface EventSourceConsumer<T> {
 
 /**
  * Object type created by `util/event-source.js`'s
- * {@link module:util/event-source.createEventSource|createEventSource} method.
+ * {@link util/event-source.module:ts.createEventSource|`util/event-source.createEventSource`}
+ * method.
  * @global
  * @typedef {Object} EventSource
  * @property {EventSourceConsumer} consumer - Object with functions for the intended consumer of

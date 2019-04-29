@@ -27,7 +27,7 @@ import {translateRealToVirtualPath} from './module-importer.js';
 
 /**
  * This is the return value of the
- * {@link module:module-loader.load|module-loader modules's load function}.
+ * {@link module-loader.module:ts.load|module-loader modules's load function}.
  * A hash is only returned if the module is a versioned ONE module loaded from ONE storage,
  * because system modules (e.g. node.js) or core ONE library modules we don't have a SHA-256 has
  * of their code. Required dependencies the same - they are available only for ONE modules, we

@@ -47,7 +47,7 @@ export const onUnversionedObj: EventSourceConsumer<UnversionedObjectResult<OneUn
 
 /**
  * Converts the input object to microdata (string) and then calls storeUTF8Clob()
- * @see {@link module:storage-base-common.storeUTF8Clob|storage-base-common.storeUTF8Clob}
+ * @see {@link storage-base-common.module:ts.storeUTF8Clob|storage-base-common.storeUTF8Clob}
  * @static
  * @async
  * @param {OneObjectTypes} obj - An unversioned ONE object **which is cloned** to not be affected if
@@ -114,14 +114,14 @@ export async function getObject (hash: SHA256Hash): Promise<OneObjectTypes> {
 }
 
 /**
- * Same as {@link module:storage-unversioned-objects.getObject|getObject}, but during loading
+ * Same as {@link storage-unversioned-objects.module:ts.getObject|getObject}, but during loading
  * the microdata-to-object converter checks the type. This is especially useful when
  * programming with a type checker. Unlike not statically checking types or using type-casts and
  * assuming the loaded object has the correct type using this function provides both static
  * development-time type checks (if the type checker "Flow" is used) as well as runtime type
  * checks, which catches errors when the code is wrong about what kind of ONE object it expects
  * from a given hash.
- * @see {@link module:storage-unversioned-objects.getObject|getObject}
+ * @see {@link storage-unversioned-objects.module:ts.getObject|getObject}
  * @static
  * @async
  * @param {SHA256Hash} hash - A filename

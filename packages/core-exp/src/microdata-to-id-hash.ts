@@ -20,7 +20,7 @@ import {
     RecipeRule, SHA256Hash,
     Void
 } from './core-types.js';
-import {ContextObj} from './microdata-to-object.js';
+import {ParseContext} from './microdata-to-object.js';
 
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {parseHeader} from './microdata-to-object.js';
@@ -139,7 +139,7 @@ export function extractIdObject<T extends OneObjectTypes> (
     microdata: string,
     expectedType: T['type'] | '*' | Array<T['type']> = '*'
 ): Void<string> {
-    const parseContext: ContextObj = {
+    const parseContext: ParseContext = {
         html: microdata,
         position: 0
     };

@@ -12,10 +12,8 @@
  */
 
 /**
- * Platform-specific string constant, one of 'rn' (React Native), 'browser', 'node' (node.js)
- * The value of this constant will be one of
- * {@link module:storage-base-common:PLATFORMS|storage-base-common:PLATFORMS}. Import that enum
- * and use its keys rather than string constants!
+ * Platform-specific string constant. The value of this constant will be one of
+ * {@link platforms.ts}. Import that enum and use its keys rather than string constants!
  * @static
  * @type {string}
  */

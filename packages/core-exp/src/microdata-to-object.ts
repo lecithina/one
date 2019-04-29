@@ -8,7 +8,7 @@
  */
 
 /**
- * The modules provides the convertMicrodataTpObject() function that parses ONE object microdata
+ * The modules provides the convertMicrodataToObject() function that parses ONE object microdata
  * and returns a Javascript object representing the data. You can find examples in
  * `<PROJECT_HOME>/test/microdata-to-object-test.js`
  *
@@ -42,7 +42,7 @@
  * ```
  *
  * When parsing microdata the primary thing the parser looks at actually is not the microdata
- * string - it is the rules in {@link module:object-recipes.js|object-recipes.js}. For example,
+ * string - it is the rules in {@link object-recipes.module:ts|object-recipes}. For example,
  * the rules for the `Person` object above could look like in the example below. Rules are
  * described in {@link RecipeRule}.
  *
@@ -169,32 +169,46 @@ import {
     Void
 } from './core-types.js';
 
+import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
+import {isHash, isString} from './util/type-checks.js';
+
 /**
- * This type is used in the ONE microdata parsing modules. It is used to store the last value that
- * a particular parser sub-function successfully parsed (if any) as well as the position in the
- * microdata string up to which parsing has advanced.
+ * This type is used in the ONE microdata parsing modules, first of all in
+ * {@link microdata-to-object.module:ts|microdata-to-object}.
  *
- * <i>Programming style note:</i> Most people would make the whole parser a class and use `this`
- * as the context object. We chose to be explicit, which avoids `this` binding issues if an
- * individual parsing function is to be used standalone (since we export a number of those
- * individual partial parser functions that parse only a small section).
- * @typedef {Object} ContextObj
+ * It is used to store the last value that a particular parser sub-function successfully parsed
+ * (if any) as well as the position in the microdata string up to which parsing has advanced.
+ *
+ * ### Programming style notes:
+ *
+ * The context object makes the parse functions impure, since the parsing position is stored on
+ * the outside. The reason is that we wanted to avoid a complex return type for the parse
+ * functions: The parsed value plus the position would both have to be returned, which means an
+ * object or array-object (tuple) would have to be created to box the return values. As an
+ * optimization, to save on object creations (especially with embedded platform JS runtimes in
+ * mind), we create an external object which gets passed into the parse functions as a pointer
+ * and whose `position` property is mutated.
+ *
+ * Most people would make the whole parser a class and use `this` as the context object. We
+ * chose to be explicit throughout one.core, which avoids `this` binding issues if an individual
+ * parsing function is to be used standalone (since we export a number of those individual
+ * partial parser functions that parse only a small section).
+ * @global
+ * @typedef {Object} ParseContext
  * @property {string} html - Read-only property pointing to the microdata string being parsed
- * @property {number} position - The position in the microdata string up to which parsing got so far
+ * @property {number} position - **MUTATED** - The position in the microdata string up to which
+ * parsing got so far
  */
-export interface ContextObj {
+export interface ParseContext {
     readonly html: string;
     position: number;
 }
-
-import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
-import {isHash, isString} from './util/type-checks.js';
 
 /**
  * Strings saved inside microdata had to have some special characters replaced (see
  * {@link https://stackoverflow.com/a/7279035/544779}.
  * This is the reverse of what we did when creating microdata strings in function
- * `escapeHtml()` of module {@link module:object-to-microdata|object-to-microdata.js}
+ * `escapeHtml()` of module {@link object-to-microdata.module:ts|object-to-microdata}
  * @static
  * @param {string} html - A string that needs to be HTML-escaped
  * @returns {string} Returns the HTML-escaped string
@@ -330,14 +344,14 @@ export const CONVERSION_FUNCTIONS = {
  * If this function cannot find a match it simply returns no value and the starting position.
  * @static
  * @param {RecipeRule} rule - A rule object from ONE object recipes
- * @param {ContextObj} CONTEXT
+ * @param {ParseContext} CONTEXT
  * @returns {undefined|*} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  * @throws {Error}
  */
 export function parseValue (
     rule: RecipeRule,
-    CONTEXT: ContextObj
+    CONTEXT: ParseContext
 ): unknown {
     // When/if needed - not yet, apparently (replaces "rule" in the code)
     // const actualRule: RecipeRule = resolveRuleInheritance(rule);
@@ -444,13 +458,13 @@ export function parseValue (
  * preceding the last character parsed (matched) by this function.
  * @static
  * @param {RecipeRule} rule - A rule object from ONE object recipes
- * @param {ContextObj} CONTEXT
+ * @param {ParseContext} CONTEXT
  * @returns {undefined} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  */
 export function parseArrayOfValues (
     rule: RecipeRule,
-    CONTEXT: ContextObj
+    CONTEXT: ParseContext
 ): Void<Array<unknown>> {
     const values: Array<unknown> = [];
 
@@ -474,14 +488,14 @@ export function parseArrayOfValues (
  * @param {RecipeRule[]} rules - An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
  * @param {string} itemprop
- * @param {ContextObj} CONTEXT
+ * @param {ParseContext} CONTEXT
  * @returns {undefined}
  * @throws {Error}
  */
 function parseNestedData (
     rules: ReadonlyArray<RecipeRule>,
     itemprop: string,
-    CONTEXT: ContextObj
+    CONTEXT: ParseContext
 ): Void<AnyObject> {
     // The type is the last word in the URL value of attribute "itemtype":
     // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
@@ -554,14 +568,14 @@ function parseNestedData (
  * data output, the code does not care.
  * @param {RecipeRule[]} rules - An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
- * @param {ContextObj} CONTEXT
+ * @param {ParseContext} CONTEXT
  * @returns {undefined}
  * @throws {Error}
  */
 export function parseData (
     type: OneObjectTypeNames,
     rules: ReadonlyArray<RecipeRule>,
-    CONTEXT: ContextObj
+    CONTEXT: ParseContext
 ): OneObjectTypes {
     // The ONE object to add the parsed data to, pre-filled with the "type" property.
     // Type cast because this still needs to be filled with data properties
@@ -602,13 +616,13 @@ export function parseData (
  * '*' if we should accept any ONE object type that we have a recipe for. For included
  * sub-objects this is set to the Set object of the recipe rule, for top-level objects this is
  * set by the caller.
- * @param {ContextObj} CONTEXT
+ * @param {ParseContext} CONTEXT
  * @returns {undefined}
  * @throws {Error}
  */
 function parseHeaderMain (
     expectedType: Void<Set<OneObjectTypeNames | '*'>>,
-    CONTEXT: ContextObj
+    CONTEXT: ParseContext
 ): OneObjectTypeNames {
     // Find the type string: between the end of startStr and "> completing the tag
     const type: OneObjectTypeNames = ensureRecipe(
@@ -641,14 +655,14 @@ function parseHeaderMain (
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
- * @param {ContextObj} CONTEXT
+ * @param {ParseContext} CONTEXT
  * @returns {undefined}
  * @throws {Error}
  */
 function parseInnerHeader (
     expectedType: Void<Set<OneObjectTypeNames | '*'>>,
     itemprop: string,
-    CONTEXT: ContextObj
+    CONTEXT: ParseContext
 ): Void<OneObjectTypeNames> {
     if (itemprop === undefined) {
         throw new TypeError('Parameter "itemprop" is undefined');
@@ -693,13 +707,13 @@ function parseInnerHeader (
  * @param {Set<OneObjectTypeNames|"*">} [expectedType] - Expect certain type strings, or '*' if we
  * should accept any ONE object type that we have a recipe for. For included sub-objects this is
  * set to the Set object of the recipe rule, for top-level objects this is set by the caller.
- * @param {ContextObj} CONTEXT
+ * @param {ParseContext} CONTEXT
  * @returns {undefined}
  * @throws {Error}
  */
 export function parseHeader (
     expectedType: Void<Set<OneObjectTypeNames | '*'>>,
-    CONTEXT: ContextObj
+    CONTEXT: ParseContext
 ): OneObjectTypeNames {
     // The type is the last word in the URL value of attribute "itemtype":
     // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
@@ -723,13 +737,13 @@ export function parseHeader (
  * function always either returns the fully parsed object or throws an error.
  * @private
  * @param {OneObjectTypeNames} type - The already detected type of the object
- * @param {ContextObj} CONTEXT
+ * @param {ParseContext} CONTEXT
  * @returns {undefined}
  * @throws {Error}
  */
 function parseObjectMain (
     type: OneObjectTypeNames,
-    CONTEXT: ContextObj
+    CONTEXT: ParseContext
 ): OneObjectTypes {
     // We get the data-object of the ONE object and the position in the HTML microdata string
     // immediately after the last character of the last data item.
@@ -771,13 +785,13 @@ function parseObjectMain (
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
- * @param {ContextObj} CONTEXT
+ * @param {ParseContext} CONTEXT
  * @returns {undefined}
  */
 export function parseInnerObject (
     expectedType: Set<OneObjectTypeNames | '*'>,
     itemprop: string,
-    CONTEXT: ContextObj
+    CONTEXT: ParseContext
 ): Void<OneObjectTypes> {
     const type: Void<OneObjectTypeNames> = parseInnerHeader(expectedType, itemprop, CONTEXT);
 
@@ -810,13 +824,13 @@ export function parseInnerObject (
  * @param {Set<OneObjectTypeNames|"*">} expectedType - Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
- * @param {ContextObj} CONTEXT
+ * @param {ParseContext} CONTEXT
  * @returns {undefined}
  * @throws {Error}
  */
 export function parseObject (
     expectedType: Set<OneObjectTypeNames | '*'>,
-    CONTEXT: ContextObj
+    CONTEXT: ParseContext
 ): OneObjectTypes {
     const type: OneObjectTypeNames = parseHeader(expectedType, CONTEXT);
     return parseObjectMain(type, CONTEXT);
@@ -864,7 +878,7 @@ export function convertMicrodataToObject<T extends OneObjectTypes> (
         throw new TypeError('Mandatory string parameter (HTML) missing');
     }
 
-    const CONTEXT: ContextObj = {
+    const CONTEXT: ParseContext = {
         html,
         position: 0
     };

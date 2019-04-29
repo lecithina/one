@@ -26,7 +26,7 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
 
 /**
  * `SystemReadStream` objects are created by factory function
- * {@link module:storage-streams:createFileReadStream|storage-streams:createFileReadStream}.
+ * {@link system/storage-streams.module:ts.createFileReadStream|system/storage-streams.createFileReadStream}.
  * It provides a platform independent interface to streams: filesystem streams on node.js,
  * {@link https://github.com/wkh237/react-native-fetch-blob|RNFetchBlob} on React Native, and a
  * custom minimal implementation on browsers.
@@ -59,7 +59,7 @@ export interface SimpleReadStream {
 
 /**
  * `SystemWriteStream` objects are created by factory function
- * {@link module:storage-streams:createFileWriteStream|storage-streams:createFileWriteStream}.
+ * {@link system/storage-streams.module:ts.createFileWriteStream|storage-streams.createFileWriteStream}.
  * It provides a platform independent interface to streams: filesystem streams on node.js,
  * {@link https://github.com/wkh237/react-native-fetch-blob|RNFetchBlob} on React Native, and a
  * custom minimal implementation on browsers.
@@ -206,9 +206,9 @@ export const CREATION_STATUS = {
 /**
  * This structure provides meaningful names for a set of internal constants used to determine
  * the version map update policy when executing a Plan and creating versioned objects.
- * The meaning of these values {@link VersionMapUpdatePolicy|is explained under
- * `VersionMapUpdatePolicy`}. **Always use the names (keys) on this structure, never use the
- * values themselves!**
+ * The meaning of these values is explained under
+ * {@link VersionMapUpdatePolicy|`VersionMapUpdatePolicy`}.
+ * **Always use the names (keys) on this structure, never use the values themselves!**
  *
  * Enum-symbols for internally used numbers that indicate the desired version map policy for
  * version map updates after object creation or Plan rerun.
