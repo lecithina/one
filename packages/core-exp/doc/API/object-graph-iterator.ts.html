@@ -63,7 +63,7 @@ import {getObject} from './storage-unversioned-objects.js';
 import {getAllVersionMapEntries, getNthVersionMapEntry} from './version-map-query.js';
 
 /**
- * The callback function given to the {@link module:object-graph-iterator|object-graph-iterator}
+ * The callback function given to the {@link object-graph-iterator.module:ts|object-graph-iterator}
  * to call for each object receives an object of this type as its parameter.
  * @typedef {Object} IteratorCbParam
  * @property {SHA256Hash} hash - The hash of the current object
@@ -94,7 +94,7 @@ export interface IteratorCbParam {
 
 /**
  * The options object parameter of the
- * {@link module:object-graph-iterator.iterateGraphFromObject|iterateGraphFromObject}
+ * {@link object-graph-iterator.module:ts.iterateGraphFromObject|`iterateGraphFromObject`}
  * function.
  * @typedef {Object} ObjectGraphIteratorOptions
  * @property {boolean} [topDown] - Invoke callback for root nodes first, or for leave nodes?

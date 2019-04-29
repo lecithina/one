@@ -40,7 +40,7 @@
  * is only used for logging initially but we keep it in case there is a good reason for loose
  * coupling, which may include communication between different instances. Messages are sent on a
  * "bus" and any other module can subscribe to messages of certain types.
- * The {@link module:logger|`logger`} module is an example for a message consumer.
+ * The {@link logger.module:ts|logger} module is an example for a message consumer.
  * @module
  */
 
@@ -48,6 +48,12 @@ import {Void} from './core-types.js';
 
 /**
  * Callback function definition for message bus event handlers
+ *
+ * Type definition:
+ *
+ * ```
+ * (src: string, ...messages: Array&lt;unknown>) => void
+ * ```
  * @typedef {Function} MessageHandlerCb
  * @param {string} src
  * @param {...*} messages
@@ -96,7 +102,7 @@ const handlers: Map&lt;string, Set&lt;MessageHandlerCb>> = new Map();
 
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
- * {@link module:message-bus.create|createMessageBus} function.
+ * {@link message-bus.module:ts.createMessageBus|createMessageBus} function.
  *
  * Note that if you call "on" more than once with the same callback function a) there will be no
  * warning (no collision detection), and b) **the callback will still be called just once**.
@@ -151,20 +157,20 @@ function on (type: string, fn: MessageHandlerCb): void {
 
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
- * {@link module:message-bus.create|createMessageBus} function.
+ * {@link message-bus.module:ts.createMessageBus|createMessageBus} function.
  *
  * Note that unlike with "on", when you call "once" more than once with the same callback
  * function a) just like with "on" there will be no warning, but b) unlike "on" the callback
  * function will be called as many times as you called "once" to register it (albeit just once
  * each time, of course).
- * @see {@link module:message-bus#on|on}
+ * @see {@link message-bus.module:ts#on|on}
  * @instance
  * @param {string} type - String format "source:type" or only "type" for all handlers from any
  * source.
  * @param {MessageHandlerCb} fn
  * @returns {undefined}
  */
-function once (type: string, fn: MessageHandlerCb) {
+function once (type: string, fn: MessageHandlerCb): void {
     const g = (...messages: Array&lt;unknown>): void => {
         remove(type, g);
         fn(type, ...messages);
@@ -175,7 +181,7 @@ function once (type: string, fn: MessageHandlerCb) {
 
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
- * {@link module:message-bus.create|createMessageBus} function.
+ * {@link message-bus.module:ts.createMessageBus|createMessageBus} function.
  * @instance
  * @param {string} type
  * @param {MessageHandlerCb} fn
@@ -191,7 +197,7 @@ function remove (type: string, fn: MessageHandlerCb): void {
 
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
- * {@link module:message-bus.create|createMessageBus} function.
+ * {@link message-bus.module:ts.createMessageBus|createMessageBus} function.
  *
  * Listeners are called synchronously in insertion order - but all specific listeners, those who
  * specified a source "source:type" in the .on(...) function, are called first. Listeners for
@@ -294,13 +300,13 @@ export function createMessageBus (moduleId: string): MessageBusObj {
 const runningIdStore = new Map();
 
 /**
- * Frontend to the {@link module:message-bus.create|createMessageBus} function which adds a number to the
- * given `moduleId` string that increases by one each time the same `moduleId` string is used.
- * This function is for creating {@link MessageBusObj} instances for modules that are not
- * singletons. The created moduleId that can be used to subscribe to messages from this
- * component will be of the form `${moduleId}-${number}`, for example, if `moduleId` is
- * `myModule` the actual ID associated with the {@link MessageBusObj} API object will be
- * `myModule-3` if this method is called three times with this same `moduleId`.
+ * Frontend to the {@link message-bus.module:ts.createMessageBus|createMessageBus} function which
+ * adds a number to the given `moduleId` string that increases by one each time the same
+ * `moduleId` string is used. This function is for creating {@link MessageBusObj} instances for
+ * modules that are not singletons. The created moduleId that can be used to subscribe to
+ * messages from this component will be of the form `${moduleId}-${number}`, for example, if
+ * `moduleId` is `myModule` the actual ID associated with the {@link MessageBusObj} API object
+ * will be `myModule-3` if this method is called three times with this same `moduleId`.
  * @static
  * @param {string} moduleId - A string used to identify the source of any messages sent through
  * the returned MessageBus object's methods. Internally a counter is appended.

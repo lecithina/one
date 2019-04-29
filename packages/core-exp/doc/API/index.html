@@ -50,7 +50,7 @@
 basic structure always looks like this simple example object with just one property &quot;<code>name</code>&quot;:</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/MyType&quot;>&lt;span itemprop=&quot;name&quot;>FooBar&lt;/span>&lt;/span></code></pre><p>ONE microdata objects are described by <em>recipes</em>. A recipe describes the type name as well as the 
 names and types of all properties. Recipes are stored in
-<a href="module-object-recipes.html"><code>./src/object-recipes.js</code></a>.</p>
+<a href="object-recipes.module_ts.html"><code>./src/object-recipes.ts</code></a>.</p>
 <p>While the microdata string is how ONE objects are stored, and the SHA-256 identifying the content
 is derived from it, in applications we use a native Javascript object representation since 
 microdata (basically an HTML string) would be unwieldy and impractical.</p>
@@ -63,16 +63,10 @@ parties including other ONE instances is done using microdata.</p>
     name: 'FooBar'
 }</code></pre><p><strong>Reserved property name: &quot;<code>type</code>&quot;</strong> cannot be used as property name because this is the property 
 ONE uses for the ONE object type name.</p>
-<p><em>We thought about using <code>Symbol.for('type')</code> but Flow does not support ES 2015 symbols (at all). 
-We may still do that at a later point when (if) Flow supports symbols. This property is used for the
-<a href="https://flow.org/en/docs/types/unions/#toc-disjoint-unions">Flow disjoint union types</a> we use 
-for versioned (<a href="global.html#OneVersionedObjectTypes"><code>OneVersionedObjectTypes</code></a>) and for 
-versioned + unversioned ONE object types (<a href="global.html#OneObjectTypes"><code>OneObjectTypes</code></a>) so we 
-need Flow to not just support symbols but also allow there use for disjoint unions.</em></p>
 <p>The modules responsible for the conversions are
-<a href="module-object-to-microdata.html"><code>./src/object-to-microdata.js</code></a> and
-<a href="module-microdata-to-object.html"><code>./src/microdata-to-object.js</code></a>. There also is a module
-<a href="module-microdata-to-json.html"><code>./src/microdata-to-json.js</code></a> which translates a microdata string
+<a href="object-to-microdata.module_ts.html"><code>./src/object-to-microdata.ts</code></a> and
+<a href="microdata-to-object.module_ts.html"><code>./src/microdata-to-object.ts</code></a>. There also is a module
+<a href="microdata-to-json.module_ts.html"><code>./src/microdata-to-json.ts</code></a> which translates a microdata string
 directly to a JSON string, without going through an intermediate format (direct string-to-string
 conversion, for speed).</p>
 <p>In order to be able to get reliable SHA-256 hashes of the data content The microdata format is very 
@@ -105,7 +99,7 @@ values.</p>
 <p>By default <em>individual</em> (array-value) microdata property strings are ordered alphabetically 
 (after conversion to pieces of microdata, when everything is a UTF-8 string).</p>
 <p>However, the recipe 
-for a property (in <a href="module-object-recipes.html"><code>./src/object-recipes.js</code></a>) can get a boolean flag 
+for a property (in <a href="object-recipes.module_ts.html"><code>./src/object-recipes.ts</code></a>) can get a boolean flag 
 <code>sequenceMatters</code> that is set to <code>true</code>. In this case the enforcement of the order is up to the
 application. For example, the core ONE code uses this flag for the key/value pairs in KeyValueMap 
 ONE objects, which are always written and read in insertion order, so that the array index of their 
@@ -123,7 +117,7 @@ inherently ordered.</em></p>
 which means that any data handed to the object-to-microdata converter converts whatever value it 
 finds on this particular property to JSON. Since the native <code>JSON.stringify</code> method is 
 inconsistent - it iterates over an object's properties in insertion order - we use our own method 
-implemented in module <a href="module-sorted-stringify.html"><code>./src/sorted-stringify.js</code></a>. It guarantees
+implemented in module <a href="util_sorted-stringify.module_ts.html"><code>./src/sorted-stringify.ts</code></a>. It guarantees
 that the order inside the JSON string always is the same.</p>
 <p>Data created by ONE's modules is guaranteed to have the correct format. Saving the same data (in 
 the form of a Javascript object) will always create the exact same microdata.</p>
@@ -234,7 +228,7 @@ the same properties (when no other than the mandatory ID properties are present)
 hash than an ID object, because a string <code>data-id-object=&quot;true&quot;</code> is added to the outer type
 identifying <code>&lt;span&gt;</code> tag.</p>
 <p>An ID object is created by using only properties marked as <code>isId: true</code> in
-<a href="module-object-recipes.html"><code>./src/object-recipes.js</code></a>.
+<a href="object-recipes.module_ts.html"><code>./src/object-recipes.ts</code></a>.
 For example, the only ID property in a Person object is <code>email</code>. All other properties are
 optional for ONE - the application may have other ideas because it knows more about what the 
 object actually represents. If an application requires a property it is up to the app to make sure
@@ -280,7 +274,7 @@ very well exist in an earlier position. In the context of Person objects this co
 an address item is changed and later changed back. No new Person object will have been created 
 since the exact same Person object from last time still exists, but its SHA-256 is appended at 
 the last position to show that this now again is the current version.</p>
-<p><em>Note:</em> See <a href="module-object-recipe.html"><code>./src/object-recipes.js</code></a> for the definitions of the ONE
+<p><em>Note:</em> See <a href="object-recipe.module_ts.html"><code>./src/object-recipes.ts</code></a> for the definitions of the ONE
 objects mentioned in this document.</p>
 <h2 id="accessing-an-object">Accessing an object</h2>
 <p>To access an object we first have to get an ID-hash (possibly by building an ID-object to get its
@@ -317,7 +311,7 @@ are written, whether versioned, unversioned, CLOB or BLOB. </p>
 <h3 id="plan-objects">Plan objects</h3>
 <p>TODO: fix
 Plan objects control the creation of ONE objects. The only way to create a (versioned) object
-is to go through a Plan. Module <code>storage-unversioned-objects.js</code> has two methods to create ONE
+is to go through a Plan. Module <code>storage-unversioned-objects.ts</code> has two methods to create ONE
 objects through a Plan: <code>createObjectsWithPlan</code> and <code>createObjectsWithPlan</code>. The latter is merely
 a convenience shortcut for the former when only one object is expected, to avoid getting an array
 of one object but instead get the object directly.</p>
@@ -345,32 +339,46 @@ timestamp seems a sufficiently reasonable proxy for the unknown state of the ext
 possible to have parameters that do change the hash of the resulting Plan object but have no
 influence on the resulting objects! This too is undesirable. These examples show that designing
 the interface for the modules called through Plans requires some planning.</p>
-<h3 id="internal-objects-reversemap-and-versionmap">Internal objects ReverseMap and VersionMap</h3>
-<p>Maps are key/value objects. Key and value are separated by ',', entries are separated by '\n'. </p>
-<p>These objects are never shared with the outside which is why they use a structure that does not 
-conform to the ONE object convention but is instead optimized for storage space and speed. 
-In particular,  </p>
+<h3 id="internal-objects-reverse-and-version-maps">Internal objects reverse and version maps</h3>
+<p>These purely internal objects are never shared with the outside which is why they use a structure 
+that does not conform to the ONE object convention but is instead optimized for storage space and 
+speed. In particular,  </p>
 <ol>
-<li><p>They are purely text-based, there is no microdata:</p>
-<pre class="prettyprint source"><code>key1,value1
-key2,value2
-...</code></pre><p>The newlines separating individual entries are Unix style (just \n).</p>
+<li><p>They are purely text-based, there is no microdata. There is one entry per line. The newlines 
+separating individual entries are Unix style (just \n).</p>
 </li>
 <li><p>System maps are stored under a hash independent of the SHA-256 of their string microdata.
 System maps are stored in a different location, not with the data files, and there is one 
 location for each type of system map. </p>
-<p><strong>Version maps</strong>, which are created per ID-object, have an entry for each version of an object
-and are stored under the hash of the ID-object (<em>ID-hash</em>) they are for. On filesystem based 
+</li>
+<li><p>System maps change (goes along with (2)). No other file in ONE storage ever changes.</p>
+</li>
+</ol>
+<h3 id="version-maps">Version maps</h3>
+<p>These maps for versioned objects are created per ID-object, have an entry for each version of an 
+object are stored  under the hash of the ID-object (<em>ID-hash</em>) they are for. On filesystem based 
 storage version maps are stored in the <code>version-maps</code> subdirectory.</p>
-<p><strong>Reverse maps</strong> are created per ID object and also per referencing object type. On filesystem 
-based storage version maps are stored in the <code>reverse-maps</code> subdirectory. Reverse maps are the
-counter part to references (down the tree, towards leave nodes): They point back up the tree, 
-from the object being referenced to the one that has the reference. </p>
+<p><strong>Format:</strong></p>
+<pre class="prettyprint source"><code>timestamp,planHash,objectHash
+timestamp,planHash,objectHash
+...</code></pre><p>The timestamp is the time the object was created (or recreated, if it already existed) and when 
+the version map entry was made.</p>
+<p>The Plan hashes are the hashes of the Plan that created that particular object.</p>
+<p>The object hashes are the hashes of the concrete ONE objects that were created.</p>
+<p>New entries are always appended at the bottom.</p>
+<h3 id="reverse-maps">Reverse maps</h3>
+<p>These maps are created for all objects per referencing object type, meaning if an object
+is referenced by another object a reverse map <strong>from</strong> the referenced and <strong>to</strong> the 
+referencing object an entry in the referenced object's reverse map for the referencing 
+object's type is made.</p>
+<p>Reverse maps are the counter part to references (down the tree, towards leave nodes): They 
+point back up the tree, from the object being referenced to the one that has the reference. </p>
+<p>On filesystem based storage version maps are stored in the <code>reverse-maps</code> subdirectory.</p>
+<p>Reverse maps are optional, confgurable in the instance. They can be left out completely, 
+written for all references, or only for references from selected object types.</p>
 <p>Reverse map file names differ because it is not (only) a SHA-256 hash:</p>
 <pre class="prettyprint source"><code>[hash of object being referenced].[H|I].to.[type of referencing object]</code></pre><p>The first component is the hash of the object the reverse map belongs to, which can be the 
-hash of a real object for unversioned objects and an ID object for versioned objects (Note 
-that the code does not prevent you from referencing versioned objects as unversioned ones, 
-although we would consider that a mistake).</p>
+hash of a real object for unversioned objects and an ID object for versioned objects.</p>
 <p>The second component is an &quot;H&quot; or an &quot;I&quot;, short for <strong>H</strong>ash and for <strong>I</strong>D-hash. This is for 
 a human reader and has meaning for ONE itself. It shows whether the first component is a 
 concrete object hash or an ID hash. Both versioned object references as well as ID-hash 
@@ -379,8 +387,15 @@ ID hash is used), i.e. the concrete object hash is used only for reverse maps of
 objects, which do not have an ID. </p>
 <p>The third component is the type string of the object which has the reference to the hash in 
 the first component.</p>
-<p>This means reverse maps contain entries that could be described with the SQL statement <code>GROUP 
-BY referenced-hash, referencing type</code>. If we were to group only by &quot;referenced hash&quot; we would 
+<p><strong>Format:</strong></p>
+<pre class="prettyprint source"><code>targetObjHash,referencingObjIdHash,referencingObjHash
+targetObjHash,referencingObjIdHash,referencingObjHash
+...</code></pre><p>The target object hash is the same for all entries for all of an unversioned object's reverse 
+maps. The reverse map for a versioned object can have any of its concrete object versions as the 
+target hash, of the ID hash itself if the reference is an ID reference pointing to all versions 
+and not a concrete one.</p>
+<p>Reverse maps contain entries that could be described with the SQL statement <code>GROUP BY 
+referenced-hash, referencing type</code>. If we were to group only by &quot;referenced hash&quot; we would 
 have one reverse map, but we have an additional item to group by, so we end up with different 
 reverse maps for any one given referenced object hash, one for each type.</p>
 <p>The reason is that we think the most common use case for reverse maps, to go UP the tree 
@@ -390,32 +405,17 @@ objects and you want to know which folders a given email is in you use the rever
 that object and for the <code>Folder</code> type. Since reverse maps may become quite large separating 
 them per type is more efficient in most use cases, if everything was in one file most entries 
 would be read via expensive I/O operations only to be thrown away.</p>
-<p><em>Note</em> that for unversioned objects the first value in the <code>key,value</code> reverse map will always
-be the same value as the first component of the name of the map, since there only is that one
-hash. For versioned objects however the first name component will be the ID hash pointing to 
-all versions, and the <code>key</code> in the reverse map will be any one of the concrete object hashes 
-identifying one version of the object.  </p>
-</li>
-<li><p>System maps change (goes along with (2)). No other file in ONE storage ever changes.</p>
-</li>
-</ol>
-<p>Here is an example for a version map with two key/value entries stored as 
-<code>13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0</code>. The keys are hashes of Plan 
-objects, the values are hashes of concrete ONE objects. The object the value points to was created
-by the plan the key points to. The position (index) in the map indicates the sequence in which 
-versions were created.</p>
-<pre class="prettyprint source"><code>e3030ce4f5b0139765c9fae561d71cfe73769a41f33ac8ea93d2536e7538b1df,b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef
-b8cfb2e3fd25dd817327cdcbfbc2af01ad7c28f8b4faf2aecea9f0b9ab8dceaf,b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef
-...</code></pre><h1 id="starting-for-the-first-time">Starting for the first time</h1>
+<h1 id="starting-for-the-first-time">Starting for the first time</h1>
 <p>The basic structure of the most basic node.js ONE app might look like this (the example uses 
-<a href="https://flow.org/">Flow types</a> as Javascript type system):</p>
+<a href="http://www.typescriptlang.org/">TypeScript types</a> as Javascript type system &mdash; but apart 
+from the type annotations the code is 100% pure ECMAScript):</p>
 <pre class="prettyprint source lang-javascript"><code>// @flow
 'use strict';
 
 const Instance = require('One/lib/instance.js');
 
 // In order to use async/await the code must be inside a function.
-const run = async function (): Promise&lt;*> {
+const run = async function (): Promise&lt;void> {
     const instance: InstanceObj = await Instance.init({
         email: 'test@test.com',
         instanceName: 'test',
@@ -505,9 +505,7 @@ from the referenced objects back to the referencing object (the <code>PlanEnd</c
 <code>d3c1ec51bab6213295c47f3ade200835c31622d9643cf087c0a2c8585e432dc5.I.to.PlanEnd</code>)</p>
 <pre class="prettyprint source"><code>5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6,14f5c712f86e57659b8036f4cef11642abaf528c9f9a471e4205cb0f922dd57a</code></pre><p><code>`</code></p>
 </li>
-</ul>
-<h1 id="demo-apps">Demo Apps</h1>
-<p>Apps are in the <code>one.apps</code> GitHub repository.</p></article>
+</ul></article>
     </section>
 
 

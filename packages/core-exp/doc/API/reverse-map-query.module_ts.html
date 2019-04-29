@@ -411,16 +411,17 @@ into the final result only if it has a version map timestamp <em>after</em> this
 
 
 <div class="description">
-    <p>Frontend to getAllValues which only returns
+    <p>Frontend to <a href="reverse-map-query.module_ts.html#.getAllValues">getAllValues</a> which only returns
 entries that point to the most current version of a referencing object.</p>
 <p>This function is only useful if the reverse map is for referencing objects that are
 <em>versioned</em>. If it is called for an unversioned referencing object type, where the
 reverse map has no entries for ID hashes (the 2nd hash is empty), it throws a <code>TypeError</code>.</p>
 <p>The function takes the results returned by
-getAllValues and uses the referencing object ID
-hashes (2nd reverse map column) to load the version maps for those objects. It then checks if
-any of the concrete version hashes for each ID hash is the most current version of that object.
-It returns only those concrete object hashes for which this is the case.</p>
+<a href="reverse-map-query.module_ts.html#.getAllValues">reverse-map-query.getAllValues</a> and uses the
+referencing object ID hashes (2nd reverse map column) to load the version maps for those
+objects. It then checks if any of the concrete version hashes for each ID hash is the most
+current version of that object. It returns only those concrete object hashes for which this
+is the case.</p>
 <p>The original use case for this function is checking access rights: Both
 <a href="global.html#AccessObj">Access</a> and <a href="global.html#GroupObj">Group</a> objects are versioned, and both only
 grant access through the latest version. If a <a href="global.html#PersonObj">Person</a> once was member of a
@@ -632,7 +633,7 @@ and a <code>TypeError</code> is thrown if the pattern does not fit.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="reverse-map-query.ts.html">reverse-map-query.ts</a>, <a href="reverse-map-query.ts.html#line260">line 260</a>
+        <a href="reverse-map-query.ts.html">reverse-map-query.ts</a>, <a href="reverse-map-query.ts.html#line261">line 261</a>
     </li></ul></dd>
     
 

@@ -649,7 +649,8 @@ exports.publish = function(taffyData, opts, tutorials) {
         var myNamespaces = helper.find(namespaces, {longname: longname});
 
         if (myModules.length) {
-            generate('Module: ' + myModules[0].longname.replace(/.module:ts/, ''), myModules, helper.longnameToUrl[longname]);
+            myModules.forEach(m => m.name = longname.replace(/.module:ts/, ''));
+            generate('Module: ' + myModules[0].name, myModules, helper.longnameToUrl[longname]);
         }
 
         if (myClasses.length) {

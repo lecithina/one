@@ -81,7 +81,7 @@ const MessageBus: MessageBusObj = createMessageBus('chum-exporter-service-functi
  * @static
  * @function
  * @param {function():undefined} onAuthenticated - Can be callback or a
- * {@link module:promise.createTrackingPromise|tracking-promise's} `resolve` function
+ * {@link util/promise.module:ts.createTrackingPromise|tracking-promise's} `resolve` function
  * @returns {function(SHA256Hash,SHA256Hash):Promise&lt;undefined>} Returns a function to handle
  * authentication of the remote Chum importer
  */
@@ -131,7 +131,7 @@ const DEFAULT_MAX_NOTIFICATION_DELAY = 500;
  * @param {FindAccessibleObjectsFn} findAccessibleObjectsDETACHED - A function that is
  * decoupled from the context of this function by being run through `setTimeout`. The function
  * was WRAPPED before it was given to us here and reports all its errors to
- * {@link module:chum-exporter.create|chum-exporter's create() function} where it was created.
+ * {@link chum-exporter.module:ts.create|chum-exporter's create() function} where it was created.
  * @param {boolean} keepRunningLocalSetting - The local instance's `keepRunning` setting to
  * compare against the one received from the remote instance. They must be equal because both
  * instances should have the same expectation about the connection.

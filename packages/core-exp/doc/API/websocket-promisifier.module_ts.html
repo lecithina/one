@@ -43,9 +43,9 @@ service can act as service providers through the middleman.</p>
 participating clients at the same time.</p>
 <p>Receiving events from the communication partner(s) is possible by providing an
 event-message receiving service on the client's side.</p>
-<p>ONE.core uses this modules for its chum-sync module. The entire
-module, or channels of an existing connection, can be used by apps using the one.core library
-on both sides to provide cross-client communication.</p></div>
+<p>ONE.core uses this modules for its <a href="chum-sync.ts.html">chum-sync</a> module. The entire module,
+or channels of an existing connection, can be used by apps using the one.core library on both
+sides to provide cross-client communication.</p></div>
         
 
         
@@ -120,7 +120,7 @@ on both sides to provide cross-client communication.</p></div>
 
 <div class="description">
     <p>WebSocket CloseEvent codes used by
-module websocket-promisifier.
+<a href="websocket-promisifier.module_ts.html">module websocket-promisifier</a>.
 These are the codes that may occur in the as the final closing code of the websocket promise.</p>
 <p>At least in browsers we cannot use values &lt;3000 (except for code 1000) - if we try we get an
 error:</p>
@@ -408,7 +408,7 @@ code ranges.</p>
             <td class="type">
             
                 
-<span class="param-type">WriteStorageApi</span>
+<span class="param-type"><a href="global.html#WriteStorageApi">WriteStorageApi</a></span>
 
 
             
@@ -430,7 +430,7 @@ available to modules called through a Plan.</p></td>
 
 
 <div class="description">
-    <p>The function requires a WriteStorageApi object provided to object-creating functions
+    <p>The function requires a <a href="global.html#WriteStorageApi">WriteStorageApi</a> object provided to object-creating functions
 run through a Plan creation storage method. Write access is only possible through a Plan.</p>
 </div>
 
@@ -765,7 +765,7 @@ directly through the <code>promise</code>. If the CloseEvent was the result of c
 <code>close()</code> as either a resolved promise if the code was 1000 (<code>NORMAL</code>), or a rejected
 promise with an Error object with code and reason in the Error's <code>message</code> string property.</p>
 <p>The possible close codes and reasons are described at
-websocket-promisifier~CLOSE_CODES</p>
+<a href="websocket-promisifier.module_ts.html#.CLOSE_CODES">websocket-promisifier.CLOSE_CODES</a></p>
 <p>Note that none of the API functions need to be bound (they don't use <code>this</code>).</p>
 </div>
 

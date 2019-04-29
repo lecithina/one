@@ -38,7 +38,7 @@
 is only used for logging initially but we keep it in case there is a good reason for loose
 coupling, which may include communication between different instances. Messages are sent on a
 &quot;bus&quot; and any other module can subscribe to messages of certain types.
-The <code>logger</code> module is an example for a message consumer.</p></div>
+The <a href="logger.module_ts.html">logger</a> module is an example for a message consumer.</p></div>
         
 
         
@@ -197,7 +197,7 @@ registered with on(...) should return a Promise - but I don't check that either.
 
 <div class="description">
     <p>This function is available on the <a href="global.html#MessageBusObj">MessageBusObj</a> API object returned by the
-createMessageBus function.</p>
+<a href="message-bus.module_ts.html#.createMessageBus">createMessageBus</a> function.</p>
 <p>Note that if you call &quot;on&quot; more than once with the same callback function a) there will be no
 warning (no collision detection), and b) <strong>the callback will still be called just once</strong>.</p>
 <h2 id="event-types-examples-">Event types (examples)</h2>
@@ -254,7 +254,7 @@ alert (e.g. &quot;the server is going down for maintenance&quot;)
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="message-bus.ts.html">message-bus.ts</a>, <a href="message-bus.ts.html#line69">line 69</a>
+        <a href="message-bus.ts.html">message-bus.ts</a>, <a href="message-bus.ts.html#line75">line 75</a>
     </li></ul></dd>
     
 
@@ -386,7 +386,7 @@ source.</p></td>
 
 <div class="description">
     <p>This function is available on the <a href="global.html#MessageBusObj">MessageBusObj</a> API object returned by the
-createMessageBus function.</p>
+<a href="message-bus.module_ts.html#.createMessageBus">createMessageBus</a> function.</p>
 <p>Note that unlike with &quot;on&quot;, when you call &quot;once&quot; more than once with the same callback
 function a) just like with &quot;on&quot; there will be no warning, but b) unlike &quot;on&quot; the callback
 function will be called as many times as you called &quot;once&quot; to register it (albeit just once
@@ -432,7 +432,7 @@ each time, of course).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="message-bus.ts.html">message-bus.ts</a>, <a href="message-bus.ts.html#line124">line 124</a>
+        <a href="message-bus.ts.html">message-bus.ts</a>, <a href="message-bus.ts.html#line130">line 130</a>
     </li></ul></dd>
     
 
@@ -442,7 +442,7 @@ each time, of course).</p>
     <dt class="tag-see">See:</dt>
     <dd class="tag-see">
         <ul>
-            <li>on</li>
+            <li><a href="message-bus.module_ts.html#on">on</a></li>
         </ul>
     </dd>
     
@@ -570,7 +570,7 @@ each time, of course).</p>
 
 <div class="description">
     <p>This function is available on the <a href="global.html#MessageBusObj">MessageBusObj</a> API object returned by the
-createMessageBus function.</p>
+<a href="message-bus.module_ts.html#.createMessageBus">createMessageBus</a> function.</p>
 </div>
 
 
@@ -612,7 +612,7 @@ createMessageBus function.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="message-bus.ts.html">message-bus.ts</a>, <a href="message-bus.ts.html#line148">line 148</a>
+        <a href="message-bus.ts.html">message-bus.ts</a>, <a href="message-bus.ts.html#line154">line 154</a>
     </li></ul></dd>
     
 
@@ -796,7 +796,7 @@ createMessageBus function.</p>
 
 <div class="description">
     <p>This function is available on the <a href="global.html#MessageBusObj">MessageBusObj</a> API object returned by the
-createMessageBus function.</p>
+<a href="message-bus.module_ts.html#.createMessageBus">createMessageBus</a> function.</p>
 <p>Listeners are called synchronously in insertion order - but all specific listeners, those who
 specified a source &quot;source:type&quot; in the .on(...) function, are called first. Listeners for
 handlers to be called regardless of the source are next.</p>
@@ -841,7 +841,7 @@ handlers to be called regardless of the source are next.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="message-bus.ts.html">message-bus.ts</a>, <a href="message-bus.ts.html#line164">line 164</a>
+        <a href="message-bus.ts.html">message-bus.ts</a>, <a href="message-bus.ts.html#line170">line 170</a>
     </li></ul></dd>
     
 
@@ -991,7 +991,7 @@ the returned MessageBus object's methods.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="message-bus.ts.html">message-bus.ts</a>, <a href="message-bus.ts.html#line236">line 236</a>
+        <a href="message-bus.ts.html">message-bus.ts</a>, <a href="message-bus.ts.html#line242">line 242</a>
     </li></ul></dd>
     
 
@@ -1103,13 +1103,13 @@ the returned MessageBus object's methods. Internally a counter is appended.</p><
 
 
 <div class="description">
-    <p>Frontend to the createMessageBus function which adds a number to the
-given <code>moduleId</code> string that increases by one each time the same <code>moduleId</code> string is used.
-This function is for creating <a href="global.html#MessageBusObj">MessageBusObj</a> instances for modules that are not
-singletons. The created moduleId that can be used to subscribe to messages from this
-component will be of the form <code>${moduleId}-${number}</code>, for example, if <code>moduleId</code> is
-<code>myModule</code> the actual ID associated with the <a href="global.html#MessageBusObj">MessageBusObj</a> API object will be
-<code>myModule-3</code> if this method is called three times with this same <code>moduleId</code>.</p>
+    <p>Frontend to the <a href="message-bus.module_ts.html#.createMessageBus">createMessageBus</a> function which
+adds a number to the given <code>moduleId</code> string that increases by one each time the same
+<code>moduleId</code> string is used. This function is for creating <a href="global.html#MessageBusObj">MessageBusObj</a> instances for
+modules that are not singletons. The created moduleId that can be used to subscribe to
+messages from this component will be of the form <code>${moduleId}-${number}</code>, for example, if
+<code>moduleId</code> is <code>myModule</code> the actual ID associated with the <a href="global.html#MessageBusObj">MessageBusObj</a> API object
+will be <code>myModule-3</code> if this method is called three times with this same <code>moduleId</code>.</p>
 </div>
 
 
@@ -1151,7 +1151,7 @@ component will be of the form <code>${moduleId}-${number}</code>, for example, i
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="message-bus.ts.html">message-bus.ts</a>, <a href="message-bus.ts.html#line268">line 268</a>
+        <a href="message-bus.ts.html">message-bus.ts</a>, <a href="message-bus.ts.html#line274">line 274</a>
     </li></ul></dd>
     
 
@@ -1308,6 +1308,8 @@ component will be of the form <code>${moduleId}-${number}</code>, for example, i
 
 <div class="description">
     <p>Callback function definition for message bus event handlers</p>
+<p>Type definition:</p>
+<pre class="prettyprint source"><code>(src: string, ...messages: Array&lt;unknown>) => void</code></pre>
 </div>
 
 

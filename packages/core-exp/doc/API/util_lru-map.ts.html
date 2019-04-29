@@ -48,7 +48,7 @@ import {Void} from '../core-types.js';
  * object and uses the fact that that object's iterator uses insertion order. Each time a key is
  * accessed - get or set - it is removed and reinserted. That means that at the beginning of the
  * Map iterator there will always be the least recently used item.
- * See {@link module:util/lru-map|util/lru-map}
+ * See {@link util/lru-map.module:ts|util/lru-map}
  * @global
  * @typedef {Object} LruMapObj
  * @property {function(*):Iterator} $Iterator - The iterator `[Symbol.iterator]` of the
