@@ -21,7 +21,8 @@ import {getRecipe, resolveRuleInheritance} from '../object-recipes.js';
  *
  * The way this type is used the lists may include all or only a subset of the links found in a ONE
  * object. All links are present in the lists returned by
- * {@link module:object.findLinkedHashesInObject|`findLinkedHashesInObject`}, the Chum-sync modules
+ * {@link util/object-find-links.module:ts.findLinkedHashesInObject|`findLinkedHashesInObject`}, the
+ * Chum-sync modules
  * using this type list only those links that had to be transferred from the remote instance.
  * @global
  * @typedef {Object} LinkedObjectsList

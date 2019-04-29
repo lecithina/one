@@ -920,7 +920,7 @@ async function parseObject (
  * @static
  * @async
  * @param {WriteStorageApi} WriteStorage - Since this function writes to storage it needs to be
- * called from a module that is run through a {@link module:plan|Plan}. The
+ * called from a module that is run through a {@link PlanObj|Plan}. The
  * `createObjects` function of that Plan module receives a {@link WriteStorageApi} object with
  * functions that allow writes to ONE storage.
  * @param {string} html - One object in HTML (MicroData) representation

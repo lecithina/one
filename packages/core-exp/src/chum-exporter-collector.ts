@@ -89,7 +89,7 @@ const RESUME_THRESHOLD = 50;
  * Creates a function to send an "accessible objects" event to the remote importer.
  * @private
  * @param {function(number,*):Promise<*>} wsSend - Websocket promisifier API send function created
- * by {@link module:websocket-promisifier|websocket-promisifier}
+ * by {@link websocket-promisifier.module:ts|websocket-promisifier}
  * @param {Set<Promise<*>>} activeSendPromises - Set of all currently active (unresolved)
  * "sendAccessibleObjectsEvent" promises
  * @returns {function(Array<AccessibleObjectsList>,boolean=):Promise<undefined>} Returns a function
@@ -127,7 +127,7 @@ const createSendAccessibleObjectsEventFn = (
 
 /**
  * Creates a function that returns a promise that resolves when the number of entries in the Map
- * of accessible hashes (managed by parent module {@link module:chum-exporter.create|chum-exporter})
+ * of accessible hashes (managed by parent module {@link chum-exporter.module:ts|chum-exporter})
  * is less than `RESUME_THRESHOLD`. This function is used to pause iterators by letting them
  * wait for the hash-collecting callbacks, which in turn wait for this function's promise to
  * resolve.
@@ -194,7 +194,7 @@ const createWaitForRemoteToCatchUpFn = (
  * the remote instance.
  * @static
  * @param {function(number,*):Promise<*>} wsSend - Websocket promisifier API send function created
- * by {@link module:websocket-promisifier|websocket-promisifier}
+ * by {@link websocket-promisifier.module:ts|websocket-promisifier}
  * @param {function(Error)} onSendError
  * @param {function(SHA256Hash):boolean} addAccessibleHashToCache
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg

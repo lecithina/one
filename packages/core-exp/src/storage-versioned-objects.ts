@@ -206,7 +206,7 @@ export async function getObjectByIdHash<T extends OneVersionedObjectTypes> (
  * Frontend for getObjectByIdHash() that accepts an ID object and calculates its crypto hash
  * before calling that function. Returns the latest version of the object specified by the
  * ID hash, or a rejected promise if there is no such object. A type string parameter like in
- * function {@link module:storage-versioned-objects.getObjectByIdHash|getObjectByIdHash} is not
+ * function {@link storage-versioned-objects.module:ts.getObjectByIdHash|getObjectByIdHash} is not
  * needed because we can use the `type` property of the given object.
  * @static
  * @async
@@ -233,7 +233,7 @@ export async function getObjectByIdObj<T extends OneVersionedObjectTypes> (
 }
 
 /**
- * This is a frontend to {@link module:storage-unversioned-objects.getObject|getObject} which
+ * This is a frontend to {@link storage-unversioned-objects.module:ts.getObject|getObject} which
  * guarantees that the returned object is a *versioned* ONE object. This is useful when a
  * type system is used.
  *

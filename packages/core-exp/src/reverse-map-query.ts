@@ -219,7 +219,7 @@ async function filterNonCurrentLinks (
 }
 
 /**
- * Frontend to {@link module:reverse-map-query.getAllValues|getAllValues} which only returns
+ * Frontend to {@link reverse-map-query.module:ts.getAllValues|getAllValues} which only returns
  * entries that point to the most current version of a referencing object.
  *
  * This function is only useful if the reverse map is for referencing objects that are
@@ -227,10 +227,11 @@ async function filterNonCurrentLinks (
  * reverse map has no entries for ID hashes (the 2nd hash is empty), it throws a `TypeError`.
  *
  * The function takes the results returned by
- * {@link module:reverse-map-query.getAllValues|getAllValues} and uses the referencing object ID
- * hashes (2nd reverse map column) to load the version maps for those objects. It then checks if
- * any of the concrete version hashes for each ID hash is the most current version of that object.
- * It returns only those concrete object hashes for which this is the case.
+ * {@link reverse-map-query.module:ts.getAllValues|reverse-map-query.getAllValues} and uses the
+ * referencing object ID hashes (2nd reverse map column) to load the version maps for those
+ * objects. It then checks if any of the concrete version hashes for each ID hash is the most
+ * current version of that object. It returns only those concrete object hashes for which this
+ * is the case.
  *
  * The original use case for this function is checking access rights: Both
  * {@link AccessObj|Access} and {@link GroupObj|Group} objects are versioned, and both only

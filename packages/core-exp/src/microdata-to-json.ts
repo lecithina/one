@@ -463,13 +463,14 @@ function parseObject (
  * );
  * console.log(json);
  * // {"type":"Person","data":{"email":"winfried@mail.com"}}
- * @see {@link module:microdata-to-object.convert|microdata-to-object.convert}
+ * @see
+ * {@link microdata-to-object.module:ts.convertMicrodataToObject|microdata-to-object.convertMicrodataToObject}
  * @static
  * @param {string} html - One object in HTML (MicroData) representation
  * @returns {string} Returns the JSON string version of the parsed microdata
  * @throws {(Error|TypeError)}
  */
-export function convert (html: string): string {
+export function convertMicrodataToJSON (html: string): string {
     if (typeof html !== 'string') {
         throw new TypeError('Mandatory string parameter (HTML) missing');
     }

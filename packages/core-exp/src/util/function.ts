@@ -19,9 +19,8 @@ import {isFunction} from './type-checks.js';
 
 /**
  * The function returned by calling the {@link NeverFailAsyncErrorWrapper} function returned by
- * {@link module:function.createNeverFailAsyncErrorWrapper|`createNeverFailAsyncErrorWrapper`}. For
- * an in-depth explanation see
- * {@link module:function.createNeverFailAsyncErrorWrapper|`createNeverFailAsyncErrorWrapper`}
+ * {@link util/function.module:ts.createNeverFailAsyncErrorWrapper|`util/function.createNeverFailAsyncErrorWrapper`}. For an in-depth explanation see
+ * {@link util/function.module:ts.createNeverFailAsyncErrorWrapper|`util/function.createNeverFailAsyncErrorWrapper`}
  * @global
  * @typedef {Function} NeverFailAsyncErrorWrappedFn
  * @returns {Promise<undefined>} Returns a promise that always resolves with `undefined` and
@@ -31,9 +30,8 @@ export type NeverFailAsyncErrorWrappedFn<F extends AnyAsyncFunction> = (...args:
 
 /**
  * The function returned by
- * {@link module:function.createNeverFailAsyncErrorWrapper|`createNeverFailAsyncErrorWrapper`} For
- * an in-depth explanation see
- * {@link module:function.createNeverFailAsyncErrorWrapper|`createNeverFailAsyncErrorWrapper`}
+ * {@link function.module:ts.createNeverFailAsyncErrorWrapper|`util/function.createNeverFailAsyncErrorWrapper`} For an in-depth explanation see
+ * {@link function.module:ts.createNeverFailAsyncErrorWrapper|`util/function.createNeverFailAsyncErrorWrapper`}
  * @global
  * @typedef {Function} NeverFailAsyncErrorWrapper
  * @param {Function} fn
@@ -44,9 +42,9 @@ export type NeverFailAsyncErrorWrapper = <F extends AnyAsyncFunction> (fn: F) =>
 
 /**
  * The function returned by calling the {@link RethrowingAsyncErrorWrapper} function returned by
- * {@link module:function.createRethrowingAsyncErrorWrapper|`createRethrowingAsyncErrorWrapper`}.
+ * {@link function.module:ts.createRethrowingAsyncErrorWrapper|`util/function.createRethrowingAsyncErrorWrapper`}.
  * For an in-depth explanation see
- * {@link module:function.createRethrowingAsyncErrorWrapper|`createRethrowingAsyncErrorWrapper`}
+ * {@link function.module:ts.createRethrowingAsyncErrorWrapper|`util/function.createRethrowingAsyncErrorWrapper`}
  * @global
  * @typedef {Function} RethrowingAsyncErrorWrappedFn
  * @returns {Promise<*>} Returns a promise that resolves either with the return value of the
@@ -56,9 +54,9 @@ export type RethrowingAsyncErrorWrappedFn<F extends AnyFunction> = (...args: Par
 
 /**
  * The function returned by
- * {@link module:function.createRethrowingAsyncErrorWrapper|`createRethrowingAsyncErrorWrapper`}
+ * {@link function.module:ts.createRethrowingAsyncErrorWrapper|`util/function.createRethrowingAsyncErrorWrapper`}
  * For an in-depth explanation see
- * {@link module:function.createRethrowingAsyncErrorWrapper|`createRethrowingAsyncErrorWrapper`}
+ * {@link function.module:ts.createRethrowingAsyncErrorWrapper|`util/function.createRethrowingAsyncErrorWrapper`}
  * @global
  * @typedef {Function} RethrowingAsyncErrorWrapper
  * @param {Function} fn
@@ -69,9 +67,9 @@ export type RethrowingAsyncErrorWrapper = <F extends AnyFunction> (fn: F) => Ret
 
 /**
  * An API object interface to a `Map<K, Array<V>>` object created by
- * {@link module:util/function.createArrayValueMap|`createArrayValueMap`} (also see the
- * description there) whose values are arrays of values of type `<V>`. Provides a function to
- * add values to the array identified by a given key.
+ * {@link util/function.module:ts.createArrayValueMap|`util/function.createArrayValueMap`} (also
+ * see the description there) whose values are arrays of values of type `<V>`. Provides a
+ * function to add values to the array identified by a given key.
  * The purpose is to serve as an accumulator of values under a set of keys, with 1...n values
  * per key (0 values means no entry, i.e. no key, there is no key with no value).
  * @global
@@ -100,7 +98,7 @@ export interface ArrayValueMap<K, V> {
 
 /**
  * Function helper
- * {@link module:util/function.throttleWithFixedDelay|`util/function.throttleWithFixedDelay`}
+ * {@link util/function.module:ts.throttleWithFixedDelay|`util/function.throttleWithFixedDelay`}
  * returns a function to cancel a timer and prevent queued delayed execution of a throttled
  * function, and the throttled function wrapper function itself.
  * @global
@@ -121,7 +119,7 @@ export interface ThrottledFunction {
  * ### Two different use cases
  *
  * 1. A t-pipe (like
- *    [the "tee" Unix command]{@link https://en.wikipedia.org/wiki/Tee_(command)})
+ *    {@link https://en.wikipedia.org/wiki/Tee_(command)|the "tee" Unix command})
  *    where we intercept the exception to send it to a 3rd party that otherwise would not see the
  *    error through a callback function, but then rethrow the exception so that the function's
  *    parent (caller) does not notice the interception.
@@ -203,7 +201,7 @@ export interface ThrottledFunction {
  *
  * ### Example of usage in One
  *
- * Module {@link module:chum-exporter|chum-exporter's} service functions provided to a remote
+ * Module {@link chum-exporter.ts|chum-exporter's} service functions provided to a remote
  * instance through a websocket-promisifier controlled connection. The caller of the function is
  * the websocket-promisifier, which when it gets a rejected promise returns a generic error message
  * to the remote instance. We create a T-pipe like mechanism to also send the error to the main
@@ -285,7 +283,7 @@ export function createArrayValueMap<K, V> (
     mapObj: Map<K, Array<V>> = new Map()
 ): ArrayValueMap<K, V> {
     /**
-     * @see ArrayValueMap
+     * @see {@link ArrayValueMap}
      * @param {*} itemprop
      * @param {*} newValue
      * @returns {undefined}
@@ -301,7 +299,7 @@ export function createArrayValueMap<K, V> (
     }
 
     /**
-     * @see ArrayValueMap
+     * @see {@link ArrayValueMap}
      * @param {function(*,Array<*>)} fn
      * @returns {Map<*,*>}
      */
@@ -315,7 +313,7 @@ export function createArrayValueMap<K, V> (
     }
 
     /**
-     * @see ArrayValueMap
+     * @see {@link ArrayValueMap}
      * @param {function(*,Array<*>)} fn
      * @returns {Promise<Map<*,*>>}
      */

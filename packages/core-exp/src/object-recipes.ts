@@ -9,7 +9,7 @@
 
 /**
  * Provides types for all core ONE object types. Also see module
- * {@link module:core-types|core-types}.
+ * {@link core-types.module:ts|core-types}.
  *
  * Provides an API to
  *
@@ -140,7 +140,7 @@ export function ensureRecipe (type: string): OneObjectTypeNames {
  *
  * ### Example
  *
- * See {@link module:object-recipes.addRecipeToRuntime|addRecipeToRuntime}
+ * See {@link object-recipes.module:ts.addRecipeToRuntime|addRecipeToRuntime}
  * for an example of a definition of a versioned ONE object. Using that example of a `Mailbox`
  * object the following code
  * ```
@@ -305,7 +305,7 @@ export function removeRecipeFromRuntime (type: string): boolean {
  *
  * ### Example
  *
- * See {@link module:object-recipes.addRecipeToRuntime|addRecipeToRuntime}
+ * See {@link object-recipes.module:ts.addRecipeToRuntime|addRecipeToRuntime}
  * for an example of a definition of a versioned ONE object. Using that example of a `Mailbox`
  * object the following call would return `true` and the output would be `"Mailbox" is a
  * versioned type`:

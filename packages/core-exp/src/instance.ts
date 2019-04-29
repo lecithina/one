@@ -49,9 +49,9 @@ let OwnerId: Void<PersonObj>;
 
 /**
  * @static
- * @returns {string|undefined} Returns the `name` property of the {@link InstanceObj|Instance
- * object} of the currently active instance, or `undefined` if the instance has not been
- * initialized yet
+ * @returns {string|undefined} Returns the `name` property of the
+ * {@link InstanceObj|Instance object} of the currently active instance, or `undefined` if the
+ * instance has not been initialized yet
  */
 export function getInstanceName (): Void<string> {
     return Instance === undefined ? Instance : Instance.name;

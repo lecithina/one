@@ -25,8 +25,8 @@ import {createMessageBus} from './message-bus.js';
 import {createTrackingPromise} from './util/promise.js';
 
 /**
- * The {@link module:chum-exporter.create|Chum exporter module's create function} accepts a single
- * options object parameter of this type
+ * The {@link chum-exporter.module:ts.create|Chum exporter module's create function} accepts a
+ * single options object parameter of this type
  * @private
  * @typedef {Object} ChumExporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj - Websocket-promisifier API object
