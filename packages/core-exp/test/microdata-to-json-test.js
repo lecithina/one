@@ -15,7 +15,7 @@ describe('Microdata to JSON conversion tests', () => {
     });
 
     it('should convert microdata of type "OneTest$Email" to a JS object', () => {
-        const json = MicrodataToJSON.convert([
+        const json = MicrodataToJSON.convertMicrodataToJSON([
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
@@ -112,7 +112,7 @@ describe('Microdata to JSON conversion tests', () => {
     });
 
     it('should convert microdata of type "Person" to a JS object', () => {
-        const json = MicrodataToJSON.convert([
+        const json = MicrodataToJSON.convertMicrodataToJSON([
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/Person">',
                 '<span itemprop="email">winfried@mail.com</span>',
@@ -125,7 +125,7 @@ describe('Microdata to JSON conversion tests', () => {
 
     it('should convert imploded microdata with generic reference regardless of reference type',
         () => {
-            const json = MicrodataToJSON.convert([
+            const json = MicrodataToJSON.convertMicrodataToJSON([
                 /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/Access">',
                 '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">',
@@ -149,7 +149,7 @@ describe('Microdata to JSON conversion tests', () => {
         });
 
     it('should convert imploded microdata with correct reference type', () => {
-        const json = MicrodataToJSON.convert([
+        const json = MicrodataToJSON.convertMicrodataToJSON([
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/Access">',
                 '<span itemprop="object" itemscope itemtype="http://refin.io/Person">',
@@ -172,7 +172,7 @@ describe('Microdata to JSON conversion tests', () => {
 
     // TODO invalid test
     it.skip('should FAIL to convert imploded microdata with incorrect reference type', () => {
-        const jsonFn = () => MicrodataToJSON.convert([
+        const jsonFn = () => MicrodataToJSON.convertMicrodataToJSON([
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/Grant">',
                 '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">',
@@ -187,7 +187,7 @@ describe('Microdata to JSON conversion tests', () => {
     });
 
     it('should FAIL to convert microdata of type "UNKNOWN" to a JS object', () => {
-        const jsonFn = () => MicrodataToJSON.convert([
+        const jsonFn = () => MicrodataToJSON.convertMicrodataToJSON([
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/UNKNOWN">',
                 '<span itemprop="email">winfried@mail.com</span>',
@@ -203,7 +203,7 @@ describe('Microdata to JSON conversion tests', () => {
     // point of this module is to save the effort of conversion but instead go straight from
     // (microdata) string to (JSON) string.
     // it('should FAIL to convert microdata with invalid JSON to a JS object', () => {
-    //     const jsonFn = () => MicrodataToJSON.convert([
+    //     const jsonFn = () => MicrodataToJSON.convertMicrodataToJSON([
     //         /*eslint-disable indent*/ // @formatter:off
     //         '<span itemscope itemtype="http://refin.io/OneTest$ImapAccount">',
     //             '<span itemprop="email">winfried@mail.com</span>',
@@ -218,7 +218,7 @@ describe('Microdata to JSON conversion tests', () => {
     // });
 
     it('should FAIL to convert broken HTML in a microdata "OneTest$Email" object to a JS object', () => {
-        const jsonFn = () => MicrodataToJSON.convert([
+        const jsonFn = () => MicrodataToJSON.convertMicrodataToJSON([
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/OneTest$Email"', // ERROR
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
@@ -248,7 +248,7 @@ describe('Microdata to JSON conversion tests', () => {
 
     it('should FAIL to convert a microdata "OneTest$Email" object with an unknown tag to a JS object',
         () => {
-            const jsonFn = () => MicrodataToJSON.convert([
+            const jsonFn = () => MicrodataToJSON.convertMicrodataToJSON([
                 /*eslint-disable indent*/ // @formatter:off
                 '<span itemscope itemtype="http://refin.io/OneTest$Email">',
                     '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
@@ -299,7 +299,7 @@ describe('Microdata to JSON conversion tests', () => {
             name: 'Sent'
         });
 
-        const json = MicrodataToJSON.convert([
+        const json = MicrodataToJSON.convertMicrodataToJSON([
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/OneTest$ImapAccount">',
                 '<span itemprop="email">tester@foo.com</span>',
@@ -344,7 +344,7 @@ describe('Microdata to JSON conversion tests', () => {
     });
 
     it('should convert recursive microdata to a JS object', () => {
-        const json = MicrodataToJSON.convert([
+        const json = MicrodataToJSON.convertMicrodataToJSON([
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Person =&gt; OneTest$Email</span>',
@@ -417,7 +417,7 @@ describe('Microdata to JSON conversion tests', () => {
     });
 
     it('should convert nested key-value map microdata to key-value map object', () => {
-        const json = MicrodataToJSON.convert([
+        const json = MicrodataToJSON.convertMicrodataToJSON([
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
@@ -463,7 +463,7 @@ describe('Microdata to JSON conversion tests', () => {
             ]
         }));
 
-        const json2 = MicrodataToJSON.convert([
+        const json2 = MicrodataToJSON.convertMicrodataToJSON([
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
