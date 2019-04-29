@@ -12,7 +12,7 @@ basic structure always looks like this simple example object with just one prope
 
 ONE microdata objects are described by *recipes*. A recipe describes the type name as well as the 
 names and types of all properties. Recipes are stored in
-[`./src/object-recipes.js`](module-object-recipes.html).
+[`./src/object-recipes.ts`](object-recipes.module_ts.html).
 
 While the microdata string is how ONE objects are stored, and the SHA-256 identifying the content
 is derived from it, in applications we use a native Javascript object representation since 
@@ -35,17 +35,10 @@ const exampleOneObject = {
 **Reserved property name: "`type`"** cannot be used as property name because this is the property 
 ONE uses for the ONE object type name.
 
-*We thought about using `Symbol.for('type')` but Flow does not support ES 2015 symbols (at all). 
-We may still do that at a later point when (if) Flow supports symbols. This property is used for the
-[Flow disjoint union types](https://flow.org/en/docs/types/unions/#toc-disjoint-unions) we use 
-for versioned ([`OneVersionedObjectTypes`](global.html#OneVersionedObjectTypes)) and for 
-versioned + unversioned ONE object types ([`OneObjectTypes`](global.html#OneObjectTypes)) so we 
-need Flow to not just support symbols but also allow there use for disjoint unions.*
-
 The modules responsible for the conversions are
-[`./src/object-to-microdata.js`](module-object-to-microdata.html) and
-[`./src/microdata-to-object.js`](module-microdata-to-object.html). There also is a module
-[`./src/microdata-to-json.js`](module-microdata-to-json.html) which translates a microdata string
+[`./src/object-to-microdata.ts`](object-to-microdata.module_ts.html) and
+[`./src/microdata-to-object.ts`](microdata-to-object.module_ts.html). There also is a module
+[`./src/microdata-to-json.ts`](microdata-to-json.module_ts.html) which translates a microdata string
 directly to a JSON string, without going through an intermediate format (direct string-to-string
 conversion, for speed).
 
@@ -94,7 +87,7 @@ By default *individual* (array-value) microdata property strings are ordered alp
 (after conversion to pieces of microdata, when everything is a UTF-8 string).
 
 However, the recipe 
-for a property (in [`./src/object-recipes.js`](module-object-recipes.html)) can get a boolean flag 
+for a property (in [`./src/object-recipes.ts`](object-recipes.module_ts.html)) can get a boolean flag 
 `sequenceMatters` that is set to `true`. In this case the enforcement of the order is up to the
 application. For example, the core ONE code uses this flag for the key/value pairs in KeyValueMap 
 ONE objects, which are always written and read in insertion order, so that the array index of their 
@@ -114,7 +107,7 @@ One option for values is "JSON": In the recipes a property can be marked as stor
 which means that any data handed to the object-to-microdata converter converts whatever value it 
 finds on this particular property to JSON. Since the native `JSON.stringify` method is 
 inconsistent - it iterates over an object's properties in insertion order - we use our own method 
-implemented in module [`./src/sorted-stringify.js`](module-sorted-stringify.html). It guarantees
+implemented in module [`./src/sorted-stringify.ts`](util_sorted-stringify.module_ts.html). It guarantees
 that the order inside the JSON string always is the same.
 
 Data created by ONE's modules is guaranteed to have the correct format. Saving the same data (in 
@@ -260,7 +253,7 @@ hash than an ID object, because a string ` data-id-object="true"` is added to th
 identifying `<span>` tag.
 
 An ID object is created by using only properties marked as `isId: true` in
-[`./src/object-recipes.js`](module-object-recipes.html).
+[`./src/object-recipes.ts`](object-recipes.module_ts.html).
 For example, the only ID property in a Person object is `email`. All other properties are
 optional for ONE - the application may have other ideas because it knows more about what the 
 object actually represents. If an application requires a property it is up to the app to make sure
@@ -339,7 +332,7 @@ an address item is changed and later changed back. No new Person object will hav
 since the exact same Person object from last time still exists, but its SHA-256 is appended at 
 the last position to show that this now again is the current version.
 
-*Note:* See [`./src/object-recipes.js`](module-object-recipe.html) for the definitions of the ONE
+*Note:* See [`./src/object-recipes.ts`](object-recipe.module_ts.html) for the definitions of the ONE
 objects mentioned in this document.
 
 
@@ -395,7 +388,7 @@ are written, whether versioned, unversioned, CLOB or BLOB.
 
 TODO: fix
 Plan objects control the creation of ONE objects. The only way to create a (versioned) object
-is to go through a Plan. Module `storage-unversioned-objects.js` has two methods to create ONE
+is to go through a Plan. Module `storage-unversioned-objects.ts` has two methods to create ONE
 objects through a Plan: `createObjectsWithPlan` and `createObjectsWithPlan`. The latter is merely
 a convenience shortcut for the former when only one object is expected, to avoid getting an array
 of one object but instead get the object directly.
@@ -430,96 +423,109 @@ influence on the resulting objects! This too is undesirable. These examples show
 the interface for the modules called through Plans requires some planning.
 
 
-### Internal objects ReverseMap and VersionMap
+### Internal objects reverse and version maps
 
-Maps are key/value objects. Key and value are separated by ',', entries are separated by '\n'. 
+These purely internal objects are never shared with the outside which is why they use a structure 
+that does not conform to the ONE object convention but is instead optimized for storage space and 
+speed. In particular,  
 
-These objects are never shared with the outside which is why they use a structure that does not 
-conform to the ONE object convention but is instead optimized for storage space and speed. 
-In particular,  
-
-1. They are purely text-based, there is no microdata:
-
-   ```
-   key1,value1
-   key2,value2
-   ...
-   ```
-   
-   The newlines separating individual entries are Unix style (just \n).
+1. They are purely text-based, there is no microdata. There is one entry per line. The newlines 
+   separating individual entries are Unix style (just \n).
 
 2. System maps are stored under a hash independent of the SHA-256 of their string microdata.
    System maps are stored in a different location, not with the data files, and there is one 
    location for each type of system map. 
 
-   **Version maps**, which are created per ID-object, have an entry for each version of an object
-   and are stored under the hash of the ID-object (*ID-hash*) they are for. On filesystem based 
-   storage version maps are stored in the `version-maps` subdirectory.
-   
-   **Reverse maps** are created per ID object and also per referencing object type. On filesystem 
-   based storage version maps are stored in the `reverse-maps` subdirectory. Reverse maps are the
-   counter part to references (down the tree, towards leave nodes): They point back up the tree, 
-   from the object being referenced to the one that has the reference. 
-   
-   Reverse map file names differ because it is not (only) a SHA-256 hash:
-
-   ```
-   [hash of object being referenced].[H|I].to.[type of referencing object]
-   ```
-   
-   The first component is the hash of the object the reverse map belongs to, which can be the 
-   hash of a real object for unversioned objects and an ID object for versioned objects (Note 
-   that the code does not prevent you from referencing versioned objects as unversioned ones, 
-   although we would consider that a mistake).
-   
-   The second component is an "H" or an "I", short for **H**ash and for **I**D-hash. This is for 
-   a human reader and has meaning for ONE itself. It shows whether the first component is a 
-   concrete object hash or an ID hash. Both versioned object references as well as ID-hash 
-   references (linking to all versions of an object) are put into the same reverse map (i.e. the 
-   ID hash is used), i.e. the concrete object hash is used only for reverse maps of unversioned 
-   objects, which do not have an ID. 
-   
-   The third component is the type string of the object which has the reference to the hash in 
-   the first component.
-   
-   This means reverse maps contain entries that could be described with the SQL statement `GROUP 
-   BY referenced-hash, referencing type`. If we were to group only by "referenced hash" we would 
-   have one reverse map, but we have an additional item to group by, so we end up with different 
-   reverse maps for any one given referenced object hash, one for each type.
-   
-   The reason is that we think the most common use case for reverse maps, to go UP the tree 
-   created by the hash references, is to look for references from a specific type of object. For 
-   example, in an application dealing with emails, if the tree is from `Folder` objects to `Email` 
-   objects and you want to know which folders a given email is in you use the reverse map for 
-   that object and for the `Folder` type. Since reverse maps may become quite large separating 
-   them per type is more efficient in most use cases, if everything was in one file most entries 
-   would be read via expensive I/O operations only to be thrown away.
-
-   *Note* that for unversioned objects the first value in the `key,value` reverse map will always
-   be the same value as the first component of the name of the map, since there only is that one
-   hash. For versioned objects however the first name component will be the ID hash pointing to 
-   all versions, and the `key` in the reverse map will be any one of the concrete object hashes 
-   identifying one version of the object.  
-
 3. System maps change (goes along with (2)). No other file in ONE storage ever changes.
 
-Here is an example for a version map with two key/value entries stored as 
-`13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0`. The keys are hashes of Plan 
-objects, the values are hashes of concrete ONE objects. The object the value points to was created
-by the plan the key points to. The position (index) in the map indicates the sequence in which 
-versions were created.
+### Version maps
+
+These maps for versioned objects are created per ID-object, have an entry for each version of an 
+object are stored  under the hash of the ID-object (*ID-hash*) they are for. On filesystem based 
+storage version maps are stored in the `version-maps` subdirectory.
+
+**Format:**
 
 ```
-e3030ce4f5b0139765c9fae561d71cfe73769a41f33ac8ea93d2536e7538b1df,b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef
-b8cfb2e3fd25dd817327cdcbfbc2af01ad7c28f8b4faf2aecea9f0b9ab8dceaf,b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef
+timestamp,planHash,objectHash
+timestamp,planHash,objectHash
 ...
 ```
 
+The timestamp is the time the object was created (or recreated, if it already existed) and when 
+the version map entry was made.
+
+The Plan hashes are the hashes of the Plan that created that particular object.
+ 
+The object hashes are the hashes of the concrete ONE objects that were created.
+
+New entries are always appended at the bottom.
+
+### Reverse maps
+
+These maps are created for all objects per referencing object type, meaning if an object
+is referenced by another object a reverse map **from** the referenced and **to** the 
+referencing object an entry in the referenced object's reverse map for the referencing 
+object's type is made.
+
+Reverse maps are the counter part to references (down the tree, towards leave nodes): They 
+point back up the tree, from the object being referenced to the one that has the reference. 
+
+On filesystem based storage version maps are stored in the `reverse-maps` subdirectory.
+
+Reverse maps are optional, confgurable in the instance. They can be left out completely, 
+written for all references, or only for references from selected object types.
+
+Reverse map file names differ because it is not (only) a SHA-256 hash:
+
+```
+[hash of object being referenced].[H|I].to.[type of referencing object]
+```
+
+The first component is the hash of the object the reverse map belongs to, which can be the 
+hash of a real object for unversioned objects and an ID object for versioned objects.
+
+The second component is an "H" or an "I", short for **H**ash and for **I**D-hash. This is for 
+a human reader and has meaning for ONE itself. It shows whether the first component is a 
+concrete object hash or an ID hash. Both versioned object references as well as ID-hash 
+references (linking to all versions of an object) are put into the same reverse map (i.e. the 
+ID hash is used), i.e. the concrete object hash is used only for reverse maps of unversioned 
+objects, which do not have an ID. 
+
+The third component is the type string of the object which has the reference to the hash in 
+the first component.
+
+**Format:**
+
+```
+targetObjHash,referencingObjIdHash,referencingObjHash
+targetObjHash,referencingObjIdHash,referencingObjHash
+...
+```
+
+The target object hash is the same for all entries for all of an unversioned object's reverse 
+maps. The reverse map for a versioned object can have any of its concrete object versions as the 
+target hash, of the ID hash itself if the reference is an ID reference pointing to all versions 
+and not a concrete one.
+
+Reverse maps contain entries that could be described with the SQL statement `GROUP BY 
+referenced-hash, referencing type`. If we were to group only by "referenced hash" we would 
+have one reverse map, but we have an additional item to group by, so we end up with different 
+reverse maps for any one given referenced object hash, one for each type.
+
+The reason is that we think the most common use case for reverse maps, to go UP the tree 
+created by the hash references, is to look for references from a specific type of object. For 
+example, in an application dealing with emails, if the tree is from `Folder` objects to `Email` 
+objects and you want to know which folders a given email is in you use the reverse map for 
+that object and for the `Folder` type. Since reverse maps may become quite large separating 
+them per type is more efficient in most use cases, if everything was in one file most entries 
+would be read via expensive I/O operations only to be thrown away.
 
 # Starting for the first time
 
 The basic structure of the most basic node.js ONE app might look like this (the example uses 
-[Flow types](https://flow.org/) as Javascript type system):
+[TypeScript types](http://www.typescriptlang.org/) as Javascript type system &mdash; but apart 
+from the type annotations the code is 100% pure ECMAScript):
 
 ```javascript
 // @flow
@@ -528,7 +534,7 @@ The basic structure of the most basic node.js ONE app might look like this (the 
 const Instance = require('One/lib/instance.js');
 
 // In order to use async/await the code must be inside a function.
-const run = async function (): Promise<*> {
+const run = async function (): Promise<void> {
     const instance: InstanceObj = await Instance.init({
         email: 'test@test.com',
         instanceName: 'test',
@@ -645,8 +651,3 @@ b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef,14f5c712f86e576
 ```
 5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6,14f5c712f86e57659b8036f4cef11642abaf528c9f9a471e4205cb0f922dd57a```
 ```
-
-
-# Demo Apps
-
-Apps are in the `one.apps` GitHub repository.

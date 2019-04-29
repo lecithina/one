@@ -55,17 +55,6 @@ import {WebsocketStatistics} from './websocket-promisifier.js';
 export type SHA256Hash = string &amp; {_: 'SHA256Hash'};
 
 /**
- * Create an alias for "string" that nevertheless to human readers of the code better shows the
- * meaning: This variable or parameter isn't just any string, it's a crypto-hash.
- * @global
- * @typedef {string} SHA256Hash A SHA-256 hash in the form of 64 hexadecimal characters (lowercase)
- */
-// "OUTSOURCED" to global definition in flow-typed/one.core.js because if we do it here it is not
-// opaque within this file itself, which causes issues. So we would have to put it into an extra
-// file in any case, so I decided to just make it global.
-// export opaque type SHA256Hash: string = string;
-
-/**
  * The generic type "Function" was deprecated, but having a simple word is much more
  * readable than the complex syntax that is supposed to be used instead. That is why we
  * create our own alias name.
@@ -617,6 +606,7 @@ export interface InstanceOptionsObj extends InstanceOptionsIdObj {
     createIfMissing?: boolean;
     wipeStorage?: boolean;
     directory?: string;
+    createReverseMaps?: Set&lt;OneObjectTypeNames>;
 }
 
 /**
@@ -1068,8 +1058,8 @@ export interface RecipeObj extends RecipeIdObj {
  * "false" is assumed.
  * @property {('orderedByONE'|'orderedByApp')} [list] - If missing the rule describes a single
  * value. If set the rule describes a list of items represented by an Array object in Javascript.
- * See {@link module:object-recipes.LIST_OPTIONS|LIST_OPTIONS} for details.
- * **NOTE:** Use the exported `LIST_OPTIONS` object from the `object-recipes` module and not
+ * See {@link core-types.module:ts.ORDERED_BY|`object-recipes.LIST_OPTIONS`} for details.
+ * **NOTE:** Use the exported `ORDERED_BY` object from the `core-types` module and not
  * static strings, because the actual values could change!
  * @property {boolean} [hashLink] - If true the value or values are SHA-256 hashes pointing to
  * a concrete ONE object in storage. **Only the built-in "Reference[...]" object types are

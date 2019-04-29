@@ -117,7 +117,7 @@ current object.</p></div>
     
 
     
-    <h4 class="name" id=".createStopIteratorError"><span class="type-signature">(static) </span>createStopIteratorError<span class="signature">()</span><span class="type-signature"> &rarr; {StopIteratorError}</span></h4>
+    <h4 class="name" id=".createStopIteratorError"><span class="type-signature">(static) </span>createStopIteratorError<span class="signature">()</span><span class="type-signature"> &rarr; {<a href="global.html#StopIteratorError">StopIteratorError</a>}</span></h4>
     
 
     
@@ -203,7 +203,7 @@ current object.</p></div>
 
 
     <p>Type: 
-<span class="param-type">StopIteratorError</span>
+<span class="param-type"><a href="global.html#StopIteratorError">StopIteratorError</a></span>
 
 </p>
 
@@ -734,7 +734,7 @@ whose name property is <code>StopIteratorError</code>.</p>
 
 
 <div class="description">
-    <p>The callback function given to the object-graph-iterator
+    <p>The callback function given to the <a href="object-graph-iterator.module_ts.html">object-graph-iterator</a>
 to call for each object receives an object of this type as its parameter.</p>
 </div>
 
@@ -1001,6 +1001,214 @@ a parent. The timestamp can then be used to select object created before or afte
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
         <a href="object-graph-iterator.ts.html">object-graph-iterator.ts</a>, <a href="object-graph-iterator.ts.html#line37">line 37</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="~ObjectGraphIteratorOptions">ObjectGraphIteratorOptions</h4>
+
+
+
+
+<div class="description">
+    <p>The options object parameter of the
+<a href="object-graph-iterator.module_ts.html#.iterateGraphFromObject"><code>iterateGraphFromObject</code></a>
+function.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>topDown</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Invoke callback for root nodes first, or for leave nodes?</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>idObjectsLatestOnly</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>ID object references: Follow latest version or all?</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>rootCreationTimestamp</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>If a creation timestamp is known it can be given
+to the iterator, which will pass it through to the callback function. Any versioned object
+has a creation timestamp in its version map. The iterator automatically uses those when it
+iterates over ID references. The timestamp's purpose is <strong>not</strong> to accurately show the
+creation time of each object, but to set an upper bound: No object in a graph linked by
+hashes can be newer than the root object. ID references violate this rule, that is why the
+iterator gets a new timestamp for each version when it iterates over those. All other
+objects, those linked by (non-ID) references, use the timestamp of the root(-most) object!
+<strong>Note:</strong> This parameter should <strong>not</strong> be set when using
+iterateGraphFromAllVersionsOfIdObject because when iterating over an ID object the
+iterator automatically uses each version's timestamp.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="object-graph-iterator.ts.html">object-graph-iterator.ts</a>, <a href="object-graph-iterator.ts.html#line67">line 67</a>
     </li></ul></dd>
     
 

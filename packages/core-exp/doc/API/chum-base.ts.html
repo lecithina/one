@@ -45,7 +45,7 @@ import {Null, OneObjectTypeNamesAndBinaryAndUTF8, ReferenceObj, SHA256Hash} from
 
 /**
  * Options object for Chum importer function
- * {@link module:chum-base.sendAccessibleObjectsEventsRequest|sendAccessibleObjectsEventsRequest}
+ * {@link chum-base.sendAccessibleObjectsEventsRequest|chum-base.sendAccessibleObjectsEventsRequest}
  * @global
  * @typedef {Object} AccessibleObjectsRequestOptions
  * @property {number} [createdAfter] - Numeric millisecond timestamp (since 1/1/1970) to only list
@@ -98,8 +98,8 @@ export type AccessibleObjectsList = [
  * @typedef {Object} AccessibleObjectsEventData
  * @property {Array&lt;AccessibleObjectsList>} list - Array of hash and type string pairs. Type can be
  * any ONE object type name or "BIN" for all other types of files. This type is used by the
- * {@link module:chum-exporter|chum-exporter} to send events about accessible objects to the
- * connected ONE instance's {@link module:chum-importer|chum-importer}. The importer uses the
+ * {@link chum-exporter.ts|chum-exporter} to send events about accessible objects to the
+ * connected ONE instance's {@link chum-importer.ts|chum-importer}. The importer uses the
  * type information to select the right method to request the hash: ONE objects are transferred
  * as microdata strings, everything else (type "BINARY") as a binary stream.
  * @property {number} timestamp - When a timestamp is sent it indicates that the hashes of all

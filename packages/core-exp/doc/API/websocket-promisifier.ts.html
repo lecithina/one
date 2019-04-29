@@ -48,9 +48,9 @@
  * Receiving events from the communication partner(s) is possible by providing an
  * event-message receiving service on the client's side.
  *
- * ONE.core uses this modules for its {@link module:chum-sync|chum-sync} module. The entire
- * module, or channels of an existing connection, can be used by apps using the one.core library
- * on both sides to provide cross-client communication.
+ * ONE.core uses this modules for its {@link chum-sync.ts|chum-sync} module. The entire module,
+ * or channels of an existing connection, can be used by apps using the one.core library on both
+ * sides to provide cross-client communication.
  * @module
  */
 
@@ -97,7 +97,7 @@ export interface WebsocketStatistics {
  * promise with an Error object with code and reason in the Error's `message` string property.
  *
  * The possible close codes and reasons are described at
- * {@link module:websocket-promisifier~CLOSE_CODES|websocket-promisifier~CLOSE_CODES}
+* {@link websocket-promisifier.module:ts.CLOSE_CODES|websocket-promisifier.CLOSE_CODES}
  *
  * Note that none of the API functions need to be bound (they don't use `this`).
  * @typedef {Object} WebsocketPromisifierAPI
@@ -242,7 +242,7 @@ const MessageBus: MessageBusObj = createMessageBus('websocket-promisifier');
 
 /**
  * WebSocket CloseEvent codes used by
- * {@link module:websocket-promisifier|module websocket-promisifier}.
+ * {@link websocket-promisifier.module:ts|module websocket-promisifier}.
  * These are the codes that may occur in the as the final closing code of the websocket promise.
  *
  * At least in browsers we cannot use values &lt;3000 (except for code 1000) - if we try we get an

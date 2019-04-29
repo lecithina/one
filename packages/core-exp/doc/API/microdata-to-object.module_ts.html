@@ -34,7 +34,7 @@
     <div class="container-overview">
     
         
-            <div class="description"><p>The modules provides the convertMicrodataTpObject() function that parses ONE object microdata
+            <div class="description"><p>The modules provides the convertMicrodataToObject() function that parses ONE object microdata
 and returns a Javascript object representing the data. You can find examples in
 <code>&lt;PROJECT_HOME&gt;/test/microdata-to-object-test.js</code></p>
 <h2 id="main-export-function-convert-">Main export: Function ' convert'</h2>
@@ -57,7 +57,7 @@ console.log(
   email: &quot;foo@bar.com&quot;,
   name: &quot;Foo Bar&quot;
 }</code></pre><p>When parsing microdata the primary thing the parser looks at actually is not the microdata
-string - it is the rules in object-recipes.js. For example,
+string - it is the rules in <a href="object-recipes.module_ts.html">object-recipes</a>. For example,
 the rules for the <code>Person</code> object above could look like in the example below. Rules are
 described in <a href="global.html#RecipeRule">RecipeRule</a>.</p>
 <pre class="prettyprint source lang-javascript"><code>Person: [
@@ -477,7 +477,7 @@ the respective type, and return the result.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line287">line 287</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line301">line 301</a>
     </li></ul></dd>
     
 
@@ -567,7 +567,7 @@ the respective type, and return the result.</p>
     <p>Strings saved inside microdata had to have some special characters replaced (see
 <a href="https://stackoverflow.com/a/7279035/544779">https://stackoverflow.com/a/7279035/544779</a>.
 This is the reverse of what we did when creating microdata strings in function
-<code>escapeHtml()</code> of module object-to-microdata.js</p>
+<code>escapeHtml()</code> of module <a href="object-to-microdata.module_ts.html">object-to-microdata</a></p>
 </div>
 
 
@@ -609,7 +609,7 @@ This is the reverse of what we did when creating microdata strings in function
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line193">line 193</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line207">line 207</a>
     </li></ul></dd>
     
 
@@ -722,7 +722,7 @@ This is the reverse of what we did when creating microdata strings in function
             <td class="type">
             
                 
-<span class="param-type">ContextObj</span>
+<span class="param-type"><a href="global.html#ParseContext">ParseContext</a></span>
 
 
             
@@ -789,7 +789,7 @@ If this function cannot find a match it simply returns no value and the starting
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line325">line 325</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line339">line 339</a>
     </li></ul></dd>
     
 
@@ -921,7 +921,7 @@ rule.valueType property, which if not present is assumed to be &quot;string&quot
             <td class="type">
             
                 
-<span class="param-type">ContextObj</span>
+<span class="param-type"><a href="global.html#ParseContext">ParseContext</a></span>
 
 
             
@@ -987,7 +987,7 @@ preceding the last character parsed (matched) by this function.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line440">line 440</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line454">line 454</a>
     </li></ul></dd>
     
 
@@ -1129,7 +1129,7 @@ object type from ONE object recipes</p></td>
             <td class="type">
             
                 
-<span class="param-type">ContextObj</span>
+<span class="param-type"><a href="global.html#ParseContext">ParseContext</a></span>
 
 
             
@@ -1196,7 +1196,7 @@ expected itemprop name).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line543">line 543</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line557">line 557</a>
     </li></ul></dd>
     
 
@@ -1334,7 +1334,7 @@ set to the Set object of the recipe rule, for top-level objects this is set by t
             <td class="type">
             
                 
-<span class="param-type">ContextObj</span>
+<span class="param-type"><a href="global.html#ParseContext">ParseContext</a></span>
 
 
             
@@ -1412,7 +1412,7 @@ turn receives from the recipe used to parse a <em>sub-</em>object.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line675">line 675</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line689">line 689</a>
     </li></ul></dd>
     
 
@@ -1562,7 +1562,7 @@ of a higher-level object.</p></td>
             <td class="type">
             
                 
-<span class="param-type">ContextObj</span>
+<span class="param-type"><a href="global.html#ParseContext">ParseContext</a></span>
 
 
             
@@ -1629,7 +1629,7 @@ when it does not find the expected object instead of throwing an error.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line762">line 762</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line776">line 776</a>
     </li></ul></dd>
     
 
@@ -1740,7 +1740,7 @@ is set to the Set object of the recipe rule, for top-level objects this is set b
             <td class="type">
             
                 
-<span class="param-type">ContextObj</span>
+<span class="param-type"><a href="global.html#ParseContext">ParseContext</a></span>
 
 
             
@@ -1821,7 +1821,7 @@ because it needs to be more flexible: It uses the recipe rule's <code>type</code
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line789">line 789</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line803">line 803</a>
     </li></ul></dd>
     
 
@@ -2051,7 +2051,7 @@ checks, if the code continues to run we know everything is fine.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line825">line 825</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line839">line 839</a>
     </li></ul></dd>
     
 
@@ -2118,163 +2118,6 @@ checks, if the code continues to run we know everything is fine.</p>
         
     
 
-    
-        <h3 class="subsection-title">Type Definitions</h3>
-
-        
-                
-<h4 class="name" id="~ContextObj">ContextObj</h4>
-
-
-
-
-<div class="description">
-    <p>This type is used in the ONE microdata parsing modules. It is used to store the last value that
-a particular parser sub-function successfully parsed (if any) as well as the position in the
-microdata string up to which parsing has advanced.</p>
-<p><i>Programming style note:</i> Most people would make the whole parser a class and use <code>this</code>
-as the context object. We chose to be explicit, which avoids <code>this</code> binding issues if an
-individual parsing function is to be used standalone (since we export a number of those
-individual partial parser functions that parse only a small section).</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Object</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>html</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Read-only property pointing to the microdata string being parsed</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>position</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>The position in the microdata string up to which parsing got so far</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line172">line 172</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-            
     
 
     

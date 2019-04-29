@@ -174,7 +174,7 @@ exception.</p>
 <h3 id="two-different-use-cases">Two different use cases</h3>
 <ol>
 <li><p>A t-pipe (like
-<a href="https://en.wikipedia.org/wiki/Tee_(command)">the &quot;tee&quot; Unix command</a>)
+<a href="https://en.wikipedia.org/wiki/Tee_(command)">the "tee" Unix command</a>)
 where we intercept the exception to send it to a 3rd party that otherwise would not see the
 error through a callback function, but then rethrow the exception so that the function's
 parent (caller) does not notice the interception.</p>
@@ -237,7 +237,7 @@ const someResult1 = wrappedFunction2(...arguments1);
 const someResult2 = wrappedFunction2(...arguments2);</code></pre></li>
 </ol>
 <h3 id="example-of-usage-in-one">Example of usage in One</h3>
-<p>Module chum-exporter's service functions provided to a remote
+<p>Module <a href="chum-exporter.ts.html">chum-exporter's</a> service functions provided to a remote
 instance through a websocket-promisifier controlled connection. The caller of the function is
 the websocket-promisifier, which when it gets a rejected promise returns a generic error message
 to the remote instance. We create a T-pipe like mechanism to also send the error to the main
@@ -284,7 +284,7 @@ that a service requested by the remote instance had a problem.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line116">line 116</a>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line114">line 114</a>
     </li></ul></dd>
     
 
@@ -449,7 +449,7 @@ instance, even if it does not do any error handling for it.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line236">line 236</a>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line234">line 234</a>
     </li></ul></dd>
     
 
@@ -504,7 +504,7 @@ the function it wraps <strong>or <code>undefined</code></strong> in case of an e
     
 
     
-    <h4 class="name" id=".createArrayValueMap"><span class="type-signature">(static) </span>createArrayValueMap<span class="signature">(mapObj<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {ArrayValueMap}</span></h4>
+    <h4 class="name" id=".createArrayValueMap"><span class="type-signature">(static) </span>createArrayValueMap<span class="signature">(mapObj<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {<a href="global.html#ArrayValueMap">ArrayValueMap</a>}</span></h4>
     
 
     
@@ -623,7 +623,7 @@ value. This can be used to condense the array to a single value, for example.</p
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line272">line 272</a>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line270">line 270</a>
     </li></ul></dd>
     
 
@@ -650,13 +650,13 @@ value. This can be used to condense the array to a single value, for example.</p
 
         
 <div class="param-desc">
-    <p>Returns an ArrayValueMap API object</p>
+    <p>Returns an <a href="global.html#ArrayValueMap">ArrayValueMap</a> API object</p>
 </div>
 
 
 
     <p>Type: 
-<span class="param-type">ArrayValueMap</span>
+<span class="param-type"><a href="global.html#ArrayValueMap">ArrayValueMap</a></span>
 
 </p>
 
@@ -832,7 +832,7 @@ level deep.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line382">line 382</a>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line380">line 380</a>
     </li></ul></dd>
     
 
@@ -987,7 +987,7 @@ Benchmarks: https://blog.usejournal.com/performance-of-javascript-array-ops-2690
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line415">line 415</a>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line413">line 413</a>
     </li></ul></dd>
     
 
@@ -1160,7 +1160,7 @@ arrays it will be included in the result array.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line428">line 428</a>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line426">line 426</a>
     </li></ul></dd>
     
 
@@ -1356,7 +1356,7 @@ the cached result.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line445">line 445</a>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line443">line 443</a>
     </li></ul></dd>
     
 
@@ -1409,7 +1409,7 @@ otherwise it runs the supplied function</p>
     
 
     
-    <h4 class="name" id=".throttleWithFixedDelay"><span class="type-signature">(static) </span>throttleWithFixedDelay<span class="signature">(fn, delay, onError<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {ThrottledFunction}</span></h4>
+    <h4 class="name" id=".throttleWithFixedDelay"><span class="type-signature">(static) </span>throttleWithFixedDelay<span class="signature">(fn, delay, onError<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {<a href="global.html#ThrottledFunction">ThrottledFunction</a>}</span></h4>
     
 
     
@@ -1604,7 +1604,7 @@ provided in the function's lexical scope before the throttled wrapper is created
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line479">line 479</a>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line477">line 477</a>
     </li></ul></dd>
     
 
@@ -1638,7 +1638,7 @@ cancel the timer if it is running.</p>
 
 
     <p>Type: 
-<span class="param-type">ThrottledFunction</span>
+<span class="param-type"><a href="global.html#ThrottledFunction">ThrottledFunction</a></span>
 
 </p>
 
