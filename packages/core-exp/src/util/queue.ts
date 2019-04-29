@@ -20,7 +20,6 @@ import {Null} from '../core-types.js';
  * as it is a single item. Note that none of the API functions need to be bound (they don't use
  * `this`).
  * See {@link util/queue.ts}
- * @global
  * @typedef {Object} SimpleQueue
  * @property {function(*)} enqueue - `(T) => void` &mdash; Add to the head of the queue
  * @property {function(Array<*>)} enqueueN - `(Array<T>) => void` &mdash; Add n values at once

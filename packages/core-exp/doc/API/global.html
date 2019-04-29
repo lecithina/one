@@ -4228,7 +4228,7 @@ require() or import calls from its code</p></td>
 
 
 <div class="description">
-    <p>The function returned by calling the NeverFailAsyncErrorWrapper function returned by
+    <p>The function returned by calling the <a href="global.html#NeverFailAsyncErrorWrapper">NeverFailAsyncErrorWrapper</a> function returned by
 <a href="util_function.module_ts.html#.createNeverFailAsyncErrorWrapper"><code>util/function.createNeverFailAsyncErrorWrapper</code></a>. For an in-depth explanation see
 <a href="util_function.module_ts.html#.createNeverFailAsyncErrorWrapper"><code>util/function.createNeverFailAsyncErrorWrapper</code></a></p>
 </div>
@@ -4307,6 +4307,162 @@ require() or import calls from its code</p></td>
 
     <p>Type: 
 <span class="param-type">Promise.&lt;undefined></span>
+
+</p>
+
+
+
+
+    
+
+
+
+
+
+            
+                
+
+    
+
+    
+    <h4 class="name" id="NeverFailAsyncErrorWrapper"><span class="type-signature"></span>NeverFailAsyncErrorWrapper<span class="signature">(fn)</span><span class="type-signature"> &rarr; {<a href="global.html#NeverFailAsyncErrorWrappedFn">NeverFailAsyncErrorWrappedFn</a>}</span></h4>
+    
+
+    
+
+
+
+    <h5 class="params">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>fn</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>The function returned by
+<code>util/function.createNeverFailAsyncErrorWrapper</code> For an in-depth explanation see
+<code>util/function.createNeverFailAsyncErrorWrapper</code></p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line31">line 31</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns a <a href="global.html#NeverFailAsyncErrorWrappedFn">NeverFailAsyncErrorWrappedFn</a> function
+that takes a function and wraps it</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type"><a href="global.html#NeverFailAsyncErrorWrappedFn">NeverFailAsyncErrorWrappedFn</a></span>
 
 </p>
 
@@ -6543,7 +6699,7 @@ what to do when it has been canceled.</p></td>
             <td class="type">
             
                 
-<span class="param-type">VersionMapUpdatePolicy</span>
+<span class="param-type"><a href="global.html#VersionMapUpdatePolicy">VersionMapUpdatePolicy</a></span>
 
 
             
@@ -6565,7 +6721,7 @@ what to do when it has been canceled.</p></td>
 how or if the version map is updated <em>if the object already exists</em>. This option is
 provided as a Javascript object where the keys are ONE object type names or '*' for &quot;any ONE
 object type&quot; and the value is a string describing the version map update policy for the
-type. Make sure you read and understand the detailed description and example.</p></td>
+type. Make sure you read and understand <a href="global.html#VersionMapUpdatePolicy">the detailed description and example</a>.</p></td>
         </tr>
 
     
@@ -8287,6 +8443,271 @@ object are stored under a hash dependent on the ID hash.</p></td>
 
             
                 
+
+    
+
+    
+    <h4 class="name" id="RethrowingAsyncErrorWrappedFn"><span class="type-signature"></span>RethrowingAsyncErrorWrappedFn<span class="signature">()</span><span class="type-signature"> &rarr; {Promise.&lt;*>}</span></h4>
+    
+
+    
+
+
+
+
+
+<div class="description">
+    <p>The function returned by calling the <a href="global.html#RethrowingAsyncErrorWrapper">RethrowingAsyncErrorWrapper</a> function returned by
+<code>util/function.createRethrowingAsyncErrorWrapper</code>.
+For an in-depth explanation see
+<code>util/function.createRethrowingAsyncErrorWrapper</code></p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line43">line 43</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns a promise that resolves either with the return value of the
+wrapped function, or it resolves with <code>undefined</code> if an error was thrown.</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type">Promise.&lt;*></span>
+
+</p>
+
+
+
+
+    
+
+
+
+
+
+            
+                
+
+    
+
+    
+    <h4 class="name" id="RethrowingAsyncErrorWrapper"><span class="type-signature"></span>RethrowingAsyncErrorWrapper<span class="signature">(fn)</span><span class="type-signature"> &rarr; {<a href="global.html#RethrowingAsyncErrorWrappedFn">RethrowingAsyncErrorWrappedFn</a>}</span></h4>
+    
+
+    
+
+
+
+    <h5 class="params">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>fn</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>The function returned by
+<code>util/function.createRethrowingAsyncErrorWrapper</code>
+For an in-depth explanation see
+<code>util/function.createRethrowingAsyncErrorWrapper</code></p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line55">line 55</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns a <a href="global.html#RethrowingAsyncErrorWrappedFn">RethrowingAsyncErrorWrappedFn</a> function
+that takes a function and wraps it</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type"><a href="global.html#RethrowingAsyncErrorWrappedFn">RethrowingAsyncErrorWrappedFn</a></span>
+
+</p>
+
+
+
+
+    
+
+
+
+
+
+            
+                
 <h4 class="name" id="ReverseMapEntry">ReverseMapEntry</h4>
 
 
@@ -8842,7 +9263,7 @@ only seems to make sense when <code>mode</code> is &quot;replace&quot; there is 
 parameter in this case, maybe an application deliberately wants to create a new Access object
 even when there is no change (<code>mode</code> is &quot;add&quot; and the <code>personOrGroup</code> array is empty).
 Whether this writes anything to storage - it would only affect the version map - depends on
-the VersionMapUpdatePolicy of the Plan through which the Access object is created (in
+the <a href="global.html#VersionMapUpdatePolicy">VersionMapUpdatePolicy</a> of the Plan through which the Access object is created (in
 the Plan's options).</p></td>
         </tr>
 
@@ -8883,274 +9304,6 @@ the Plan's options).</p></td>
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
         <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line470">line 470</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-            
-                
-<h4 class="name" id="SimpleQueue">SimpleQueue</h4>
-
-
-
-
-<div class="description">
-    <p>A simple general queue implementation using a singly linked list which accepts any data, as long
-as it is a single item. Note that none of the API functions need to be bound (they don't use
-<code>this</code>).
-See <a href="util_queue.ts.html">util/queue.ts</a></p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Object</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>enqueue</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p><code>(T) =&gt; void</code> &mdash; Add to the head of the queue</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>enqueueN</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p><code>(Array&lt;T&gt;) =&gt; void</code> &mdash; Add n values at once</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>dequeue</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p><code>() =&gt; T</code> &mdash; Return the oldest entry and remove it
-from the queue</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>dequeueN</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p><code>(number) =&gt; Array&lt;T&gt;</code> &mdash; Return n queue
-items at once</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>size</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p><code>() =&gt; number</code> &mdash; Size of the queue</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>isEmpty</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p><code>() =&gt; boolean</code> &mdash; <code>true</code> if the queue is empty,
-<code>false</code> if not</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>clear</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p><code>() =&gt; void</code> &mdash; Removes all elements from this queue</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_queue.ts.html">util/queue.ts</a>, <a href="util_queue.ts.html#line18">line 18</a>
     </li></ul></dd>
     
 
@@ -10960,6 +11113,334 @@ position in the version map with 0 denoting the very first object version.</p>
 
             
                 
+<h4 class="name" id="VersionMapUpdatePolicy">VersionMapUpdatePolicy</h4>
+
+
+
+
+<div class="description">
+    <h2 id="what-is-a-version-map">What is a Version Map</h2>
+<p>Version maps are used to make ONE objects that have properties marked with <code>isId: true</code> in
+their recipe into versioned objects. They are stored under the ID hash of the object and contain
+comma-separated key/value pairs with Plan hashes as keys and object hashes as values, showing
+that the object was created by that Plan. The hash-pairs are separated by newline
+characters. Here is an example with two versions (two key/value pairs each followed by a newline
+character):</p>
+<pre class="prettyprint source"><code>a148ced0074619317ef....4858ccc8643c8,f781146b1f71548b0....c14724ca726c53
+0bb8c123474cc9aaf7e1....123cfc086312,6e5b18cd65111db82...8654941a903a123</code></pre><p>To find a particular version of an object one provides an ID object, from which an ID hash is
+calculated which leads to the version map. The very last entry in the map is the most
+recently created version of the object.</p>
+<h2 id="version-map-updates">Version Map Updates</h2>
+<p>Version map updates are always performed if the object is new. There are two cases: 1) There
+is no prior version of this object (create new version map), or 2) a prior version exists but
+this version is new. In both cases version map update policy options are ignored. This means
+that every version will have at least the version map entry for its original creation.</p>
+<p>There are three very different cases for which this option is used:</p>
+<ol>
+<li>The same object is created independently by different Plans.</li>
+<li>The same Plan is called again.</li>
+<li>The same Plan creates the same object more than once.</li>
+</ol>
+<p>In all three cases the <code>versionMapPolicy</code> option setting is used to determine if an entry
+should be appended to the version map or not. <strong>The default setting is to always update the
+version map.</strong> This may lead to a large amount of unnecessary entries, which is why you may
+want to restrict updates to when they are actually necessary. For example, if you were to
+import emails from an IMAP server and create a Person object for each email address mentioned
+in the email messages you may end up with thousands of entries for some often seen email
+addresses that don't add any value at all.</p>
+<p><strong>Version map updates always consist of adding entries</strong>, no previous entries are ever
+changed, moved or even removed.</p>
+<h2 id="sub-plans">Sub-Plans</h2>
+<p>Plans started using the <a href="global.html#WriteStorageApi">WriteStorageApi</a> object's methods
+<code>createSingleObjectThroughSubPlan</code> and <code>createManyObjectsThroughSubPlan</code> given to the
+<code>createObjects</code> function of a module executed through a Plan are sub-Plans under the current
+Plan and listed in the current Plan's final <a href="global.html#PlanObj"><code></code></a> object's <code>child</code> array
+property. This option is not applied to sub-Plans executed within this Plan. They get their
+options from their own Plan invocations.</p>
+<h2 id="versions-in-time-or-in-space">Versions in Time or in Space</h2>
+<p>The version map in ONE can be interpreted by an application in either of two ways (but not
+both simultaneously):</p>
+<ul>
+<li><p><strong>Versions in time</strong> means there is exactly one &quot;current&quot; version and all others are
+just &quot;historic record&quot;.</p>
+</li>
+<li><p><strong>Versions in space</strong> means that all versions are equally valid (and current).</p>
+</li>
+</ul>
+<p>Applications have to decide which of those two meanings they want for any one versioned ONE
+object. You cannot have an object with versions in both time and space unless the application
+provides that interpretation itself using additional meta data (for example an additional
+ONE object versioned (in time) with a list of versions (in space) that are considered
+&quot;current&quot;). We cannot have a situation where the 4th and 6th version (by version map
+position) are &quot;current&quot; and the other versions are &quot;history&quot;.</p>
+<p>If the versions are in space the positions of the values inside the map don't matter, the set
+of unique values (object hashes) are all equal even if the positions provide information about
+the order in which the versions were created.</p>
+<p>If the versions are in time only the very last position describes the currently valid object,
+all other positions describe previous versions that are no longer valid. In this case we
+probably don't want the running of a Plan that would create an already existing object, but
+one that is not &quot;current&quot;, from skipping the version map update. We probably want that object
+to become the current one. This means we have to append a new version map entry for the object,
+but we can still skip it if the object already is the value in the last (current) position.</p>
+<h2 id="available-options">Available options</h2>
+<p>The implicit condition is that the object already exists or these options are not even
+considered.</p>
+<p>The first option is the most simple one:</p>
+<ol>
+<li><p><strong>Skip the version map update &mdash; no additional checks</strong></p>
+<p>This option leads to only the very first creation of any object having an entry in the
+version map.</p>
+<p>The object hash exists as a value in the version map regardless of position and key
+(Plan hash). We save an I/O operation because we do not even need to look at the
+version map because we know every object has at least its original creation entry.</p>
+<p>This option may not be satisfactory for applications if the version map is used for versions
+in time and not versions in space because after creation of an object that can already be
+found on disk it is not made the &quot;current&quot; version unless its last version map entry (there
+is at least the one from when it was first created) already is at the very end of the version
+map file.</p>
+</li>
+</ol>
+<p>The other options require that we read the existing version map and perform checks on it.
+Both options are orthogonal, they serve completely different purposes, and you can use
+each one alone or combine them.</p>
+<ol start="2">
+<li><p><strong>Skip version map update if the object already is the latest version</strong></p>
+<p>This option is for versioned objects that are versions in time, where there is only one
+valid (current) version of the object, and its hash is always found at the very last
+position in the version map.</p>
+<p>This option looks at the <em>value</em> in the key/value pair entry in the version map. It
+checks if the object hash exists as a value in the very last position in the version map,
+regardless of the key (Plan hash).</p>
+</li>
+<li><p><strong>Skip version map update if the object was created by this Plan</strong></p>
+<p>This option is to ensure at least one record exists that this Plan created this object. We
+don't need to record if it happens again but we want at least one entry per Plan creating
+an object.</p>
+<p>If we want every Plan object creation to be recorded we would not use any of these options
+(the default settings is that every single Plan execution leads to a new version map entry).</p>
+<p>This option looks at the <em>key</em> in the key/value pair entry in the version map.
+It checks if there is at least one entry for the current Plan pointing to the object. If
+the current Plan is run for the first time this will not be the case, but another Plan may
+have created the same object at some point. There also is the possibility that a Plan may
+end up repeatedly creating the same object while it is running, or a Plan may be repeated,
+i.e. fulfilled from previous results, or it may actually be forced to execute its code again.</p>
+</li>
+<li><p><strong>Options (2) and (3) together</strong></p>
+<p>This option ensures both that the very last entry in the map points to the object and that
+there is a key/value entry for the current Plan (key, hash) and object (value, hash) in
+the map. The latter can be any entry in the map, it is not necessary that the key of the
+last entry is the one for the current Plan.</p>
+</li>
+</ol>
+<p>Since an object-creating module executed through a Plan can create any amount of ONE object
+types the option is a Javascript object where the keys are ONE object type names or '<em>' for
+&quot;any ONE object type&quot; and the value is a string describing the version map update policy
+for the type. The '</em>' type is consulted last, i.e. if there is an entry for the concrete type
+it is used and only if no entry for the type of an object can be found is the '*' entry used.</p>
+<h2 id="cost">Cost</h2>
+<p>Version map updates without any options are performed by using an <code>append</code> operation on
+systems where it is available (node.js and react-native), i.e. no reading of the version map
+file is required for an unconditional update. If you add an option to skip the version map
+update except for the most basic one <em>the costs in terms of I/O (and also CPU) will
+increase</em> because we have to read the current version map and examine its contents.</p>
+<p>An even lower cost than an unconditional update is the first option though because we don't
+need to look at the version map at all. We know if the object already exists after saving the
+object (or trying to) and with the first option can stop right there. This will generate the
+lowest cost in terms of CPU, I/O and also space because it requires the least processing,
+file operations and also the least amount of space since it writes the least amount into
+version map files.</p>
+<h2 id="syntax">Syntax</h2>
+<pre class="prettyprint source"><code>const Storage from 'one.core/lib/storage.js');
+
+const myVersionPolicy = {
+   // The policy is one of
+   // Storage.VERSION_UPDATES.ALWAYS;
+   // Storage.VERSION_UPDATES.NONE;
+   // Storage.VERSION_UPDATES.NONE_IF_LATEST;
+   // Storage.VERSION_UPDATES.NONE_IF_CREATED_BY_PLAN;
+   // Storage.VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN;
+   &quot;VersionedObjectTypeName&quot;: policy,
+   &quot;OtherVersionedObjectTypeName&quot;: other-policy,
+   // fallback policy (if undefined &quot;always update&quot; will be assumed)
+   &quot;*&quot;: Storage.VERSION_UPDATES.NONE
+};</code></pre><h2 id="example">Example</h2>
+<pre class="prettyprint source lang-javascript"><code>// This Plan creates a variable number of &quot;OneTest$Mailbox&quot;, &quot;Email&quot; and &quot;Person&quot; objects (the
+// latter for each email address in From/To/Cc headers of the emails)
+const planResults = Storage.createManyObjectsThroughImpurePlan(
+    {
+        module: '@module/imap-mailbox-handler',
+        versionMapPolicy: {
+            OneTest$Mailbox: Storage.VERSION_UPDATES.ALWAYS,
+            Email: Storage.VERSION_UPDATES.NONE,
+            Person: Storage.VERSION_UPDATES.NONE,
+            '*': Storage.VERSION_UPDATES.NONE_IF_LATEST  // Fallback default
+        }
+    },
+    {
+        imapAccount,
+        imapConfiguration,
+        mailboxNames: boxNames
+    }
+);</code></pre>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object.&lt;(<a href="global.html#OneVersionedObjectTypeNames">OneVersionedObjectTypeNames</a>|'*'), <a href="global.html#VersionUpdatePolicyValues">VersionUpdatePolicyValues</a>></span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line232">line 232</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="VersionUpdatePolicyValues">VersionUpdatePolicyValues</h4>
+
+
+
+
+<div class="description">
+    <p>These are the internal values for the enum <code>VERSION_UPDATES</code> defined in and exported by
+storage-base-common. <strong>Never use the numeric values,</strong> always use the symbols in
+<code>VERSION_UPDATES</code> exported by module <code>storage-base-common</code> and re-exported by the public
+storage API module <code>storage</code>.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">1</span>
+|
+
+<span class="param-type">2</span>
+|
+
+<span class="param-type">3</span>
+|
+
+<span class="param-type">4</span>
+|
+
+<span class="param-type">5</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line221">line 221</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+    <dt class="tag-see">See:</dt>
+    <dd class="tag-see">
+        <ul>
+            <li>VERSION_UPDATES</li>
+        </ul>
+    </dd>
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
 <h4 class="name" id="VersionedObjectResult">VersionedObjectResult</h4>
 
 
@@ -11551,6 +12032,158 @@ either <code>storeUnversionedObject</code> or <code>storeVersionedObject</code><
     
 </dl>
 
+
+
+
+
+
+            
+                
+
+    
+
+    
+    <h4 class="name" id="module:ts"><span class="type-signature"></span>module:ts<span class="signature">(data)</span><span class="type-signature"> &rarr; {undefined|Promise.&lt;undefined>}</span></h4>
+    
+
+    
+
+
+
+    <h5 class="params">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>data</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">T</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Event handler callback functions</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="util_event-source.ts.html">util/event-source.ts</a>, <a href="util_event-source.ts.html#line85">line 85</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+    <p>Type: 
+<span class="param-type">undefined</span>
+|
+
+<span class="param-type">Promise.&lt;undefined></span>
+
+</p>
+
+
+
+
+    
 
 
 
