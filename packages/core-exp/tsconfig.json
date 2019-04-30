@@ -1,8 +1,9 @@
 {
     "compilerOptions": {
         "noEmit": true,
-        "outDir": "./lib/",
-        "alwaysStrict": true,
+        "outDir": "lib",
+        "sourceMap": false,
+        "declarationMap": false,
         "downlevelIteration": true,
         "esModuleInterop": true,
         "lib": ["esnext", "dom"],
@@ -16,7 +17,6 @@
         "noUnusedLocals": true,
         "removeComments": true,
         "preserveConstEnums": true,
-        "sourceMap": true,
         "forceConsistentCasingInFileNames": true,
         "noImplicitReturns": true
     },
