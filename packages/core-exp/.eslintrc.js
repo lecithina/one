@@ -49,7 +49,7 @@ module.exports = {
         '@typescript-eslint/camelcase': ['error', { 'properties': 'never' }],
 
         'no-extra-parens': 'off', // OVERRIDE BY TYPESCRIPT RULE
-        '@typescript-eslint/no-extra-parens': ['off', 'all', {'nestedBinaryExpressions': false}],
+        '@typescript-eslint/no-extra-parens': 'off',  // 'all',{'nestedBinaryExpressions': false}
 
         '@typescript-eslint/array-type': 'off',
         '@typescript-eslint/explicit-function-return-type': [
@@ -59,7 +59,7 @@ module.exports = {
                 allowTypedFunctionExpressions: true
             }
         ],
-        '@typescript-eslint/indent': ['off', 2],
+        '@typescript-eslint/indent': 'off',
         '@typescript-eslint/no-explicit-any': 'off',
         '@typescript-eslint/no-namespace': 'error',
         '@typescript-eslint/no-require-imports': 'error',
@@ -78,7 +78,7 @@ module.exports = {
         '@typescript-eslint/prefer-interface': 'off',
 
         'semi': 'off',  // OVERRIDE BY TYPESCRIPT RULE
-        '@typescript-eslint/semi': ['error', 'awlays'],
+        // '@typescript-eslint/semi': ['error', 'always'],
 
         // -------------------------------------------------------------------------
         // eslint rules

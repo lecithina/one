@@ -3,6 +3,7 @@
         "noEmit": true,
         "outDir": "lib",
         "sourceMap": false,
+        "declaration": false,
         "declarationMap": false,
         "downlevelIteration": true,
         "esModuleInterop": true,
