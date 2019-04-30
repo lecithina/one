@@ -58,7 +58,7 @@ export type AnyObject = Record<string, unknown>
  * @private
  * @typedef {undefined|T} Void
  */
-export type Void<T> = void | T;
+export type Void<T> = void | undefined | T;
 
 /**
  * This is a shortcut type so that instead of having to write the lengthy `null | T` one can

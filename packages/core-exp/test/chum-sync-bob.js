@@ -26,13 +26,20 @@ let start;
 let stop;
 let iterations;
 
-function send (obj/*: ProcessComResponse*/)/*: void*/ {
+/**
+ * @param {ProcessComResponse} obj
+ * @returns {boolean}
+ */
+function send (obj) {
     return process.send(
         JSON.stringify(obj, errObjConverter)
     );
 }
 
-async function init ()/*: Promise<void>*/ {
+/**
+ * @returns {Promise<void>}
+ */
+async function init () {
     MessageBus.send('log', 'init');
 
     Conf = await getConfiguration();
@@ -54,7 +61,10 @@ async function init ()/*: Promise<void>*/ {
     );
 }
 
-async function emptyChum ()/*: Promise<VersionedObjectResult<ChumObj>>*/ {
+/**
+ * @returns {Promise<VersionedObjectResult<ChumObj>>}
+ */
+async function emptyChum () {
     MessageBus.send('log', 'Running "emptyChum"');
 
     if (!waitedForInit) {
@@ -86,7 +96,10 @@ async function emptyChum ()/*: Promise<VersionedObjectResult<ChumObj>>*/ {
     }
 }
 
-async function onGoingChum ()/*: Promise<VersionedObjectResult<ChumObj>>*/ {
+/**
+ * @returns {Promise<VersionedObjectResult<ChumObj>>}
+ */
+async function onGoingChum () {
     MessageBus.send('log', 'Running "onGoingChum"');
 
     return Storage.createSingleObjectThroughImpurePlan(
@@ -131,17 +144,23 @@ function filterStorageEvents (_, msg) {
     }
 }
 
-function installStorageEventHandler ()/*: void*/ {
+/**
+ * @returns {void}
+ */
+function installStorageEventHandler () {
     MessageBus.on('StoredOneObjects', filterStorageEvents);
     MessageBus.send('info', 'Started storage listener');
 }
 
-function removeStorageEventHandler ()/*: void*/ {
+/**
+ * @returns {void}
+ */
+function removeStorageEventHandler () {
     MessageBus.remove('StoredOneObjects', filterStorageEvents);
     MessageBus.send('info', 'Stopped storage listener');
 }
 
-process.on('message', (msg/*: ProcessComRequest*/)/*: void*/ => {
+process.on('message', (msg) => {
     MessageBus.send('log', 'Received message ' + JSON.stringify(msg));
 
     try {

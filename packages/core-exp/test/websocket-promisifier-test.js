@@ -119,14 +119,14 @@ describe('WebSocket promisifier and Streams tests', () => {
         return n * n;
     };
 
-    const doNothing = async ()/** Promise<void>*/ => {
+    const doNothing = async () => {
         await PromiseUtils.wait(10);
     };
 
     const commServerUrl = 'ws://127.0.0.1:8000/';
     const commServerGroupName = 'tests-' + UUID;
 
-    const fakeWritestorageApiObj/** AnyObject*/ = {
+    const fakeWritestorageApiObj = {
         createFileWriteStream: StorageStreams.createFileWriteStream
     };
 

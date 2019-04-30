@@ -433,7 +433,9 @@ export function uniqueArrayFromArray<T> (array: ReadonlyArray<T>): Array<T> {
  * into one new array (in the given order)
  * @returns {Array<T>}
  */
-export function concatArrays<T> (...arrays: Array<Array<T> | T | void | null>): Array<T> {
+export function concatArrays<T> (
+    ...arrays: Array<Array<T> | T | undefined | void | null>
+): Array<T> {
     return Array.prototype.concat.apply(
         [],
         arrays.filter(arr => arr !== undefined && arr !== null)
