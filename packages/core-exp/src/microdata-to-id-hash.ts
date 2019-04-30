@@ -17,7 +17,9 @@ import {
     OneObjectTypeNames,
     OneObjectTypes,
     RecipeObj,
-    RecipeRule, SHA256Hash,
+    RecipeRule,
+    SHA256Hash,
+    Undefined,
     Void
 } from './core-types';
 import {createCryptoHash} from './system/crypto-helpers';
@@ -267,7 +269,7 @@ export function extractIdObject<T extends OneObjectTypes> (
 export async function calculateIdHash<T extends OneObjectTypes> (
     hash: SHA256Hash,
     expectedType: T['type'] | '*' | Array<T['type']> = '*'
-): Promise<Void<SHA256Hash>> {
+): Promise<Undefined<SHA256Hash>> {
     const microdata: string = await readUTF8TextFile(hash);
 
     const idObjectMicrodata: Void<string> = extractIdObject(microdata, expectedType);

@@ -20,7 +20,7 @@ import {
     PlanObj,
     ReferenceObj,
     SHA256Hash,
-    Void
+    Undefined
 } from './core-types';
 // import {createMessageBus, MessageBusObj} from './message-bus';
 import {load as loadModule, LoadModule, requireModule} from './module-loader';
@@ -538,7 +538,7 @@ async function createObjectsWithPurePlan (
     // no need to run their code, we can simply return the previous results.
     // If pure is false there never is a previous Plan object because of the random "impureParam"
     // property that is then included in Plan hash calculation.
-    let prevPlan: Void<PlanObj>;
+    let prevPlan: Undefined<PlanObj>;
 
     try {
         prevPlan = await getObjectWithType<PlanObj>(planHash, 'Plan');

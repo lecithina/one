@@ -11,7 +11,7 @@
 
 import {Server as WebSocketServer, default as WebSocket} from 'ws';
 
-import {Void} from '../core-types';
+import {Undefined, Void} from '../core-types';
 import {MsgResponseObject} from '../websocket-promisifier';
 import {isNumber, isObject, isString} from '../util/type-checks';
 
@@ -124,7 +124,7 @@ function registerNewClient (ws: WebSocket, msg: unknown): Void<string> {
     // Saved in a const for static type analysis to accept that it is immutable
     const [groupName] = msgObj.args;
 
-    const currentMembers: Void<Set<WebSocket>> = Groups.get(groupName);
+    const currentMembers: Undefined<Set<WebSocket>> = Groups.get(groupName);
 
     if (currentMembers === undefined) {
         Groups.set(groupName, new Set([ws]));
@@ -173,7 +173,7 @@ function broadcastMessageToGroup (
     message: string | ArrayBuffer,
     msgOriginWs?: WebSocket
 ): void {
-    const allMemberWs: Void<Set<WebSocket>> = Groups.get(groupName);
+    const allMemberWs: Undefined<Set<WebSocket>> = Groups.get(groupName);
 
     if (!allMemberWs) {
         throw new Error(`No member Set object for group ${groupName}`);
@@ -188,7 +188,7 @@ function broadcastMessageToGroup (
     }
 }
 
-let wss: Void<WebSocket.Server> = undefined;
+let wss: Undefined<WebSocket.Server> = undefined;
 let suppressLogs = false;
 
 /**
@@ -206,7 +206,7 @@ function onConnection (ws: WebSocket): void {
         if (typeof groupName === 'string') {
             log(`Client in group "${groupName}" disconnected.`);
 
-            const currentMembers: Void<Set<WebSocket>> = Groups.get(groupName);
+            const currentMembers: Undefined<Set<WebSocket>> = Groups.get(groupName);
 
             if (!currentMembers) {
                 throw new Error(`No member Set object for group ${groupName}`);

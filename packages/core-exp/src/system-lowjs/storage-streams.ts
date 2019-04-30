@@ -16,7 +16,7 @@ import {join} from 'path';
 import {createReadStream, createWriteStream, rename, stat, unlink, ReadStream, Stats, WriteStream} from 'fs';
 import {createHash, Hash} from 'crypto';
 
-import {SHA256Hash} from '../core-types';
+import {SHA256Hash, Undefined} from '../core-types';
 import {FileCreation, ObjectCreationStatus} from '../storage';
 import {getStorageDirs} from './storage-base';
 import {
@@ -136,7 +136,7 @@ function moveFromTempToObjectSpace (
  */
 export function createFileReadStream (
     hash: SHA256Hash,
-    encoding?: 'base64' | 'utf8'
+    encoding?: Undefined<'base64' | 'utf8'>
 ): SimpleReadStream {
     // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
@@ -243,7 +243,7 @@ export function createFileReadStream (
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWriteStream {
+export function createFileWriteStream (encoding?: Undefined<'base64' | 'utf8'>): SimpleWriteStream {
     // Generate a random name for the temporary file by creating a random number sequence of
     // bytes and converting it to a hex string (string length will be twice the number of
     // bytes).

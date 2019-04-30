@@ -15,7 +15,7 @@
  * @module
  */
 
-import {ModuleObj, SHA256Hash, Void} from './core-types';
+import {ModuleObj, SHA256Hash, Undefined} from './core-types';
 import {createMessageBus, MessageBusObj} from './message-bus';
 import {readUTF8TextFile} from './system/storage-base';
 import {getObjectByIdObj} from './storage-versioned-objects';
@@ -116,7 +116,7 @@ export function requireModule (name: string): unknown {
     // We used the js-ending-stripped version of the name when filling the cache so we do the
     // same here - this takes care of code that loads the same module sometimes with, sometimes
     // without .js ending.
-    const loaded: Void<LoadModule> = loadedModulesCache.get(translatedPath.replace(/\.js$/, ''));
+    const loaded: Undefined<LoadModule> = loadedModulesCache.get(translatedPath.replace(/\.js$/, ''));
 
     if (loaded === undefined) {
         throw new Error(`No exports for ${name} (${translatedPath}) found.`);
@@ -200,7 +200,7 @@ async function loadScript (
     moduleCodeHash: SHA256Hash,
     moduleName: string
 ): Promise<ModuleCreationObj> {
-    const cached: Void<Promise<ModuleCreationObj>> = scriptLoaderCache.get(moduleCodeHash);
+    const cached: Undefined<Promise<ModuleCreationObj>> = scriptLoaderCache.get(moduleCodeHash);
 
     if (cached instanceof Promise) {
         // The "await" (some day) allows a complete async. stacktrace
@@ -326,13 +326,13 @@ async function loadModuleFromOneStorage (name: string): Promise<LoadModule> {
 async function loadModule (pathAndName: string): Promise<LoadModule> {
     const pathAndNameWithoutJsEnding = pathAndName.replace(/\.js$/, '');
 
-    const cached: Void<LoadModule> = loadedModulesCache.get(pathAndNameWithoutJsEnding);
+    const cached: Undefined<LoadModule> = loadedModulesCache.get(pathAndNameWithoutJsEnding);
 
     if (cached !== undefined) {
         return cached;
     }
 
-    let result: Void<LoadModule>;
+    let result: Undefined<LoadModule>;
     let moduleExports: unknown;
 
     // Here still with the filename...

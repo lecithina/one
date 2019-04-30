@@ -13,7 +13,7 @@
  * @module
  */
 
-import {SHA256Hash, Void} from '../core-types';
+import {SHA256Hash, Undefined} from '../core-types';
 import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 
 /**
@@ -51,7 +51,7 @@ export const USE_BASE64 = undefined;
  */
 export function createFileReadStream (
     hash: SHA256Hash,
-    encoding?: Void<'base64' | 'utf8'>
+    encoding?: Undefined<'base64' | 'utf8'>
 ): SimpleReadStream {
     throw new Error('dummy');
 }
@@ -67,7 +67,7 @@ export function createFileReadStream (
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream (encoding?: Void<'base64' | 'utf8'>): SimpleWriteStream {
+export function createFileWriteStream (encoding?: Undefined<'base64' | 'utf8'>): SimpleWriteStream {
     throw new Error('dummy');
 }
 

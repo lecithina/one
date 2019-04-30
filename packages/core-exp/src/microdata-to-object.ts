@@ -166,7 +166,7 @@ import {
     OneObjectTypeNames,
     OneObjectTypes,
     RecipeRule,
-    Void
+    Undefined, Void
 } from './core-types';
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {isHash, isString} from './util/type-checks';
@@ -355,7 +355,7 @@ export function parseValue (
     // When/if needed - not yet, apparently (replaces "rule" in the code)
     // const actualRule: RecipeRule = resolveRuleInheritance(rule);
 
-    let refType: Void<'Reference' | 'ReferenceToBlob' | 'ReferenceToClob' | 'ReferenceToId'>;
+    let refType: Undefined<'Reference' | 'ReferenceToBlob' | 'ReferenceToClob' | 'ReferenceToId'>;
 
     if (rule.referenceTo instanceof Set) {
         refType = 'Reference';
@@ -467,7 +467,7 @@ export function parseArrayOfValues (
 ): Void<Array<unknown>> {
     const values: Array<unknown> = [];
 
-    let value: Void<unknown>;
+    let value: Undefined<unknown>;
 
     do {
         value = parseValue(rule, CONTEXT);
@@ -620,7 +620,7 @@ export function parseData (
  * @throws {Error}
  */
 function parseHeaderMain (
-    expectedType: Void<Set<OneObjectTypeNames | '*'>>,
+    expectedType: Undefined<Set<OneObjectTypeNames | '*'>>,
     CONTEXT: ParseContext
 ): OneObjectTypeNames {
     // Find the type string: between the end of startStr and "> completing the tag
@@ -659,7 +659,7 @@ function parseHeaderMain (
  * @throws {Error}
  */
 function parseInnerHeader (
-    expectedType: Void<Set<OneObjectTypeNames | '*'>>,
+    expectedType: Undefined<Set<OneObjectTypeNames | '*'>>,
     itemprop: string,
     CONTEXT: ParseContext
 ): Void<OneObjectTypeNames> {
@@ -711,7 +711,7 @@ function parseInnerHeader (
  * @throws {Error}
  */
 export function parseHeader (
-    expectedType: Void<Set<OneObjectTypeNames | '*'>>,
+    expectedType: Undefined<Set<OneObjectTypeNames | '*'>>,
     CONTEXT: ParseContext
 ): OneObjectTypeNames {
     // The type is the last word in the URL value of attribute "itemtype":

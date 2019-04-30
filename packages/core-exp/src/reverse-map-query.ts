@@ -59,7 +59,7 @@
  * @module
  */
 
-import {SHA256Hash, Void} from './core-types';
+import {SHA256Hash, Undefined, Void} from './core-types';
 import {ReverseMapEntry} from './reverse-map-updater';
 import {VersionMapEntry} from './storage';
 import {ArrayValueMap, createArrayValueMap} from './util/function';
@@ -177,7 +177,7 @@ async function filterNonCurrentLinks (
         // made the most current version again. This would leave the version that didn't have a
         // link as the last entry in the reverse map, and the entry pointing to the actually
         // most current version an earlier one.
-        const hashesSet: Void<Set<SHA256Hash>> = idHashesMap.get(toIdHash);
+        const hashesSet: Undefined<Set<SHA256Hash>> = idHashesMap.get(toIdHash);
 
         if (hashesSet instanceof Set) {
             hashesSet.add(toHash);
@@ -198,7 +198,7 @@ async function filterNonCurrentLinks (
             );
 
             if (typeof createdAfter !== 'number' || timestamp > createdAfter) {
-                const hashesSet: Void<Set<SHA256Hash>> = idHashesMap.get(idHash);
+                const hashesSet: Undefined<Set<SHA256Hash>> = idHashesMap.get(idHash);
 
                 if (hashesSet instanceof Set && hashesSet.has(hash)) {
                     return {

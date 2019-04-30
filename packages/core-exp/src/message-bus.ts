@@ -16,7 +16,7 @@
  * @module
  */
 
-import {Void} from './core-types';
+import {Undefined} from './core-types';
 
 /**
  * Callback function definition for message bus event handlers
@@ -105,7 +105,7 @@ const handlers: Map<string, Set<MessageHandlerCb>> = new Map();
  * @returns {undefined}
  */
 function on (type: string, fn: MessageHandlerCb): void {
-    let handler: Void<Set<MessageHandlerCb>> = handlers.get(type);
+    let handler: Undefined<Set<MessageHandlerCb>> = handlers.get(type);
 
     // If no listener has been registered for "type" - which may be "source:type" or just "type"
     // - initialize the Map first. Note that this separates event subscriptions for the same
@@ -160,7 +160,7 @@ function once (type: string, fn: MessageHandlerCb): void {
  * @returns {undefined}
  */
 function remove (type: string, fn: MessageHandlerCb): void {
-    const handler: Void<Set<MessageHandlerCb>> = handlers.get(type);
+    const handler: Undefined<Set<MessageHandlerCb>> = handlers.get(type);
 
     if (handler instanceof Set) {
         handler.delete(fn);
@@ -185,14 +185,14 @@ function send (src: string, type: string, ...messages: ReadonlyArray<unknown>): 
 
     // Notify listeners that want to be notified of this event only if it comes from the
     // specified source.
-    const srcAndTypeHandler: Void<Set<MessageHandlerCb>> = handlers.get(src + ':' + type);
+    const srcAndTypeHandler: Undefined<Set<MessageHandlerCb>> = handlers.get(src + ':' + type);
 
     if (srcAndTypeHandler instanceof Set) {
         callbacks.push(...srcAndTypeHandler.values());
     }
 
     // Now notify all listeners that want to be notified regardless of the source of the event.
-    const typeHandler: Void<Set<MessageHandlerCb>> = handlers.get(type);
+    const typeHandler: Undefined<Set<MessageHandlerCb>> = handlers.get(type);
 
     if (typeHandler instanceof Set) {
         callbacks.push(...typeHandler.values());

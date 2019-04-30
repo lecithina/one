@@ -13,7 +13,7 @@
  * @module
  */
 
-import {Void} from '../core-types';
+import {Undefined, Void} from '../core-types';
 
 /**
  * Implementation of an LRU collection with a given maximum size. Internally it uses a `Map`
@@ -54,7 +54,7 @@ export function createLruMap<K, V> (maxSize: number): LruMapObj<K, V> {
     const collection: Map<K, V> = new Map();
 
     const get = (key: K): Void<V> => {
-        const entry: Void<V> = collection.get(key);
+        const entry: Undefined<V> = collection.get(key);
 
         if (entry !== undefined) {
             collection.delete(key);
@@ -72,7 +72,7 @@ export function createLruMap<K, V> (maxSize: number): LruMapObj<K, V> {
         } else if (collection.size >= maxSize) {
             // Since we always reinsert upon use (get or set), and since the Map iterator uses
             // insertion order, the first item it returns will be the least recently used one.
-            const keyToDelete: Void<K> = collection.keys().next().value;
+            const keyToDelete: Undefined<K> = collection.keys().next().value;
 
             collection.delete(keyToDelete);
         }

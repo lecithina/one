@@ -14,7 +14,7 @@
  * @module
  */
 
-import {AnyFunction, Null, Void} from './core-types';
+import {AnyFunction, Null, Undefined, Void} from './core-types';
 import {
     FindServiceByChannelAndId,
     MsgRequestObject,
@@ -228,7 +228,7 @@ const createRequestMsgHandler = (
     if (msg.error === RECIPIENT_STREAM_ERROR) {
         // These special messages use "requestId" so that they end up in the request handler
         // (right here) that serves the requested stream that caused an error.
-        const stream: Void<SimpleReadStream> = streams.get(msg.requestId);
+        const stream: Undefined<SimpleReadStream> = streams.get(msg.requestId);
 
         if (stream) {
             stream.cancel();

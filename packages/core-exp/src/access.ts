@@ -12,7 +12,7 @@
  * @module
  */
 
-import {AccessObj, IdAccessObj, ReferenceToIdObj, SHA256Hash, Void} from './core-types';
+import {AccessObj, IdAccessObj, ReferenceToIdObj, SHA256Hash, Undefined} from './core-types';
 import {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage';
 import {
     createStopIteratorError,
@@ -153,7 +153,7 @@ async function setAccessForOneObject (
 ): Promise<VersionedObjectResult<AccessObj | IdAccessObj>> {
     const [personIdRefs, groupIdRefs]: PersonAndGroupIdRefs = checkParams(accessRequest);
 
-    let accessObj: Void<IdAccessObj | AccessObj>;
+    let accessObj: Undefined<IdAccessObj | AccessObj>;
 
     if (accessRequest.object !== undefined && accessRequest.id !== undefined) {
         throw new Error(

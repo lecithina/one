@@ -12,7 +12,7 @@
  * @module
  */
 
-import {SHA256Hash, Void} from '../core-types';
+import {SHA256Hash, Undefined} from '../core-types';
 import {FileCreation} from '../storage';
 import {getStorageDirs} from './storage-base';
 import {
@@ -69,7 +69,7 @@ export const USE_BASE64 = true;
  */
 export function createFileReadStream (
     hash: SHA256Hash,
-    encoding?: Void<'base64' | 'utf8'>  // This platform has no true binary streams
+    encoding?: Undefined<'base64' | 'utf8'>  // This platform has no true binary streams
 ): SimpleReadStream {
     // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
@@ -157,7 +157,7 @@ export function createFileReadStream (
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
 export function createFileWriteStream (
-    encoding?: 'base64' | 'utf8'  // This platform has no true binary streams
+    encoding?: Undefined<'base64' | 'utf8'>  // This platform has no true binary streams
 ): SimpleWriteStream {
     // Generate a random name for the temporary file by creating a random number sequence of
     // bytes and converting it to a hex string (string length will be twice the number of

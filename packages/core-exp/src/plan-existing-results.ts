@@ -16,7 +16,9 @@ import {
     ObjectCreationResult,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
-    PlanObj, SHA256Hash,
+    PlanObj,
+    SHA256Hash,
+    Undefined,
     Void
 } from './core-types';
 import {PlanResult} from './plan';
@@ -100,7 +102,7 @@ async function createPreviousVersionedObjectCreation (
 
     // Returning previous Plan results should still update the version map - depending on
     // the given version map policy (default is to always update it).
-    const timestamp: Void<number> = await createVersionMapOrAppendEntry(
+    const timestamp: Undefined<number> = await createVersionMapOrAppendEntry(
         prevIdHash,
         planHash,
         previousResult.reference.hash,
@@ -166,7 +168,7 @@ export async function handleExistingPurePlan (
                     throw new Error(`No object creation was recorded for plan ${planHash}`);
                 }
 
-                const previousResult: Void<ObjectCreationResult> = planObj.object.find(
+                const previousResult: Undefined<ObjectCreationResult> = planObj.object.find(
                     (r: ObjectCreationResult) => r.reference.hash === objHash
                 );
 

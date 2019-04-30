@@ -20,7 +20,7 @@ import {
     PersonObj,
     RecipeObj,
     ReferenceObj, SHA256Hash,
-    Void
+    Undefined
 } from './core-types';
 import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects';
 import {concatArrays} from './util/function';
@@ -55,7 +55,7 @@ export async function createObjects (
     const ownerIdHash: SHA256Hash = await calculateIdHashOfObj(ownerId);
 
     // Used only if the person object for the owner does not already exist
-    let personCreation: Void<VersionedObjectResult<PersonObj>>;
+    let personCreation: Undefined<VersionedObjectResult<PersonObj>>;
 
     try {
         // This could be simplified to a version map query to save the seemingly useless loading

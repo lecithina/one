@@ -42,7 +42,7 @@
  */
 
 import {FileCreationStatus, VersionUpdatePolicyValues} from './storage';
-import {SHA256Hash, Void} from './core-types';
+import {SHA256Hash, Undefined} from './core-types';
 import {serializeWithType} from './util/promise';
 import {
     appendUTF8SystemMapFile,
@@ -105,7 +105,7 @@ async function serializedAppendEntry (
     objectHash: SHA256Hash,
     status: FileCreationStatus,
     versionMapUpdatePolicy: VersionUpdatePolicyValues
-): Promise<Void<number>> {
+): Promise<Undefined<number>> {
     // To ensure every object has at least one entry for its creation in the version map
     // (otherwise we would not be able to find it using the ID object): Overwrite the version
     // map policy and set to ALWAYS if the object is new
@@ -211,7 +211,7 @@ export function createVersionMapOrAppendEntry (
     objectHash: SHA256Hash,
     status: FileCreationStatus,
     versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
-): Promise<Void<number>> {
+): Promise<Undefined<number>> {
     checkHashParameters(idHash, planHash, objectHash);
 
     return serializeWithType(
@@ -221,7 +221,7 @@ export function createVersionMapOrAppendEntry (
         // the other, then one writes the new file, then the other. We can also limit
         // serialization to operations on one and the same map file.
         'Storage.write VersionMap ' + idHash,
-        (): Promise<Void<number>> =>
+        (): Promise<Undefined<number>> =>
             serializedAppendEntry(
                 idHash, planHash, objectHash, status, versionMapUpdatePolicy
             )
