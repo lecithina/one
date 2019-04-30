@@ -23,7 +23,7 @@ import {
     IdAccessObj,
     OneVersionedObjectTypes,
     ReferenceToIdObj, SHA256Hash,
-    Void
+    Undefined
 } from './core-types';
 import {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {VersionedObjectResult} from './storage';
@@ -223,7 +223,7 @@ const createOnNewVersionedObjectFn = (
 
     // For Flow, which assumes object mutability by any function call and ignores the following
     // type refinement check for undefined (just below)
-    const timestamp: Void<number> = newObjectData.timestamp;
+    const timestamp: Undefined<number> = newObjectData.timestamp;
 
     // Regardless of whether this is a Group, Access or new version of an ID-hash linked
     // versioned object of an object graph to which the remote has access, if the object already

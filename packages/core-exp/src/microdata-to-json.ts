@@ -32,7 +32,7 @@ import {
     OneObjectTypeNames,
     RecipeRule,
     ValueTypeStrings,
-    Void
+    Undefined
 } from './core-types';
 import {unescapeFromHtml} from './microdata-to-object';
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
@@ -90,8 +90,8 @@ function parseValue (
     html: string,
     position: number,
     rule: RecipeRule
-): ValueAndPosition<Void<string>> {
-    let refType: Void<'Reference' | 'ReferenceToBlob' | 'ReferenceToClob' | 'ReferenceToId'>;
+): ValueAndPosition<Undefined<string>> {
+    let refType: Undefined<'Reference' | 'ReferenceToBlob' | 'ReferenceToClob' | 'ReferenceToId'>;
 
     if (rule.referenceTo instanceof Set) {
         refType = 'Reference';
@@ -105,7 +105,7 @@ function parseValue (
 
     if (refType !== undefined) {
         // An included object.
-        const {value, position: newPosition}: ValueAndPosition<Void<string>> = parseObject(
+        const {value, position: newPosition}: ValueAndPosition<Undefined<string>> = parseObject(
             html,
             position,
             rule.itemprop
@@ -119,7 +119,7 @@ function parseValue (
 
     if (Array.isArray(rule.rule)) {
         // An included object.
-        const {value, position: newPosition}: ValueAndPosition<Void<string>> = parseNestedData(
+        const {value, position: newPosition}: ValueAndPosition<Undefined<string>> = parseNestedData(
             html,
             rule.rule,
             position,
@@ -196,7 +196,7 @@ function parseArray (
     html: string,
     position: number,
     rule: RecipeRule
-): ValueAndPosition<Void<string>> {
+): ValueAndPosition<Undefined<string>> {
     let newPosition: number = position;
     let value: unknown;
 
@@ -236,7 +236,7 @@ function parseNestedData (
     rules: ReadonlyArray<RecipeRule>,
     position: number,
     itemprop: string
-): ValueAndPosition<Void<string>> {
+): ValueAndPosition<Undefined<string>> {
     // The type is the last word in the URL value of attribute "itemtype":
     // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
     const startStr: string = `<span itemprop="${itemprop}">`;
@@ -387,7 +387,7 @@ function parseObject (
     html: string,
     position: number,
     itemprop?: string
-): ValueAndPosition<Void<string>> {
+): ValueAndPosition<Undefined<string>> {
     // The type is the last word in the URL value of attribute "itemtype":
     // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
     const startStr: string = `<span${
@@ -474,7 +474,7 @@ export function convertMicrodataToJSON (html: string): string {
         throw new TypeError('Mandatory string parameter (HTML) missing');
     }
 
-    const {value, position}: ValueAndPosition<Void<string>> = parseObject(html, 0);
+    const {value, position}: ValueAndPosition<Undefined<string>> = parseObject(html, 0);
 
     // The final step: If there is even a single character left that was not visited thus far
     // the string is not valid ONE microdata. This might be a newline added by an editor

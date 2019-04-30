@@ -16,7 +16,7 @@ import {
     OneObjectTypes,
     OneVersionedIdObjectTypes,
     OneVersionedObjectTypes, SHA256Hash,
-    Void
+    Undefined
 } from './core-types';
 import {
     FileCreation,
@@ -139,7 +139,7 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes> (
     setIdHash(objFileWriteResult.hash, objId);
 
     // The reverse and version map updates are independent and can be run in parallel.
-    const [, timestamp]: [void, Void<number>] = await Promise.all([
+    const [, timestamp]: [void, Undefined<number>] = await Promise.all([
         referenceObjectsHandler(clonedObj, objFileWriteResult, objId),
         createVersionMapOrAppendEntry(
             objId,                       // map filename

@@ -54,9 +54,18 @@ export type AnyObject = Record<string, unknown>
 
 /**
  * This is a shortcut type so that instead of having to write the lengthy `void | T` one can
- * simply write `Void<T>`. This is better than writing `?T` because that would include `null`.
+ * simply write `Undefined<T>`. This is better than writing `?T` because that would include `null`.
  * @private
- * @typedef {undefined|T} Void
+ * @typedef {undefined|T} Undefined
+ */
+export type Undefined<T> = undefined | T;
+
+/**
+ * In TypeScript `void` and `undefined` both mean `undefined`. However, TypeScript gives special
+ * meaning "no return value" to `void`, which should only be used for function return types.
+ * This causes problems
+ * @private
+ * @typedef {undefined|T} Undefined
  */
 export type Void<T> = void | undefined | T;
 
@@ -328,7 +337,7 @@ export interface ChumIdObj {
     type: 'Chum';
     name: string;
     instance: [string, string];
-    person: [SHA256Hash, Void<SHA256Hash>];
+    person: [SHA256Hash, Undefined<SHA256Hash>];
 }
 
 /**
@@ -859,7 +868,7 @@ export interface PlanObj {
     object?: Array<ObjectCreationResult>;
     blob?: Array<BlobCreationResult>;
     clob?: Array<ClobCreationResult>;
-    errors?: Void<Array<Error>>;
+    errors?: Undefined<Array<Error>>;
     returns?: Array<SHA256Hash>;
 }
 

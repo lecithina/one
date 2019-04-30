@@ -26,7 +26,7 @@
  * @module
  */
 
-import {AnyFunction, Null, Void} from './core-types';
+import {AnyFunction, Null, Undefined, Void} from './core-types';
 import {WriteStorageApi} from './storage';
 import {createMessageBus, MessageBusObj} from './message-bus';
 import {createReadonlyTrackingObj} from './util/object';
@@ -129,7 +129,7 @@ export interface MsgResponseObject {
     // If "chunk" is present and a string this tells the recipient how the chunk string is
     // encoded. This only needs to be set in the very first chunk of a string-encoded binary
     // stream because that is when the recipient creates a corresponding write stream.
-    encoding?: Void<'base64' | 'utf8'>;
+    encoding?: Undefined<'base64' | 'utf8'>;
     // If this exists it is interpreted as error. With the exception of errors of our local write
     // streams for received file stream responses the error property is only set in responses to
     // the other party signaling that a request they made could not be fulfilled.
@@ -165,7 +165,7 @@ export interface MsgRequestObject {
     // Request type - present only in requests sent to the other party
     type: number;
     // Request data - parameters for the local service function
-    args: Void<ReadonlyArray<unknown>>;
+    args: Undefined<ReadonlyArray<unknown>>;
     // Used to report stream errors - on the CLIENT that requested the stream. Our errors are
     // reported in response objects, but streams are special: They require the continued
     // cooperation of sender and receiver. For all other requests we don't care if the client
@@ -456,7 +456,7 @@ export function createWebsocketPromisifier (
         channel: number,
         id: number
     ): Void<AnyFunction> => {
-        const channelServices: Void<Map<number, AnyFunction>> = services.get(channel);
+        const channelServices: Undefined<Map<number, AnyFunction>> = services.get(channel);
 
         if (channelServices === undefined) {
             throw new Error(`There are no services for channel ${channel}`);
@@ -467,7 +467,7 @@ export function createWebsocketPromisifier (
 
     // 2. Exported for external use to control services
     const addService = (channel: number, id: number, fn: AnyFunction): void => {
-        let channelServices: Void<Map<number, AnyFunction>> = services.get(channel);
+        let channelServices: Undefined<Map<number, AnyFunction>> = services.get(channel);
 
         if (channelServices === undefined) {
             channelServices = new Map();
@@ -478,7 +478,7 @@ export function createWebsocketPromisifier (
     };
 
     const removeService = (channel: number, id: number): void => {
-        const channelServices: Void<Map<number, AnyFunction>> = services.get(channel);
+        const channelServices: Undefined<Map<number, AnyFunction>> = services.get(channel);
 
         if (channelServices === undefined) {
             throw new Error(`There are no services for channel ${channel}`);
@@ -488,7 +488,7 @@ export function createWebsocketPromisifier (
     };
 
     const clearServices = (channel: number): void => {
-        const channelServices: Void<Map<number, AnyFunction>> = services.get(channel);
+        const channelServices: Undefined<Map<number, AnyFunction>> = services.get(channel);
 
         if (channelServices === undefined) {
             throw new Error(`There are no services for channel ${channel}`);

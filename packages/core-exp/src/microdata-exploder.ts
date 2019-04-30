@@ -57,7 +57,7 @@ import {
     ReferenceToBlobObj,
     ReferenceToClobObj,
     ReferenceToIdObj, SHA256Hash,
-    Void
+    Undefined
 } from './core-types';
 import {SimpleWriteStream} from './storage-base-common';
 import {AnyObjectCreation, FileCreation, WriteStorageApi} from './storage';
@@ -83,7 +83,7 @@ interface ValueAndPosition<T> {
  * @private
  * @typedef {Array<OneObjectTypeNames|SHA256Hash>} TypeAndHashAndIdHash
  */
-type TypeAndHashAndIdHash = [OneObjectTypeNames, SHA256Hash, Void<SHA256Hash>];
+type TypeAndHashAndIdHash = [OneObjectTypeNames, SHA256Hash, Undefined<SHA256Hash>];
 
 /**
  * Parses the base64 encoded string in an imploded ReferenceToBlob <span> tag and saves the BLOB.
@@ -99,7 +99,7 @@ async function parseInnerBlob (
     html: string,
     position: number,
     rule: RecipeRule
-): Promise<ValueAndPosition<Void<ReferenceToBlobObj>>> {
+): Promise<ValueAndPosition<Undefined<ReferenceToBlobObj>>> {
     if (!html.substr(position).startsWith('<span itemprop="' + rule.itemprop + '" data-hash=')) {
         return {
             value: undefined,
@@ -141,7 +141,7 @@ async function parseInnerClob (
     html: string,
     position: number,
     rule: RecipeRule
-): Promise<ValueAndPosition<Void<ReferenceToClobObj>>> {
+): Promise<ValueAndPosition<Undefined<ReferenceToClobObj>>> {
     if (!html.substr(position).startsWith('<span itemprop="' + rule.itemprop + '" data-hash=')) {
         return {
             value: undefined,
@@ -198,7 +198,7 @@ async function parseValue (
     // When/if needed - not yet, apparently (replaces "rule" in the code)
     // const actualRule: RecipeRule = resolveRuleInheritance(rule);
 
-    let refType: Void<Array<OneObjectTypeNames | '*'>>;
+    let refType: Undefined<Array<OneObjectTypeNames | '*'>>;
 
     if (rule.referenceTo instanceof Set) {
         refType = ['Reference', ...rule.referenceTo];
@@ -329,7 +329,7 @@ async function parseArrayOfValues (
     html: string,
     position: number,
     rule: RecipeRule
-): Promise<ValueAndPosition<Void<Array<unknown>>>> {
+): Promise<ValueAndPosition<Undefined<Array<unknown>>>> {
     let newPosition: number = position;
     let value: unknown;
 
@@ -367,7 +367,7 @@ async function parseNestedData (
     rules: ReadonlyArray<RecipeRule>,
     position: number,
     itemprop: string
-): Promise<ValueAndPosition<Void<Record<string, unknown>>>> {
+): Promise<ValueAndPosition<Undefined<Record<string, unknown>>>> {
     // The type is the last word in the URL value of attribute "itemtype":
     // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
     const startStr: string = `<span itemprop="${itemprop}">`;
@@ -511,7 +511,7 @@ async function parseData (
  */
 function parseHeaderType (
     html: string,
-    expectedType: Void<Set<OneObjectTypeNames | '*'>>,
+    expectedType: Undefined<Set<OneObjectTypeNames | '*'>>,
     position: number
 ): ValueAndPosition<OneObjectTypeNames> {
     // Find the type string: between the end of startStr and "> completing the tag
@@ -582,7 +582,7 @@ function parseHashAttribute (
 function parseIdHashAttribute (
     html: string,
     position: number
-): ValueAndPosition<Void<SHA256Hash>> {
+): ValueAndPosition<Undefined<SHA256Hash>> {
     const hashStart: number = position + DATA_ID_HASH_START.length;
     const hashEnd: number = hashStart + 64;
 
@@ -616,10 +616,10 @@ function parseIdHashAttribute (
  */
 function parseInnerHeader (
     html: string,
-    expectedType: Void<Set<OneObjectTypeNames | '*'>>,
+    expectedType: Undefined<Set<OneObjectTypeNames | '*'>>,
     position: number,
     itemprop: string
-): ValueAndPosition<Void<TypeAndHashAndIdHash>> {
+): ValueAndPosition<Undefined<TypeAndHashAndIdHash>> {
     if (itemprop === undefined) {
         throw new TypeError('Parameter "itemprop" is undefined');
     }
@@ -653,7 +653,7 @@ function parseInnerHeader (
         itempropEnd
     );
 
-    const {value: idHash, position: idHashEnd}: ValueAndPosition<Void<SHA256Hash>> = parseIdHashAttribute(
+    const {value: idHash, position: idHashEnd}: ValueAndPosition<Undefined<SHA256Hash>> = parseIdHashAttribute(
         html,
         hashEnd
     );
@@ -708,7 +708,7 @@ function parseInnerHeader (
  */
 function parseHeader (
     html: string,
-    expectedType: Void<Set<OneObjectTypeNames | '*'>>
+    expectedType: Undefined<Set<OneObjectTypeNames | '*'>>
 ): ValueAndPosition<OneObjectTypeNames> {
     if (!html.startsWith(OUTER_HEADER_TYPE_START, 0)) {
         // This is the outermost span tag, no excuses...
@@ -744,8 +744,8 @@ async function parseInnerObject (
     expectedType: Set<OneObjectTypeNames | '*'>,
     position: number,
     rule: RecipeRule
-): Promise<ValueAndPosition<Void<ReferenceObj | ReferenceToIdObj>>> {
-    const {value, position: dataBegin}: ValueAndPosition<Void<TypeAndHashAndIdHash>> = parseInnerHeader(
+): Promise<ValueAndPosition<Undefined<ReferenceObj | ReferenceToIdObj>>> {
+    const {value, position: dataBegin}: ValueAndPosition<Undefined<TypeAndHashAndIdHash>> = parseInnerHeader(
         html, expectedType, position, rule.itemprop
     );
 
@@ -795,7 +795,7 @@ async function parseInnerObject (
         );
     }
 
-    let ref: Void<ReferenceObj | ReferenceToIdObj>;
+    let ref: Undefined<ReferenceObj | ReferenceToIdObj>;
 
     if (rule.referenceTo instanceof Set) {
         ref = {

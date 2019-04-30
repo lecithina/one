@@ -26,7 +26,7 @@ import {
     OneVersionedObjectTypeNames,
     RecipeObj,
     RecipeRule,
-    Void,
+    Undefined,
     CORE_RECIPES
 } from './core-types';
 import {createMessageBus, MessageBusObj} from './message-bus';
@@ -174,7 +174,7 @@ export function ensureRecipe (type: string): OneObjectTypeNames {
  * @throws {TypeError} If the given type is unknown
  */
 export function getRecipe (type: string): RecipeObj {
-    const recipe: Void<RecipeObj> = recipes.get(type);
+    const recipe: Undefined<RecipeObj> = recipes.get(type);
 
     // If we have a recipe for such a type we accept it. We check the string against RECIPES as
     // a more complete test: The type string can be anything at this point given how we still
@@ -371,7 +371,7 @@ export function getKnownTypes (): Array<OneObjectTypeNames> {
  * rule to inherit from, otherwise returns the source rule itself
  */
 export function resolveRuleInheritance (source: RecipeRule): RecipeRule {
-    const target: Void<RecipeRule> = namedRulesMap.get(source);
+    const target: Undefined<RecipeRule> = namedRulesMap.get(source);
 
     if (target === undefined) {
         // The given rule does not inherit anything from another one

@@ -17,7 +17,7 @@ import {
     toByteArray as toByteArrayFromBase64
 } from 'base64-js';
 
-import {Null, SHA256Hash, Void} from '../core-types';
+import {Null, SHA256Hash, Undefined} from '../core-types';
 import {FileCreation, FileCreationStatus} from '../storage';
 import {getDbInstance, writeUTF8TextFile} from './storage-base';
 import {
@@ -110,7 +110,7 @@ export const USE_BASE64 = undefined;
 
 async function emitFileInSingleChunk (
     hash: SHA256Hash,
-    encoding: Void<'base64' | 'utf8'>,
+    encoding: Undefined<'base64' | 'utf8'>,
     streamTracker: TrackingPromiseObj<void>,
     dispatch: EventSource<string | ArrayBuffer>['dispatch']
 ): Promise<void> {
@@ -186,7 +186,7 @@ async function emitFileInSingleChunk (
  */
 export function createFileReadStream (
     hash: SHA256Hash,
-    encoding?: 'base64' | 'utf8'
+    encoding?: Undefined<'base64' | 'utf8'>
 ): SimpleReadStream {
     // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
@@ -247,7 +247,7 @@ function concatenateBuffersAndClearArray (buffers: Array<ArrayBuffer>): ArrayBuf
     const newBuffer = new Uint8Array(totalLength);
     let offset = 0;
 
-    let buf: Void<ArrayBuffer>;
+    let buf: Undefined<ArrayBuffer>;
 
     // noinspection AssignmentResultUsedJS
     while ((buf = buffers.shift()) !== undefined) {
@@ -270,7 +270,7 @@ function concatenateBuffersAndClearArray (buffers: Array<ArrayBuffer>): ArrayBuf
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWriteStream {
+export function createFileWriteStream (encoding?: Undefined<'base64' | 'utf8'>): SimpleWriteStream {
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj<FileCreation> = createTrackingPromise();
 

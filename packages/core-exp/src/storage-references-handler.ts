@@ -12,7 +12,7 @@
  * @module
  */
 
-import {OneObjectTypes, SHA256Hash, Void} from './core-types';
+import {OneObjectTypes, SHA256Hash, Undefined} from './core-types';
 import {FileCreation} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
 import {getIdHash} from './storage-id-hash-cache';
@@ -87,7 +87,7 @@ export async function referenceObjectsHandler (
         allLinks.references.map(async (hash: SHA256Hash): Promise<void> => {
             // A reverse map belongs to the referenced object. Reverse maps of versioned objects
             // are for all versions and their names are therefore based on the ID hash.
-            const idHash: Void<SHA256Hash> = await getIdHash(hash);
+            const idHash: Undefined<SHA256Hash> = await getIdHash(hash);
 
             const mapName: string = idHash === undefined ?
                 hash + '.H.to.' + obj.type :

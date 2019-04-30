@@ -12,7 +12,7 @@
  * @module
  */
 
-import {SHA256Hash, Void} from './core-types';
+import {SHA256Hash, Undefined} from './core-types';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 import {MESSAGE_TYPES} from './chum-base';
 import {createOnAuthenticatedFn} from './chum-exporter-authenticator';
@@ -57,7 +57,7 @@ export interface ChumExporterOptions {
  * the remote instance. This should be the same as `nrOfAccessible` at the end of the exchange.
  */
 export interface ExporterStats {
-    remotePersonId: Void<SHA256Hash>;
+    remotePersonId: Undefined<SHA256Hash>;
     sentWaitingForImporterAck: Set<SHA256Hash>;
     nrOfAccessible: number;
     nrOfAcknowledged: number;

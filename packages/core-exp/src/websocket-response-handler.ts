@@ -15,7 +15,7 @@
  * @module
  */
 
-import {AnyFunction, Null, Void} from './core-types';
+import {AnyFunction, Null, Undefined} from './core-types';
 import {MsgResponseObject} from './websocket-promisifier';
 import {SimpleWriteStream} from './storage-base-common';
 import {WriteStorageApi} from './storage';
@@ -117,7 +117,7 @@ export function createResponseHandler (
      */
     function createAndRegisterWriteStream (
         responseId: number,
-        encoding?: Void<'base64' | 'utf8'>
+        encoding?: Undefined<'base64' | 'utf8'>
     ): SimpleWriteStream {
         if (streams.get(responseId) !== undefined) {
             // This should be impossible, but since the impossible could always happen...
@@ -183,7 +183,7 @@ export function createResponseHandler (
         // The binary chunk consists of 8 bytes "number" and the rest is the actual data
         const responseId: number = new Float64Array(msg, 0, 1)[0];
 
-        let stream: Void<Null<SimpleWriteStream>> = streams.get(responseId);
+        let stream: Undefined<Null<SimpleWriteStream>> = streams.get(responseId);
 
         if (stream === undefined) {
             stream = createAndRegisterWriteStream(responseId);
@@ -205,7 +205,7 @@ export function createResponseHandler (
      * @returns {undefined}
      */
     function stringStreamResponseHandler (msg: Readonly<MsgResponseObject>): void {
-        let stream: Void<Null<SimpleWriteStream>> = streams.get(msg.responseId);
+        let stream: Undefined<Null<SimpleWriteStream>> = streams.get(msg.responseId);
 
         // undefined: This is the first chunk of a requested file
         // null: This is a chunk of a file which encountered an error on our side when we
@@ -242,7 +242,7 @@ export function createResponseHandler (
             );
         }
 
-        const stream: Void<Null<SimpleWriteStream>> = streams.get(responseId);
+        const stream: Undefined<Null<SimpleWriteStream>> = streams.get(responseId);
 
         if (!isObject(stream)) {
             // This is a code error - it just should not happen

@@ -12,7 +12,7 @@
  * @module
  */
 
-import {RecipeObj, SHA256Hash, Void} from './core-types';
+import {RecipeObj, SHA256Hash, Undefined} from './core-types';
 import {WriteStorageApi} from './storage';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 import {createRequestFunctions, ImporterRequestFunctions} from './chum-importer-request-functions';
@@ -300,7 +300,7 @@ export async function createChumImporter ({
         maxNotificationDelay
     });
 
-    let importerError: Void<Error>;
+    let importerError: Undefined<Error>;
 
     // This tracking promise lets us wait for one of the end conditions
     try {

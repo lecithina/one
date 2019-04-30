@@ -38,7 +38,7 @@
  * @module
  */
 
-import {Null, SHA256Hash, Void} from './core-types';
+import {Null, SHA256Hash, Undefined, Void} from './core-types';
 import {createLruMap, LruMapObj} from './util/lru-map';
 import {calculateIdHash} from './microdata-to-id-hash';
 
@@ -83,7 +83,7 @@ export function setIdHash (hash: SHA256Hash, idHash: Null<SHA256Hash>): void {
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
  * hash if it is a versioned object.
  */
-export async function getIdHash (hash: SHA256Hash): Promise<Void<SHA256Hash>> {
+export async function getIdHash (hash: SHA256Hash): Promise<Undefined<SHA256Hash>> {
     const cachedIdHash: Void<Null<SHA256Hash>> = idHashCache.get(hash);
 
     if (cachedIdHash !== undefined) {
@@ -91,7 +91,7 @@ export async function getIdHash (hash: SHA256Hash): Promise<Void<SHA256Hash>> {
         return cachedIdHash === null ? undefined : cachedIdHash;
     }
 
-    const idHash: Void<SHA256Hash> = await calculateIdHash(hash);
+    const idHash: Undefined<SHA256Hash> = await calculateIdHash(hash);
 
     idHashCache.set(
         hash,

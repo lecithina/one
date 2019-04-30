@@ -12,7 +12,7 @@
  * @module
  */
 
-import {Null, OneObjectTypes, RecipeObj, SHA256Hash, Void} from './core-types';
+import {Null, OneObjectTypes, RecipeObj, SHA256Hash, Undefined} from './core-types';
 import {concatArrays} from './util/function';
 import {
     AnyObjectCreation,
@@ -95,7 +95,7 @@ export function createRequestFunctions (
     function memoizeTransfer<T extends MemoizedTransferFn> (fn: T): T {
         return (
             (hash: SHA256Hash, ...otherArgs): Promise<AnyObjectCreation | FileCreation> => {
-                let transfer: Void<Promise<AnyObjectCreation | FileCreation>> = objectTransfers.get(
+                let transfer: Undefined<Promise<AnyObjectCreation | FileCreation>> = objectTransfers.get(
                     hash
                 );
 
@@ -104,7 +104,7 @@ export function createRequestFunctions (
                     objectTransfers.set(hash, transfer);
                 }
 
-                const awaitedTransfer: Void<TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>>> = awaitedTransfers.get(
+                const awaitedTransfer: Undefined<TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>>> = awaitedTransfers.get(
                     hash
                 );
 
@@ -176,7 +176,7 @@ export function createRequestFunctions (
                 hashesForIdReferences
             )
             .map(async hash => {
-                const transfer: Void<Promise<AnyObjectCreation | FileCreation>> = objectTransfers.get(
+                const transfer: Undefined<Promise<AnyObjectCreation | FileCreation>> = objectTransfers.get(
                     hash
                 );
 
@@ -188,7 +188,7 @@ export function createRequestFunctions (
                     return;
                 }
 
-                const awaitedTransfer: Void<TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>>> = awaitedTransfers.get(
+                const awaitedTransfer: Undefined<TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>>> = awaitedTransfers.get(
                     hash
                 );
 

@@ -24,7 +24,7 @@ import {
     ReferenceToClobObj,
     ReferenceToIdObj, SHA256Hash,
     ValueTypeStrings,
-    Void
+    Undefined
 } from '../core-types';
 import {InteractivePlanApi} from '../plan';
 import {FileCreation} from '../storage';
@@ -160,7 +160,7 @@ export function isFunction (thing: unknown): thing is Function {
  * @param {*} thing
  * @returns {boolean}
  */
-export function isEncoding (thing: unknown): thing is void | 'base64' | 'utf8' {
+export function isEncoding (thing: unknown): thing is undefined | 'base64' | 'utf8' {
     return thing === undefined || thing === 'base64' || thing === 'utf8';
 }
 
@@ -406,7 +406,7 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
     // Dynamic creation of runtime constants for the RecipeRule type-checker: Try to infer the
     // properties dynamically from the Recipe recipe instead of having to hard-code them into the
     // function's code.
-    const recipeRecipeObj: Void<RecipeObj> = CORE_RECIPES.find(
+    const recipeRecipeObj: Undefined<RecipeObj> = CORE_RECIPES.find(
         (r: RecipeObj): boolean => r.name === 'Recipe'
     );
 
@@ -419,7 +419,7 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
     // "Meta": Recipes are themselves described in a "Recipe" object. It has a property called
     // "rule" that describes an array of nested objects - the RecipeRule rules at the heart of each
     // recipe.
-    const recipeRulesRule: Void<RecipeRule> = recipeRecipeObj.rule.find(
+    const recipeRulesRule: Undefined<RecipeRule> = recipeRecipeObj.rule.find(
         (rule: RecipeRule) => rule.itemprop === 'rule'
     );
 

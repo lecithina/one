@@ -20,6 +20,7 @@ import {
     RecipeObj,
     ReferenceObj,
     SHA256Hash,
+    Undefined,
     Void
 } from './core-types';
 import {VersionedObjectResult, WriteStorageApi} from './storage';
@@ -42,8 +43,8 @@ const MessageBus: MessageBusObj = createMessageBus('instance');
 
 // GLOBAL INSTANCE VARIABLES
 // Remember these Instance object properties representing the running instance.
-let Instance: Void<InstanceObj>;
-let OwnerId: Void<PersonObj>;
+let Instance: Undefined<InstanceObj>;
+let OwnerId: Undefined<PersonObj>;
 
 /**
  * @static
@@ -134,7 +135,7 @@ export async function initInstance ({
                 },
                 instanceName,
                 OwnerId
-            ) as [VersionedObjectResult<InstanceObj>, Void<VersionedObjectResult<PersonObj>>]
+            ) as [VersionedObjectResult<InstanceObj>, Undefined<VersionedObjectResult<PersonObj>>]
         );
     }
 

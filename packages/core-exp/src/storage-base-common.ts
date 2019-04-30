@@ -13,7 +13,7 @@
  * @module
  */
 
-import {Void} from './core-types';
+import {Undefined} from './core-types';
 import {FileCreation} from './storage';
 import {EventSourceConsumer} from './util/event-source';
 
@@ -49,7 +49,7 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
  * the stream ends (stream completed or error)
  */
 export interface SimpleReadStream {
-    encoding: Void<'base64' | 'utf8'>;
+    encoding: Undefined<'base64' | 'utf8'>;
     onData: EventSourceConsumer<string | ArrayBuffer>;
     pause: () => void;
     resume: () => void;

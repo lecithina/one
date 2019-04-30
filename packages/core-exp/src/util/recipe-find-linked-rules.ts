@@ -11,7 +11,7 @@
  * @module
  */
 
-import {RecipeRule, Void} from '../core-types';
+import {RecipeRule, Undefined} from '../core-types';
 
 /**
  * @private
@@ -46,7 +46,7 @@ function findAllNamesAndLinks (
 ): NamesAndLinks {
     for (const rule of rules) {
         // For Flow
-        const name: Void<string> = rule.name;
+        const name: Undefined<string> = rule.name;
 
         if (name !== undefined) {
             // Rule names may not be duplicate (which one would a link point to?)
@@ -100,7 +100,7 @@ export function findAllLinkedRules (
             throw new Error('No inheritFromNamedRule (impossible to get here)');
         }
 
-        const name: Void<RecipeRule> = names.get(link.inheritFromNamedRule);
+        const name: Undefined<RecipeRule> = names.get(link.inheritFromNamedRule);
 
         if (name === undefined) {
             throw new TypeError(`Link to non-existent rule "${String(link.inheritFromNamedRule)}"`);

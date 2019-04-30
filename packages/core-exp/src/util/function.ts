@@ -13,7 +13,7 @@
  * @module
  */
 
-import {AnyAsyncFunction, AnyFunction, Void} from '../core-types';
+import {AnyAsyncFunction, AnyFunction, Undefined} from '../core-types';
 import {isFunction} from './type-checks';
 
 /**
@@ -288,7 +288,7 @@ export function createArrayValueMap<K, V> (
      * @returns {undefined}
      */
     function add (itemprop: K, newValue: V): void {
-        const arrayOfValues: Void<Array<V>> = mapObj.get(itemprop);
+        const arrayOfValues: Undefined<Array<V>> = mapObj.get(itemprop);
 
         if (arrayOfValues === undefined) {
             mapObj.set(itemprop, [newValue]);
@@ -512,7 +512,7 @@ export function throttleWithFixedDelay (
     delay: number,
     onError?: (err: Error) => void
 ): ThrottledFunction {
-    let timeoutId: Void<any>;
+    let timeoutId: Undefined<any>;
 
     const cancel = (): void => {
         clearTimeout(timeoutId);

@@ -16,7 +16,7 @@
 import {
     OneObjectTypes,
     OneUnversionedObjectTypes,
-    OneVersionedObjectTypes, SHA256Hash, Void
+    OneVersionedObjectTypes, SHA256Hash, Undefined
 } from './core-types';
 import {PlanResult, PlanWritersPromises} from './plan';
 import {SimpleWriteStream} from './storage-base-common';
@@ -199,7 +199,7 @@ export function createPlanStorageAPI (
             // The "await" (some day) allows a complete async. stacktrace
             return await writerPromise;
         },
-        createFileWriteStream: function (encoding?: Void<'base64' | 'utf8'>): SimpleWriteStream {
+        createFileWriteStream: function (encoding?: Undefined<'base64' | 'utf8'>): SimpleWriteStream {
             const stream: SimpleWriteStream = createFileWriteStream(encoding);
 
             writers.blobs.push(stream.promise);

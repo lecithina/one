@@ -26,7 +26,7 @@ import {
     ReferenceObj,
     ReferenceToIdObj,
     SHA256Hash,
-    Void
+    Undefined
 } from './core-types';
 import {MICRODATA_START, calculateIdHashOfObj} from './util/object';
 import {
@@ -171,7 +171,7 @@ export interface VersionedObjectResult<T extends OneVersionedObjectTypes> {
     hash: SHA256Hash;
     idHash: SHA256Hash;
     status: ObjectCreationStatus;
-    timestamp: Void<number>;
+    timestamp: Undefined<number>;
 }
 
 /**
@@ -539,7 +539,7 @@ export interface SetAccessParam {
  */
 export interface WriteStorageApi {
     storeUTF8Clob: (str: string) => Promise<FileCreation>;
-    createFileWriteStream: (encoding?: Void<'base64' | 'utf8'>) => SimpleWriteStream;
+    createFileWriteStream: (encoding?: Undefined<'base64' | 'utf8'>) => SimpleWriteStream;
     storeNodeJSReadStream?: (readStream: NodeJS.ReadStream) => Promise<FileCreation>;
     storeUnversionedObject: <T extends OneUnversionedObjectTypes> (obj: T) => Promise<UnversionedObjectResult<T>>;
     storeVersionedObject: <T extends OneVersionedObjectTypes> (obj: T) => Promise<VersionedObjectResult<T>>;

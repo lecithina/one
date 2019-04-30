@@ -11,7 +11,7 @@
  * @module
  */
 
-import {Void} from '../core-types';
+import {Undefined} from '../core-types';
 import {createMessageBus, MessageBusObj} from '../message-bus';
 import {isFunction, isObject} from './type-checks';
 
@@ -263,7 +263,7 @@ export async function serializeWithType<T> (
         throw new Error('Expected functions as parameters');
     }
 
-    let p: Void<Promise<T>> = promiseTypes.get(type);
+    let p: Undefined<Promise<T>> = promiseTypes.get(type);
 
     if (p instanceof Promise) {
         // Add new elements to an existing serialization chain's last promise-producing element.
