@@ -45,10 +45,24 @@ module.exports = {
         'jsdoc/require-returns': 'error',
         'jsdoc/valid-types': 'error',
 
-        '@typescript-eslint/prefer-interface': 'off',
+        'camelcase': 'off',  // OVERRIDE BY TYPESCRIPT RULE
+        '@typescript-eslint/camelcase': ['error', { 'properties': 'never' }],
+
+        'no-extra-parens': 'off', // OVERRIDE BY TYPESCRIPT RULE
+        '@typescript-eslint/no-extra-parens': ['off', 'all', {'nestedBinaryExpressions': false}],
+
         '@typescript-eslint/array-type': 'off',
+        '@typescript-eslint/explicit-function-return-type': [
+            'error',
+            {
+                allowExpressions: true,
+                allowTypedFunctionExpressions: true
+            }
+        ],
         '@typescript-eslint/indent': ['off', 2],
-        '@typescript-eslint/no-use-before-define': 'off',
+        '@typescript-eslint/no-explicit-any': 'off',
+        '@typescript-eslint/no-namespace': 'error',
+        '@typescript-eslint/no-require-imports': 'error',
         '@typescript-eslint/no-unused-vars': [
             'warn',
             {
@@ -60,14 +74,11 @@ module.exports = {
                 'caughtErrorsIgnorePattern': '^ignore'
             }
         ],
-        '@typescript-eslint/no-explicit-any': 'off',
-        '@typescript-eslint/explicit-function-return-type': [
-            'error',
-            {
-                allowExpressions: true,
-                allowTypedFunctionExpressions: true
-            }
-        ],
+        '@typescript-eslint/no-use-before-define': 'off',
+        '@typescript-eslint/prefer-interface': 'off',
+
+        'semi': 'off',  // OVERRIDE BY TYPESCRIPT RULE
+        '@typescript-eslint/semi': ['error', 'awlays'],
 
         // -------------------------------------------------------------------------
         // eslint rules
@@ -92,7 +103,6 @@ module.exports = {
         // Require space before/after arrow functions arrow
         'arrow-spacing': ['error', {'before': true, 'after': true}],
         'brace-style': ['error', '1tbs', {'allowSingleLine': false}],
-        'camelcase': ['error', {'properties': 'never'}],
         'consistent-this': ['error', 'self'],
         'comma-dangle': ['error', 'never'],
         'comma-style': ['error', 'last'],
@@ -112,7 +122,7 @@ module.exports = {
         'generator-star-spacing': ['error', {'before': false, 'after': true}],
         // Disallow require() outside of the top-level module scope
         'global-require': 'error',
-        'indent': ['off', 4, {'SwitchCase': 1, 'MemberExpression': 0}],
+        'indent': 'off',  // OVERRIDE BY TYPESCRIPT RULE
         'key-spacing': ['error', {'beforeColon': false, 'afterColon': true}],
         'keyword-spacing': 'error',
         'max-nested-callbacks': ['warn', 4],
@@ -160,7 +170,6 @@ module.exports = {
         'no-eq-null': 'error',
         // Disallow assigning to the exception in a catch block
         'no-ex-assign': 'error',
-        'no-extra-parens': ['off', 'all', {'nestedBinaryExpressions': false}],
         // Disallow unnecessary semicolons
         'no-extra-semi': 'error',
         // Disallow overwriting functions written as function declarations
@@ -215,17 +224,7 @@ module.exports = {
         'no-unsafe-finally': 'error',
         // Disallow negating the left operand of relational operators
         'no-unsafe-negation': 'error',
-        'no-unused-vars': [
-            'off',
-            {
-                'vars': 'all',
-                'args': 'all',
-                'argsIgnorePattern': '^_|^ignore',
-                'varsIgnorePattern': '^_|^ignore',
-                'caughtErrors': 'all',
-                'caughtErrorsIgnorePattern': '^ignore'
-            }
-        ],
+        'no-unused-vars': 'off',  // OVERRIDE BY TYPESCRIPT RULE
         // Disallow unnecessary .call() and .apply()
         'no-useless-call': 'warn',
         // Disallow unnecessary catch claus
@@ -279,7 +278,6 @@ module.exports = {
         // Disallow async functions which have no await expression
         'require-await': 'warn',
         'require-yield': 'error',
-        'semi': ['error', 'always'],
         'sort-imports': [
             'off',
             {
