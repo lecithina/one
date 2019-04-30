@@ -12,10 +12,6 @@
  * @module
  */
 
-import {OneUnversionedObjectTypes, SHA256Hash} from '../core-types.js';
-import {StorageDirTypes} from '../storage-base-common.js';
-import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage.js';
-
 /*
  * NOTE ABOUT ERRORS
  *
@@ -27,13 +23,18 @@ import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../st
  * platform-independent.
  */
 
-// eslint-disable-next-line import/no-unresolved
 // @ts-ignore
 import {File, Iterator} from 'file';
 
-import {createCryptoHash} from './crypto-helpers.js';
-import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
-import {getTypeFromMicrodata} from '../util/object.js';
+import {OneUnversionedObjectTypes, SHA256Hash} from '../core-types';
+import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage';
+import {createCryptoHash} from './crypto-helpers';
+import {
+    CREATION_STATUS,
+    decorateAsFileNotFoundError,
+    StorageDirTypes
+} from '../storage-base-common';
+import {getTypeFromMicrodata} from '../util/object';
 
 let STORAGE_BASE = '/spiffs/';
 
@@ -410,7 +411,7 @@ export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
 export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
     return new Promise((resolve, _reject): void => {
         resolve(
-            readdir('v')as Array<SHA256Hash>
+            readdir('v') as Array<SHA256Hash>
         );
     });
 }

@@ -12,7 +12,7 @@
  * @module
  */
 
-import {PLATFORMS} from '../platforms.js';
+import {PLATFORMS} from '../platforms';
 
 /**
  * Platform-specific string constant, here: platforms:PLATFORMS.LOW_JS

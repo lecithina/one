@@ -15,15 +15,13 @@
  * @module
  */
 
-import {ModuleObj, SHA256Hash, Void} from './core-types.js';
-import {MessageBusObj} from './message-bus.js';
-
-import {createMessageBus} from './message-bus.js';
-import {readUTF8TextFile} from './system/storage-base.js';
-import {getObjectByIdObj} from './storage-versioned-objects.js';
-import {serializeWithType} from './util/promise.js';
-import {systemLoader} from './system/module-loader.js';
-import {translateRealToVirtualPath} from './module-importer.js';
+import {ModuleObj, SHA256Hash, Void} from './core-types';
+import {createMessageBus, MessageBusObj} from './message-bus';
+import {readUTF8TextFile} from './system/storage-base';
+import {getObjectByIdObj} from './storage-versioned-objects';
+import {serializeWithType} from './util/promise';
+import {systemLoader} from './system/module-loader';
+import {translateRealToVirtualPath} from './module-importer';
 
 /**
  * This is the return value of the

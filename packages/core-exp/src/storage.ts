@@ -27,12 +27,16 @@ import {
     ReferenceToIdObj,
     SHA256Hash,
     Void
-} from './core-types.js';
-import {SimpleWriteStream} from './storage-base-common.js';
-import {MICRODATA_START, calculateIdHashOfObj} from './util/object.js';
-import {CREATION_STATUS, SET_ACCESS_MODE, VERSION_UPDATES} from './storage-base-common.js';
-import {readUTF8TextFile} from './system/storage-base.js';
-import {getAllVersionMapEntries} from './version-map-query.js';
+} from './core-types';
+import {MICRODATA_START, calculateIdHashOfObj} from './util/object';
+import {
+    CREATION_STATUS,
+    SET_ACCESS_MODE,
+    SimpleWriteStream,
+    VERSION_UPDATES
+} from './storage-base-common';
+import {readUTF8TextFile} from './system/storage-base';
+import {getAllVersionMapEntries} from './version-map-query';
 
 
 // ===========================================================================================
@@ -754,11 +758,7 @@ export {getAllVersionMapEntries} from './version-map-query.js';
 
 /**
  * Frontend for
- * {@link version-map-query.module:ts.getAllVersionMapEntries|`version-map-query.getAllVersionMapEntries`}
- * that accepts an ID object and calculates its crypto hash before calling that function. This
- * function allows to retrieve a list of available versions for a given object ID. It returns an
- * array of numbers (dates in milliseconds since 1/1/1970) and object hashes which can then be
- * used to retrieve a specific version.
+ * {@link version-map-query.module:ts.getAllVersionMapEntries|`version-map-query.getAllVersionMapEntries`} that accepts an ID object and calculates its crypto hash before calling that function. This function allows to retrieve a list of available versions for a given object ID. It returns an array of numbers (dates in milliseconds since 1/1/1970) and object hashes which can then be used to retrieve a specific version.
  * @static
  * @async
  * @param {OneVersionedObjectTypes} obj - A versioned ONE object which is used to create its ID

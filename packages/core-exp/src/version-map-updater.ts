@@ -41,16 +41,15 @@
  * @module
  */
 
-import {FileCreationStatus, VersionUpdatePolicyValues} from './storage.js';
-import {SHA256Hash, Void} from './core-types.js';
-
-import {serializeWithType} from './util/promise.js';
+import {FileCreationStatus, VersionUpdatePolicyValues} from './storage';
+import {SHA256Hash, Void} from './core-types';
+import {serializeWithType} from './util/promise';
 import {
     appendUTF8SystemMapFile,
     readUTF8TextFile,
     writeUTF8SystemMapFile
-} from './system/storage-base.js';
-import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common.js';
+} from './system/storage-base';
+import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 
 /**
  * Non-regex version of module type-checks' "isHash" function in a misguided attempt to save a

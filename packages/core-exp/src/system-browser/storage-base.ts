@@ -64,10 +64,6 @@
  * @module
  */
 
-import {Null, OneUnversionedObjectTypes, SHA256Hash} from '../core-types.js';
-import {StorageDirTypes} from '../storage-base-common.js';
-import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage.js';
-
 /*
  * NOTE ABOUT ERRORS
  *
@@ -79,11 +75,14 @@ import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../st
  * platform-independent.
  */
 
-import {createCryptoHash} from './crypto-helpers.js';
-import {getTypeFromMicrodata} from '../util/object.js';
-import {convertObjToMicrodata} from '../object-to-microdata.js';
-import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
-import {isHash} from '../util/type-checks.js';
+import {Null, OneUnversionedObjectTypes, SHA256Hash} from '../core-types';
+import {StorageDirTypes} from '../storage-base-common';
+import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage';
+import {createCryptoHash} from './crypto-helpers';
+import {getTypeFromMicrodata} from '../util/object';
+import {convertObjToMicrodata} from '../object-to-microdata';
+import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common';
+import {isHash} from '../util/type-checks';
 
 let database: Null<IDBDatabase> = null;
 

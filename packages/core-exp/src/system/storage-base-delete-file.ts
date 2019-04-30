@@ -28,7 +28,7 @@
  * files from ONE.
  */
 
-import {StorageDirTypes} from '../storage-base-common.js';
+import {StorageDirTypes} from '../storage-base-common';
 
 /**
  * This method removes an entry from storage. If the key does not exist nothing happens, no

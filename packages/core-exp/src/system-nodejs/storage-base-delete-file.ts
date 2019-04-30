@@ -28,12 +28,11 @@
  * still is better than none at all.
  */
 
-import {StorageDirTypes} from '../storage-base-common.js';
-
 import {unlink} from 'fs';
 import {join} from 'path';
 
-import {getStorageDirs} from './storage-base.js';
+import {StorageDirTypes} from '../storage-base-common';
+import {getStorageDirs} from './storage-base';
 
 /**
  * This method removes a file from storage. If the file does not exist nothing happens, no error

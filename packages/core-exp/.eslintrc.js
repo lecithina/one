@@ -150,7 +150,7 @@ module.exports = {
         // Rule to disallow a duplicate case label
         'no-duplicate-case': 'error',
         // Disallow duplicate imports
-        'no-duplicate-imports': 'off',
+        'no-duplicate-imports': 'error',
         // Disallow empty block statements
         'no-empty': 'error',
         // Disallow empty character classes

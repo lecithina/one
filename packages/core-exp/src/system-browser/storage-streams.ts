@@ -12,23 +12,23 @@
  * @module
  */
 
-import {Null, SHA256Hash, Void} from '../core-types.js';
-import {FileCreation, FileCreationStatus} from '../storage.js';
-import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.js';
-import {EventSource} from '../util/event-source.js';
-import {TrackingPromiseObj} from '../util/promise.js';
-
 import {
     fromByteArray as fromByteArrayToBase64,
     toByteArray as toByteArrayFromBase64
 } from 'base64-js';
 
-import {getDbInstance, writeUTF8TextFile} from './storage-base.js';
-import {decorateAsFileNotFoundError} from '../storage-base-common.js';
-import {createCryptoHash} from './crypto-helpers.js';
-import {createEventSource} from '../util/event-source.js';
-import {createTrackingPromise} from '../util/promise.js';
-import {isString} from '../util/type-checks.js';
+import {Null, SHA256Hash, Void} from '../core-types';
+import {FileCreation, FileCreationStatus} from '../storage';
+import {getDbInstance, writeUTF8TextFile} from './storage-base';
+import {
+    decorateAsFileNotFoundError,
+    SimpleReadStream,
+    SimpleWriteStream
+} from '../storage-base-common';
+import {createCryptoHash} from './crypto-helpers';
+import {createEventSource, EventSource} from '../util/event-source';
+import {createTrackingPromise, TrackingPromiseObj} from '../util/promise';
+import {isString} from '../util/type-checks';
 
 const BLOB_STORAGE_TYPE = 'objects';
 

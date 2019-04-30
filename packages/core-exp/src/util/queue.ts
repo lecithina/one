@@ -13,7 +13,7 @@
  * @module
  */
 
-import {Null} from '../core-types.js';
+import {Null} from '../core-types';
 
 /**
  * A simple general queue implementation using a singly linked list which accepts any data, as long

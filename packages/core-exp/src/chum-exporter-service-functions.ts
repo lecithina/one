@@ -26,19 +26,18 @@
  * @module
  */
 
-import {FindAccessibleObjectsFn} from './chum-exporter-find-objects.js';
-import {PersonObj, SHA256Hash, Void} from './core-types.js';
-import {MessageBusObj} from './message-bus.js';
-import {SimpleReadStream} from './storage-base-common.js';
-import {VersionedObjectResult} from './storage.js';
-import {createMessageBus} from './message-bus.js';
-import {NeverFailAsyncErrorWrappedFn} from './util/function.js';
-import {MICRODATA_START, calculateIdHashOfObj} from './util/object.js';
-import {readUTF8TextFile} from './system/storage-base.js';
-import {createFileReadStream} from './system/storage-streams.js';
-import {getObjectByIdHash} from './storage-versioned-objects.js';
-import {ensureArrayOfSHA256Hash, ensureHash, isEncoding, isObject} from './util/type-checks.js';
-import {getNthVersionMapHash} from './version-map-query.js';
+import {FindAccessibleObjectsFn} from './chum-exporter-find-objects';
+import {PersonObj, SHA256Hash, Void} from './core-types';
+import {createMessageBus, MessageBusObj} from './message-bus';
+import {SimpleReadStream} from './storage-base-common';
+import {VersionedObjectResult} from './storage';
+import {NeverFailAsyncErrorWrappedFn} from './util/function';
+import {MICRODATA_START, calculateIdHashOfObj} from './util/object';
+import {readUTF8TextFile} from './system/storage-base';
+import {createFileReadStream} from './system/storage-streams';
+import {getObjectByIdHash} from './storage-versioned-objects';
+import {ensureArrayOfSHA256Hash, ensureHash, isEncoding, isObject} from './util/type-checks';
+import {getNthVersionMapHash} from './version-map-query';
 
 const MessageBus: MessageBusObj = createMessageBus('chum-exporter-service-functions');
 

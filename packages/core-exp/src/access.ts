@@ -12,9 +12,20 @@
  * @module
  */
 
-import {AccessObj, IdAccessObj, ReferenceToIdObj, SHA256Hash, Void} from './core-types.js';
-import {IteratorCbParam} from './object-graph-iterator.js';
-import {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage.js';
+import {AccessObj, IdAccessObj, ReferenceToIdObj, SHA256Hash, Void} from './core-types';
+import {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage';
+import {
+    createStopIteratorError,
+    iterateGraphFromObject,
+    IteratorCbParam
+} from './object-graph-iterator';
+import {getObjectByIdObj} from './storage-versioned-objects';
+import {
+    ensureReferenceObject,
+    ensureReferenceToIdObject,
+    isReferenceToIdObject
+} from './util/type-checks';
+import {SET_ACCESS_MODE} from './storage-base-common';
 
 /**
  * Pair of arrays of ID object references `[Array<ReferenceToIdObj>, Array<ReferenceToIdObj>]`
@@ -22,16 +33,6 @@ import {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage.
  * @typedef {Array<Array<ReferenceToIdObj>>} PersonAndGroupIdRefs
  */
 type PersonAndGroupIdRefs = [Array<ReferenceToIdObj>, Array<ReferenceToIdObj>];
-
-import {createStopIteratorError, iterateGraphFromObject} from './object-graph-iterator.js';
-import {getObjectByIdObj} from './storage-versioned-objects.js';
-import {
-    ensureReferenceObject,
-    ensureReferenceToIdObject,
-    isReferenceToIdObject
-} from './util/type-checks.js';
-
-import {SET_ACCESS_MODE} from './storage-base-common.js';
 
 /**
  * @private

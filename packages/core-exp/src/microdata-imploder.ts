@@ -11,30 +11,28 @@
  * @module
  */
 
+import {SimpleReadStream} from './storage-base-common';
 import {
+    ORDERED_BY,
     OneObjectTypeNames,
     OneObjectTypes,
     RecipeRule,
     ReferenceObj,
     ReferenceToBlobObj,
     ReferenceToClobObj,
-    ReferenceToIdObj, SHA256Hash,
+    ReferenceToIdObj,
+    SHA256Hash,
     Void
-} from './core-types.js';
-import {ParseContext} from './microdata-to-object.js';
-import {SimpleReadStream} from './storage-base-common.js';
-import {ArrayValueMap} from './util/function.js';
-
-import {ORDERED_BY} from './core-types.js';
-import {createArrayValueMap} from './util/function.js';
-import {parseHeader, parseInnerObject} from './microdata-to-object.js';
-import {MICRODATA_START} from './util/object.js';
-import {getRecipe} from './object-recipes.js';
-import {escapeForHtml, maybeSortAndCreateString} from './object-to-microdata.js';
-import {readUTF8TextFile} from './system/storage-base.js';
-import {createFileReadStream} from './system/storage-streams.js';
-import {isReferenceToIdObject, isString} from './util/type-checks.js';
-import {getNthVersionMapEntry} from './version-map-query.js';
+} from './core-types';
+import {ArrayValueMap, createArrayValueMap} from './util/function';
+import {parseHeader, parseInnerObject, ParseContext} from './microdata-to-object';
+import {MICRODATA_START} from './util/object';
+import {getRecipe} from './object-recipes';
+import {escapeForHtml, maybeSortAndCreateString} from './object-to-microdata';
+import {readUTF8TextFile} from './system/storage-base';
+import {createFileReadStream} from './system/storage-streams';
+import {isReferenceToIdObject, isString} from './util/type-checks';
+import {getNthVersionMapEntry} from './version-map-query';
 
 /**
  * Type of the values returned by module

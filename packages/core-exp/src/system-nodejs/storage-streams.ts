@@ -12,26 +12,31 @@
  * @module
  */
 
-import {ReadStream, Stats, WriteStream} from 'fs';
-import {SHA256Hash} from '../core-types.js';
-import {FileCreation, ObjectCreationStatus} from '../storage.js';
-import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.js';
-import {EventSource} from '../util/event-source.js';
-import {TrackingPromiseObj} from '../util/promise.js';
-
+import {SHA256Hash} from '../core-types';
+import {FileCreation, ObjectCreationStatus} from '../storage';
 import {join} from 'path';
-import {createReadStream, createWriteStream, rename, stat, unlink} from 'fs';
+import {
+    createReadStream,
+    createWriteStream,
+    rename,
+    stat,
+    unlink,
+    ReadStream,
+    Stats,
+    WriteStream
+} from 'fs';
 import {createHash, Hash} from 'crypto';
-
-import {getStorageDirs} from './storage-base.js';
+import {getStorageDirs} from './storage-base';
 import {
     CREATION_STATUS,
     createTempFileName,
-    decorateAsFileNotFoundError
-} from '../storage-base-common.js';
-import {deleteFile} from './storage-base-delete-file.js';
-import {createEventSource} from '../util/event-source.js';
-import {createTrackingPromise} from '../util/promise.js';
+    decorateAsFileNotFoundError,
+    SimpleReadStream,
+    SimpleWriteStream
+} from '../storage-base-common';
+import {deleteFile} from './storage-base-delete-file';
+import {createEventSource, EventSource} from '../util/event-source';
+import {createTrackingPromise, TrackingPromiseObj} from '../util/promise';
 
 /**
  * Platform feature detection: This flag can is queried by chum-importers sendGetBlobRequest

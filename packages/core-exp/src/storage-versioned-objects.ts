@@ -17,30 +17,28 @@ import {
     OneVersionedIdObjectTypes,
     OneVersionedObjectTypes, SHA256Hash,
     Void
-} from './core-types.js';
+} from './core-types';
 import {
     FileCreation,
     VersionMapEntry,
     VersionUpdatePolicyValues,
     VersionedObjectResult
-} from './storage.js';
-import {EventSource, EventSourceConsumer} from './util/event-source.js';
-
-import {createCryptoHash} from './system/crypto-helpers.js';
-import {extractIdObject} from './microdata-to-id-hash.js';
-import {storeUTF8Clob} from './system/storage-base.js';
-import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common.js';
-import {getObject, getObjectWithType} from './storage-unversioned-objects.js';
-import {referenceObjectsHandler} from './storage-references-handler.js';
-import {calculateIdHashOfObj} from './util/object.js';
-import {convertObjToMicrodata} from './object-to-microdata.js';
-import {isVersionedObjectType} from './object-recipes.js';
-import {setIdHash} from './storage-id-hash-cache.js';
-import {isObject} from './util/type-checks.js';
-import {getNthVersionMapEntry} from './version-map-query.js';
-import {createVersionMapOrAppendEntry} from './version-map-updater.js';
-import {clone} from './util/clone-object.js';
-import {createEventSource} from './util/event-source.js';
+} from './storage';
+import {createCryptoHash} from './system/crypto-helpers';
+import {extractIdObject} from './microdata-to-id-hash';
+import {storeUTF8Clob} from './system/storage-base';
+import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
+import {getObject, getObjectWithType} from './storage-unversioned-objects';
+import {referenceObjectsHandler} from './storage-references-handler';
+import {calculateIdHashOfObj} from './util/object';
+import {convertObjToMicrodata} from './object-to-microdata';
+import {isVersionedObjectType} from './object-recipes';
+import {setIdHash} from './storage-id-hash-cache';
+import {isObject} from './util/type-checks';
+import {getNthVersionMapEntry} from './version-map-query';
+import {createVersionMapOrAppendEntry} from './version-map-updater';
+import {clone} from './util/clone-object';
+import {createEventSource, EventSource, EventSourceConsumer} from './util/event-source';
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created

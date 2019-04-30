@@ -38,11 +38,9 @@
  * @module
  */
 
-import {Null, SHA256Hash, Void} from './core-types.js';
-import {LruMapObj} from './util/lru-map.js';
-
-import {createLruMap} from './util/lru-map.js';
-import {calculateIdHash} from './microdata-to-id-hash.js';
+import {Null, SHA256Hash, Void} from './core-types';
+import {createLruMap, LruMapObj} from './util/lru-map';
+import {calculateIdHash} from './microdata-to-id-hash';
 
 const ID_HASH_CACHE_MAX_SIZE = 500;
 

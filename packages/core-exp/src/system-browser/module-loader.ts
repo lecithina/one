@@ -12,8 +12,8 @@
  * @module
  */
 
-import {AnyFunction, AnyObject} from '../core-types.js';
-import {isObject} from '../util/type-checks.js';
+import {AnyFunction, AnyObject} from '../core-types';
+import {isObject} from '../util/type-checks';
 
 /**
  * @static

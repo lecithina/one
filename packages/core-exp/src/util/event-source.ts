@@ -79,8 +79,8 @@
  * @module
  */
 
-import {Null} from '../core-types.js';
-import {isFunction} from './type-checks.js';
+import {Null} from '../core-types';
+import {isFunction} from './type-checks';
 
 /**
  * Event handler callback functions

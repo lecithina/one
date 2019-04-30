@@ -12,9 +12,8 @@
  * @module
  */
 
-import {StorageDirTypes} from '../storage-base-common.js';
-
-import {getDbInstance} from './storage-base.js';
+import {StorageDirTypes} from '../storage-base-common';
+import {getDbInstance} from './storage-base';
 
 /**
  * This method removes an entry from the IndexedDB database. If the key does not exist nothing

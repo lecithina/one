@@ -12,25 +12,27 @@
  * @module
  */
 
-import {AddHashToCollectionAndWait, HashesCollectionApi} from './chum-exporter-collector.js';
-import {MessageBusObj} from './message-bus.js';
-import {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
-import {TrackingPromiseObj} from './util/promise.js';
-import {WebsocketPromisifierAPI} from './websocket-promisifier.js';
-import {AccessObj, IdAccessObj, SHA256Hash} from './core-types.js';
-import {IteratorCbParam, ObjectGraphIteratorOptions} from './object-graph-iterator.js';
-
-import {createChumExporterCollector} from './chum-exporter-collector.js';
-import {initStorageMonitor} from './chum-exporter-storage-monitor.js';
-import {findForPerson as findAccessObjsForPerson} from './find-access-objects.js';
-import {createMessageBus} from './message-bus.js';
+import {HashAndIdHashAndTimestamp} from './reverse-map-query';
+import {TrackingPromiseObj} from './util/promise';
+import {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {AccessObj, IdAccessObj, SHA256Hash} from './core-types';
+import {
+    createChumExporterCollector,
+    AddHashToCollectionAndWait,
+    HashesCollectionApi
+} from './chum-exporter-collector';
+import {initStorageMonitor} from './chum-exporter-storage-monitor';
+import {findForPerson as findAccessObjsForPerson} from './find-access-objects';
+import {createMessageBus, MessageBusObj} from './message-bus';
 import {
     createStopIteratorError,
     iterateGraphFromObject,
-    iterateGraphFromAllVersionsOfIdObject
-} from './object-graph-iterator.js';
-import {getObjectWithType} from './storage-unversioned-objects.js';
-import {isNumber} from './util/type-checks.js';
+    iterateGraphFromAllVersionsOfIdObject,
+    IteratorCbParam,
+    ObjectGraphIteratorOptions
+} from './object-graph-iterator';
+import {getObjectWithType} from './storage-unversioned-objects';
+import {isNumber} from './util/type-checks';
 
 /**
  * Type for a function created by {@link createFindAccessibleObjects} that takes four parameters:
@@ -413,7 +415,8 @@ export const createFindAccessibleObjects = (
     const addIdLinkHashes = (idHashes: Array<SHA256Hash>): void => idHashes.forEach(
         (idHash: SHA256Hash) => idLinkHashes.add(idHash)
     );
-    const hasIdLinkHash: (hash: SHA256Hash) => boolean = (idHash: SHA256Hash) => idLinkHashes.has(idHash);
+    const hasIdLinkHash: (hash: SHA256Hash) => boolean = (idHash: SHA256Hash) => idLinkHashes.has(
+        idHash);
 
     // STEP #3
     // Iterator callback to collect output from the find-accessible-hashes iterator(s).

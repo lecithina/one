@@ -12,31 +12,30 @@
  * @module
  */
 
-import {FindAccessibleObjectsFn} from './chum-exporter-find-objects.js';
-import {AnyFunction, SHA256Hash, Void} from './core-types.js';
-import {ExporterStats} from './chum-exporter.js';
-import {MessageBusObj} from './message-bus.js';
+import {AnyFunction, SHA256Hash, Void} from './core-types';
+import {ExporterStats} from './chum-exporter';
+import {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {TrackingPromiseObj} from './util/promise';
+import {MESSAGE_TYPES} from './chum-base';
 import {
-    NeverFailAsyncErrorWrappedFn,
-    NeverFailAsyncErrorWrapper,
-    RethrowingAsyncErrorWrapper
-} from './util/function.js';
-import {WebsocketPromisifierAPI} from './websocket-promisifier.js';
-import {TrackingPromiseObj} from './util/promise.js';
-import {MESSAGE_TYPES} from './chum-base.js';
-import {createFindAccessibleObjects} from './chum-exporter-find-objects.js';
+    createFindAccessibleObjects,
+    FindAccessibleObjectsFn
+} from './chum-exporter-find-objects';
 import {
     createAcknowledgeFn,
     createFindAccessibleObjectsFn,
     createSendBlobFn,
     createSendObjectFn,
     createSendRecipeFn
-} from './chum-exporter-service-functions.js';
+} from './chum-exporter-service-functions';
 import {
     createNeverFailAsyncErrorWrapper,
-    createRethrowingAsyncErrorWrapper
-} from './util/function.js';
-import {createMessageBus} from './message-bus.js';
+    createRethrowingAsyncErrorWrapper,
+    NeverFailAsyncErrorWrappedFn,
+    NeverFailAsyncErrorWrapper,
+    RethrowingAsyncErrorWrapper
+} from './util/function';
+import {createMessageBus, MessageBusObj} from './message-bus';
 
 const MessageBus: MessageBusObj = createMessageBus('chum-exporter');
 

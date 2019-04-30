@@ -6,7 +6,7 @@
         "downlevelIteration": true,
         "esModuleInterop": true,
         "lib": ["esnext", "dom"],
-        "module": "CommonJS",
+        "module": "none",
         "target": "ESNext",
         "strict": true,
         "strictBindCallApply": true,

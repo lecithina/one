@@ -11,7 +11,7 @@
  * @module
  */
 
-import {RecipeRule, Void} from '../core-types.js';
+import {RecipeRule, Void} from '../core-types';
 
 /**
  * @private

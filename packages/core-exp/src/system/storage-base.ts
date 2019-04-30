@@ -13,9 +13,9 @@
  * @module
  */
 
-import {OneUnversionedObjectTypes, SHA256Hash} from '../core-types.js';
-import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage.js';
-import {StorageDirTypes} from '../storage-base-common.js';
+import {OneUnversionedObjectTypes, SHA256Hash} from '../core-types';
+import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage';
+import {StorageDirTypes} from '../storage-base-common';
 
 /**
  * The arguments are different depending on the concrete platform. React Native and node.js want

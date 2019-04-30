@@ -28,7 +28,7 @@
  * still is better than none at all.
  */
 
-import {StorageDirTypes} from '../storage-base-common.js';
+import {StorageDirTypes} from '../storage-base-common';
 
 // @ts-ignore
 import {File} from 'file';

@@ -58,13 +58,12 @@ import {
     ReferenceToClobObj,
     ReferenceToIdObj, SHA256Hash,
     Void
-} from './core-types.js';
-import {SimpleWriteStream} from './storage-base-common.js';
-import {AnyObjectCreation, FileCreation, WriteStorageApi} from './storage.js';
-
-import {CONVERSION_FUNCTIONS, unescapeFromHtml} from './microdata-to-object.js';
-import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
-import {ensureHash, isHash, isString} from './util/type-checks.js';
+} from './core-types';
+import {SimpleWriteStream} from './storage-base-common';
+import {AnyObjectCreation, FileCreation, WriteStorageApi} from './storage';
+import {CONVERSION_FUNCTIONS, unescapeFromHtml} from './microdata-to-object';
+import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
+import {ensureHash, isHash, isString} from './util/type-checks';
 
 /**
  * This type is used in the ONE microdata parsing modules. It is used to return the value that a

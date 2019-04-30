@@ -49,15 +49,15 @@
  * @module
  */
 
-import {SHA256Hash} from './core-types.js';
-import {ObjectCreationStatus} from './storage.js';
+import {SHA256Hash} from './core-types';
+import {ObjectCreationStatus} from './storage';
 import {
     appendUTF8SystemMapFile,
     readUTF8TextFile,
     writeUTF8SystemMapFile
-} from './system/storage-base.js';
-import {CREATION_STATUS} from './storage-base-common.js';
-import {serializeWithType} from './util/promise.js';
+} from './system/storage-base';
+import {CREATION_STATUS} from './storage-base-common';
+import {serializeWithType} from './util/promise';
 
 /**
  * A hash and an ID hash. The hash is the concrete object containing the reference linking to

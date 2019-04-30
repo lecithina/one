@@ -12,18 +12,14 @@
  * @module
  */
 
-import {SHA256Hash} from './core-types.js';
-import {ThrottledFunction} from './util/function.js';
-import {IteratorCbParam} from './object-graph-iterator.js';
-import {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base.js';
-import {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects.js';
-import {TrackingPromiseObj} from './util/promise.js';
-import {WebsocketPromisifierAPI} from './websocket-promisifier.js';
-
-import {throttleWithFixedDelay} from './util/function.js';
-import {createTrackingPromise} from './util/promise.js';
-import {BINARY, UTF8} from './object-recipes.js';
-import {MESSAGE_TYPES} from './chum-base.js';
+import {SHA256Hash} from './core-types';
+import {IteratorCbParam} from './object-graph-iterator';
+import {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects';
+import {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {throttleWithFixedDelay, ThrottledFunction} from './util/function';
+import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
+import {BINARY, UTF8} from './object-recipes';
+import {AccessibleObjectsEventData, AccessibleObjectsList, MESSAGE_TYPES} from './chum-base';
 
 /**
  * @private

@@ -9,11 +9,11 @@
 
 /* eslint-disable no-console */
 
-import {Void} from '../core-types.js';
-import {MsgResponseObject} from '../websocket-promisifier.js';
-
 import {Server as WebSocketServer, default as WebSocket} from 'ws';
-import {isNumber, isObject, isString} from '../util/type-checks.js';
+
+import {Void} from '../core-types';
+import {MsgResponseObject} from '../websocket-promisifier';
+import {isNumber, isObject, isString} from '../util/type-checks';
 
 /**
  * @private

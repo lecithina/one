@@ -18,7 +18,7 @@ import {StorageDirTypes} from '../storage-base-common';
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
 
-import {getStorageDirs} from './storage-base.js';
+import {getStorageDirs} from './storage-base';
 
 const {exists: fileExists, unlink} = RNFetchBlob.fs;
 

@@ -12,15 +12,13 @@
  * @module
  */
 
-import {OneObjectTypes, SHA256Hash, Void} from './core-types.js';
-import {FileCreation} from './storage.js';
-import {LinkedObjectsList} from './util/object-find-links.js';
-
-import {CREATION_STATUS} from './storage-base-common.js';
-import {getIdHash} from './storage-id-hash-cache.js';
-import {createReverseMapOrAppendEntry} from './reverse-map-updater.js';
-import {findLinkedHashesInObject} from './util/object-find-links.js';
-import {concatArrays} from './util/function.js';
+import {OneObjectTypes, SHA256Hash, Void} from './core-types';
+import {FileCreation} from './storage';
+import {CREATION_STATUS} from './storage-base-common';
+import {getIdHash} from './storage-id-hash-cache';
+import {createReverseMapOrAppendEntry} from './reverse-map-updater';
+import {findLinkedHashesInObject, LinkedObjectsList} from './util/object-find-links';
+import {concatArrays} from './util/function';
 
 /**
  * Helper for `storeUnversionedObject()` and `storeVersionedObject()` that takes care of creating

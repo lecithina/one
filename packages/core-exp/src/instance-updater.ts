@@ -13,7 +13,7 @@
  * @module
  */
 
-import {VersionedObjectResult, WriteStorageApi} from './storage.js';
+import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {
     InstanceObj,
     ModuleObj,
@@ -21,12 +21,11 @@ import {
     RecipeObj,
     ReferenceObj, SHA256Hash,
     Void
-} from './core-types.js';
-
-import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects.js';
-import {concatArrays} from './util/function.js';
-import {ensureRecipeObj} from './util/type-checks.js';
-import {calculateIdHashOfObj} from './util/object.js';
+} from './core-types';
+import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects';
+import {concatArrays} from './util/function';
+import {ensureRecipeObj} from './util/type-checks';
+import {calculateIdHashOfObj} from './util/object';
 
 /**
  * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for

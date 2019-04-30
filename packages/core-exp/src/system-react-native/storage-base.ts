@@ -13,10 +13,6 @@
  * @module
  */
 
-import {OneUnversionedObjectTypes, SHA256Hash} from '../core-types.js';
-import {StorageDirTypes} from '../storage-base-common.js';
-import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage.js';
-
 /*
  * NOTE ABOUT ERRORS
  *
@@ -31,10 +27,16 @@ import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../st
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
 
-import {createCryptoHash} from './crypto-helpers.js';
-import {getTypeFromMicrodata} from '../util/object.js';
-import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
-import {isHash} from '../util/type-checks.js';
+import {OneUnversionedObjectTypes, SHA256Hash} from '../core-types';
+import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage';
+import {createCryptoHash} from './crypto-helpers';
+import {getTypeFromMicrodata} from '../util/object';
+import {
+    CREATION_STATUS,
+    decorateAsFileNotFoundError,
+    StorageDirTypes
+} from '../storage-base-common';
+import {isHash} from '../util/type-checks';
 
 const {
     exists: fileExists,

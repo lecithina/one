@@ -33,15 +33,15 @@
  * @module
  */
 
-import {ModuleObj, Null} from './core-types.js';
+import {ModuleObj, Null} from './core-types';
 import {
     FileCreation,
     VersionedObjectResult,
     WriteStorageApi
-} from './storage.js';
+} from './storage';
 
-import {createMessageBus} from './message-bus.js';
-import {CREATION_STATUS} from './storage-base-common.js';
+import {createMessageBus} from './message-bus';
+import {CREATION_STATUS} from './storage-base-common';
 
 const MessageBus = createMessageBus('module-importer');
 

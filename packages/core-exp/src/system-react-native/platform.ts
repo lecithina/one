@@ -12,8 +12,8 @@
  * @module
  */
 
-import {PLATFORMS} from '../platforms.js';
-import {getObjTypeName} from '../util/type-checks.js';
+import {PLATFORMS} from '../platforms';
+import {getObjTypeName} from '../util/type-checks';
 
 /**
  * Platform-specific string constant, here: platforms:PLATFORMS.REACT_NATIVE

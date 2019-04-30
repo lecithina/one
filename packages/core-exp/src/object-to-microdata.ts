@@ -66,15 +66,14 @@ import {
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedIdObjectTypes,
+    ORDERED_BY,
     RecipeRule,
     ValueTypeStrings,
     Void
-} from './core-types.js';
-
-import {ORDERED_BY} from './core-types.js';
-import {getRecipe, resolveRuleInheritance} from './object-recipes.js';
-import {stringify} from './util/sorted-stringify.js';
-import {getObjTypeName, isHash, isObject} from './util/type-checks.js';
+} from './core-types';
+import {getRecipe, resolveRuleInheritance} from './object-recipes';
+import {stringify} from './util/sorted-stringify';
+import {getObjTypeName, isHash, isObject} from './util/type-checks';
 
 /**
  * ID objects have an attribute data-id-object="true" in their outer span tag. This replaces

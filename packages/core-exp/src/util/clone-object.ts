@@ -15,8 +15,8 @@
  * @module
  */
 
-import {Void} from '../core-types.js';
-import {isObject, isString} from './type-checks.js';
+import {Void} from '../core-types';
+import {isObject, isString} from './type-checks';
 
 /**
  * Method for deep-cloning a Javascript object

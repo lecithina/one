@@ -59,15 +59,13 @@
  * @module
  */
 
-import {SHA256Hash, Void} from './core-types.js';
-import {ReverseMapEntry} from './reverse-map-updater.js';
-import {VersionMapEntry} from './storage.js';
-import {ArrayValueMap} from './util/function.js';
-
-import {createArrayValueMap} from './util/function.js';
-import {readUTF8TextFile} from './system/storage-base.js';
-import {getNthVersionMapEntry} from './version-map-query.js';
-import {ensureHash} from './util/type-checks.js';
+import {SHA256Hash, Void} from './core-types';
+import {ReverseMapEntry} from './reverse-map-updater';
+import {VersionMapEntry} from './storage';
+import {ArrayValueMap, createArrayValueMap} from './util/function';
+import {readUTF8TextFile} from './system/storage-base';
+import {getNthVersionMapEntry} from './version-map-query';
+import {ensureHash} from './util/type-checks';
 
 /**
  * A concrete version hash of a versioned object identified by an ID hash, and the timestamp of

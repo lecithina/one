@@ -21,7 +21,7 @@
  * below:
  *
  * ```javascript
- * import {convertMicrodataToObject} from 'one.core/lib/microdata-to-object.js');
+ * import {convertMicrodataToObject} from 'one.core/lib/microdata-to-object');
  *
  * console.log(
  *   convertMicrodataToObject(
@@ -167,10 +167,9 @@ import {
     OneObjectTypes,
     RecipeRule,
     Void
-} from './core-types.js';
-
-import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
-import {isHash, isString} from './util/type-checks.js';
+} from './core-types';
+import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
+import {isHash, isString} from './util/type-checks';
 
 /**
  * This type is used in the ONE microdata parsing modules, first of all in

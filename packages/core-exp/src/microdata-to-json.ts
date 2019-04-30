@@ -33,10 +33,9 @@ import {
     RecipeRule,
     ValueTypeStrings,
     Void
-} from './core-types.js';
-
-import {unescapeFromHtml} from './microdata-to-object.js';
-import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
+} from './core-types';
+import {unescapeFromHtml} from './microdata-to-object';
+import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
 
 /**
  * This type is used in the ONE microdata parsing modules. It is used to return the value that a

@@ -12,8 +12,8 @@
  * @module
  */
 
-import {SHA256Hash, Void} from '../core-types.js';
-import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.js';
+import {SHA256Hash, Void} from '../core-types';
+import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 
 /**
  * Platform feature detection: This flag can is queried by chum-importers sendGetBlobRequest

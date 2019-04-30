@@ -13,7 +13,7 @@
  * @module
  */
 
-import {Null, OneObjectTypeNamesAndBinaryAndUTF8, ReferenceObj, SHA256Hash} from './core-types.js';
+import {Null, OneObjectTypeNamesAndBinaryAndUTF8, ReferenceObj, SHA256Hash} from './core-types';
 
 /**
  * Options object for Chum importer function

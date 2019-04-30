@@ -15,18 +15,16 @@
 import {
     OneObjectTypes,
     OneUnversionedObjectTypes, SHA256Hash
-} from './core-types.js';
-import {FileCreation, UnversionedObjectResult} from './storage.js';
-import {EventSource, EventSourceConsumer} from './util/event-source.js';
-
-import {readUTF8TextFile, storeUTF8Clob} from './system/storage-base.js';
-import {referenceObjectsHandler} from './storage-references-handler.js';
-import {convertObjToMicrodata} from './object-to-microdata.js';
-import {convertMicrodataToObject} from './microdata-to-object.js';
-import {isVersionedObjectType} from './object-recipes.js';
-import {setIdHash} from './storage-id-hash-cache.js';
-import {clone} from './util/clone-object.js';
-import {createEventSource} from './util/event-source.js';
+} from './core-types';
+import {FileCreation, UnversionedObjectResult} from './storage';
+import {readUTF8TextFile, storeUTF8Clob} from './system/storage-base';
+import {referenceObjectsHandler} from './storage-references-handler';
+import {convertObjToMicrodata} from './object-to-microdata';
+import {convertMicrodataToObject} from './microdata-to-object';
+import {isVersionedObjectType} from './object-recipes';
+import {setIdHash} from './storage-id-hash-cache';
+import {clone} from './util/clone-object';
+import {createEventSource, EventSource, EventSourceConsumer} from './util/event-source';
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created
