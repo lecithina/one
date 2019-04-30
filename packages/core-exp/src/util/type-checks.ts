@@ -15,6 +15,8 @@
 
 import {
     AnyObject,
+    CORE_RECIPES,
+    ORDERED_BY,
     RecipeObj,
     RecipeRule,
     ReferenceObj,
@@ -23,16 +25,14 @@ import {
     ReferenceToIdObj, SHA256Hash,
     ValueTypeStrings,
     Void
-} from '../core-types.js';
-
-import {CORE_RECIPES, ORDERED_BY} from '../core-types.js';
-import {InteractivePlanApi} from '../plan.js';
-import {FileCreation} from '../storage.js';
-import {EventSource, EventSourceConsumer} from './event-source.js';
-import {findAllLinkedRules} from './recipe-find-linked-rules.js';
-import {CREATION_STATUS, SimpleReadStream} from '../storage-base-common.js';
+} from '../core-types';
+import {InteractivePlanApi} from '../plan';
+import {FileCreation} from '../storage';
+import {EventSource, EventSourceConsumer} from './event-source';
+import {findAllLinkedRules} from './recipe-find-linked-rules';
+import {CREATION_STATUS, SimpleReadStream} from '../storage-base-common';
 // Used to create debug messages because JSON.stringify shows Set and Map objects as empty objects
-import {stringify} from './sorted-stringify.js';
+import {stringify} from './sorted-stringify';
 
 /**
  * Type of values in a dynamically created Map of possible rule property names as keys and the

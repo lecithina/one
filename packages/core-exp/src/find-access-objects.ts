@@ -12,12 +12,10 @@
  * @module
  */
 
-import {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
-import {AccessObj, IdAccessObj, ReferenceToIdObj, SHA256Hash} from './core-types.js';
-
-import {concatArrays, flat} from './util/function.js';
-import {getAllValuesLinkingMostCurrent} from './reverse-map-query.js';
-import {isHash} from './util/type-checks.js';
+import {AccessObj, IdAccessObj, ReferenceToIdObj, SHA256Hash} from './core-types';
+import {concatArrays, flat} from './util/function';
+import {getAllValuesLinkingMostCurrent, HashAndIdHashAndTimestamp} from './reverse-map-query';
+import {isHash} from './util/type-checks';
 
 /**
  * This function checks if an Access[Mutable] object grants access to a given Person ID object

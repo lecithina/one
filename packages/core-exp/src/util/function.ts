@@ -13,9 +13,8 @@
  * @module
  */
 
-import {AnyAsyncFunction, AnyFunction, Void} from '../core-types.js';
-
-import {isFunction} from './type-checks.js';
+import {AnyAsyncFunction, AnyFunction, Void} from '../core-types';
+import {isFunction} from './type-checks';
 
 /**
  * The function returned by calling the {@link NeverFailAsyncErrorWrapper} function returned by

@@ -17,9 +17,9 @@ import {
     OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes, SHA256Hash, Void
-} from './core-types.js';
-import {PlanResult, PlanWritersPromises} from './plan.js';
-import {SimpleWriteStream} from './storage-base-common.js';
+} from './core-types';
+import {PlanResult, PlanWritersPromises} from './plan';
+import {SimpleWriteStream} from './storage-base-common';
 import {
     AnyObjectCreation,
     FileCreation,
@@ -27,17 +27,16 @@ import {
     UnversionedObjectResult,
     VersionedObjectResult,
     WriteStorageApi
-} from './storage.js';
-
-import {isVersionedObjectType} from './object-recipes.js';
+} from './storage';
+import {isVersionedObjectType} from './object-recipes';
 import {
     storeUnversionedObjects as internalStoreUnversionedObjectsFn,
     storeUTF8Clob
-} from './system/storage-base.js';
-import {createFileWriteStream, storeNodeJSReadStream} from './system/storage-streams.js';
-import {storeUnversionedObject as internalStoreUnversionedObjectFn} from './storage-unversioned-objects.js';
-import {storeVersionedObject as internalStoreVersionedObjectFn} from './storage-versioned-objects.js';
-import {isFunction} from './util/type-checks.js';
+} from './system/storage-base';
+import {createFileWriteStream, storeNodeJSReadStream} from './system/storage-streams';
+import {storeUnversionedObject as internalStoreUnversionedObjectFn} from './storage-unversioned-objects';
+import {storeVersionedObject as internalStoreVersionedObjectFn} from './storage-versioned-objects';
+import {isFunction} from './util/type-checks';
 
 /**
  * This is a helper object to return two items from the function that creates the write API

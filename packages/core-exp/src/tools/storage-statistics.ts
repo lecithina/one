@@ -8,16 +8,14 @@
  *
  * Usage:
  *
- *   flow-node ./tools/storage-statistics.js
+ *   node ./lib/tools/storage-statistics.js
  *
  * @module
  */
 
-import {SHA256Hash} from '../core-types.js';
-import {StorageObjectsOverview} from '../storage-statistics.js';
-
-import {initInstance} from '../instance.js';
-import {storageObjectsOverview} from '../storage-statistics.js';
+import {SHA256Hash} from '../core-types';
+import {initInstance} from '../instance';
+import {storageObjectsOverview, StorageObjectsOverview} from '../storage-statistics';
 
 const directory = process.argv[2];
 

@@ -12,7 +12,7 @@
  * @module
  */
 
-import {AnyFunction, AnyObject} from '../core-types.js';
+import {AnyFunction, AnyObject} from '../core-types';
 
 import {join} from 'path';
 

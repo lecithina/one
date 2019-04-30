@@ -11,8 +11,8 @@
  * @module
  */
 
-import {OneObjectTypes, RecipeObj, RecipeRule, SHA256Hash} from '../core-types.js';
-import {getRecipe, resolveRuleInheritance} from '../object-recipes.js';
+import {OneObjectTypes, RecipeObj, RecipeRule, SHA256Hash} from '../core-types';
+import {getRecipe, resolveRuleInheritance} from '../object-recipes';
 
 /**
  * This type is for an object that lists the collected links of one or more ONE objects,

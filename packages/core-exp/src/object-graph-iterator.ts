@@ -24,15 +24,13 @@
  * @module
  */
 
-import {OneObjectTypes, SHA256Hash, Void} from './core-types.js';
-import {VersionMapEntry} from './storage.js';
-import {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
-import {LinkedObjectsList} from './util/object-find-links.js';
-
-import {flat} from './util/function.js';
-import {findLinkedHashesInObject} from './util/object-find-links.js';
-import {getObject} from './storage-unversioned-objects.js';
-import {getAllVersionMapEntries, getNthVersionMapEntry} from './version-map-query.js';
+import {OneObjectTypes, SHA256Hash, Void} from './core-types';
+import {VersionMapEntry} from './storage';
+import {HashAndIdHashAndTimestamp} from './reverse-map-query';
+import {flat} from './util/function';
+import {findLinkedHashesInObject, LinkedObjectsList} from './util/object-find-links';
+import {getObject} from './storage-unversioned-objects';
+import {getAllVersionMapEntries, getNthVersionMapEntry} from './version-map-query';
 
 /**
  * The callback function given to the {@link object-graph-iterator.module:ts|object-graph-iterator}

@@ -12,26 +12,24 @@
  * @module
  */
 
-import {SHA256Hash, Void} from '../core-types.js';
-import {FileCreation} from '../storage.js';
-import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.js';
-import {EventSource} from '../util/event-source.js';
-import {TrackingPromiseObj} from '../util/promise.js';
-
-import {getStorageDirs} from './storage-base.js';
+import {SHA256Hash, Void} from '../core-types';
+import {FileCreation} from '../storage';
+import {getStorageDirs} from './storage-base';
 import {
     CREATION_STATUS,
     createTempFileName,
-    decorateAsFileNotFoundError
-} from '../storage-base-common.js';
+    decorateAsFileNotFoundError,
+    SimpleReadStream,
+    SimpleWriteStream
+} from '../storage-base-common';
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
-import {createEventSource} from '../util/event-source.js';
-import {createTrackingPromise} from '../util/promise.js';
+import {createEventSource, EventSource} from '../util/event-source';
+import {createTrackingPromise, TrackingPromiseObj} from '../util/promise';
 
 const {exists: fileExists, hash: createHash, mv, readStream, writeStream, unlink} = RNFetchBlob.fs;
 
-// import {createMessageBus} from '../message-bus.js'
+// import {createMessageBus} from '../message-bus'
 // const MessageBus: MessageBusObj = createMessageBus('react-native/storage-streams');
 
 /**

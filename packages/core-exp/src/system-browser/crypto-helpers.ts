@@ -12,7 +12,7 @@
  * @module
  */
 
-import {SHA256Hash} from '../core-types.js';
+import {SHA256Hash} from '../core-types';
 
 /**
  * @private

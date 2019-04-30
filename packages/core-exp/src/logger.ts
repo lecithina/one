@@ -33,13 +33,11 @@
 
 /* eslint-disable no-console */
 
-import {AnyObject} from './core-types.js';
-import {MessageBusObj} from './message-bus.js';
-
-import {getInstanceName} from './instance.js';
-import {createMessageBus} from './message-bus.js';
-import {uniqueArrayFromArray} from './util/function.js';
-import {getObjTypeName, isObject, isString} from './util/type-checks.js';
+import {AnyObject} from './core-types';
+import {getInstanceName} from './instance';
+import {createMessageBus, MessageBusObj} from './message-bus';
+import {uniqueArrayFromArray} from './util/function';
+import {getObjTypeName, isObject, isString} from './util/type-checks';
 
 const MessageBus: MessageBusObj = createMessageBus('logger');
 

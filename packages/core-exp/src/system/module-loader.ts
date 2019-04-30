@@ -14,7 +14,7 @@
  * @module
  */
 
-import {AnyFunction, AnyObject} from '../core-types.js';
+import {AnyFunction, AnyObject} from '../core-types';
 
 /**
  * @static

@@ -16,7 +16,7 @@
  * @module
  */
 
-import {Void} from './core-types.js';
+import {Void} from './core-types';
 
 /**
  * Callback function definition for message bus event handlers
@@ -41,7 +41,7 @@ export type MessageHandlerCb = (src: string, ...messages: Array<unknown>) => voi
  *
  * ```
  * // Result is a MessageBusObj
- * import {create} from './message-bus.js';
+ * import {create} from './message-bus';
  * const MessageBus = create('some-id-string');
  * ```
  * @global

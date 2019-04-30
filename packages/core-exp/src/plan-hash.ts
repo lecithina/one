@@ -14,8 +14,8 @@
  * @module
  */
 
-import {PlanObj, ReferenceObj, SHA256Hash} from './core-types.js';
-import {createCryptoHash} from './system/crypto-helpers.js';
+import {PlanObj, ReferenceObj, SHA256Hash} from './core-types';
+import {createCryptoHash} from './system/crypto-helpers';
 
 /**
  * Plan objects are metadata. A temporary Plan object is written to temporary (but persistent)

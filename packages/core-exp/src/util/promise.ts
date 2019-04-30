@@ -11,11 +11,9 @@
  * @module
  */
 
-import {Void} from '../core-types.js';
-import {MessageBusObj} from '../message-bus.js';
-
-import {createMessageBus} from '../message-bus.js';
-import {isFunction, isObject} from './type-checks.js';
+import {Void} from '../core-types';
+import {createMessageBus, MessageBusObj} from '../message-bus';
+import {isFunction, isObject} from './type-checks';
 
 /**
  * Type describing the resolve() callback function received by the `new Promise()` creation

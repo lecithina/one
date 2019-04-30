@@ -61,17 +61,17 @@
  * @module
  */
 
-import {MessageBusObj} from './message-bus.js';
-import {VersionedObjectResult, WriteStorageApi} from './storage.js';
-import {ChumObj, ReferenceObj, ReferenceToBlobObj, SHA256Hash} from './core-types.js';
-import {WebsocketPromisifierAPI, WebsocketStatistics} from './websocket-promisifier.js';
-
-import {ExporterStats} from './chum-exporter.js';
-import {createChumImporter} from './chum-importer.js';
-import {createChumExporter} from './chum-exporter.js';
-import {createMessageBus} from './message-bus.js';
-import {getObjectByIdObj} from './storage-versioned-objects.js';
-import {createWebsocketPromisifier} from './websocket-promisifier.js';
+import {VersionedObjectResult, WriteStorageApi} from './storage';
+import {ChumObj, ReferenceObj, ReferenceToBlobObj, SHA256Hash} from './core-types';
+import {createChumImporter} from './chum-importer';
+import {createChumExporter, ExporterStats} from './chum-exporter';
+import {createMessageBus, MessageBusObj} from './message-bus';
+import {getObjectByIdObj} from './storage-versioned-objects';
+import {
+    createWebsocketPromisifier,
+    WebsocketPromisifierAPI,
+    WebsocketStatistics
+} from './websocket-promisifier';
 
 /**
  * @typedef {Object} ChumSyncOptions

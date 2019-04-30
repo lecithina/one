@@ -21,24 +21,22 @@ import {
     ReferenceObj,
     SHA256Hash,
     Void
-} from './core-types.js';
-import {MessageBusObj} from './message-bus.js';
-import {VersionedObjectResult, WriteStorageApi} from './storage.js';
-
-import {createMessageBus} from './message-bus.js';
+} from './core-types';
+import {VersionedObjectResult, WriteStorageApi} from './storage';
+import {createMessageBus, MessageBusObj} from './message-bus';
 import {
     getKnownTypes,
     hasRecipe,
     removeRecipeFromRuntime,
     addRecipeToRuntime
-} from './object-recipes.js';
-import {initStorage} from './system/storage-base.js';
-import {getObjectWithType} from './storage-unversioned-objects.js';
-import {getObjectByIdHash} from './storage-versioned-objects.js';
-import {VERSION_UPDATES} from './storage-base-common.js';
-import {createManyObjectsThroughPurePlan} from './plan.js';
-import {calculateIdHashOfObj} from './util/object.js';
-import {isObject} from './util/type-checks.js';
+} from './object-recipes';
+import {initStorage} from './system/storage-base';
+import {getObjectWithType} from './storage-unversioned-objects';
+import {getObjectByIdHash} from './storage-versioned-objects';
+import {VERSION_UPDATES} from './storage-base-common';
+import {createManyObjectsThroughPurePlan} from './plan';
+import {calculateIdHashOfObj} from './util/object';
+import {isObject} from './util/type-checks';
 
 const MessageBus: MessageBusObj = createMessageBus('instance');
 

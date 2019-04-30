@@ -19,11 +19,10 @@ import {
     OneVersionedIdObjectTypes,
     OneVersionedObjectTypes,
     SHA256Hash
-} from '../core-types.js';
-
-import {createCryptoHash} from '../system/crypto-helpers.js';
-import {BINARY} from '../object-recipes.js';
-import {convertObjToMicrodata} from '../object-to-microdata.js';
+} from '../core-types';
+import {createCryptoHash} from '../system/crypto-helpers';
+import {BINARY} from '../object-recipes';
+import {convertObjToMicrodata} from '../object-to-microdata';
 
 /**
  * A string constant containing the string any ONE microdata object would start with.

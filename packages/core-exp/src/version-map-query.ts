@@ -30,12 +30,11 @@
  * @module
  */
 
-import {SHA256Hash} from './core-types.js';
-import {VersionMapEntry} from './storage.js';
-
-import {ensureHash} from './util/type-checks.js';
-import {readUTF8TextFile} from './system/storage-base.js';
-import {serializeWithType} from './util/promise.js';
+import {SHA256Hash} from './core-types';
+import {VersionMapEntry} from './storage';
+import {ensureHash} from './util/type-checks';
+import {readUTF8TextFile} from './system/storage-base';
+import {serializeWithType} from './util/promise';
 
 /**
  * Each entry is "timestamp,hash,hash\n" where the timestamp is a fixed-length 16 characters

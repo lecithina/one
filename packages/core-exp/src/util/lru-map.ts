@@ -13,7 +13,7 @@
  * @module
  */
 
-import {Void} from '../core-types.js';
+import {Void} from '../core-types';
 
 /**
  * Implementation of an LRU collection with a given maximum size. Internally it uses a `Map`

@@ -18,21 +18,20 @@ import {
     OneVersionedObjectTypes,
     PlanObj, SHA256Hash,
     Void
-} from './core-types.js';
-import {PlanResult} from './plan.js';
+} from './core-types';
+import {PlanResult} from './plan';
 import {
     AnyObjectCreation,
     PlanOptions,
     UnversionedObjectResult,
     VersionMapUpdatePolicy,
     VersionedObjectResult
-} from './storage.js';
-
-import {ensureVersionedObjectTypeName, isVersionedObjectType} from './object-recipes.js';
-import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common.js';
-import {getObject, unversionedObjEvent} from './storage-unversioned-objects.js';
-import {getVersionedObjectByHash, versionedObjEvent} from './storage-versioned-objects.js';
-import {createVersionMapOrAppendEntry} from './version-map-updater.js';
+} from './storage';
+import {ensureVersionedObjectTypeName, isVersionedObjectType} from './object-recipes';
+import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
+import {getObject, unversionedObjEvent} from './storage-unversioned-objects';
+import {getVersionedObjectByHash, versionedObjEvent} from './storage-versioned-objects';
+import {createVersionMapOrAppendEntry} from './version-map-updater';
 
 /**
  * From the previous results of a Plan stored in the Plan object this function recreates the

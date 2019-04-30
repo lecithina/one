@@ -16,8 +16,8 @@
  * @module
  */
 
-import {ObjectCreationStatus} from './storage.js';
-import {WebsocketStatistics} from './websocket-promisifier.js';
+import {ObjectCreationStatus} from './storage';
+import {WebsocketStatistics} from './websocket-promisifier';
 
 /**
  * (Simulated) opaque type name alias for strings that are SHA-256 hashes.

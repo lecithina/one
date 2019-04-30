@@ -12,7 +12,7 @@
  * @module
  */
 
-import {AnyFunction, AnyObject} from '../core-types.js';
+import {AnyFunction, AnyObject} from '../core-types';
 
 import {join} from 'path';
 
@@ -22,7 +22,7 @@ import {join} from 'path';
 // since Plan modules have no indication in the code that they are used
 import * as Access from '../access';
 import * as Identity from '../identity';
-import * as InstanceUpdater from '../instance-updater.js';
+import * as InstanceUpdater from '../instance-updater';
 // import * as ChumSync from '../chum-sync';
 // import * as ModuleImporter from '../module-importer';
 

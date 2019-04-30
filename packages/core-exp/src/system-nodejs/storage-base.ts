@@ -12,10 +12,6 @@
  * @module
  */
 
-import {Null, OneUnversionedObjectTypes, SHA256Hash} from '../core-types.js';
-import {StorageDirTypes} from '../storage-base-common.js';
-import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage.js';
-
 /*
  * NOTE ABOUT ERRORS
  *
@@ -27,6 +23,8 @@ import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../st
  * platform-independent.
  */
 
+import {Null, OneUnversionedObjectTypes, SHA256Hash} from '../core-types';
+import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage';
 import {
     access,
     appendFile,
@@ -41,10 +39,15 @@ import {
     writeFile, BinaryData
 } from 'fs';
 import {join} from 'path';
-import {createCryptoHash} from './crypto-helpers.js';
-import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
-import {isHash} from '../util/type-checks.js';
-import {getTypeFromMicrodata} from '../util/object.js';
+
+import {createCryptoHash} from './crypto-helpers';
+import {
+    CREATION_STATUS,
+    decorateAsFileNotFoundError,
+    StorageDirTypes
+} from '../storage-base-common';
+import {isHash} from '../util/type-checks';
+import {getTypeFromMicrodata} from '../util/object';
 
 /**
  * Points to the sub-directories used to store data. The initStorage() method sets the concrete
@@ -380,7 +383,8 @@ export function writeUTF8SystemMapFile (
  * **This function is reserved for system internal version-map and reverse-map files.** All other
  * files written by ONE are static, and apart from Plan object files saved under the SHA-256
  * hash of their initial temporary pre-Plan-execution version.
- * @see {@link system/storage-base.module:ts.writeUTF8TextFile|system/storage-base.writeUTF8TextFile}
+ * @see {@link
+ *     system/storage-base.module:ts.writeUTF8TextFile|system/storage-base.writeUTF8TextFile}
  * @static
  * @param {string} contents
  * @param {string} filename - Plain filename without directory

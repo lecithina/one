@@ -13,8 +13,8 @@
  * @module
  */
 
-import {SHA256Hash} from './core-types.js';
-import {exists, getFileType, listAllObjectHashes} from './system/storage-base.js';
+import {SHA256Hash} from './core-types';
+import {exists, getFileType, listAllObjectHashes} from './system/storage-base';
 
 /**
  * @typedef {Object<OneObjectTypeNames, number>} StorageObjectsOverview

@@ -15,10 +15,9 @@
 import {
     OneObjectTypes,
     OneVersionedObjectTypes
-} from './core-types.js';
-import {AnyObjectCreation, WriteStorageApi} from './storage.js';
-
-import {isObject, isString} from './util/type-checks.js';
+} from './core-types';
+import {AnyObjectCreation, WriteStorageApi} from './storage';
+import {isObject, isString} from './util/type-checks';
 
 /**
  * This function merely saves its argument object(s) (which should be one or more ONE objects).

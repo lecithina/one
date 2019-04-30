@@ -13,9 +13,9 @@
  * @module
  */
 
-import {Void} from './core-types.js';
-import {FileCreation} from './storage.js';
-import {EventSourceConsumer} from './util/event-source.js';
+import {Void} from './core-types';
+import {FileCreation} from './storage';
+import {EventSourceConsumer} from './util/event-source';
 
 /**
  * One of these fixed strings: `'objects' | 'tmp' | 'reverse-maps' | 'version-maps'`

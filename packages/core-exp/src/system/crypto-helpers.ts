@@ -13,7 +13,7 @@
  * @module
  */
 
-import {SHA256Hash} from '../core-types.js';
+import {SHA256Hash} from '../core-types';
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The

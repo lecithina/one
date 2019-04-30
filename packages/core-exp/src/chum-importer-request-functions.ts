@@ -12,28 +12,24 @@
  * @module
  */
 
-import {AccessibleObjectsRequestOptions} from './chum-base.js';
-import {Null, OneObjectTypes, RecipeObj, SHA256Hash, Void} from './core-types.js';
-import {concatArrays} from './util/function.js';
-import {LinkedObjectsList} from './util/object-find-links.js';
-import {TrackingPromiseObj} from './util/promise.js';
+import {Null, OneObjectTypes, RecipeObj, SHA256Hash, Void} from './core-types';
+import {concatArrays} from './util/function';
 import {
     AnyObjectCreation,
     FileCreation,
     VersionedObjectResult,
     WriteStorageApi
-} from './storage.js';
-import {WebsocketPromisifierAPI} from './websocket-promisifier.js';
-
-import {MESSAGE_TYPES} from './chum-base.js';
-import {createCryptoHash} from './system/crypto-helpers.js';
-import {convertMicrodataToObject} from './microdata-to-object.js';
-import {findLinkedHashesInObject} from './util/object-find-links.js';
-import {addRecipeToRuntime} from './object-recipes.js';
-import {createTrackingPromise} from './util/promise.js';
-import {exists} from './system/storage-base.js';
-import {USE_BASE64} from './system/storage-streams.js';
-import {isFileCreationResult} from './util/type-checks.js';
+} from './storage';
+import {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {AccessibleObjectsRequestOptions, MESSAGE_TYPES} from './chum-base';
+import {createCryptoHash} from './system/crypto-helpers';
+import {convertMicrodataToObject} from './microdata-to-object';
+import {findLinkedHashesInObject, LinkedObjectsList} from './util/object-find-links';
+import {addRecipeToRuntime} from './object-recipes';
+import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
+import {exists} from './system/storage-base';
+import {USE_BASE64} from './system/storage-streams';
+import {isFileCreationResult} from './util/type-checks';
 
 /**
  * Type for transfer functions used to request an item from the remote instance. The first

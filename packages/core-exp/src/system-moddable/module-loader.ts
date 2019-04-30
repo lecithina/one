@@ -12,14 +12,14 @@
  * @module
  */
 
-import {AnyFunction, AnyObject} from '../core-types.js';
+import {AnyFunction, AnyObject} from '../core-types';
 
 // DUMMY IMPORTS for dynamically loaded core ONE Plan modules. They are imported here so that
 // the dependency tree finding build process finds and includes them in its output.
 // ONE modules have to be pre-loaded for the moddable SDK to find them during static code analysis.
-import * as Access from '../access.js';
-import * as Identity from '../identity.js';
-import * as InstanceUpdater from '../instance-updater.js';
+import * as Access from '../access';
+import * as Identity from '../identity';
+import * as InstanceUpdater from '../instance-updater';
 // import * as ChumSync from '../chum-sync';
 // import * as ModuleImporter from '../module-importer';
 

@@ -11,10 +11,9 @@
  * @module
  */
 
-import {AnyObject, Null} from '../core-types.js';
-
-import {uniqueArrayFromArray} from './function.js';
-import {getObjTypeName, isFunction, isObject, isString, isSymbol} from './type-checks.js';
+import {AnyObject, Null} from '../core-types';
+import {uniqueArrayFromArray} from './function';
+import {getObjTypeName, isFunction, isObject, isString, isSymbol} from './type-checks';
 
 /**
  * Internal JSON string build function for (pure) objects and for Error objects (common code

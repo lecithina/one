@@ -26,14 +26,12 @@ import {
     OneVersionedObjectTypeNames,
     RecipeObj,
     RecipeRule,
-    Void
-} from './core-types.js';
-import {MessageBusObj} from './message-bus.js';
-
-import {CORE_RECIPES} from './core-types.js';
-import {createMessageBus} from './message-bus.js';
-import {findAllLinkedRules} from './util/recipe-find-linked-rules.js';
-import {ensureRecipeObj} from './util/type-checks.js';
+    Void,
+    CORE_RECIPES
+} from './core-types';
+import {createMessageBus, MessageBusObj} from './message-bus';
+import {findAllLinkedRules} from './util/recipe-find-linked-rules';
+import {ensureRecipeObj} from './util/type-checks';
 
 const MessageBus: MessageBusObj = createMessageBus('object-recipes');
 

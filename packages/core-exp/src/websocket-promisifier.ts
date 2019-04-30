@@ -26,12 +26,20 @@
  * @module
  */
 
-import {AnyFunction, Null, Void} from './core-types.js';
-import {PromiseRejectCb, PromiseResolveCb, TrackingPromiseObj} from './util/promise.js';
-import {MessageBusObj} from './message-bus.js';
-import {WebsocketRequestHandler} from './websocket-request-handler.js';
-import {WebsocketResponseHandler} from './websocket-response-handler.js';
-import {WriteStorageApi} from './storage.js';
+import {AnyFunction, Null, Void} from './core-types';
+import {WriteStorageApi} from './storage';
+import {createMessageBus, MessageBusObj} from './message-bus';
+import {createReadonlyTrackingObj} from './util/object';
+import {
+    createTrackingPromise,
+    PromiseRejectCb,
+    PromiseResolveCb,
+    TrackingPromiseObj
+} from './util/promise';
+import {createRequestHandler, WebsocketRequestHandler} from './websocket-request-handler';
+import {createResponseHandler, WebsocketResponseHandler} from './websocket-response-handler';
+import {createWebSocket} from './system/websocket';
+import {isFunction, isNumber, isObject, isSymbol} from './util/type-checks';
 
 /**
  * The numbers are without network overhead. The number of sent requests always includes the
@@ -69,7 +77,7 @@ export interface WebsocketStatistics {
  * promise with an Error object with code and reason in the Error's `message` string property.
  *
  * The possible close codes and reasons are described at
-* {@link websocket-promisifier.module:ts.CLOSE_CODES|websocket-promisifier.CLOSE_CODES}
+ * {@link websocket-promisifier.module:ts.CLOSE_CODES|websocket-promisifier.CLOSE_CODES}
  *
  * Note that none of the API functions need to be bound (they don't use `this`).
  * @typedef {Object} WebsocketPromisifierAPI
@@ -201,14 +209,6 @@ export type WebsocketError = Error & {
  * @typedef {Function} FindServiceByChannelAndId
  */
 export type FindServiceByChannelAndId = (channel: number, id: number) => Void<AnyFunction>;
-
-import {createMessageBus} from './message-bus.js';
-import {createReadonlyTrackingObj} from './util/object.js';
-import {createTrackingPromise} from './util/promise.js';
-import {createRequestHandler} from './websocket-request-handler.js';
-import {createResponseHandler} from './websocket-response-handler.js';
-import {createWebSocket} from './system/websocket.js';
-import {isFunction, isNumber, isObject, isSymbol} from './util/type-checks.js';
 
 const MessageBus: MessageBusObj = createMessageBus('websocket-promisifier');
 

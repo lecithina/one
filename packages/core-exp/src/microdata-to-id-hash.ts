@@ -19,14 +19,12 @@ import {
     RecipeObj,
     RecipeRule, SHA256Hash,
     Void
-} from './core-types.js';
-import {ParseContext} from './microdata-to-object.js';
-
-import {createCryptoHash} from './system/crypto-helpers.js';
-import {parseHeader} from './microdata-to-object.js';
-import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes.js';
-import {ID_OBJECT_ATTR} from './object-to-microdata.js';
-import {readUTF8TextFile} from './system/storage-base.js';
+} from './core-types';
+import {createCryptoHash} from './system/crypto-helpers';
+import {parseHeader, ParseContext} from './microdata-to-object';
+import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
+import {ID_OBJECT_ATTR} from './object-to-microdata';
+import {readUTF8TextFile} from './system/storage-base';
 
 const ITEMPROP_START = '<span itemprop="';
 
