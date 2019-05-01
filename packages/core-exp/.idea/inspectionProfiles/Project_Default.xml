@@ -129,7 +129,7 @@
     <inspection_tool class="EqualityComparisonWithCoercionJS" enabled="true" level="WARNING" enabled_by_default="false">
       <scope name="one.core Source and Tests" level="WARNING" enabled="true" />
     </inspection_tool>
-    <inspection_tool class="Eslint" enabled="false" level="ERROR" enabled_by_default="true">
+    <inspection_tool class="Eslint" enabled="true" level="ERROR" enabled_by_default="true">
       <scope name="one.core Test" level="ERROR" enabled="true" />
       <scope name="one.core Source and Tests" level="ERROR" enabled="true" />
     </inspection_tool>
@@ -576,8 +576,10 @@
     <inspection_tool class="UnnecessaryLocalVariableJS" enabled="true" level="WARNING" enabled_by_default="false">
       <scope name="one.core Source and Tests" level="WARNING" enabled="true">
         <option name="m_ignoreImmediatelyReturnedVariables" value="false" />
+        <option name="m_ignoreAnnotatedVariables" value="false" />
       </scope>
       <option name="m_ignoreImmediatelyReturnedVariables" value="false" />
+      <option name="m_ignoreAnnotatedVariables" value="false" />
     </inspection_tool>
     <inspection_tool class="UnnecessaryReturnJS" enabled="true" level="WARNING" enabled_by_default="false">
       <scope name="one.core Source and Tests" level="WARNING" enabled="true" />
