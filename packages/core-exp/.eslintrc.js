@@ -8,8 +8,7 @@ module.exports = {
     'parser': '@typescript-eslint/parser',
     'parserOptions': {
         'ecmaFeatures': {},
-        'project': './tsconfig.json',
-        'tsconfigRootDir': '.'
+        'project': './tsconfig.json'
     },
     'env': {
         'es6': true,
@@ -34,11 +33,11 @@ module.exports = {
         'jsdoc/require-description-complete-sentence': 'off',
         'jsdoc/require-description': 'off',
         'jsdoc/require-example': 'off',
-        'jsdoc/require-hyphen-before-param-description': 'warn',
+        'jsdoc/require-hyphen-before-param-description': 'error',
         'jsdoc/require-param-description': 'off',
         'jsdoc/require-param-name': 'error',
         'jsdoc/require-param-type': 'error',
-        'jsdoc/require-param': 'warn',
+        'jsdoc/require-param': 'error',
         'jsdoc/require-returns-description': 'off',
         'jsdoc/require-returns-type': 'error',
         'jsdoc/require-returns-check': 'off',
@@ -62,7 +61,7 @@ module.exports = {
         '@typescript-eslint/indent': 'off',
         '@typescript-eslint/no-explicit-any': 'off',
         '@typescript-eslint/no-namespace': 'error',
-        '@typescript-eslint/no-require-imports': 'error',
+        '@typescript-eslint/no-require-imports': 'off',
         '@typescript-eslint/no-unused-vars': [
             'warn',
             {
