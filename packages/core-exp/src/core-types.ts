@@ -2042,8 +2042,4 @@ export const CORE_RECIPES: ReadonlyArray<RecipeObj> = [
             }
         ]
     }
-
-    // The .map() saves us from having to create the array of [string,recipe] needed to
-    // initialize the Map - and we really want a Map not an array to make lookups just a tiny
-    // bit easier than a full array search.
 ];
