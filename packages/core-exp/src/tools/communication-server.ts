@@ -110,7 +110,7 @@ function registerNewClient (ws: WebSocket, msg: unknown): Void<string> {
     try {
         msgObj = ensureRegistrationMsg(JSON.parse(msg));
     } catch (err) {
-        log('Invalid JSON: ' + err.message);
+        log('Closing connection because of invalid JSON: ' + err.message);
 
         // JSON.parse throws SyntaxError, ensureRegistrationMsg throws TypeError, so we expect
         // TypeErrors to come from our own type check function and use its message strings
@@ -202,10 +202,29 @@ function onConnection (ws: WebSocket): void {
     // This variable is also used as "isConnected?" flag
     let groupName: Void<string>;
 
-    ws.onclose = () => {
-        if (typeof groupName === 'string') {
-            log(`Client in group "${groupName}" disconnected.`);
+    let isAlive = true;
 
+    const interval = setInterval(() => {
+        if (isAlive) {
+            isAlive = false;
+            return ws.ping();
+        }
+
+        log(`Terminate a client in grou ${groupName}.`);
+
+        ws.terminate();
+    }, 30000);
+
+    ws.on('pong', (): void => {
+        isAlive = true;
+    });
+
+    ws.onclose = () => {
+        log(`Client in group "${groupName}" disconnected.`);
+
+        clearInterval(interval);
+
+        if (typeof groupName === 'string') {
             const currentMembers: Undefined<Set<WebSocket>> = Groups.get(groupName);
 
             if (!currentMembers) {
