@@ -277,7 +277,6 @@ function decorateAsWebsocketError (
     err: Error,
     code: number = CLOSE_CODES.ERROR
 ): WebsocketError {
-    // For Flow: A new pointer to the Error object
     const e = err as WebsocketError;
     e.name = 'WebsocketError';
     e.code = code;
@@ -349,7 +348,7 @@ function encodeUnstringifiableValues<T extends unknown> (
  * @param {*} value
  * @returns {*} Returns the decoded value or if no decoding was necessary the value itself
  */
-function decodeUnstringifiableValues<T extends unknown> (_key: string, value: T): Void<T> {
+function decodeUnstringifiableValues<T extends unknown> (_key: string, value: T): Undefined<T> {
     if (value === UNDEFINED_STR) {
         return undefined;
     }
@@ -358,7 +357,7 @@ function decodeUnstringifiableValues<T extends unknown> (_key: string, value: T)
 }
 
 /**
- * FLOW-TYPED ALIAS FOR JSON.stringify with a type overlay that replaces and restricts the built-in
+ * TYPED ALIAS FOR JSON.stringify with a type overlay that replaces and restricts the built-in
  * type for JSON.stringify. This lets us enforce the types of values allowed to be stringified
  * for Websocket transmission.
  * @private

@@ -57,7 +57,7 @@ export interface WebsocketRequestHandler {
 type ReadStreamHandler = (msg: MsgRequestObject, stream: SimpleReadStream) => void;
 
 /**
- * FLOW-TYPED ALIAS FOR JSON.stringify with a type overlay that replaces and restricts the built-in
+ * TYPED ALIAS FOR JSON.stringify with a type overlay that replaces and restricts the built-in
  * type for JSON.stringify. This lets us enforce the types of values allowed to be stringified
  * for Websocket transmission.
  * @private

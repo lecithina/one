@@ -18,23 +18,22 @@ import {isFunction, isObject} from './type-checks';
 /**
  * Type describing the resolve() callback function received by the `new Promise()` creation
  * callback function.
- * See {@link https://github.com/facebook/flow/blob/v0.89/lib/core.js#L614}
+ * Copied from TypeScript's lib.es2015.promise.d.ts
  * @typedef {Function} PromiseResolveCb
- * @param {Promise<T>|T} result - The value the promise will be resolved with
+ * @param {Promise<T>|T} [value] - The value the promise will be resolved with
  * @returns {undefined} Returns `undefined`
  */
-export type PromiseResolveCb<T> = (result: Promise<T> | T) => void;
+export type PromiseResolveCb<T> = (value?: T | PromiseLike<T>) => void;
 
 /**
  * Type describing the reject() callback function received by the new Promise() creation
  * callback function.
- * See {@link https://github.com/facebook/flow/blob/v0.89/lib/core.js#L615}, but our version is
- * more strict, we demand that the argument always is an `Error` object.
+ * Copied from TypeScript's lib.es2015.promise.d.ts
  * @typedef {Function} PromiseRejectCb
- * @param {Error} error - The error the promise is rejected with
+ * @param {Error} reason - The error the promise is rejected with
  * @returns {undefined} Returns `undefined`
  */
-export type PromiseRejectCb = (error: Error) => void;
+export type PromiseRejectCb = (reason?: any) => void;
 
 /**
  * See {@link createTrackingPromise}

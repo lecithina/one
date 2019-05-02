@@ -317,14 +317,7 @@ function convertBasicType (
             // trying to read such an object, because the microdata-to-object parser expects these
             // links to be of exactly the fixed size of a hash (64 characters for SHA-256).
             if (
-                (
-                    // Using an explicit check to satisfy Flow, the variable is "boolean |
-                    // undefined".
-                    rule.hashLink ||
-                    rule.idLink ||
-                    rule.clobLink ||
-                    rule.blobLink
-                ) &&
+                (rule.hashLink || rule.idLink || rule.clobLink || rule.blobLink) &&
                 !isHash(newVal)
             ) {
                 throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${newVal}"`);
@@ -346,7 +339,6 @@ function convertBasicType (
             newVal = escapeForHtml(newVal);
 
             // Example: property "hash" in a Reference object should become a link
-            // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
             return rule.makeHref ?
                 `<a itemprop="${rule.itemprop}" href="${newVal}">${newVal}</a>` :
                 `<span itemprop="${rule.itemprop}">${newVal}</span>`;
@@ -371,7 +363,7 @@ function convertValue (
     // rule - missing value on the input is reflected in the output. If this is an ID property a
     // missing value is an error.
     if (val === undefined || val === null) {
-        // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+        // Using an explicit check for clarity, the variable is "boolean | undefined".
         if (rule.isId || rule.optional !== true) {
             throw new Error(
                 `Mandatory property "${rule.itemprop}" missing; Rule: ` +
