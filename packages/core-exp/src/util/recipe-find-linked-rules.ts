@@ -45,16 +45,13 @@ function findAllNamesAndLinks (
     links: Set<RecipeRule> = new Set()
 ): NamesAndLinks {
     for (const rule of rules) {
-        // For Flow
-        const name: Undefined<string> = rule.name;
-
-        if (name !== undefined) {
+        if (rule.name !== undefined) {
             // Rule names may not be duplicate (which one would a link point to?)
-            if (names.has(name)) {
-                throw new TypeError(`Rule name ${name} found twice`);
+            if (names.has(rule.name)) {
+                throw new TypeError(`Rule name ${rule.name} found twice`);
             }
 
-            names.set(name, rule);
+            names.set(rule.name, rule);
         }
 
         if (rule.inheritFromNamedRule !== undefined) {
@@ -96,7 +93,6 @@ export function findAllLinkedRules (
 
     for (const link of links) {
         if (link.inheritFromNamedRule === undefined) {
-            // For Flow, which ignores the type refinement check in findAllNamesAndLinks
             throw new Error('No inheritFromNamedRule (impossible to get here)');
         }
 

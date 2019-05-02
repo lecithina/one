@@ -48,8 +48,8 @@ import {createVersionMapOrAppendEntry} from './version-map-updater';
 async function createPreviousUnversionedObjectResult (
     previousResult: ObjectCreationResult
 ): Promise<UnversionedObjectResult<OneUnversionedObjectTypes>> {
-    // FLow type cast: We presume without check that this is an unversioned object, because
-    // we got the hash from the list of unversioned results in the Plan object
+    // Type cast: We presume without check that this is an unversioned object, because we got
+    // the hash from the list of unversioned results in the Plan object
     const obj: OneUnversionedObjectTypes = (
         (await getObject(previousResult.reference.hash)) as OneUnversionedObjectTypes
     );

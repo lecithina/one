@@ -141,7 +141,6 @@ function parseValue (
     // Examples:
     // a) simple value <span itemprop="name">${value}</span>
     // b) reference value <a itemprop="hash" href="${hash}">${hash}</a>
-    // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
     if (rule.makeHref) {
         startStr = `<a itemprop="${rule.itemprop}" href="`;  // ..."> (64 + 2 characters)
         endStr = '</a>';
@@ -267,7 +266,6 @@ function parseNestedData (
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
-        // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
         ({value, position: newPosition} = actualRule.list === undefined ?
             // Returns one value (string|number|boolean|Object)
             parseValue(html, newPosition, actualRule) :
@@ -334,7 +332,6 @@ function parseData (
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
-        // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
         ({value, position: newPosition} = actualRule.list === undefined ?
             // Returns one value (string|number|boolean|Object)
             parseValue(html, newPosition, actualRule) :

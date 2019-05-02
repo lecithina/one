@@ -104,17 +104,13 @@ export async function createObjects (
         newInstanceObj.module = [];
     }
 
-    // For FLow, which assumes the object could be changed by any function that is called
-    const recipeConstRef: Array<ReferenceObj> = newInstanceObj.recipe;
-    const moduleConstRef: Array<ReferenceObj> = newInstanceObj.module;
-
     // Create caches used to remove duplicates, when newly added modules or recipes have already
     // been registered previously
     const existingRecipeObjHashes: Set<SHA256Hash> = new Set(
-        recipeConstRef.map((ref: ReferenceObj): SHA256Hash => ref.hash)
+        newInstanceObj.recipe.map((ref: ReferenceObj): SHA256Hash => ref.hash)
     );
     const existingModuleObjHashes: Set<SHA256Hash> = new Set(
-        moduleConstRef.map((ref: ReferenceObj): SHA256Hash => ref.hash)
+        newInstanceObj.module.map((ref: ReferenceObj): SHA256Hash => ref.hash)
     );
 
     const recipeCreation: Array<VersionedObjectResult<RecipeObj>> = await Promise.all(
@@ -137,7 +133,7 @@ export async function createObjects (
         })
     );
 
-    recipeConstRef.push(
+    newInstanceObj.recipe.push(
         ...recipeCreation
         .filter((result: VersionedObjectResult<RecipeObj>) =>
             !existingRecipeObjHashes.has(result.hash)
@@ -148,7 +144,7 @@ export async function createObjects (
         }))
     );
 
-    moduleConstRef.push(
+    newInstanceObj.module.push(
         ...moduleCreation
         .filter((result: VersionedObjectResult<ModuleObj>) =>
             !existingModuleObjHashes.has(result.hash)

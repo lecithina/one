@@ -116,7 +116,7 @@ export async function getObject (hash: SHA256Hash): Promise<OneObjectTypes> {
  * the microdata-to-object converter checks the type. This is especially useful when
  * programming with a type checker. Unlike not statically checking types or using type-casts and
  * assuming the loaded object has the correct type using this function provides both static
- * development-time type checks (if the type checker "Flow" is used) as well as runtime type
+ * development-time type checks (if the type checker "TypeScript" is used) as well as runtime type
  * checks, which catches errors when the code is wrong about what kind of ONE object it expects
  * from a given hash.
  * @see {@link storage-unversioned-objects.module:ts.getObject|getObject}

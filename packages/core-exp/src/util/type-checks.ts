@@ -65,8 +65,7 @@ const CRYPTO_HASH_RE = /^[0-9a-f]{64}$/;
  * @type {Set<string>}
  */
 const LIST_OPTIONS_VALUES: Set<typeof ORDERED_BY[keyof typeof ORDERED_BY]> = new Set(
-    // Flow's type definition is Array<unknown> so we need an override
-    (Object.values(ORDERED_BY) as Array<typeof ORDERED_BY[keyof typeof ORDERED_BY]>)
+    Object.values(ORDERED_BY)
 );
 
 /**
@@ -527,8 +526,8 @@ function ensureRecipeRule (
     }
 
     // The first condition is unnecessary because the dynamic check above should already take
-    // care of it, but since that is information in the meta data and not in the code Flow
-    // (rightly) insists on this check for existence.
+    // care of it, but since that is information in the meta data and not in the code the type
+    // checker (rightly) insists on this check for existence.
     if (isString(thing.itemprop) && /[<>\s]+/.test(thing.itemprop)) {
         // Very basic check: We only guard against HTML-breaking characters "<", ">", and whitespace
         throw new TypeError(

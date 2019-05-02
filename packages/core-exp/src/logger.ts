@@ -152,11 +152,7 @@ function log (type: string, src: string, messages: ReadonlyArray<unknown>): void
     Log[level](
         src,
         messages
-        .map((message: unknown) => {
-            // To satisfy Flow, which thinks "messages" be mutated so the "if" check does not
-            // extend to within the inner map() function
-            const msg = message;
-
+        .map((msg: unknown) => {
             if (isObject(msg)) {
                 // Use "duck typing" because "msg instanceof Error" would fail across execution
                 // contexts (frames, windows, node's vm.runInNewContext, etc.)

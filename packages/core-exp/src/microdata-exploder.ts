@@ -241,7 +241,6 @@ async function parseValue (
     // "Reference" sub-object, which uses a link tag with an href attribute. Examples:
     // a) simple value <span itemprop="name">${value}</span>
     // b) reference value <a itemprop="hash" href="${hash}">${hash}</a>
-    // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
     if (rule.makeHref) {
         startStr = `<a itemprop="${rule.itemprop}" href="`;  // ..."> (64 + 2 characters)
         endStr = '</a>';
@@ -290,8 +289,8 @@ async function parseValue (
 
     // This _must_ be a string value or somebody managed to sneak an impossible recipe
     // by our Recipe type check. In type-check's ensureRecipeRule() we ensure that a RegExp
-    // can only be set for string properties, but we still check if it is a string because Flow
-    // does not understand that larger context. Plus, extra safety.
+    // can only be set for string properties, but we still check if it is a string because the
+    // static type checker does not understand that larger context. Plus, extra safety.
     if (
         rule.regexp !== undefined && isString(value) &&
         (
@@ -397,7 +396,6 @@ async function parseNestedData (
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
-        // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
         ({value, position: newPosition} = actualRule.list === undefined ?
             // Returns one value (string|number|boolean|Object)
             await parseValue(WriteStorage, html, newPosition, actualRule) :
@@ -460,7 +458,6 @@ async function parseData (
     rules: ReadonlyArray<RecipeRule>
 ): Promise<ValueAndPosition<OneObjectTypes>> {
     // The ONE object to add the parsed data to, pre-filled with the "type" property.
-    // FLow type cast - this is not yet a valid ONE object, but when we are done here it will be.
     const obj: Record<string, unknown> = {type};
 
     let newPosition: number = position;
@@ -474,7 +471,6 @@ async function parseData (
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
-        // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
         ({value, position: newPosition} = actualRule.list === undefined ?
             // Returns one value (string|number|boolean|Object)
             await parseValue(WriteStorage, html, newPosition, actualRule) :

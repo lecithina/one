@@ -114,11 +114,11 @@ export function hasRecipe (type: string): boolean {
 }
 
 /**
- * Convenience function mostly for Flow: Turns a generic "string" into a "OneObjectTypeNames".
- * Check if we have a recipe *in memory* for the given type string. The recipe must have been
- * registered with the instance and loaded into memory, the function does not check for
- * {@link RecipeObj|Recipe objects} in storage. If we have the recipe the function returns the
- * string, but now tagged as "OneObjectTypeNames" instead of as generic "string".
+ * Convenience function for the static type checker: Turns a generic "string" into a
+ * "OneObjectTypeNames". Check if we have a recipe *in memory* for the given type string. The
+ * recipe must have been registered with the instance and loaded into memory, the function does
+ * not check for {@link RecipeObj|Recipe objects} in storage. If we have the recipe the function
+ * returns the string, but now tagged as "OneObjectTypeNames" instead of as generic "string".
  * @static
  * @param {string} type - Any string
  * @returns {OneObjectTypeNames} Returns the given type string if the given string is the name of a
@@ -352,8 +352,8 @@ export function ensureVersionedObjectTypeName (type: string): OneVersionedObject
  * ONE object types.
  */
 export function getKnownTypes (): Array<OneObjectTypeNames> {
-    // For Flow: In general we use "string" for the keys because otherwise things like asking if
-    // some string we got from storage is a valid object type string would already leads to Flow
+    // In general we use "string" for the keys because otherwise things like asking if some
+    // string we got from storage is a valid object type string would already leads to type
     // errors. However, here we want to be specific, so we apply a type-cast - we know all keys
     // in recipes are ONE object type names.
     return Array.from(recipes.keys()) as Array<OneObjectTypeNames>;

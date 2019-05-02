@@ -22,8 +22,8 @@ import {
     GroupObj,
     IdAccessObj,
     OneVersionedObjectTypes,
-    ReferenceToIdObj, SHA256Hash,
-    Undefined
+    ReferenceToIdObj,
+    SHA256Hash
 } from './core-types';
 import {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {VersionedObjectResult} from './storage';
@@ -221,10 +221,6 @@ const createOnNewVersionedObjectFn = (
 ): Promise<void> => {
     MessageBus.send('log', 'onNewObjectFn: ' + JSON.stringify(newObjectData));
 
-    // For Flow, which assumes object mutability by any function call and ignores the following
-    // type refinement check for undefined (just below)
-    const timestamp: Undefined<number> = newObjectData.timestamp;
-
     // Regardless of whether this is a Group, Access or new version of an ID-hash linked
     // versioned object of an object graph to which the remote has access, if the object already
     // existed before the storage-monitor was started, *and* if the version map did not change
@@ -232,7 +228,7 @@ const createOnNewVersionedObjectFn = (
     // no need to do anything.
     // NOTE: An undefined timestamp implies an existing object. The version map will *always*
     // be updated, and a timestamp of that action returned, for new objects.
-    if (timestamp === undefined || timestamp < createdAfter) {
+    if (newObjectData.timestamp === undefined || newObjectData.timestamp < createdAfter) {
         return;
     }
 
@@ -256,7 +252,7 @@ const createOnNewVersionedObjectFn = (
                 await iterateOverAccessibleGraph({
                     hash: newObjectData.hash,
                     idHash: newObjectData.idHash,
-                    timestamp
+                    timestamp: newObjectData.timestamp
                 });
             }
             break;

@@ -171,7 +171,6 @@ export function decorateAsFileNotFoundError (
     file: string,
     type: StorageDirTypes
 ): FileNotFoundError {
-    // For Flow: A new pointer to the Error object
     const e = err as FileNotFoundError;
     e.message = 'File not found: ' + file + ' [' + type + ']';
     e.name = 'FileNotFoundError';
