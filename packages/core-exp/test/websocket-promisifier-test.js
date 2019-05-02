@@ -100,7 +100,8 @@ receptive fields are required.
 const MESSAGE_TYPES = {
     GET_OBJECT: 2,
     DO_MATH: 3,
-    DO_NOTHING: 4
+    DO_NOTHING: 4,
+    WAIT: 5
 };
 
 describe('WebSocket promisifier and Streams tests', () => {
@@ -121,6 +122,10 @@ describe('WebSocket promisifier and Streams tests', () => {
 
     const doNothing = async () => {
         await PromiseUtils.wait(10);
+    };
+
+    const wait = async (t) => {
+        await PromiseUtils.wait(t);
     };
 
     const commServerUrl = 'ws://127.0.0.1:8000/';
@@ -157,6 +162,7 @@ describe('WebSocket promisifier and Streams tests', () => {
         WS2.addService(0, MESSAGE_TYPES.GET_OBJECT, getObjectThroughStream);
         WS2.addService(0, MESSAGE_TYPES.DO_MATH, doMath);
         WS2.addService(0, MESSAGE_TYPES.DO_NOTHING, doNothing);
+        WS2.addService(0, MESSAGE_TYPES.WAIT, wait);
 
         await Promise.all(
             [
@@ -341,6 +347,13 @@ describe('WebSocket promisifier and Streams tests', () => {
         expect(mathResults).to.deep.equal(
             range(NR_TESTS).map(n => doMath(n))
         );
+    });
+
+    it.skip('should pong', async function () {
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(80000);
+        await WS1.send(MESSAGE_TYPES.WAIT, 60000);
+        expect(true).to.be.true;
     });
 
     it('should close the connection', async () => {
