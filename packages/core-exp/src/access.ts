@@ -12,7 +12,7 @@
  * @module
  */
 
-import {AccessObj, IdAccessObj, ReferenceToIdObj, SHA256Hash, Undefined} from './core-types';
+import {AccessObj, IdAccessObj, ReferenceToIdObj, SHA256Hash} from './core-types';
 import {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage';
 import {
     createStopIteratorError,
@@ -28,11 +28,11 @@ import {
 import {SET_ACCESS_MODE} from './storage-base-common';
 
 /**
- * Pair of arrays of ID object references `[Array<ReferenceToIdObj>, Array<ReferenceToIdObj>]`
+ * Pair of arrays of ID object references `[ReferenceToIdObj[], ReferenceToIdObj[]]`
  * @private
- * @typedef {Array<Array<ReferenceToIdObj>>} PersonAndGroupIdRefs
+ * @typedef {ReferenceToIdObj[][]} PersonAndGroupIdRefs
  */
-type PersonAndGroupIdRefs = [Array<ReferenceToIdObj>, Array<ReferenceToIdObj>];
+type PersonAndGroupIdRefs = [ReferenceToIdObj[], ReferenceToIdObj[]];
 
 /**
  * @private
@@ -50,9 +50,8 @@ function stopIteratorIfIdLinkFound ({links}: IteratorCbParam): void {
 /**
  * @private
  * @param {SetAccessParam} accessRequest
- * @returns {Array<Array<ReferenceToIdObj>>} Returns a pair of Array<ReferenceToIdObj> for
- * person and group, defaulting to an empty array if they are missing from the given input
- * parameters
+ * @returns {PersonAndGroupIdRefs} Returns a *pair* of `ReferenceToIdObj[]` for person and
+ * group, defaulting to an empty array if they are missing from the given input parameters
  * @throws {TypeError} If there are missing oir conflicting parameters a `TypeError` is thrown
  */
 function checkParams (accessRequest: SetAccessParam): PersonAndGroupIdRefs {
@@ -82,11 +81,11 @@ function checkParams (accessRequest: SetAccessParam): PersonAndGroupIdRefs {
         ensureReferenceToIdObject(accessRequest.id);
     }
 
-    const personIdRefs: Array<ReferenceToIdObj> = accessRequest.person === undefined ?
+    const personIdRefs: ReferenceToIdObj[] = accessRequest.person === undefined ?
         [] :
         accessRequest.person;
 
-    const groupIdRefs: Array<ReferenceToIdObj> = accessRequest.group === undefined ?
+    const groupIdRefs: ReferenceToIdObj[] = accessRequest.group === undefined ?
         [] :
         accessRequest.group;
 
@@ -153,7 +152,7 @@ async function setAccessForOneObject (
 ): Promise<VersionedObjectResult<AccessObj | IdAccessObj>> {
     const [personIdRefs, groupIdRefs]: PersonAndGroupIdRefs = checkParams(accessRequest);
 
-    let accessObj: Undefined<IdAccessObj | AccessObj>;
+    let accessObj: undefined | IdAccessObj | AccessObj;
 
     if (accessRequest.object !== undefined && accessRequest.id !== undefined) {
         throw new Error(
@@ -265,14 +264,14 @@ async function setAccessForOneObject (
  * @static
  * @async
  * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
- * @param {Array<SetAccessParam>} accessRequests - An array of object/person-references Reference
+ * @param {SetAccessParam[]} accessRequests - An array of object/person-references Reference
  * objects. For each object access rights are created for the corresponding Person objects.
- * @returns {Promise<Array<VersionedObjectResult>>} Returns the result of writing the Access
+ * @returns {Promise<VersionedObjectResult[]>} Returns the result of writing the Access
  * object.
  */
 export function createObjects (
     WriteStorage: WriteStorageApi,
-    accessRequests: Array<SetAccessParam>
+    accessRequests: SetAccessParam[]
 ): Promise<Array<VersionedObjectResult<AccessObj | IdAccessObj>>> {
     // The "await" (some day) allows a complete async. stacktrace
     return Promise.all(

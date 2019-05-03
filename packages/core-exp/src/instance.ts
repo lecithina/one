@@ -18,10 +18,7 @@ import {
     OneObjectTypeNames,
     PersonObj,
     RecipeObj,
-    ReferenceObj,
-    SHA256Hash,
-    Undefined,
-    Void
+    ReferenceObj
 } from './core-types';
 import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {createMessageBus, MessageBusObj} from './message-bus';
@@ -43,8 +40,8 @@ const MessageBus: MessageBusObj = createMessageBus('instance');
 
 // GLOBAL INSTANCE VARIABLES
 // Remember these Instance object properties representing the running instance.
-let Instance: Undefined<InstanceObj>;
-let OwnerId: Undefined<PersonObj>;
+let Instance: undefined | InstanceObj;
+let OwnerId: undefined | PersonObj;
 
 /**
  * @static
@@ -52,7 +49,7 @@ let OwnerId: Undefined<PersonObj>;
  * {@link InstanceObj|Instance object} of the currently active instance, or `undefined` if the
  * instance has not been initialized yet
  */
-export function getInstanceName (): Void<string> {
+export function getInstanceName (): void | string {
     return Instance === undefined ? Instance : Instance.name;
 }
 
@@ -102,7 +99,7 @@ export async function initInstance ({
     // especially given that instance-updater doesn't do the calculation itself but it happens
     // implicitly further down the call stack when it tries to load already existing owner and
     // instance objects.
-    const instanceIdHash: SHA256Hash = await calculateIdHashOfObj({
+    const instanceIdHash = await calculateIdHashOfObj({
         type: 'Instance',
         name: instanceName,
         ownerId: {
@@ -135,7 +132,7 @@ export async function initInstance ({
                 },
                 instanceName,
                 OwnerId
-            ) as [VersionedObjectResult<InstanceObj>, Undefined<VersionedObjectResult<PersonObj>>]
+            ) as [VersionedObjectResult<InstanceObj>, undefined | VersionedObjectResult<PersonObj>]
         );
     }
 
@@ -206,12 +203,12 @@ export async function initInstance ({
  * ```
  * @static
  * @async
- * @param {Array<RecipeObj>} recipes - Array of {@link RecipeObj|ONE "Recipe" objects} to add to
+ * @param {RecipeObj[]} recipes - Array of {@link RecipeObj|ONE "Recipe" objects} to add to
  * the currently active instance **permanently**
  * @param {WriteStorageApi} [WriteAPI] - Optional storage API object with write
  * functions, supplied when the calling code is executed from a Plan and wants the Instance
  * object update to appear in that Plan. If not present the function executes its own Plan
- * @returns {Array<ObjectCreation>} Returns the result of creating the new Instance object
+ * @returns {ObjectCreation[]} Returns the result of creating the new Instance object
  * and the new Recipe objects
  */
 export async function registerRecipes (

@@ -15,7 +15,7 @@
  * @module
  */
 
-import {ModuleObj, SHA256Hash, Undefined} from './core-types';
+import {ModuleObj, SHA256Hash} from './core-types';
 import {createMessageBus, MessageBusObj} from './message-bus';
 import {readUTF8TextFile} from './system/storage-base';
 import {getObjectByIdObj} from './storage-versioned-objects';
@@ -37,17 +37,17 @@ import {translateRealToVirtualPath} from './module-importer';
  * @property {*} exports - The exports of the module
  * @property {SHA256Hash} [hash] - The loaded module's ONE object hash (and with it the code CLOB)
  * for the name, which is only possible for modules loaded from ONE storage.
- * @property {Array<SHA256Hash>} moduleDependencies - An array of all dependencies loaded from
+ * @property {SHA256Hash[]} moduleDependencies - An array of all dependencies loaded from
  * versioned Module objects in ONE storage.
- * @property {Array<string>} namedDependencies - Similar as `moduleDependencies` but for code for
+ * @property {string[]} namedDependencies - Similar as `moduleDependencies` but for code for
  * which we don't have a hash because it does not come from ONE storage.
  */
 export interface LoadModule {
     name: string;
     exports: unknown;
     hash?: SHA256Hash;    // the concrete Module (and with it the code CLOB code file) for the name
-    moduleDependencies: Array<SHA256Hash>;
-    namedDependencies: Array<string>;
+    moduleDependencies: SHA256Hash[];
+    namedDependencies: string[];
 }
 
 /**
@@ -111,12 +111,12 @@ const loadedModulesCache: Map<string, LoadModule> = new Map();
  * @returns {*} The export(s) of the module
  */
 export function requireModule (name: string): unknown {
-    const translatedPath: string = translateRealToVirtualPath(name);
+    const translatedPath = translateRealToVirtualPath(name);
 
     // We used the js-ending-stripped version of the name when filling the cache so we do the
     // same here - this takes care of code that loads the same module sometimes with, sometimes
     // without .js ending.
-    const loaded: Undefined<LoadModule> = loadedModulesCache.get(translatedPath.replace(/\.js$/, ''));
+    const loaded = loadedModulesCache.get(translatedPath.replace(/\.js$/, ''));
 
     if (loaded === undefined) {
         throw new Error(`No exports for ${name} (${translatedPath}) found.`);
@@ -140,7 +140,7 @@ async function loadAndCompile (
     moduleCodeHash: SHA256Hash,
     moduleName: string
 ): Promise<ModuleCreationObj> {
-    const code: string = await readUTF8TextFile(moduleCodeHash);
+    const code = await readUTF8TextFile(moduleCodeHash);
 
     const moduleObj: ModuleCreationObj = {
         id: moduleName,
@@ -200,7 +200,7 @@ async function loadScript (
     moduleCodeHash: SHA256Hash,
     moduleName: string
 ): Promise<ModuleCreationObj> {
-    const cached: Undefined<Promise<ModuleCreationObj>> = scriptLoaderCache.get(moduleCodeHash);
+    const cached = scriptLoaderCache.get(moduleCodeHash);
 
     if (cached instanceof Promise) {
         // The "await" (some day) allows a complete async. stacktrace
@@ -235,7 +235,7 @@ async function loadModuleFromOneStorage (name: string): Promise<LoadModule> {
     // dependencies are loaded, and we also need to collect the exact versions
     // (crypto-hashes) of the dependencies.
     // Recursion: All dependencies on other modules are listed in the Module object.
-    const dependencies: Array<LoadModule> = await Promise.all(
+    const dependencies: LoadModule[] = await Promise.all(
         (moduleObj.requires || []).map((dep: string) => loadModule(dep))
     );
 
@@ -244,11 +244,11 @@ async function loadModuleFromOneStorage (name: string): Promise<LoadModule> {
     // flat array. Modules for which we have a hash are not also included in the list of
     // named dependencies.
 
-    const moduleDependencies: Array<SHA256Hash> = dependencies.reduce(
+    const moduleDependencies: SHA256Hash[] = dependencies.reduce(
         (
-            accumulator: Array<SHA256Hash>,
+            accumulator: SHA256Hash[],
             currentDep: LoadModule
-        ): Array<SHA256Hash> => {
+        ): SHA256Hash[] => {
             if (currentDep.hash !== undefined && !accumulator.includes(currentDep.hash)) {
                 accumulator.push(currentDep.hash);
             }
@@ -264,11 +264,11 @@ async function loadModuleFromOneStorage (name: string): Promise<LoadModule> {
         []  // Can be empty => needs initial value
     );
 
-    const namedDependencies: Array<string> = dependencies.reduce(
+    const namedDependencies: string[] = dependencies.reduce(
         (
-            accumulator: Array<string>,
+            accumulator: string[],
             currentDep: LoadModule
-        ): Array<string> => {
+        ): string[] => {
             // If there is a hash don't include the "@module/..." name since the
             // hash is the much more concrete piece of data for the same module.
             if (currentDep.hash === undefined && !accumulator.includes(currentDep.name)) {
@@ -326,17 +326,17 @@ async function loadModuleFromOneStorage (name: string): Promise<LoadModule> {
 async function loadModule (pathAndName: string): Promise<LoadModule> {
     const pathAndNameWithoutJsEnding = pathAndName.replace(/\.js$/, '');
 
-    const cached: Undefined<LoadModule> = loadedModulesCache.get(pathAndNameWithoutJsEnding);
+    const cached = loadedModulesCache.get(pathAndNameWithoutJsEnding);
 
     if (cached !== undefined) {
         return cached;
     }
 
-    let result: Undefined<LoadModule>;
-    let moduleExports: unknown;
+    let result;
+    let moduleExports;
 
     // Here still with the filename...
-    const path: Array<string> = pathAndNameWithoutJsEnding.split('/');
+    const path = pathAndNameWithoutJsEnding.split('/');
     // ...which is taken off here. The filename is _without_ '.js' ending!
     const baseName = path.pop();
 

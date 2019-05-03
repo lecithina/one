@@ -16,22 +16,20 @@
  * @module
  */
 
-import {Undefined} from './core-types';
-
 /**
  * Callback function definition for message bus event handlers
  *
  * Type definition:
  *
  * ```
- * (src: string, ...messages: Array<unknown>) => void
+ * (src: string, ...messages: unknown[]) => void
  * ```
  * @typedef {Function} MessageHandlerCb
  * @param {string} src
  * @param {...*} messages
  * @returns {undefined} Returns undefined
  */
-export type MessageHandlerCb = (src: string, ...messages: Array<unknown>) => void;
+export type MessageHandlerCb = (src: string, ...messages: unknown[]) => void;
 
 /**
  * An API object that provides several functions bound to a context established by the function
@@ -54,7 +52,7 @@ export type MessageHandlerCb = (src: string, ...messages: Array<unknown>) => voi
  * void` &mdash; Like `on` but the callback is removed after it is called
  * @property {function(string,MessageHandlerCb)} remove - `(type: string, fn: MessageHandlerCb)
  * => void` &mash; Remove the given callback function
- * @property {function(string,...*)} send - `(type: string, ...messages: Array<unknown>) => void`
+ * @property {function(string,...*)} send - `(type: string, ...messages: unknown[]) => void`
  * &mdash; Send a message of the given type. The arguments must match what potential recipients
  * of that type would expect.
  */
@@ -63,7 +61,7 @@ export interface MessageBusObj {
     on: (type: string, fn: MessageHandlerCb) => void;
     once: (type: string, fn: MessageHandlerCb) => void;
     remove: (type: string, fn: MessageHandlerCb) => void;
-    send: (type: string, ...messages: Array<unknown>) => void;
+    send: (type: string, ...messages: unknown[]) => void;
 }
 
 const handlers: Map<string, Set<MessageHandlerCb>> = new Map();
@@ -105,7 +103,7 @@ const handlers: Map<string, Set<MessageHandlerCb>> = new Map();
  * @returns {undefined}
  */
 function on (type: string, fn: MessageHandlerCb): void {
-    let handler: Undefined<Set<MessageHandlerCb>> = handlers.get(type);
+    let handler: undefined | Set<MessageHandlerCb> = handlers.get(type);
 
     // If no listener has been registered for "type" - which may be "source:type" or just "type"
     // - initialize the Map first. Note that this separates event subscriptions for the same
@@ -143,7 +141,7 @@ function on (type: string, fn: MessageHandlerCb): void {
  * @returns {undefined}
  */
 function once (type: string, fn: MessageHandlerCb): void {
-    const g = (...messages: Array<unknown>): void => {
+    const g = (...messages: unknown[]): void => {
         remove(type, g);
         fn(type, ...messages);
     };
@@ -160,7 +158,7 @@ function once (type: string, fn: MessageHandlerCb): void {
  * @returns {undefined}
  */
 function remove (type: string, fn: MessageHandlerCb): void {
-    const handler: Undefined<Set<MessageHandlerCb>> = handlers.get(type);
+    const handler = handlers.get(type);
 
     if (handler instanceof Set) {
         handler.delete(fn);
@@ -181,18 +179,18 @@ function remove (type: string, fn: MessageHandlerCb): void {
  * @returns {undefined}
  */
 function send (src: string, type: string, ...messages: ReadonlyArray<unknown>): void {
-    const callbacks: Array<MessageHandlerCb> = [];
+    const callbacks: MessageHandlerCb[] = [];
 
     // Notify listeners that want to be notified of this event only if it comes from the
     // specified source.
-    const srcAndTypeHandler: Undefined<Set<MessageHandlerCb>> = handlers.get(src + ':' + type);
+    const srcAndTypeHandler = handlers.get(src + ':' + type);
 
     if (srcAndTypeHandler instanceof Set) {
         callbacks.push(...srcAndTypeHandler.values());
     }
 
     // Now notify all listeners that want to be notified regardless of the source of the event.
-    const typeHandler: Undefined<Set<MessageHandlerCb>> = handlers.get(type);
+    const typeHandler = handlers.get(type);
 
     if (typeHandler instanceof Set) {
         callbacks.push(...typeHandler.values());
@@ -251,7 +249,7 @@ export function createMessageBus (moduleId: string): MessageBusObj {
         throw new TypeError('Required parameter "moduleId"" missing');
     }
 
-    const id: string = moduleId.endsWith('.js') ?
+    const id = moduleId.endsWith('.js') ?
         moduleId.slice(0, -3) :  // remove ".js" ending
         moduleId;
 
@@ -294,7 +292,7 @@ export function createWithRunningId (moduleId: string): MessageBusObj {
     // adding the counter.
 
     // The module name is used as base name
-    const name: string = moduleId.endsWith('.js') ?
+    const name = moduleId.endsWith('.js') ?
         moduleId.slice(0, -3) :  // remove ".js" ending
         moduleId;
 

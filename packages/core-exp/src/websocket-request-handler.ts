@@ -14,7 +14,6 @@
  * @module
  */
 
-import {AnyFunction, Null, Undefined, Void} from './core-types';
 import {
     FindServiceByChannelAndId,
     MsgRequestObject,
@@ -228,7 +227,7 @@ const createRequestMsgHandler = (
     if (msg.error === RECIPIENT_STREAM_ERROR) {
         // These special messages use "requestId" so that they end up in the request handler
         // (right here) that serves the requested stream that caused an error.
-        const stream: Undefined<SimpleReadStream> = streams.get(msg.requestId);
+        const stream = streams.get(msg.requestId);
 
         if (stream) {
             stream.cancel();
@@ -238,7 +237,7 @@ const createRequestMsgHandler = (
         return;
     }
 
-    const fn: Void<AnyFunction> = getServiceById(msg.channel, msg.type);
+    const fn = getServiceById(msg.channel, msg.type);
 
     if (typeof fn !== 'function') {
         return ws.send(
@@ -252,7 +251,7 @@ const createRequestMsgHandler = (
 
     // Wrap in a promise to ensure that it always is a promise (NOOP if it already is one)
     // See http://www.ecma-international.org/ecma-262/6.0/#sec-promise.resolve
-    const result: Promise<unknown> = Promise.resolve(
+    const result = Promise.resolve(
         msg.args === undefined ?
             fn() :
             fn(...msg.args)
@@ -325,7 +324,7 @@ export function createRequestHandler (
 
     /** See {@link WebsocketRequestHandler} */
     function cancelReadStreams (): void {
-        streams.forEach((stream: Null<SimpleReadStream>, requestId: number): void => {
+        streams.forEach((stream: null | SimpleReadStream, requestId: number): void => {
             if (stream !== null) {
                 stream.cancel();
                 streams.delete(requestId);

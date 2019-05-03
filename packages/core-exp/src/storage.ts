@@ -25,8 +25,7 @@ import {
     OneVersionedObjectTypes,
     ReferenceObj,
     ReferenceToIdObj,
-    SHA256Hash,
-    Undefined
+    SHA256Hash
 } from './core-types';
 import {MICRODATA_START, calculateIdHashOfObj} from './util/object';
 import {
@@ -171,7 +170,7 @@ export interface VersionedObjectResult<T extends OneVersionedObjectTypes> {
     hash: SHA256Hash;
     idHash: SHA256Hash;
     status: ObjectCreationStatus;
-    timestamp: Undefined<number>;
+    timestamp: undefined | number;
 }
 
 /**
@@ -486,10 +485,10 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
  * this piece of information each time access is set. This is to prevent errors when the code
  * makes an assumption but during runtime the actual behavior depends on if there is a previous
  * Access object or not.
- * @property {Array<ReferenceToIdObj>} person - An array of references to Person ID objects to whom
+ * @property {ReferenceToIdObj[]} person - An array of references to Person ID objects to whom
  * access is granted. All versions of A reference Person ID object are granted access - versions
  * in space (Person) vs. versions in time (Group) access.
- * @property {Array<ReferenceToIdObj>} group - An array of references to  Group ID objects to whom
+ * @property {ReferenceToIdObj[]} group - An array of references to  Group ID objects to whom
  * access is granted. Only the latest version (at the time of actual access attempt) is granted
  * access - versions in space (Person) vs. versions in time (Group) access.
  *
@@ -505,8 +504,8 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
 export interface SetAccessParam {
     object?: ReferenceObj;
     id?: ReferenceToIdObj;
-    person: Array<ReferenceToIdObj>;
-    group: Array<ReferenceToIdObj>;
+    person: ReferenceToIdObj[];
+    group: ReferenceToIdObj[];
     mode: SetAccessMode;
 }
 
@@ -531,15 +530,15 @@ export interface SetAccessParam {
  * @property {Function} createSingleObjectThroughPureSubPlan -
  * `(planOptions:PlanOptions, ...args:Array) => Promise<VersionedObjectResult>`
  * @property {Function} createManyObjectsThroughPureSubPlan -
- * `(planOptions:PlanOptions, ...args:Array<*>) => Promise<Array<VersionedObjectResult>>`
+ * `(planOptions:PlanOptions, ...args:Array<*>) => Promise<VersionedObjectResult[]>`
  * @property {Function} createSingleObjectThroughImpureSubPlan -
  * `(planOptions:PlanOptions, ...args:Array) => Promise<VersionedObjectResult>`
  * @property {Function} createManyObjectsThroughImpureSubPlan -
- * `(planOptions:PlanOptions, ...args:Array<*>) => Promise<Array<VersionedObjectResult>>`
+ * `(planOptions:PlanOptions, ...args:Array<*>) => Promise<VersionedObjectResult[]>`
  */
 export interface WriteStorageApi {
     storeUTF8Clob: (str: string) => Promise<FileCreation>;
-    createFileWriteStream: (encoding?: Undefined<'base64' | 'utf8'>) => SimpleWriteStream;
+    createFileWriteStream: (encoding?: undefined | 'base64' | 'utf8') => SimpleWriteStream;
     storeNodeJSReadStream?: (readStream: NodeJS.ReadStream) => Promise<FileCreation>;
     storeUnversionedObject: <T extends OneUnversionedObjectTypes> (obj: T) => Promise<UnversionedObjectResult<T>>;
     storeVersionedObject: <T extends OneVersionedObjectTypes> (obj: T) => Promise<VersionedObjectResult<T>>;
@@ -632,7 +631,7 @@ export {onVersionedObj} from './storage-versioned-objects.js';
  * @returns {Promise<string>} The content of the text file with the given hash
  */
 export async function getTextFile (hash: SHA256Hash): Promise<string> {
-    const contents: string = await readUTF8TextFile(hash);
+    const contents = await readUTF8TextFile(hash);
 
     if (contents.startsWith(MICRODATA_START)) {
         throw new TypeError(`File ${hash} seems to be ONE object microdata`);
@@ -655,7 +654,7 @@ export async function getTextFile (hash: SHA256Hash): Promise<string> {
  * @returns {Promise<string>} The microdata of the ONE object with the given hash
  */
 export async function getObjectAsMicrodata (hash: SHA256Hash): Promise<string> {
-    const contents: string = await readUTF8TextFile(hash);
+    const contents = await readUTF8TextFile(hash);
 
     if (contents.startsWith(MICRODATA_START)) {
         return contents;
@@ -771,8 +770,8 @@ export {getAllVersionMapEntries} from './version-map-query.js';
  */
 export async function listVersionsByIdObj (
     obj: Readonly<OneVersionedObjectTypes>
-): Promise<Array<VersionMapEntry>> {
-    const idHash: SHA256Hash = await calculateIdHashOfObj(obj);
+): Promise<VersionMapEntry[]> {
+    const idHash = await calculateIdHashOfObj(obj);
 
     // The "await" (some day) allows a complete async. stacktrace
     return await getAllVersionMapEntries(idHash);

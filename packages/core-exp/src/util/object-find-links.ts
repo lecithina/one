@@ -26,16 +26,16 @@ import {getRecipe, resolveRuleInheritance} from '../object-recipes';
  * using this type list only those links that had to be transferred from the remote instance.
  * @global
  * @typedef {Object} LinkedObjectsList
- * @property {Array<SHA256Hash>} references - Array of Reference objects
- * @property {Array<SHA256Hash>} idReferences - Array of Reference objects
- * @property {Array<SHA256Hash>} blobs - Array of SHA-256 hashes of binary files
- * @property {Array<SHA256Hash>} clobs - Array of SHA-256 hashes of UTF-8 text files
+ * @property {SHA256Hash[]} references - Array of Reference objects
+ * @property {SHA256Hash[]} idReferences - Array of Reference objects
+ * @property {SHA256Hash[]} blobs - Array of SHA-256 hashes of binary files
+ * @property {SHA256Hash[]} clobs - Array of SHA-256 hashes of UTF-8 text files
  */
 export interface LinkedObjectsList {
-    references: Array<SHA256Hash>;
-    idReferences: Array<SHA256Hash>;
-    blobs: Array<SHA256Hash>;
-    clobs: Array<SHA256Hash>;
+    references: SHA256Hash[];
+    idReferences: SHA256Hash[];
+    blobs: SHA256Hash[];
+    clobs: SHA256Hash[];
 }
 
 /**
@@ -74,7 +74,7 @@ const findLinksInIncludedOneObj = (
  * Belongs to export findLinkedHashesInObject()
  * @private
  * @param {OneObjectTypes} obj
- * @param {Array<RecipeRule>} rules
+ * @param {RecipeRule[]} rules
  * @param {LinkedObjectsList} linkLists - MUTATED (IN-OUT PARAMETER) for efficiency
  * @returns {undefined}
  */
@@ -83,7 +83,7 @@ function iterateObjectUsingRecipe (
     rules: ReadonlyArray<RecipeRule>,
     linkLists: LinkedObjectsList
 ): void {
-    const rulesLength: number = rules.length;
+    const rulesLength = rules.length;
 
     // Only success is reported from within this loop, failure just falls through.
     for (let i = 0; i < rulesLength; i++) {
@@ -119,7 +119,7 @@ function iterateObjectUsingRecipe (
                 } else {
                     // For the static type checker, which assumes mutability of the "rule" object
                     // in conjunction with function calls
-                    const actualRules: Array<RecipeRule> = actualRule.rule;
+                    const actualRules: RecipeRule[] = actualRule.rule;
 
                     for (const o of obj[actualRule.itemprop] as Record<string, unknown>[]) {
                         iterateObjectUsingRecipe(o, actualRules, linkLists);

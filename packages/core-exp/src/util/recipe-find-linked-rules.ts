@@ -11,7 +11,7 @@
  * @module
  */
 
-import {RecipeRule, Undefined} from '../core-types';
+import {RecipeRule} from '../core-types';
 
 /**
  * @private
@@ -33,7 +33,7 @@ interface NamesAndLinks {
  *
  * The two collections are returned, during *this* function no connection is made between them.
  * @private
- * @param {Array<RecipeRule>} rules
+ * @param {RecipeRule[]} rules
  * @param {Map<string, RecipeRule>} [names=new Map()] - A Map for fast access by name. Key: "name"
  * property of the named rule; Value: the entire named rule object
  * @param {Set<RecipeRule>} [links=new Set()] - All rules that inherit from another rule
@@ -78,7 +78,7 @@ function findAllNamesAndLinks (
  * from. The map can be used to quickly get the entire linked rule, of which the source rule only
  * has the name.
  * @static
- * @param {Array<RecipeRule>} rules
+ * @param {RecipeRule[]} rules
  * @returns {Map<RecipeRule, RecipeRule>} Returns a Map where the key is the rule that inherits
  * from another rule, and the value is the rule it inherits from
  * @throws {TypeError} Throws a TypeError a) if there are multiple rules using the same name, or
@@ -96,7 +96,7 @@ export function findAllLinkedRules (
             throw new Error('No inheritFromNamedRule (impossible to get here)');
         }
 
-        const name: Undefined<RecipeRule> = names.get(link.inheritFromNamedRule);
+        const name = names.get(link.inheritFromNamedRule);
 
         if (name === undefined) {
             throw new TypeError(`Link to non-existent rule "${String(link.inheritFromNamedRule)}"`);

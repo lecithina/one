@@ -12,7 +12,7 @@
  * @module
  */
 
-import {SHA256Hash, Undefined} from '../core-types';
+import {SHA256Hash} from '../core-types';
 import {FileCreation} from '../storage';
 import {getStorageDirs} from './storage-base';
 import {
@@ -69,7 +69,7 @@ export const USE_BASE64 = true;
  */
 export function createFileReadStream (
     hash: SHA256Hash,
-    encoding?: Undefined<'base64' | 'utf8'>  // This platform has no true binary streams
+    encoding?: undefined | 'base64' | 'utf8'  // This platform has no true binary streams
 ): SimpleReadStream {
     // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
@@ -151,18 +151,18 @@ export function createFileReadStream (
  * @static
  * @param {('base64'|'utf8')} encoding - 'base64' for binary (buffer as input), 'utf8'
  * for UTF-8 string streams. If undefined on this particular platform "ascii" is used, which is
- * an extremely inefficient type Array<number> that has to be constructed byte by byte. This is
+ * an extremely inefficient type number[] that has to be constructed byte by byte. This is
  * due to React Native not supporting the transport of real buffers (areas of memory as-is)
  * across the Javascript-Android/iOS native bridge.
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
 export function createFileWriteStream (
-    encoding?: Undefined<'base64' | 'utf8'>  // This platform has no true binary streams
+    encoding?: undefined | 'base64' | 'utf8'  // This platform has no true binary streams
 ): SimpleWriteStream {
     // Generate a random name for the temporary file by creating a random number sequence of
     // bytes and converting it to a hex string (string length will be twice the number of
     // bytes).
-    const tmpFile: string = createTempFileName();
+    const tmpFile = createTempFileName();
 
     // In react-native-fetch-blob write stream object creation is asynchronous
     // https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API
@@ -181,7 +181,7 @@ export function createFileWriteStream (
     // the stream as a whole. What is unique for this platform and the react-native-fetch-blob
     // module in particular is that the only operation that can create errors for that global
     // stream error handler is this write() operation.
-    function writeFn (data: string | Array<number>): void {
+    function writeFn (data: string | number[]): void {
         // We have to return "undefined". We have to deal with the asynchronous errors in here.
         // The RNFB write() function throws an error if it gets the wrong encoding or chunk type
         stream.write(data)
@@ -215,14 +215,14 @@ export function createFileWriteStream (
         try {
             await stream.close();
 
-            const hash: SHA256Hash = await createHash(
+            const hash = await createHash(
                 getStorageDirs('tmp') + '/' + tmpFile, 'sha256'
             );
 
             // The RNFetchBlob.fs.mv command is unreliable as far as errors go, and since we rely
             // on being able to tell if a destination file (SHA-256 hash) already exists we add
             // this check
-            const exists: boolean = await fileExists(
+            const exists = await fileExists(
                 getStorageDirs('objects') + '/' + hash
             );
 
@@ -254,7 +254,7 @@ export function createFileWriteStream (
     }
 
     return {
-        // @ts-ignore - TODO RN platform does not support ArrayBuffer, but has Array<number>
+        // @ts-ignore - TODO RN platform does not support ArrayBuffer, but has number[]
         write: writeFn,
         cancel: cancelFn,
         end: endFn,

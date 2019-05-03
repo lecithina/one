@@ -19,11 +19,11 @@ import {exists, getFileType, listAllObjectHashes} from './system/storage-base';
 /**
  * @typedef {Object<OneObjectTypeNames, number>} StorageObjectsOverview
  * @property {number} nrFiles
- * @property {Array<SHA256Hash>} unfinishedPlans
+ * @property {SHA256Hash[]} unfinishedPlans
  */
 export interface StorageObjectsOverview {
     nrFiles: number;
-    unfinishedPlans: Array<SHA256Hash>;
+    unfinishedPlans: SHA256Hash[];
     typeCounts: Record<string | 'BINARY', number>;
 }
 
@@ -36,11 +36,11 @@ export interface StorageObjectsOverview {
  * @returns {Promise<StorageObjectsOverview>}
  */
 export async function storageObjectsOverview (): Promise<StorageObjectsOverview> {
-    const allHashes: Array<SHA256Hash> = await listAllObjectHashes();
+    const allHashes: SHA256Hash[] = await listAllObjectHashes();
 
     // This array is laid out "parallel" to allHashes, i.e. each element in this array corresponds
     // to the element in allHashes.
-    const types: Array<string> = await Promise.all(
+    const types: string[] = await Promise.all(
         // We assume it's okay to start a huge amount of I/O requests in parallel, that the
         // OS is going to make sense of it. If it's not okay just wrap getFileType in
         // PromiseUtils.serializeWithType('getFileType', () => getFileType(hash))
@@ -63,22 +63,22 @@ export async function storageObjectsOverview (): Promise<StorageObjectsOverview>
 
     // COMBINE INFORMATION FROM "allHashes" AND "types":
     // Find all hashes that are Plan objects (Error values from unknown types can simply be ignored)
-    const planHashes: Array<SHA256Hash> = allHashes.filter(
+    const planHashes: SHA256Hash[] = allHashes.filter(
         // Array "types" was created 1:1 from "allHashes", i.e. we can simply use the current
         // index to see the type for "hash" in that array.
         (_hash: SHA256Hash, index: number) => types[index] === 'Plan'
     );
 
     // TODO They are in tmp storage
-    const planEndObjectExists: Array<boolean> = await Promise.all(
+    const planEndObjectExists: boolean[] = await Promise.all(
         planHashes.map(
             (planHash: SHA256Hash): Promise<boolean> => exists(planHash, 'tmp')
         )
     );
 
     // Find all Plan hashes for which there is no Plan object TODO
-    const unfinishedPlans: Array<SHA256Hash> = planEndObjectExists.reduce(
-        (arr: Array<SHA256Hash>, current: boolean, index: number) => {
+    const unfinishedPlans: SHA256Hash[] = planEndObjectExists.reduce(
+        (arr: SHA256Hash[], current: boolean, index: number) => {
             if (!current) {
                 arr.push(planHashes[index]);
             }

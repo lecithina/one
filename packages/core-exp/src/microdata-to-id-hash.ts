@@ -18,9 +18,7 @@ import {
     OneObjectTypes,
     RecipeObj,
     RecipeRule,
-    SHA256Hash,
-    Undefined,
-    Void
+    SHA256Hash
 } from './core-types';
 import {createCryptoHash} from './system/crypto-helpers';
 import {parseHeader, ParseContext} from './microdata-to-object';
@@ -39,13 +37,13 @@ const ITEMPROP_START = '<span itemprop="';
 //  * @param {string} section A section of microdata with an ID property <span> that is either a)
 //  * an included object (should be a reference) or b) a nested object
 //  * @param {RecipeRule} rule
-//  * @returns {Array<string>} Returns an array of `itemprop` strings
+//  * @returns {string[]} Returns an array of `itemprop` strings
 //  */
 // function ensureReferenceTypes (
 //     section: string,
 //     rule: RecipeRule
 // ): void {
-//     let match: number;
+//     let match;
 //
 //     // noinspection AssignmentResultUsedJS
 //     while ((match = section.indexOf(includedObjectAttr)) !== -1) {
@@ -80,7 +78,7 @@ function findEndTag (html: string, position: number): number {
     // Our policy: Keep the function parameters immutable, even if it does not matter for simple
     // value parameters. One should be able to rely on the function parameters having the same
     // value anywhere in the function.
-    let newPos: number = position;
+    let newPos = position;
 
     // We start after the <span> at position 0 which we already know to be there
     let openTagsCount = 1;
@@ -128,7 +126,7 @@ function findEndTag (html: string, position: number): number {
  * (disallowed through the mentioned type-checks.js function).
  * @static
  * @param {string} microdata - The full microdata string
- * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] - An optional expected
+ * @param {(OneObjectTypeNames|OneObjectTypeNames[])} [expectedType] - An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
  * `TypeError` when attempting to parse the microdata. Leaving this parameter undefined or
  * setting it to '*' disables the type check.
@@ -138,7 +136,7 @@ function findEndTag (html: string, position: number): number {
 export function extractIdObject<T extends OneObjectTypes> (
     microdata: string,
     expectedType: T['type'] | '*' | Array<T['type']> = '*'
-): Void<string> {
+): void | string {
     const parseContext: ParseContext = {
         html: microdata,
         position: 0
@@ -160,13 +158,13 @@ export function extractIdObject<T extends OneObjectTypes> (
     // objects different from hashes of regular objects with (coincidentally) only ID properties
     let idMicrodata = '<span ' + ID_OBJECT_ATTR + microdata.substring(5, parseContext.position);
 
-    let firstTagStart: number = parseContext.position;
+    let firstTagStart = parseContext.position;
     // If the property is an array there can be more than one span tag for the same itemprop and
     // we will need to find the last one too.
-    let lastTagStart: number = parseContext.position;
+    let lastTagStart = parseContext.position;
 
     // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
-    const rulesLength: number = recipe.rule.length;
+    const rulesLength = recipe.rule.length;
 
     for (let i = 0; i < rulesLength; i++) {
         const actualRule: RecipeRule = resolveRuleInheritance(recipe.rule[i]);
@@ -180,7 +178,7 @@ export function extractIdObject<T extends OneObjectTypes> (
             // and they have a full outer span tag including "itemscope" and "itemtype", which
             // itemprop <span> tags that are just regular values do not have.
             // The search string therefore is: '<span itemprop="..."'
-            const matchStr: string = ITEMPROP_START + actualRule.itemprop + '"';
+            const matchStr = ITEMPROP_START + actualRule.itemprop + '"';
 
             // Two cases: The current itemprop holds...
             //  - a single value
@@ -215,12 +213,12 @@ export function extractIdObject<T extends OneObjectTypes> (
             // We have to advance the starting position past the "<" of the current <span ...> tag
             // because that is what findEndTag() searches for. How far we go (without going past
             // the end of the current tag!) is a matter of "nano-optimization", +1 is the minimum.
-            const tagEndPosition: number = findEndTag(microdata, lastTagStart + matchStr.length);
+            const tagEndPosition = findEndTag(microdata, lastTagStart + matchStr.length);
 
             // <span itemprop="idPropertyA"...>.....</span> (one or many concatenated)
             // substring()'s 2nd parameter is the index of the first character to EXCLUDE from
             // the returned substring.
-            const idTagSection: string = microdata.substring(firstTagStart, tagEndPosition);
+            const idTagSection = microdata.substring(firstTagStart, tagEndPosition);
 
             // In the just identified ID property string section:
             // Make sure that any included objects are "Reference" of "ReferenceToId" and
@@ -258,7 +256,7 @@ export function extractIdObject<T extends OneObjectTypes> (
  * @static
  * @async
  * @param {SHA256Hash} hash
- * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] - An optional expected
+ * @param {(OneObjectTypeNames|ypeNames[])} [expectedType] - An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
  * `TypeError` when attempting to parse the microdata. Leaving this parameter undefined or
  * setting it to '*' disables the type check.
@@ -269,10 +267,10 @@ export function extractIdObject<T extends OneObjectTypes> (
 export async function calculateIdHash<T extends OneObjectTypes> (
     hash: SHA256Hash,
     expectedType: T['type'] | '*' | Array<T['type']> = '*'
-): Promise<Undefined<SHA256Hash>> {
-    const microdata: string = await readUTF8TextFile(hash);
+): Promise<undefined | SHA256Hash> {
+    const microdata = await readUTF8TextFile(hash);
 
-    const idObjectMicrodata: Void<string> = extractIdObject(microdata, expectedType);
+    const idObjectMicrodata = extractIdObject(microdata, expectedType);
 
     if (idObjectMicrodata === undefined) {
         return;

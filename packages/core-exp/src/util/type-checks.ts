@@ -23,8 +23,7 @@ import {
     ReferenceToBlobObj,
     ReferenceToClobObj,
     ReferenceToIdObj, SHA256Hash,
-    ValueTypeStrings,
-    Undefined
+    ValueTypeStrings
 } from '../core-types';
 import {InteractivePlanApi} from '../plan';
 import {FileCreation} from '../storage';
@@ -85,9 +84,7 @@ const JS_TYPE_STRINGS: Set<ValueTypeStrings> = new Set([
  * @private
  * @type {Set<string>}
  */
-const FILE_CREATION_STATUS_VALUES: Set<string> = new Set(
-    Object.values(CREATION_STATUS)
-);
+const FILE_CREATION_STATUS_VALUES = new Set(Object.values(CREATION_STATUS));
 
 /**
  * An alternative to `Object.keys(o).length` that is more efficient. Running a test loop
@@ -350,8 +347,7 @@ export function isFileCreationResult (thing: unknown): thing is FileCreation {
     return isObject(thing) &&
         countProperties(thing) === 2 &&
         isHash(thing.hash) &&
-        isString(thing.status) &&
-        FILE_CREATION_STATUS_VALUES.has(thing.status);
+        FILE_CREATION_STATUS_VALUES.has(thing.status as any);
 }
 
 /**
@@ -361,9 +357,9 @@ export function isFileCreationResult (thing: unknown): thing is FileCreation {
  * @private
  * @type {Set<string>}
  */
-const ALLOWED_WITH_NESTED_RULES: Set<string> = new Set([
+const ALLOWED_WITH_NESTED_RULES = new Set([
     'isId', 'name', 'itemprop', 'list', 'rule', 'optional'
-]);
+] as const);
 
 /**
  * A dual-use map of all property names that can be used in a RecipeRule object.
@@ -405,9 +401,7 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
     // Dynamic creation of runtime constants for the RecipeRule type-checker: Try to infer the
     // properties dynamically from the Recipe recipe instead of having to hard-code them into the
     // function's code.
-    const recipeRecipeObj: Undefined<RecipeObj> = CORE_RECIPES.find(
-        (r: RecipeObj): boolean => r.name === 'Recipe'
-    );
+    const recipeRecipeObj = CORE_RECIPES.find(r => r.name === 'Recipe');
 
     // For TS: We know we hard-coded that recipe in core-types.js - and if it is not there a
     // crash further down is okay anyway.
@@ -418,9 +412,7 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
     // "Meta": Recipes are themselves described in a "Recipe" object. It has a property called
     // "rule" that describes an array of nested objects - the RecipeRule rules at the heart of each
     // recipe.
-    const recipeRulesRule: Undefined<RecipeRule> = recipeRecipeObj.rule.find(
-        (rule: RecipeRule) => rule.itemprop === 'rule'
-    );
+    const recipeRulesRule = recipeRecipeObj.rule.find(rule => rule.itemprop === 'rule');
 
     if (recipeRulesRule === undefined || recipeRulesRule.rule === undefined) {
         throw new Error('Cannot find the nested RecipeRule objects array in Recipe recipe');
@@ -686,7 +678,7 @@ function ensureRecipeRule (
     // message compared to combining this with the other check
     if (
         Array.isArray(thing.rule) &&
-        !Object.keys(thing).every(prop => ALLOWED_WITH_NESTED_RULES.has(prop))
+        !Object.keys(thing).every(prop => ALLOWED_WITH_NESTED_RULES.has(prop as any))
     ) {
         throw new TypeError(
             `Rule #${index}: "rule" can only be combined with [${
@@ -710,7 +702,7 @@ function ensureRecipeRule (
  * too (the top level name is for the recipe, the ones inside rule objects are for the rule they
  * are in).
  * @private
- * @param {Array<RecipeRule>} rules
+ * @param {RecipeRule[]} rules
  * @returns {undefined}
  */
 function checkItempropsForDuplicates (rules: ReadonlyArray<RecipeRule>): void {
@@ -768,7 +760,7 @@ export function ensureRecipeObj (thing: unknown): RecipeObj {
     // will only see the specific rule that caused the error and may have to guess to which
     // recipe it belongs.
     try {
-        const rules: Array<RecipeRule> = thing.rule.map(
+        const rules: RecipeRule[] = thing.rule.map(
             (rule: unknown, index: number) => ensureRecipeRule(recipeName, rule, index)
         );
 
@@ -787,14 +779,14 @@ export function ensureRecipeObj (thing: unknown): RecipeObj {
 
 /**
  * @static
- * @param {*} thing - Data e.g. from a network connection expected to be of format Array<SHA256Hash>
- * @returns {Array<SHA256Hash>} Returns the data now confirmed to be of type Array of SHA256Hash
+ * @param {*} thing - Data e.g. from a network connection expected to be of format SHA256Hash[]
+ * @returns {SHA256Hash[]} Returns the data now confirmed to be of type Array of SHA256Hash
  * @throws {TypeError} Throws a TypeError when the given data is not an array of (only) SHA-256
  * hashes
  */
-export function ensureArrayOfSHA256Hash (thing: unknown): Array<SHA256Hash> {
+export function ensureArrayOfSHA256Hash (thing: unknown): SHA256Hash[] {
     if (Array.isArray(thing) && thing.every(item => isHash(item))) {
-        return thing as Array<SHA256Hash>;
+        return thing as SHA256Hash[];
     }
 
     throw new TypeError('Expected Array<{hash,boolean}>, got ' + stringify(thing));

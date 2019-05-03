@@ -15,7 +15,7 @@
  * @module
  */
 
-import {AnyFunction, Null, Undefined} from './core-types';
+import {AnyFunction} from './core-types';
 import {MsgResponseObject} from './websocket-promisifier';
 import {SimpleWriteStream} from './storage-base-common';
 import {WriteStorageApi} from './storage';
@@ -77,7 +77,7 @@ export const RECIPIENT_STREAM_ERROR = 'Error writing chunk';
 /**
  * @static
  * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
- * @param {Map<number,Array<Function>>} requests - Map: Request ID => [resolve,reject]
+ * @param {Map<number,Function[]>} requests - Map: Request ID => [resolve,reject]
  * function for the promise for the given request
  * @param {WebSocket} ws - WebSocket for the connection the handler functions are to be for
  * @returns {{binaryMsgHandler:Function,jsonMsgHandler:Function,onWsClose:Function}}
@@ -103,8 +103,9 @@ export function createResponseHandler (
      * order) we can end the write stream and remove the entry from the Map.
      * NULL: The special value null is used to mark streams that caused an error.
      * @private
+     * @type {Map<number, null | SimpleWriteStream>}
      */
-    const streams: Map<number, Null<SimpleWriteStream>> = new Map();
+    const streams: Map<number, null | SimpleWriteStream> = new Map();
 
     /**
      * Creates a write stream and saves it in the Map of active write streams.
@@ -117,7 +118,7 @@ export function createResponseHandler (
      */
     function createAndRegisterWriteStream (
         responseId: number,
-        encoding?: Undefined<'base64' | 'utf8'>
+        encoding?: undefined | 'base64' | 'utf8'
     ): SimpleWriteStream {
         if (streams.get(responseId) !== undefined) {
             // This should be impossible, but since the impossible could always happen...
@@ -181,9 +182,9 @@ export function createResponseHandler (
      */
     function binaryResponseMsgHandler (msg: ArrayBuffer): void {
         // The binary chunk consists of 8 bytes "number" and the rest is the actual data
-        const responseId: number = new Float64Array(msg, 0, 1)[0];
+        const responseId = new Float64Array(msg, 0, 1)[0];
 
-        let stream: Undefined<Null<SimpleWriteStream>> = streams.get(responseId);
+        let stream: undefined | null | SimpleWriteStream = streams.get(responseId);
 
         if (stream === undefined) {
             stream = createAndRegisterWriteStream(responseId);
@@ -205,7 +206,7 @@ export function createResponseHandler (
      * @returns {undefined}
      */
     function stringStreamResponseHandler (msg: Readonly<MsgResponseObject>): void {
-        let stream: Undefined<Null<SimpleWriteStream>> = streams.get(msg.responseId);
+        let stream: undefined | null | SimpleWriteStream = streams.get(msg.responseId);
 
         // undefined: This is the first chunk of a requested file
         // null: This is a chunk of a file which encountered an error on our side when we
@@ -232,7 +233,7 @@ export function createResponseHandler (
      * @returns {undefined}
      */
     function streamEndResponseHandler (msg: Readonly<MsgResponseObject>): void {
-        const responseId: number = msg.responseId;
+        const responseId = msg.responseId;
 
         const [resolve, reject] = requests.get(responseId) || [undefined, undefined];
 
@@ -242,7 +243,7 @@ export function createResponseHandler (
             );
         }
 
-        const stream: Undefined<Null<SimpleWriteStream>> = streams.get(responseId);
+        const stream: undefined | null | SimpleWriteStream = streams.get(responseId);
 
         if (!isObject(stream)) {
             // This is a code error - it just should not happen
@@ -333,7 +334,7 @@ export function createResponseHandler (
      * @returns {undefined}
      */
     function cancelWriteStreams (): void {
-        streams.forEach((stream: Null<SimpleWriteStream>, requestId: number) => {
+        streams.forEach((stream: null | SimpleWriteStream, requestId: number) => {
             if (stream !== null) {
                 stream.cancel().catch(ignore => undefined);
                 // Not needed if the websocket was closed, but let's do it anyway because it's the

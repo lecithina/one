@@ -13,8 +13,6 @@
  * @module
  */
 
-import {Null} from '../core-types';
-
 /**
  * A simple general queue implementation using a singly linked list which accepts any data, as long
  * as it is a single item. Note that none of the API functions need to be bound (they don't use
@@ -22,10 +20,10 @@ import {Null} from '../core-types';
  * See {@link util/queue.ts}
  * @typedef {Object} SimpleQueue
  * @property {function(*)} enqueue - `(T) => void` &mdash; Add to the head of the queue
- * @property {function(Array<*>)} enqueueN - `(Array<T>) => void` &mdash; Add n values at once
+ * @property {function(Array<*>)} enqueueN - `(T[]) => void` &mdash; Add n values at once
  * @property {function():*} dequeue - `() => T` &mdash; Return the oldest entry and remove it
  * from the queue
- * @property {function(number):Array} dequeueN - `(number) => Array<T>` &mdash; Return n queue
+ * @property {function(number):Array} dequeueN - `(number) => T[]` &mdash; Return n queue
  * items at once
  * @property {function(): number} size - `() => number` &mdash; Size of the queue
  * @property {function():boolean} isEmpty - `() => boolean` &mdash; `true` if the queue is empty,
@@ -36,7 +34,7 @@ export interface SimpleQueue<T> {
     enqueue: (item: T) => void;
     enqueueN: (items: ReadonlyArray<T>) => void;
     dequeue: () => T;
-    dequeueN: (count: number) => Array<T>;
+    dequeueN: (count: number) => T[];
     size: () => number;
     isEmpty: () => boolean;
     clear: () => void;
@@ -49,7 +47,7 @@ export interface SimpleQueue<T> {
  * @property {*} data - The data put into the queue
  */
 interface QueueItem<T> {
-    next: Null<QueueItem<T>>;
+    next: null | QueueItem<T>;
     data: T;
 }
 
@@ -92,8 +90,8 @@ interface QueueItem<T> {
  * @returns {SimpleQueue} Returns an API object for a simple queue
  */
 export function createSimpleQueue<T> (): SimpleQueue<T> {
-    let first: Null<QueueItem<T>> = null;
-    let last: Null<QueueItem<T>> = null;
+    let first: null | QueueItem<T> = null;
+    let last: null | QueueItem<T> = null;
     let count = 0;
 
     // Add at the head
@@ -138,7 +136,7 @@ export function createSimpleQueue<T> (): SimpleQueue<T> {
     };
 
     // Return n queue items at once, the oldest queue entry at array index 0
-    const dequeueN = (n: number): Array<T> => {
+    const dequeueN = (n: number): T[] => {
         if (n > count) {
             throw new Error('Queue does not have enough elements');
         }

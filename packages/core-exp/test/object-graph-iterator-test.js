@@ -367,7 +367,7 @@ describe('Object graph iterator test', () => {
     const testObjsByName/*: Map<string, Array<{hash:SHA256Hash, idHash?:SHA256Hash}>>*/ = new Map();
     const testObjsByHash/*: Map<SHA256Hash, string>*/ = new Map();
 
-    const getHash = (name/*: string*/, idx/*?: number*/ = 0)/*: Null<SHA256Hash>*/ => {
+    const getHash = (name/*: string*/, idx/*?: number*/ = 0)/*: null | SHA256Hash>*/ => {
         const objects = testObjsByName.get(name);
         return Array.isArray(objects) ? objects[idx].hash : null;
     };
@@ -429,7 +429,7 @@ describe('Object graph iterator test', () => {
         });
         const rootHash/*: SHA256Hash*/ = await Storage.getHashByIdHash(rootIdHash);
 
-        const seqBottomUp/*: Array<[SHA256Hash, Array<?string>, Array<SHA256Hash>]> */ = [];
+        const seqBottomUp/*: Array<[SHA256Hash, Array<?string>, SHA256Hash[]]> */ = [];
 
         const status1 = await iterateGraphFromObject(
             rootHash,
@@ -457,7 +457,7 @@ describe('Object graph iterator test', () => {
 
         expect(status1).to.be.true;
 
-        const seqTopDown/*: Array<[SHA256Hash, Array<?string>, Array<SHA256Hash>]> */ = [];
+        const seqTopDown/*: Array<[SHA256Hash, Array<?string>, SHA256Hash[]]> */ = [];
 
         const status2 = await iterateGraphFromObject(
             rootHash,

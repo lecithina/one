@@ -19,8 +19,8 @@ import {
     ModuleObj,
     PersonObj,
     RecipeObj,
-    ReferenceObj, SHA256Hash,
-    Undefined
+    ReferenceObj,
+    SHA256Hash
 } from './core-types';
 import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects';
 import {concatArrays} from './util/function';
@@ -39,9 +39,9 @@ import {calculateIdHashOfObj} from './util/object';
  * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
  * @param {string} instanceName - A name given to the instance by the user
  * @param {PersonObj} ownerId - The ID Person object of the instance owner
- * @param {Array<RecipeObj>} [recipes=[]]
- * @param {Array<ModuleObj>} [modules=[]]
- * @returns {Promise<Array<ObjectCreation>>} Returns the result of creating the Instance
+ * @param {RecipeObj[]} [recipes=[]]
+ * @param {ModuleObj[]} [modules=[]]
+ * @returns {Promise<ObjectCreation[]>} Returns the result of creating the Instance
  * object and, if provided Recipe and Module objects. The Instance object creation result always
  * is in the first position.
  */
@@ -55,7 +55,7 @@ export async function createObjects (
     const ownerIdHash: SHA256Hash = await calculateIdHashOfObj(ownerId);
 
     // Used only if the person object for the owner does not already exist
-    let personCreation: Undefined<VersionedObjectResult<PersonObj>>;
+    let personCreation: undefined | VersionedObjectResult<PersonObj>;
 
     try {
         // This could be simplified to a version map query to save the seemingly useless loading

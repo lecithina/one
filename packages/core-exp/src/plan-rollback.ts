@@ -31,10 +31,10 @@ const MessageBus: MessageBusObj = createMessageBus('plan-rollback');
  * @private
  * @param {SHA256Hash} hash The ID hash of a meta ID object representing all actually and
  * potentially existing versions of an object.
- * @returns {Array<string>} Array of names of actually or potentially existing reverse map
+ * @returns {string[]} Array of names of actually or potentially existing reverse map
  * files for the given hash.
  */
-// function createAllReverseMapNamesHash (hash: string): Array<string> {
+// function createAllReverseMapNamesHash (hash: string): string[] {
 //     // TODO: this can be limited severely if object-recipes parses all recipes to see who CAN
 //     //   actually reference whom
 //     return ObjectRecipes.getKnownTypes()
@@ -43,11 +43,11 @@ const MessageBus: MessageBusObj = createMessageBus('plan-rollback');
 
 // /*
 //  * @ param {SHA256Hash} planHash
-//  * @ returns {Promise<Array<SHA256Hash>>}
+//  * @ returns {Promise<SHA256Hash[]>}
 //  */
 // exports async function findObjectsCreatedByPlan (
 //     planHash: SHA256Hash
-// ): Promise<Array<SHA256Hash>> {
+// ): Promise<SHA256Hash[]> {
 //     const allHashes: SHA256Hash[] = await StorageBase.listAllObjectHashes();
 //
 //     // "settleParallel" because there may be unknown types for which we don't know the recipes,
@@ -89,16 +89,16 @@ const MessageBus: MessageBusObj = createMessageBus('plan-rollback');
 //     writeResult: ObjectCreationResult,
 //     versionedObjectsRollbackJobsMap: Map<SHA256Hash, Promise<void>>
 // ): Promise<void> {
-//     // const versionMapEntries: Array<ReverseMapEntry> = await getAllVersionMapEntries(
+//     // const versionMapEntries: ReverseMapEntry[] = await getAllVersionMapEntries(
 //     //     writeResult.object.id
 //     // );
 //
 //     // There can be as many reverse maps for
-//     const potentialReverseMapNames: Array<string> = createAllReverseMapNamesHash(
+//     const potentialReverseMapNames: string[] = createAllReverseMapNamesHash(
 //         writeResult.reference.hash
 //     );
 //
-//     const reverseMaps: Map<string, Map<SHA256Hash, Array<ReverseMapEntry>>> = new Map();
+//     const reverseMaps: Map<string, Map<SHA256Hash, ReverseMapEntry[]>> = new Map();
 //
 //     // Try loading each potential ReverseMap file. If the ReverseMap exists store its text
 //     // contents in the map. If there is a FileNotFoundError remove the hash from the map. We end
@@ -213,7 +213,7 @@ export async function rollback (
     // back):\n' + '  ' + writersResults.clobs.map((result: ClobCreationResult) =>
     // result.hash).join(', ') + '\n\n' +  '- BLOBs (NOT rolled back):\n' + '  ' +
     // writersResults.blobs.map((result: BlobCreationResult) => result.hash).join(', ') +
-    // '\n\n' +  // subPlans: Array<SHA256Hash> '- Sub-Plans (rolled back):\n' + '  ' +
+    // '\n\n' +  // subPlans: SHA256Hash[] '- Sub-Plans (rolled back):\n' + '  ' +
     // writersResults.subPlans.map((planHash: SHA256Hash) => planHash).join(', ') + '\n' );
 }
 

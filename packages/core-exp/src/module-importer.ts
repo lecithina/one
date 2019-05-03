@@ -33,7 +33,7 @@
  * @module
  */
 
-import {ModuleObj, Null} from './core-types';
+import {ModuleObj} from './core-types';
 import {
     FileCreation,
     VersionedObjectResult,
@@ -96,7 +96,7 @@ export function translateRealToVirtualPath (name: string): string {
  * @private
  * @type {RegExp}
  */
-const REQUIRE_PLATFORM_REGEXP: RegExp = new RegExp(/require\s*\(\s*["']([^"']+)["']\s*\)/g);
+const REQUIRE_PLATFORM_REGEXP = new RegExp(/require\s*\(\s*["']([^"']+)["']\s*\)/g);
 
 /**
  * The paths include implementation detail and have to be translated.
@@ -108,13 +108,13 @@ const REQUIRE_PLATFORM_REGEXP: RegExp = new RegExp(/require\s*\(\s*["']([^"']+)[
  * module-loader.js
  * @private
  * @param {string} jsModuleCode - Javascript source code for a module
- * @returns {Array<string>} Returns an array of strings with names of modules imported by
+ * @returns {string[]} Returns an array of strings with names of modules imported by
  * this module
  */
-function extractRequires (jsModuleCode: string): Array<string> {
-    const results: Array<string> = [];
+function extractRequires (jsModuleCode: string): string[] {
+    const results: string[] = [];
 
-    let match: Null<RegExpMatchArray>;
+    let match: null | RegExpMatchArray;
 
     // noinspection AssignmentResultUsedJS
     while ((match = REQUIRE_PLATFORM_REGEXP.exec(jsModuleCode)) !== null) {

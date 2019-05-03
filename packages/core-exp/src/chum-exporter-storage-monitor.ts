@@ -107,7 +107,7 @@ const createOnNewGroupObjectFn = (
         return;
     }
 
-    const accessObjectData: Array<HashAndIdHashAndTimestamp> = await findAccessForGroup(
+    const accessObjectData: HashAndIdHashAndTimestamp[] = await findAccessForGroup(
         newGroupObjectData.idHash
     );
 

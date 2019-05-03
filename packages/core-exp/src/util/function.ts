@@ -13,7 +13,7 @@
  * @module
  */
 
-import {AnyAsyncFunction, AnyFunction, Undefined} from '../core-types';
+import {AnyAsyncFunction, AnyFunction} from '../core-types';
 import {isFunction} from './type-checks';
 
 /**
@@ -65,7 +65,7 @@ export type RethrowingAsyncErrorWrappedFn<F extends AnyFunction> = (...args: Par
 export type RethrowingAsyncErrorWrapper = <F extends AnyFunction> (fn: F) => RethrowingAsyncErrorWrappedFn<F>;
 
 /**
- * An API object interface to a `Map<K, Array<V>>` object created by
+ * An API object interface to a `Map<K, V[]>` object created by
  * {@link util/function.module:ts.createArrayValueMap|`util/function.createArrayValueMap`} (also
  * see the description there) whose values are arrays of values of type `<V>`. Provides a
  * function to add values to the array identified by a given key.
@@ -79,7 +79,7 @@ export type RethrowingAsyncErrorWrapper = <F extends AnyFunction> (fn: F) => Ret
  * @property {function(*,*)} add - Add a new value for a given key. If there is no entry in the
  * `Map` for this key yet, a new Array with the new value in it is created for the key. If there
  * already is an entry - which is an Array - the value is added to it.
- * @property {function(function(*,*)):Map} map - A function of type `<U> (fn: (K, Array<V>) => U):
+ * @property {function(function(*,*)):Map} map - A function of type `<U> (fn: (K, V[]) => U):
  * Map<K, U>` that creates a `Map` object with the same keys by applying the given callback
  * function to each value in the map. The callback function receives the key and the array of
  * values as arguments. The key and the value returned by the callback are used to build the new
@@ -89,10 +89,10 @@ export type RethrowingAsyncErrorWrapper = <F extends AnyFunction> (fn: F) => Ret
  * available through the returned promise.
  */
 export interface ArrayValueMap<K, V> {
-    mapObj: Map<K, Array<V>>;
+    mapObj: Map<K, V[]>;
     add: (a: K, b: V) => void;
-    map: <U> (fn: (a: K, b: Array<V>) => U) => Map<K, U>;
-    mapAsync: <U> (fn: (a: K, b: Array<V>) => Promise<U>) => Promise<Map<K, U>>;
+    map: <U> (fn: (a: K, b: V[]) => U) => Map<K, U>;
+    mapAsync: <U> (fn: (a: K, b: V[]) => Promise<U>) => Promise<Map<K, U>>;
 }
 
 /**
@@ -133,7 +133,7 @@ export interface ThrottledFunction {
  * The structure of this function is a function that returns a function that returns a function:
  *
  * ```javascript
- * ((Error) => void, ?boolean) => (Function) => (...args: Array<any>) => any
+ * ((Error) => void, ?boolean) => (Function) => (...args: any[]) => any
  * ```
  *
  * The first function takes a callback to be invoked each time there is an error, which receives
@@ -279,7 +279,7 @@ export const createRethrowingAsyncErrorWrapper = (
  * @returns {ArrayValueMap} Returns an {@link ArrayValueMap} API object
  */
 export function createArrayValueMap<K, V> (
-    mapObj: Map<K, Array<V>> = new Map()
+    mapObj: Map<K, V[]> = new Map()
 ): ArrayValueMap<K, V> {
     /**
      * @see {@link ArrayValueMap}
@@ -288,7 +288,7 @@ export function createArrayValueMap<K, V> (
      * @returns {undefined}
      */
     function add (itemprop: K, newValue: V): void {
-        const arrayOfValues: Undefined<Array<V>> = mapObj.get(itemprop);
+        const arrayOfValues: undefined | V[] = mapObj.get(itemprop);
 
         if (arrayOfValues === undefined) {
             mapObj.set(itemprop, [newValue]);
@@ -302,10 +302,10 @@ export function createArrayValueMap<K, V> (
      * @param {function(*,Array<*>)} fn
      * @returns {Map<*,*>}
      */
-    function map<U> (fn: (key: K, value: Array<V>) => U): Map<K, U> {
+    function map<U> (fn: (key: K, value: V[]) => U): Map<K, U> {
         return new Map(
             Array.from(mapObj).map(
-                ([key, values]: [K, Array<V>]): [K, U] =>
+                ([key, values]: [K, V[]]): [K, U] =>
                     [key, fn(key, values)]
             )
         );
@@ -316,11 +316,11 @@ export function createArrayValueMap<K, V> (
      * @param {function(*,Array<*>)} fn
      * @returns {Promise<Map<*,*>>}
      */
-    async function mapAsync<U> (fn: (key: K, value: Array<V>) => Promise<U>): Promise<Map<K, U>> {
+    async function mapAsync<U> (fn: (key: K, value: V[]) => Promise<U>): Promise<Map<K, U>> {
         return new Map(
             await Promise.all(
                 Array.from(mapObj).map(
-                    async ([key, values]: [K, Array<V>]): Promise<[K, U]> =>
+                    async ([key, values]: [K, V[]]): Promise<[K, U]> =>
                         [key, await fn(key, values)]
                 )
             )
@@ -355,14 +355,14 @@ export function createArrayValueMap<K, V> (
  * @returns {Array<*>}
  */
 function flatten<T> (
-    arr: ReadonlyArray<Array<T> | T>,
+    arr: ReadonlyArray<T[] | T>,
     depth: number,
     currentDepth: number = 0
-): Array<T> {
-    const result: Array<T> = [];
+): T[] {
+    const result: T[] = [];
 
     for (let i = 0, length = arr.length; i < length; i++) {
-        const value: Array<T> | T = arr[i];
+        const value: T[] | T = arr[i];
 
         if (Array.isArray(value) && currentDepth < depth) {
             result.push(
@@ -385,9 +385,9 @@ function flatten<T> (
  * @returns {Array<*>} Returns a new array that is the flattened version of the input array
  */
 export function flat<T> (
-    arr: ReadonlyArray<Array<T> | T>,
+    arr: ReadonlyArray<T[] | T>,
     depth: number = 1
-): Array<T> {
+): T[] {
     // https://tc39.github.io/proposal-flatMap/
     // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flat
     if (isFunction(Array.prototype.flat)) {
@@ -413,10 +413,10 @@ export function flat<T> (
  * Helper function for arrays that creates a new array without duplicates.
  * Source: https://medium.com/dailyjs/how-to-remove-array-duplicates-in-es6-5daa8789641c
  * Benchmarks: https://blog.usejournal.com/performance-of-javascript-array-ops-2690aed47a50
- * @param {Array<T>} array - An array potentially with duplicate items
- * @returns {Array<T>} Returns a new array without duplicate entries
+ * @param {T[]} array - An array potentially with duplicate items
+ * @returns {T[]} Returns a new array without duplicate entries
  */
-export function uniqueArrayFromArray<T> (array: ReadonlyArray<T>): Array<T> {
+export function uniqueArrayFromArray <T> (array: ReadonlyArray<T>): T[] {
     return array.filter(
         (item: T, index: number, arr: ReadonlyArray<T>): boolean => arr.indexOf(item) === index
     );
@@ -428,13 +428,13 @@ export function uniqueArrayFromArray<T> (array: ReadonlyArray<T>): Array<T> {
  * In addition, unlike spread syntax this function allows individual values and `undefined`. The
  * latter is filtered out when it is a direct argument, if it is a value in one of the given
  * arrays it will be included in the result array.
- * @param {...(Array<T>|T)} arrays - List of arrays and/or individual elements to be concatenated
+ * @param {...(T[]|T)} arrays - List of arrays and/or individual elements to be concatenated
  * into one new array (in the given order)
- * @returns {Array<T>}
+ * @returns {T[]}
  */
 export function concatArrays<T> (
-    ...arrays: Array<Array<T> | T | undefined | void | null>
-): Array<T> {
+    ...arrays: Array<T[] | T | undefined | void | null>
+): T[] {
     return Array.prototype.concat.apply(
         [],
         arrays.filter(arr => arr !== undefined && arr !== null)
@@ -512,7 +512,7 @@ export function throttleWithFixedDelay (
     delay: number,
     onError?: (err: Error) => void
 ): ThrottledFunction {
-    let timeoutId: Undefined<any>;
+    let timeoutId: any;
 
     const cancel = (): void => {
         clearTimeout(timeoutId);

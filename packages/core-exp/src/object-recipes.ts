@@ -26,7 +26,6 @@ import {
     OneVersionedObjectTypeNames,
     RecipeObj,
     RecipeRule,
-    Undefined,
     CORE_RECIPES
 } from './core-types';
 import {createMessageBus, MessageBusObj} from './message-bus';
@@ -174,7 +173,7 @@ export function ensureRecipe (type: string): OneObjectTypeNames {
  * @throws {TypeError} If the given type is unknown
  */
 export function getRecipe (type: string): RecipeObj {
-    const recipe: Undefined<RecipeObj> = recipes.get(type);
+    const recipe = recipes.get(type);
 
     // If we have a recipe for such a type we accept it. We check the string against RECIPES as
     // a more complete test: The type string can be anything at this point given how we still
@@ -348,15 +347,15 @@ export function ensureVersionedObjectTypeName (type: string): OneVersionedObject
  * persistent storage, so only types actually loaded are found. Since all types registered with
  * an instance are automatically loaded this should match the registered types.
  * @static
- * @returns {Array<OneObjectTypeNames>} Returns an array of names of currently known (registered)
+ * @returns {OneObjectTypeNames[]} Returns an array of names of currently known (registered)
  * ONE object types.
  */
-export function getKnownTypes (): Array<OneObjectTypeNames> {
+export function getKnownTypes (): OneObjectTypeNames[] {
     // In general we use "string" for the keys because otherwise things like asking if some
     // string we got from storage is a valid object type string would already leads to type
     // errors. However, here we want to be specific, so we apply a type-cast - we know all keys
     // in recipes are ONE object type names.
-    return Array.from(recipes.keys()) as Array<OneObjectTypeNames>;
+    return Array.from(recipes.keys()) as OneObjectTypeNames[];
 }
 
 /**
@@ -371,7 +370,7 @@ export function getKnownTypes (): Array<OneObjectTypeNames> {
  * rule to inherit from, otherwise returns the source rule itself
  */
 export function resolveRuleInheritance (source: RecipeRule): RecipeRule {
-    const target: Undefined<RecipeRule> = namedRulesMap.get(source);
+    const target = namedRulesMap.get(source);
 
     if (target === undefined) {
         // The given rule does not inherit anything from another one

@@ -38,7 +38,7 @@
  * @module
  */
 
-import {Null, SHA256Hash, Undefined, Void} from './core-types';
+import {SHA256Hash} from './core-types';
 import {createLruMap, LruMapObj} from './util/lru-map';
 import {calculateIdHash} from './microdata-to-id-hash';
 
@@ -52,7 +52,7 @@ const ID_HASH_CACHE_MAX_SIZE = 500;
  * @static
  * @type {LruMapObj<SHA256Hash, null|SHA256Hash>}
  */
-const idHashCache: LruMapObj<SHA256Hash, Null<SHA256Hash>> = createLruMap(ID_HASH_CACHE_MAX_SIZE);
+const idHashCache: LruMapObj<SHA256Hash, null | SHA256Hash> = createLruMap(ID_HASH_CACHE_MAX_SIZE);
 
 /**
  * Add an ID hash to the ID hash cache (LRU).
@@ -65,7 +65,7 @@ const idHashCache: LruMapObj<SHA256Hash, Null<SHA256Hash>> = createLruMap(ID_HAS
  * @param {(null|SHA256Hash)} idHash
  * @returns {undefined}
  */
-export function setIdHash (hash: SHA256Hash, idHash: Null<SHA256Hash>): void {
+export function setIdHash (hash: SHA256Hash, idHash: null | SHA256Hash): void {
     idHashCache.set(hash, idHash);
 }
 
@@ -83,15 +83,15 @@ export function setIdHash (hash: SHA256Hash, idHash: Null<SHA256Hash>): void {
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
  * hash if it is a versioned object.
  */
-export async function getIdHash (hash: SHA256Hash): Promise<Undefined<SHA256Hash>> {
-    const cachedIdHash: Void<Null<SHA256Hash>> = idHashCache.get(hash);
+export async function getIdHash (hash: SHA256Hash): Promise<undefined | SHA256Hash> {
+    const cachedIdHash: void | null | SHA256Hash = idHashCache.get(hash);
 
     if (cachedIdHash !== undefined) {
         // null is the cached value for unversioned object hashes
         return cachedIdHash === null ? undefined : cachedIdHash;
     }
 
-    const idHash: Undefined<SHA256Hash> = await calculateIdHash(hash);
+    const idHash: undefined | SHA256Hash = await calculateIdHash(hash);
 
     idHashCache.set(
         hash,

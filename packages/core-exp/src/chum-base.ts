@@ -13,7 +13,7 @@
  * @module
  */
 
-import {Null, OneObjectTypeNamesAndBinaryAndUTF8, ReferenceObj, SHA256Hash} from './core-types';
+import {OneObjectTypeNamesAndBinaryAndUTF8, ReferenceObj, SHA256Hash} from './core-types';
 
 /**
  * Options object for Chum importer function
@@ -47,7 +47,7 @@ export interface AccessibleObjectsRequestOptions {
 
 /**
  * An array of these objects is the "list" property of AccessibleObjectsEventData.
- * A triplet `[SHA256Hash, OneObjectTypeNamesAndBinaryAndUTF8, Array<SHA256Hash>]` of object
+ * A triplet `[SHA256Hash, OneObjectTypeNamesAndBinaryAndUTF8, SHA256Hash[]]` of object
  * hash, object type and a list of hashes from the resolution of ID links - if the object has
  * any. Those hashes are direct dependencies of the object which the importer could not
  * determine on its own because it has no way to know how ID references resolve into versioned
@@ -57,18 +57,18 @@ export interface AccessibleObjectsRequestOptions {
  * The data is stored using an array instead of an object with named properties because the data
  * will be JSON.stringified and sent over a network, and repeating string literals for the property
  * names for every single item wastes space needlessly.
- * @typedef {Array<SHA256Hash,OneObjectTypeNamesAndBinaryAndUTF8,null|Array<SHA256Hash>>}
+ * @typedef {Array<SHA256Hash,OneObjectTypeNamesAndBinaryAndUTF8,null|SHA256Hash[]>}
  *     AccessibleObjectsList
  */
 export type AccessibleObjectsList = [
     SHA256Hash,
     OneObjectTypeNamesAndBinaryAndUTF8,
-    Null<Array<SHA256Hash>>
+    null | SHA256Hash[]
     ];
 
 /**
  * @typedef {Object} AccessibleObjectsEventData
- * @property {Array<AccessibleObjectsList>} list - Array of hash and type string pairs. Type can be
+ * @property {AccessibleObjectsList[]} list - Array of hash and type string pairs. Type can be
  * any ONE object type name or "BIN" for all other types of files. This type is used by the
  * {@link chum-exporter.ts|chum-exporter} to send events about accessible objects to the
  * connected ONE instance's {@link chum-importer.ts|chum-importer}. The importer uses the
@@ -95,11 +95,11 @@ export interface AccessibleObjectsEventData {
  * be written as "Reference".
  * @typedef {Object} ChumListOfTransfers
  * @property {Array<UnversionedReferenceObj|VersionedReferenceObj>} objects
- * @property {Array<SHA256Hash>} hashes
+ * @property {SHA256Hash[]} hashes
  */
 export interface ChumListOfTransfers {
-    objects: Array<ReferenceObj>;
-    hashes: Array<SHA256Hash>;
+    objects: ReferenceObj[];
+    hashes: SHA256Hash[];
 }
 
 /**

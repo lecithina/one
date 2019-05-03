@@ -15,8 +15,8 @@
 import {
     OneObjectTypes,
     OneVersionedIdObjectTypes,
-    OneVersionedObjectTypes, SHA256Hash,
-    Undefined
+    OneVersionedObjectTypes,
+    SHA256Hash
 } from './core-types';
 import {
     FileCreation,
@@ -114,7 +114,7 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes> (
     // We have an extra variable to keep this outside the try/catch below because this
     // synchronous method already produces a full stacktrace if/when it throws, and we don't
     // want to add anything in that case.
-    const objMicrodata: string = convertObjToMicrodata(clonedObj);
+    const objMicrodata = convertObjToMicrodata(clonedObj);
 
     // This is the ID hash of the object, not the hash of the object. The version map that
     // stores the hashes of all versions of this object is stored using this hash as map name.
@@ -139,7 +139,7 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes> (
     setIdHash(objFileWriteResult.hash, objId);
 
     // The reverse and version map updates are independent and can be run in parallel.
-    const [, timestamp]: [void, Undefined<number>] = await Promise.all([
+    const [, timestamp] = await Promise.all([
         referenceObjectsHandler(clonedObj, objFileWriteResult, objId),
         createVersionMapOrAppendEntry(
             objId,                       // map filename

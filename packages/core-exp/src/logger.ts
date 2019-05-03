@@ -120,7 +120,7 @@ let printInstanceName = false;
 // Create logging functions with the id of the module that is going to use them
 // already pre-filled, and ANSI color codes as well.
 LOG_LEVELS.forEach(level => {
-    Log[level] = (id: string, ...messages: Array<string>): void => {
+    Log[level] = (id: string, ...messages: string[]): void => {
         const instanceName = getInstanceName() || 'n/a';
         const name = printInstanceName ? '[' + instanceName + '] ' : '';
 
@@ -215,7 +215,7 @@ export function start (
         types = ['error', 'alert', 'log', 'debug']
     }: {
         includeInstanceName?: boolean;
-        types?: Array<string>;
+        types?: string[];
     } = {}
 ): void {
     printInstanceName = includeInstanceName;

@@ -54,12 +54,12 @@ import {isObject, isString} from './util/type-checks';
  * @async
  * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
  * @param {...OneObjectType} objects - One or more ONE objects
- * @returns {Promise<Array<ObjectCreation>>}
+ * @returns {Promise<ObjectCreation[]>}
  */
 export async function createObjects (
     WriteStorage: WriteStorageApi,
     ...objects: ReadonlyArray<OneVersionedObjectTypes>
-): Promise<Array<AnyObjectCreation>> {
+): Promise<AnyObjectCreation[]> {
     if (objects.length === 1 && Array.isArray(objects[0])) {
         // This happens when this is called with an array argument without spreading it. Instead
         // of silently working around the issue we throw an error - we don't know the intent. WE

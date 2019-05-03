@@ -62,10 +62,10 @@ async function getNthLine (
     index: number = -1
 ): Promise<string> {
     // Our policy: Keep the function parameter immutable
-    let newIndex: number = index;
+    let newIndex = index;
 
-    const mapData: string = await readUTF8TextFile(idHash, 'version-maps');
-    const total: number = mapData.length / LINE_LENGTH;
+    const mapData = await readUTF8TextFile(idHash, 'version-maps');
+    const total = mapData.length / LINE_LENGTH;
 
     if (newIndex > total - 1 || newIndex < -total) {
         throw new Error(
@@ -122,7 +122,7 @@ export async function getNthVersionMapHash (
     index: number = -1
 ): Promise<SHA256Hash> {
     // timestamp,Plan-hash,object-hash\n
-    const entry: string = await getNthLineSerialized(idHash, index);
+    const entry = await getNthLineSerialized(idHash, index);
 
     // The object hash starts at position 16 + 1 + 64 + 1
     return ensureHash(entry.substr(82, 64));
@@ -145,7 +145,7 @@ export async function getNthVersionMapEntry (
     index: number = -1
 ): Promise<VersionMapEntry> {
     // timestamp,Plan-hash,object-hash\n
-    const entry: string = await getNthLineSerialized(idHash, index);
+    const entry = await getNthLineSerialized(idHash, index);
 
     return {
         timestamp: +entry.substr(0, 16),
@@ -159,13 +159,13 @@ export async function getNthVersionMapEntry (
  * @private
  * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
  * versioned object
- * @returns {Promise<Array<VersionMapEntry>>} Returns a promise resolving with an array
+ * @returns {Promise<VersionMapEntry[]>} Returns a promise resolving with an array
  * of {@link VersionMapEntry} objects
  */
 async function getAllEntriesFn (
     idHash: SHA256Hash
-): Promise<Array<VersionMapEntry>> {
-    const mapData: string = await readUTF8TextFile(idHash, 'version-maps');
+): Promise<VersionMapEntry[]> {
+    const mapData = await readUTF8TextFile(idHash, 'version-maps');
 
     return mapData
     .slice(0, -1)  // Remove the final newline character
@@ -184,14 +184,14 @@ async function getAllEntriesFn (
  * @async
  * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
  * versioned object
- * @returns {Promise<Array<VersionMapEntry>>} Returns a promise resolving with an array
+ * @returns {Promise<VersionMapEntry[]>} Returns a promise resolving with an array
  * of {@link VersionMapEntry} objects
  */
 export function getAllVersionMapEntries (
     idHash: SHA256Hash
-): Promise<Array<VersionMapEntry>> {
+): Promise<VersionMapEntry[]> {
     return serializeWithType(
         'Storage.write VersionMap ' + idHash,
-        (): Promise<Array<VersionMapEntry>> => getAllEntriesFn(idHash)
+        (): Promise<VersionMapEntry[]> => getAllEntriesFn(idHash)
     );
 }

@@ -13,8 +13,6 @@
  * @module
  */
 
-import {Undefined, Void} from '../core-types';
-
 /**
  * Implementation of an LRU collection with a given maximum size. Internally it uses a `Map`
  * object and uses the fact that that object's iterator uses insertion order. Each time a key is
@@ -26,13 +24,13 @@ import {Undefined, Void} from '../core-types';
  * @property {function(*):Iterator} $Iterator - The iterator `[Symbol.iterator]` of the
  * underlying `Map` object so that this object can be used e.g. in a `for...of` loop. The
  * iterator is obtained by calling `entries()` on the underlying `Map` object.
- * @property {function(*):*} get - `(K) => Void<V>`
+ * @property {function(*):*} get - `(K) => void | V>`
  * @property {function(*,*)} set - `(K, V) => void`
  * @property {function()} clear - `() => void`
  */
 export interface LruMapObj<K, V> {
     [Symbol.iterator](): IterableIterator<[K, V]>;
-    get: (key: K) => Void<V>;
+    get: (key: K) => void | V;
     set: (key: K, value: V) => void;
     clear: () => void;
 }
@@ -53,8 +51,8 @@ export function createLruMap<K, V> (maxSize: number): LruMapObj<K, V> {
 
     const collection: Map<K, V> = new Map();
 
-    const get = (key: K): Void<V> => {
-        const entry: Undefined<V> = collection.get(key);
+    const get = (key: K): void | V => {
+        const entry: undefined | V = collection.get(key);
 
         if (entry !== undefined) {
             collection.delete(key);
@@ -72,7 +70,7 @@ export function createLruMap<K, V> (maxSize: number): LruMapObj<K, V> {
         } else if (collection.size >= maxSize) {
             // Since we always reinsert upon use (get or set), and since the Map iterator uses
             // insertion order, the first item it returns will be the least recently used one.
-            const keyToDelete: Undefined<K> = collection.keys().next().value;
+            const keyToDelete: undefined | K = collection.keys().next().value;
 
             collection.delete(keyToDelete);
         }
