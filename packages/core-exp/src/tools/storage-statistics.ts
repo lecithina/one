@@ -41,7 +41,7 @@ async function run (): Promise<void> {
 
     const result: StorageObjectsOverview = await storageObjectsOverview();
 
-    const unfinished: Array<SHA256Hash> = result.unfinishedPlans;
+    const unfinished: SHA256Hash[] = result.unfinishedPlans;
 
     let output: string = `
 Total nr. of files: ${result.nrFiles}

@@ -17,7 +17,7 @@ import {
     toByteArray as toByteArrayFromBase64
 } from 'base64-js';
 
-import {Null, SHA256Hash, Undefined} from '../core-types';
+import {SHA256Hash} from '../core-types';
 import {FileCreation, FileCreationStatus} from '../storage';
 import {getDbInstance, writeUTF8TextFile} from './storage-base';
 import {
@@ -39,7 +39,6 @@ const BLOB_STORAGE_TYPE = 'objects';
  */
 async function createSHA256ofArrayBuffer (buf: ArrayBuffer): Promise<SHA256Hash> {
     const hashBuffer: ArrayBuffer = await crypto.subtle.digest('SHA-256', buf);
-
     const hashArray: Uint8Array = new Uint8Array(hashBuffer);
 
     return hashArray.reduce(
@@ -110,7 +109,7 @@ export const USE_BASE64 = undefined;
 
 async function emitFileInSingleChunk (
     hash: SHA256Hash,
-    encoding: Undefined<'base64' | 'utf8'>,
+    encoding: undefined | 'base64' | 'utf8',
     streamTracker: TrackingPromiseObj<void>,
     dispatch: EventSource<string | ArrayBuffer>['dispatch']
 ): Promise<void> {
@@ -186,7 +185,7 @@ async function emitFileInSingleChunk (
  */
 export function createFileReadStream (
     hash: SHA256Hash,
-    encoding?: Undefined<'base64' | 'utf8'>
+    encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream {
     // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
@@ -232,12 +231,11 @@ export function createFileReadStream (
 
 /**
  * @private
- * @param {Array<ArrayBuffer>} buffers - MUTATED: The array is emptied to allow garbage
- * collection (if the runtime wants to), so that the contents does not occupy RAM twice when all is
- * done
+ * @param {ArrayBuffer[]} buffers - MUTATED: The array is emptied to allow garbage collection
+ * (if the runtime wants to), so that the contents does not occupy RAM twice when all is done
  * @returns {ArrayBuffer}
  */
-function concatenateBuffersAndClearArray (buffers: Array<ArrayBuffer>): ArrayBuffer {
+function concatenateBuffersAndClearArray (buffers: ArrayBuffer[]): ArrayBuffer {
     let totalLength = 0;
 
     for (const buf of buffers) {
@@ -247,7 +245,7 @@ function concatenateBuffersAndClearArray (buffers: Array<ArrayBuffer>): ArrayBuf
     const newBuffer = new Uint8Array(totalLength);
     let offset = 0;
 
-    let buf: Undefined<ArrayBuffer>;
+    let buf: undefined | ArrayBuffer;
 
     // noinspection AssignmentResultUsedJS
     while ((buf = buffers.shift()) !== undefined) {
@@ -270,7 +268,7 @@ function concatenateBuffersAndClearArray (buffers: Array<ArrayBuffer>): ArrayBuf
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream (encoding?: Undefined<'base64' | 'utf8'>): SimpleWriteStream {
+export function createFileWriteStream (encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream {
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj<FileCreation> = createTrackingPromise();
 
@@ -282,7 +280,7 @@ export function createFileWriteStream (encoding?: Undefined<'base64' | 'utf8'>):
 
     const writeFn = (data: string | ArrayBuffer): void => {
         if (streamEnded) {
-            const err: Error = new Error('Stream already ended');
+            const err = new Error('Stream already ended');
             streamTracker.reject(err);
             throw err;
         }
@@ -339,14 +337,14 @@ export function createFileWriteStream (encoding?: Undefined<'base64' | 'utf8'>):
 
     const endFn = async (): Promise<FileCreation> => {
         if (streamEnded) {
-            const err: Error = new Error('Stream already ended');
+            const err = new Error('Stream already ended');
             streamTracker.reject(err);
             throw err;
         }
 
         // NOTE: Keep this check _after_ the check of streamEnded because below we clear "chunks"
         if (chunks.length === 0) {
-            const err: Error = new Error('No data was received, no file was created');
+            const err = new Error('No data was received, no file was created');
             streamTracker.reject(err);
             throw err;
         }
@@ -355,8 +353,8 @@ export function createFileWriteStream (encoding?: Undefined<'base64' | 'utf8'>):
         let status: FileCreationStatus;
 
         try {
-            let totalUTF8File: Null<string>;
-            let totalBinaryFile: Null<ArrayBuffer>;
+            let totalUTF8File: null | string;
+            let totalBinaryFile: null | ArrayBuffer;
 
             // ALLOW GC TO RECLAIM SPACE
             // "chunks" as well as the respective variable holding the concatenated file is cleared
@@ -373,7 +371,7 @@ export function createFileWriteStream (encoding?: Undefined<'base64' | 'utf8'>):
             } else {
                 // "chunks" array is deliberately emptied in the process of concatenating the
                 // buffers!
-                totalBinaryFile = concatenateBuffersAndClearArray(chunks as Array<ArrayBuffer>);
+                totalBinaryFile = concatenateBuffersAndClearArray(chunks as ArrayBuffer[]);
 
                 hash = await createSHA256ofArrayBuffer(totalBinaryFile);
 

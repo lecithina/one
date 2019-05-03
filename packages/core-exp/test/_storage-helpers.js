@@ -166,7 +166,7 @@ module.exports.init = async function (
 module.exports.getAllFileHashesOfType = async function (
     type/*: string*/
 )/*: Promise<Array<SHA256Hash>>*/ {
-    const hashes/*: Array<SHA256Hash>*/ = await StorageBase.listAllObjectHashes();
+    const hashes/*: SHA256Hash[]*/ = await StorageBase.listAllObjectHashes();
 
     const types = await Promise.all(
         hashes.map(StorageBase.getFileType)

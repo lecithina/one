@@ -16,7 +16,7 @@ import {join} from 'path';
 import {createReadStream, createWriteStream, rename, stat, unlink, ReadStream, Stats, WriteStream} from 'fs';
 import {createHash, Hash} from 'crypto';
 
-import {SHA256Hash, Undefined} from '../core-types';
+import {SHA256Hash} from '../core-types';
 import {FileCreation, ObjectCreationStatus} from '../storage';
 import {getStorageDirs} from './storage-base';
 import {
@@ -61,8 +61,8 @@ function moveFromTempToObjectSpace (
             throw new TypeError('File name is missing (old, new, or both)');
         }
 
-        const oldWithPath: string = join(getStorageDirs('tmp'), oldName);
-        const newWithPath: string = join(getStorageDirs('objects'), newName);
+        const oldWithPath = join(getStorageDirs('tmp'), oldName);
+        const newWithPath = join(getStorageDirs('objects'), newName);
 
         // If renaming fails because the file already exists we delete the temporary file. The
         // context is the fact that ONE stores files under the SHA-256 of their contents, so if
@@ -136,7 +136,7 @@ function moveFromTempToObjectSpace (
  */
 export function createFileReadStream (
     hash: SHA256Hash,
-    encoding?: Undefined<'base64' | 'utf8'>
+    encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream {
     // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
@@ -243,11 +243,11 @@ export function createFileReadStream (
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream (encoding?: Undefined<'base64' | 'utf8'>): SimpleWriteStream {
+export function createFileWriteStream (encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream {
     // Generate a random name for the temporary file by creating a random number sequence of
     // bytes and converting it to a hex string (string length will be twice the number of
     // bytes).
-    const tmpFile: string = createTempFileName();
+    const tmpFile = createTempFileName();
 
     // By definition ONE saves everything using the crypto-hash over the entire buffer (or
     // string) as identifier. Which crypto hash function is used does not matter as long as
@@ -402,7 +402,7 @@ export function storeNodeJSReadStream (
         // Generate a random name for the temporary file by creating a random number sequence of
         // bytes and converting it to a hex string (string length will be twice the number of
         // bytes).
-        const tmpFile: string = createTempFileName();
+        const tmpFile = createTempFileName();
 
         // Since we will only know the name for the blob to be stored after we have fully
         // received it and have its crypto hash we store the stream under a temporary name, to

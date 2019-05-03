@@ -12,7 +12,7 @@
  * @module
  */
 
-import {Null, OneObjectTypes, RecipeObj, SHA256Hash, Undefined} from './core-types';
+import {OneObjectTypes, RecipeObj, SHA256Hash} from './core-types';
 import {concatArrays} from './util/function';
 import {
     AnyObjectCreation,
@@ -48,7 +48,7 @@ type MemoizedTransferFn = (hash: SHA256Hash, optional?: any) => Promise<AnyObjec
  * @typedef {Object} ImporterRequestFunctions
  * @property {function(AccessibleObjectsRequestOptions):Promise<undefined>}
  *   sendAccessibleObjectsEventsRequest
- * @property {function(Array<SHA256Hash>):Promise<undefined>} sendAcknowledgement
+ * @property {function(SHA256Hash[]):Promise<undefined>} sendAcknowledgement
  * @property {function(SHA256Hash,SHA256Hash):Promise<undefined>} sendAuthenticationRequest
  * @property {function(string):Promise<VersionedObjectResult>} getRecipe
  * @property {function(SHA256Hash,?'base64'):Promise<FileCreation>} getBLOB
@@ -56,11 +56,11 @@ type MemoizedTransferFn = (hash: SHA256Hash, optional?: any) => Promise<AnyObjec
  */
 export interface ImporterRequestFunctions {
     sendAccessibleObjectsEventsRequest: (options?: AccessibleObjectsRequestOptions) => Promise<void>;
-    sendAcknowledgement: (ackHashes: Array<SHA256Hash>) => Promise<void>;
+    sendAcknowledgement: (ackHashes: SHA256Hash[]) => Promise<void>;
     sendAuthenticationRequest: (personIdHash: SHA256Hash, personPasswordHash: SHA256Hash) => Promise<void>;
     getBLOB: (hash: SHA256Hash, clob?: boolean) => Promise<FileCreation>;
     getCLOB: (hash: SHA256Hash) => Promise<FileCreation>;
-    getObject: (hash: SHA256Hash, hashesForIdReferences: Null<Array<SHA256Hash>>) => Promise<AnyObjectCreation>;
+    getObject: (hash: SHA256Hash, hashesForIdReferences: null | SHA256Hash[]) => Promise<AnyObjectCreation>;
     getRecipe: (type: string) => Promise<VersionedObjectResult<RecipeObj>>;
 }
 
@@ -95,7 +95,7 @@ export function createRequestFunctions (
     function memoizeTransfer<T extends MemoizedTransferFn> (fn: T): T {
         return (
             (hash: SHA256Hash, ...otherArgs): Promise<AnyObjectCreation | FileCreation> => {
-                let transfer: Undefined<Promise<AnyObjectCreation | FileCreation>> = objectTransfers.get(
+                let transfer: undefined | Promise<AnyObjectCreation | FileCreation> = objectTransfers.get(
                     hash
                 );
 
@@ -104,7 +104,7 @@ export function createRequestFunctions (
                     objectTransfers.set(hash, transfer);
                 }
 
-                const awaitedTransfer: Undefined<TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>>> = awaitedTransfers.get(
+                const awaitedTransfer: undefined | TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>> = awaitedTransfers.get(
                     hash
                 );
 
@@ -153,12 +153,12 @@ export function createRequestFunctions (
      * the object in storage.
      * @private
      * @param {OneObjectTypes} obj
-     * @param {Array<SHA256Hash>} hashesForIdReferences
+     * @param {SHA256Hash[]} hashesForIdReferences
      * @returns {Promise<undefined>}
      */
     async function waitForDependencies (
         obj: Readonly<OneObjectTypes>,
-        hashesForIdReferences: Null<Array<SHA256Hash>>
+        hashesForIdReferences: null | SHA256Hash[]
     ): Promise<void> {
         // Find all hash links in the object. We will wait until they have been stored before we
         // store the current object, in order to guarantee that the tree below this object
@@ -176,7 +176,7 @@ export function createRequestFunctions (
                 hashesForIdReferences
             )
             .map(async hash => {
-                const transfer: Undefined<Promise<AnyObjectCreation | FileCreation>> = objectTransfers.get(
+                const transfer: undefined | Promise<AnyObjectCreation | FileCreation> = objectTransfers.get(
                     hash
                 );
 
@@ -188,7 +188,7 @@ export function createRequestFunctions (
                     return;
                 }
 
-                const awaitedTransfer: Undefined<TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>>> = awaitedTransfers.get(
+                const awaitedTransfer: undefined | TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>> = awaitedTransfers.get(
                     hash
                 );
 
@@ -289,7 +289,7 @@ export function createRequestFunctions (
      * been received and saved, and apps waiting for certain objects to be saved can be sure
      * that the complete subtree for which the current object is the root is available.
      * @param {SHA256Hash} hash
-     * @param {Array<SHA256Hash>} hashesForIdReferences - Hashes of versioned objects accessible
+     * @param {SHA256Hash[]} hashesForIdReferences - Hashes of versioned objects accessible
      * through ID references in the object this function downloads. They were sent by the
      * remote exporter, on the importer side we only see the ID reference (ID hash) in the
      * object, but we have no way of knowing what the concrete object hashes are of the accessible
@@ -298,7 +298,7 @@ export function createRequestFunctions (
      */
     async function sendGetObjectRequest (
         hash: SHA256Hash,
-        hashesForIdReferences: Null<Array<SHA256Hash>>
+        hashesForIdReferences: null | SHA256Hash[]
     ): Promise<AnyObjectCreation> {
         const microdata: unknown = await wsSend(
             MESSAGE_TYPES.GET_OBJECT,
@@ -396,7 +396,7 @@ export function createRequestFunctions (
     /**
      * After they have been fully written to disk by the Chum importer use this function to
      * acknowledge receipt of ONE objects and BLOBs to the Chum exporter.
-     * @param {Array<SHA256Hash>} list
+     * @param {SHA256Hash[]} list
      * @returns {Promise<undefined>}
      */
     async function sendAcknowledgement (list: ReadonlyArray<SHA256Hash>): Promise<void> {

@@ -75,16 +75,19 @@
  * platform-independent.
  */
 
-import {Null, OneUnversionedObjectTypes, SHA256Hash} from '../core-types';
-import {StorageDirTypes} from '../storage-base-common';
+import {OneUnversionedObjectTypes, SHA256Hash} from '../core-types';
 import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage';
 import {createCryptoHash} from './crypto-helpers';
 import {getTypeFromMicrodata} from '../util/object';
 import {convertObjToMicrodata} from '../object-to-microdata';
-import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common';
+import {
+    CREATION_STATUS,
+    decorateAsFileNotFoundError,
+    StorageDirTypes
+} from '../storage-base-common';
 import {isHash} from '../util/type-checks';
 
-let database: Null<IDBDatabase> = null;
+let database: null | IDBDatabase = null;
 
 const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps'];
 
@@ -500,7 +503,7 @@ export async function getNCharacters (
         throw new TypeError('No filename given');
     }
 
-    const value: string = await readUTF8TextFile(filename);
+    const value = await readUTF8TextFile(filename);
 
     return value.substr(position, length);
 }
@@ -538,10 +541,10 @@ export function exists (
 
 /**
  * @static
- * @returns {Promise<Array<string>>} Returns an array of all SHA-256 hashes representing objects
+ * @returns {Promise<string[]>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
+export function listAllObjectHashes (): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = getDbInstance().transaction('objects');
 
@@ -560,10 +563,10 @@ export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
 
 /**
  * @static
- * @returns {Promise<Array<string>>} Returns an array of all SHA-256 hashes representing objects
+ * @returns {Promise<string[]>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
+export function listAllIdHashes (): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = getDbInstance().transaction('version-maps');
 
@@ -582,10 +585,10 @@ export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
 
 /**
  * @static
- * @returns {Promise<Array<string>>} Returns an array of all SHA-256 hashes representing objects
+ * @returns {Promise<string[]>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-export function listAllReverseMapNames (): Promise<Array<string>> {
+export function listAllReverseMapNames (): Promise<string[]> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = getDbInstance().transaction('reverse-maps');
 
@@ -614,7 +617,7 @@ export function listAllReverseMapNames (): Promise<Array<string>> {
 export async function getFileType (
     hash: SHA256Hash
 ): Promise<string | 'BINARY'> {
-    const firstChars: string = await getNCharacters(hash);
+    const firstChars = await getNCharacters(hash);
 
     return getTypeFromMicrodata(firstChars);
 }
@@ -667,7 +670,7 @@ function storeObjs<T extends OneUnversionedObjectTypes> (
     data: Array<[T, string, SHA256Hash]>
 ): Promise<Array<UnversionedObjectResult<T>>> {
     return new Promise((resolve, reject): void => {
-        const results: Array<UnversionedObjectResult<T>> = [];
+        const results: UnversionedObjectResult<T>[] = [];
         const transaction: IDBTransaction = getDbInstance().transaction('objects', 'readwrite');
         const objectStore: IDBObjectStore = transaction.objectStore('objects');
 
@@ -710,19 +713,19 @@ function storeObjs<T extends OneUnversionedObjectTypes> (
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
  * @static
  * @async
- * @param {Array<OneUnversionedObjectTypes>} objs - Unversioned ONE objects in Javascript object
+ * @param {OneUnversionedObjectTypes[]} objs - Unversioned ONE objects in Javascript object
  * form.
- * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
+ * @returns {Promise<UnversionedObjectResult[]>} A promise with the result of the object
  * creation.
  */
-export async function storeUnversionedObjects <T extends OneUnversionedObjectTypes> (
+export async function storeUnversionedObjects<T extends OneUnversionedObjectTypes> (
     objs: ReadonlyArray<T>
 ): Promise<Array<UnversionedObjectResult<T>>> {
     return storeObjs(
         await Promise.all(
             objs.map(
                 async (obj: T): Promise<StoreObjTriple<T>> => {
-                    const microdata: string = convertObjToMicrodata(obj);
+                    const microdata = convertObjToMicrodata(obj);
 
                     return [
                         obj,

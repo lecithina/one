@@ -177,7 +177,7 @@ export async function exists (
  * @async
  * @returns {Promise<SHA256Hash[]>}
  */
-export async function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
+export async function listAllObjectHashes (): Promise<SHA256Hash[]> {
     throw new Error('dummy');
 }
 
@@ -186,16 +186,16 @@ export async function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
  * @async
  * @returns {Promise<SHA256Hash[]>}
  */
-export async function listAllIdHashes (): Promise<Array<SHA256Hash>> {
+export async function listAllIdHashes (): Promise<SHA256Hash[]> {
     throw new Error('dummy');
 }
 
 /**
  * @static
  * @async
- * @returns {Promise<Array<string>>}
+ * @returns {Promise<string[]>}
  */
-export async function listAllReverseMapNames (): Promise<Array<string>> {
+export async function listAllReverseMapNames (): Promise<string[]> {
     throw new Error('dummy');
 }
 
@@ -238,9 +238,9 @@ export async function storeUTF8Clob (str: string): Promise<FileCreation> {
  * @private
  * @static
  * @async
- * @param {Array<OneUnversionedObjectTypes>} objs - Unversioned ONE objects in Javascript object
+ * @param {OneUnversionedObjectTypes[]} objs - Unversioned ONE objects in Javascript object
  * form.
- * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
+ * @returns {Promise<UnversionedObjectResult[]>} A promise with the result of the object
  * creation.
  */
 export async function storeUnversionedObjects<T extends OneUnversionedObjectTypes> (

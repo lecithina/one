@@ -123,7 +123,7 @@ export async function getObject (hash: SHA256Hash): Promise<OneObjectTypes> {
  * @static
  * @async
  * @param {SHA256Hash} hash - A filename
- * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} type - Any one of the type string
+ * @param {(OneObjectTypeNames|OneObjectTypeNames[])} type - Any one of the type string
  * constant from ONE object recipes for any ONE object, or an array of those names.
  * @returns {Promise<OneObjectTypes>} Resolves with a ONE object created from the contents of the
  * file referenced by "hash" - if possible. The promise is rejected with an Error whose name

@@ -11,7 +11,6 @@
 
 import {Server as WebSocketServer, default as WebSocket} from 'ws';
 
-import {Undefined, Void} from '../core-types';
 import {MsgResponseObject} from '../websocket-promisifier';
 import {isNumber, isObject, isString} from '../util/type-checks';
 
@@ -21,7 +20,7 @@ import {isNumber, isObject, isString} from '../util/type-checks';
  * @property {0} channel - Always 0
  * @property {number} requestId
  * @property {0} type - Always 0
- * @property {Array<string>} args
+ * @property {string[]} args
  */
 interface RegistrationRequestMsg {
     channel: 0;
@@ -52,7 +51,7 @@ const Groups: Map<string, Set<WebSocket>> = new Map();
  * @param {...*} args
  * @returns {undefined}
  */
-function log (...args: Array<unknown>): void {
+function log (...args: unknown[]): void {
     if (!suppressLogs) {
         console.log(...args);
     }
@@ -95,7 +94,7 @@ function ensureRegistrationMsg (thing: unknown): RegistrationRequestMsg {
  * @param {*} msg
  * @returns {undefined|string} Returns the group name or undefined
  */
-function registerNewClient (ws: WebSocket, msg: unknown): Void<string> {
+function registerNewClient (ws: WebSocket, msg: unknown): void | string {
     // NOTE: CLOSE CODES 4001, 4002
     // These magic numbers are used in ONE's websocket-promisifier module. No import() of the enum
     // used there because the comm.server may not have the ONE source code always available.
@@ -124,7 +123,7 @@ function registerNewClient (ws: WebSocket, msg: unknown): Void<string> {
     // Saved in a const for static type analysis to accept that it is immutable
     const [groupName] = msgObj.args;
 
-    const currentMembers: Undefined<Set<WebSocket>> = Groups.get(groupName);
+    const currentMembers: undefined | Set<WebSocket> = Groups.get(groupName);
 
     if (currentMembers === undefined) {
         Groups.set(groupName, new Set([ws]));
@@ -173,7 +172,7 @@ function broadcastMessageToGroup (
     message: string | ArrayBuffer,
     msgOriginWs?: WebSocket
 ): void {
-    const allMemberWs: Undefined<Set<WebSocket>> = Groups.get(groupName);
+    const allMemberWs: undefined | Set<WebSocket> = Groups.get(groupName);
 
     if (!allMemberWs) {
         throw new Error(`No member Set object for group ${groupName}`);
@@ -188,7 +187,7 @@ function broadcastMessageToGroup (
     }
 }
 
-let wss: Undefined<WebSocket.Server> = undefined;
+let wss: undefined | WebSocket.Server = undefined;
 let suppressLogs = false;
 
 /**
@@ -200,7 +199,7 @@ function onConnection (ws: WebSocket): void {
     log('A client connected.');
 
     // This variable is also used as "isConnected?" flag
-    let groupName: Void<string>;
+    let groupName: void | string;
 
     let isAlive = true;
 
@@ -225,7 +224,7 @@ function onConnection (ws: WebSocket): void {
         clearInterval(interval);
 
         if (typeof groupName === 'string') {
-            const currentMembers: Undefined<Set<WebSocket>> = Groups.get(groupName);
+            const currentMembers: undefined | Set<WebSocket> = Groups.get(groupName);
 
             if (!currentMembers) {
                 throw new Error(`No member Set object for group ${groupName}`);

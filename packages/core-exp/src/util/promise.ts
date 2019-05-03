@@ -11,7 +11,6 @@
  * @module
  */
 
-import {Undefined} from '../core-types';
 import {createMessageBus, MessageBusObj} from '../message-bus';
 import {isFunction, isObject} from './type-checks';
 
@@ -102,7 +101,7 @@ export async function timeout<T> (
         return promise;
     }
 
-    const errorMsg: string = `Timeout: ${txt}`;
+    const errorMsg = `Timeout: ${txt}`;
 
     // The "await" (some day) allows a complete async. stacktrace
     return await Promise.race([
@@ -134,7 +133,7 @@ export async function timeout<T> (
 //         // for the .length property. A micro-optimization that really does not matter because
 //         // using a native Promise is slow compared to that, and the loop will likely always be a
 //         // very short one.
-//         let pending: number = promises.length;
+//         let pending = promises.length;
 //
 //         promises.forEach((promise: Promise<*>): void => {
 //             promise
@@ -177,7 +176,7 @@ export async function timeout<T> (
  * .then(..) to the returned promise is guaranteed to execute only after everything in the chain
  * has been executed.
  */
-function serialize<T> (...functions: Array<(...args: Array<any>) => Promise<T>>): Promise<T> {
+function serialize<T> (...functions: Array<(...args: any[]) => Promise<T>>): Promise<T> {
     // Get and EXECUTE the first function to make it the start of the chain. If it does not return
     // a promise the returned value will be turned into one below.
     // No try/catch plus "await" here even though we expect this to be an async function: This
@@ -256,13 +255,13 @@ const promiseTypes: Map<string, Promise<any>> = new Map();
  */
 export async function serializeWithType<T> (
     type: string,
-    ...functions: ReadonlyArray<(...args: Array<any>) => Promise<T>>
+    ...functions: ReadonlyArray<(...args: any[]) => Promise<T>>
 ): Promise<T> {
     if (functions.length === 0) {
         throw new Error('Expected functions as parameters');
     }
 
-    let p: Undefined<Promise<T>> = promiseTypes.get(type);
+    let p = promiseTypes.get(type);
 
     if (p instanceof Promise) {
         // Add new elements to an existing serialization chain's last promise-producing element.
@@ -328,7 +327,7 @@ export function settleParallel<T> (
  * @returns {Promise<*>}
  */
 async function retryFn<T> (
-    fn: (...args: Array<any>) => Promise<T>,
+    fn: (...args: any[]) => Promise<T>,
     delay: number,
     delayMultiplier: number,
     retries: number
@@ -363,7 +362,7 @@ async function retryFn<T> (
  * @returns {Promise<T>} Resolves with whatever the given function fn returns
  */
 export async function retry<T> (
-    fn: (...args: Array<any>) => Promise<T>,
+    fn: (...args: any[]) => Promise<T>,
     {
         // Defaults when an object is provided but not all properties
         delay = 600,

@@ -161,13 +161,7 @@
  * @module
  */
 
-import {
-    AnyObject,
-    OneObjectTypeNames,
-    OneObjectTypes,
-    RecipeRule,
-    Undefined, Void
-} from './core-types';
+import {AnyObject, OneObjectTypeNames, OneObjectTypes, RecipeRule} from './core-types';
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {isHash, isString} from './util/type-checks';
 
@@ -355,7 +349,7 @@ export function parseValue (
     // When/if needed - not yet, apparently (replaces "rule" in the code)
     // const actualRule: RecipeRule = resolveRuleInheritance(rule);
 
-    let refType: Undefined<'Reference' | 'ReferenceToBlob' | 'ReferenceToClob' | 'ReferenceToId'>;
+    let refType: undefined | 'Reference' | 'ReferenceToBlob' | 'ReferenceToClob' | 'ReferenceToId';
 
     if (rule.referenceTo instanceof Set) {
         refType = 'Reference';
@@ -463,10 +457,10 @@ export function parseValue (
 export function parseArrayOfValues (
     rule: RecipeRule,
     CONTEXT: ParseContext
-): Void<Array<unknown>> {
-    const values: Array<unknown> = [];
+): void | unknown[] {
+    const values = [];
 
-    let value: Undefined<unknown>;
+    let value;
 
     do {
         value = parseValue(rule, CONTEXT);
@@ -494,10 +488,10 @@ function parseNestedData (
     rules: ReadonlyArray<RecipeRule>,
     itemprop: string,
     CONTEXT: ParseContext
-): Void<AnyObject> {
+): void | AnyObject {
     // The type is the last word in the URL value of attribute "itemtype":
     // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
-    const startStr: string = `<span itemprop="${itemprop}">`;
+    const startStr = `<span itemprop="${itemprop}">`;
 
     if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
         // We expect an included nested object. Not finding an object is okay, since all
@@ -617,7 +611,7 @@ export function parseData (
  * @throws {Error}
  */
 function parseHeaderMain (
-    expectedType: Undefined<Set<OneObjectTypeNames | '*'>>,
+    expectedType: undefined | Set<OneObjectTypeNames | '*'>,
     CONTEXT: ParseContext
 ): OneObjectTypeNames {
     // Find the type string: between the end of startStr and "> completing the tag
@@ -656,10 +650,10 @@ function parseHeaderMain (
  * @throws {Error}
  */
 function parseInnerHeader (
-    expectedType: Undefined<Set<OneObjectTypeNames | '*'>>,
+    expectedType: undefined | Set<OneObjectTypeNames | '*'>,
     itemprop: string,
     CONTEXT: ParseContext
-): Void<OneObjectTypeNames> {
+): void | OneObjectTypeNames {
     if (itemprop === undefined) {
         throw new TypeError('Parameter "itemprop" is undefined');
     }
@@ -708,7 +702,7 @@ function parseInnerHeader (
  * @throws {Error}
  */
 export function parseHeader (
-    expectedType: Undefined<Set<OneObjectTypeNames | '*'>>,
+    expectedType: undefined | Set<OneObjectTypeNames | '*'>,
     CONTEXT: ParseContext
 ): OneObjectTypeNames {
     // The type is the last word in the URL value of attribute "itemtype":
@@ -788,8 +782,8 @@ export function parseInnerObject (
     expectedType: Set<OneObjectTypeNames | '*'>,
     itemprop: string,
     CONTEXT: ParseContext
-): Void<OneObjectTypes> {
-    const type: Void<OneObjectTypeNames> = parseInnerHeader(expectedType, itemprop, CONTEXT);
+): void | OneObjectTypes {
+    const type = parseInnerHeader(expectedType, itemprop, CONTEXT);
 
     if (type !== undefined) {
         return parseObjectMain(type, CONTEXT);
@@ -859,7 +853,7 @@ export function parseObject (
  *
  * @static
  * @param {string} html - One object in HTML (MicroData) representation
- * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] - An optional expected
+ * @param {(OneObjectTypeNames|OneObjectTypeNames[])} [expectedType] - An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
  * `TypeError` when attempting to parse the microdata. Leaving this parameter undefined or
  * setting it to '*' disables the type check.

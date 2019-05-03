@@ -147,7 +147,7 @@ const SIMULTANEOUS_ITERATORS = 2;
 const createIteratorObjectCb = (
     shouldStop: () => boolean,
     cutoffTimestamp: number,
-    addIdLinkHashes: (hashes: Array<SHA256Hash>) => void,
+    addIdLinkHashes: (hashes: SHA256Hash[]) => void,
     addHashAndWaitForRemote: AddHashToCollectionAndWait
 ): HashesCollectorFn => async (
     objectData: IteratorCbParam
@@ -202,7 +202,7 @@ const createIteratorObjectCb = (
  * @private
  * @param {HashesCollectorFn} collector
  * @param {number} _createdAfter - TODO why is this here
- * @param {function(Array<SHA256Hash>)} addIdLinkHashes - The cache used to subscribe to version
+ * @param {function(SHA256Hash[])} addIdLinkHashes - The cache used to subscribe to version
  * map update events
  * @param {boolean} idObjectsLatestOnly
  * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
@@ -214,7 +214,7 @@ const createIteratorObjectCb = (
 const createIterateOverAccessibleGraphFn = (
     collector: HashesCollectorFn,
     _createdAfter: number,
-    addIdLinkHashes: (hashes: Array<SHA256Hash>) => void,
+    addIdLinkHashes: (hashes: SHA256Hash[]) => void,
     idObjectsLatestOnly: boolean
 ): GraphIteratorFn => async (
     {hash, timestamp}: HashAndTimestamp | HashAndIdHashAndTimestamp
@@ -262,7 +262,7 @@ const createIterateOverAccessibleGraphFn = (
  * @private
  * @param {HashesCollectorFn} onIteratorObject
  * @param {number} createdAfter
- * @param {function(Array<SHA256Hash>)} addIdLinkHashes - The cache used to subscribe to version
+ * @param {function(SHA256Hash[])} addIdLinkHashes - The cache used to subscribe to version
  * map update events
  * @param {boolean} idObjectsLatestOnly
  * @returns {ProcessAccessObjsDataFn} Returns a function that processes Access objects using the
@@ -272,7 +272,7 @@ const createIterateOverAccessibleGraphFn = (
 const createProcessAccessObjDataFn = (
     onIteratorObject: HashesCollectorFn,
     createdAfter: number,
-    addIdLinkHashes: (hashes: Array<SHA256Hash>) => void,
+    addIdLinkHashes: (hashes: SHA256Hash[]) => void,
     idObjectsLatestOnly: boolean
 ): ProcessAccessObjsDataFn => async (
     accessObjectData: ReadonlyArray<HashAndIdHashAndTimestamp>
@@ -288,14 +288,14 @@ const createProcessAccessObjDataFn = (
     // StopIteratorError was deliberately thrown
     let iteratorsCompleted = true;
 
-    const mutableCloneOfAccessObjectData: Array<HashAndIdHashAndTimestamp> = Array.from(
+    const mutableCloneOfAccessObjectData: HashAndIdHashAndTimestamp[] = Array.from(
         accessObjectData
     );
 
     while (mutableCloneOfAccessObjectData.length > 0 && iteratorsCompleted) {
         // SERIAL EXECUTION in constant small steps - no use issuing too much I/O
         // eslint-disable-next-line no-await-in-loop
-        const values: Array<boolean> = await Promise.all(
+        const values: boolean[] = await Promise.all(
             mutableCloneOfAccessObjectData
             .splice(-SIMULTANEOUS_ITERATORS)
             .map((data: HashAndIdHashAndTimestamp): Promise<boolean> =>
@@ -401,7 +401,7 @@ export const createFindAccessibleObjects = (
     // the given Person ID. Nodes may be shared between the graphs. The "createdAfter" timestamp
     // is used to filter "Access" graph roots, but not "AccessMutable" roots (they may contain
     // ID hash links which may link to objects newer than the root).
-    const accessObjectData: Array<HashAndIdHashAndTimestamp> = await findAccessObjsForPerson(
+    const accessObjectData: HashAndIdHashAndTimestamp[] = await findAccessObjsForPerson(
         personIdUsedByRemote, createdAfter
     );
 
@@ -412,7 +412,7 @@ export const createFindAccessibleObjects = (
 
     // Used when keepRunning is true, then we need to monitor ID object link hashes for updates
     const idLinkHashes: Set<SHA256Hash> = new Set();
-    const addIdLinkHashes = (idHashes: Array<SHA256Hash>): void => idHashes.forEach(
+    const addIdLinkHashes = (idHashes: SHA256Hash[]): void => idHashes.forEach(
         (idHash: SHA256Hash) => idLinkHashes.add(idHash)
     );
     const hasIdLinkHash: (hash: SHA256Hash) => boolean = (idHash: SHA256Hash) => idLinkHashes.has(

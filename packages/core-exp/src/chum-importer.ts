@@ -12,7 +12,7 @@
  * @module
  */
 
-import {RecipeObj, SHA256Hash, Undefined} from './core-types';
+import {RecipeObj, SHA256Hash} from './core-types';
 import {WriteStorageApi} from './storage';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 import {createRequestFunctions, ImporterRequestFunctions} from './chum-importer-request-functions';
@@ -216,9 +216,7 @@ export async function createChumImporter ({
         importerTracker.reject(err);
     };
 
-    const RequestFunctions: ImporterRequestFunctions = createRequestFunctions(
-        WriteStorage, WebsocketObj.send
-    );
+    const RequestFunctions = createRequestFunctions(WriteStorage, WebsocketObj.send);
 
     MessageBus.send(
         'log',
@@ -235,7 +233,7 @@ export async function createChumImporter ({
     // When we need to retrieve a recipe from the remote it is only registered with the running
     // instance in memory. We collect all recipes and only at the end register them with the
     // Instance object in storage.
-    const newRecipes: Array<RecipeObj> = [];
+    const newRecipes: RecipeObj[] = [];
     const logNewRecipe = (newRecipe: RecipeObj): void => {
         // Transfers are memoized, so we don't get duplicate network transfers, but we may still
         // get duplicate results here. It's probably not worth adding a separate Set() structure
@@ -300,7 +298,7 @@ export async function createChumImporter ({
         maxNotificationDelay
     });
 
-    let importerError: Undefined<Error>;
+    let importerError;
 
     // This tracking promise lets us wait for one of the end conditions
     try {

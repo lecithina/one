@@ -42,11 +42,11 @@ let STORAGE_BASE = '/spiffs/';
  * @private
  * @static
  * @param {(undefined|'o'|'v'|'r')} [typeChar='o'] - The first letter of the `StorageDirTypes` type
- * @returns {Array<string>} Synchronous I/O on this platform, so the return value is not a promise
+ * @returns {string[]} Synchronous I/O on this platform, so the return value is not a promise
  */
-function readdir (typeChar: string = 'o'): Array<string> {
+function readdir (typeChar: string = 'o'): string[] {
     const iterator = new Iterator(STORAGE_BASE);
-    const files: Array<string> = [];
+    const files: string[] = [];
     let item;
 
     // noinspection JSAssignmentUsedAsCondition,AssignmentResultUsedJS
@@ -394,33 +394,33 @@ export async function exists (  // eslint-disable-line require-await
 
 /**
  * @static
- * @returns {Promise<Array<string>>}
+ * @returns {Promise<string[]>}
  */
-export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
+export function listAllObjectHashes (): Promise<SHA256Hash[]> {
     return new Promise((resolve, _reject): void => {
         resolve(
-            readdir() as Array<SHA256Hash>
+            readdir() as SHA256Hash[]
         );
     });
 }
 
 /**
  * @static
- * @returns {Promise<Array<string>>}
+ * @returns {Promise<string[]>}
  */
-export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
+export function listAllIdHashes (): Promise<SHA256Hash[]> {
     return new Promise((resolve, _reject): void => {
         resolve(
-            readdir('v') as Array<SHA256Hash>
+            readdir('v') as SHA256Hash[]
         );
     });
 }
 
 /**
  * @static
- * @returns {Promise<Array<string>>}
+ * @returns {Promise<string[]>}
  */
-export function listAllReverseMapNames (): Promise<Array<string>> {
+export function listAllReverseMapNames (): Promise<string[]> {
     return new Promise((resolve, _reject): void => {
         resolve(
             readdir('r')
@@ -480,9 +480,9 @@ export async function storeUTF8Clob (str: string): Promise<FileCreation> {
  *
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
  * @static
- * @param {Array<OneUnversionedObjectTypes>} _objs - Ignored because on this platform this
+ * @param {OneUnversionedObjectTypes[]} _objs - Ignored because on this platform this
  * function has not been implemented
- * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
+ * @returns {Promise<UnversionedObjectResult[]>} A promise with the result of the object
  * creation.
  */
 export function storeUnversionedObjects<T extends OneUnversionedObjectTypes> (

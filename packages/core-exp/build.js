@@ -202,7 +202,7 @@ async function deleteDirectory (dir) {
 }
 
 /**
- * @param {Array<string>} directories
+ * @param {string[]} directories
  * @param {boolean} [clean=false]
  * @returns {Promise<void>}
  */

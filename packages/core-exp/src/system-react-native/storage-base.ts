@@ -85,7 +85,7 @@ export function getStorageDirs (type: StorageDirTypes): string {
  * @param {...string} directories
  * @returns {Promise<undefined>}
  */
-async function mkDirs (...directories: Array<string>): Promise<void> {
+async function mkDirs (...directories: string[]): Promise<void> {
     // We don't just return the promise because this is a syntactically cheap way to return
     // the promised (no pun intended) undefined (void) for success
     await Promise.all(
@@ -112,11 +112,11 @@ async function mkDirs (...directories: Array<string>): Promise<void> {
  * @param {...string} directories
  * @returns {Promise<undefined>}
  */
-async function wipeStorageFn (...directories: Array<string>): Promise<void> {
+async function wipeStorageFn (...directories: string[]): Promise<void> {
     await Promise.all(
         directories.map(
             async (directory: string) => {
-                const files: Array<string> = await ls(directory);
+                const files: string[] = await ls(directory);
                 await Promise.all(
                     files.map((file: string) => unlink(directory + '/' + file))
                 );
@@ -391,9 +391,9 @@ export async function exists (
 /**
  * @static
  * @async
- * @returns {Promise<Array<string>>}
+ * @returns {Promise<string[]>}
  */
-export async function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
+export async function listAllObjectHashes (): Promise<SHA256Hash[]> {
     // The "await" (some day) allows a complete async. stacktrace
     return await ls(STORAGE_DIR.objects);
 }
@@ -401,9 +401,9 @@ export async function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
 /**
  * @static
  * @async
- * @returns {Promise<Array<string>>}
+ * @returns {Promise<string[]>}
  */
-export async function listAllIdHashes (): Promise<Array<SHA256Hash>> {
+export async function listAllIdHashes (): Promise<SHA256Hash[]> {
     // The "await" (some day) allows a complete async. stacktrace
     return await ls(STORAGE_DIR['version-maps']);
 }
@@ -411,9 +411,9 @@ export async function listAllIdHashes (): Promise<Array<SHA256Hash>> {
 /**
  * @static
  * @async
- * @returns {Promise<Array<string>>}
+ * @returns {Promise<string[]>}
  */
-export async function listAllReverseMapNames (): Promise<Array<string>> {
+export async function listAllReverseMapNames (): Promise<string[]> {
     // The "await" (some day) allows a complete async. stacktrace
     return await ls(STORAGE_DIR['reverse-maps']);
 }
@@ -471,9 +471,9 @@ export async function storeUTF8Clob (str: string): Promise<FileCreation> {
  *
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
  * @static
- * @param {Array<OneUnversionedObjectTypes>} _objs - Ignored on this platform (RN) because the
+ * @param {OneUnversionedObjectTypes[]} _objs - Ignored on this platform (RN) because the
  * function has not been implemented
- * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
+ * @returns {Promise<UnversionedObjectResult[]>} A promise with the result of the object
  * creation.
  */
 export function storeUnversionedObjects<T extends OneUnversionedObjectTypes> (

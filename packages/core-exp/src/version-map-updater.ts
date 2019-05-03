@@ -42,7 +42,7 @@
  */
 
 import {FileCreationStatus, VersionUpdatePolicyValues} from './storage';
-import {SHA256Hash, Undefined} from './core-types';
+import {SHA256Hash} from './core-types';
 import {serializeWithType} from './util/promise';
 import {
     appendUTF8SystemMapFile,
@@ -105,7 +105,7 @@ async function serializedAppendEntry (
     objectHash: SHA256Hash,
     status: FileCreationStatus,
     versionMapUpdatePolicy: VersionUpdatePolicyValues
-): Promise<Undefined<number>> {
+): Promise<undefined | number> {
     // To ensure every object has at least one entry for its creation in the version map
     // (otherwise we would not be able to find it using the ID object): Overwrite the version
     // map policy and set to ALWAYS if the object is new
@@ -126,12 +126,12 @@ async function serializedAppendEntry (
     // normal length is 13 string characters, we use a fixed length for easier parsing, and 16
     // characters will be enough until ca. the year 275760, assuming a milliseconds-since-1970
     // timestamp as we have now (https://stackoverflow.com/a/11526569/544779).
-    const timestampNumeric: number = Date.now();
-    const timestampString: string = timestampNumeric.toString().padStart(16, '0');
+    const timestampNumeric = Date.now();
+    const timestampString = timestampNumeric.toString().padStart(16, '0');
 
     // Every character counts including the final newline. When we query this file we use the
     // fixed hash string lengths and the knowledge that the last character of the file is a newline.
-    const newEntry: string = timestampString + ',' + planHash + ',' + objectHash + '\n';
+    const newEntry = timestampString + ',' + planHash + ',' + objectHash + '\n';
 
     // The fast path and an early exit: No reading of the file, and we append instead of writing
     // the whole file. This also creates the file if it does not exist yet. "Always" is the
@@ -148,7 +148,7 @@ async function serializedAppendEntry (
     // writing the object we have a status of "new" for the object file the version map policy
     // is set to ALWAYS.
 
-    const mapData: string = await readUTF8TextFile(idHash, 'version-maps');
+    const mapData = await readUTF8TextFile(idHash, 'version-maps');
 
     // Note: Duplicate keys (Plan hashes) are okay! Even duplicate key/value entries.
 
@@ -211,7 +211,7 @@ export function createVersionMapOrAppendEntry (
     objectHash: SHA256Hash,
     status: FileCreationStatus,
     versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
-): Promise<Undefined<number>> {
+): Promise<undefined | number> {
     checkHashParameters(idHash, planHash, objectHash);
 
     return serializeWithType(
@@ -221,7 +221,7 @@ export function createVersionMapOrAppendEntry (
         // the other, then one writes the new file, then the other. We can also limit
         // serialization to operations on one and the same map file.
         'Storage.write VersionMap ' + idHash,
-        (): Promise<Undefined<number>> =>
+        (): Promise<undefined | number> =>
             serializedAppendEntry(
                 idHash, planHash, objectHash, status, versionMapUpdatePolicy
             )
@@ -240,9 +240,9 @@ async function serializedRemoveEntry (
     planHash: SHA256Hash,
     objectHash: SHA256Hash
 ): Promise<boolean> {
-    const mapData: string = await readUTF8TextFile(idHash, 'version-maps');
+    const mapData = await readUTF8TextFile(idHash, 'version-maps');
 
-    const newMapData: string = mapData.replace(
+    const newMapData = mapData.replace(
         // Match the 16 character timestamp plus the given Plan hash + ',' separator plus the given
         // object hash, plus the entry separator \n
         // "global" flag: Duplicates (but ignoring the value of the timestamp) are possible

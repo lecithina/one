@@ -12,7 +12,7 @@
  * @module
  */
 
-import {AnyFunction, SHA256Hash, Void} from './core-types';
+import {AnyFunction, SHA256Hash} from './core-types';
 import {ExporterStats} from './chum-exporter';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 import {TrackingPromiseObj} from './util/promise';
@@ -107,7 +107,7 @@ export const createOnAuthenticatedFn = ({
         return true;  // Hash was added
     };
 
-    const getAccessibleHashStatus = (hash: SHA256Hash): Void<boolean> => accessibleHashes.get(hash);
+    const getAccessibleHashStatus = (hash: SHA256Hash): void | boolean => accessibleHashes.get(hash);
 
     const addUnacknowledged = (hash: SHA256Hash): void => {
         exporterStats.sentWaitingForImporterAck.add(hash);

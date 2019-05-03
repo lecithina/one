@@ -117,8 +117,8 @@ type OneTest$VersionedReferenceTestObj = {
     versionedRef?: Array<{type: 'Reference', hash: string}>,
     unversionedRef?: Array<{type: 'Reference', hash: string}>,
     idRef?: Array<{type: 'ReferenceToId', idHash: string}>,
-    clob?: Array<string>,
-    blob?: Array<string>
+    clob?: string[],
+    blob?: string[]
 };
 
 type OneTest$MatryoschkaObj = {|
@@ -131,18 +131,18 @@ type OneTest$IdPropIsReference = {|
     type: 'OneTest$IdPropIsReference',
     id1: Array<{type: 'Reference', hash: string} | {type: 'Person', email: string}>,
     id2: Array<{inner: {type: 'Reference', hash: string} | {type: 'Person', email: string}}>,
-    data: Array<string>
+    data: string[]
 |};
 
 type OneTest$TestVersionedObj = {|
     type: 'OneTest$TestVersioned',
-    id: Array<string>,
-    data: Array<string>
+    id: string[],
+    data: string[]
 |};
 
 type OneTest$TestUnversionedObj = {|
     type: 'OneTest$TestUnversioned',
-    data: Array<string>
+    data: string[]
 |};
 
 type OneTest$ClobAttachmentObj = {|

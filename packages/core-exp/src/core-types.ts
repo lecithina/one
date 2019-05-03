@@ -33,7 +33,7 @@ export type SHA256Hash = string & {_: 'SHA256Hash'};
  * @private
  * @typedef {Function} AnyFunction
  */
-export type AnyFunction = (...args: Array<any>) => any;
+export type AnyFunction = (...args: any[]) => any;
 
 /**
  * The same as {@link AnyFunction} but the function must return a promise.
@@ -41,7 +41,7 @@ export type AnyFunction = (...args: Array<any>) => any;
  * @typedef {Function} AnyAsyncFunction
  * @returns {Promise<*>} Returns a promise
  */
-export type AnyAsyncFunction = (...args: Array<any>) => Promise<any>;
+export type AnyAsyncFunction = (...args: any[]) => Promise<any>;
 
 /**
  * The generic type "Object" was deprecated, but having a simple word is much more readable than
@@ -51,31 +51,6 @@ export type AnyAsyncFunction = (...args: Array<any>) => Promise<any>;
  * @typedef {Object} AnyObject
  */
 export type AnyObject = Record<string, unknown>
-
-/**
- * This is a shortcut type so that instead of having to write the lengthy `void | T` one can
- * simply write `Undefined<T>`. This is better than writing `?T` because that would include `null`.
- * @private
- * @typedef {undefined|T} Undefined
- */
-export type Undefined<T> = undefined | T;
-
-/**
- * In TypeScript `void` and `undefined` both mean `undefined`. However, TypeScript gives special
- * meaning "no return value" to `void`, which should only be used for function return types.
- * This causes problems
- * @private
- * @typedef {undefined|T} Undefined
- */
-export type Void<T> = void | undefined | T;
-
-/**
- * This is a shortcut type so that instead of having to write the lengthy `null | T` one can
- * simply write `Null<T>`. This is better than writing `?T` because that would include `undefined`.
- * @private
- * @typedef {null|T} Null
- */
-export type Null<T> = null | T;
 
 /**
  * A list of all string constants for all ONE object types for which we have a recipe.
@@ -277,14 +252,14 @@ export interface AccessIdObj {
  * depending on if the directed graph of ONE objects it points to contains any ID object links.
  * @property {ReferenceObj} object A versioned or unversioned object link to a concrete
  * versioned or unversioned object that the access rights are being set for.
- * @property {Array<ReferenceToIdObj>} [person] An array of ID references to Person  objects. The
+ * @property {ReferenceToIdObj[]} [person] An array of ID references to Person  objects. The
  * right is granted to *all* versions of a referenced Person ID object.
- * @property {Array<ReferenceToIdObj>} [group] An array of ID references to Group objects. *Only
+ * @property {ReferenceToIdObj[]} [group] An array of ID references to Group objects. *Only
  * the latest version* of a group is granted access!
  */
 export interface AccessObj extends AccessIdObj {
-    person: Array<ReferenceToIdObj>;
-    group: Array<ReferenceToIdObj>;
+    person: ReferenceToIdObj[];
+    group: ReferenceToIdObj[];
 }
 
 /**
@@ -312,14 +287,14 @@ export interface IdAccessIdObj {
  * depending on if the directed graph of ONE objects it points to contains any ID object links.
  * @property {ReferenceToIdObj} id A reference to all versions of an ID object that the access
  * rights are being set for.
- * @property {Array<ReferenceToIdObj>} [person] An array of ID references to Person  objects. The
+ * @property {ReferenceToIdObj[]} [person] An array of ID references to Person  objects. The
  * right is granted to *all* versions of a referenced Person ID object.
- * @property {Array<ReferenceToIdObj>} [group] An array of ID references to Group objects. *Only
+ * @property {ReferenceToIdObj[]} [group] An array of ID references to Group objects. *Only
  * the latest version* of a group is granted access!
  */
 export interface IdAccessObj extends IdAccessIdObj {
-    person: Array<ReferenceToIdObj>;
-    group: Array<ReferenceToIdObj>;
+    person: ReferenceToIdObj[];
+    group: ReferenceToIdObj[];
 }
 
 /**
@@ -328,7 +303,7 @@ export interface IdAccessObj extends IdAccessIdObj {
  * @typedef {Object} ChumIdObj
  * @property {'Chum'} type Fixed string 'Chum'
  * @property {string} name
- * @property {Array<string>} instance A pair of instance names
+ * @property {string[]} instance A pair of instance names
  * @property {SHA256Hash[]} person A pair of Person ID hashes. The first one is the one the
  * local instance (owner of the Chum object) used for authentication to the remote instance, the
  * second one is the one the remote instance used to do the same for the local instance.
@@ -337,7 +312,7 @@ export interface ChumIdObj {
     type: 'Chum';
     name: string;
     instance: [string, string];
-    person: [SHA256Hash, Undefined<SHA256Hash>];
+    person: [SHA256Hash, undefined | SHA256Hash];
 }
 
 /**
@@ -361,7 +336,7 @@ export interface ChumIdObj {
  * @typedef {Object} ChumObj
  * @property {'Chum'} type Fixed string 'Chum'
  * @property {string} name
- * @property {Array<string>} instance A pair of instance names
+ * @property {string[]} instance A pair of instance names
  * @property {SHA256Hash[]} person A pair of Person ID hashes. The first one is the one the
  * local instance (owner of the Chum object) used for authentication to the remote instance, the
  * second one is the one the remote instance used to do the same for the local instance.
@@ -372,13 +347,13 @@ export interface ChumIdObj {
  * accessible directed graph, which by necessity (hash links!) has to be created after all
  * others, we get older objects linked from such a root node in any case. This timestamp is only
  * used to filter root nodes.
- * @property {Array<ReferenceObj>} AtoBObjects Record of all transfers from A to B
+ * @property {ReferenceObj[]} AtoBObjects Record of all transfers from A to B
  * @property {Array<ReferenceToBlobObj|ReferenceToClobObj>} AtoBOther Record of all transfers from
  * A to B
- * @property {Array<ReferenceObj>} BtoAObjects Record of all transfers from B to A
+ * @property {ReferenceObj[]} BtoAObjects Record of all transfers from B to A
  * @property {Array<ReferenceToBlobObj|ReferenceToClobObj>} BtoAOther Record of all transfers from
  * B to A
- * @property {Array<Error>} errors Record of exceptions encountered while running
+ * @property {Error[]} errors Record of exceptions encountered while running
  * @property {Set<SHA256Hash>} [unacknowledged] List of hashes of files sent for which we did not
  * receive an acknowledgement that it was successfully stored by the importer. **NOTE:**
  * These hashes don't cause any reverse map entries to be created - this field is somewhat
@@ -387,11 +362,11 @@ export interface ChumIdObj {
  */
 export interface ChumObj extends ChumIdObj {
     highestRemoteTimestamp: number;
-    AtoBObjects: Array<ReferenceObj>;
-    BtoAObjects: Array<ReferenceObj>;
-    AtoBOther: Array<ReferenceToBlobObj>;
-    BtoAOther: Array<ReferenceToBlobObj>;
-    errors: Array<Error>;
+    AtoBObjects: ReferenceObj[];
+    BtoAObjects: ReferenceObj[];
+    AtoBOther: ReferenceToBlobObj[];
+    BtoAOther: ReferenceToBlobObj[];
+    errors: Error[];
     unacknowledged?: Set<SHA256Hash>;
     statistics?: WebsocketStatistics;
 }
@@ -449,13 +424,13 @@ export interface GroupIdObj {
  * @typedef {Object} GroupObj
  * @property {'Group'} type Fixed string 'Group'
  * @property {string} name
- * @property {Array<ReferenceToIdObj>} personId
+ * @property {ReferenceToIdObj[]} personId
  *
  */
 export interface GroupObj extends GroupIdObj {
     type: 'Group';
     name: string;
-    personId: Array<ReferenceToIdObj>;
+    personId: ReferenceToIdObj[];
 }
 
 /**
@@ -516,12 +491,12 @@ export interface InstanceIdObj {
  * @property {'Instance'} type
  * @property {string} name The name of the instance chosen by the user
  * @property {ReferenceToIdObj} ownerId An ID reference to all versions of a Person object
- * @property {Array<ReferenceObj>} [recipe] A list of ONE object recipes
- * @property {Array<ReferenceObj>} [module] A list of code modules
+ * @property {ReferenceObj[]} [recipe] A list of ONE object recipes
+ * @property {ReferenceObj[]} [module] A list of code modules
  */
 export interface InstanceObj extends InstanceIdObj {
-    recipe: Array<ReferenceObj>;
-    module: Array<ReferenceObj>;
+    recipe: ReferenceObj[];
+    module: ReferenceObj[];
 }
 
 /**
@@ -636,15 +611,15 @@ export interface ModuleIdObj {
  * @typedef {Object} ModuleObj
  * @property {'Module'} type
  * @property {string} name The name that will be used by other modules to request this module
- * @property {Array<string>} [provides]
- * @property {Array<string>} [requires] The modules called from this module, extracted from
+ * @property {string[]} [provides]
+ * @property {string[]} [requires] The modules called from this module, extracted from
  * require() or import calls from its code
  * @property {string} [version] An optional version string
  * @property {SHA256Hash} [code] Link to a UTF-8 CLOB with the Javascript code for this module
  */
 export interface ModuleObj extends ModuleIdObj {
-    provides?: Array<string>;
-    requires?: Array<string>;
+    provides?: string[];
+    requires?: string[];
     version?: string;
     code?: ReferenceToClobObj;
 }
@@ -810,17 +785,17 @@ export interface PersonObj extends PersonIdObj {
  * @property {string} moduleName The name of the module the Plan was called to execute
  * @property {ReferenceObj} [moduleHash] Points to the Module object representing the code. This
  * is only set if the requested module is a versioned ONE module loaded from ONE storage.
- * @property {Array<ReferenceObj>} moduleDependency Module dependencies loaded from
+ * @property {ReferenceObj[]} moduleDependency Module dependencies loaded from
  * {@link ModuleObj|Module} objects in ONE storage found by recursing into the modules loaded by
  * the Plan module
- * @property {Array<string>} namedDependency Module dependencies not loaded from ONE storage,
+ * @property {string[]} namedDependency Module dependencies not loaded from ONE storage,
  * such as node.js or `npm` modules. We only have their name but no hash.
  * @property {number} startTime - Timestamp in milliseconds taken when the Plan was started,
  * just before writing the Plan object
  *
  * @property {number} [endTime] - Timestamp in milliseconds taken when the Plan was finished,
  * just before writing the final Plan object (*Only present finished Plans*)
- * @property {Array<SHA256Hash>} [child] - Array of hashes pointing to Plan objects of sub-Plans of
+ * @property {SHA256Hash[]} [child] - Array of hashes pointing to Plan objects of sub-Plans of
  * this Plan. (*Only present finished Plans*)
  *
  * @property {Object} [object] - Array of objects pointing to all objects created by this Plan.
@@ -837,13 +812,13 @@ export interface PersonObj extends PersonIdObj {
  * @property {number} [object.timestamp] - Timestamp of the version map entry, if this is data for
  * a versioned object
  *
- * @property {Array<BlobCreationResult>} [blob] - Array of hashes pointing to all BLOB files
+ * @property {BlobCreationResult[]} [blob] - Array of hashes pointing to all BLOB files
  * created by this Plan. **Note:** The order may be randomly determined by the asynchronous object
  * creation. (*Only present finished Plans*)
- * @property {Array<ClobCreationResult>} [clob] - Array of hashes pointing to all CLOB (UTF-8)
+ * @property {ClobCreationResult[]} [clob] - Array of hashes pointing to all CLOB (UTF-8)
  * text files created by this Plan. **Note:** The order may be randomly determined by the
  * asynchronous object creation. (*Only present finished Plans*)
- * @property {Array<Error>} [errors] (*Only present finished Plans*)
+ * @property {Error[]} [errors] (*Only present finished Plans*)
  * @property {SHA256Hash} [returns] - Array of hashes of those objects actually returned by the Plan
  * module's object creation function. (*Only present finished Plans*)
  * **Note:** If this array is ordered or random because of the asynchronous nature of object
@@ -858,18 +833,18 @@ export interface PlanObj {
     impureParam?: string;
     moduleName: string;
     moduleHash?: ReferenceObj;
-    moduleDependency?: Array<ReferenceObj>;
-    namedDependency?: Array<string>;
+    moduleDependency?: ReferenceObj[];
+    namedDependency?: string[];
     // This property is not used to compute the Plan hash
     startTime?: number;
     // From here on all properties are only present in finished Plans
     endTime?: number;
-    child?: Array<ReferenceObj>;
-    object?: Array<ObjectCreationResult>;
-    blob?: Array<BlobCreationResult>;
-    clob?: Array<ClobCreationResult>;
-    errors?: Undefined<Array<Error>>;
-    returns?: Array<SHA256Hash>;
+    child?: ReferenceObj[];
+    object?: ObjectCreationResult[];
+    blob?: BlobCreationResult[];
+    clob?: ClobCreationResult[];
+    errors?: undefined | Error[];
+    returns?: SHA256Hash[];
 }
 
 /**
@@ -894,8 +869,8 @@ export interface ObjectCreationResult {
     reference: ReferenceObj;
     type: OneObjectTypeNames;
     status: ObjectCreationStatus;
-    idHash?: Void<SHA256Hash>;
-    timestamp?: Void<number>;
+    idHash?: void | SHA256Hash;
+    timestamp?: void | number;
 }
 
 /**
@@ -1000,10 +975,10 @@ export interface RecipeIdObj {
  * @typedef {Object} RecipeObj
  * @property {'Recipe'} type
  * @property {string} name The type-string constant identifying this ONE object type
- * @property {Array<RecipeRule>} rule Array of rules
+ * @property {RecipeRule[]} rule Array of rules
  */
 export interface RecipeObj extends RecipeIdObj {
-    rule: Array<RecipeRule>;
+    rule: RecipeRule[];
 }
 
 /**
@@ -1061,7 +1036,7 @@ export interface RecipeObj extends RecipeIdObj {
  * other ONE instances, where each received object is converted and checked against its recipe.
  * @property {boolean} [optional] - If undefined `false` is assumed, if set to `true` the property
  * may be left out.
- * @property {Array<RecipeRule>} [rule] - An array of {@link RecipeRule} rules for a nested data
+ * @property {RecipeRule[]} [rule] - An array of {@link RecipeRule} rules for a nested data
  * property. It works just like including a full ONE object on a `referenceTo` enabled property
  * but without using an actual ONE object, only the data.
  * @property {string} [name] Optional name for this rule. This can be used for recursion, by
@@ -1121,7 +1096,7 @@ export interface RecipeRule {
     regexp?: RegExp;
     optional?: boolean;
     // Nested objects
-    rule?: Array<RecipeRule>;
+    rule?: RecipeRule[];
     // Named rules (also) allow recursion (and reuse).
     name?: string;
     inheritFromNamedRule?: string;
@@ -1325,7 +1300,7 @@ export const ORDERED_BY = {
  * checking if a string we get from a random source (such as storage) is a known type already
  * leads to (type-related) trouble.
  * @static
- * @type {Array<RecipeObj>}
+ * @type {RecipeObj[]}
  */
 export const CORE_RECIPES: ReadonlyArray<RecipeObj> = [
     {

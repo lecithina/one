@@ -11,7 +11,7 @@
  * @module
  */
 
-import {AnyObject, Null} from '../core-types';
+import {AnyObject} from '../core-types';
 import {uniqueArrayFromArray} from './function';
 import {getObjTypeName, isFunction, isObject, isString, isSymbol} from './type-checks';
 
@@ -20,7 +20,7 @@ import {getObjTypeName, isFunction, isObject, isString, isSymbol} from './type-c
  * except for the way to find the object keys, Object.keys() vs. Reflect.ownKeys())
  * @private
  * @param {Object} obj
- * @param {Array<string>} keys - MUTATED (sorted in place)
+ * @param {string[]} keys - MUTATED (sorted in place)
  * @param {Set<*>} seenObjects - Here it is never `null` because this function only is
  * called for objects, and when the thing to stringify is an object there always is a `Set` on
  * this parameter in the parent function `actualStringify`
@@ -28,7 +28,7 @@ import {getObjTypeName, isFunction, isObject, isString, isSymbol} from './type-c
  */
 function buildObjString (
     obj: Readonly<AnyObject>,
-    keys: Array<string>,
+    keys: string[],
     seenObjects: Set<unknown>
 ): string {
     keys.sort();
@@ -76,7 +76,7 @@ function buildObjString (
  * an object
  * @returns {string} Returns a JSON string
  */
-function actualStringify (obj: unknown, seenObjects: Null<Set<unknown>>): string {
+function actualStringify (obj: unknown, seenObjects: null | Set<unknown>): string {
     let jsonStr = '';
 
     // Circle detection - Like the native stringify function we do not handle circles, but we want
@@ -101,18 +101,18 @@ function actualStringify (obj: unknown, seenObjects: Null<Set<unknown>>): string
             jsonStr = '[';
 
             // NOTE: Before converting to a more "fancy" loop make a performance comparison
-            for (let i = 0; i < (obj as Array<any>).length; i++) {
+            for (let i = 0; i < (obj as any[]).length; i++) {
                 // Each call needs an independent copy of "seenObjects"
                 jsonStr += actualStringify(
-                    (obj as Array<any>)[i],
+                    (obj as any[])[i],
                     // BRANCHING: Each item creates a different branch and therefore needs a
                     // copy, otherwise the branches would detect objects in another branch which
                     // are not a circle.
                     // Optimization: The (expensive) clone operation is only needed for objects.
-                    isObject((obj as Array<any>)[i]) ? new Set(seenObjects as Set<unknown>) : null
+                    isObject((obj as any[])[i]) ? new Set(seenObjects as Set<unknown>) : null
                 );
 
-                if (i < (obj as Array<any>).length - 1) {
+                if (i < (obj as any[]).length - 1) {
                     jsonStr += ',';
                 }
             }

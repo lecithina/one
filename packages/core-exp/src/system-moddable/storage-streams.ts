@@ -12,7 +12,7 @@
  * @module
  */
 
-import {SHA256Hash, Undefined} from '../core-types';
+import {SHA256Hash} from '../core-types';
 import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 
 /**
@@ -35,7 +35,7 @@ export const USE_BASE64 = undefined;
  */
 export function createFileReadStream (
     _hash: SHA256Hash,
-    _encoding?: Undefined<'base64' | 'utf8'>
+    _encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream {
     throw new Error('Unsupported on the "moddable" platform');
 }
@@ -45,7 +45,7 @@ export function createFileReadStream (
  * @param {('base64'|'utf8')} [_encoding]
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream (_encoding?: Undefined<'base64' | 'utf8'>): SimpleWriteStream {
+export function createFileWriteStream (_encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream {
     throw new Error('Unsupported on the "moddable" platform');
 }
 

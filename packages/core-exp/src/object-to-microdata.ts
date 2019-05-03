@@ -68,8 +68,7 @@ import {
     OneVersionedIdObjectTypes,
     ORDERED_BY,
     RecipeRule,
-    ValueTypeStrings,
-    Void
+    ValueTypeStrings
 } from './core-types';
 import {getRecipe, resolveRuleInheritance} from './object-recipes';
 import {stringify} from './util/sorted-stringify';
@@ -129,7 +128,7 @@ export function escapeForHtml (value: string): string {
  * rather than an actual sequence. In this case we have to impose an order ourselves so that the
  * same microdata string is created no matter in which (random) order we get the array.
  * @static
- * @param {Array<string>} array - MUTATED The string array to be sorted (or not), sorted in place
+ * @param {string[]} array - MUTATED The string array to be sorted (or not), sorted in place
  * instead of creating a new array for efficiency
  * @param {boolean} [sort=false] - Treat the array as an array and not as an unsorted "bag" of
  * stuff, if the app guarantees that the same data will always be in the exact same order in the
@@ -137,7 +136,7 @@ export function escapeForHtml (value: string): string {
  * @returns {string} Returns a string created from the sorted (or not) array of strings
  */
 export function maybeSortAndCreateString (
-    array: Array<string>,  // MUTATED
+    array: string[],  // MUTATED
     sort: boolean = false
 ): string {
     return sort ?
@@ -149,7 +148,7 @@ export function maybeSortAndCreateString (
  * @private
  * @param {('Reference'|'ReferenceToId')} refType
  * @param {OneObjectTypeNames} type
- * @param {Array<OneObjectTypes>} objects
+ * @param {OneObjectTypes[]} objects
  * @returns {TypeError}
  */
 function createError (
@@ -170,7 +169,7 @@ function createError (
  * @private
  * @param {RecipeRule} rule - A rule **with inheritance already resolved** (property
  * `inheritFromNamedRule`)
- * @param {Array<OneObjectTypes>} objects
+ * @param {OneObjectTypes[]} objects
  * @returns {string} microdata (HTML)
  * @throws {Error}
  */
@@ -379,7 +378,7 @@ function convertValue (
     }
 
     // Our policy: Keep the function parameter immutable - and turn it into an array if it isn't one
-    let newValues: Array<unknown> = val as Array<unknown>;
+    let newValues = val as unknown[];
 
     // Wrap all non-list values in an array
     // 1. If value is a single item, make it an array so that it has a "map" function. This way we
@@ -433,7 +432,7 @@ function convertValue (
  * @param {OneObjectTypes} objects
  * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
- * @param {Array<RecipeRule>} rules
+ * @param {RecipeRule[]} rules
  * @param {boolean} [sort] - Treat the array as an array and not as an unsorted "bag" of
  * stuff, if the app guarantees that the same data will always be in the exact same order in the
  * array so that the SHA-256 hash of the microdata string representation always is the same
@@ -443,7 +442,7 @@ function convertValue (
 function convertNestedObjects (
     objects: ReadonlyArray<Record<string, unknown>>,
     itemprop: string,
-    rules: ReadonlyArray<RecipeRule>,
+    rules: Readonly<RecipeRule[]>,
     sort?: boolean
 ): string {
     return maybeSortAndCreateString(
@@ -510,16 +509,12 @@ function convertObject (
     // way to creating an ID hash. By only using ID rules we can use the regular object and
     // because we use the rules to parse the object instead of iterating over all existing
     // object properties all non-ID properties are simply ignored.
-    const filterRulesIfIdObj = (rules: Array<RecipeRule>): Array<RecipeRule> =>
+    const filterRulesIfIdObj = (rules: RecipeRule[]): RecipeRule[] =>
         makeIdObject ?
-            rules.filter(
-                (rule: RecipeRule): Void<boolean> => resolveRuleInheritance(rule).isId
-            ) :
+            rules.filter(rule => resolveRuleInheritance(rule).isId) :
             rules;
 
-    const rules: Array<RecipeRule> = filterRulesIfIdObj(
-        getRecipe(obj.type).rule
-    );
+    const rules: RecipeRule[] = filterRulesIfIdObj(getRecipe(obj.type).rule);
 
     // This can happen if we are told to create an ID object but there are no ID rules because the
     // object type is for unversioned objects only. This is a developer error, i.e. it does not

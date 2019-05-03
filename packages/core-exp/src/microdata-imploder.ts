@@ -15,14 +15,12 @@ import {SimpleReadStream} from './storage-base-common';
 import {
     ORDERED_BY,
     OneObjectTypeNames,
-    OneObjectTypes,
     RecipeRule,
     ReferenceObj,
     ReferenceToBlobObj,
     ReferenceToClobObj,
     ReferenceToIdObj,
-    SHA256Hash,
-    Void
+    SHA256Hash
 } from './core-types';
 import {ArrayValueMap, createArrayValueMap} from './util/function';
 import {parseHeader, parseInnerObject, ParseContext} from './microdata-to-object';
@@ -70,12 +68,12 @@ interface ImploderSectionWithMicrodata {
  * @private
  * @type {Set<'Reference','ReferenceToId','ReferenceToBlob','ReferenceToClob'>}
  */
-const REFERENCE: Set<OneObjectTypeNames> = new Set([
+const REFERENCE = new Set([
     'Reference',
     'ReferenceToId',
     'ReferenceToBlob',
     'ReferenceToClob'
-]);
+] as const);
 
 /**
  * Begins with <span itemprop="propertyName" -- we don't know the property name but we try
@@ -92,7 +90,7 @@ const SEARCH_STR = '" itemscope itemtype="http://refin.io/Reference';
  * @private
  * @type {47}
  */
-const SEARCH_STR_LENGTH: number = SEARCH_STR.length;
+const SEARCH_STR_LENGTH = SEARCH_STR.length;
 
 /**
  * In a given string of microdata it finds all hashes that are of type "Reference". It parses a
@@ -101,7 +99,7 @@ const SEARCH_STR_LENGTH: number = SEARCH_STR.length;
  * string as well as the Javascript object representation of the Reference object.
  * @static
  * @param {string} microdata
- * @returns {Map<string, Array<ImploderSectionWithReference>>} Returns a Map with "itemprop"
+ * @returns {Map<string, ImploderSectionWithReference[]>} Returns a Map with "itemprop"
  * strings as key and arrays of {@link ImploderSectionWithReference} objects as values - one for
  * each Reference object it finds after applying the optional "properties" (inclusive) filter
  */
@@ -121,7 +119,7 @@ export function findAllReferenceHashes (
         // to make sure that the type string indeed either is "Reference" or "ReferenceToId",
         // since we want to find both references to concrete objects as well as references to ID
         // objects.
-        const endOfMatchedString: number = position + SEARCH_STR_LENGTH;
+        const endOfMatchedString = position + SEARCH_STR_LENGTH;
 
         // The type string must be "Reference[ToId|ToBlob|ToClob]". "Reference" already is part
         // of the search string.
@@ -139,13 +137,13 @@ export function findAllReferenceHashes (
         // The search string includes the closing quotation mark of the itemprop attribute.
         // Going to the next one further left gets us to the start of the itemprop string.
         const itempropBegin = microdata.lastIndexOf('"', position - 1);
-        const itemprop: string = microdata.substring(itempropBegin + 1, position);
+        const itemprop = microdata.substring(itempropBegin + 1, position);
 
         const parseContext: ParseContext = {
             html: microdata,
             position: itempropBegin - 15  // '<span itemprop='.length
         };
-        const obj: Void<OneObjectTypes> = parseInnerObject(REFERENCE, itemprop, parseContext);
+        const obj = parseInnerObject(REFERENCE, itemprop, parseContext);
 
         if (obj === undefined) {
             throw new Error(
@@ -221,13 +219,13 @@ const createGetFile = (
     reference: ReferenceObj | ReferenceToIdObj | ReferenceToBlobObj | ReferenceToClobObj
 ): Promise<string> => {
     // If it is an ID reference one concrete version has to be chosen
-    const hash: SHA256Hash = isReferenceToIdObject(reference) ?
+    const hash = isReferenceToIdObject(reference) ?
         await idReferenceCallback(reference.idHash) :
         reference.hash;
 
     if (reference.type === 'Reference' || reference.type === 'ReferenceToId') {
         // Recursion: implode the included object itself before including it
-        const data: string = await implodeMicrodata(
+        const data = await implodeMicrodata(
             await readUTF8TextFile(hash),
             idReferenceCallback
         );
@@ -265,7 +263,7 @@ type MapFn = (
  * @private
  * @param {string} objType
  * @param {function(string,ReferenceObj):Promise<string>} getFile
- * @returns {function(string,Array<ImploderSectionWithReference>):ImploderSectionWithMicrodata}
+ * @returns {function(string,ImploderSectionWithReference[]):ImploderSectionWithMicrodata}
  */
 const createMapFn = (
     objType: string,
@@ -368,7 +366,7 @@ export async function implode (
     hash: SHA256Hash,
     idReferenceCallback: (hash: SHA256Hash) => SHA256Hash | Promise<SHA256Hash> = defaultReferenceToIdCallback
 ): Promise<string> {
-    const microdata: string = await readUTF8TextFile(hash);
+    const microdata = await readUTF8TextFile(hash);
 
     // The "await" (some day) allows a complete async. stacktrace
     return await implodeMicrodata(microdata, idReferenceCallback);

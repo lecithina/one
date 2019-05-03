@@ -27,7 +27,7 @@
  */
 
 import {FindAccessibleObjectsFn} from './chum-exporter-find-objects';
-import {PersonObj, SHA256Hash, Void} from './core-types';
+import {PersonObj, SHA256Hash} from './core-types';
 import {createMessageBus, MessageBusObj} from './message-bus';
 import {SimpleReadStream} from './storage-base-common';
 import {VersionedObjectResult} from './storage';
@@ -221,7 +221,7 @@ export const createSendRecipeFn = (
  */
 export const createSendBlobFn = (
     logSentBlob: (hash: SHA256Hash) => void,
-    getAccessibleHashStatus: (hash: SHA256Hash) => Void<boolean>,
+    getAccessibleHashStatus: (hash: SHA256Hash) => void | boolean,
     addToUnacknowledgedList: (hash: SHA256Hash) => void
 ): (data: unknown, encoding?: unknown) => Promise<SimpleReadStream> => async (
     data: unknown,
@@ -240,7 +240,7 @@ export const createSendBlobFn = (
         );
     }
 
-    const status: Void<boolean> = getAccessibleHashStatus(hash);
+    const status: void | boolean = getAccessibleHashStatus(hash);
 
     // NOTE: The remote instance will not receive the concrete error message(s)
 
@@ -288,7 +288,7 @@ export const createSendBlobFn = (
  */
 export const createSendObjectFn = (
     logSentObject: (hash: SHA256Hash) => void,
-    getAccessibleHashStatus: (hash: SHA256Hash) => Void<boolean>,
+    getAccessibleHashStatus: (hash: SHA256Hash) => void | boolean,
     addToUnacknowledgedList: (hash: SHA256Hash) => void
 ): (data: unknown) => Promise<string> => async (
     data: unknown
@@ -298,7 +298,7 @@ export const createSendObjectFn = (
     // RECEIVES NETWORK DATA
     const hash: SHA256Hash = ensureHash(data);
 
-    const status: Void<boolean> = getAccessibleHashStatus(hash);
+    const status: void | boolean = getAccessibleHashStatus(hash);
 
     // NOTE: The remote instance will not receive the concrete error message(s)
 
@@ -341,11 +341,11 @@ export const createSendObjectFn = (
  * hash, so whether the remote instance transferred the file or not does not
  * @static
  * @function
- * @param {function(Array<SHA256Hash>)} onAcknowledgeMsg
- * @returns {function(Array<SHA256Hash>)} Returns a function that handles ACKNOWLEDGE requests
+ * @param {function(SHA256Hash[])} onAcknowledgeMsg
+ * @returns {function(SHA256Hash[])} Returns a function that handles ACKNOWLEDGE requests
  */
 export const createAcknowledgeFn = (
-    onAcknowledgeMsg: (hashes: Array<SHA256Hash>) => void
+    onAcknowledgeMsg: (hashes: SHA256Hash[]) => void
 ): (data: unknown) => void => (
     data: unknown
 ): void => {

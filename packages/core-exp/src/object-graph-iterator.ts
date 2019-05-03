@@ -24,7 +24,7 @@
  * @module
  */
 
-import {OneObjectTypes, SHA256Hash, Void} from './core-types';
+import {OneObjectTypes, SHA256Hash} from './core-types';
 import {VersionMapEntry} from './storage';
 import {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {flat} from './util/function';
@@ -40,9 +40,9 @@ import {getAllVersionMapEntries, getNthVersionMapEntry} from './version-map-quer
  * @property {OneObjectTypes} obj - The current object
  * @property {LinkedObjectsList} links - All links in the current object including links to
  * BLOBs and CLOBs in `links.hashes`
- * @property {Array<SHA256Hash>} path - The path through the graph taken by the iterator to get
+ * @property {SHA256Hash[]} path - The path through the graph taken by the iterator to get
  * to this object, starting with the root object hash the iterator was started from
- * @property {Array<SHA256Hash>} hashesForIdReferences - When called from walkIdReference() this
+ * @property {SHA256Hash[]} hashesForIdReferences - When called from walkIdReference() this
  * is the list of concrete object hashes used for the ID reference
  * @property {number} [createdAtOrBefore] - Creation timestamp of either the object itself (only if
  * it is a version of an ID object link), or of a parent object that was either the root object
@@ -57,8 +57,8 @@ export interface IteratorCbParam {
     hash: SHA256Hash;
     obj: OneObjectTypes;
     links: LinkedObjectsList;
-    path: Array<SHA256Hash>;
-    hashesForIdReferences: Array<SHA256Hash>;
+    path: SHA256Hash[];
+    hashesForIdReferences: SHA256Hash[];
     createdAtOrBefore?: number;
 }
 
@@ -146,16 +146,16 @@ export function createStopIteratorError (): StopIteratorError {
  * on the concrete version. We do this for all versions of the ID object.
  *
  * @private
- * @param {Array<SHA256Hash>} idHashes
+ * @param {SHA256Hash[]} idHashes
  * @param {boolean} idObjectsLatestOnly
- * @returns {Promise<Array<HashAndIdHashAndTimestamp>>} Returns an object with hash, ID hash
+ * @returns {Promise<HashAndIdHashAndTimestamp[]>} Returns an object with hash, ID hash
  * and object creation timestamp. There is one hash for one ID hash if `idObjectsLatestOnly ===
  * true`, otherwise there may be many hashes for each ID hash.
  */
 async function getHashesForIdHashes (
     idHashes: ReadonlyArray<SHA256Hash>,
     idObjectsLatestOnly: boolean = false
-): Promise<Array<HashAndIdHashAndTimestamp>> {
+): Promise<HashAndIdHashAndTimestamp[]> {
     return idObjectsLatestOnly ?
 
         // 1:1 mapping per ID Reference (only latest version is used)
@@ -176,8 +176,8 @@ async function getHashesForIdHashes (
         // 1:n mapping per ID Reference (all versions are used)
         flat(
             (await Promise.all(
-                idHashes.map(async (idHash: SHA256Hash): Promise<Array<HashAndIdHashAndTimestamp>> => {
-                    const entries: Array<VersionMapEntry> = await getAllVersionMapEntries(
+                idHashes.map(async (idHash: SHA256Hash): Promise<HashAndIdHashAndTimestamp[]> => {
+                    const entries: VersionMapEntry[] = await getAllVersionMapEntries(
                         idHash
                     );
 
@@ -195,7 +195,7 @@ async function getHashesForIdHashes (
  * Internal graph iteration function that takes a lot of purely internal arguments for the recursion
  * @private
  * @param {SHA256Hash} hash
- * @param {Array<SHA256Hash>} path
+ * @param {SHA256Hash[]} path
  * @param {function(IteratorCbParam)} cb - Callback called for each object
  * @param {ObjectGraphIteratorOptions} options
  * @param {Set<SHA256Hash>} seenHashes - Internal parameter to avoid duplicates
@@ -207,7 +207,7 @@ async function getHashesForIdHashes (
 async function walk (
     hash: SHA256Hash,
     path: ReadonlyArray<SHA256Hash>,
-    cb: (param: IteratorCbParam) => Void<Promise<void>>,
+    cb: (param: IteratorCbParam) => void | Promise<void>,
     {
         idObjectsLatestOnly = false,
         topDown = false,
@@ -241,17 +241,17 @@ async function walk (
     // Create a copy: Don't mutate input params unless necessary
     // TODO Cannot use the much simpler spread syntax because of issue on "Moddable" platform
     //  https://github.com/Moddable-OpenSource/moddable/issues/140
-    const newPath: Array<SHA256Hash> = Array.from(path);
+    const newPath: SHA256Hash[] = Array.from(path);
     newPath.push(hash);
 
     const obj: OneObjectTypes = await getObject(hash);
     const links: LinkedObjectsList = findLinkedHashesInObject(obj);
-    const hashes: Array<SHA256Hash> = Array.from(links.references);
+    const hashes: SHA256Hash[] = Array.from(links.references);
 
     // ID links need to be resolved into concrete object links before we begin and not just
     // when we iterate over those objects, because the `topDown` callback wants
     // to pass this information on.
-    const hashesForIdReferences: Array<HashAndIdHashAndTimestamp> = await getHashesForIdHashes(
+    const hashesForIdReferences: HashAndIdHashAndTimestamp[] = await getHashesForIdHashes(
         links.idReferences,
         idObjectsLatestOnly
     );
@@ -369,7 +369,7 @@ async function walk (
  */
 export async function iterateGraphFromObject (
     hash: SHA256Hash,
-    cb: (param: IteratorCbParam) => Void<Promise<void>>,
+    cb: (param: IteratorCbParam) => void | Promise<void>,
     {
         idObjectsLatestOnly = false,
         topDown = false,
@@ -418,7 +418,7 @@ export async function iterateGraphFromObject (
  */
 export async function iterateGraphFromAllVersionsOfIdObject (
     idHash: SHA256Hash,
-    cb: (param: IteratorCbParam) => Void<Promise<void>>,
+    cb: (param: IteratorCbParam) => void | Promise<void>,
     {
         idObjectsLatestOnly = false,
         topDown = false
@@ -437,7 +437,7 @@ export async function iterateGraphFromAllVersionsOfIdObject (
     const seenHashes: Set<SHA256Hash> = new Set();
 
     try {
-        const hashesForIdReferences: Array<HashAndIdHashAndTimestamp> = await getHashesForIdHashes(
+        const hashesForIdReferences: HashAndIdHashAndTimestamp[] = await getHashesForIdHashes(
             [idHash],
             idObjectsLatestOnly
         );

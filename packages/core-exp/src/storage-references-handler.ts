@@ -12,7 +12,7 @@
  * @module
  */
 
-import {OneObjectTypes, SHA256Hash, Undefined} from './core-types';
+import {OneObjectTypes, SHA256Hash} from './core-types';
 import {FileCreation} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
 import {getIdHash} from './storage-id-hash-cache';
@@ -87,9 +87,9 @@ export async function referenceObjectsHandler (
         allLinks.references.map(async (hash: SHA256Hash): Promise<void> => {
             // A reverse map belongs to the referenced object. Reverse maps of versioned objects
             // are for all versions and their names are therefore based on the ID hash.
-            const idHash: Undefined<SHA256Hash> = await getIdHash(hash);
+            const idHash = await getIdHash(hash);
 
-            const mapName: string = idHash === undefined ?
+            const mapName = idHash === undefined ?
                 hash + '.H.to.' + obj.type :
                 idHash + '.I.to.' + obj.type;
 
@@ -110,7 +110,7 @@ export async function referenceObjectsHandler (
         allLinks.idReferences.map(async (hash: SHA256Hash): Promise<void> => {
             // A reverse map belongs to the referenced object. Reverse maps of versioned objects
             // are for all versions and their names are therefore based on the ID hash.
-            const mapName: string = hash + '.I.to.' + obj.type;
+            const mapName = hash + '.I.to.' + obj.type;
 
             // Ignore the returned ObjectCreationStatus value
             await createReverseMapOrAppendEntry(
@@ -127,7 +127,7 @@ export async function referenceObjectsHandler (
 
     const reverseIndexBlobReferenceWriterPromises: Array<Promise<void>> =
         concatArrays(allLinks.blobs, allLinks.clobs)
-        .map(async (hash: SHA256Hash): Promise<void> => {
+        .map(async hash => {
             // Ignore the returned ObjectCreationStatus value
             await createReverseMapOrAppendEntry(
                 // #1: Map name depends on the reference target

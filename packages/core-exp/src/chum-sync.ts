@@ -121,11 +121,11 @@ const MessageBus: MessageBusObj = createMessageBus('chum-sync');
  * added as "Reference" links in order to get reverse maps written from the linked objects back to
  * the Chum object.
  * @private
- * @param {Array<ReferenceObj>} objects
+ * @param {ReferenceObj[]} objects
  * @returns {function(SHA256Hash)}
  */
 const createLogSentObjectFn = (
-    objects: Array<ReferenceObj>
+    objects: ReferenceObj[]
 ): (hash: SHA256Hash) => void => (
     hash: SHA256Hash
 ): void => {
@@ -139,11 +139,11 @@ const createLogSentObjectFn = (
  * Creates a function that lets importer and exporter and their submodules log received and sent
  * BLOBs directly to the prepared Chum object.
  * @private
- * @param {Array<SHA256Hash>} blobs
+ * @param {ReferenceToBlobObj[]} blobs
  * @returns {function(SHA256Hash)}
  */
 const createLogSentBlobFn = (
-    blobs: Array<ReferenceToBlobObj>
+    blobs: ReferenceToBlobObj[]
 ): (hash: SHA256Hash) => void => (
     hash: SHA256Hash
 ): void => {

@@ -15,7 +15,6 @@
  * @module
  */
 
-import {Undefined} from '../core-types';
 import {isObject, isString} from './type-checks';
 
 /**
@@ -73,7 +72,7 @@ export function clone<O extends Record<string, any>> (objectToBeCloned: O): O {
 
         // Don't create a new object, instead simple use the one we created when we first
         // encountered the original object. Stops recursion when encountering a cycle.
-        const o: Undefined<T> = seenObjects.get(obj);
+        const o: undefined | T = seenObjects.get(obj);
 
         if (o !== undefined) {
             return o;

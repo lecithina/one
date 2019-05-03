@@ -79,7 +79,6 @@
  * @module
  */
 
-import {Null} from '../core-types';
 import {isFunction} from './type-checks';
 
 /**
@@ -127,7 +126,7 @@ export interface EventSourceConsumer<T> {
  */
 export interface EventSource<T> {
     consumer: EventSourceConsumer<T>;
-    onListenerChange: Null<(oldCount: number, newCOunt: number, cb: EventHandlerCb<T>) => void>;
+    onListenerChange: null | ((oldCount: number, newCount: number, cb: EventHandlerCb<T>) => void);
     dispatch: (param: T) => void;
 }
 

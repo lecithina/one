@@ -23,7 +23,7 @@
  * platform-independent.
  */
 
-import {Null, OneUnversionedObjectTypes, SHA256Hash} from '../core-types';
+import {OneUnversionedObjectTypes, SHA256Hash} from '../core-types';
 import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage';
 import {
     access,
@@ -86,12 +86,12 @@ export function getStorageDirs (type: StorageDirTypes): string {
  */
 function wipeFilesFromDir (dir: string): Promise<void> {
     return new Promise((resolve, reject): void => {
-        readdir(dir, (err, files: Array<string>): void => {
+        readdir(dir, (err, files: string[]): void => {
             if (err) {
                 return reject(err);
             }
 
-            let counter: number = files.length;
+            let counter = files.length;
 
             if (counter === 0) {
                 resolve();
@@ -121,9 +121,9 @@ function wipeFilesFromDir (dir: string): Promise<void> {
  * @param {...string} directories
  * @returns {Promise<undefined>}
  */
-function mkDirs (...directories: Array<string>): Promise<void> {
+function mkDirs (...directories: string[]): Promise<void> {
     return new Promise((resolve, reject): void => {
-        let count: number = directories.length;
+        let count = directories.length;
 
         for (const directory of directories) {
             mkdir(directory, err => {
@@ -202,14 +202,14 @@ export async function initStorage (
     }
 
     // In case we get a slash-using path string, normalize for the current platform
-    const normalizedBaseDir: string = join(...directory.split('/'));
+    const normalizedBaseDir = join(...directory.split('/'));
 
     // ======================================================================
     // LOW.JS PLATFORM LIMIT: 127 characters for paths
     // NO PER INSTANCE DIRECTORY ON THIS PLATFORM
     // ======================================================================
 
-    const instanceExists: boolean = await fileExists(join(normalizedBaseDir));
+    const instanceExists = await fileExists(join(normalizedBaseDir));
 
     if (!instanceExists && !createIfMissing) {
         throw new Error('Storage directory does not exist');
@@ -456,7 +456,7 @@ export function getNCharacters (
         const onRead = (
             fd: number
         ): Parameters<typeof read>[5] => <TBuffer extends BinaryData> (
-            _err: Null<NodeJS.ErrnoException>,
+            _err: null | NodeJS.ErrnoException,
             _read: number,
             buf: TBuffer
         ): void => {
@@ -469,7 +469,7 @@ export function getNCharacters (
             });
         };
 
-        const onOpen = (err: Null<NodeJS.ErrnoException>, fd: number): void => {
+        const onOpen = (err: null | NodeJS.ErrnoException, fd: number): void => {
             // Only one of "err" or "fd" is set
             if (err && err.code === 'EEXIST') {
                 reject(
@@ -515,17 +515,17 @@ export function exists (
 
 /**
  * @static
- * @returns {Promise<Array<string>>}
+ * @returns {Promise<string[]>}
  */
-export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
+export function listAllObjectHashes (): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
-        readdir(STORAGE_DIR.objects, (err, files: Array<string>): void => {
+        readdir(STORAGE_DIR.objects, (err, files: string[]): void => {
             if (err) {
                 reject(err);
             } else {
                 resolve(
                     // No checks: We assume the storage state to be normal.
-                    files as Array<SHA256Hash>
+                    files as SHA256Hash[]
                 );
             }
         });
@@ -534,17 +534,17 @@ export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
 
 /**
  * @static
- * @returns {Promise<Array<string>>}
+ * @returns {Promise<string[]>}
  */
-export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
+export function listAllIdHashes (): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
-        readdir(STORAGE_DIR['version-maps'], (err, files: Array<string>): void => {
+        readdir(STORAGE_DIR['version-maps'], (err, files: string[]): void => {
             if (err) {
                 reject(err);
             } else {
                 resolve(
                     // No checks: We assume the storage state to be normal.
-                    files as Array<SHA256Hash>
+                    files as SHA256Hash[]
                 );
             }
         });
@@ -553,11 +553,11 @@ export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
 
 /**
  * @static
- * @returns {Promise<Array<string>>}
+ * @returns {Promise<string[]>}
  */
-export function listAllReverseMapNames (): Promise<Array<string>> {
+export function listAllReverseMapNames (): Promise<string[]> {
     return new Promise((resolve, reject): void => {
-        readdir(STORAGE_DIR['reverse-maps'], (err, files: Array<string>): void => {
+        readdir(STORAGE_DIR['reverse-maps'], (err, files: string[]): void => {
             if (err) {
                 reject(err);
             } else {
@@ -579,7 +579,7 @@ export function listAllReverseMapNames (): Promise<Array<string>> {
 export async function getFileType (
     hash: SHA256Hash
 ): Promise<string | 'BINARY'> {
-    const firstChars: string = await getNCharacters(hash);
+    const firstChars = await getNCharacters(hash);
 
     return getTypeFromMicrodata(firstChars);
 }
@@ -619,9 +619,9 @@ export async function storeUTF8Clob (str: string): Promise<FileCreation> {
  *
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
  * @static
- * @param {Array<OneUnversionedObjectTypes>} _objs - Ignored because on this platform this
+ * @param {OneUnversionedObjectTypes[]} _objs - Ignored because on this platform this
  * function jas not been implemented
- * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
+ * @returns {Promise<UnversionedObjectResult[]>} A promise with the result of the object
  * creation.
  */
 export function storeUnversionedObjects<T extends OneUnversionedObjectTypes> (
