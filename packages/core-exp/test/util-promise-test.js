@@ -108,9 +108,17 @@ describe('Promise helpers tests', () => {
         ];
 
         return expect(
-            await PromiseUtils.settleParallel(promises)
+            await PromiseUtils.allSettled(promises)
         ).to.deep.equal(
-            [1, 2, 3, err1, err2, 7, err3]
+            [
+                {value: 1, status: 'fulfilled'},
+                {value: 2, status: 'fulfilled'},
+                {value: 3, status: 'fulfilled'},
+                {reason: err1, status: 'rejected'},
+                {reason: err2, status: 'rejected'},
+                {value: 7, status: 'fulfilled'},
+                {reason: err3, status: 'rejected'}
+            ]
         );
     });
 

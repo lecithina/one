@@ -33,7 +33,7 @@ import {CREATION_STATUS} from './storage-base-common';
 import {referenceObjectsHandler} from './storage-references-handler';
 import {writeUTF8TextFile} from './system/storage-base';
 import {deleteFile} from './system/storage-base-delete-file';
-import {settleParallel, timeout} from './util/promise';
+import {AllSettled, allSettled, AllSettledStatus, timeout} from './util/promise';
 import {
     getObjectWithType,
     AnyObjectCreation,
@@ -130,26 +130,29 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
         clobsResults,
         subPlansResults
     ]: [
-        Array<AnyObjectCreation | Error>,
-        Array<AnyObjectCreation[] | Error>,
-        Array<FileCreation | Error>,
-        Array<FileCreation | Error>,
-        Array<PlanResult | Error>
+        Array<AllSettled<AnyObjectCreation>>,
+        Array<AllSettled<AnyObjectCreation[]>>,
+        Array<AllSettled<FileCreation>>,
+        Array<AllSettled<FileCreation>>,
+        Array<AllSettled<PlanResult>>
         ] = await Promise.all([
-        settleParallel(writers.objects),
-        settleParallel(writers.objectsBulk),
-        settleParallel(writers.blobs),
-        settleParallel(writers.clobs),
-        settleParallel(writers.subPlans)
+        allSettled(writers.objects),
+        allSettled(writers.objectsBulk),
+        allSettled(writers.blobs),
+        allSettled(writers.clobs),
+        allSettled(writers.subPlans)
     ]);
 
-    const errors: Error[] = [];
+    const errors: any = [];
 
-    objectsBulkResults.forEach((o: AnyObjectCreation[] | Error) => {
-        if (o instanceof Error) {
-            errors.push(o);
+    objectsBulkResults.forEach((o: AllSettled<AnyObjectCreation[]>) => {
+        if (o.status === AllSettledStatus.FULFILLED) {
+            o.value.forEach(o2 => objectsResults.push(({
+                value: o2,
+                status: o.status
+            })));
         } else {
-            objectsResults.push(...o);
+            errors.push(o.reason);
         }
     });
 
@@ -160,9 +163,9 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
         objects: objectsResults.reduce(
             (
                 acc: ObjectCreationResult[],
-                o: Error | AnyObjectCreation
+                o: AllSettled<AnyObjectCreation>
             ): ObjectCreationResult[] => {
-                if (o instanceof Error) {
+                if (o.status === AllSettledStatus.REJECTED) {
                     errors.push(o);
                 } else {
                     acc.push({
@@ -172,12 +175,12 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
                         // for any given versioned ONE object "Which Plan(s) created this object?"
                         reference: {
                             type: 'Reference',
-                            hash: o.hash
+                            hash: o.value.hash
                         },
-                        type: o.obj.type,
-                        status: o.status,
-                        idHash: o.idHash,
-                        timestamp: o.timestamp
+                        type: o.value.obj.type,
+                        status: o.value.status,
+                        idHash: o.value.idHash,
+                        timestamp: o.value.timestamp
                     });
                 }
 
@@ -189,17 +192,17 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
         clobs: clobsResults.reduce(
             (
                 acc: ClobCreationResult[],
-                o: Error | FileCreation
+                o: AllSettled<FileCreation>
             ): ClobCreationResult[] => {
-                if (o instanceof Error) {
+                if (o.status === AllSettledStatus.REJECTED) {
                     errors.push(o);
                 } else {
                     acc.push({
                         reference: {
                             type: 'ReferenceToClob',
-                            hash: o.hash
+                            hash: o.value.hash
                         },
-                        status: o.status
+                        status: o.value.status
                     });
                 }
 
@@ -211,17 +214,17 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
         blobs: blobsResults.reduce(
             (
                 acc: BlobCreationResult[],
-                o: Error | FileCreation
+                o: AllSettled<FileCreation>
             ): BlobCreationResult[] => {
-                if (o instanceof Error) {
+                if (o.status === AllSettledStatus.REJECTED) {
                     errors.push(o);
                 } else {
                     acc.push({
                         reference: {
                             type: 'ReferenceToBlob',
-                            hash: o.hash
+                            hash: o.value.hash
                         },
-                        status: o.status
+                        status: o.value.status
                     });
                 }
 
@@ -235,11 +238,11 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
         // hash, anything else can be obtained from the Plan object of the respective sub-Plan.
         // Plan-rollback can simply use recursion.
         subPlans: subPlansResults.reduce(
-            (acc: SHA256Hash[], o: Error | PlanResult): SHA256Hash[] => {
-                if (o instanceof Error) {
+            (acc: SHA256Hash[], o: AllSettled<PlanResult>): SHA256Hash[] => {
+                if (o.status === AllSettledStatus.REJECTED) {
                     errors.push(o);
                 } else {
-                    acc.push(o.planHash);
+                    acc.push(o.value.planHash);
                 }
 
                 return acc;
