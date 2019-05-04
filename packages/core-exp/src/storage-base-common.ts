@@ -57,7 +57,7 @@ export interface SimpleReadStream {
 }
 
 /**
- * `SystemWriteStream` objects are created by factory function
+ * `SimpleWriteStream` objects are created by factory function
  * {@link system/storage-streams.module:ts.createFileWriteStream|storage-streams.createFileWriteStream}.
  * It provides a platform independent interface to streams: filesystem streams on node.js,
  * {@link https://github.com/wkh237/react-native-fetch-blob|RNFetchBlob} on React Native, and a
@@ -99,7 +99,7 @@ export interface SimpleReadStream {
  * be nicely represented by this dual arrangement.
  *
  * @global
- * @typedef {Object} SystemWriteStream
+ * @typedef {Object} SimpleWriteStream
  * @property {function((string|ArrayBuffer))} write - `(data: string | ArrayBuffer) => void`
  * @property {function():Promise<undefined>} cancel - Cancel stream and remove temporary file(s)
  * @property {function():Promise<FileCreation>} end - Finish the stream, return final result

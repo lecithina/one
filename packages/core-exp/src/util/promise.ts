@@ -48,6 +48,43 @@ export interface TrackingPromiseObj<T> {
     reject: PromiseRejectCb;
 }
 
+/**
+ * Return value of promises passed through
+ * [`Promise.allSettled`](https://github.com/tc39/proposal-promise-allSettled)
+ * The `status` is 'fulfilled' and there is `value` with the value the promise resolved with, or
+ * the `status` is 'rejected' and there is a `reason` with the value of the promises rejection,
+ * usually an `Error` object.
+ * @global
+ * @typedef {Object} AllSettled
+ * @property {*} [value] - The value of the individual settled promise if it was fulfilled
+ * @property {*} [reason] - Should be an `Error` object as a *best practice*, but not mandatory
+ * @property {('fulfilled'|'rejected')} status
+ */
+export type AllSettled<T> =
+    {
+        value: T,
+        status: 'fulfilled'
+    } |
+    {
+        reason: unknown,
+        status: 'rejected'
+    };
+
+/**
+ * The possible string constant values of {@link AllSettled|`Promise.allSettled` results}.
+ * It is made available as export from
+ * {@link util/promise.module:ts|`util/promise`}
+ * to avoid inline repetition of these constants.
+ * @global
+ * @typedef {Object} AllSettledStatus
+ * @property {'fulfilled'} FULFILLED
+ * @property {'rejected'} REJECTED
+ */
+export const AllSettledStatus = {
+    FULFILLED: 'fulfilled',
+    REJECTED: 'rejected'
+} as const;
+
 const MessageBus: MessageBusObj = createMessageBus('util/promise');
 
 /**
@@ -284,37 +321,28 @@ export async function serializeWithType<T> (
 }
 
 /**
- * Unlike Promise.all() settle() returns an array of **all** values - resolved or rejected.
- * This means if the return value is used in a promise chain it will never return a rejected
- * promise, always an array of values. What those values are depends on what the individual
- * promises it received resolved with. The function waits until all promises it was given have
- * resolved or rejected.
+ * Implementation of [`Promise.allSettled`](https://github.com/tc39/proposal-promise-allSettled).
+ * This function never rejects and all promises fulfill, the fulfilled/rejected status is
+ * instead supplied in a meta object of the always-fulfilled promise.
  * @static
  * @async
  * @param {Array<Promise<T>>} promises - An array of Promise objects
- * @returns {Promise<Array<(T|Error)>>} **This promise always resolves** no matter the results
- * of the given promises. It returns resolved as well as rejected promise values as plain values.
- * Rejected promises contribute whatever value they were rejected with - which ideally is an Error
- * object.
+ * @returns {Promise<AllSettled<T>>}
  */
-export function settleParallel<T> (
+export function allSettled<T> (
     promises: ReadonlyArray<Promise<T>>
-): Promise<Array<T | Error>> {
-    // Note that this promise never rejects (so, no try/catch and "await" to add to the async.
-    // stack trace is necessary or useful - for the whole thing)
+): Promise<Array<AllSettled<T>>> {
     return Promise.all(
-        // Resolving promises remain unchanged, rejecting promises are turned into ones resolving
-        // with the rejection value - which should be an object that is an instance of "Error".
-        promises.map(
-            async p => {
-                try {
-                    return await p;
-                } catch (err) {
-                    // NOTE: No "throw" but a regular value return statement!
-                    return err;
-                }
-            }
-        )
+        promises.map(promise => promise.then(
+            (value: T) => ({
+                value,
+                status: AllSettledStatus.FULFILLED
+            }),
+            reason => ({
+                reason,
+                status: AllSettledStatus.REJECTED
+            })
+        ))
     );
 }
 
@@ -448,8 +476,7 @@ export async function retry<T> (
  * behavior of the promise. That means any rejection handler will still catch the rejection, and
  * any success handler creates a new promise that might reject if the underlying promise rejects
  * and therefore always needs to be coupled with a rejection handler as usual, see
- * {@link https://stackoverflow.com/questions/42460039/promise-reject-causes-uncaught-in-promise-warning}
- * for an explanation.
+ * {@link https://stackoverflow.com/questions/42460039/promise-reject-causes-uncaught-in-promise-warning} for an explanation.
  *
  * ## Reasons for a tracking promise:
  *

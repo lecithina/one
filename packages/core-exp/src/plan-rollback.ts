@@ -50,10 +50,10 @@ const MessageBus: MessageBusObj = createMessageBus('plan-rollback');
 // ): Promise<SHA256Hash[]> {
 //     const allHashes: SHA256Hash[] = await StorageBase.listAllObjectHashes();
 //
-//     // "settleParallel" because there may be unknown types for which we don't know the recipes,
+//     // "allSettled" because there may be unknown types for which we don't know the recipes,
 //     // which is okay because we only care about Plan objects but they cause a rejected
 //     // promise.
-//     const types: (OneObjectTypeNamesAndBinary | Error)[] = await PromiseUtils.settleParallel(
+//     const types: (OneObjectTypeNamesAndBinary | Error)[] = await PromiseUtils.allSettled(
 //         // We assume it's okay to start a huge amount of I/O requests in parallel, that the
 //         // OS is going to make sense of it. If it's not okay just wrap getFileType in
 //         // PromiseUtils.serializeWithType(
