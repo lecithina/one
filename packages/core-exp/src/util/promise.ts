@@ -57,15 +57,7 @@ export interface TrackingPromiseObj<T> {
  * @property {*} [reason] - Should be an `Error` object as a *best practice*, but not mandatory
  * @property {('fulfilled'|'rejected')} status
  */
-export type AllSettled<T> =
-    {
-        value: T,
-        status: 'fulfilled'
-    } |
-    {
-        reason: unknown,
-        status: 'rejected'
-    };
+export type AllSettled<T> = {value: T, status: 'fulfilled'} | {reason: unknown, status: 'rejected'};
 
 /**
  * The possible string constant values of {@link AllSettled|`Promise.allSettled` results}.
