@@ -26,21 +26,6 @@
  * @module
  */
 
-import {AnyFunction} from './core-types';
-import {WriteStorageApi} from './storage';
-import {createMessageBus, MessageBusObj} from './message-bus';
-import {createReadonlyTrackingObj} from './util/object';
-import {
-    createTrackingPromise,
-    PromiseRejectCb,
-    PromiseResolveCb,
-    TrackingPromiseObj
-} from './util/promise';
-import {createRequestHandler, WebsocketRequestHandler} from './websocket-request-handler';
-import {createResponseHandler, WebsocketResponseHandler} from './websocket-response-handler';
-import {createWebSocket} from './system/websocket';
-import {isFunction, isNumber, isObject, isSymbol} from './util/type-checks';
-
 /**
  * The numbers are without network overhead. The number of sent requests always includes the
  * connect request, so after communication finished both parties will have sent one more request
@@ -209,6 +194,21 @@ export type WebsocketError = Error & {
  * @typedef {Function} FindServiceByChannelAndId
  */
 export type FindServiceByChannelAndId = (channel: number, id: number) => void | AnyFunction;
+
+import {AnyFunction} from './core-types';
+import {WriteStorageApi} from './storage';
+import {createMessageBus, MessageBusObj} from './message-bus';
+import {createReadonlyTrackingObj} from './util/object';
+import {
+    createTrackingPromise,
+    PromiseRejectCb,
+    PromiseResolveCb,
+    TrackingPromiseObj
+} from './util/promise';
+import {createRequestHandler, WebsocketRequestHandler} from './websocket-request-handler';
+import {createResponseHandler, WebsocketResponseHandler} from './websocket-response-handler';
+import {createWebSocket} from './system/websocket';
+import {isFunction, isNumber, isObject, isSymbol} from './util/type-checks';
 
 const MessageBus: MessageBusObj = createMessageBus('websocket-promisifier');
 

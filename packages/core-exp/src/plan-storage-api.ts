@@ -13,6 +13,20 @@
  * @module
  */
 
+/**
+ * This is a helper object to return two items from the function that creates the write API
+ * object for every Plan.
+ * @private
+ * @typedef {Object} PlanStorageApiAndWriters
+ * @property {WriteStorageApi} api - The storage API with write methods
+ * @property {PlanWritersPromises} writers - All collected storage writer promises created by the
+ * Plan module using the write API object
+ */
+export interface PlanStorageApiAndWriters {
+    api: WriteStorageApi;
+    writers: PlanWritersPromises;
+}
+
 import {
     OneObjectTypes,
     OneUnversionedObjectTypes,
@@ -38,20 +52,6 @@ import {createFileWriteStream, storeNodeJSReadStream} from './system/storage-str
 import {storeUnversionedObject as internalStoreUnversionedObjectFn} from './storage-unversioned-objects';
 import {storeVersionedObject as internalStoreVersionedObjectFn} from './storage-versioned-objects';
 import {isFunction} from './util/type-checks';
-
-/**
- * This is a helper object to return two items from the function that creates the write API
- * object for every Plan.
- * @private
- * @typedef {Object} PlanStorageApiAndWriters
- * @property {WriteStorageApi} api - The storage API with write methods
- * @property {PlanWritersPromises} writers - All collected storage writer promises created by the
- * Plan module using the write API object
- */
-export interface PlanStorageApiAndWriters {
-    api: WriteStorageApi;
-    writers: PlanWritersPromises;
-}
 
 /**
  * Helper function for the plan module's internal function `createPlanResult()` that creates a

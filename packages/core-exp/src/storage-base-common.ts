@@ -13,9 +13,6 @@
  * @module
  */
 
-import {FileCreation} from './storage';
-import {EventSourceConsumer} from './util/event-source';
-
 /**
  * One of these fixed strings: `'objects' | 'tmp' | 'reverse-maps' | 'version-maps'`
  * @global
@@ -128,6 +125,9 @@ export interface FileNotFoundError extends Error {
     file: string;
     type: StorageDirTypes;
 }
+
+import {FileCreation} from './storage';
+import {EventSourceConsumer} from './util/event-source';
 
 /**
  * IMPURE FUNCTION

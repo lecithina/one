@@ -12,15 +12,6 @@
  * @module
  */
 
-import {SHA256Hash} from './core-types';
-import {WebsocketPromisifierAPI} from './websocket-promisifier';
-import {MESSAGE_TYPES} from './chum-base';
-import {createOnAuthenticatedFn} from './chum-exporter-authenticator';
-import {createAuthenticateFn} from './chum-exporter-service-functions';
-import {createRethrowingAsyncErrorWrapper} from './util/function';
-import {createMessageBus, MessageBusObj} from './message-bus';
-import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
-
 /**
  * The {@link chum-exporter.module:ts.create|Chum exporter module's create function} accepts a
  * single options object parameter of this type
@@ -62,6 +53,15 @@ export interface ExporterStats {
     nrOfAccessible: number;
     nrOfAcknowledged: number;
 }
+
+import {SHA256Hash} from './core-types';
+import {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {MESSAGE_TYPES} from './chum-base';
+import {createOnAuthenticatedFn} from './chum-exporter-authenticator';
+import {createAuthenticateFn} from './chum-exporter-service-functions';
+import {createRethrowingAsyncErrorWrapper} from './util/function';
+import {createMessageBus, MessageBusObj} from './message-bus';
+import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
 
 const MessageBus: MessageBusObj = createMessageBus('chum-exporter');
 

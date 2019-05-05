@@ -12,34 +12,6 @@
  * @module
  */
 
-import {
-    GraphIteratorFn,
-    HashesCollectorFn,
-    ProcessAccessObjsDataFn
-} from './chum-exporter-find-objects';
-import {
-    AccessObj,
-    GroupObj,
-    IdAccessObj,
-    OneVersionedObjectTypes,
-    ReferenceToIdObj,
-    SHA256Hash
-} from './core-types';
-import {HashAndIdHashAndTimestamp} from './reverse-map-query';
-import {VersionedObjectResult} from './storage';
-import {
-    findForGroup as findAccessForGroup,
-    isAccessObjectForPerson
-} from './find-access-objects';
-import {
-    createNeverFailAsyncErrorWrapper,
-    NeverFailAsyncErrorWrappedFn,
-    NeverFailAsyncErrorWrapper
-} from './util/function';
-import {createMessageBus, MessageBusObj} from './message-bus';
-import {iterateGraphFromObject} from './object-graph-iterator';
-import {onVersionedObj} from './storage-versioned-objects';
-
 /**
  * See module {@link chum-exporter-storage-monitor.module:ts|chum-exporter-storage-monitor}.
  * @global
@@ -85,6 +57,34 @@ type ProcessNewGroupObjFn = (newObjResult: Readonly<VersionedObjectResult<GroupO
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
  */
 type ProcessNewAccessObjFn = (newObjResult: Readonly<VersionedObjectResult<AccessObj | IdAccessObj>>) => Promise<void>;
+
+import {
+    GraphIteratorFn,
+    HashesCollectorFn,
+    ProcessAccessObjsDataFn
+} from './chum-exporter-find-objects';
+import {
+    AccessObj,
+    GroupObj,
+    IdAccessObj,
+    OneVersionedObjectTypes,
+    ReferenceToIdObj,
+    SHA256Hash
+} from './core-types';
+import {HashAndIdHashAndTimestamp} from './reverse-map-query';
+import {VersionedObjectResult} from './storage';
+import {
+    findForGroup as findAccessForGroup,
+    isAccessObjectForPerson
+} from './find-access-objects';
+import {
+    createNeverFailAsyncErrorWrapper,
+    NeverFailAsyncErrorWrappedFn,
+    NeverFailAsyncErrorWrapper
+} from './util/function';
+import {createMessageBus, MessageBusObj} from './message-bus';
+import {iterateGraphFromObject} from './object-graph-iterator';
+import {onVersionedObj} from './storage-versioned-objects';
 
 const MessageBus: MessageBusObj = createMessageBus('chum-exporter-find-objects');
 

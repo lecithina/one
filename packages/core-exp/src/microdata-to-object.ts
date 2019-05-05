@@ -161,10 +161,6 @@
  * @module
  */
 
-import {AnyObject, OneObjectTypeNames, OneObjectTypes, RecipeRule} from './core-types';
-import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
-import {isHash, isString} from './util/type-checks';
-
 /**
  * This type is used in the ONE microdata parsing modules, first of all in
  * {@link microdata-to-object.module:ts|microdata-to-object}.
@@ -196,6 +192,10 @@ export interface ParseContext {
     readonly html: string;
     position: number;
 }
+
+import {AnyObject, OneObjectTypeNames, OneObjectTypes, RecipeRule} from './core-types';
+import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
+import {isHash, isString} from './util/type-checks';
 
 /**
  * Strings saved inside microdata had to have some special characters replaced (see

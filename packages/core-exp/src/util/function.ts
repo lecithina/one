@@ -13,9 +13,6 @@
  * @module
  */
 
-import {AnyAsyncFunction, AnyFunction} from '../core-types';
-import {isFunction} from './type-checks';
-
 /**
  * The function returned by calling the {@link NeverFailAsyncErrorWrapper} function returned by
  * {@link util/function.module:ts.createNeverFailAsyncErrorWrapper|`util/function.createNeverFailAsyncErrorWrapper`}. For an in-depth explanation see
@@ -109,6 +106,9 @@ export interface ThrottledFunction {
     cancel: () => void;
     throttled: () => void;
 }
+
+import {AnyAsyncFunction, AnyFunction} from '../core-types';
+import {isFunction} from './type-checks';
 
 /**
  * This function creates an asynchronous wrapper (function) that catches exceptions thrown by the

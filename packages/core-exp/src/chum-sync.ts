@@ -61,18 +61,6 @@
  * @module
  */
 
-import {VersionedObjectResult, WriteStorageApi} from './storage';
-import {ChumObj, ReferenceObj, ReferenceToBlobObj, SHA256Hash} from './core-types';
-import {createChumImporter} from './chum-importer';
-import {createChumExporter, ExporterStats} from './chum-exporter';
-import {createMessageBus, MessageBusObj} from './message-bus';
-import {getObjectByIdObj} from './storage-versioned-objects';
-import {
-    createWebsocketPromisifier,
-    WebsocketPromisifierAPI,
-    WebsocketStatistics
-} from './websocket-promisifier';
-
 /**
  * @typedef {Object} ChumSyncOptions
  * @property {string} commServerUrl - Websocket URL of the communication server
@@ -111,6 +99,18 @@ export interface ChumSyncOptions {
     getStatisticsObj?: (stats: Readonly<WebsocketStatistics>) => void;
     idObjectsLatestOnly?: boolean;
 }
+
+import {VersionedObjectResult, WriteStorageApi} from './storage';
+import {ChumObj, ReferenceObj, ReferenceToBlobObj, SHA256Hash} from './core-types';
+import {createChumImporter} from './chum-importer';
+import {createChumExporter, ExporterStats} from './chum-exporter';
+import {createMessageBus, MessageBusObj} from './message-bus';
+import {getObjectByIdObj} from './storage-versioned-objects';
+import {
+    createWebsocketPromisifier,
+    WebsocketPromisifierAPI,
+    WebsocketStatistics
+} from './websocket-promisifier';
 
 const MessageBus: MessageBusObj = createMessageBus('chum-sync');
 
