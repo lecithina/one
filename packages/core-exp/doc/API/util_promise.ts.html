@@ -71,7 +71,6 @@ export interface TrackingPromiseObj&lt;T> {
     promise: Promise&lt;T>;
     resolve: PromiseResolveCb&lt;T>;
     reject: PromiseRejectCb;
-    opt?: MessageBusObj
 }
 
 /**
@@ -86,15 +85,7 @@ export interface TrackingPromiseObj&lt;T> {
  * @property {*} [reason] - Should be an `Error` object as a *best practice*, but not mandatory
  * @property {('fulfilled'|'rejected')} status
  */
-export type AllSettled&lt;T> =
-    {
-        value: T,
-        status: 'fulfilled'
-    } |
-    {
-        reason: unknown,
-        status: 'rejected'
-    };
+export type AllSettled&lt;T> = {value: T, status: 'fulfilled'} | {reason: unknown, status: 'rejected'};
 
 /**
  * The possible string constant values of {@link AllSettled|`Promise.allSettled` results}.
