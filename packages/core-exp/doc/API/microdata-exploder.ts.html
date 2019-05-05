@@ -84,15 +84,14 @@ import {
     ReferenceObj,
     ReferenceToBlobObj,
     ReferenceToClobObj,
-    ReferenceToIdObj, SHA256Hash,
-    Void
-} from './core-types.js';
-import {SimpleWriteStream} from './storage-base-common.js';
-import {AnyObjectCreation, FileCreation, WriteStorageApi} from './storage.js';
-
-import {CONVERSION_FUNCTIONS, unescapeFromHtml} from './microdata-to-object.js';
-import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
-import {ensureHash, isHash, isString} from './util/type-checks.js';
+    ReferenceToIdObj,
+    SHA256Hash
+} from './core-types';
+import {SimpleWriteStream} from './storage-base-common';
+import {AnyObjectCreation, FileCreation, WriteStorageApi} from './storage';
+import {CONVERSION_FUNCTIONS, unescapeFromHtml} from './microdata-to-object';
+import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
+import {ensureHash, isHash, isString} from './util/type-checks';
 
 /**
  * This type is used in the ONE microdata parsing modules. It is used to return the value that a
@@ -112,7 +111,7 @@ interface ValueAndPosition&lt;T> {
  * @private
  * @typedef {Array&lt;OneObjectTypeNames|SHA256Hash>} TypeAndHashAndIdHash
  */
-type TypeAndHashAndIdHash = [OneObjectTypeNames, SHA256Hash, Void&lt;SHA256Hash>];
+type TypeAndHashAndIdHash = [OneObjectTypeNames, SHA256Hash, undefined | SHA256Hash];
 
 /**
  * Parses the base64 encoded string in an imploded ReferenceToBlob &lt;span> tag and saves the BLOB.
@@ -128,7 +127,7 @@ async function parseInnerBlob (
     html: string,
     position: number,
     rule: RecipeRule
-): Promise&lt;ValueAndPosition&lt;Void&lt;ReferenceToBlobObj>>> {
+): Promise&lt;ValueAndPosition&lt;undefined | ReferenceToBlobObj>> {
     if (!html.substr(position).startsWith('&lt;span itemprop="' + rule.itemprop + '" data-hash=')) {
         return {
             value: undefined,
@@ -136,8 +135,8 @@ async function parseInnerBlob (
         };
     }
 
-    const start: number = position + BLOB_START_LENGTH + rule.itemprop.length;
-    const end: number = html.indexOf('&lt;', start);
+    const start = position + BLOB_START_LENGTH + rule.itemprop.length;
+    const end = html.indexOf('&lt;', start);
 
     const stream: SimpleWriteStream = WriteStorage.createFileWriteStream('base64');
 
@@ -170,7 +169,7 @@ async function parseInnerClob (
     html: string,
     position: number,
     rule: RecipeRule
-): Promise&lt;ValueAndPosition&lt;Void&lt;ReferenceToClobObj>>> {
+): Promise&lt;ValueAndPosition&lt;undefined | ReferenceToClobObj>> {
     if (!html.substr(position).startsWith('&lt;span itemprop="' + rule.itemprop + '" data-hash=')) {
         return {
             value: undefined,
@@ -178,8 +177,8 @@ async function parseInnerClob (
         };
     }
 
-    const start: number = position + BLOB_START_LENGTH + rule.itemprop.length;
-    const end: number = html.indexOf('&lt;', start);
+    const start = position + BLOB_START_LENGTH + rule.itemprop.length;
+    const end = html.indexOf('&lt;', start);
 
     const writeResult: FileCreation = await await WriteStorage.storeUTF8Clob(
         unescapeFromHtml(html.slice(start, end))
@@ -227,7 +226,7 @@ async function parseValue (
     // When/if needed - not yet, apparently (replaces "rule" in the code)
     // const actualRule: RecipeRule = resolveRuleInheritance(rule);
 
-    let refType: Void&lt;Array&lt;OneObjectTypeNames | '*'>>;
+    let refType: undefined | Array&lt;OneObjectTypeNames | '*'>;
 
     if (rule.referenceTo instanceof Set) {
         refType = ['Reference', ...rule.referenceTo];
@@ -262,15 +261,14 @@ async function parseValue (
         );
     }
 
-    let startStr: string,
-        endStr: string,
-        startStrLen: number;
+    let startStr: string;
+    let endStr: string;
+    let startStrLen: number;
 
     // A simple value. An exception is, for example, the value of property "hash" in an included
     // "Reference" sub-object, which uses a link tag with an href attribute. Examples:
     // a) simple value &lt;span itemprop="name">${value}&lt;/span>
     // b) reference value &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
-    // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
     if (rule.makeHref) {
         startStr = `&lt;a itemprop="${rule.itemprop}" href="`;  // ..."> (64 + 2 characters)
         endStr = '&lt;/a>';
@@ -289,21 +287,21 @@ async function parseValue (
     }
 
     // The type system forces me to be very specific and not rely on "truthy" values for booleans
-    const isHashLink: boolean =
+    const isHashLink =
         rule.hashLink === true ||
         rule.idLink === true ||
         rule.clobLink === true ||
         rule.blobLink === true ;
 
-    const valueStart: number = position + startStrLen;
+    const valueStart = position + startStrLen;
 
     // Find the end tag (&lt;/a> or &lt;/span>), but only match the "&lt;" because we might miss
     // errors in the HTML (an unescaped "&lt;").
-    const valueEnd: number = html.indexOf('&lt;', valueStart);
+    const valueEnd = html.indexOf('&lt;', valueStart);
 
     // Slice between the end of the opening tag and the beginning of the closing tag.
     // Example: &lt;span itemprop="name">My Name&lt;/span> => returns "My Name"
-    const valueStr: string = html.slice(valueStart, valueEnd);
+    const valueStr = html.slice(valueStart, valueEnd);
 
     if (isHashLink &amp;&amp; !isHash(valueStr)) {
         throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${valueStr}"`);
@@ -315,12 +313,12 @@ async function parseValue (
         throw new Error(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
     }
 
-    const value: unknown = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr);
+    const value = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr);
 
     // This _must_ be a string value or somebody managed to sneak an impossible recipe
     // by our Recipe type check. In type-check's ensureRecipeRule() we ensure that a RegExp
-    // can only be set for string properties, but we still check if it is a string because Flow
-    // does not understand that larger context. Plus, extra safety.
+    // can only be set for string properties, but we still check if it is a string because the
+    // static type checker does not understand that larger context. Plus, extra safety.
     if (
         rule.regexp !== undefined &amp;&amp; isString(value) &amp;&amp;
         (
@@ -358,9 +356,9 @@ async function parseArrayOfValues (
     html: string,
     position: number,
     rule: RecipeRule
-): Promise&lt;ValueAndPosition&lt;Void&lt;Array&lt;unknown>>>> {
-    let newPosition: number = position;
-    let value: unknown;
+): Promise&lt;ValueAndPosition&lt;undefined | unknown[]>> {
+    let newPosition = position;
+    let value;
 
     const values = [];
 
@@ -396,10 +394,10 @@ async function parseNestedData (
     rules: ReadonlyArray&lt;RecipeRule>,
     position: number,
     itemprop: string
-): Promise&lt;ValueAndPosition&lt;Void&lt;Record&lt;string, unknown>>>> {
+): Promise&lt;ValueAndPosition&lt;undefined | Record&lt;string, unknown>>> {
     // The type is the last word in the URL value of attribute "itemtype":
     // &lt;span itemscope itemtype="http://refin.io/[TYPE]">...&lt;/span>
-    const startStr: string = `&lt;span itemprop="${itemprop}">`;
+    const startStr = `&lt;span itemprop="${itemprop}">`;
 
     if (!html.startsWith(startStr, position)) {
         // We expect an included nested object. Not finding an object is okay, since all
@@ -415,18 +413,17 @@ async function parseNestedData (
     // The nested object to add the parsed data to
     const obj: Record&lt;string, unknown> = {};
 
-    let newPosition: number = position + startStr.length;
-    let value: unknown;
+    let newPosition = position + startStr.length;
+    let value;
 
     // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
-    const rulesLength: number = rules.length;
+    const rulesLength = rules.length;
 
     for (let i = 0; i &lt; rulesLength; i++) {
         const actualRule: RecipeRule = resolveRuleInheritance(rules[i]);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
-        // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
         ({value, position: newPosition} = actualRule.list === undefined ?
             // Returns one value (string|number|boolean|Object)
             await parseValue(WriteStorage, html, newPosition, actualRule) :
@@ -489,21 +486,19 @@ async function parseData (
     rules: ReadonlyArray&lt;RecipeRule>
 ): Promise&lt;ValueAndPosition&lt;OneObjectTypes>> {
     // The ONE object to add the parsed data to, pre-filled with the "type" property.
-    // FLow type cast - this is not yet a valid ONE object, but when we are done here it will be.
     const obj: Record&lt;string, unknown> = {type};
 
-    let newPosition: number = position;
-    let value: unknown;
+    let newPosition = position;
+    let value;
 
     // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
-    const rulesLength: number = rules.length;
+    const rulesLength = rules.length;
 
     for (let i = 0; i &lt; rulesLength; i++) {
         const actualRule: RecipeRule = resolveRuleInheritance(rules[i]);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
-        // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
         ({value, position: newPosition} = actualRule.list === undefined ?
             // Returns one value (string|number|boolean|Object)
             await parseValue(WriteStorage, html, newPosition, actualRule) :
@@ -540,7 +535,7 @@ async function parseData (
  */
 function parseHeaderType (
     html: string,
-    expectedType: Void&lt;Set&lt;OneObjectTypeNames | '*'>>,
+    expectedType: undefined | Set&lt;OneObjectTypeNames | '*'>,
     position: number
 ): ValueAndPosition&lt;OneObjectTypeNames> {
     // Find the type string: between the end of startStr and "> completing the tag
@@ -584,8 +579,8 @@ function parseHashAttribute (
     html: string,
     position: number
 ): ValueAndPosition&lt;SHA256Hash> {
-    const hashStart: number = position + DATA_HASH_START.length;
-    const hashEnd: number = hashStart + 64;
+    const hashStart = position + DATA_HASH_START.length;
+    const hashEnd = hashStart + 64;
 
     if (
         !html.startsWith(DATA_HASH_START, position) ||
@@ -611,9 +606,9 @@ function parseHashAttribute (
 function parseIdHashAttribute (
     html: string,
     position: number
-): ValueAndPosition&lt;Void&lt;SHA256Hash>> {
-    const hashStart: number = position + DATA_ID_HASH_START.length;
-    const hashEnd: number = hashStart + 64;
+): ValueAndPosition&lt;undefined | SHA256Hash> {
+    const hashStart = position + DATA_ID_HASH_START.length;
+    const hashEnd = hashStart + 64;
 
     if (
         !html.startsWith(DATA_ID_HASH_START, position) ||
@@ -645,10 +640,10 @@ function parseIdHashAttribute (
  */
 function parseInnerHeader (
     html: string,
-    expectedType: Void&lt;Set&lt;OneObjectTypeNames | '*'>>,
+    expectedType: undefined | Set&lt;OneObjectTypeNames | '*'>,
     position: number,
     itemprop: string
-): ValueAndPosition&lt;Void&lt;TypeAndHashAndIdHash>> {
+): ValueAndPosition&lt;undefined | TypeAndHashAndIdHash> {
     if (itemprop === undefined) {
         throw new TypeError('Parameter "itemprop" is undefined');
     }
@@ -656,7 +651,7 @@ function parseInnerHeader (
     // Outer &lt;span> tag structure:
     // &lt;span itemprop="..." data-hash="..." data-id-hash="..." itemscope
     //   itemtype="http://refin.io/[TYPE]">...&lt;/span>
-    const startStr: string = `&lt;span itemprop="${itemprop}" `;
+    const startStr = `&lt;span itemprop="${itemprop}" `;
 
     if (!html.startsWith(startStr, position)) {
         // ...but if we expect an included object (when "itemprop" exists in the outer
@@ -670,7 +665,7 @@ function parseInnerHeader (
         };
     }
 
-    const itempropEnd: number = position + startStr.length;
+    const itempropEnd = position + startStr.length;
 
     // Parse &lt;span> tag attributes data-hash, data-id-hash only found in included objects. Those
     // are the values from the original Reference or ReferenceToId object, respectively.
@@ -682,7 +677,7 @@ function parseInnerHeader (
         itempropEnd
     );
 
-    const {value: idHash, position: idHashEnd}: ValueAndPosition&lt;Void&lt;SHA256Hash>> = parseIdHashAttribute(
+    const {value: idHash, position: idHashEnd}: ValueAndPosition&lt;undefined | SHA256Hash> = parseIdHashAttribute(
         html,
         hashEnd
     );
@@ -693,7 +688,7 @@ function parseInnerHeader (
         );
     }
 
-    const typeStart: number = idHashEnd + INNER_HEADER_TYPE_START.length;
+    const typeStart = idHashEnd + INNER_HEADER_TYPE_START.length;
 
     const {value: type, position: endPos}: ValueAndPosition&lt;OneObjectTypeNames> = parseHeaderType(
         html,
@@ -737,7 +732,7 @@ function parseInnerHeader (
  */
 function parseHeader (
     html: string,
-    expectedType: Void&lt;Set&lt;OneObjectTypeNames | '*'>>
+    expectedType: undefined | Set&lt;OneObjectTypeNames | '*'>
 ): ValueAndPosition&lt;OneObjectTypeNames> {
     if (!html.startsWith(OUTER_HEADER_TYPE_START, 0)) {
         // This is the outermost span tag, no excuses...
@@ -773,8 +768,8 @@ async function parseInnerObject (
     expectedType: Set&lt;OneObjectTypeNames | '*'>,
     position: number,
     rule: RecipeRule
-): Promise&lt;ValueAndPosition&lt;Void&lt;ReferenceObj | ReferenceToIdObj>>> {
-    const {value, position: dataBegin}: ValueAndPosition&lt;Void&lt;TypeAndHashAndIdHash>> = parseInnerHeader(
+): Promise&lt;ValueAndPosition&lt;undefined | ReferenceObj | ReferenceToIdObj>> {
+    const {value, position: dataBegin} = parseInnerHeader(
         html, expectedType, position, rule.itemprop
     );
 
@@ -824,7 +819,7 @@ async function parseInnerObject (
         );
     }
 
-    let ref: Void&lt;ReferenceObj | ReferenceToIdObj>;
+    let ref: undefined | ReferenceObj | ReferenceToIdObj;
 
     if (rule.referenceTo instanceof Set) {
         ref = {
@@ -952,7 +947,7 @@ async function parseObject (
  * `createObjects` function of that Plan module receives a {@link WriteStorageApi} object with
  * functions that allow writes to ONE storage.
  * @param {string} html - One object in HTML (MicroData) representation
- * @param {(OneObjectTypeNames|Array&lt;OneObjectTypeNames>)} [expectedType] - An optional expected
+ * @param {(OneObjectTypeNames|OneObjectTypeNames[])} [expectedType] - An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
  * `TypeError` when attempting to parse the microdata. Leaving this parameter undefined or
  * setting it to '*' disables the type check.
@@ -992,7 +987,7 @@ export async function explode (
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0</a>
 </footer>
 
 <script> prettyPrint(); </script>

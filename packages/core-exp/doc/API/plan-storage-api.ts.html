@@ -41,32 +41,6 @@
  * @module
  */
 
-import {
-    OneObjectTypes,
-    OneUnversionedObjectTypes,
-    OneVersionedObjectTypes, SHA256Hash, Void
-} from './core-types.js';
-import {PlanResult, PlanWritersPromises} from './plan.js';
-import {SimpleWriteStream} from './storage-base-common.js';
-import {
-    AnyObjectCreation,
-    FileCreation,
-    PlanOptions,
-    UnversionedObjectResult,
-    VersionedObjectResult,
-    WriteStorageApi
-} from './storage.js';
-
-import {isVersionedObjectType} from './object-recipes.js';
-import {
-    storeUnversionedObjects as internalStoreUnversionedObjectsFn,
-    storeUTF8Clob
-} from './system/storage-base.js';
-import {createFileWriteStream, storeNodeJSReadStream} from './system/storage-streams.js';
-import {storeUnversionedObject as internalStoreUnversionedObjectFn} from './storage-unversioned-objects.js';
-import {storeVersionedObject as internalStoreVersionedObjectFn} from './storage-versioned-objects.js';
-import {isFunction} from './util/type-checks.js';
-
 /**
  * This is a helper object to return two items from the function that creates the write API
  * object for every Plan.
@@ -80,6 +54,32 @@ export interface PlanStorageApiAndWriters {
     api: WriteStorageApi;
     writers: PlanWritersPromises;
 }
+
+import {
+    OneObjectTypes,
+    OneUnversionedObjectTypes,
+    OneVersionedObjectTypes,
+    SHA256Hash
+} from './core-types';
+import {PlanResult, PlanWritersPromises} from './plan';
+import {SimpleWriteStream} from './storage-base-common';
+import {
+    AnyObjectCreation,
+    FileCreation,
+    PlanOptions,
+    UnversionedObjectResult,
+    VersionedObjectResult,
+    WriteStorageApi
+} from './storage';
+import {isVersionedObjectType} from './object-recipes';
+import {
+    storeUnversionedObjects as internalStoreUnversionedObjectsFn,
+    storeUTF8Clob
+} from './system/storage-base';
+import {createFileWriteStream, storeNodeJSReadStream} from './system/storage-streams';
+import {storeUnversionedObject as internalStoreUnversionedObjectFn} from './storage-unversioned-objects';
+import {storeVersionedObject as internalStoreVersionedObjectFn} from './storage-versioned-objects';
+import {isFunction} from './util/type-checks';
 
 /**
  * Helper function for the plan module's internal function `createPlanResult()` that creates a
@@ -123,9 +123,7 @@ export function createPlanStorageAPI (
         // is a feature reserved for writing certain internal ONE objects like system maps
         // or Plan objects that are stored under a fixed hash different from the one of
         // their actual content.
-        const writerPromise: Promise&lt;UnversionedObjectResult&lt;T>> = internalStoreUnversionedObjectFn(
-            obj
-        );
+        const writerPromise = internalStoreUnversionedObjectFn(obj);
 
         writers.objects.push(writerPromise as Promise&lt;AnyObjectCreation>);
 
@@ -135,7 +133,7 @@ export function createPlanStorageAPI (
 
     /**
      * @param {OneUnversionedObjectTypes} objs
-     * @returns {Promise&lt;Array&lt;UnversionedObjectResult>>}
+     * @returns {Promise&lt;UnversionedObjectResult[]>}
      */
     async function storeUnversionedObjects&lt;T extends OneUnversionedObjectTypes> (
         objs: ReadonlyArray&lt;T>
@@ -145,10 +143,9 @@ export function createPlanStorageAPI (
         // is a feature reserved for writing certain internal ONE objects like system maps
         // or Plan objects that are stored under a fixed hash different from the one of
         // their actual content.
-        const writerPromise: Promise&lt;Array&lt;UnversionedObjectResult&lt;T>>> =
-            internalStoreUnversionedObjectsFn(objs);
+        const writerPromise = internalStoreUnversionedObjectsFn(objs);
 
-        writers.objectsBulk.push(writerPromise as Promise&lt;Array&lt;AnyObjectCreation>>);
+        writers.objectsBulk.push(writerPromise as Promise&lt;AnyObjectCreation[]>);
 
         // The "await" (some day) allows a complete async. stacktrace
         return await writerPromise;
@@ -161,7 +158,7 @@ export function createPlanStorageAPI (
     async function storeVersionedObject&lt;T extends OneVersionedObjectTypes> (
         obj: T
     ): Promise&lt;VersionedObjectResult&lt;T>> {
-        const writerPromise: Promise&lt;VersionedObjectResult&lt;T>> = internalStoreVersionedObjectFn(
+        const writerPromise = internalStoreVersionedObjectFn(
             obj,
             planHash,
             // If undefined defaults to always updating the version map
@@ -188,8 +185,8 @@ export function createPlanStorageAPI (
 
         writers.subPlans.push(plan);
 
-        const planResult: PlanResult = await plan;
-        const nrResults: number = planResult.results.length;
+        const planResult = await plan;
+        const nrResults = planResult.results.length;
 
         if (nrResults === 1) {
             return planResult.results[0];
@@ -202,10 +199,10 @@ export function createPlanStorageAPI (
 
     const createManyObjectsFn = (
         pure: boolean
-    ): (opt: PlanOptions, ...args: ReadonlyArray&lt;any>) => Promise&lt;Array&lt;any>> => async function (
+    ): (opt: PlanOptions, ...args: ReadonlyArray&lt;any>) => Promise&lt;any[]> => async function (
         planOptions: PlanOptions,
         ...args: ReadonlyArray&lt;any>
-    ): Promise&lt;Array&lt;any>> {
+    ): Promise&lt;any[]> {
         checkPlanParams(planOptions);
 
         const plan: Promise&lt;PlanResult> = pure ?
@@ -214,22 +211,22 @@ export function createPlanStorageAPI (
 
         writers.subPlans.push(plan);
 
-        const planResult: PlanResult = await plan;
+        const planResult = await plan;
 
         return planResult.results;
     };
 
     const api: WriteStorageApi = {
         storeUTF8Clob: async function (str: string): Promise&lt;FileCreation> {
-            const writerPromise: Promise&lt;FileCreation> = storeUTF8Clob(str);
+            const writerPromise = storeUTF8Clob(str);
 
             writers.clobs.push(writerPromise);
 
             // The "await" (some day) allows a complete async. stacktrace
             return await writerPromise;
         },
-        createFileWriteStream: function (encoding?: Void&lt;'base64' | 'utf8'>): SimpleWriteStream {
-            const stream: SimpleWriteStream = createFileWriteStream(encoding);
+        createFileWriteStream: function (encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream {
+            const stream = createFileWriteStream(encoding);
 
             writers.blobs.push(stream.promise);
 
@@ -238,7 +235,7 @@ export function createPlanStorageAPI (
         storeNodeJSReadStream: isFunction(storeNodeJSReadStream) ?
             function (readStream: NodeJS.ReadStream): Promise&lt;FileCreation> {
                 // @ts-ignore - TS ignores the type refinement
-                const stream: Promise&lt;FileCreation> = storeNodeJSReadStream(readStream);
+                const stream = storeNodeJSReadStream(readStream);
                 writers.blobs.push(stream);
                 return stream;
             } :
@@ -278,7 +275,7 @@ export function createPlanStorageAPI (
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0</a>
 </footer>
 
 <script> prettyPrint(); </script>

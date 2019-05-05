@@ -52,16 +52,6 @@
  * @module
  */
 
-import {OneObjectTypes, SHA256Hash, Void} from './core-types.js';
-import {VersionMapEntry} from './storage.js';
-import {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
-import {LinkedObjectsList} from './util/object-find-links.js';
-
-import {flat} from './util/function.js';
-import {findLinkedHashesInObject} from './util/object-find-links.js';
-import {getObject} from './storage-unversioned-objects.js';
-import {getAllVersionMapEntries, getNthVersionMapEntry} from './version-map-query.js';
-
 /**
  * The callback function given to the {@link object-graph-iterator.module:ts|object-graph-iterator}
  * to call for each object receives an object of this type as its parameter.
@@ -70,9 +60,9 @@ import {getAllVersionMapEntries, getNthVersionMapEntry} from './version-map-quer
  * @property {OneObjectTypes} obj - The current object
  * @property {LinkedObjectsList} links - All links in the current object including links to
  * BLOBs and CLOBs in `links.hashes`
- * @property {Array&lt;SHA256Hash>} path - The path through the graph taken by the iterator to get
+ * @property {SHA256Hash[]} path - The path through the graph taken by the iterator to get
  * to this object, starting with the root object hash the iterator was started from
- * @property {Array&lt;SHA256Hash>} hashesForIdReferences - When called from walkIdReference() this
+ * @property {SHA256Hash[]} hashesForIdReferences - When called from walkIdReference() this
  * is the list of concrete object hashes used for the ID reference
  * @property {number} [createdAtOrBefore] - Creation timestamp of either the object itself (only if
  * it is a version of an ID object link), or of a parent object that was either the root object
@@ -87,8 +77,8 @@ export interface IteratorCbParam {
     hash: SHA256Hash;
     obj: OneObjectTypes;
     links: LinkedObjectsList;
-    path: Array&lt;SHA256Hash>;
-    hashesForIdReferences: Array&lt;SHA256Hash>;
+    path: SHA256Hash[];
+    hashesForIdReferences: SHA256Hash[];
     createdAtOrBefore?: number;
 }
 
@@ -130,6 +120,14 @@ export interface ObjectGraphIteratorOptions {
 export interface StopIteratorError extends Error {
     name: 'StopIteratorError';
 }
+
+import {OneObjectTypes, SHA256Hash} from './core-types';
+import {VersionMapEntry} from './storage';
+import {HashAndIdHashAndTimestamp} from './reverse-map-query';
+import {flat} from './util/function';
+import {findLinkedHashesInObject, LinkedObjectsList} from './util/object-find-links';
+import {getObject} from './storage-unversioned-objects';
+import {getAllVersionMapEntries, getNthVersionMapEntry} from './version-map-query';
 
 /**
  * A string constant `'StopIteratorError'` for the name property of errors of this type. This
@@ -176,16 +174,16 @@ export function createStopIteratorError (): StopIteratorError {
  * on the concrete version. We do this for all versions of the ID object.
  *
  * @private
- * @param {Array&lt;SHA256Hash>} idHashes
+ * @param {SHA256Hash[]} idHashes
  * @param {boolean} idObjectsLatestOnly
- * @returns {Promise&lt;Array&lt;HashAndIdHashAndTimestamp>>} Returns an object with hash, ID hash
+ * @returns {Promise&lt;HashAndIdHashAndTimestamp[]>} Returns an object with hash, ID hash
  * and object creation timestamp. There is one hash for one ID hash if `idObjectsLatestOnly ===
  * true`, otherwise there may be many hashes for each ID hash.
  */
 async function getHashesForIdHashes (
     idHashes: ReadonlyArray&lt;SHA256Hash>,
     idObjectsLatestOnly: boolean = false
-): Promise&lt;Array&lt;HashAndIdHashAndTimestamp>> {
+): Promise&lt;HashAndIdHashAndTimestamp[]> {
     return idObjectsLatestOnly ?
 
         // 1:1 mapping per ID Reference (only latest version is used)
@@ -206,8 +204,8 @@ async function getHashesForIdHashes (
         // 1:n mapping per ID Reference (all versions are used)
         flat(
             (await Promise.all(
-                idHashes.map(async (idHash: SHA256Hash): Promise&lt;Array&lt;HashAndIdHashAndTimestamp>> => {
-                    const entries: Array&lt;VersionMapEntry> = await getAllVersionMapEntries(
+                idHashes.map(async (idHash: SHA256Hash): Promise&lt;HashAndIdHashAndTimestamp[]> => {
+                    const entries: VersionMapEntry[] = await getAllVersionMapEntries(
                         idHash
                     );
 
@@ -225,7 +223,7 @@ async function getHashesForIdHashes (
  * Internal graph iteration function that takes a lot of purely internal arguments for the recursion
  * @private
  * @param {SHA256Hash} hash
- * @param {Array&lt;SHA256Hash>} path
+ * @param {SHA256Hash[]} path
  * @param {function(IteratorCbParam)} cb - Callback called for each object
  * @param {ObjectGraphIteratorOptions} options
  * @param {Set&lt;SHA256Hash>} seenHashes - Internal parameter to avoid duplicates
@@ -237,7 +235,7 @@ async function getHashesForIdHashes (
 async function walk (
     hash: SHA256Hash,
     path: ReadonlyArray&lt;SHA256Hash>,
-    cb: (param: IteratorCbParam) => Void&lt;Promise&lt;void>>,
+    cb: (param: IteratorCbParam) => void | Promise&lt;void>,
     {
         idObjectsLatestOnly = false,
         topDown = false,
@@ -271,17 +269,17 @@ async function walk (
     // Create a copy: Don't mutate input params unless necessary
     // TODO Cannot use the much simpler spread syntax because of issue on "Moddable" platform
     //  https://github.com/Moddable-OpenSource/moddable/issues/140
-    const newPath: Array&lt;SHA256Hash> = Array.from(path);
+    const newPath: SHA256Hash[] = Array.from(path);
     newPath.push(hash);
 
     const obj: OneObjectTypes = await getObject(hash);
     const links: LinkedObjectsList = findLinkedHashesInObject(obj);
-    const hashes: Array&lt;SHA256Hash> = Array.from(links.references);
+    const hashes: SHA256Hash[] = Array.from(links.references);
 
     // ID links need to be resolved into concrete object links before we begin and not just
     // when we iterate over those objects, because the `topDown` callback wants
     // to pass this information on.
-    const hashesForIdReferences: Array&lt;HashAndIdHashAndTimestamp> = await getHashesForIdHashes(
+    const hashesForIdReferences: HashAndIdHashAndTimestamp[] = await getHashesForIdHashes(
         links.idReferences,
         idObjectsLatestOnly
     );
@@ -399,7 +397,7 @@ async function walk (
  */
 export async function iterateGraphFromObject (
     hash: SHA256Hash,
-    cb: (param: IteratorCbParam) => Void&lt;Promise&lt;void>>,
+    cb: (param: IteratorCbParam) => void | Promise&lt;void>,
     {
         idObjectsLatestOnly = false,
         topDown = false,
@@ -448,7 +446,7 @@ export async function iterateGraphFromObject (
  */
 export async function iterateGraphFromAllVersionsOfIdObject (
     idHash: SHA256Hash,
-    cb: (param: IteratorCbParam) => Void&lt;Promise&lt;void>>,
+    cb: (param: IteratorCbParam) => void | Promise&lt;void>,
     {
         idObjectsLatestOnly = false,
         topDown = false
@@ -467,7 +465,7 @@ export async function iterateGraphFromAllVersionsOfIdObject (
     const seenHashes: Set&lt;SHA256Hash> = new Set();
 
     try {
-        const hashesForIdReferences: Array&lt;HashAndIdHashAndTimestamp> = await getHashesForIdHashes(
+        const hashesForIdReferences: HashAndIdHashAndTimestamp[] = await getHashesForIdHashes(
             [idHash],
             idObjectsLatestOnly
         );
@@ -521,7 +519,7 @@ export async function iterateGraphFromAllVersionsOfIdObject (
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0</a>
 </footer>
 
 <script> prettyPrint(); </script>

@@ -94,15 +94,13 @@ import {
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedIdObjectTypes,
+    ORDERED_BY,
     RecipeRule,
-    ValueTypeStrings,
-    Void
-} from './core-types.js';
-
-import {ORDERED_BY} from './core-types.js';
-import {getRecipe, resolveRuleInheritance} from './object-recipes.js';
-import {stringify} from './util/sorted-stringify.js';
-import {getObjTypeName, isHash, isObject} from './util/type-checks.js';
+    ValueTypeStrings
+} from './core-types';
+import {getRecipe, resolveRuleInheritance} from './object-recipes';
+import {stringify} from './util/sorted-stringify';
+import {getObjTypeName, isHash, isObject} from './util/type-checks';
 
 /**
  * ID objects have an attribute data-id-object="true" in their outer span tag. This replaces
@@ -158,7 +156,7 @@ export function escapeForHtml (value: string): string {
  * rather than an actual sequence. In this case we have to impose an order ourselves so that the
  * same microdata string is created no matter in which (random) order we get the array.
  * @static
- * @param {Array&lt;string>} array - MUTATED The string array to be sorted (or not), sorted in place
+ * @param {string[]} array - MUTATED The string array to be sorted (or not), sorted in place
  * instead of creating a new array for efficiency
  * @param {boolean} [sort=false] - Treat the array as an array and not as an unsorted "bag" of
  * stuff, if the app guarantees that the same data will always be in the exact same order in the
@@ -166,7 +164,7 @@ export function escapeForHtml (value: string): string {
  * @returns {string} Returns a string created from the sorted (or not) array of strings
  */
 export function maybeSortAndCreateString (
-    array: Array&lt;string>,  // MUTATED
+    array: string[],  // MUTATED
     sort: boolean = false
 ): string {
     return sort ?
@@ -178,7 +176,7 @@ export function maybeSortAndCreateString (
  * @private
  * @param {('Reference'|'ReferenceToId')} refType
  * @param {OneObjectTypeNames} type
- * @param {Array&lt;OneObjectTypes>} objects
+ * @param {OneObjectTypes[]} objects
  * @returns {TypeError}
  */
 function createError (
@@ -199,7 +197,7 @@ function createError (
  * @private
  * @param {RecipeRule} rule - A rule **with inheritance already resolved** (property
  * `inheritFromNamedRule`)
- * @param {Array&lt;OneObjectTypes>} objects
+ * @param {OneObjectTypes[]} objects
  * @returns {string} microdata (HTML)
  * @throws {Error}
  */
@@ -346,14 +344,7 @@ function convertBasicType (
             // trying to read such an object, because the microdata-to-object parser expects these
             // links to be of exactly the fixed size of a hash (64 characters for SHA-256).
             if (
-                (
-                    // Using an explicit check to satisfy Flow, the variable is "boolean |
-                    // undefined".
-                    rule.hashLink ||
-                    rule.idLink ||
-                    rule.clobLink ||
-                    rule.blobLink
-                ) &amp;&amp;
+                (rule.hashLink || rule.idLink || rule.clobLink || rule.blobLink) &amp;&amp;
                 !isHash(newVal)
             ) {
                 throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${newVal}"`);
@@ -375,7 +366,6 @@ function convertBasicType (
             newVal = escapeForHtml(newVal);
 
             // Example: property "hash" in a Reference object should become a link
-            // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
             return rule.makeHref ?
                 `&lt;a itemprop="${rule.itemprop}" href="${newVal}">${newVal}&lt;/a>` :
                 `&lt;span itemprop="${rule.itemprop}">${newVal}&lt;/span>`;
@@ -400,7 +390,7 @@ function convertValue (
     // rule - missing value on the input is reflected in the output. If this is an ID property a
     // missing value is an error.
     if (val === undefined || val === null) {
-        // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+        // Using an explicit check for clarity, the variable is "boolean | undefined".
         if (rule.isId || rule.optional !== true) {
             throw new Error(
                 `Mandatory property "${rule.itemprop}" missing; Rule: ` +
@@ -416,7 +406,7 @@ function convertValue (
     }
 
     // Our policy: Keep the function parameter immutable - and turn it into an array if it isn't one
-    let newValues: Array&lt;unknown> = val as Array&lt;unknown>;
+    let newValues = val as unknown[];
 
     // Wrap all non-list values in an array
     // 1. If value is a single item, make it an array so that it has a "map" function. This way we
@@ -470,7 +460,7 @@ function convertValue (
  * @param {OneObjectTypes} objects
  * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
- * @param {Array&lt;RecipeRule>} rules
+ * @param {RecipeRule[]} rules
  * @param {boolean} [sort] - Treat the array as an array and not as an unsorted "bag" of
  * stuff, if the app guarantees that the same data will always be in the exact same order in the
  * array so that the SHA-256 hash of the microdata string representation always is the same
@@ -480,7 +470,7 @@ function convertValue (
 function convertNestedObjects (
     objects: ReadonlyArray&lt;Record&lt;string, unknown>>,
     itemprop: string,
-    rules: ReadonlyArray&lt;RecipeRule>,
+    rules: Readonly&lt;RecipeRule[]>,
     sort?: boolean
 ): string {
     return maybeSortAndCreateString(
@@ -547,16 +537,12 @@ function convertObject (
     // way to creating an ID hash. By only using ID rules we can use the regular object and
     // because we use the rules to parse the object instead of iterating over all existing
     // object properties all non-ID properties are simply ignored.
-    const filterRulesIfIdObj = (rules: Array&lt;RecipeRule>): Array&lt;RecipeRule> =>
+    const filterRulesIfIdObj = (rules: RecipeRule[]): RecipeRule[] =>
         makeIdObject ?
-            rules.filter(
-                (rule: RecipeRule): Void&lt;boolean> => resolveRuleInheritance(rule).isId
-            ) :
+            rules.filter(rule => resolveRuleInheritance(rule).isId) :
             rules;
 
-    const rules: Array&lt;RecipeRule> = filterRulesIfIdObj(
-        getRecipe(obj.type).rule
-    );
+    const rules: RecipeRule[] = filterRulesIfIdObj(getRecipe(obj.type).rule);
 
     // This can happen if we are told to create an ID object but there are no ID rules because the
     // object type is for unversioned objects only. This is a developer error, i.e. it does not
@@ -636,7 +622,7 @@ export function convertObjToMicrodata (
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0</a>
 </footer>
 
 <script> prettyPrint(); </script>

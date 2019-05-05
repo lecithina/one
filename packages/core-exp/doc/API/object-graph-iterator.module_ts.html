@@ -170,7 +170,7 @@ current object.</p></div>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-graph-iterator.ts.html">object-graph-iterator.ts</a>, <a href="object-graph-iterator.ts.html#line114">line 114</a>
+        <a href="object-graph-iterator.ts.html">object-graph-iterator.ts</a>, <a href="object-graph-iterator.ts.html#line112">line 112</a>
     </li></ul></dd>
     
 
@@ -363,11 +363,13 @@ waits until the promise resolves before proceeding. Return values are ignored.</
 function returns a promise that resolves when all nodes have been visited, or rejects when
 there was an error - for example in the given per-node callback function.</p>
 <ul>
-<li><p>Depth first: The algorithm descends down the first link it finds in an object, and only when
+<li>
+<p>Depth first: The algorithm descends down the first link it finds in an object, and only when
 it went all the way down and visited all nodes on the linked object does it visit the next
 link in the current object.</p>
 </li>
-<li><p>Direction either is top-down (default) or bottom-up.
+<li>
+<p>Direction either is top-down (default) or bottom-up.
 Top down: The algorithm calls the given callback function for each node <strong>before</strong> it
 visits any linked nodes. That means the callback function is first called for parent nodes,
 and then for the children (descending into the graph).
@@ -375,20 +377,25 @@ Bottom up: The algorithm only calls the given callback function for each node <s
 has visited all its linked nodes. That means the callback function is called for leaf nodes
 first, then for its parents.</p>
 </li>
-<li><p>Every node is sent only once even if it is linked more than once.</p>
+<li>
+<p>Every node is sent only once even if it is linked more than once.</p>
 </li>
-<li><p>Child node iteration order is consistent but depends on the recipe and the data: If your
+<li>
+<p>Child node iteration order is consistent but depends on the recipe and the data: If your
 Reference objects are in an array their order may be either determined by your application
 or by ONE, which sorts them alphabetically to ensure microdata that always produces the
 same hash.</p>
 </li>
-<li><p>Versioned and unversioned concrete object hash links: The callback is called for both kinds
+<li>
+<p>Versioned and unversioned concrete object hash links: The callback is called for both kinds
 of ONE objects. The objects are loaded from storage and the callback is called.</p>
 </li>
-<li><p>Clob/Blob hash links: Those are ignored, i.e. the callback is NOT called and those files
+<li>
+<p>Clob/Blob hash links: Those are ignored, i.e. the callback is NOT called and those files
 are not loaded.</p>
 </li>
-<li><p>ID object links: The behavior when iterating over ID links is configurable (option
+<li>
+<p>ID object links: The behavior when iterating over ID links is configurable (option
 parameter). The callback function is called for each version or only for the latest
 version. Cycles created by ID object links are detected and iterated over only once.</p>
 </li>
@@ -437,7 +444,7 @@ causes the iterator promise to reject with that error.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-graph-iterator.ts.html">object-graph-iterator.ts</a>, <a href="object-graph-iterator.ts.html#line320">line 320</a>
+        <a href="object-graph-iterator.ts.html">object-graph-iterator.ts</a>, <a href="object-graph-iterator.ts.html#line318">line 318</a>
     </li></ul></dd>
     
 
@@ -671,7 +678,7 @@ iterator for each version of the ID object.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-graph-iterator.ts.html">object-graph-iterator.ts</a>, <a href="object-graph-iterator.ts.html#line405">line 405</a>
+        <a href="object-graph-iterator.ts.html">object-graph-iterator.ts</a>, <a href="object-graph-iterator.ts.html#line403">line 403</a>
     </li></ul></dd>
     
 
@@ -1000,7 +1007,7 @@ a parent. The timestamp can then be used to select object created before or afte
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-graph-iterator.ts.html">object-graph-iterator.ts</a>, <a href="object-graph-iterator.ts.html#line37">line 37</a>
+        <a href="object-graph-iterator.ts.html">object-graph-iterator.ts</a>, <a href="object-graph-iterator.ts.html#line27">line 27</a>
     </li></ul></dd>
     
 
@@ -1208,7 +1215,7 @@ iterator automatically uses each version's timestamp.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-graph-iterator.ts.html">object-graph-iterator.ts</a>, <a href="object-graph-iterator.ts.html#line67">line 67</a>
+        <a href="object-graph-iterator.ts.html">object-graph-iterator.ts</a>, <a href="object-graph-iterator.ts.html#line57">line 57</a>
     </li></ul></dd>
     
 
@@ -1244,7 +1251,7 @@ iterator automatically uses each version's timestamp.</p></td>
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0</a>
 </footer>
 
 <script> prettyPrint(); </script>

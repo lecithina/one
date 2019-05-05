@@ -54,13 +54,6 @@
  * @module
  */
 
-import {AnyFunction, Null, Void} from './core-types.js';
-import {PromiseRejectCb, PromiseResolveCb, TrackingPromiseObj} from './util/promise.js';
-import {MessageBusObj} from './message-bus.js';
-import {WebsocketRequestHandler} from './websocket-request-handler.js';
-import {WebsocketResponseHandler} from './websocket-response-handler.js';
-import {WriteStorageApi} from './storage.js';
-
 /**
  * The numbers are without network overhead. The number of sent requests always includes the
  * connect request, so after communication finished both parties will have sent one more request
@@ -97,7 +90,7 @@ export interface WebsocketStatistics {
  * promise with an Error object with code and reason in the Error's `message` string property.
  *
  * The possible close codes and reasons are described at
-* {@link websocket-promisifier.module:ts.CLOSE_CODES|websocket-promisifier.CLOSE_CODES}
+ * {@link websocket-promisifier.module:ts.CLOSE_CODES|websocket-promisifier.CLOSE_CODES}
  *
  * Note that none of the API functions need to be bound (they don't use `this`).
  * @typedef {Object} WebsocketPromisifierAPI
@@ -145,11 +138,11 @@ export interface MsgResponseObject {
     // If it's a binary response there is no MsgResponseObject, only a binary Buffer. "null" is
     // used to signal the end of a stream (both binary and string-encoded binary), "string" is used
     // for the chunks of a binary stream encoded as base64.
-    chunk?: Null&lt;string>;
+    chunk?: null | string;
     // If "chunk" is present and a string this tells the recipient how the chunk string is
     // encoded. This only needs to be set in the very first chunk of a string-encoded binary
     // stream because that is when the recipient creates a corresponding write stream.
-    encoding?: Void&lt;'base64' | 'utf8'>;
+    encoding?: undefined | 'base64' | 'utf8';
     // If this exists it is interpreted as error. With the exception of errors of our local write
     // streams for received file stream responses the error property is only set in responses to
     // the other party signaling that a request they made could not be fulfilled.
@@ -185,7 +178,7 @@ export interface MsgRequestObject {
     // Request type - present only in requests sent to the other party
     type: number;
     // Request data - parameters for the local service function
-    args: Void&lt;ReadonlyArray&lt;unknown>>;
+    args: undefined | ReadonlyArray&lt;unknown>;
     // Used to report stream errors - on the CLIENT that requested the stream. Our errors are
     // reported in response objects, but streams are special: They require the continued
     // cooperation of sender and receiver. For all other requests we don't care if the client
@@ -223,20 +216,27 @@ export type WebsocketError = Error &amp; {
 };
 
 /**
- * `(channel: number, id: number) => Void&lt;AnyFunction>`
+ * `(channel: number, id: number) => void | AnyFunction>`
  * Only used internally, not part of the public API.
  * @private
  * @typedef {Function} FindServiceByChannelAndId
  */
-export type FindServiceByChannelAndId = (channel: number, id: number) => Void&lt;AnyFunction>;
+export type FindServiceByChannelAndId = (channel: number, id: number) => void | AnyFunction;
 
-import {createMessageBus} from './message-bus.js';
-import {createReadonlyTrackingObj} from './util/object.js';
-import {createTrackingPromise} from './util/promise.js';
-import {createRequestHandler} from './websocket-request-handler.js';
-import {createResponseHandler} from './websocket-response-handler.js';
-import {createWebSocket} from './system/websocket.js';
-import {isFunction, isNumber, isObject, isSymbol} from './util/type-checks.js';
+import {AnyFunction} from './core-types';
+import {WriteStorageApi} from './storage';
+import {createMessageBus, MessageBusObj} from './message-bus';
+import {createReadonlyTrackingObj} from './util/object';
+import {
+    createTrackingPromise,
+    PromiseRejectCb,
+    PromiseResolveCb,
+    TrackingPromiseObj
+} from './util/promise';
+import {createRequestHandler, WebsocketRequestHandler} from './websocket-request-handler';
+import {createResponseHandler, WebsocketResponseHandler} from './websocket-response-handler';
+import {createWebSocket} from './system/websocket';
+import {isFunction, isNumber, isObject, isSymbol} from './util/type-checks';
 
 const MessageBus: MessageBusObj = createMessageBus('websocket-promisifier');
 
@@ -305,7 +305,6 @@ function decorateAsWebsocketError (
     err: Error,
     code: number = CLOSE_CODES.ERROR
 ): WebsocketError {
-    // For Flow: A new pointer to the Error object
     const e = err as WebsocketError;
     e.name = 'WebsocketError';
     e.code = code;
@@ -356,7 +355,7 @@ function encodeUnstringifiableValues&lt;T extends unknown> (
         isSymbol(value) || isFunction(value) ||
         value === Infinity || value === -Infinity || Number.isNaN(value as any)
     ) {
-        const val: string = isFunction(value) ? '[function]' : String(value);
+        const val = isFunction(value) ? '[function]' : String(value);
         throw new TypeError(
             `Key "${key}" value ${val} ("${typeof value}") is not allowed`
         );
@@ -377,7 +376,7 @@ function encodeUnstringifiableValues&lt;T extends unknown> (
  * @param {*} value
  * @returns {*} Returns the decoded value or if no decoding was necessary the value itself
  */
-function decodeUnstringifiableValues&lt;T extends unknown> (_key: string, value: T): Void&lt;T> {
+function decodeUnstringifiableValues&lt;T extends unknown> (_key: string, value: T): undefined | T {
     if (value === UNDEFINED_STR) {
         return undefined;
     }
@@ -386,7 +385,7 @@ function decodeUnstringifiableValues&lt;T extends unknown> (_key: string, value:
 }
 
 /**
- * FLOW-TYPED ALIAS FOR JSON.stringify with a type overlay that replaces and restricts the built-in
+ * TYPED ALIAS FOR JSON.stringify with a type overlay that replaces and restricts the built-in
  * type for JSON.stringify. This lets us enforce the types of values allowed to be stringified
  * for Websocket transmission.
  * @private
@@ -428,7 +427,7 @@ const createJsonMessageHandler = (
     // we could reject as failed. Such an error always is an error of the connection as a whole.
 
     // UNKNOWN NETWORK DATA
-    let msg: unknown;
+    let msg;
 
     // POLICY DECISION: Ignore erroneous or unparsable messages
 
@@ -483,8 +482,8 @@ export function createWebsocketPromisifier (
     const getService: FindServiceByChannelAndId = (
         channel: number,
         id: number
-    ): Void&lt;AnyFunction> => {
-        const channelServices: Void&lt;Map&lt;number, AnyFunction>> = services.get(channel);
+    ): void | AnyFunction => {
+        const channelServices = services.get(channel);
 
         if (channelServices === undefined) {
             throw new Error(`There are no services for channel ${channel}`);
@@ -495,7 +494,7 @@ export function createWebsocketPromisifier (
 
     // 2. Exported for external use to control services
     const addService = (channel: number, id: number, fn: AnyFunction): void => {
-        let channelServices: Void&lt;Map&lt;number, AnyFunction>> = services.get(channel);
+        let channelServices = services.get(channel);
 
         if (channelServices === undefined) {
             channelServices = new Map();
@@ -506,7 +505,7 @@ export function createWebsocketPromisifier (
     };
 
     const removeService = (channel: number, id: number): void => {
-        const channelServices: Void&lt;Map&lt;number, AnyFunction>> = services.get(channel);
+        const channelServices = services.get(channel);
 
         if (channelServices === undefined) {
             throw new Error(`There are no services for channel ${channel}`);
@@ -516,7 +515,7 @@ export function createWebsocketPromisifier (
     };
 
     const clearServices = (channel: number): void => {
-        const channelServices: Void&lt;Map&lt;number, AnyFunction>> = services.get(channel);
+        const channelServices = services.get(channel);
 
         if (channelServices === undefined) {
             throw new Error(`There are no services for channel ${channel}`);
@@ -581,7 +580,7 @@ export function createWebsocketPromisifier (
                 );
             }
 
-            const requestId: number = statistics.requestsSentTotal;
+            const requestId = statistics.requestsSentTotal;
 
             statistics.requestsSentTotal += 1;
 
@@ -641,7 +640,7 @@ export function createWebsocketPromisifier (
 
             const sendOrig = ws.send.bind(ws);
 
-            const connectRequestId: number = statistics.requestsSentTotal;
+            const connectRequestId = statistics.requestsSentTotal;
 
             statistics.requestsSentTotal += 1;
 
@@ -682,7 +681,7 @@ export function createWebsocketPromisifier (
             // - uws on node only knows "arraybuffer"
             // - browsers know "arraybuffer" and "blob"
             // - react-native knows "arraybuffer" and "blob" BUT represents binary data with
-            //   manually constructed very inefficient Array&lt;number>, because React Native cannot
+            //   manually constructed very inefficient number[], because React Native cannot
             //   transfer actual binary data across the Javascript/Native (Android/iOS) bridge
             // 2. We do our own file streaming from and to permanent storage using chunks of
             // data coming from a platform-dependent stream module, so the main use case of
@@ -854,7 +853,7 @@ export function createWebsocketPromisifier (
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0</a>
 </footer>
 
 <script> prettyPrint(); </script>

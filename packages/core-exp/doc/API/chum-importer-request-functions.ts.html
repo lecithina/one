@@ -40,29 +40,6 @@
  * @module
  */
 
-import {AccessibleObjectsRequestOptions} from './chum-base.js';
-import {Null, OneObjectTypes, RecipeObj, SHA256Hash, Void} from './core-types.js';
-import {concatArrays} from './util/function.js';
-import {LinkedObjectsList} from './util/object-find-links.js';
-import {TrackingPromiseObj} from './util/promise.js';
-import {
-    AnyObjectCreation,
-    FileCreation,
-    VersionedObjectResult,
-    WriteStorageApi
-} from './storage.js';
-import {WebsocketPromisifierAPI} from './websocket-promisifier.js';
-
-import {MESSAGE_TYPES} from './chum-base.js';
-import {createCryptoHash} from './system/crypto-helpers.js';
-import {convertMicrodataToObject} from './microdata-to-object.js';
-import {findLinkedHashesInObject} from './util/object-find-links.js';
-import {addRecipeToRuntime} from './object-recipes.js';
-import {createTrackingPromise} from './util/promise.js';
-import {exists} from './system/storage-base.js';
-import {USE_BASE64} from './system/storage-streams.js';
-import {isFileCreationResult} from './util/type-checks.js';
-
 /**
  * Type for transfer functions used to request an item from the remote instance. The first
  * argument always is the hash of teh object to be retrieved, the second parameter, if it
@@ -80,7 +57,7 @@ type MemoizedTransferFn = (hash: SHA256Hash, optional?: any) => Promise&lt;AnyOb
  * @typedef {Object} ImporterRequestFunctions
  * @property {function(AccessibleObjectsRequestOptions):Promise&lt;undefined>}
  *   sendAccessibleObjectsEventsRequest
- * @property {function(Array&lt;SHA256Hash>):Promise&lt;undefined>} sendAcknowledgement
+ * @property {function(SHA256Hash[]):Promise&lt;undefined>} sendAcknowledgement
  * @property {function(SHA256Hash,SHA256Hash):Promise&lt;undefined>} sendAuthenticationRequest
  * @property {function(string):Promise&lt;VersionedObjectResult>} getRecipe
  * @property {function(SHA256Hash,?'base64'):Promise&lt;FileCreation>} getBLOB
@@ -88,13 +65,32 @@ type MemoizedTransferFn = (hash: SHA256Hash, optional?: any) => Promise&lt;AnyOb
  */
 export interface ImporterRequestFunctions {
     sendAccessibleObjectsEventsRequest: (options?: AccessibleObjectsRequestOptions) => Promise&lt;void>;
-    sendAcknowledgement: (ackHashes: Array&lt;SHA256Hash>) => Promise&lt;void>;
+    sendAcknowledgement: (ackHashes: SHA256Hash[]) => Promise&lt;void>;
     sendAuthenticationRequest: (personIdHash: SHA256Hash, personPasswordHash: SHA256Hash) => Promise&lt;void>;
     getBLOB: (hash: SHA256Hash, clob?: boolean) => Promise&lt;FileCreation>;
     getCLOB: (hash: SHA256Hash) => Promise&lt;FileCreation>;
-    getObject: (hash: SHA256Hash, hashesForIdReferences: Null&lt;Array&lt;SHA256Hash>>) => Promise&lt;AnyObjectCreation>;
+    getObject: (hash: SHA256Hash, hashesForIdReferences: null | SHA256Hash[]) => Promise&lt;AnyObjectCreation>;
     getRecipe: (type: string) => Promise&lt;VersionedObjectResult&lt;RecipeObj>>;
 }
+
+import {OneObjectTypes, RecipeObj, SHA256Hash} from './core-types';
+import {concatArrays} from './util/function';
+import {
+    AnyObjectCreation,
+    FileCreation,
+    VersionedObjectResult,
+    WriteStorageApi
+} from './storage';
+import {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {AccessibleObjectsRequestOptions, MESSAGE_TYPES} from './chum-base';
+import {createCryptoHash} from './system/crypto-helpers';
+import {convertMicrodataToObject} from './microdata-to-object';
+import {findLinkedHashesInObject, LinkedObjectsList} from './util/object-find-links';
+import {addRecipeToRuntime} from './object-recipes';
+import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
+import {exists} from './system/storage-base';
+import {USE_BASE64} from './system/storage-streams';
+import {isFileCreationResult} from './util/type-checks';
 
 /**
  * @static
@@ -127,7 +123,7 @@ export function createRequestFunctions (
     function memoizeTransfer&lt;T extends MemoizedTransferFn> (fn: T): T {
         return (
             (hash: SHA256Hash, ...otherArgs): Promise&lt;AnyObjectCreation | FileCreation> => {
-                let transfer: Void&lt;Promise&lt;AnyObjectCreation | FileCreation>> = objectTransfers.get(
+                let transfer: undefined | Promise&lt;AnyObjectCreation | FileCreation> = objectTransfers.get(
                     hash
                 );
 
@@ -136,7 +132,7 @@ export function createRequestFunctions (
                     objectTransfers.set(hash, transfer);
                 }
 
-                const awaitedTransfer: Void&lt;TrackingPromiseObj&lt;Promise&lt;AnyObjectCreation | FileCreation>>> = awaitedTransfers.get(
+                const awaitedTransfer: undefined | TrackingPromiseObj&lt;Promise&lt;AnyObjectCreation | FileCreation>> = awaitedTransfers.get(
                     hash
                 );
 
@@ -185,12 +181,12 @@ export function createRequestFunctions (
      * the object in storage.
      * @private
      * @param {OneObjectTypes} obj
-     * @param {Array&lt;SHA256Hash>} hashesForIdReferences
+     * @param {SHA256Hash[]} hashesForIdReferences
      * @returns {Promise&lt;undefined>}
      */
     async function waitForDependencies (
         obj: Readonly&lt;OneObjectTypes>,
-        hashesForIdReferences: Null&lt;Array&lt;SHA256Hash>>
+        hashesForIdReferences: null | SHA256Hash[]
     ): Promise&lt;void> {
         // Find all hash links in the object. We will wait until they have been stored before we
         // store the current object, in order to guarantee that the tree below this object
@@ -208,7 +204,7 @@ export function createRequestFunctions (
                 hashesForIdReferences
             )
             .map(async hash => {
-                const transfer: Void&lt;Promise&lt;AnyObjectCreation | FileCreation>> = objectTransfers.get(
+                const transfer: undefined | Promise&lt;AnyObjectCreation | FileCreation> = objectTransfers.get(
                     hash
                 );
 
@@ -220,7 +216,7 @@ export function createRequestFunctions (
                     return;
                 }
 
-                const awaitedTransfer: Void&lt;TrackingPromiseObj&lt;Promise&lt;AnyObjectCreation | FileCreation>>> = awaitedTransfers.get(
+                const awaitedTransfer: undefined | TrackingPromiseObj&lt;Promise&lt;AnyObjectCreation | FileCreation>> = awaitedTransfers.get(
                     hash
                 );
 
@@ -321,7 +317,7 @@ export function createRequestFunctions (
      * been received and saved, and apps waiting for certain objects to be saved can be sure
      * that the complete subtree for which the current object is the root is available.
      * @param {SHA256Hash} hash
-     * @param {Array&lt;SHA256Hash>} hashesForIdReferences - Hashes of versioned objects accessible
+     * @param {SHA256Hash[]} hashesForIdReferences - Hashes of versioned objects accessible
      * through ID references in the object this function downloads. They were sent by the
      * remote exporter, on the importer side we only see the ID reference (ID hash) in the
      * object, but we have no way of knowing what the concrete object hashes are of the accessible
@@ -330,7 +326,7 @@ export function createRequestFunctions (
      */
     async function sendGetObjectRequest (
         hash: SHA256Hash,
-        hashesForIdReferences: Null&lt;Array&lt;SHA256Hash>>
+        hashesForIdReferences: null | SHA256Hash[]
     ): Promise&lt;AnyObjectCreation> {
         const microdata: unknown = await wsSend(
             MESSAGE_TYPES.GET_OBJECT,
@@ -428,7 +424,7 @@ export function createRequestFunctions (
     /**
      * After they have been fully written to disk by the Chum importer use this function to
      * acknowledge receipt of ONE objects and BLOBs to the Chum exporter.
-     * @param {Array&lt;SHA256Hash>} list
+     * @param {SHA256Hash[]} list
      * @returns {Promise&lt;undefined>}
      */
     async function sendAcknowledgement (list: ReadonlyArray&lt;SHA256Hash>): Promise&lt;void> {
@@ -470,7 +466,7 @@ export function createRequestFunctions (
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0</a>
 </footer>
 
 <script> prettyPrint(); </script>

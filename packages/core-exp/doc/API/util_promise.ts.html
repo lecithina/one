@@ -39,32 +39,25 @@
  * @module
  */
 
-import {Void} from '../core-types.js';
-import {MessageBusObj} from '../message-bus.js';
-
-import {createMessageBus} from '../message-bus.js';
-import {isFunction, isObject} from './type-checks.js';
-
 /**
  * Type describing the resolve() callback function received by the `new Promise()` creation
  * callback function.
- * See {@link https://github.com/facebook/flow/blob/v0.89/lib/core.js#L614}
+ * Copied from TypeScript's lib.es2015.promise.d.ts
  * @typedef {Function} PromiseResolveCb
- * @param {Promise&lt;T>|T} result - The value the promise will be resolved with
+ * @param {Promise&lt;T>|T} [value] - The value the promise will be resolved with
  * @returns {undefined} Returns `undefined`
  */
-export type PromiseResolveCb&lt;T> = (result: Promise&lt;T> | T) => void;
+export type PromiseResolveCb&lt;T> = (value?: T | PromiseLike&lt;T>) => void;
 
 /**
  * Type describing the reject() callback function received by the new Promise() creation
  * callback function.
- * See {@link https://github.com/facebook/flow/blob/v0.89/lib/core.js#L615}, but our version is
- * more strict, we demand that the argument always is an `Error` object.
+ * Copied from TypeScript's lib.es2015.promise.d.ts
  * @typedef {Function} PromiseRejectCb
- * @param {Error} error - The error the promise is rejected with
+ * @param {Error} reason - The error the promise is rejected with
  * @returns {undefined} Returns `undefined`
  */
-export type PromiseRejectCb = (error: Error) => void;
+export type PromiseRejectCb = (reason?: any) => void;
 
 /**
  * See {@link createTrackingPromise}
@@ -78,7 +71,48 @@ export interface TrackingPromiseObj&lt;T> {
     promise: Promise&lt;T>;
     resolve: PromiseResolveCb&lt;T>;
     reject: PromiseRejectCb;
+    opt?: MessageBusObj
 }
+
+/**
+ * Return value of promises passed through
+ * [`Promise.allSettled`](https://github.com/tc39/proposal-promise-allSettled)
+ * The `status` is 'fulfilled' and there is `value` with the value the promise resolved with, or
+ * the `status` is 'rejected' and there is a `reason` with the value of the promises rejection,
+ * usually an `Error` object.
+ * @global
+ * @typedef {Object} AllSettled
+ * @property {*} [value] - The value of the individual settled promise if it was fulfilled
+ * @property {*} [reason] - Should be an `Error` object as a *best practice*, but not mandatory
+ * @property {('fulfilled'|'rejected')} status
+ */
+export type AllSettled&lt;T> =
+    {
+        value: T,
+        status: 'fulfilled'
+    } |
+    {
+        reason: unknown,
+        status: 'rejected'
+    };
+
+/**
+ * The possible string constant values of {@link AllSettled|`Promise.allSettled` results}.
+ * It is made available as export from
+ * {@link util/promise.module:ts|`util/promise`}
+ * to avoid inline repetition of these constants.
+ * @global
+ * @typedef {Object} AllSettledStatus
+ * @property {'fulfilled'} FULFILLED
+ * @property {'rejected'} REJECTED
+ */
+export const AllSettledStatus = {
+    FULFILLED: 'fulfilled',
+    REJECTED: 'rejected'
+} as const;
+
+import {createMessageBus, MessageBusObj} from '../message-bus';
+import {isFunction, isObject} from './type-checks';
 
 const MessageBus: MessageBusObj = createMessageBus('util/promise');
 
@@ -133,7 +167,7 @@ export async function timeout&lt;T> (
         return promise;
     }
 
-    const errorMsg: string = `Timeout: ${txt}`;
+    const errorMsg = `Timeout: ${txt}`;
 
     // The "await" (some day) allows a complete async. stacktrace
     return await Promise.race([
@@ -165,7 +199,7 @@ export async function timeout&lt;T> (
 //         // for the .length property. A micro-optimization that really does not matter because
 //         // using a native Promise is slow compared to that, and the loop will likely always be a
 //         // very short one.
-//         let pending: number = promises.length;
+//         let pending = promises.length;
 //
 //         promises.forEach((promise: Promise&lt;*>): void => {
 //             promise
@@ -208,7 +242,7 @@ export async function timeout&lt;T> (
  * .then(..) to the returned promise is guaranteed to execute only after everything in the chain
  * has been executed.
  */
-function serialize&lt;T> (...functions: Array&lt;(...args: Array&lt;any>) => Promise&lt;T>>): Promise&lt;T> {
+function serialize&lt;T> (...functions: Array&lt;(...args: any[]) => Promise&lt;T>>): Promise&lt;T> {
     // Get and EXECUTE the first function to make it the start of the chain. If it does not return
     // a promise the returned value will be turned into one below.
     // No try/catch plus "await" here even though we expect this to be an async function: This
@@ -287,13 +321,13 @@ const promiseTypes: Map&lt;string, Promise&lt;any>> = new Map();
  */
 export async function serializeWithType&lt;T> (
     type: string,
-    ...functions: ReadonlyArray&lt;(...args: Array&lt;any>) => Promise&lt;T>>
+    ...functions: ReadonlyArray&lt;(...args: any[]) => Promise&lt;T>>
 ): Promise&lt;T> {
     if (functions.length === 0) {
         throw new Error('Expected functions as parameters');
     }
 
-    let p: Void&lt;Promise&lt;T>> = promiseTypes.get(type);
+    let p = promiseTypes.get(type);
 
     if (p instanceof Promise) {
         // Add new elements to an existing serialization chain's last promise-producing element.
@@ -316,37 +350,28 @@ export async function serializeWithType&lt;T> (
 }
 
 /**
- * Unlike Promise.all() settle() returns an array of **all** values - resolved or rejected.
- * This means if the return value is used in a promise chain it will never return a rejected
- * promise, always an array of values. What those values are depends on what the individual
- * promises it received resolved with. The function waits until all promises it was given have
- * resolved or rejected.
+ * Implementation of [`Promise.allSettled`](https://github.com/tc39/proposal-promise-allSettled).
+ * This function never rejects and all promises fulfill, the fulfilled/rejected status is
+ * instead supplied in a meta object of the always-fulfilled promise.
  * @static
  * @async
  * @param {Array&lt;Promise&lt;T>>} promises - An array of Promise objects
- * @returns {Promise&lt;Array&lt;(T|Error)>>} **This promise always resolves** no matter the results
- * of the given promises. It returns resolved as well as rejected promise values as plain values.
- * Rejected promises contribute whatever value they were rejected with - which ideally is an Error
- * object.
+ * @returns {Promise&lt;AllSettled&lt;T>>}
  */
-export function settleParallel&lt;T> (
+export function allSettled&lt;T> (
     promises: ReadonlyArray&lt;Promise&lt;T>>
-): Promise&lt;Array&lt;T | Error>> {
-    // Note that this promise never rejects (so, no try/catch and "await" to add to the async.
-    // stack trace is necessary or useful - for the whole thing)
+): Promise&lt;Array&lt;AllSettled&lt;T>>> {
     return Promise.all(
-        // Resolving promises remain unchanged, rejecting promises are turned into ones resolving
-        // with the rejection value - which should be an object that is an instance of "Error".
-        promises.map(
-            async p => {
-                try {
-                    return await p;
-                } catch (err) {
-                    // NOTE: No "throw" but a regular value return statement!
-                    return err;
-                }
-            }
-        )
+        promises.map(promise => promise.then(
+            (value: T) => ({
+                value,
+                status: AllSettledStatus.FULFILLED
+            }),
+            reason => ({
+                reason,
+                status: AllSettledStatus.REJECTED
+            })
+        ))
     );
 }
 
@@ -359,7 +384,7 @@ export function settleParallel&lt;T> (
  * @returns {Promise&lt;*>}
  */
 async function retryFn&lt;T> (
-    fn: (...args: Array&lt;any>) => Promise&lt;T>,
+    fn: (...args: any[]) => Promise&lt;T>,
     delay: number,
     delayMultiplier: number,
     retries: number
@@ -394,7 +419,7 @@ async function retryFn&lt;T> (
  * @returns {Promise&lt;T>} Resolves with whatever the given function fn returns
  */
 export async function retry&lt;T> (
-    fn: (...args: Array&lt;any>) => Promise&lt;T>,
+    fn: (...args: any[]) => Promise&lt;T>,
     {
         // Defaults when an object is provided but not all properties
         delay = 600,
@@ -480,8 +505,7 @@ export async function retry&lt;T> (
  * behavior of the promise. That means any rejection handler will still catch the rejection, and
  * any success handler creates a new promise that might reject if the underlying promise rejects
  * and therefore always needs to be coupled with a rejection handler as usual, see
- * {@link https://stackoverflow.com/questions/42460039/promise-reject-causes-uncaught-in-promise-warning}
- * for an explanation.
+ * {@link https://stackoverflow.com/questions/42460039/promise-reject-causes-uncaught-in-promise-warning} for an explanation.
  *
  * ## Reasons for a tracking promise:
  *
@@ -556,7 +580,7 @@ export function createTrackingPromise&lt;T> (): TrackingPromiseObj&lt;T> {
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0</a>
 </footer>
 
 <script> prettyPrint(); </script>
