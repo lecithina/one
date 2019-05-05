@@ -255,7 +255,7 @@ too many and too frequent connections.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line57">line 57</a>
+        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line91">line 91</a>
     </li></ul></dd>
     
 
@@ -509,7 +509,7 @@ returns the rejection from the timeout instead of waiting for the result of the 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line77">line 77</a>
+        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line111">line 111</a>
     </li></ul></dd>
     
 
@@ -654,7 +654,7 @@ other ones we may already have serialized previously under the given <code>type<
 
             
 
-            <td class="description last"><p>List of arguments of type <code>(...args) =&gt; Promise&lt;T&gt;</code> &mdash;
+            <td class="description last"><p>List of arguments of type <code>(...args) =&gt; Promise&lt;T&gt;</code> —
 Functions that return promises or values, in the latter case the values are wrapped in a
 promise to be serializable. That means that <strong>synchronous functions will become asynchronous.</strong></p></td>
         </tr>
@@ -717,7 +717,7 @@ merely is to ensure that none of the given functions are ever being executed at 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line240">line 240</a>
+        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line274">line 274</a>
     </li></ul></dd>
     
 
@@ -770,7 +770,7 @@ merely is to ensure that none of the given functions are ever being executed at 
     
 
     
-    <h4 class="name" id=".settleParallel"><span class="type-signature">(async, static) </span>settleParallel<span class="signature">(promises)</span><span class="type-signature"> &rarr; {Promise.&lt;Array.&lt;(T|Error)>>}</span></h4>
+    <h4 class="name" id=".allSettled"><span class="type-signature">(async, static) </span>allSettled<span class="signature">(promises)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#AllSettled">AllSettled</a>.&lt;T>>}</span></h4>
     
 
     
@@ -829,11 +829,9 @@ merely is to ensure that none of the given functions are ever being executed at 
 
 
 <div class="description">
-    <p>Unlike Promise.all() settle() returns an array of <strong>all</strong> values - resolved or rejected.
-This means if the return value is used in a promise chain it will never return a rejected
-promise, always an array of values. What those values are depends on what the individual
-promises it received resolved with. The function waits until all promises it was given have
-resolved or rejected.</p>
+    <p>Implementation of <a href="https://github.com/tc39/proposal-promise-allSettled"><code>Promise.allSettled</code></a>.
+This function never rejects and all promises fulfill, the fulfilled/rejected status is
+instead supplied in a meta object of the always-fulfilled promise.</p>
 </div>
 
 
@@ -875,7 +873,7 @@ resolved or rejected.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line290">line 290</a>
+        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line324">line 324</a>
     </li></ul></dd>
     
 
@@ -901,17 +899,10 @@ resolved or rejected.</p>
 <h5>Returns:</h5>
 
         
-<div class="param-desc">
-    <p><strong>This promise always resolves</strong> no matter the results
-of the given promises. It returns resolved as well as rejected promise values as plain values.
-Rejected promises contribute whatever value they were rejected with - which ideally is an Error
-object.</p>
-</div>
-
 
 
     <p>Type: 
-<span class="param-type">Promise.&lt;Array.&lt;(T|Error)>></span>
+<span class="param-type">Promise.&lt;<a href="global.html#AllSettled">AllSettled</a>.&lt;T>></span>
 
 </p>
 
@@ -1223,7 +1214,7 @@ resolves or the maximum number of retries is reached.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line355">line 355</a>
+        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line380">line 380</a>
     </li></ul></dd>
     
 
@@ -1328,30 +1319,34 @@ system level, for example.</p>
 behavior of the promise. That means any rejection handler will still catch the rejection, and
 any success handler creates a new promise that might reject if the underlying promise rejects
 and therefore always needs to be coupled with a rejection handler as usual, see
-<a href="https://stackoverflow.com/questions/42460039/promise-reject-causes-uncaught-in-promise-warning">https://stackoverflow.com/questions/42460039/promise-reject-causes-uncaught-in-promise-warning</a>
-for an explanation.</p>
-<h2 id="reasons-for-a-tracking-promise-">Reasons for a tracking promise:</h2>
+<a href="https://stackoverflow.com/questions/42460039/promise-reject-causes-uncaught-in-promise-warning">https://stackoverflow.com/questions/42460039/promise-reject-causes-uncaught-in-promise-warning</a> for an explanation.</p>
+<h2 id="reasons-for-a-tracking-promise%3A">Reasons for a tracking promise:</h2>
 <ul>
-<li><p>Hide internals: Is it an event based process like a stream, or something completely custom?
+<li>
+<p>Hide internals: Is it an event based process like a stream, or something completely custom?
 It does not matter, if it fits the pattern &quot;some async. process we are not involved in but
 would like to know when it ends - transmitting a result or failure is an additional feature.</p>
 </li>
-<li><p>Code that already uses promises or async/await to coordinate asynchronous activities can
+<li>
+<p>Code that already uses promises or async/await to coordinate asynchronous activities can
 seamlessly use the promise instead of having extra (non-promise) code mixed with the
 promise-based one.</p>
 </li>
-<li><p>Tracking promises are used in place of events (error, end) or callbacks. When the asynchronous
+<li>
+<p>Tracking promises are used in place of events (error, end) or callbacks. When the asynchronous
 process uses those, but the code that wants either or both of 1) synchronization and 2) the
 result (success value, error) without controlling the process (in which case there would be
 no choice) may prefer a promise.</p>
 </li>
 </ul>
-<h2 id="when-not-to-use-a-tracking-promise-">When <em>not</em> to use a tracking promise:</h2>
+<h2 id="when-not-to-use-a-tracking-promise%3A">When <em>not</em> to use a tracking promise:</h2>
 <ul>
-<li><p>The code that wants to use a tracking promise is actually directly responsible for the
+<li>
+<p>The code that wants to use a tracking promise is actually directly responsible for the
 asynchronous process. In that case it should use the actual constructs (e.g. events).</p>
 </li>
-<li><p>When it doesn't feel right :-)</p>
+<li>
+<p>When it doesn't feel right :-)</p>
 </li>
 </ul>
 </div>
@@ -1395,7 +1390,7 @@ asynchronous process. In that case it should use the actual constructs (e.g. eve
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line396">line 396</a>
+        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line421">line 421</a>
     </li></ul></dd>
     
 
@@ -1454,7 +1449,7 @@ and <code>reject</code> methods</p>
     
 
     
-    <h4 class="name" id="~PromiseResolveCb"><span class="type-signature"></span>PromiseResolveCb<span class="signature">(result)</span><span class="type-signature"> &rarr; {undefined}</span></h4>
+    <h4 class="name" id="~PromiseResolveCb"><span class="type-signature"></span>PromiseResolveCb<span class="signature">(value<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {undefined}</span></h4>
     
 
     
@@ -1474,6 +1469,8 @@ and <code>reject</code> methods</p>
         <th>Type</th>
 
         
+        <th>Attributes</th>
+        
 
         
 
@@ -1486,7 +1483,7 @@ and <code>reject</code> methods</p>
 
         <tr>
             
-                <td class="name"><code>result</code></td>
+                <td class="name"><code>value</code></td>
             
 
             <td class="type">
@@ -1501,6 +1498,16 @@ and <code>reject</code> methods</p>
             
             </td>
 
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
             
 
             
@@ -1518,7 +1525,7 @@ and <code>reject</code> methods</p>
 <div class="description">
     <p>Type describing the resolve() callback function received by the <code>new Promise()</code> creation
 callback function.
-See <a href="https://github.com/facebook/flow/blob/v0.89/lib/core.js#L614">https://github.com/facebook/flow/blob/v0.89/lib/core.js#L614</a></p>
+Copied from TypeScript's lib.es2015.promise.d.ts</p>
 </div>
 
 
@@ -1560,7 +1567,7 @@ See <a href="https://github.com/facebook/flow/blob/v0.89/lib/core.js#L614">https
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line20">line 20</a>
+        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line14">line 14</a>
     </li></ul></dd>
     
 
@@ -1612,7 +1619,7 @@ See <a href="https://github.com/facebook/flow/blob/v0.89/lib/core.js#L614">https
     
 
     
-    <h4 class="name" id="~PromiseRejectCb"><span class="type-signature"></span>PromiseRejectCb<span class="signature">(error)</span><span class="type-signature"> &rarr; {undefined}</span></h4>
+    <h4 class="name" id="~PromiseRejectCb"><span class="type-signature"></span>PromiseRejectCb<span class="signature">(reason)</span><span class="type-signature"> &rarr; {undefined}</span></h4>
     
 
     
@@ -1644,7 +1651,7 @@ See <a href="https://github.com/facebook/flow/blob/v0.89/lib/core.js#L614">https
 
         <tr>
             
-                <td class="name"><code>error</code></td>
+                <td class="name"><code>reason</code></td>
             
 
             <td class="type">
@@ -1673,8 +1680,7 @@ See <a href="https://github.com/facebook/flow/blob/v0.89/lib/core.js#L614">https
 <div class="description">
     <p>Type describing the reject() callback function received by the new Promise() creation
 callback function.
-See <a href="https://github.com/facebook/flow/blob/v0.89/lib/core.js#L615">https://github.com/facebook/flow/blob/v0.89/lib/core.js#L615</a>, but our version is
-more strict, we demand that the argument always is an <code>Error</code> object.</p>
+Copied from TypeScript's lib.es2015.promise.d.ts</p>
 </div>
 
 
@@ -1716,7 +1722,7 @@ more strict, we demand that the argument always is an <code>Error</code> object.
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line30">line 30</a>
+        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line24">line 24</a>
     </li></ul></dd>
     
 
@@ -1782,7 +1788,7 @@ more strict, we demand that the argument always is an <code>Error</code> object.
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0</a>
 </footer>
 
 <script> prettyPrint(); </script>

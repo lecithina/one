@@ -206,7 +206,7 @@ as <code>isString()</code>, there also are complex checks.</p></div>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line158">line 158</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line154">line 154</a>
     </li></ul></dd>
     
 
@@ -351,7 +351,7 @@ as <code>isString()</code>, there also are complex checks.</p></div>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line158">line 158</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line154">line 154</a>
     </li></ul></dd>
     
 
@@ -496,7 +496,7 @@ as <code>isString()</code>, there also are complex checks.</p></div>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line158">line 158</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line154">line 154</a>
     </li></ul></dd>
     
 
@@ -641,7 +641,7 @@ as <code>isString()</code>, there also are complex checks.</p></div>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line158">line 158</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line154">line 154</a>
     </li></ul></dd>
     
 
@@ -786,7 +786,7 @@ as <code>isString()</code>, there also are complex checks.</p></div>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line158">line 158</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line154">line 154</a>
     </li></ul></dd>
     
 
@@ -931,7 +931,7 @@ as <code>isString()</code>, there also are complex checks.</p></div>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line158">line 158</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line154">line 154</a>
     </li></ul></dd>
     
 
@@ -1045,7 +1045,9 @@ This functions tests a given &quot;thing&quot; of any type if it is such a strin
 method has one more or less theoretical problem: If the thing is an object with a toString()
 method that returns a matching string the test will return &quot;true&quot; even though the thing is an
 object and not a string. For example,</p>
-<pre class="prettyprint source lang-javascript"><code>/^s+$/.test( {toString: () => 'sss'} );</code></pre><p>will return true.</p>
+<pre class="prettyprint source lang-javascript"><code>/^s+$/.test( {toString: () => 'sss'} );
+</code></pre>
+<p>will return true.</p>
 </div>
 
 
@@ -1087,7 +1089,7 @@ object and not a string. For example,</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line167">line 167</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line163">line 163</a>
     </li></ul></dd>
     
 
@@ -1241,7 +1243,7 @@ throws a TypeError if this is not the case.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line189">line 189</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line185">line 185</a>
     </li></ul></dd>
     
 
@@ -1401,7 +1403,7 @@ throws a TypeError if this is not the case.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line205">line 205</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line201">line 201</a>
     </li></ul></dd>
     
 
@@ -1550,7 +1552,7 @@ throws a TypeError if this is not the case.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line217">line 217</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line213">line 213</a>
     </li></ul></dd>
     
 
@@ -1699,7 +1701,7 @@ throws a TypeError if this is not the case.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line229">line 229</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line225">line 225</a>
     </li></ul></dd>
     
 
@@ -1848,7 +1850,7 @@ throws a TypeError if this is not the case.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line241">line 241</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line237">line 237</a>
     </li></ul></dd>
     
 
@@ -2002,7 +2004,7 @@ concrete versioned or unversioned object. It throws a TypeError if this is not t
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line253">line 253</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line249">line 249</a>
     </li></ul></dd>
     
 
@@ -2171,7 +2173,7 @@ throws a TypeError if this is not the case.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line269">line 269</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line265">line 265</a>
     </li></ul></dd>
     
 
@@ -2297,7 +2299,7 @@ throws a TypeError if this is not the case.</p>
 
 
 <div class="description">
-    <p>Checks if a given object is a ONE.core <a href="global.html#EventSourceConsumer">EventSourceConsumer</a> object by testing the
+    <p>Checks if a given object is a ONE.core EventSourceConsumer object by testing the
 properties (duck typing).</p>
 </div>
 
@@ -2340,7 +2342,7 @@ properties (duck typing).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line285">line 285</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line281">line 281</a>
     </li></ul></dd>
     
 
@@ -2447,7 +2449,7 @@ properties (duck typing).</p>
 
 
 <div class="description">
-    <p>Checks if a given object is a ONE.core <a href="global.html#EventSource">EventSource</a> object by testing the properties
+    <p>Checks if a given object is a ONE.core EventSource object by testing the properties
 (duck typing).</p>
 </div>
 
@@ -2490,7 +2492,7 @@ properties (duck typing).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line298">line 298</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line294">line 294</a>
     </li></ul></dd>
     
 
@@ -2644,7 +2646,7 @@ of the object creation, like any other Plan module promise.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line309">line 309</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line305">line 305</a>
     </li></ul></dd>
     
 
@@ -2794,7 +2796,7 @@ properties (duck typing).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line326">line 326</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line322">line 322</a>
     </li></ul></dd>
     
 
@@ -2944,7 +2946,7 @@ and CLOBs to storage.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line343">line 343</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line339">line 339</a>
     </li></ul></dd>
     
 
@@ -3094,7 +3096,7 @@ http://2ality.com/2015/09/well-known-symbols-es6.html#symboltostringtag-string</
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line443">line 443</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line434">line 434</a>
     </li></ul></dd>
     
 
@@ -3243,7 +3245,7 @@ http://2ality.com/2015/09/well-known-symbols-es6.html#symboltostringtag-string</
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line738">line 738</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line729">line 729</a>
     </li></ul></dd>
     
 
@@ -3368,7 +3370,7 @@ http://2ality.com/2015/09/well-known-symbols-es6.html#symboltostringtag-string</
 
             
 
-            <td class="description last"><p>Data e.g. from a network connection expected to be of format Array<SHA256Hash></p></td>
+            <td class="description last"><p>Data e.g. from a network connection expected to be of format SHA256Hash[]</p></td>
         </tr>
 
     
@@ -3417,7 +3419,7 @@ http://2ality.com/2015/09/well-known-symbols-es6.html#symboltostringtag-string</
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line789">line 789</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line780">line 780</a>
     </li></ul></dd>
     
 
@@ -3510,7 +3512,7 @@ hashes</p>
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0</a>
 </footer>
 
 <script> prettyPrint(); </script>

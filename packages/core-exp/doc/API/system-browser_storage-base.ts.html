@@ -92,10 +92,6 @@
  * @module
  */
 
-import {Null, OneUnversionedObjectTypes, SHA256Hash} from '../core-types.js';
-import {StorageDirTypes} from '../storage-base-common.js';
-import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage.js';
-
 /*
  * NOTE ABOUT ERRORS
  *
@@ -107,13 +103,19 @@ import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../st
  * platform-independent.
  */
 
-import {createCryptoHash} from './crypto-helpers.js';
-import {getTypeFromMicrodata} from '../util/object.js';
-import {convertObjToMicrodata} from '../object-to-microdata.js';
-import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
-import {isHash} from '../util/type-checks.js';
+import {OneUnversionedObjectTypes, SHA256Hash} from '../core-types';
+import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage';
+import {createCryptoHash} from './crypto-helpers';
+import {getTypeFromMicrodata} from '../util/object';
+import {convertObjToMicrodata} from '../object-to-microdata';
+import {
+    CREATION_STATUS,
+    decorateAsFileNotFoundError,
+    StorageDirTypes
+} from '../storage-base-common';
+import {isHash} from '../util/type-checks';
 
-let database: Null&lt;IDBDatabase> = null;
+let database: null | IDBDatabase = null;
 
 const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps'];
 
@@ -529,7 +531,7 @@ export async function getNCharacters (
         throw new TypeError('No filename given');
     }
 
-    const value: string = await readUTF8TextFile(filename);
+    const value = await readUTF8TextFile(filename);
 
     return value.substr(position, length);
 }
@@ -567,10 +569,10 @@ export function exists (
 
 /**
  * @static
- * @returns {Promise&lt;Array&lt;string>>} Returns an array of all SHA-256 hashes representing objects
+ * @returns {Promise&lt;string[]>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-export function listAllObjectHashes (): Promise&lt;Array&lt;SHA256Hash>> {
+export function listAllObjectHashes (): Promise&lt;SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = getDbInstance().transaction('objects');
 
@@ -589,10 +591,10 @@ export function listAllObjectHashes (): Promise&lt;Array&lt;SHA256Hash>> {
 
 /**
  * @static
- * @returns {Promise&lt;Array&lt;string>>} Returns an array of all SHA-256 hashes representing objects
+ * @returns {Promise&lt;string[]>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-export function listAllIdHashes (): Promise&lt;Array&lt;SHA256Hash>> {
+export function listAllIdHashes (): Promise&lt;SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = getDbInstance().transaction('version-maps');
 
@@ -611,10 +613,10 @@ export function listAllIdHashes (): Promise&lt;Array&lt;SHA256Hash>> {
 
 /**
  * @static
- * @returns {Promise&lt;Array&lt;string>>} Returns an array of all SHA-256 hashes representing objects
+ * @returns {Promise&lt;string[]>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-export function listAllReverseMapNames (): Promise&lt;Array&lt;string>> {
+export function listAllReverseMapNames (): Promise&lt;string[]> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = getDbInstance().transaction('reverse-maps');
 
@@ -643,7 +645,7 @@ export function listAllReverseMapNames (): Promise&lt;Array&lt;string>> {
 export async function getFileType (
     hash: SHA256Hash
 ): Promise&lt;string | 'BINARY'> {
-    const firstChars: string = await getNCharacters(hash);
+    const firstChars = await getNCharacters(hash);
 
     return getTypeFromMicrodata(firstChars);
 }
@@ -696,7 +698,7 @@ function storeObjs&lt;T extends OneUnversionedObjectTypes> (
     data: Array&lt;[T, string, SHA256Hash]>
 ): Promise&lt;Array&lt;UnversionedObjectResult&lt;T>>> {
     return new Promise((resolve, reject): void => {
-        const results: Array&lt;UnversionedObjectResult&lt;T>> = [];
+        const results: UnversionedObjectResult&lt;T>[] = [];
         const transaction: IDBTransaction = getDbInstance().transaction('objects', 'readwrite');
         const objectStore: IDBObjectStore = transaction.objectStore('objects');
 
@@ -739,19 +741,19 @@ function storeObjs&lt;T extends OneUnversionedObjectTypes> (
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
  * @static
  * @async
- * @param {Array&lt;OneUnversionedObjectTypes>} objs - Unversioned ONE objects in Javascript object
+ * @param {OneUnversionedObjectTypes[]} objs - Unversioned ONE objects in Javascript object
  * form.
- * @returns {Promise&lt;Array&lt;UnversionedObjectResult>>} A promise with the result of the object
+ * @returns {Promise&lt;UnversionedObjectResult[]>} A promise with the result of the object
  * creation.
  */
-export async function storeUnversionedObjects &lt;T extends OneUnversionedObjectTypes> (
+export async function storeUnversionedObjects&lt;T extends OneUnversionedObjectTypes> (
     objs: ReadonlyArray&lt;T>
 ): Promise&lt;Array&lt;UnversionedObjectResult&lt;T>>> {
     return storeObjs(
         await Promise.all(
             objs.map(
                 async (obj: T): Promise&lt;StoreObjTriple&lt;T>> => {
-                    const microdata: string = convertObjToMicrodata(obj);
+                    const microdata = convertObjToMicrodata(obj);
 
                     return [
                         obj,
@@ -779,7 +781,7 @@ export async function storeUnversionedObjects &lt;T extends OneUnversionedObject
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0</a>
 </footer>
 
 <script> prettyPrint(); </script>

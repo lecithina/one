@@ -59,12 +59,10 @@
 import {
     OneObjectTypeNames,
     RecipeRule,
-    ValueTypeStrings,
-    Void
-} from './core-types.js';
-
-import {unescapeFromHtml} from './microdata-to-object.js';
-import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
+    ValueTypeStrings
+} from './core-types';
+import {unescapeFromHtml} from './microdata-to-object';
+import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
 
 /**
  * This type is used in the ONE microdata parsing modules. It is used to return the value that a
@@ -89,7 +87,7 @@ interface ValueAndPosition&lt;T> {
  * @returns {string}
  */
 function wrapStringValuesInQuotes (type: ValueTypeStrings = 'string', value: string): string {
-    const escapedValue: string = unescapeFromHtml(value).replace(/"/g, '\\"');
+    const escapedValue = unescapeFromHtml(value).replace(/"/g, '\\"');
 
     // See object-recipes: string, boolean, number, object, and the latter is a string too since
     // it was saved in JSON-stringified form in the microdata.
@@ -119,8 +117,8 @@ function parseValue (
     html: string,
     position: number,
     rule: RecipeRule
-): ValueAndPosition&lt;Void&lt;string>> {
-    let refType: Void&lt;'Reference' | 'ReferenceToBlob' | 'ReferenceToClob' | 'ReferenceToId'>;
+): ValueAndPosition&lt;undefined | string> {
+    let refType;
 
     if (rule.referenceTo instanceof Set) {
         refType = 'Reference';
@@ -134,7 +132,7 @@ function parseValue (
 
     if (refType !== undefined) {
         // An included object.
-        const {value, position: newPosition}: ValueAndPosition&lt;Void&lt;string>> = parseObject(
+        const {value, position: newPosition} = parseObject(
             html,
             position,
             rule.itemprop
@@ -148,7 +146,7 @@ function parseValue (
 
     if (Array.isArray(rule.rule)) {
         // An included object.
-        const {value, position: newPosition}: ValueAndPosition&lt;Void&lt;string>> = parseNestedData(
+        const {value, position: newPosition} = parseNestedData(
             html,
             rule.rule,
             position,
@@ -161,16 +159,15 @@ function parseValue (
         };
     }
 
-    let startStr: string,
-        endStr: string,
-        startStrLen: number;
+    let startStr: string;
+    let endStr: string;
+    let startStrLen: number;
 
     // A simple value. The exception is the value of a property "hash" in an included
     // "Reference" sub-object, which uses a link tag with an href attribute.
     // Examples:
     // a) simple value &lt;span itemprop="name">${value}&lt;/span>
     // b) reference value &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
-    // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
     if (rule.makeHref) {
         startStr = `&lt;a itemprop="${rule.itemprop}" href="`;  // ..."> (64 + 2 characters)
         endStr = '&lt;/a>';
@@ -190,7 +187,7 @@ function parseValue (
 
     // Slice between the end of the opening tag and the beginning of the closing tag.
     // Example: &lt;span itemprop="name">My Name&lt;/span> => returns "My Name"
-    const valueStr: string = html.slice(
+    const valueStr = html.slice(
         position + startStrLen,  // from
         // Don't match the entire end-tag because this would miss errors in the HTML, just
         // look for the next "&lt;" character that starts the next tag!
@@ -225,9 +222,9 @@ function parseArray (
     html: string,
     position: number,
     rule: RecipeRule
-): ValueAndPosition&lt;Void&lt;string>> {
-    let newPosition: number = position;
-    let value: unknown;
+): ValueAndPosition&lt;undefined | string> {
+    let newPosition = position;
+    let value;
 
     const values = [];
 
@@ -265,10 +262,10 @@ function parseNestedData (
     rules: ReadonlyArray&lt;RecipeRule>,
     position: number,
     itemprop: string
-): ValueAndPosition&lt;Void&lt;string>> {
+): ValueAndPosition&lt;undefined | string> {
     // The type is the last word in the URL value of attribute "itemtype":
     // &lt;span itemscope itemtype="http://refin.io/[TYPE]">...&lt;/span>
-    const startStr: string = `&lt;span itemprop="${itemprop}">`;
+    const startStr = `&lt;span itemprop="${itemprop}">`;
 
     if (!html.startsWith(startStr, position)) {
         // We expect an included nested object. Not finding an object is okay, since all
@@ -285,18 +282,17 @@ function parseNestedData (
     // values, here in JSON format.
     let dataJSON = '';
 
-    let newPosition: number = position + startStr.length;
-    let value: unknown;
+    let newPosition = position + startStr.length;
+    let value;
 
     // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
-    const rulesLength: number = rules.length;
+    const rulesLength = rules.length;
 
     for (let i = 0; i &lt; rulesLength; i++) {
         const actualRule: RecipeRule = resolveRuleInheritance(rules[i]);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
-        // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
         ({value, position: newPosition} = actualRule.list === undefined ?
             // Returns one value (string|number|boolean|Object)
             parseValue(html, newPosition, actualRule) :
@@ -354,8 +350,8 @@ function parseData (
     // values, here in JSON format.
     let dataJSON = '';
 
-    let newPosition: number = position;
-    let value: unknown;
+    let newPosition = position;
+    let value;
 
     // An old-fashioned loop to reduce overhead.
     for (const rule of rules) {
@@ -363,7 +359,6 @@ function parseData (
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
-        // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
         ({value, position: newPosition} = actualRule.list === undefined ?
             // Returns one value (string|number|boolean|Object)
             parseValue(html, newPosition, actualRule) :
@@ -416,10 +411,10 @@ function parseObject (
     html: string,
     position: number,
     itemprop?: string
-): ValueAndPosition&lt;Void&lt;string>> {
+): ValueAndPosition&lt;undefined | string> {
     // The type is the last word in the URL value of attribute "itemtype":
     // &lt;span itemscope itemtype="http://refin.io/[TYPE]">...&lt;/span>
-    const startStr: string = `&lt;span${
+    const startStr = `&lt;span${
         // The outermost frame enclosing the ONE object does not have an "itemprop" attribute,
         // but an included object does have this attribute in its outer frame.
         itemprop === undefined ?
@@ -503,7 +498,7 @@ export function convertMicrodataToJSON (html: string): string {
         throw new TypeError('Mandatory string parameter (HTML) missing');
     }
 
-    const {value, position}: ValueAndPosition&lt;Void&lt;string>> = parseObject(html, 0);
+    const {value, position} = parseObject(html, 0);
 
     // The final step: If there is even a single character left that was not visited thus far
     // the string is not valid ONE microdata. This might be a newline added by an editor
@@ -531,7 +526,7 @@ export function convertMicrodataToJSON (html: string): string {
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0</a>
 </footer>
 
 <script> prettyPrint(); </script>

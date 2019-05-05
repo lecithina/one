@@ -37,12 +37,12 @@
             <div class="description"><p>The modules provides the convertMicrodataToObject() function that parses ONE object microdata
 and returns a Javascript object representing the data. You can find examples in
 <code>&lt;PROJECT_HOME&gt;/test/microdata-to-object-test.js</code></p>
-<h2 id="main-export-function-convert-">Main export: Function ' convert'</h2>
+<h2 id="main-export%3A-function-'-convert'">Main export: Function ' convert'</h2>
 <p><strong>The <code>convert</code> function is the main export of this module</strong>, all other exports are for
 low-level performance optimizations that an application probably should not deal with.</p>
 <p>For example, this minimal Person object with just an email address is converted to the object
 below:</p>
-<pre class="prettyprint source lang-javascript"><code>import {convertMicrodataToObject} from 'one.core/lib/microdata-to-object.js');
+<pre class="prettyprint source lang-javascript"><code>import {convertMicrodataToObject} from 'one.core/lib/microdata-to-object');
 
 console.log(
   convertMicrodataToObject(
@@ -51,12 +51,16 @@ console.log(
       '&lt;span itemprop=&quot;name&quot;>Foo Bar&lt;/span>' +
     '&lt;/span>'
    )
- );</code></pre><p>Output:</p>
+ );
+</code></pre>
+<p>Output:</p>
 <pre class="prettyprint source"><code>{
   type: &quot;Person&quot;,
   email: &quot;foo@bar.com&quot;,
   name: &quot;Foo Bar&quot;
-}</code></pre><p>When parsing microdata the primary thing the parser looks at actually is not the microdata
+}
+</code></pre>
+<p>When parsing microdata the primary thing the parser looks at actually is not the microdata
 string - it is the rules in <a href="object-recipes.module_ts.html">object-recipes</a>. For example,
 the rules for the <code>Person</code> object above could look like in the example below. Rules are
 described in <a href="global.html#RecipeRule">RecipeRule</a>.</p>
@@ -70,7 +74,9 @@ described in <a href="global.html#RecipeRule">RecipeRule</a>.</p>
     // &lt;span itemprop=&quot;name&quot;>Foo Bar&lt;/span>
     itemprop: 'name'
   }
-],</code></pre><p>When parsing microdata the parser iterates over the (ordered) sequence of rules. This tells
+],
+</code></pre>
+<p>When parsing microdata the parser iterates over the (ordered) sequence of rules. This tells
 the parser exactly what character(s) it should expect, and if the input string cannot be
 matched to the expectation the conversion fails with an error. There also is no room for
 any additional white-space or line-breaks, since every single unexpected character would
@@ -109,7 +115,9 @@ would parse every item up to that point.</p>
          }
        ]
    }
-]</code></pre><pre class="prettyprint source lang-javascript"><code>const MicrodataToObject from 'one.core/lib/microdata-to-object.js');
+]
+</code></pre>
+<pre class="prettyprint source lang-javascript"><code>const MicrodataToObject from 'one.core/lib/microdata-to-object.js');
 
 // The parser requires the recipes used to construct the ONE objects
 const ObjectRecipes from './object-recipes.js');
@@ -150,8 +158,11 @@ const position = microdata.indexOf(searchString) + searchString.length;
 
 const {value} = MicrodataToObject.parseValue(microdata, position, ValueRule);
 
-console.log(value);</code></pre><p>Output:</p>
-<pre class="prettyprint source"><code>Why are there so many bananas in the pool?</code></pre></div>
+console.log(value);
+</code></pre>
+<p>Output:</p>
+<pre class="prettyprint source"><code>Why are there so many bananas in the pool?
+</code></pre></div>
         
 
         
@@ -477,7 +488,7 @@ the respective type, and return the result.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line301">line 301</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line294">line 294</a>
     </li></ul></dd>
     
 
@@ -609,7 +620,7 @@ This is the reverse of what we did when creating microdata strings in function
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line207">line 207</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line200">line 200</a>
     </li></ul></dd>
     
 
@@ -789,7 +800,7 @@ If this function cannot find a match it simply returns no value and the starting
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line339">line 339</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line332">line 332</a>
     </li></ul></dd>
     
 
@@ -987,7 +998,7 @@ preceding the last character parsed (matched) by this function.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line454">line 454</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line446">line 446</a>
     </li></ul></dd>
     
 
@@ -1196,7 +1207,7 @@ expected itemprop name).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line557">line 557</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line548">line 548</a>
     </li></ul></dd>
     
 
@@ -1367,10 +1378,14 @@ set to the Set object of the recipe rule, for top-level objects this is set by t
 string and optionally compares it to a given expected type, and advances the position counter
 to the next character after the tag it was responsible for parsing.</p>
 <p>Example</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Person&quot;></code></pre><p>leads to a return value of</p>
-<pre class="prettyprint source lang-javascript"><code>{value: 'Person', position: 51}</code></pre><p><strong>Note</strong> that while <code>convert</code> takes a single string this function expects a <code>Set</code> object
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Person&quot;>
+</code></pre>
+<p>leads to a return value of</p>
+<pre class="prettyprint source lang-javascript"><code>{value: 'Person', position: 51}
+</code></pre>
+<p><strong>Note</strong> that while <code>convert</code> takes a single string this function expects a <code>Set</code> object
 to make it more flexible to accommodate <code>parseObject</code>, which also uses a <code>Set</code> that it in
-turn receives from the recipe used to parse a <em>sub-</em>object.</p>
+turn receives from the recipe used to parse a *sub-*object.</p>
 </div>
 
 
@@ -1412,7 +1427,7 @@ turn receives from the recipe used to parse a <em>sub-</em>object.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line689">line 689</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line679">line 679</a>
     </li></ul></dd>
     
 
@@ -1629,7 +1644,7 @@ when it does not find the expected object instead of throwing an error.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line776">line 776</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line766">line 766</a>
     </li></ul></dd>
     
 
@@ -1821,7 +1836,7 @@ because it needs to be more flexible: It uses the recipe rule's <code>type</code
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line803">line 803</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line793">line 793</a>
     </li></ul></dd>
     
 
@@ -2006,7 +2021,7 @@ We have to use one of the high-level Javascript methods (here: String.prototype.
 without knowing how it is implemented in the respective Javascript runtime (and version).</p>
 <p>While V8 (and probably other JS engines too) have an internal optimised representation of
 sub-strings using pointers we don't want to rely on that. For some background see:
-  http://mrale.ph/blog/2016/11/23/making-less-dart-faster.html</p>
+http://mrale.ph/blog/2016/11/23/making-less-dart-faster.html</p>
 <p>If there is any discrepancy between what we expect and what we find the respective function
 throws an exception immediately. This means the exception-free code path does not need any
 checks, if the code continues to run we know everything is fine.</p>
@@ -2051,7 +2066,7 @@ checks, if the code continues to run we know everything is fine.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line839">line 839</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line829">line 829</a>
     </li></ul></dd>
     
 
@@ -2137,7 +2152,7 @@ checks, if the code continues to run we know everything is fine.</p>
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0</a>
 </footer>
 
 <script> prettyPrint(); </script>
