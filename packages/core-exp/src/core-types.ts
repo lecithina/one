@@ -16,9 +16,6 @@
  * @module
  */
 
-import {ObjectCreationStatus} from './storage';
-import {WebsocketStatistics} from './websocket-promisifier';
-
 /**
  * (Simulated) opaque type name alias for strings that are SHA-256 hashes.
  * @global
@@ -1258,6 +1255,9 @@ export interface ReferenceToClobObj {
     type: 'ReferenceToClob';
     hash: SHA256Hash;
 }
+
+import {ObjectCreationStatus} from './storage';
+import {WebsocketStatistics} from './websocket-promisifier';
 
 /**
  * The allowed values for {@link RecipeRule}'s property `list` for list properties (i.e. more

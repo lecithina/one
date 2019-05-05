@@ -24,14 +24,6 @@
  * @module
  */
 
-import {OneObjectTypes, SHA256Hash} from './core-types';
-import {VersionMapEntry} from './storage';
-import {HashAndIdHashAndTimestamp} from './reverse-map-query';
-import {flat} from './util/function';
-import {findLinkedHashesInObject, LinkedObjectsList} from './util/object-find-links';
-import {getObject} from './storage-unversioned-objects';
-import {getAllVersionMapEntries, getNthVersionMapEntry} from './version-map-query';
-
 /**
  * The callback function given to the {@link object-graph-iterator.module:ts|object-graph-iterator}
  * to call for each object receives an object of this type as its parameter.
@@ -100,6 +92,14 @@ export interface ObjectGraphIteratorOptions {
 export interface StopIteratorError extends Error {
     name: 'StopIteratorError';
 }
+
+import {OneObjectTypes, SHA256Hash} from './core-types';
+import {VersionMapEntry} from './storage';
+import {HashAndIdHashAndTimestamp} from './reverse-map-query';
+import {flat} from './util/function';
+import {findLinkedHashesInObject, LinkedObjectsList} from './util/object-find-links';
+import {getObject} from './storage-unversioned-objects';
+import {getAllVersionMapEntries, getNthVersionMapEntry} from './version-map-query';
 
 /**
  * A string constant `'StopIteratorError'` for the name property of errors of this type. This

@@ -12,28 +12,6 @@
  * @module
  */
 
-import {HashAndIdHashAndTimestamp} from './reverse-map-query';
-import {TrackingPromiseObj} from './util/promise';
-import {WebsocketPromisifierAPI} from './websocket-promisifier';
-import {AccessObj, IdAccessObj, SHA256Hash} from './core-types';
-import {
-    createChumExporterCollector,
-    AddHashToCollectionAndWait,
-    HashesCollectionApi
-} from './chum-exporter-collector';
-import {initStorageMonitor} from './chum-exporter-storage-monitor';
-import {findForPerson as findAccessObjsForPerson} from './find-access-objects';
-import {createMessageBus, MessageBusObj} from './message-bus';
-import {
-    createStopIteratorError,
-    iterateGraphFromObject,
-    iterateGraphFromAllVersionsOfIdObject,
-    IteratorCbParam,
-    ObjectGraphIteratorOptions
-} from './object-graph-iterator';
-import {getObjectWithType} from './storage-unversioned-objects';
-import {isNumber} from './util/type-checks';
-
 /**
  * Type for a function created by {@link createFindAccessibleObjects} that takes four parameters:
  *
@@ -104,6 +82,28 @@ export type GraphIteratorFn = (o: HashAndIdHashAndTimestamp) => Promise<boolean>
  * @returns {Promise<boolean>} Returns a promise that resolves with `true` or `false`
  */
 export type ProcessAccessObjsDataFn = (o: ReadonlyArray<HashAndIdHashAndTimestamp>) => Promise<boolean>;
+
+import {HashAndIdHashAndTimestamp} from './reverse-map-query';
+import {TrackingPromiseObj} from './util/promise';
+import {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {AccessObj, IdAccessObj, SHA256Hash} from './core-types';
+import {
+    createChumExporterCollector,
+    AddHashToCollectionAndWait,
+    HashesCollectionApi
+} from './chum-exporter-collector';
+import {initStorageMonitor} from './chum-exporter-storage-monitor';
+import {findForPerson as findAccessObjsForPerson} from './find-access-objects';
+import {createMessageBus, MessageBusObj} from './message-bus';
+import {
+    createStopIteratorError,
+    iterateGraphFromObject,
+    iterateGraphFromAllVersionsOfIdObject,
+    IteratorCbParam,
+    ObjectGraphIteratorOptions
+} from './object-graph-iterator';
+import {getObjectWithType} from './storage-unversioned-objects';
+import {isNumber} from './util/type-checks';
 
 const MessageBus: MessageBusObj = createMessageBus('chum-exporter-find-objects');
 

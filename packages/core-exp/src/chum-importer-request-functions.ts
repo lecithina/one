@@ -12,25 +12,6 @@
  * @module
  */
 
-import {OneObjectTypes, RecipeObj, SHA256Hash} from './core-types';
-import {concatArrays} from './util/function';
-import {
-    AnyObjectCreation,
-    FileCreation,
-    VersionedObjectResult,
-    WriteStorageApi
-} from './storage';
-import {WebsocketPromisifierAPI} from './websocket-promisifier';
-import {AccessibleObjectsRequestOptions, MESSAGE_TYPES} from './chum-base';
-import {createCryptoHash} from './system/crypto-helpers';
-import {convertMicrodataToObject} from './microdata-to-object';
-import {findLinkedHashesInObject, LinkedObjectsList} from './util/object-find-links';
-import {addRecipeToRuntime} from './object-recipes';
-import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
-import {exists} from './system/storage-base';
-import {USE_BASE64} from './system/storage-streams';
-import {isFileCreationResult} from './util/type-checks';
-
 /**
  * Type for transfer functions used to request an item from the remote instance. The first
  * argument always is the hash of teh object to be retrieved, the second parameter, if it
@@ -63,6 +44,25 @@ export interface ImporterRequestFunctions {
     getObject: (hash: SHA256Hash, hashesForIdReferences: null | SHA256Hash[]) => Promise<AnyObjectCreation>;
     getRecipe: (type: string) => Promise<VersionedObjectResult<RecipeObj>>;
 }
+
+import {OneObjectTypes, RecipeObj, SHA256Hash} from './core-types';
+import {concatArrays} from './util/function';
+import {
+    AnyObjectCreation,
+    FileCreation,
+    VersionedObjectResult,
+    WriteStorageApi
+} from './storage';
+import {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {AccessibleObjectsRequestOptions, MESSAGE_TYPES} from './chum-base';
+import {createCryptoHash} from './system/crypto-helpers';
+import {convertMicrodataToObject} from './microdata-to-object';
+import {findLinkedHashesInObject, LinkedObjectsList} from './util/object-find-links';
+import {addRecipeToRuntime} from './object-recipes';
+import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
+import {exists} from './system/storage-base';
+import {USE_BASE64} from './system/storage-streams';
+import {isFileCreationResult} from './util/type-checks';
 
 /**
  * @static

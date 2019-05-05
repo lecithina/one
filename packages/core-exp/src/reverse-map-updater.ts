@@ -49,16 +49,6 @@
  * @module
  */
 
-import {SHA256Hash} from './core-types';
-import {ObjectCreationStatus} from './storage';
-import {
-    appendUTF8SystemMapFile,
-    readUTF8TextFile,
-    writeUTF8SystemMapFile
-} from './system/storage-base';
-import {CREATION_STATUS} from './storage-base-common';
-import {serializeWithType} from './util/promise';
-
 /**
  * A hash and an ID hash. The hash is the concrete object containing the reference linking to
  * the object the reverse map containing this entry belongs to. The second value is undefined if
@@ -75,6 +65,16 @@ export interface ReverseMapEntry {
     toHash: SHA256Hash;
     toIdHash?: SHA256Hash;
 }
+
+import {SHA256Hash} from './core-types';
+import {ObjectCreationStatus} from './storage';
+import {
+    appendUTF8SystemMapFile,
+    readUTF8TextFile,
+    writeUTF8SystemMapFile
+} from './system/storage-base';
+import {CREATION_STATUS} from './storage-base-common';
+import {serializeWithType} from './util/promise';
 
 /**
  * @private

@@ -18,26 +18,6 @@
  * @module
  */
 
-import {
-    OneObjectTypes,
-    OneUnversionedObjectTypes,
-    OneVersionedObjectTypeNames,
-    OneVersionedObjectTypes,
-    ReferenceObj,
-    ReferenceToIdObj,
-    SHA256Hash
-} from './core-types';
-import {MICRODATA_START, calculateIdHashOfObj} from './util/object';
-import {
-    CREATION_STATUS,
-    SET_ACCESS_MODE,
-    SimpleWriteStream,
-    VERSION_UPDATES
-} from './storage-base-common';
-import {readUTF8TextFile} from './system/storage-base';
-import {getAllVersionMapEntries} from './version-map-query';
-
-
 // ===========================================================================================
 // Files (UTF-8 text files in general, CLOBs, BLOBs)
 // ===========================================================================================
@@ -562,6 +542,25 @@ export interface WriteStorageApi {
     // TODO: Just a test
     storeUnversionedObjects: <T extends OneUnversionedObjectTypes> (objs: ReadonlyArray<T>) => Promise<Array<UnversionedObjectResult<T>>>;
 }
+
+import {
+    OneObjectTypes,
+    OneUnversionedObjectTypes,
+    OneVersionedObjectTypeNames,
+    OneVersionedObjectTypes,
+    ReferenceObj,
+    ReferenceToIdObj,
+    SHA256Hash
+} from './core-types';
+import {MICRODATA_START, calculateIdHashOfObj} from './util/object';
+import {
+    CREATION_STATUS,
+    SET_ACCESS_MODE,
+    SimpleWriteStream,
+    VERSION_UPDATES
+} from './storage-base-common';
+import {readUTF8TextFile} from './system/storage-base';
+import {getAllVersionMapEntries} from './version-map-query';
 
 // ===========================================================================================
 // (Recommended) PUBLIC STORAGE API

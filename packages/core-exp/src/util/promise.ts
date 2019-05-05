@@ -11,9 +11,6 @@
  * @module
  */
 
-import {createMessageBus, MessageBusObj} from '../message-bus';
-import {isFunction, isObject} from './type-checks';
-
 /**
  * Type describing the resolve() callback function received by the `new Promise()` creation
  * callback function.
@@ -84,6 +81,9 @@ export const AllSettledStatus = {
     FULFILLED: 'fulfilled',
     REJECTED: 'rejected'
 } as const;
+
+import {createMessageBus, MessageBusObj} from '../message-bus';
+import {isFunction, isObject} from './type-checks';
 
 const MessageBus: MessageBusObj = createMessageBus('util/promise');
 
