@@ -117,3 +117,6 @@ API documentation is generated from JSDoc comments in the source code. To view i
 repository and open `./doc/index.html` (static pages, no webserver needed).
 
 For a general introduction to **One** [go to `./doc/README.md`](./doc/README.md).
+
+There is also an online version of the documentatiion available at https://docs.refinio.one/
+that gets updated once per day.
