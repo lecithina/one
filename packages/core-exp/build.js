@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// @ts-ignore
 'use strict';
 
 /*
