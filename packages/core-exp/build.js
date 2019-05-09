@@ -333,7 +333,7 @@ async function processAllFiles (system) {
     );
 
     execSync(
-        'rm -r lib/system-*', {stdio: 'inherit'}
+        'rm -r lib/system-* ', {stdio: 'inherit'}
     );
 }
 
@@ -387,9 +387,6 @@ async function run () {
                     'Option -m detected but no valid module system string (see usage with -h)'
                 );
         }
-    } else if (system !== 'moddable') {
-        console.log('MODULE SYSTEM: CommonJS import/export module syntax');
-        BABEL_OPTS.plugins.push(BABEL_MODULE_TARGETS.commonjs);
     }
 
     // Called by a watcher process for a single file?
