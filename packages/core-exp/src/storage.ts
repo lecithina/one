@@ -15,6 +15,24 @@
  * the only non-versioned type allowed to be created by apps) are created and include their
  * hashes in the final Plan object written at the end of a Plan. Apps or modules can use this API
  * to a) load objects, CLOBs and BLOBs, b) create Plans.
+ *
+ * ## Writing to storage
+ *
+ * This module only provides *read access*. Write access is only provided to **Plan modules**,
+ * i.e. to their `createObjects()` function. The function receives a {@link WriteStorageApi}
+ * object as its first argument, which can be used to write to storage.
+ *
+ * To call a Plan you use one of the Plan functions provided by this module:
+ *
+ * - `createManyObjectsThroughPurePlan`
+ * {@link storage.module:ts.createManyObjectsThroughPurePlan|(see below)}
+ * - `createManyObjectsThroughImpurePlan`
+ * {@link storage.module:ts.createManyObjectsThroughImpurePlan|(see below)}
+ * - `createSingleObjectThroughPurePlan`
+ * {@link storage.module:ts.createSingleObjectThroughPurePlan|(see below)}
+ * - `createSingleObjectThroughImpurePlan`
+ * {@link storage.module:ts.createSingleObjectThroughImpurePlan|(see below)}
+ *
  * @module
  */
 
@@ -567,6 +585,27 @@ import {getAllVersionMapEntries} from './version-map-query';
 // ===========================================================================================
 
 /**
+ * This structure provides meaningful names for a set of internal constants used to determine
+ * the version map update policy when executing a Plan and creating versioned objects.
+ * The meaning of these values is explained under
+ * {@link VersionMapUpdatePolicy|`VersionMapUpdatePolicy`}.
+ * **Always use the names (keys) on this structure, never use the values themselves!**
+ *
+ * Enum-symbols for internally used numbers that indicate the desired version map policy for
+ * version map updates after object creation or Plan rerun.
+ *
+ * **Never use the numeric values,** always use the symbol, i.e. the key in `VERSION_UPDATES`
+ * exported from here.
+ *
+ * ```
+ * {
+ *   ALWAYS: 1,
+ *   NONE: 2,
+ *   NONE_IF_LATEST: 3,
+ *   NONE_IF_CREATED_BY_PLAN: 4,
+ *   NONE_IF_LATEST_AND_CREATED_BY_PLAN: 5
+ * }
+ * ```
  * @see {@link VersionMapUpdatePolicy}
  * @static
  * @name VERSION_UPDATES
@@ -580,6 +619,18 @@ import {getAllVersionMapEntries} from './version-map-query';
 export {VERSION_UPDATES};
 
 /**
+ * These static strings describe object creation. If an object did not exist yet - for versioned
+ * objects that includes any previous versions based on the ID-object - the status is "new". If
+ * an object that is to be created already exists (which is recognized because the names of all
+ * files are based on the SHA256 crypto hash of its contents) the status is "exists". For
+ * versioned objects this means the exact object already exists, not just a previous version
+ * (base don ID-object). The last state is used for versioned objects only. When a previous
+ * version of the object exists, based on the ID-object, but the exact version of the object
+ * does not, the object is created and added as a new version of the existing ID-object.
+ * *Note:* This is defined here and not in storage-unversioned-objects.js because then we
+ * would have to import that file here, but since we already do it the other way around it's
+ * easier to avoid a cyclic reference for such a minor thing, even though it works. **Always
+ * use the names (keys) on this structure, never use the values themselves!**
  * @static
  * @name CREATION_STATUS
  * @type {Object}
@@ -618,9 +669,9 @@ export {onVersionedObj} from './storage-versioned-objects.js';
 
 /**
  * Given a hash returns the text content of a file. If the hash points to a file that appears to
- * be ONE object microdata the function fails. Note that this is not a security feature - we
- * simply check if the file starts with `<span itemscope itemtype="http://refin.io/` - but meant
- * with structuring code, to have a function that returns CLOBs specifically. This is the
+ * be ONE object microdata the function fails. Note that this is not a security feature &mdash; we
+ * simply check if the file starts with `<span itemscope itemtype="http://refin.io/`. It is meant
+ * to aid in structuring code, to have a function that returns CLOBs specifically. This is the
  * opposite of function
  * {@link storage.module:ts.getObjectAsMicrodata|`storage.getObjectAsMicrodata`}
  * which returns only ONE microdata but nothing else.
@@ -642,8 +693,8 @@ export async function getTextFile (hash: SHA256Hash): Promise<string> {
 /**
  * Given a hash returns the microdata representing a ONE object. If the hash points to a file
  * does not appear to be ONE object microdata the function fails. Note that this is not a
- * security feature - we simply check if the file starts with
- * `<span itemscope itemtype="http://refin.io/` - but meant with structuring code, to have a
+ * security feature &mdash; we simply check if the file starts with
+ * `<span itemscope itemtype="http://refin.io/`. It is meant to aid in structuring code, to have a
  * function that returns ONE object microdata specifically. This is the opposite of function
  * {@link system/storage-base.module:ts.readUTF8TextFile|`system/storage-base.readUTF8TextFile`}
  * which returns all text files *but* ONE microdata.
@@ -667,60 +718,137 @@ export async function getObjectAsMicrodata (hash: SHA256Hash): Promise<string> {
  * @static
  * @async
  */
-export {
-    exists, getFileType, listAllIdHashes, listAllObjectHashes, readUTF8TextFile
-} from './system/storage-base.js';
+export {exists} from './system/storage-base.js';
+
+export {getFileType} from './system/storage-base.js';
+
+export {listAllIdHashes} from './system/storage-base.js';
+
+export {listAllObjectHashes} from './system/storage-base.js';
+
+export {readUTF8TextFile} from './system/storage-base.js';
 
 /**
+ * Reads the microdata string of a ONE object from storage and converts it to a Javascript
+ * representation.
  * @see
  * {@link storage-unversioned-objects.module:ts.getObject|storage-unversioned-objects.getObject}
  * @static
  * @async
  * @function
+ * @param {SHA256Hash} hash - A filename
+ * @returns {Promise<OneObjectTypes>} Resolves with a ONE object created from the contents of the
+ * file referenced by "hash" - if possible. The promise is rejected with an Error whose name
+ * property is set to "FileNotFoundError" if the object does not exist.
  */
 export {getObject} from './storage-unversioned-objects.js';
 
 /**
+ * Same as {@link storage-unversioned-objects.module:ts.getObject|getObject}, but during loading
+ * the microdata-to-object converter checks the type. This is especially useful when
+ * programming with a type checker. Unlike not statically checking types or using type-casts and
+ * assuming the loaded object has the correct type using this function provides both static
+ * development-time type checks (if the type checker "TypeScript" is used) as well as runtime type
+ * checks, which catches errors when the code is wrong about what kind of ONE object it expects
+ * from a given hash.
  * @see
  * {@link storage-unversioned-objects.module:ts.getObjectWithType|storage-unversioned-objects.getObjectWithType}
  * @static
  * @async
  * @name getObjectWithType
  * @function
+ * @param {SHA256Hash} hash - A filename
+ * @param {(OneObjectTypeNames|OneObjectTypeNames[])} type - Any one of the type string
+ * constant from ONE object recipes for any ONE object, or an array of those names.
+ * @returns {Promise<OneObjectTypes>} Resolves with a ONE object created from the contents of the
+ * file referenced by "hash" - if possible. The promise is rejected with an Error whose name
+ * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
+ * is of the wrong type.
  */
 export {getObjectWithType} from './storage-unversioned-objects.js';
 
 // Read a BLOB as stream
 
 /**
+ * The stream starts automatically as soon as the data event handler function has been added.
+ * You can get the positive or negative (error) result from the stream promise at any later time.
  * @see
  * {@link system/storage-streams.module:ts.createFileReadStream|system/storage-streams.createFileReadStream}
  * @static
  * @async
  * @name createFileReadStream
  * @function
+ * @param {SHA256Hash} hash - Hash (and filename) of a ONE object, CLOB or BLOB
+ * @param {('base64'|'utf8')} [encoding] - Use 'utf8' for streams of UTF-8 text files if you want
+ * them streamed as UTF-8 (otherwise they are just treated as binary streams). Everything else is
+ * treated as "binary" and can be streamed as pure binary stream (ArrayBuffer, leave this
+ * parameter undefined), or as base64 encoded binary stream (the React Native platform does not
+ * support getting binary data across the native-to-Javascript bridge and requires all binary
+ * data to be base64 encoded).
+ *
+ * For BLOBSs:
+ * - undefined: binary stream (ArrayBuffer) (not available on React Native)
+ * - 'base64': base64 encoded binary stream
+ *
+ * For ONE objects and CLOBs:
+ * - 'utf8': UTF-8 string stream of UTF-8 contents
+ * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
+ * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
+ * file cannot be found
+ * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  */
 export {createFileReadStream} from './system/storage-streams.js';
 
 // Read versioned objects (storing only through a Plan!)
 
 /**
+ * Returns the latest version of the object specified by the ID hash or the version specified by
+ * the optional planHash parameter, or a rejected promise if there is no such object.
  * @see
  * {@link storage-versioned-objects.module:ts.getObjectByIdHash|storage-versioned-objects.getObjectByIdHash}
  * @static
  * @async
  * @name getObjectByIdHash
  * @function
+ * @param {SHA256Hash} idHash - Hash of a ONE ID object
+ * @param {OneVersionedObjectTypeNames} [type='*'] - Any one of the type string constant from
+ * ONE object recipes for a versioned object. If a type is provided the object must be of
+ * this type or a `TypeError` will be thrown, if the parameter is left undefined or set to '*'
+ * (the default) no type check will be performed.
+ * @param {number} [index=-1] - An optional zero-based integer index (0, 1,...) in the version map
+ * from which the object should be returned. If the index is *negative* the count starts at
+ * the end of the list of versions. For example, to get the latest entry you can use an index of
+ * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
+ * equivalent to an index of -1.
+ * @returns {Promise<VersionedObjectResult<T>>} The promise is rejected with an Error whose name
+ * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
+ * is of the wrong type.
  */
 export {getObjectByIdHash} from './storage-versioned-objects.js';
 
 /**
+ * Frontend for `getObjectByIdHash()` that accepts an ID object and calculates its crypto hash
+ * before calling that function. Returns the latest version of the object specified by the
+ * ID hash, or a rejected promise if there is no such object. A type string parameter like in
+ * function {@link storage-versioned-objects.module:ts.getObjectByIdHash|getObjectByIdHash} is not
+ * needed because we can use the `type` property of the given object.
  * @see
  * {@link storage-versioned-objects.module:ts.getObjectByIdObj|storage-versioned-objects.getObjectByIdObj}
  * @static
  * @async
  * @name getObjectByIdObj
  * @function
+ * @param {OneVersionedObjectTypes} obj - A versioned ONE object of type `<T>` which is used to
+ * create its ID hash. Note that it does not have to be an ID object, i.e. it can have more
+ * properties than just ID properties, they will be ignored.
+ * @param {number} [index=-1] - An optional zero-based integer index (0, 1,...) in the version map
+ * from which the object should be returned. If the index is *negative* the count starts at
+ * the end of the list of versions. For example, to get the latest entry you can use an index of
+ * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
+ * equivalent to an index of -1.
+ * @returns {Promise<VersionedObjectResult<T>>} The promise is rejected with an Error whose name
+ * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
+ * is of the wrong type.
  */
 export {getObjectByIdObj} from './storage-versioned-objects.js';
 
@@ -730,16 +858,34 @@ export {getObjectByIdObj} from './storage-versioned-objects.js';
  * @async
  * @name getHashByIdHash
  * @function
+ * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
+ * versioned object
+ * @param {number} [index=-1] - The zero-based integer index (0, 1,...) in the version map from
+ * which the object hash should be returned. If the index is *negative* the count starts at
+ * the end of the list of versions. For example, to get the latest entry you can use an index of
+ * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
+ * version.
+ * @returns {Promise<SHA256Hash>} Returns a promise resolving with the SHA-256 object hash stored
+ * for the given index
  */
 export {getNthVersionMapHash as getHashByIdHash} from './version-map-query.js';
 
 /**
- * @see
- * {@link storage-versioned-objects.module:ts.getVersionedObjectByHash|storage-versioned-objects.getVersionedObjectByHash}
+ * This is a frontend to {@link storage-unversioned-objects.module:ts.getObject|getObject} which
+ * guarantees that the returned object is a *versioned* ONE object. This is useful when a
+ * type system is used.
+ *
+ * **Note:** If you know the concrete type of the object use {@link getObjectWithType}
+ * instead! The use case for `getVersionedObjectByHash` is when you expect a versioned object
+ * type in general, but not any specific type.
  * @static
  * @async
  * @name getVersionedObjectByHash
  * @function
+ * @param {SHA256Hash} hash - A versioned ONE object hash
+ * @returns {Promise<OneVersionedObjectTypes>} Resolves with a *versioned* ONE object created
+ * from the contents of the file referenced by "hash" - if possible. The promise is rejected with
+ * an Error whose name property is set to "FileNotFoundError" if the object does not exist.
  */
 export {getVersionedObjectByHash} from './storage-versioned-objects.js';
 
@@ -751,12 +897,20 @@ export {getVersionedObjectByHash} from './storage-versioned-objects.js';
  * @async
  * @name getAllVersionMapEntries
  * @function
+ * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
+ * versioned object
+ * @returns {Promise<VersionMapEntry[]>} Returns a promise resolving with an array
+ * of {@link VersionMapEntry} objects
  */
 export {getAllVersionMapEntries} from './version-map-query.js';
 
 /**
  * Frontend for
- * {@link version-map-query.module:ts.getAllVersionMapEntries|`version-map-query.getAllVersionMapEntries`} that accepts an ID object and calculates its crypto hash before calling that function. This function allows to retrieve a list of available versions for a given object ID. It returns an array of numbers (dates in milliseconds since 1/1/1970) and object hashes which can then be used to retrieve a specific version.
+ * {@link storage.module:ts.getAllVersionMapEntries|`getAllVersionMapEntries`} that accepts an ID
+ * object and calculates its crypto hash before calling that function. This function allows to
+ * retrieve a list of available versions for a given object ID. It returns an array of numbers
+ * (dates in milliseconds since 1/1/1970) and object hashes which can then be used to retrieve a
+ * specific version.
  * @static
  * @async
  * @param {OneVersionedObjectTypes} obj - A versioned ONE object which is used to create its ID
@@ -776,40 +930,118 @@ export async function listVersionsByIdObj (
     return await getAllVersionMapEntries(idHash);
 }
 
-export {
-    concatenateUint8Arrays,
-    getFileAsArrayBuffer,
-    readBlobAsBase64
-} from './storage-streams-common';
+/**
+ * Concatenate an array of `ArrayBuffer` into a single `ArrayBuffer`.
+ * @static
+ * @param {ArrayBuffer[]} buffers
+ * @returns {ArrayBuffer} Returns an `ArrayBuffer`
+ */
+export {concatenateUint8Arrays} from './storage-streams-common';
 
 /**
+ * Reads a binary file in object storage in its entirety and returns it as `ArrayBuffer`.
+ * @static
+ * @param {SHA256Hash} hash
+ * @returns {Promise<ArrayBuffer>} Returns an `ArrayBuffer`
+ */
+export {getFileAsArrayBuffer} from './storage-streams-common';
+
+/**
+ * Reads a binary file in object storage in its entirety and returns it as Base64 encoded string.
+ * @static
+ * @param {SHA256Hash} hash
+ * @returns {Promise<string>} Returns a Base64 encoded string
+ */
+export {readBlobAsBase64} from './storage-streams-common';
+
+/**
+ * Plan does not exist:
+ *   - Execute the code which saves objects using the Storage Write API provided by the Plan, and
+ *     + Object does not exist: Create the object (which may be a completely new object or a new
+ *       version of an existing one) and return the object
+ *     + Object already exists: return the existing object.
+ *
+ * Plan (and the objects it created) already exist:
+ *   - Return the existing objects
+ *
+ * Plan exists in temporary storage but not in object storage:
+ *   - The Plan either is still being executed, in which case the promise for this currently
+ *     running Plan is returned, or it was aborted before finishing, in which case we
+ *     + Return a rejected promise with an Error.
+ *
+ * **Important:** If the code might create different objects even for the exact same arguments
+ * because it is not a "pure function", meaning its return value depends on more than just its
+ * arguments, additional "dummy" parameters must be added, even if they remain unused. This is
+ * to ensure a different Plan object is created. For example, if the code and the arguments say
+ * "retrieve all new messages from an IMAP server" one could include a timestamp dummy
+ * parameter. Without it the exact same Plan object as the last time this was run is created -
+ * which would lead ONE to deliver the result from last time and not even run the code. ONE does
+ * not know about implicit dependencies that are not made visible in the interface (the
+ * arguments to the object creation function).
+ *
+ * NOTE: The arguments are JSON.stringified, and the string identifies the Plan object. This has
+ * two implications:
+ * For one, only structures that can be stringified can be used in the parameter list, so the ES
+ * 2016 types Map and Set are out, and so are objects with cycles. Second, since Javascript
+ * iterates - and therefore stringifies - unordered objects like those of type Object in
+ * insertion order, two actually equal objects' JSON representation may differ if the properties
+ * where inserted in a different order, which would lead to the creation of a new Plan object
+ * instead of finding a previous one. Another thing to keep in mind is that Plan creation
+ * assumes "pure functions", meaning the same input always produces the same output (the same
+ * ONE object). If the object created by the code depends on parameters not reflected in the
+ * parameter list the same Plan object may be created when it should be different ones. This
+ * leads to subsequent Plans not being run, because if a Plan already exists and has a result
+ * that result is returned without running the code. If object creation depends on external
+ * state include dummy parameters, a timestamp for example. Even if they are not used by the
+ * code, since they are included in the Plan object they will lead to creation of a new Plan.
  * @static
  * @async
  * @name createManyObjectsThroughPurePlan
  * @function
+ * @param {PlanOptions} planOptions
+ * @param {...*} args - Arguments for the createObjects() function of the module
+ * @returns {Promise<AnyObjectCreation[]>}
  */
 export {createManyObjectsThroughPurePlan} from './plan.js';
 
 /**
+ * Similar to
+ * {@link storage.module:ts.createManyObjectsThroughPurePlan|`createManyObjectsThroughPurePlan`},
+ * see there.
  * @static
  * @async
  * @name createSingleObjectThroughPurePlan
  * @function
+ * @param {PlanOptions} planOptions
+ * @param {...*} args - Arguments for the createObjects() function of the module
+ * @returns {Promise<AnyObjectCreation>}
  */
 export {createSingleObjectThroughPurePlan} from './plan.js';
 
 /**
+ * Similar to
+ * {@link storage.module:ts.createManyObjectsThroughPurePlan|`createManyObjectsThroughPurePlan`},
+ * see there.
  * @static
  * @async
  * @name createManyObjectsThroughImpurePlan
  * @function
+ * @param {PlanOptions} planOptions
+ * @param {...*} args - Arguments for the createObjects() function of the module
+ * @returns {Promise<AnyObjectCreation[]>}
  */
 export {createManyObjectsThroughImpurePlan} from './plan.js';
 
 /**
+ * Similar to
+ * {@link storage.module:ts.createManyObjectsThroughPurePlan|`createManyObjectsThroughPurePlan`},
+ * see there.
  * @static
  * @async
  * @name createSingleObjectThroughImpurePlan
  * @function
+ * @param {PlanOptions} planOptions
+ * @param {...*} args - Arguments for the createObjects() function of the module
+ * @returns {Promise<AnyObjectCreation>}
  */
 export {createSingleObjectThroughImpurePlan} from './plan.js';

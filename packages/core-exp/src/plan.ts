@@ -13,38 +13,6 @@
  * @module
  */
 
-import {
-    BlobCreationResult,
-    ClobCreationResult,
-    ObjectCreationResult,
-    PlanObj,
-    ReferenceObj,
-    SHA256Hash
-} from './core-types';
-// import {createMessageBus, MessageBusObj} from './message-bus';
-import {load as loadModule, LoadModule, requireModule} from './module-loader';
-import {hasRecipe} from './object-recipes';
-import {convertObjToMicrodata} from './object-to-microdata';
-import {handleExistingPurePlan} from './plan-existing-results';
-import {calculatePlanHash} from './plan-hash';
-import {createPlanStorageAPI, PlanStorageApiAndWriters} from './plan-storage-api';
-import {rollback} from './plan-rollback';
-import {CREATION_STATUS} from './storage-base-common';
-import {referenceObjectsHandler} from './storage-references-handler';
-import {writeUTF8TextFile} from './system/storage-base';
-import {deleteFile} from './system/storage-base-delete-file';
-import {AllSettled, allSettled, AllSettledStatus, timeout} from './util/promise';
-import {
-    getObjectWithType,
-    AnyObjectCreation,
-    FileCreation,
-    FileCreationStatus,
-    ObjectCreationStatus,
-    PlanOptions
-} from './storage';
-import {isFunction, isObject} from './util/type-checks';
-import {stringify} from './util/sorted-stringify';
-
 /**
  * The result of a "Plan" is returned in this form from the helper methods so that the Plan
  * object can be included. The public API only gets to see the VersionedObjectResult array.
@@ -105,6 +73,38 @@ export interface WritersResults {
     subPlans: SHA256Hash[];
     errors: Error[];
 }
+
+import {
+    BlobCreationResult,
+    ClobCreationResult,
+    ObjectCreationResult,
+    PlanObj,
+    ReferenceObj,
+    SHA256Hash
+} from './core-types';
+// import {createMessageBus, MessageBusObj} from './message-bus';
+import {load as loadModule, LoadModule, requireModule} from './module-loader';
+import {hasRecipe} from './object-recipes';
+import {convertObjToMicrodata} from './object-to-microdata';
+import {handleExistingPurePlan} from './plan-existing-results';
+import {calculatePlanHash} from './plan-hash';
+import {createPlanStorageAPI, PlanStorageApiAndWriters} from './plan-storage-api';
+import {rollback} from './plan-rollback';
+import {CREATION_STATUS} from './storage-base-common';
+import {referenceObjectsHandler} from './storage-references-handler';
+import {writeUTF8TextFile} from './system/storage-base';
+import {deleteFile} from './system/storage-base-delete-file';
+import {AllSettled, allSettled, AllSettledStatus, timeout} from './util/promise';
+import {
+    getObjectWithType,
+    AnyObjectCreation,
+    FileCreation,
+    FileCreationStatus,
+    ObjectCreationStatus,
+    PlanOptions
+} from './storage';
+import {isFunction, isObject} from './util/type-checks';
+import {stringify} from './util/sorted-stringify';
 
 // const MessageBus: MessageBusObj = createMessageBus('plan');
 
@@ -813,50 +813,12 @@ function checkPlanParams (planOptions: PlanOptions): void {
 } */
 
 /**
- * Plan does not exist:
- *   - Execute the code which saves objects using the Storage Write API provided by the Plan, and
- *     + Object does not exist: Create the object (which may be a completely new object or a new
- *       version of an existing one) and return the object
- *     + Object already exists: return the existing object.
- *
- * Plan (and the objects it created) already exist:
- *   - Return the existing objects
- *
- * Plan exists in temporary storage but not in object storage:
- *   - The Plan either is still being executed, in which case the promise for this currently
- *     running Plan is returned, or it was aborted before finishing, in which case we
- *     + Return a rejected promise with an Error.
- *
- * **Important:** If the code might create different objects even for the exact same arguments
- * because it is not a "pure function", meaning its return value depends on more than just its
- * arguments, additional "dummy" parameters must be added, even if they remain unused. This is
- * to ensure a different Plan object is created. For example, if the code and the arguments say
- * "retrieve all new messages from an IMAP server" one could include a timestamp dummy
- * parameter. Without it the exact same Plan object as the last time this was run is created -
- * which would lead ONE to deliver the result from last time and not even run the code. ONE does
- * not know about implicit dependencies that are not made visible in the interface (the
- * arguments to the object creation function).
+ * See module `storage`
  * @static
  * @async
  * @param {PlanOptions} planOptions
- * @param {...*} args - Arguments for the createObjects() function of the module. NOTE: The
- * arguments are JSON.stringified, and the string identifies the Plan object. This has two
- * implications:
- * For one, only structures that can be stringified can be used in the parameter list, so the ES
- * 2016 types Map and Set are out, and so are objects with cycles. Second, since Javascript
- * iterates - and therefore stringifies - unordered objects like those of type Object in
- * insertion order, two actually equal objects' JSON representation may differ if the properties
- * where inserted in a different order, which would lead to the creation of a new Plan object
- * instead of finding a previous one. Another thing to keep in mind is that Plan creation
- * assumes "pure functions", meaning the same input always produces the same output (the same
- * ONE object). If the object created by the code depends on parameters not reflected in the
- * parameter list the same Plan object may be created when it should be different ones. This
- * leads to subsequent Plans not being run, because if a Plan already exists and has a result
- * that result is returned without running the code. If object creation depends on external
- * state include dummy parameters, a timestamp for example. Even if they are not used by the
- * code, since they are included in the Plan object they will lead to creation of a new Plan.
- * @returns {Promise<AnyObjectCreation[]>} Resolves with the results of the Plan as an array
- * of {@link VersionedObjectResult} or {@link UnversionedObjectResult} objects.
+ * @param {...*} args
+ * @returns {Promise<AnyObjectCreation[]>}
  */
 export async function createManyObjectsThroughPurePlan (
     planOptions: PlanOptions,
@@ -871,32 +833,12 @@ export async function createManyObjectsThroughPurePlan (
 }
 
 /**
- * This function is a frontend for
- * {@link storage.module:ts|storage's createManyObjectsThrough[Im]purePlan}
- * which checks that there really is exactly one {@link VersionedObjectResult} and returns
- * that object. For a full description
- * @see {@link storage.module:ts}
+ * See module `storage`
  * @static
  * @async
  * @param {PlanOptions} planOptions
- * @param {...*} args - Arguments for the createObjects() function of the module. NOTE: The
- * arguments are JSON.stringified, and the string identifies the Plan object. This has two
- * implications:
- * For one, only structures that can be stringified can be used in the parameter list, so the ES
- * 2016 types Map and Set are out, and so are objects with cycles. Second, since Javascript
- * iterates - and therefore stringifies - unordered objects like those of type Object in
- * insertion order, two actually equal objects' JSON representation may differ if the properties
- * where inserted in a different order, which would lead to the creation of a new Plan object
- * instead of finding a previous one. Another thing to keep in mind is that Plan creation
- * assumes "pure functions", meaning the same input always produces the same output (the same
- * ONE object). If the object created by the code depends on parameters not reflected in the
- * parameter list the same Plan object may be created when it should be different ones. This
- * leads to subsequent Plans not being run, because if a Plan already exists and has a result
- * that result is returned without running the code. If object creation depends on external
- * state include dummy parameters, a timestamp for example. Even if they are not used by the
- * code, since they are included in the Plan object they will lead to creation of a new Plan.
- * @returns {Promise<AnyObjectCreation>} Resolves with the results of the Plan as a single
- * {@link VersionedObjectResult} or {@link UnversionedObjectResult} object.
+ * @param {...*} args
+ * @returns {Promise<AnyObjectCreation>}
  */
 export async function createSingleObjectThroughPurePlan (
     planOptions: PlanOptions,
@@ -917,28 +859,12 @@ export async function createSingleObjectThroughPurePlan (
 }
 
 /**
+ * See module `storage`
  * @static
  * @async
- * @see {@link createManyObjectsThroughPurePlan}
  * @param {PlanOptions} planOptions
- * @param {...*} args - Arguments for the createObjects() function of the module. NOTE: The
- * arguments are JSON.stringified, and the string identifies the Plan object. This has two
- * implications:
- * For one, only structures that can be stringified can be used in the parameter list, so the ES
- * 2016 types Map and Set are out, and so are objects with cycles. Second, since Javascript
- * iterates - and therefore stringifies - unordered objects like those of type Object in
- * insertion order, two actually equal objects' JSON representation may differ if the properties
- * where inserted in a different order, which would lead to the creation of a new Plan object
- * instead of finding a previous one. Another thing to keep in mind is that Plan creation
- * assumes "pure functions", meaning the same input always produces the same output (the same
- * ONE object). If the object created by the code depends on parameters not reflected in the
- * parameter list the same Plan object may be created when it should be different ones. This
- * leads to subsequent Plans not being run, because if a Plan already exists and has a result
- * that result is returned without running the code. If object creation depends on external
- * state include dummy parameters, a timestamp for example. Even if they are not used by the
- * code, since they are included in the Plan object they will lead to creation of a new Plan.
- * @returns {Promise<AnyObjectCreation>} Resolves with the results of the Plan as a single
- * {@link VersionedObjectResult} or {@link UnversionedObjectResult} object.
+ * @param {...*} args
+ * @returns {Promise<AnyObjectCreation>}
  */
 export async function createManyObjectsThroughImpurePlan (
     planOptions: PlanOptions,
@@ -953,28 +879,12 @@ export async function createManyObjectsThroughImpurePlan (
 }
 
 /**
+ * See module `storage`
  * @static
  * @async
- * @see {@link createSingleObjectThroughPurePlan}
  * @param {PlanOptions} planOptions
- * @param {...*} args - Arguments for the createObjects() function of the module. NOTE: The
- * arguments are JSON.stringified, and the string identifies the Plan object. This has two
- * implications:
- * For one, only structures that can be stringified can be used in the parameter list, so the ES
- * 2016 types Map and Set are out, and so are objects with cycles. Second, since Javascript
- * iterates - and therefore stringifies - unordered objects like those of type Object in
- * insertion order, two actually equal objects' JSON representation may differ if the properties
- * where inserted in a different order, which would lead to the creation of a new Plan object
- * instead of finding a previous one. Another thing to keep in mind is that Plan creation
- * assumes "pure functions", meaning the same input always produces the same output (the same
- * ONE object). If the object created by the code depends on parameters not reflected in the
- * parameter list the same Plan object may be created when it should be different ones. This
- * leads to subsequent Plans not being run, because if a Plan already exists and has a result
- * that result is returned without running the code. If object creation depends on external
- * state include dummy parameters, a timestamp for example. Even if they are not used by the
- * code, since they are included in the Plan object they will lead to creation of a new Plan.
- * @returns {Promise<AnyObjectCreation>} Resolves with the results of the Plan as a single
- * {@link VersionedObjectResult} or {@link UnversionedObjectResult} object.
+ * @param {...*} args
+ * @returns {Promise<AnyObjectCreation>}
  */
 export async function createSingleObjectThroughImpurePlan (
     planOptions: PlanOptions,

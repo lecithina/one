@@ -32,7 +32,7 @@ export type PromiseResolveCb<T> = (value?: T | PromiseLike<T>) => void;
 export type PromiseRejectCb = (reason?: any) => void;
 
 /**
- * See {@link createTrackingPromise}
+ * See {@link util/promise.module:ts.createTrackingPromise|util/promise.createTrackingPromise}
  * @global
  * @typedef {Object} TrackingPromiseObj
  * @property {Promise<T>} promise - The tracking promise

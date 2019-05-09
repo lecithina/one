@@ -43,7 +43,7 @@ interface ImploderSectionWithMicrodata {
 
 /**
  * @private
- * @typedef {(string,Object[]):Promise<string>} GetFileFn
+ * @typedef {function(string,Object[]):Promise<string>} GetFileFn
  */
 type GetFileFn = (
     itemprop: string,
@@ -52,7 +52,7 @@ type GetFileFn = (
 
 /**
  * @private
- * @typedef {(string,ImploderSectionWithReference[]):Promise<string>} MapFn
+ * @typedef {function(string,ImploderSectionWithReference[]):Promise<string>} MapFn
  */
 type MapFn = (
     itemprop: string,
