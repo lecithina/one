@@ -30,7 +30,7 @@ const PLATFORMS = {
     lowjs: ['es2015'],
     moddable: ['es2015'],
     browser: ['es2015'],
-    "react-native": ['es2015']
+    'react-native': ['es2015']
 };
 
 /**
@@ -390,6 +390,7 @@ async function run () {
     let targetDir = 'lib';
 
     const tIndex = process.argv.findIndex(arg => arg.startsWith('-t'));
+
     if (tIndex >= 0) {
         targetDir = (process.argv[tIndex + 1]);
     }
@@ -439,9 +440,9 @@ async function run () {
 
 
 /**
- * @returns {Promise<void>}
+ * @returns {void}
  */
-async function runBuilForAllTargets () {
+function runBuilForAllTargets () {
     for (const platform of Object.keys(PLATFORMS)) {
         for (const moduleSystem of PLATFORMS[platform]) {
             execSync(
@@ -452,11 +453,11 @@ async function runBuilForAllTargets () {
     }
 }
 
-(
-    process.argv.includes('ALL') ?
-        runBuilForAllTargets :
-        run
-)().catch(err => {
-    console.log(err.message);
-    process.exit(1);
-});
+if (process.argv.includes('ALL')) {
+    runBuilForAllTargets();
+} else {
+    run().catch(err => {
+        console.log(err.message);
+        process.exit(1);
+    });
+}
