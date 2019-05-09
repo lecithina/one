@@ -657,7 +657,7 @@ export async function storeUTF8Clob (str: string): Promise<FileCreation> {
  * promises to the inner one which had to be created because IndexedDB operations have to be
  * translated into a promise result.
  * @private
- * @typedef {Array}
+ * @typedef {Array} StoreObjTriple
  */
 type StoreObjTriple<T extends OneUnversionedObjectTypes> = [T, string, SHA256Hash];
 
