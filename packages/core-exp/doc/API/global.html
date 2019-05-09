@@ -1034,7 +1034,7 @@ to avoid inline repetition of these constants.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line192">line 192</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line210">line 210</a>
     </li></ul></dd>
     
 
@@ -1865,7 +1865,7 @@ already existed or if it had to be created.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line52">line 52</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line70">line 70</a>
     </li></ul></dd>
     
 
@@ -1955,7 +1955,7 @@ export of</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line25">line 25</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line43">line 43</a>
     </li></ul></dd>
     
 
@@ -2127,7 +2127,7 @@ formatted message. They are constructed by taking any Javascript <code>Error</co
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line112">line 112</a>
+        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line113">line 113</a>
     </li></ul></dd>
     
 
@@ -2473,7 +2473,7 @@ several places where functions return or require such data.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line156">line 156</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line174">line 174</a>
     </li></ul></dd>
     
 
@@ -4579,7 +4579,7 @@ export of</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line64">line 64</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line82">line 82</a>
     </li></ul></dd>
     
 
@@ -6800,7 +6800,7 @@ type. Make sure you read and understand <a href="global.html#VersionMapUpdatePol
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line424">line 424</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line442">line 442</a>
     </li></ul></dd>
     
 
@@ -9086,7 +9086,7 @@ hash of that object.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line447">line 447</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line465">line 465</a>
     </li></ul></dd>
     
 
@@ -9361,7 +9361,7 @@ the Plan's options).</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line453">line 453</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line471">line 471</a>
     </li></ul></dd>
     
 
@@ -9386,8 +9386,7 @@ the Plan's options).</p></td>
 
 <div class="description">
     <p><code>SystemReadStream</code> objects are created by factory function
-<a href="system_storage-streams.module_ts.html#.createFileReadStream">system/storage-streams.createFileReadStream</a>.
-It provides a platform independent interface to streams: filesystem streams on node.js,
+<a href="system_storage-streams.module_ts.html#.createFileReadStream">system/storage-streams.createFileReadStream</a>. It provides a platform independent interface to streams: filesystem streams on node.js,
 <a href="https://github.com/wkh237/react-native-fetch-blob">RNFetchBlob</a> on React Native, and a
 custom minimal implementation on browsers.
 The event system is modeled after the one found for IndexedDB and for WebSockets, among
@@ -9529,7 +9528,7 @@ public methods to subscribe to events</p></td>
 
             
 
-            <td class="description last"><p>Pause the read stream</p></td>
+            <td class="description last"><p>Pause the read stream; <code>() =&gt; void</code></p></td>
         </tr>
 
     
@@ -9558,7 +9557,7 @@ public methods to subscribe to events</p></td>
 
             
 
-            <td class="description last"><p>Resume the read stream</p></td>
+            <td class="description last"><p>Resume the read stream; <code>() =&gt; void</code></p></td>
         </tr>
 
     
@@ -9587,7 +9586,7 @@ public methods to subscribe to events</p></td>
 
             
 
-            <td class="description last"><p>Cancel the read stream</p></td>
+            <td class="description last"><p>Cancel the read stream; <code>() =&gt; void</code></p></td>
         </tr>
 
     
@@ -9616,8 +9615,9 @@ public methods to subscribe to events</p></td>
 
             
 
-            <td class="description last"><p>A tracking promise for 3rd parties to get the result when
-the stream ends (stream completed or error)</p></td>
+            <td class="description last"><p>A
+<a href="util_promise.module_ts.html#.createTrackingPromise">tracking promise</a>
+for 3rd parties to get the result when the stream ends (stream completed or error)</p></td>
         </tr>
 
     
@@ -9681,8 +9681,7 @@ the stream ends (stream completed or error)</p></td>
 
 <div class="description">
     <p><code>SimpleWriteStream</code> objects are created by factory function
-<a href="system_storage-streams.module_ts.html#.createFileWriteStream">storage-streams.createFileWriteStream</a>.
-It provides a platform independent interface to streams: filesystem streams on node.js,
+<a href="system_storage-streams.module_ts.html#.createFileWriteStream">storage-streams.createFileWriteStream</a>. It provides a platform independent interface to streams: filesystem streams on node.js,
 <a href="https://github.com/wkh237/react-native-fetch-blob">RNFetchBlob</a> on React Native, and a
 custom minimal implementation on browsers.</p>
 <p>Instead of events for &quot;error&quot; and &quot;finish&quot; there is a <code>promise</code>, which allows for easier
@@ -9846,7 +9845,9 @@ be nicely represented by this dual arrangement.</p>
 
             
 
-            <td class="description last"><p>A promise for 3rd parties to get the result</p></td>
+            <td class="description last"><p>A
+<a href="util_promise.module_ts.html#.createTrackingPromise">tracking promise</a>
+for 3rd parties to get the result when the stream ends (stream completed or error)</p></td>
         </tr>
 
     
@@ -10529,7 +10530,7 @@ function, and the throttled function wrapper function itself.</p>
 
 
 <div class="description">
-    <p>See createTrackingPromise</p>
+    <p>See <a href="util_promise.module_ts.html#.createTrackingPromise">util/promise.createTrackingPromise</a></p>
 </div>
 
 
@@ -10874,7 +10875,7 @@ already existed or if it had to be created.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line99">line 99</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line117">line 117</a>
     </li></ul></dd>
     
 
@@ -11155,7 +11156,7 @@ position in the version map with 0 denoting the very first object version.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line169">line 169</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line187">line 187</a>
     </li></ul></dd>
     
 
@@ -11400,7 +11401,7 @@ const planResults = Storage.createManyObjectsThroughImpurePlan(
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line215">line 215</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line233">line 233</a>
     </li></ul></dd>
     
 
@@ -11487,7 +11488,7 @@ storage API module <code>storage</code>.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line204">line 204</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line222">line 222</a>
     </li></ul></dd>
     
 
@@ -11755,7 +11756,7 @@ already existed or if it had to be created or if a new version was added.</p></t
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line126">line 126</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line144">line 144</a>
     </li></ul></dd>
     
 
@@ -12092,7 +12093,7 @@ either <code>storeUnversionedObject</code> or <code>storeVersionedObject</code><
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line492">line 492</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line510">line 510</a>
     </li></ul></dd>
     
 
@@ -12128,7 +12129,7 @@ either <code>storeUnversionedObject</code> or <code>storeVersionedObject</code><
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.1</a>
 </footer>
 
 <script> prettyPrint(); </script>

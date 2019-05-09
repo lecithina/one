@@ -40,7 +40,22 @@ API object with the storage functions filled in. The Plan creation function is g
 observe what objects (including CLOBs/BLOBs and non-versioned objects, i.e. Map objects as
 the only non-versioned type allowed to be created by apps) are created and include their
 hashes in the final Plan object written at the end of a Plan. Apps or modules can use this API
-to a) load objects, CLOBs and BLOBs, b) create Plans.</p></div>
+to a) load objects, CLOBs and BLOBs, b) create Plans.</p>
+<h2 id="writing-to-storage">Writing to storage</h2>
+<p>This module only provides <em>read access</em>. Write access is only provided to <strong>Plan modules</strong>,
+i.e. to their <code>createObjects()</code> function. The function receives a <a href="global.html#WriteStorageApi">WriteStorageApi</a>
+object as its first argument, which can be used to write to storage.</p>
+<p>To call a Plan you use one of the Plan functions provided by this module:</p>
+<ul>
+<li><code>createManyObjectsThroughPurePlan</code>
+<a href="storage.module_ts.html#.createManyObjectsThroughPurePlan">(see below)</a></li>
+<li><code>createManyObjectsThroughImpurePlan</code>
+<a href="storage.module_ts.html#.createManyObjectsThroughImpurePlan">(see below)</a></li>
+<li><code>createSingleObjectThroughPurePlan</code>
+<a href="storage.module_ts.html#.createSingleObjectThroughPurePlan">(see below)</a></li>
+<li><code>createSingleObjectThroughImpurePlan</code>
+<a href="storage.module_ts.html#.createSingleObjectThroughImpurePlan">(see below)</a></li>
+</ul></div>
         
 
         
@@ -112,6 +127,26 @@ to a) load objects, CLOBs and BLOBs, b) create Plans.</p></div>
 
 
 
+
+<div class="description">
+    <p>This structure provides meaningful names for a set of internal constants used to determine
+the version map update policy when executing a Plan and creating versioned objects.
+The meaning of these values is explained under
+<a href="global.html#VersionMapUpdatePolicy"><code>VersionMapUpdatePolicy</code></a>.
+<strong>Always use the names (keys) on this structure, never use the values themselves!</strong></p>
+<p>Enum-symbols for internally used numbers that indicate the desired version map policy for
+version map updates after object creation or Plan rerun.</p>
+<p><strong>Never use the numeric values,</strong> always use the symbol, i.e. the key in <code>VERSION_UPDATES</code>
+exported from here.</p>
+<pre class="prettyprint source"><code>{
+  ALWAYS: 1,
+  NONE: 2,
+  NONE_IF_LATEST: 3,
+  NONE_IF_CREATED_BY_PLAN: 4,
+  NONE_IF_LATEST_AND_CREATED_BY_PLAN: 5
+}
+</code></pre>
+</div>
 
 
 
@@ -302,7 +337,7 @@ to a) load objects, CLOBs and BLOBs, b) create Plans.</p></div>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line569">line 569</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line587">line 587</a>
     </li></ul></dd>
     
 
@@ -331,6 +366,21 @@ to a) load objects, CLOBs and BLOBs, b) create Plans.</p></div>
 
 
 
+
+<div class="description">
+    <p>These static strings describe object creation. If an object did not exist yet - for versioned
+objects that includes any previous versions based on the ID-object - the status is &quot;new&quot;. If
+an object that is to be created already exists (which is recognized because the names of all
+files are based on the SHA256 crypto hash of its contents) the status is &quot;exists&quot;. For
+versioned objects this means the exact object already exists, not just a previous version
+(base don ID-object). The last state is used for versioned objects only. When a previous
+version of the object exists, based on the ID-object, but the exact version of the object
+does not, the object is created and added as a new version of the existing ID-object.
+<em>Note:</em> This is defined here and not in storage-unversioned-objects.js because then we
+would have to import that file here, but since we already do it the other way around it's
+easier to avoid a cyclic reference for such a minor thing, even though it works. <strong>Always
+use the names (keys) on this structure, never use the values themselves!</strong></p>
+</div>
 
 
 
@@ -452,7 +502,7 @@ to a) load objects, CLOBs and BLOBs, b) create Plans.</p></div>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line582">line 582</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line621">line 621</a>
     </li></ul></dd>
     
 
@@ -599,7 +649,7 @@ to a) load objects, CLOBs and BLOBs, b) create Plans.</p></div>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line591">line 591</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line642">line 642</a>
     </li></ul></dd>
     
 
@@ -687,9 +737,9 @@ to a) load objects, CLOBs and BLOBs, b) create Plans.</p></div>
 
 <div class="description">
     <p>Given a hash returns the text content of a file. If the hash points to a file that appears to
-be ONE object microdata the function fails. Note that this is not a security feature - we
-simply check if the file starts with <code>&lt;span itemscope itemtype=&quot;http://refin.io/</code> - but meant
-with structuring code, to have a function that returns CLOBs specifically. This is the
+be ONE object microdata the function fails. Note that this is not a security feature — we
+simply check if the file starts with <code>&lt;span itemscope itemtype=&quot;http://refin.io/</code>. It is meant
+to aid in structuring code, to have a function that returns CLOBs specifically. This is the
 opposite of function
 <a href="storage.module_ts.html#.getObjectAsMicrodata"><code>storage.getObjectAsMicrodata</code></a>
 which returns only ONE microdata but nothing else.</p>
@@ -734,7 +784,7 @@ which returns only ONE microdata but nothing else.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line619">line 619</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line670">line 670</a>
     </li></ul></dd>
     
 
@@ -847,8 +897,8 @@ which returns only ONE microdata but nothing else.</p>
 <div class="description">
     <p>Given a hash returns the microdata representing a ONE object. If the hash points to a file
 does not appear to be ONE object microdata the function fails. Note that this is not a
-security feature - we simply check if the file starts with
-<code>&lt;span itemscope itemtype=&quot;http://refin.io/</code> - but meant with structuring code, to have a
+security feature — we simply check if the file starts with
+<code>&lt;span itemscope itemtype=&quot;http://refin.io/</code>. It is meant to aid in structuring code, to have a
 function that returns ONE object microdata specifically. This is the opposite of function
 <a href="system_storage-base.module_ts.html#.readUTF8TextFile"><code>system/storage-base.readUTF8TextFile</code></a>
 which returns all text files <em>but</em> ONE microdata.</p>
@@ -893,7 +943,7 @@ which returns all text files <em>but</em> ONE microdata.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line642">line 642</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line693">line 693</a>
     </li></ul></dd>
     
 
@@ -945,14 +995,100 @@ which returns all text files <em>but</em> ONE microdata.</p>
     
 
     
-    <h4 class="name" id=".getObjectWithType"><span class="type-signature">(async, static) </span>getObjectWithType<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".getObjectWithType"><span class="type-signature">(async, static) </span>getObjectWithType<span class="signature">(hash, type)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#OneObjectTypes">OneObjectTypes</a>>}</span></h4>
     
 
     
 
 
 
+    <h5 class="params">Parameters:</h5>
+    
 
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>hash</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>A filename</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a></span>
+|
+
+<span class="param-type">Array.&lt;<a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a>></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Any one of the type string
+constant from ONE object recipes for any ONE object, or an array of those names.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Same as <a href="storage-unversioned-objects.module_ts.html#.getObject">getObject</a>, but during loading
+the microdata-to-object converter checks the type. This is especially useful when
+programming with a type checker. Unlike not statically checking types or using type-casts and
+assuming the loaded object has the correct type using this function provides both static
+development-time type checks (if the type checker &quot;TypeScript&quot; is used) as well as runtime type
+checks, which catches errors when the code is wrong about what kind of ONE object it expects
+from a given hash.</p>
+</div>
 
 
 
@@ -993,7 +1129,7 @@ which returns all text files <em>but</em> ONE microdata.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line683">line 683</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line746">line 746</a>
     </li></ul></dd>
     
 
@@ -1023,6 +1159,27 @@ which returns all text files <em>but</em> ONE microdata.</p>
 
 
 
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Resolves with a ONE object created from the contents of the
+file referenced by &quot;hash&quot; - if possible. The promise is rejected with an Error whose name
+property is set to &quot;FileNotFoundError&quot; if the object does not exist, or with a TypeError if it
+is of the wrong type.</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type">Promise.&lt;<a href="global.html#OneObjectTypes">OneObjectTypes</a>></span>
+
+</p>
+
+
+
+
+    
 
 
 
@@ -1034,14 +1191,128 @@ which returns all text files <em>but</em> ONE microdata.</p>
     
 
     
-    <h4 class="name" id=".createFileReadStream"><span class="type-signature">(async, static) </span>createFileReadStream<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".createFileReadStream"><span class="type-signature">(async, static) </span>createFileReadStream<span class="signature">(hash, encoding<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {<a href="global.html#SimpleReadStream">SimpleReadStream</a>}</span></h4>
     
 
     
 
 
 
+    <h5 class="params">Parameters:</h5>
+    
 
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>hash</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Hash (and filename) of a ONE object, CLOB or BLOB</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>encoding</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'base64'</span>
+|
+
+<span class="param-type">'utf8'</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Use 'utf8' for streams of UTF-8 text files if you want
+them streamed as UTF-8 (otherwise they are just treated as binary streams). Everything else is
+treated as &quot;binary&quot; and can be streamed as pure binary stream (ArrayBuffer, leave this
+parameter undefined), or as base64 encoded binary stream (the React Native platform does not
+support getting binary data across the native-to-Javascript bridge and requires all binary
+data to be base64 encoded).</p>
+<p>For BLOBSs:</p>
+<ul>
+<li>undefined: binary stream (ArrayBuffer) (not available on React Native)</li>
+<li>'base64': base64 encoded binary stream</li>
+</ul>
+<p>For ONE objects and CLOBs:</p>
+<ul>
+<li>'utf8': UTF-8 string stream of UTF-8 contents</li>
+</ul></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>The stream starts automatically as soon as the data event handler function has been added.
+You can get the positive or negative (error) result from the stream promise at any later time.</p>
+</div>
 
 
 
@@ -1082,7 +1353,7 @@ which returns all text files <em>but</em> ONE microdata.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line695">line 695</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line772">line 772</a>
     </li></ul></dd>
     
 
@@ -1110,8 +1381,73 @@ which returns all text files <em>but</em> ONE microdata.</p>
 
 
 
+<h5>Throws:</h5>
+<ul>
+        <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>Throws a synchronous <code>TypeError</code> if no filename is given</p>
+        </div>
+    </dt>
+    <dd></dd>
+
+    <dt>
+        <p>Type: 
+<span class="param-type">TypeError</span>
+
+</p>
+        
+    </dt>
+    <dd></dd>
+</dl>
+
+</li>
+    
+        <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>Rejects with an Error whose name property is set to <code>FileNotFoundError</code> if the
+file cannot be found</p>
+        </div>
+    </dt>
+    <dd></dd>
+
+    <dt>
+        <p>Type: 
+<span class="param-type">Error</span>
+
+</p>
+        
+    </dt>
+    <dd></dd>
+</dl>
+
+</li>
+    </ul>
 
 
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns a system-dependent readable stream.</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type"><a href="global.html#SimpleReadStream">SimpleReadStream</a></span>
+
+</p>
+
+
+
+
+    
 
 
 
@@ -1123,14 +1459,169 @@ which returns all text files <em>but</em> ONE microdata.</p>
     
 
     
-    <h4 class="name" id=".getObjectByIdHash"><span class="type-signature">(async, static) </span>getObjectByIdHash<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".getObjectByIdHash"><span class="type-signature">(async, static) </span>getObjectByIdHash<span class="signature">(idHash, type<span class="signature-attributes">opt</span>, index<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#VersionedObjectResult">VersionedObjectResult</a>.&lt;T>>}</span></h4>
     
 
     
 
 
 
+    <h5 class="params">Parameters:</h5>
+    
 
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>idHash</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>Hash of a ONE ID object</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#OneVersionedObjectTypeNames">OneVersionedObjectTypeNames</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    '*'
+                
+                </td>
+            
+
+            <td class="description last"><p>Any one of the type string constant from
+ONE object recipes for a versioned object. If a type is provided the object must be of
+this type or a <code>TypeError</code> will be thrown, if the parameter is left undefined or set to '*'
+(the default) no type check will be performed.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>index</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    -1
+                
+                </td>
+            
+
+            <td class="description last"><p>An optional zero-based integer index (0, 1,...) in the version map
+from which the object should be returned. If the index is <em>negative</em> the count starts at
+the end of the list of versions. For example, to get the latest entry you can use an index of
+-1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
+equivalent to an index of -1.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Returns the latest version of the object specified by the ID hash or the version specified by
+the optional planHash parameter, or a rejected promise if there is no such object.</p>
+</div>
 
 
 
@@ -1171,7 +1662,7 @@ which returns all text files <em>but</em> ONE microdata.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line707">line 707</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line804">line 804</a>
     </li></ul></dd>
     
 
@@ -1201,6 +1692,26 @@ which returns all text files <em>but</em> ONE microdata.</p>
 
 
 
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>The promise is rejected with an Error whose name
+property is set to &quot;FileNotFoundError&quot; if the object does not exist, or with a TypeError if it
+is of the wrong type.</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type">Promise.&lt;<a href="global.html#VersionedObjectResult">VersionedObjectResult</a>.&lt;T>></span>
+
+</p>
+
+
+
+
+    
 
 
 
@@ -1212,14 +1723,132 @@ which returns all text files <em>but</em> ONE microdata.</p>
     
 
     
-    <h4 class="name" id=".getObjectByIdObj"><span class="type-signature">(async, static) </span>getObjectByIdObj<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".getObjectByIdObj"><span class="type-signature">(async, static) </span>getObjectByIdObj<span class="signature">(obj, index<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#VersionedObjectResult">VersionedObjectResult</a>.&lt;T>>}</span></h4>
     
 
     
 
 
 
+    <h5 class="params">Parameters:</h5>
+    
 
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>obj</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#OneVersionedObjectTypes">OneVersionedObjectTypes</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>A versioned ONE object of type <code>&lt;T&gt;</code> which is used to
+create its ID hash. Note that it does not have to be an ID object, i.e. it can have more
+properties than just ID properties, they will be ignored.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>index</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    -1
+                
+                </td>
+            
+
+            <td class="description last"><p>An optional zero-based integer index (0, 1,...) in the version map
+from which the object should be returned. If the index is <em>negative</em> the count starts at
+the end of the list of versions. For example, to get the latest entry you can use an index of
+-1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
+equivalent to an index of -1.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Frontend for <code>getObjectByIdHash()</code> that accepts an ID object and calculates its crypto hash
+before calling that function. Returns the latest version of the object specified by the
+ID hash, or a rejected promise if there is no such object. A type string parameter like in
+function <a href="storage-versioned-objects.module_ts.html#.getObjectByIdHash">getObjectByIdHash</a> is not
+needed because we can use the <code>type</code> property of the given object.</p>
+</div>
 
 
 
@@ -1260,7 +1889,7 @@ which returns all text files <em>but</em> ONE microdata.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line717">line 717</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line829">line 829</a>
     </li></ul></dd>
     
 
@@ -1290,6 +1919,26 @@ which returns all text files <em>but</em> ONE microdata.</p>
 
 
 
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>The promise is rejected with an Error whose name
+property is set to &quot;FileNotFoundError&quot; if the object does not exist, or with a TypeError if it
+is of the wrong type.</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type">Promise.&lt;<a href="global.html#VersionedObjectResult">VersionedObjectResult</a>.&lt;T>></span>
+
+</p>
+
+
+
+
+    
 
 
 
@@ -1301,11 +1950,120 @@ which returns all text files <em>but</em> ONE microdata.</p>
     
 
     
-    <h4 class="name" id=".getHashByIdHash"><span class="type-signature">(async, static) </span>getHashByIdHash<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".getHashByIdHash"><span class="type-signature">(async, static) </span>getHashByIdHash<span class="signature">(idHash, index<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>>}</span></h4>
     
 
     
 
+
+
+    <h5 class="params">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>idHash</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>The filename of the map to be loaded, which is the ID hash of a
+versioned object</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>index</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    -1
+                
+                </td>
+            
+
+            <td class="description last"><p>The zero-based integer index (0, 1,...) in the version map from
+which the object hash should be returned. If the index is <em>negative</em> the count starts at
+the end of the list of versions. For example, to get the latest entry you can use an index of
+-1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
+version.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
 
 
 
@@ -1349,7 +2107,7 @@ which returns all text files <em>but</em> ONE microdata.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line727">line 727</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line855">line 855</a>
     </li></ul></dd>
     
 
@@ -1379,6 +2137,25 @@ which returns all text files <em>but</em> ONE microdata.</p>
 
 
 
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns a promise resolving with the SHA-256 object hash stored
+for the given index</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type">Promise.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
+
+</p>
+
+
+
+
+    
 
 
 
@@ -1390,14 +2167,72 @@ which returns all text files <em>but</em> ONE microdata.</p>
     
 
     
-    <h4 class="name" id=".getVersionedObjectByHash"><span class="type-signature">(async, static) </span>getVersionedObjectByHash<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".getVersionedObjectByHash"><span class="type-signature">(async, static) </span>getVersionedObjectByHash<span class="signature">(hash)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#OneVersionedObjectTypes">OneVersionedObjectTypes</a>>}</span></h4>
     
 
     
 
 
 
+    <h5 class="params">Parameters:</h5>
+    
 
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>hash</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>A versioned ONE object hash</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>This is a frontend to <a href="storage-unversioned-objects.module_ts.html#.getObject">getObject</a> which
+guarantees that the returned object is a <em>versioned</em> ONE object. This is useful when a
+type system is used.</p>
+<p><strong>Note:</strong> If you know the concrete type of the object use getObjectWithType
+instead! The use case for <code>getVersionedObjectByHash</code> is when you expect a versioned object
+type in general, but not any specific type.</p>
+</div>
 
 
 
@@ -1438,19 +2273,12 @@ which returns all text files <em>but</em> ONE microdata.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line736">line 736</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line873">line 873</a>
     </li></ul></dd>
     
 
     
 
-    
-    <dt class="tag-see">See:</dt>
-    <dd class="tag-see">
-        <ul>
-            <li><a href="storage-versioned-objects.module_ts.html#.getVersionedObjectByHash">storage-versioned-objects.getVersionedObjectByHash</a></li>
-        </ul>
-    </dd>
     
 
     
@@ -1468,6 +2296,26 @@ which returns all text files <em>but</em> ONE microdata.</p>
 
 
 
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Resolves with a <em>versioned</em> ONE object created
+from the contents of the file referenced by &quot;hash&quot; - if possible. The promise is rejected with
+an Error whose name property is set to &quot;FileNotFoundError&quot; if the object does not exist.</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type">Promise.&lt;<a href="global.html#OneVersionedObjectTypes">OneVersionedObjectTypes</a>></span>
+
+</p>
+
+
+
+
+    
 
 
 
@@ -1479,11 +2327,61 @@ which returns all text files <em>but</em> ONE microdata.</p>
     
 
     
-    <h4 class="name" id=".getAllVersionMapEntries"><span class="type-signature">(async, static) </span>getAllVersionMapEntries<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".getAllVersionMapEntries"><span class="type-signature">(async, static) </span>getAllVersionMapEntries<span class="signature">(idHash)</span><span class="type-signature"> &rarr; {Promise.&lt;Array.&lt;<a href="global.html#VersionMapEntry">VersionMapEntry</a>>>}</span></h4>
     
 
     
 
+
+
+    <h5 class="params">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>idHash</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The filename of the map to be loaded, which is the ID hash of a
+versioned object</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
 
 
 
@@ -1527,7 +2425,7 @@ which returns all text files <em>but</em> ONE microdata.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line748">line 748</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line894">line 894</a>
     </li></ul></dd>
     
 
@@ -1557,6 +2455,25 @@ which returns all text files <em>but</em> ONE microdata.</p>
 
 
 
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns a promise resolving with an array
+of <a href="global.html#VersionMapEntry">VersionMapEntry</a> objects</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type">Promise.&lt;Array.&lt;<a href="global.html#VersionMapEntry">VersionMapEntry</a>>></span>
+
+</p>
+
+
+
+
+    
 
 
 
@@ -1630,7 +2547,11 @@ just ID properties, they will be ignored.</p></td>
 
 <div class="description">
     <p>Frontend for
-<a href="version-map-query.module_ts.html#.getAllVersionMapEntries"><code>version-map-query.getAllVersionMapEntries</code></a> that accepts an ID object and calculates its crypto hash before calling that function. This function allows to retrieve a list of available versions for a given object ID. It returns an array of numbers (dates in milliseconds since 1/1/1970) and object hashes which can then be used to retrieve a specific version.</p>
+<a href="storage.module_ts.html#.getAllVersionMapEntries"><code>getAllVersionMapEntries</code></a> that accepts an ID
+object and calculates its crypto hash before calling that function. This function allows to
+retrieve a list of available versions for a given object ID. It returns an array of numbers
+(dates in milliseconds since 1/1/1970) and object hashes which can then be used to retrieve a
+specific version.</p>
 </div>
 
 
@@ -1672,7 +2593,7 @@ just ID properties, they will be ignored.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line757">line 757</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line907">line 907</a>
     </li></ul></dd>
     
 
@@ -1727,14 +2648,156 @@ object does not exist.</p>
     
 
     
-    <h4 class="name" id=".createManyObjectsThroughPurePlan"><span class="type-signature">(async, static) </span>createManyObjectsThroughPurePlan<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".createManyObjectsThroughPurePlan"><span class="type-signature">(async, static) </span>createManyObjectsThroughPurePlan<span class="signature">(planOptions, &hellip;args)</span><span class="type-signature"> &rarr; {Promise.&lt;Array.&lt;<a href="global.html#AnyObjectCreation">AnyObjectCreation</a>>>}</span></h4>
     
 
     
 
 
 
+    <h5 class="params">Parameters:</h5>
+    
 
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>planOptions</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#PlanOptions">PlanOptions</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>args</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">*</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                    &lt;repeatable><br>
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Arguments for the createObjects() function of the module</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Plan does not exist:</p>
+<ul>
+<li>Execute the code which saves objects using the Storage Write API provided by the Plan, and
+<ul>
+<li>Object does not exist: Create the object (which may be a completely new object or a new
+version of an existing one) and return the object</li>
+<li>Object already exists: return the existing object.</li>
+</ul>
+</li>
+</ul>
+<p>Plan (and the objects it created) already exist:</p>
+<ul>
+<li>Return the existing objects</li>
+</ul>
+<p>Plan exists in temporary storage but not in object storage:</p>
+<ul>
+<li>The Plan either is still being executed, in which case the promise for this currently
+running Plan is returned, or it was aborted before finishing, in which case we
+<ul>
+<li>Return a rejected promise with an Error.</li>
+</ul>
+</li>
+</ul>
+<p><strong>Important:</strong> If the code might create different objects even for the exact same arguments
+because it is not a &quot;pure function&quot;, meaning its return value depends on more than just its
+arguments, additional &quot;dummy&quot; parameters must be added, even if they remain unused. This is
+to ensure a different Plan object is created. For example, if the code and the arguments say
+&quot;retrieve all new messages from an IMAP server&quot; one could include a timestamp dummy
+parameter. Without it the exact same Plan object as the last time this was run is created -
+which would lead ONE to deliver the result from last time and not even run the code. ONE does
+not know about implicit dependencies that are not made visible in the interface (the
+arguments to the object creation function).</p>
+<p>NOTE: The arguments are JSON.stringified, and the string identifies the Plan object. This has
+two implications:
+For one, only structures that can be stringified can be used in the parameter list, so the ES
+2016 types Map and Set are out, and so are objects with cycles. Second, since Javascript
+iterates - and therefore stringifies - unordered objects like those of type Object in
+insertion order, two actually equal objects' JSON representation may differ if the properties
+where inserted in a different order, which would lead to the creation of a new Plan object
+instead of finding a previous one. Another thing to keep in mind is that Plan creation
+assumes &quot;pure functions&quot;, meaning the same input always produces the same output (the same
+ONE object). If the object created by the code depends on parameters not reflected in the
+parameter list the same Plan object may be created when it should be different ones. This
+leads to subsequent Plans not being run, because if a Plan already exists and has a result
+that result is returned without running the code. If object creation depends on external
+state include dummy parameters, a timestamp for example. Even if they are not used by the
+code, since they are included in the Plan object they will lead to creation of a new Plan.</p>
+</div>
 
 
 
@@ -1775,7 +2838,7 @@ object does not exist.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line781">line 781</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line957">line 957</a>
     </li></ul></dd>
     
 
@@ -1798,6 +2861,20 @@ object does not exist.</p>
 
 
 
+<h5>Returns:</h5>
+
+        
+
+
+    <p>Type: 
+<span class="param-type">Promise.&lt;Array.&lt;<a href="global.html#AnyObjectCreation">AnyObjectCreation</a>>></span>
+
+</p>
+
+
+
+
+    
 
 
 
@@ -1809,14 +2886,112 @@ object does not exist.</p>
     
 
     
-    <h4 class="name" id=".createSingleObjectThroughPurePlan"><span class="type-signature">(async, static) </span>createSingleObjectThroughPurePlan<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".createSingleObjectThroughPurePlan"><span class="type-signature">(async, static) </span>createSingleObjectThroughPurePlan<span class="signature">(planOptions, &hellip;args)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#AnyObjectCreation">AnyObjectCreation</a>>}</span></h4>
     
 
     
 
 
 
+    <h5 class="params">Parameters:</h5>
+    
 
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>planOptions</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#PlanOptions">PlanOptions</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>args</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">*</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                    &lt;repeatable><br>
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Arguments for the createObjects() function of the module</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Similar to
+<a href="storage.module_ts.html#.createManyObjectsThroughPurePlan"><code>createManyObjectsThroughPurePlan</code></a>,
+see there.</p>
+</div>
 
 
 
@@ -1857,7 +3032,7 @@ object does not exist.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line789">line 789</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line1007">line 1007</a>
     </li></ul></dd>
     
 
@@ -1880,6 +3055,20 @@ object does not exist.</p>
 
 
 
+<h5>Returns:</h5>
+
+        
+
+
+    <p>Type: 
+<span class="param-type">Promise.&lt;<a href="global.html#AnyObjectCreation">AnyObjectCreation</a>></span>
+
+</p>
+
+
+
+
+    
 
 
 
@@ -1891,14 +3080,112 @@ object does not exist.</p>
     
 
     
-    <h4 class="name" id=".createManyObjectsThroughImpurePlan"><span class="type-signature">(async, static) </span>createManyObjectsThroughImpurePlan<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".createManyObjectsThroughImpurePlan"><span class="type-signature">(async, static) </span>createManyObjectsThroughImpurePlan<span class="signature">(planOptions, &hellip;args)</span><span class="type-signature"> &rarr; {Promise.&lt;Array.&lt;<a href="global.html#AnyObjectCreation">AnyObjectCreation</a>>>}</span></h4>
     
 
     
 
 
 
+    <h5 class="params">Parameters:</h5>
+    
 
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>planOptions</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#PlanOptions">PlanOptions</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>args</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">*</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                    &lt;repeatable><br>
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Arguments for the createObjects() function of the module</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Similar to
+<a href="storage.module_ts.html#.createManyObjectsThroughPurePlan"><code>createManyObjectsThroughPurePlan</code></a>,
+see there.</p>
+</div>
 
 
 
@@ -1939,7 +3226,7 @@ object does not exist.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line797">line 797</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line1021">line 1021</a>
     </li></ul></dd>
     
 
@@ -1962,6 +3249,20 @@ object does not exist.</p>
 
 
 
+<h5>Returns:</h5>
+
+        
+
+
+    <p>Type: 
+<span class="param-type">Promise.&lt;Array.&lt;<a href="global.html#AnyObjectCreation">AnyObjectCreation</a>>></span>
+
+</p>
+
+
+
+
+    
 
 
 
@@ -1973,14 +3274,112 @@ object does not exist.</p>
     
 
     
-    <h4 class="name" id=".createSingleObjectThroughImpurePlan"><span class="type-signature">(async, static) </span>createSingleObjectThroughImpurePlan<span class="signature">()</span><span class="type-signature"></span></h4>
+    <h4 class="name" id=".createSingleObjectThroughImpurePlan"><span class="type-signature">(async, static) </span>createSingleObjectThroughImpurePlan<span class="signature">(planOptions, &hellip;args)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#AnyObjectCreation">AnyObjectCreation</a>>}</span></h4>
     
 
     
 
 
 
+    <h5 class="params">Parameters:</h5>
+    
 
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>planOptions</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#PlanOptions">PlanOptions</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>args</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">*</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                    &lt;repeatable><br>
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Arguments for the createObjects() function of the module</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Similar to
+<a href="storage.module_ts.html#.createManyObjectsThroughPurePlan"><code>createManyObjectsThroughPurePlan</code></a>,
+see there.</p>
+</div>
 
 
 
@@ -2021,7 +3420,7 @@ object does not exist.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line805">line 805</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line1035">line 1035</a>
     </li></ul></dd>
     
 
@@ -2044,6 +3443,20 @@ object does not exist.</p>
 
 
 
+<h5>Returns:</h5>
+
+        
+
+
+    <p>Type: 
+<span class="param-type">Promise.&lt;<a href="global.html#AnyObjectCreation">AnyObjectCreation</a>></span>
+
+</p>
+
+
+
+
+    
 
 
 
@@ -2071,7 +3484,7 @@ object does not exist.</p>
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.0</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.1</a>
 </footer>
 
 <script> prettyPrint(); </script>
