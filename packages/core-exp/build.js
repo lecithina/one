@@ -24,6 +24,15 @@ const {execSync} = require('child_process');
 // @ts-ignore
 const babel = require('@babel/core');
 
+/** @type {Record<string, string[]>} */
+const PLATFORMS = {
+    nodejs: ['commonjs', 'es2015'],
+    lowjs: ['es2015'],
+    moddable: ['es2015'],
+    browser: ['es2015'],
+    "react-native": ['es2015']
+};
+
 /**
  * One of them will be added to the BABEL_OPTS.plugin array
  * @type {{systemjs: string, commonjs: *[], umd: string}}
@@ -114,7 +123,7 @@ function transform (code, options, removeEndings = false) {
  */
 function usage () {
     console.log(`
-Usage: node build.js or ./build.js [help] [node|browser|rn|low|moddable] [-m es2015|commonjs|systemjs|umd] [-f script.js]
+Usage: node build.js or ./build.js [help] [node|browser|rn|low|moddable] [-m es2015|commonjs|systemjs|umd] [-t target directory] [-f script.js]
 
 Options:
 
@@ -130,6 +139,8 @@ Options:
 
   -m Choose the target module system. Default is CommonJS, other options are ES2015, 
      SystemJS and UMD (all names need to be without any capitalization).
+
+  -t target directory Default is ./lib/
 
   The -f option is for processing source files individually, usually by a watcher process:
 
@@ -152,7 +163,7 @@ Options:
  * @returns {Promise<void>}
  */
 function mkDirExistOkay (dir) {
-    return mkDir(dir).catch(err => {
+    return mkDir(dir, {recursive: true}).catch(err => {
         if (err.code !== 'EEXIST') {
             throw err;
         }
@@ -202,31 +213,33 @@ async function deleteDirectory (dir) {
 
 /**
  * @param {string[]} directories
+ * @param {string} targetDir
  * @param {boolean} [clean=false]
  * @returns {Promise<void>}
  */
-async function mkAllDestDirs (directories, clean = false) {
+async function mkAllDestDirs (directories, targetDir, clean = false) {
     const LIBSUBDIRS = ['system', ...directories.filter(dir => !dir.includes('system-'))];
 
     if (clean) {
-        await deleteDirectory(join(__dirname, 'lib'));
+        await deleteDirectory(join(__dirname, targetDir));
     }
 
-    await mkDirExistOkay(join(__dirname, 'lib'));
+    await mkDirExistOkay(join(__dirname, targetDir));
 
     for (const dir of LIBSUBDIRS) {
-        await mkDirExistOkay(join(__dirname, 'lib', dir));
+        await mkDirExistOkay(join(__dirname, targetDir, dir));
     }
 }
 
 /**
+ * @param {string} targetDir
  * @param {string} dir
  * @param {string} file
  * @param {boolean} removeEndings - If true, the code is processed to remove ".js" endings from
  * filenames in import statements
  * @returns {Promise<void>}
  */
-async function transformAndWriteJsFile (dir, file, removeEndings) {
+async function transformAndWriteJsFile (targetDir, dir, file, removeEndings) {
     const code = await readFile(join(__dirname, 'src', dir, file), 'utf8');
 
     if (!code) {
@@ -234,8 +247,8 @@ async function transformAndWriteJsFile (dir, file, removeEndings) {
     }
 
     const relDestination = dir.includes('system-') ?
-        join('lib', 'system', file) :
-        join('lib', dir, file);
+        join(targetDir, 'system', file) :
+        join(targetDir, dir, file);
 
     console.log(
         `Processing file ${join('src', dir, file)} ⇒ ${relDestination.replace(/\.ts$/, '')}[.ts]`
@@ -262,16 +275,17 @@ async function transformAndWriteJsFile (dir, file, removeEndings) {
 /**
  * This is used when called with "-f" and a single file as argument e.g. by watcher process
  * Expecting "file" to get relative paths starting with the folder directly (not with "./")
+ * @param {string} targetDir
  * @param {string} file
  * @param {string} system
  * @returns {Promise<void>}
  */
-async function processOneFile (file, system) {
+async function processOneFile (targetDir, file, system) {
     const filePath = file.split('/');
 
     if (filePath.length === 2) {
         // e.g. [ 'src', 'plan.ts' ]
-        await transformAndWriteJsFile('', filePath[1], system === 'moddable');
+        await transformAndWriteJsFile(targetDir, '', filePath[1], system === 'moddable');
     } else if (filePath.length === 3) {
         // Ignore any system files unless they belong to the currently targeted platform
         if (filePath[1].startsWith('system') && filePath[1] !== `system-${system}`) {
@@ -281,17 +295,18 @@ async function processOneFile (file, system) {
 
         // For example, [ 'src', 'util', 'function.js' ], or
         // [ 'src', 'system-nodejs', 'storage-base.js' ] if system === 'nodejs'
-        await transformAndWriteJsFile(filePath[1], filePath[2], system === 'moddable');
+        await transformAndWriteJsFile(targetDir, filePath[1], filePath[2], system === 'moddable');
     } else {
         throw new Error('Path has more parts than the expected 2 or 3: ' + file);
     }
 }
 
 /**
+ * @param {string} targetDir
  * @param {string} system
  * @returns {Promise<void>}
  */
-async function processAllFiles (system) {
+async function processAllFiles (targetDir, system) {
     console.log(`
 ----------------------------
  Building all for ${system}
@@ -311,15 +326,21 @@ async function processAllFiles (system) {
         }
     }
 
-    await mkAllDestDirs(DIRS, true);
+    await mkAllDestDirs(DIRS, targetDir, true);
 
     for (const dir of ['', ...DIRS]) {
+
         console.log(`\n=> Processing directory ${join('src', dir)}...`);
 
         await Promise.all(
             (await readDir(join(__dirname, 'src', dir)))
             .filter(file => file.endsWith('.ts'))
-            .map(file => transformAndWriteJsFile(join('.', dir), file, system === 'moddable'))
+            .map(file => transformAndWriteJsFile(
+                targetDir,
+                join('.', dir),
+                file,
+                system === 'moddable'
+            ))
         );
     }
 
@@ -327,14 +348,16 @@ async function processAllFiles (system) {
 
     execSync(
         'tsc ' +
-        '--declaration --outDir lib/ --emitDeclarationOnly --declarationMap --allowJs false ' +
-        '--checkJs false --noEmit false',
+        '--declaration --outDir ' + targetDir + ' --emitDeclarationOnly --declarationMap ' +
+        '--allowJs false --checkJs false --noEmit false',
         {stdio: 'inherit'}
     );
 
-    execSync(
-        'rm -r lib/system-* ', {stdio: 'inherit'}
-    );
+    // Remove extraneous system folders, the target platform's code has been written to system/
+    for (const p of Object.keys(PLATFORMS)) {
+        await deleteDirectory(join(targetDir, `system-${p}`));
+    }
+
 }
 
 /**
@@ -364,29 +387,36 @@ async function run () {
         usage();
     }
 
+    let targetDir = 'lib';
+
+    const tIndex = process.argv.findIndex(arg => arg.startsWith('-t'));
+    if (tIndex >= 0) {
+        targetDir = (process.argv[tIndex + 1]);
+    }
+
     const mIndex = process.argv.findIndex(arg => arg.startsWith('-m'));
 
-    if (mIndex >= 0) {
-        const moduleTarget = (process.argv[mIndex + 1] || '').toLowerCase();
+    const moduleTarget = mIndex >= 0 ?
+        (process.argv[mIndex + 1] || '') :
+        PLATFORMS[system][0];
 
-        switch (moduleTarget.toLocaleLowerCase()) {
-            case 'es2015':
-                console.log('MODULE SYSTEM: ES 2015 import/export module syntax');
-                break;
+    switch (moduleTarget.toLocaleLowerCase()) {
+        case 'es2015':
+            console.log('MODULE SYSTEM: ES 2015 import/export module syntax');
+            break;
 
-            case 'commonjs':
-            case 'systemjs':
-            case 'umd':
-                console.log(`MODULE SYSTEM: ${moduleTarget} import/export module syntax`);
-                // @ts-ignore
-                BABEL_OPTS.plugins.push(BABEL_MODULE_TARGETS[moduleTarget]);
-                break;
+        case 'commonjs':
+        case 'systemjs':
+        case 'umd':
+            console.log(`MODULE SYSTEM: ${moduleTarget} import/export module syntax`);
+            // @ts-ignore
+            BABEL_OPTS.plugins.push(BABEL_MODULE_TARGETS[moduleTarget]);
+            break;
 
-            default:
-                throw new Error(
-                    'Option -m detected but no valid module system string (see usage with -h)'
-                );
-        }
+        default:
+            throw new Error(
+                'Option -m detected but no valid module system string (see usage with -h)'
+            );
     }
 
     // Called by a watcher process for a single file?
@@ -400,14 +430,33 @@ async function run () {
         }
 
         if (file.startsWith('src/')) {
-            await processOneFile(file, system);
+            await processOneFile(targetDir, file, system);
         }
     } else {
-        await processAllFiles(system);
+        await processAllFiles(targetDir, system);
     }
 }
 
-run().catch(err => {
+
+/**
+ * @returns {Promise<void>}
+ */
+async function runBuilForAllTargets () {
+    for (const platform of Object.keys(PLATFORMS)) {
+        for (const moduleSystem of PLATFORMS[platform]) {
+            execSync(
+                `node ./build.js ${platform} -t ${join('builds', platform)}.${moduleSystem} -m ${moduleSystem}`,
+                {stdio: 'inherit'}
+            );
+        }
+    }
+}
+
+(
+    process.argv.includes('ALL') ?
+        runBuilForAllTargets :
+        run
+)().catch(err => {
     console.log(err.message);
     process.exit(1);
 });
