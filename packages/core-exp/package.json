@@ -28,6 +28,8 @@
     "@babel/preset-typescript": "*",
     "@babel/register": "*",
     "@babel/runtime": "*",
+    "@types/base64-js": "*",
+    "@types/ws": "*",
     "babel-preset-minify": "*",
     "base64-js": "*",
     "js-sha256": "*",
@@ -39,11 +41,9 @@
     "ws": "*"
   },
   "devDependencies": {
-    "@types/base64-js": "*",
     "@types/chai": "*",
     "@types/mocha": "*",
     "@types/node": "*",
-    "@types/ws": "*",
     "@typescript-eslint/eslint-plugin": "*",
     "@typescript-eslint/parser": "*",
     "chai": "*",
