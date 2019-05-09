@@ -11,26 +11,6 @@
  * @module
  */
 
-import {
-    ORDERED_BY,
-    OneObjectTypeNames,
-    RecipeRule,
-    ReferenceObj,
-    ReferenceToBlobObj,
-    ReferenceToClobObj,
-    ReferenceToIdObj,
-    SHA256Hash
-} from './core-types';
-import {readBlobAsBase64} from './storage-streams-common';
-import {ArrayValueMap, createArrayValueMap} from './util/function';
-import {parseHeader, parseInnerObject, ParseContext} from './microdata-to-object';
-import {MICRODATA_START} from './util/object';
-import {getRecipe} from './object-recipes';
-import {escapeForHtml, maybeSortAndCreateString} from './object-to-microdata';
-import {readUTF8TextFile} from './system/storage-base';
-import {isReferenceToIdObject, isString} from './util/type-checks';
-import {getNthVersionMapEntry} from './version-map-query';
-
 /**
  * Type of the values returned by module
  * {@link microdata-imploder.module:ts|microdata-imploder's}
@@ -61,10 +41,43 @@ interface ImploderSectionWithMicrodata {
     microdata: string;
 }
 
+/**
+ * @private
+ * @typedef {(string,Object[]):Promise<string>} GetFileFn
+ */
 type GetFileFn = (
     itemprop: string,
     reference: ReferenceObj | ReferenceToIdObj | ReferenceToBlobObj | ReferenceToClobObj
 ) => Promise<string>;
+
+/**
+ * @private
+ * @typedef {(string,ImploderSectionWithReference[]):Promise<string>} MapFn
+ */
+type MapFn = (
+    itemprop: string,
+    values: ReadonlyArray<ImploderSectionWithReference>
+) => Promise<ImploderSectionWithMicrodata>;
+
+import {
+    ORDERED_BY,
+    OneObjectTypeNames,
+    RecipeRule,
+    ReferenceObj,
+    ReferenceToBlobObj,
+    ReferenceToClobObj,
+    ReferenceToIdObj,
+    SHA256Hash
+} from './core-types';
+import {readBlobAsBase64} from './storage-streams-common';
+import {ArrayValueMap, createArrayValueMap} from './util/function';
+import {parseHeader, parseInnerObject, ParseContext} from './microdata-to-object';
+import {MICRODATA_START} from './util/object';
+import {getRecipe} from './object-recipes';
+import {escapeForHtml, maybeSortAndCreateString} from './object-to-microdata';
+import {readUTF8TextFile} from './system/storage-base';
+import {isReferenceToIdObject, isString} from './util/type-checks';
+import {getNthVersionMapEntry} from './version-map-query';
 
 /**
  * Convenience constant to create only a single Set object when we tell microdata-to-object's
@@ -233,11 +246,6 @@ const createGetFile = (
     }
 };
 
-type MapFn = (
-    itemprop: string,
-    values: ReadonlyArray<ImploderSectionWithReference>
-) => Promise<ImploderSectionWithMicrodata>;
-
 /**
  * Creates an asynchronous  function to map an included Reference object to the referenced object's
  * microdata string
@@ -249,28 +257,27 @@ type MapFn = (
 const createMapFn = (
     objType: string,
     getFile: GetFileFn
-): MapFn =>
-    async (
-        itemprop: string,
-        values: ReadonlyArray<ImploderSectionWithReference>
-    ): Promise<ImploderSectionWithMicrodata> => {
-        const rule = getRecipe(objType).rule.find((r: RecipeRule) => r.itemprop === itemprop);
+): MapFn => async (
+    itemprop: string,
+    values: ReadonlyArray<ImploderSectionWithReference>
+): Promise<ImploderSectionWithMicrodata> => {
+    const rule = getRecipe(objType).rule.find((r: RecipeRule) => r.itemprop === itemprop);
 
-        if (rule === undefined) {
-            throw new Error(`No rule for "${itemprop}" found in recipe for "${objType}"`);
-        }
+    if (rule === undefined) {
+        throw new Error(`No rule for "${itemprop}" found in recipe for "${objType}"`);
+    }
 
-        return {
-            start: values[0].start,
-            end: values[values.length - 1].end,
-            microdata: maybeSortAndCreateString(
-                await Promise.all(
-                    values.map((v: ImploderSectionWithReference) => getFile(itemprop, v.reference))
-                ),
-                rule.list !== ORDERED_BY.APP
-            )
-        };
+    return {
+        start: values[0].start,
+        end: values[values.length - 1].end,
+        microdata: maybeSortAndCreateString(
+            await Promise.all(
+                values.map((v: ImploderSectionWithReference) => getFile(itemprop, v.reference))
+            ),
+            rule.list !== ORDERED_BY.APP
+        )
     };
+};
 
 /**
  * Takes microdata and returns microdata: Receives a ONE microdata object with (crypto-hash)

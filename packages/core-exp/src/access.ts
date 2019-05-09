@@ -12,6 +12,13 @@
  * @module
  */
 
+/**
+ * Pair of arrays of ID object references `[ReferenceToIdObj[], ReferenceToIdObj[]]`
+ * @private
+ * @typedef {ReferenceToIdObj[][]} PersonAndGroupIdRefs
+ */
+type PersonAndGroupIdRefs = [ReferenceToIdObj[], ReferenceToIdObj[]];
+
 import {AccessObj, IdAccessObj, ReferenceToIdObj, SHA256Hash} from './core-types';
 import {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage';
 import {
@@ -26,13 +33,6 @@ import {
     isReferenceToIdObject
 } from './util/type-checks';
 import {SET_ACCESS_MODE} from './storage-base-common';
-
-/**
- * Pair of arrays of ID object references `[ReferenceToIdObj[], ReferenceToIdObj[]]`
- * @private
- * @typedef {ReferenceToIdObj[][]} PersonAndGroupIdRefs
- */
-type PersonAndGroupIdRefs = [ReferenceToIdObj[], ReferenceToIdObj[]];
 
 /**
  * @private
@@ -150,7 +150,7 @@ async function setAccessForOneObject (
     WriteStorage: WriteStorageApi,
     accessRequest: SetAccessParam
 ): Promise<VersionedObjectResult<AccessObj | IdAccessObj>> {
-    const [personIdRefs, groupIdRefs]: PersonAndGroupIdRefs = checkParams(accessRequest);
+    const [personIdRefs, groupIdRefs] = checkParams(accessRequest);
 
     let accessObj: undefined | IdAccessObj | AccessObj;
 

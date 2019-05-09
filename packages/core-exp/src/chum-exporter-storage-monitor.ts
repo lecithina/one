@@ -40,7 +40,9 @@ export interface StorageMonitorOptions {
  * @param {VersionedObjectResult}
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
  */
-type ProcessNewObjFn = (newObjResult: Readonly<VersionedObjectResult<OneVersionedObjectTypes>>) => Promise<void>;
+export type ProcessNewObjFn = (
+    newObjResult: Readonly<VersionedObjectResult<OneVersionedObjectTypes>>
+) => Promise<void>;
 
 /**
  * @private
@@ -48,7 +50,9 @@ type ProcessNewObjFn = (newObjResult: Readonly<VersionedObjectResult<OneVersione
  * @param {VersionedObjectResult<GroupObj>}
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
  */
-type ProcessNewGroupObjFn = (newObjResult: Readonly<VersionedObjectResult<GroupObj>>) => Promise<void>;
+export type ProcessNewGroupObjFn = (
+    newObjResult: Readonly<VersionedObjectResult<GroupObj>>
+) => Promise<void>;
 
 /**
  * @private
@@ -56,7 +60,9 @@ type ProcessNewGroupObjFn = (newObjResult: Readonly<VersionedObjectResult<GroupO
  * @param {VersionedObjectResult<AccessObj | IdAccessObj>}
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
  */
-type ProcessNewAccessObjFn = (newObjResult: Readonly<VersionedObjectResult<AccessObj | IdAccessObj>>) => Promise<void>;
+export type ProcessNewAccessObjFn = (
+    newObjResult: Readonly<VersionedObjectResult<AccessObj | IdAccessObj>>
+) => Promise<void>;
 
 import {
     GraphIteratorFn,

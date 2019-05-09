@@ -12,22 +12,6 @@
  * @module
  */
 
-import {SHA256Hash} from './core-types';
-import {IteratorCbParam} from './object-graph-iterator';
-import {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects';
-import {WebsocketPromisifierAPI} from './websocket-promisifier';
-import {throttleWithFixedDelay, ThrottledFunction} from './util/function';
-import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
-import {BINARY, UTF8} from './object-recipes';
-import {AccessibleObjectsEventData, AccessibleObjectsList, MESSAGE_TYPES} from './chum-base';
-
-/**
- * @private
- * @typedef {Function} AccessibleObjectsEventFn
- * @returns {Promise<undefined>} Returns `undefined`
- */
-type AccessibleObjectsEventFn = (data: AccessibleObjectsEventData) => Promise<void>;
-
 /**
  * Type of function in {@link HashesCollectionApi} to add hashes to the collection
  * @typedef {Function} AddHashToCollection
@@ -64,6 +48,22 @@ export interface HashesCollectionApi {
     sendNow: (timestampe?: number) => Promise<void>;
     stop: () => void;
 }
+
+/**
+ * @private
+ * @typedef {Function} AccessibleObjectsEventFn
+ * @returns {Promise<undefined>} Returns `undefined`
+ */
+type AccessibleObjectsEventFn = (data: AccessibleObjectsEventData) => Promise<void>;
+
+import {SHA256Hash} from './core-types';
+import {IteratorCbParam} from './object-graph-iterator';
+import {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects';
+import {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {throttleWithFixedDelay, ThrottledFunction} from './util/function';
+import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
+import {BINARY, UTF8} from './object-recipes';
+import {AccessibleObjectsEventData, AccessibleObjectsList, MESSAGE_TYPES} from './chum-base';
 
 /**
  * This number is used to bind the speed at which the exporter generates accessible hashes to
@@ -212,7 +212,7 @@ export function createChumExporterCollector (
 
     // The actual send function, which can throw an error or fulfill with a resolved or a rejected
     // promise
-    const sendAccessibleObjectsEvent: AccessibleObjectsEventFn = createSendAccessibleObjectsEventFn(
+    const sendAccessibleObjectsEvent = createSendAccessibleObjectsEventFn(
         wsSend,
         activeSendPromises
     );
@@ -220,7 +220,7 @@ export function createChumExporterCollector (
     // List of unresolved promises used to wait for remote chum-importer ACK messages.
     const waitPromises: Array<TrackingPromiseObj<void>> = [];
 
-    const waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn = createWaitForRemoteToCatchUpFn(
+    const waitForRemoteToCatchUp = createWaitForRemoteToCatchUpFn(
         subscribeToOnAcknowledgeMsg,
         waitPromises
     );

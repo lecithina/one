@@ -49,22 +49,6 @@
 
 /* eslint-disable no-await-in-loop */
 
-import {
-    OneObjectTypeNames,
-    OneObjectTypes,
-    RecipeRule,
-    ReferenceObj,
-    ReferenceToBlobObj,
-    ReferenceToClobObj,
-    ReferenceToIdObj,
-    SHA256Hash
-} from './core-types';
-import {SimpleWriteStream} from './storage-base-common';
-import {AnyObjectCreation, FileCreation, WriteStorageApi} from './storage';
-import {CONVERSION_FUNCTIONS, unescapeFromHtml} from './microdata-to-object';
-import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
-import {ensureHash, isHash, isString} from './util/type-checks';
-
 /**
  * This type is used in the ONE microdata parsing modules. It is used to return the value that a
  * particular parser sub-function successfully parsed (if any) and up to what position in the
@@ -84,6 +68,22 @@ interface ValueAndPosition<T> {
  * @typedef {Array<OneObjectTypeNames|SHA256Hash>} TypeAndHashAndIdHash
  */
 type TypeAndHashAndIdHash = [OneObjectTypeNames, SHA256Hash, undefined | SHA256Hash];
+
+import {
+    OneObjectTypeNames,
+    OneObjectTypes,
+    RecipeRule,
+    ReferenceObj,
+    ReferenceToBlobObj,
+    ReferenceToClobObj,
+    ReferenceToIdObj,
+    SHA256Hash
+} from './core-types';
+import {SimpleWriteStream} from './storage-base-common';
+import {AnyObjectCreation, FileCreation, WriteStorageApi} from './storage';
+import {CONVERSION_FUNCTIONS, unescapeFromHtml} from './microdata-to-object';
+import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
+import {ensureHash, isHash, isString} from './util/type-checks';
 
 /**
  * Parses the base64 encoded string in an imploded ReferenceToBlob <span> tag and saves the BLOB.
@@ -755,11 +755,11 @@ async function parseInnerObject (
         };
     }
 
-    const [type, hash, idHash]: TypeAndHashAndIdHash = value;
+    const [type, hash, idHash] = value;
 
     // We get the data-object of the ONE object and the position in the HTML microdata string
     // immediately after the last character of the last data item.
-    const {value: obj, position: dataEnd}: ValueAndPosition<OneObjectTypes> = await parseData(
+    const {value: obj, position: dataEnd} = await parseData(
         WriteStorage,
         // "type" is sent so that it can be inserted right away to be at #1 position in the
         // "order" of properties (when iterating) defined by insertion order.
