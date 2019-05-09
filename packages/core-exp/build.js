@@ -19,7 +19,7 @@
 const fs = require('fs');
 const {join} = require('path');
 const {promisify} = require('util');
-const {exec} = require('child_process');
+const {execSync} = require('child_process');
 
 // @ts-ignore
 const babel = require('@babel/core');
@@ -325,27 +325,15 @@ async function processAllFiles (system) {
 
     console.log('\nCalling tsc to create declaration and map files...');
 
-    exec(
+    execSync(
         'tsc ' +
-        '--declaration --outDir lib/ --emitDeclarationOnly --declarationMap --allowJs false' +
-        ' --checkJs false --noEmit false &&' +
-        'rm -r lib/system-*',
-        (error, stdout, stderr) => {
-            if (error) {
-                console.error(`exec error: ${error}`);
-                return;
-            }
+        '--declaration --outDir lib/ --emitDeclarationOnly --declarationMap --allowJs false ' +
+        '--checkJs false --noEmit false',
+        {stdio: 'inherit'}
+    );
 
-            if (stdout) {
-                console.log(`stdout: ${stdout}`);
-            }
-
-            if (stderr) {
-                console.log(`stderr: ${stderr}`);
-            }
-
-            console.log(`\nDone (target ${system}).`);
-        }
+    execSync(
+        'rm -r lib/system-*', {stdio: 'inherit'}
     );
 }
 
