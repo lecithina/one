@@ -37,11 +37,12 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
  * Requests for CLOBs and ONE objects: `utf8`
  * @property {EventSourceConsumer<string|ArrayBuffer>} onData - Event source property with its
  * public methods to subscribe to events
- * @property {function():undefined} pause - Pause the read stream
- * @property {function():undefined} resume - Resume the read stream
- * @property {function():undefined} cancel - Cancel the read stream
- * @property {Promise<void>} promise - A tracking promise for 3rd parties to get the result when
- * the stream ends (stream completed or error)
+ * @property {function():undefined} pause - Pause the read stream; `() => void`
+ * @property {function():undefined} resume - Resume the read stream; `() => void`
+ * @property {function():undefined} cancel - Cancel the read stream; `() => void`
+ * @property {Promise<void>} promise - A
+ * {@link util/promise.module:ts.createTrackingPromise|tracking promise}
+ * for 3rd parties to get the result when the stream ends (stream completed or error)
  */
 export interface SimpleReadStream<T extends undefined | 'base64' | 'utf8' = undefined | 'base64' | 'utf8'> {
     encoding: T;
@@ -98,7 +99,9 @@ export interface SimpleReadStream<T extends undefined | 'base64' | 'utf8' = unde
  * @property {function((string|ArrayBuffer))} write - `(data: string | ArrayBuffer) => void`
  * @property {function():Promise<undefined>} cancel - Cancel stream and remove temporary file(s)
  * @property {function():Promise<FileCreation>} end - Finish the stream, return final result
- * @property {Promise<FileCreation>} promise - A promise for 3rd parties to get the result
+ * @property {Promise<FileCreation>} promise - A
+ * {@link util/promise.module:ts.createTrackingPromise|tracking promise}
+ * for 3rd parties to get the result when the stream ends (stream completed or error)
  */
 export interface SimpleWriteStream {
     write: (data: string | ArrayBuffer) => void;

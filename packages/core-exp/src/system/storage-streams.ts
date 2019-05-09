@@ -48,6 +48,7 @@ export function createFileReadStream (
 /**
  * The stream starts automatically as soon as the data event handler function has been added.
  * You can get the positive or negative (error) result from the stream promise at any later time.
+ * @static
  * @param {SHA256Hash} hash - Hash (and filename) of a ONE object, CLOB or BLOB
  * @param {('base64'|'utf8')} [encoding] - Use 'utf8' for streams of UTF-8 text files if you want
  * them streamed as UTF-8 (otherwise they are just treated as binary streams). Everything else is
@@ -62,11 +63,10 @@ export function createFileReadStream (
  *
  * For ONE objects and CLOBs:
  * - 'utf8': UTF-8 string stream of UTF-8 contents
- * @static
- * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
  * file cannot be found
+ * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  */
 export function createFileReadStream (hash: SHA256Hash, encoding?: any): SimpleReadStream<any> {
     throw new Error('dummy');
