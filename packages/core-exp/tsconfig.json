@@ -29,6 +29,7 @@
     "exclude": [
         ".*.js",
         "lib/**",
+        "builds/**",
         "doc/**",
         "flow-typed/**",
         "tools/**"
