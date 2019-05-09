@@ -24,6 +24,25 @@ import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
  */
 export const USE_BASE64 = undefined;
 
+// OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
+// depending on the value of "encoding"
+export function createFileReadStream (
+    _hash: SHA256Hash,
+    _encoding?: undefined
+): SimpleReadStream<undefined>;
+export function createFileReadStream (
+    _hash: SHA256Hash,
+    _encoding: 'base64'
+): SimpleReadStream<'base64'>;
+export function createFileReadStream (
+    _hash: SHA256Hash,
+    _encoding: 'utf8'
+): SimpleReadStream<'utf8'>;
+export function createFileReadStream (
+    _hash: SHA256Hash,
+    _encoding?: undefined | 'base64' | 'utf8'
+): SimpleReadStream<undefined | 'base64' | 'utf8'>;
+
 /**
  * @static
  * @param {SHA256Hash} _hash
@@ -36,7 +55,7 @@ export const USE_BASE64 = undefined;
 export function createFileReadStream (
     _hash: SHA256Hash,
     _encoding?: undefined | 'base64' | 'utf8'
-): SimpleReadStream {
+): SimpleReadStream<any> {
     throw new Error('Unsupported on the "moddable" platform');
 }
 

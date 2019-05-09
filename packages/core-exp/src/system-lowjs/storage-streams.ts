@@ -12,9 +12,18 @@
  * @module
  */
 
-import {join} from 'path';
-import {createReadStream, createWriteStream, rename, stat, unlink, ReadStream, Stats, WriteStream} from 'fs';
 import {createHash, Hash} from 'crypto';
+import {
+    createReadStream,
+    createWriteStream,
+    rename,
+    stat,
+    unlink,
+    ReadStream,
+    Stats,
+    WriteStream
+} from 'fs';
+import {join} from 'path';
 
 import {SHA256Hash} from '../core-types';
 import {FileCreation, ObjectCreationStatus} from '../storage';
@@ -113,6 +122,25 @@ function moveFromTempToObjectSpace (
     });
 }
 
+// OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
+// depending on the value of "encoding"
+export function createFileReadStream (
+    hash: SHA256Hash,
+    encoding?: undefined
+): SimpleReadStream<undefined>;
+export function createFileReadStream (
+    hash: SHA256Hash,
+    encoding: 'base64'
+): SimpleReadStream<'base64'>;
+export function createFileReadStream (
+    hash: SHA256Hash,
+    encoding: 'utf8'
+): SimpleReadStream<'utf8'>;
+export function createFileReadStream (
+    hash: SHA256Hash,
+    encoding?: undefined | 'base64' | 'utf8'
+): SimpleReadStream<undefined | 'base64' | 'utf8'>;
+
 /**
  * @static
  * @param {SHA256Hash} hash - Hash (and filename) of a ONE object, CLOB or BLOB
@@ -137,7 +165,7 @@ function moveFromTempToObjectSpace (
 export function createFileReadStream (
     hash: SHA256Hash,
     encoding?: undefined | 'base64' | 'utf8'
-): SimpleReadStream {
+): SimpleReadStream<any> {
     // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
         throw new TypeError('No filename given');

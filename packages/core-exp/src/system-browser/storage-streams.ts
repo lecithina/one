@@ -114,7 +114,7 @@ async function emitFileInSingleChunk (
     dispatch: EventSource<string | ArrayBuffer>['dispatch']
 ): Promise<void> {
     try {
-        const chunk: string | ArrayBuffer = await readStringOrBuffer(hash);
+        const chunk = await readStringOrBuffer(hash);
 
         if (typeof chunk === 'string') {
             // This is a text file: it is saved inside IndexedDB as string. By convention we
@@ -155,6 +155,26 @@ async function emitFileInSingleChunk (
     }
 }
 
+
+// OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
+// depending on the value of "encoding"
+export function createFileReadStream (
+    hash: SHA256Hash,
+    encoding?: undefined
+): SimpleReadStream<undefined>;
+export function createFileReadStream (
+    hash: SHA256Hash,
+    encoding: 'base64'
+): SimpleReadStream<'base64'>;
+export function createFileReadStream (
+    hash: SHA256Hash,
+    encoding: 'utf8'
+): SimpleReadStream<'utf8'>;
+export function createFileReadStream (
+    hash: SHA256Hash,
+    encoding?: undefined | 'base64' | 'utf8'
+): SimpleReadStream<undefined | 'base64' | 'utf8'>;
+
 /**
  * @static
  * @param {SHA256Hash} hash - Hash (and filename) of a ONE object, CLOB or BLOB
@@ -186,7 +206,7 @@ async function emitFileInSingleChunk (
 export function createFileReadStream (
     hash: SHA256Hash,
     encoding?: undefined | 'base64' | 'utf8'
-): SimpleReadStream {
+): SimpleReadStream<any> {
     // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
         throw new TypeError('No filename given');

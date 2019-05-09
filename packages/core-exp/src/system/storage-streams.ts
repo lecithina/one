@@ -26,6 +26,25 @@ import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
  */
 export const USE_BASE64 = undefined;
 
+// OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
+// depending on the value of "encoding"
+export function createFileReadStream (
+    hash: SHA256Hash,
+    encoding?: undefined
+): SimpleReadStream<undefined>;
+export function createFileReadStream (
+    hash: SHA256Hash,
+    encoding: 'base64'
+): SimpleReadStream<'base64'>;
+export function createFileReadStream (
+    hash: SHA256Hash,
+    encoding: 'utf8'
+): SimpleReadStream<'utf8'>;
+export function createFileReadStream (
+    hash: SHA256Hash,
+    encoding?: undefined | 'base64' | 'utf8'
+): SimpleReadStream<undefined | 'base64' | 'utf8'>;
+
 /**
  * The stream starts automatically as soon as the data event handler function has been added.
  * You can get the positive or negative (error) result from the stream promise at any later time.
@@ -49,10 +68,7 @@ export const USE_BASE64 = undefined;
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  */
-export function createFileReadStream (
-    hash: SHA256Hash,
-    encoding?: undefined | 'base64' | 'utf8'
-): SimpleReadStream {
+export function createFileReadStream (hash: SHA256Hash, encoding?: any): SimpleReadStream<any> {
     throw new Error('dummy');
 }
 

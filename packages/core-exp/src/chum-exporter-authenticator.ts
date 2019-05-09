@@ -23,7 +23,7 @@ import {
 } from './chum-exporter-find-objects';
 import {
     createAcknowledgeFn,
-    createFindAccessibleObjectsFn,
+    createRunFindAccessibleObjectsFn,
     createSendBlobFn,
     createSendObjectFn,
     createSendRecipeFn
@@ -213,7 +213,7 @@ export const createOnAuthenticatedFn = ({
     const services: Array<[number, AnyFunction]> = [
         [
             MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-            createFindAccessibleObjectsFn(
+            createRunFindAccessibleObjectsFn(
                 detachedFindAccessibleObjFn,
                 localKeepRunningSetting
             )
