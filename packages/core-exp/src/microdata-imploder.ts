@@ -11,7 +11,6 @@
  * @module
  */
 
-import {SimpleReadStream} from './storage-base-common';
 import {
     ORDERED_BY,
     OneObjectTypeNames,
@@ -22,13 +21,13 @@ import {
     ReferenceToIdObj,
     SHA256Hash
 } from './core-types';
+import {readBlobAsBase64} from './storage-streams-common';
 import {ArrayValueMap, createArrayValueMap} from './util/function';
 import {parseHeader, parseInnerObject, ParseContext} from './microdata-to-object';
 import {MICRODATA_START} from './util/object';
 import {getRecipe} from './object-recipes';
 import {escapeForHtml, maybeSortAndCreateString} from './object-to-microdata';
 import {readUTF8TextFile} from './system/storage-base';
-import {createFileReadStream} from './system/storage-streams';
 import {isReferenceToIdObject, isString} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
 
@@ -61,6 +60,11 @@ interface ImploderSectionWithMicrodata {
     end: number;
     microdata: string;
 }
+
+type GetFileFn = (
+    itemprop: string,
+    reference: ReferenceObj | ReferenceToIdObj | ReferenceToBlobObj | ReferenceToClobObj
+) => Promise<string>;
 
 /**
  * Convenience constant to create only a single Set object when we tell microdata-to-object's
@@ -179,29 +183,6 @@ async function defaultReferenceToIdCallback (idHash: SHA256Hash): Promise<SHA256
     const {hash} = await getNthVersionMapEntry(idHash);
     return hash;
 }
-
-/**
- * Reads a binary file in its entirety and returns it as Base64 encoded string.
- * @private
- * @param {SHA256Hash} hash
- * @returns {Promise<string>}
- */
-function readBlobAsBase64 (hash: SHA256Hash): Promise<string> {
-    const stream: SimpleReadStream = createFileReadStream(hash, 'base64');
-
-    let data = '';
-
-    stream.onData.addListener((chunk: string | ArrayBuffer) => {
-        data += chunk;  // We know it is a string
-    });
-
-    return stream.promise.then(() => data);
-}
-
-type GetFileFn = (
-    itemprop: string,
-    reference: ReferenceObj | ReferenceToIdObj | ReferenceToBlobObj | ReferenceToClobObj
-) => Promise<string>;
 
 /**
  * Creates an asynchronous  function that given an `itemprop` string and a Reference object

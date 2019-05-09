@@ -44,6 +44,13 @@ const MessageBus: MessageBusObj = createMessageBus('chum-exporter-service-functi
 // NOTE: ALL PARAMETERS ARE OF TYPE "unknown" - the data comes from the network and needs to be
 // checked!
 
+export type AuthenticateFn = (data: unknown, secret: unknown) => Promise<void>;
+export type RunFindAccessibleObjectsFn = (options: unknown) => void;
+export type SendRecipeFn = (type: unknown) => Promise<string>;
+export type SendBlobFn = (data: unknown, encoding?: unknown) => Promise<SimpleReadStream<any>>;
+export type SendObjectFn = (data: unknown) => Promise<string>;
+export type AcknowledgeFn = (data: unknown) => void;
+
 /**
  * This function handles the authentication request of the remote Chum importer instance. If it
  * cannot successfully complete the authentication it returns a rejected promise. Note that as
@@ -58,7 +65,7 @@ const MessageBus: MessageBusObj = createMessageBus('chum-exporter-service-functi
  */
 export const createAuthenticateFn = (
     onAuthenticated: (personIdHash: SHA256Hash) => void
-): (data: unknown, secret: unknown) => Promise<void> => async (
+): AuthenticateFn => async (
     data: unknown,  // expecting SHA256Hash (Person ID hash)
     secret: unknown  // expecting SHA256Hash (of a password string)
 ): Promise<void> => {
@@ -110,10 +117,10 @@ const DEFAULT_MAX_NOTIFICATION_DELAY = 500;
  * Chum importer requests and accepts an {@link AccessibleObjectsRequestOptions} object as its
  * single argument (received over the network), which is type-checked before use.
  */
-export const createFindAccessibleObjectsFn = (
+export const createRunFindAccessibleObjectsFn = (
     findAccessibleObjectsDETACHED: NeverFailAsyncErrorWrappedFn<FindAccessibleObjectsFn>,
     keepRunningLocalSetting: boolean
-): (options: unknown) => void => (
+): RunFindAccessibleObjectsFn => (
     options: unknown
 ): void => {
     MessageBus.send('log', 'FIND-ACCESSIBLE-OBJECTS: ' + JSON.stringify(options));
@@ -174,7 +181,7 @@ export const createFindAccessibleObjectsFn = (
  */
 export const createSendRecipeFn = (
     logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void
-): (type: unknown) => Promise<string> => async (
+): SendRecipeFn => async (
     type: unknown
 ): Promise<string> => {
     MessageBus.send('log', 'SEND-RECIPE: ' + JSON.stringify(type));
@@ -223,7 +230,7 @@ export const createSendBlobFn = (
     logSentBlob: (hash: SHA256Hash) => void,
     getAccessibleHashStatus: (hash: SHA256Hash) => void | boolean,
     addToUnacknowledgedList: (hash: SHA256Hash) => void
-): (data: unknown, encoding?: unknown) => Promise<SimpleReadStream> => async (
+): SendBlobFn => async (
     data: unknown,
     encoding?: unknown
 ): Promise<SimpleReadStream> => {
@@ -290,7 +297,7 @@ export const createSendObjectFn = (
     logSentObject: (hash: SHA256Hash) => void,
     getAccessibleHashStatus: (hash: SHA256Hash) => void | boolean,
     addToUnacknowledgedList: (hash: SHA256Hash) => void
-): (data: unknown) => Promise<string> => async (
+): SendObjectFn => async (
     data: unknown
 ): Promise<string> => {
     MessageBus.send('log', 'SEND-OBJECT: ' + JSON.stringify(data));
@@ -346,7 +353,7 @@ export const createSendObjectFn = (
  */
 export const createAcknowledgeFn = (
     onAcknowledgeMsg: (hashes: SHA256Hash[]) => void
-): (data: unknown) => void => (
+): AcknowledgeFn => (
     data: unknown
 ): void => {
     MessageBus.send('log', 'ACKNOWLEDGE: ' + JSON.stringify(data));

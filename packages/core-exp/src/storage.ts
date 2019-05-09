@@ -776,7 +776,11 @@ export async function listVersionsByIdObj (
     return await getAllVersionMapEntries(idHash);
 }
 
-// Create versioned objects with a Plan
+export {
+    concatenateUint8Arrays,
+    getFileAsArrayBuffer,
+    readBlobAsBase64
+} from './storage-streams-common';
 
 /**
  * @static

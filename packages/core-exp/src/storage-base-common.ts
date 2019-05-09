@@ -22,8 +22,7 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
 
 /**
  * `SystemReadStream` objects are created by factory function
- * {@link system/storage-streams.module:ts.createFileReadStream|system/storage-streams.createFileReadStream}.
- * It provides a platform independent interface to streams: filesystem streams on node.js,
+ * {@link system/storage-streams.module:ts.createFileReadStream|system/storage-streams.createFileReadStream}. It provides a platform independent interface to streams: filesystem streams on node.js,
  * {@link https://github.com/wkh237/react-native-fetch-blob|RNFetchBlob} on React Native, and a
  * custom minimal implementation on browsers.
  * The event system is modeled after the one found for IndexedDB and for WebSockets, among
@@ -44,9 +43,9 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
  * @property {Promise<void>} promise - A tracking promise for 3rd parties to get the result when
  * the stream ends (stream completed or error)
  */
-export interface SimpleReadStream {
-    encoding: undefined | 'base64' | 'utf8';
-    onData: EventSourceConsumer<string | ArrayBuffer>;
+export interface SimpleReadStream<T extends undefined | 'base64' | 'utf8' = undefined | 'base64' | 'utf8'> {
+    encoding: T;
+    onData: EventSourceConsumer<T extends undefined ? ArrayBuffer : string>;
     pause: () => void;
     resume: () => void;
     cancel: () => void;
@@ -55,8 +54,7 @@ export interface SimpleReadStream {
 
 /**
  * `SimpleWriteStream` objects are created by factory function
- * {@link system/storage-streams.module:ts.createFileWriteStream|storage-streams.createFileWriteStream}.
- * It provides a platform independent interface to streams: filesystem streams on node.js,
+ * {@link system/storage-streams.module:ts.createFileWriteStream|storage-streams.createFileWriteStream}. It provides a platform independent interface to streams: filesystem streams on node.js,
  * {@link https://github.com/wkh237/react-native-fetch-blob|RNFetchBlob} on React Native, and a
  * custom minimal implementation on browsers.
  *

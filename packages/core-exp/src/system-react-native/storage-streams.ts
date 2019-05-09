@@ -43,6 +43,25 @@ const {exists: fileExists, hash: createHash, mv, readStream, writeStream, unlink
  */
 export const USE_BASE64 = true;
 
+// OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
+// depending on the value of "encoding"
+export function createFileReadStream (
+    hash: SHA256Hash,
+    encoding?: undefined
+): SimpleReadStream<undefined>;
+export function createFileReadStream (
+    hash: SHA256Hash,
+    encoding: 'base64'
+): SimpleReadStream<'base64'>;
+export function createFileReadStream (
+    hash: SHA256Hash,
+    encoding: 'utf8'
+): SimpleReadStream<'utf8'>;
+export function createFileReadStream (
+    hash: SHA256Hash,
+    encoding?: undefined | 'base64' | 'utf8'
+): SimpleReadStream<undefined | 'base64' | 'utf8'>;
+
 /**
  * **Note:** react-native-fetch-blob streams don't have any flow control: Once started, a new
  * chunk of the given buffer size is read every given number of milliseconds. It only stops if
@@ -70,7 +89,7 @@ export const USE_BASE64 = true;
 export function createFileReadStream (
     hash: SHA256Hash,
     encoding?: undefined | 'base64' | 'utf8'  // This platform has no true binary streams
-): SimpleReadStream {
+): SimpleReadStream<any> {
     // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
         throw new TypeError('No filename given');

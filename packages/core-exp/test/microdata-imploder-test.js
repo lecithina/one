@@ -405,10 +405,9 @@ describe('Microdata Imploder tests', () => {
         const [idx1, idx2] = email.obj.attachment[0].hash < email.obj.attachment[1].hash ?
             [0, 1] : [1, 0];
 
-        expect(
-            await MicrodataImploder.implode(email.hash)
-        )
-        .to.equal(
+        const result = await MicrodataImploder.implode(email.hash);
+
+        expect(result).to.equal(
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/OneTest$Email">' +
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
