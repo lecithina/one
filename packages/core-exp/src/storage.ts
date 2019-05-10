@@ -164,7 +164,7 @@ export interface UnversionedObjectResult<T extends OneUnversionedObjectTypes> {
  * already existed or if it had to be created or if a new version was added.
  */
 export interface VersionedObjectResult<T extends OneVersionedObjectTypes> {
-    obj: Readonly<T>;
+    readonly obj: T;
     hash: SHA256Hash;
     idHash: SHA256Hash;
     status: ObjectCreationStatus;
