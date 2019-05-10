@@ -192,7 +192,7 @@ export interface UnversionedObjectResult&lt;T extends OneUnversionedObjectTypes>
  * already existed or if it had to be created or if a new version was added.
  */
 export interface VersionedObjectResult&lt;T extends OneVersionedObjectTypes> {
-    obj: Readonly&lt;T>;
+    readonly obj: T;
     hash: SHA256Hash;
     idHash: SHA256Hash;
     status: ObjectCreationStatus;
@@ -972,7 +972,7 @@ export {concatenateUint8Arrays} from './storage-streams-common';
  * @param {SHA256Hash} hash
  * @returns {Promise&lt;ArrayBuffer>} Returns an `ArrayBuffer`
  */
-export {getFileAsArrayBuffer} from './storage-streams-common';
+export {readBlobAsArrayBuffer} from './storage-streams-common';
 
 /**
  * Reads a binary file in object storage in its entirety and returns it as Base64 encoded string.

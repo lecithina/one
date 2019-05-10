@@ -47,7 +47,7 @@ export function concatenateUint8Arrays (buffers: ArrayBuffer[]): ArrayBuffer {
  * @param {SHA256Hash} hash
  * @returns {Promise<ArrayBuffer>} Returns an `ArrayBuffer`
  */
-export async function getFileAsArrayBuffer (hash: SHA256Hash): Promise<ArrayBuffer> {
+export async function readBlobAsArrayBuffer (hash: SHA256Hash): Promise<ArrayBuffer> {
     const stream = createFileReadStream(hash);
 
     const blobData: ArrayBuffer[] = [];

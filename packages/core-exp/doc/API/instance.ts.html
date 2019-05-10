@@ -142,7 +142,7 @@ export async function initInstance ({
 
     try {
         // Attempt to load the *latest* version, ignore "file not found"
-        ({obj: Instance} = await getObjectByIdHash(instanceIdHash, 'Instance'));
+        ({obj: Instance} = await getObjectByIdHash&lt;InstanceObj>(instanceIdHash, 'Instance'));
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;
