@@ -39,7 +39,7 @@ const PLATFORMS = {
  */
 const BABEL_MODULE_TARGETS = {
     // See https://babeljs.io/docs/en/next/babel-plugin-transform-modules-commonjs.html
-    'commonjs': [
+    commonjs: [
         '@babel/plugin-transform-modules-commonjs',
         {
             // We disallow default exports in ONE.core (eslint rule)
@@ -47,9 +47,9 @@ const BABEL_MODULE_TARGETS = {
         }
     ],
     // See https://babeljs.io/docs/en/next/babel-plugin-transform-modules-systemjs.html
-    'systemjs': '@babel/plugin-transform-modules-systemjs',
+    systemjs: '@babel/plugin-transform-modules-systemjs',
     // See https://babeljs.io/docs/en/next/babel-plugin-transform-modules-umd.html
-    'umd': '@babel/plugin-transform-modules-umd'
+    umd: '@babel/plugin-transform-modules-umd'
 };
 
 /**
@@ -106,10 +106,7 @@ function transform (code, options, removeEndings = false) {
 
             if (removeEndings) {
                 return resolve(
-                    result.code.replace(
-                        /(\nimport [^"']+["'])([^"']+).js(["'];)/gm,
-                        '$1$2$3'
-                    )
+                    result.code.replace(/(\nimport [^"']+["'])([^"']+).js(["'];)/gm, '$1$2$3')
                 );
             }
 
@@ -204,9 +201,7 @@ async function deleteDirectory (dir) {
         }
     }
 
-    await Promise.all(
-        files.map(file => deleteFile(dir, file))
-    );
+    await Promise.all(files.map(file => deleteFile(dir, file)));
 
     await rmDir(dir);
 }
@@ -289,7 +284,6 @@ async function processOneFile (targetDir, file, system) {
     } else if (filePath.length === 3) {
         // Ignore any system files unless they belong to the currently targeted platform
         if (filePath[1].startsWith('system') && filePath[1] !== `system-${system}`) {
-            console.log(`Ignoring ${file}, since the target platform is ${system}`);
             return;
         }
 
@@ -397,9 +391,7 @@ async function run () {
 
     const mIndex = process.argv.findIndex(arg => arg.startsWith('-m'));
 
-    const moduleTarget = mIndex >= 0 ?
-        (process.argv[mIndex + 1] || '') :
-        PLATFORMS[system][0];
+    const moduleTarget = mIndex >= 0 ? process.argv[mIndex + 1] || '' : PLATFORMS[system][0];
 
     switch (moduleTarget.toLocaleLowerCase()) {
         case 'es2015':
