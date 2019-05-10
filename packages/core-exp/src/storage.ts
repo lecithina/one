@@ -944,7 +944,7 @@ export {concatenateUint8Arrays} from './storage-streams-common';
  * @param {SHA256Hash} hash
  * @returns {Promise<ArrayBuffer>} Returns an `ArrayBuffer`
  */
-export {getFileAsArrayBuffer} from './storage-streams-common';
+export {readBlobAsArrayBuffer} from './storage-streams-common';
 
 /**
  * Reads a binary file in object storage in its entirety and returns it as Base64 encoded string.
