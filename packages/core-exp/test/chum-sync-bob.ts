@@ -2,36 +2,36 @@
 
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
-const ObjectUtils = require('../lib/util/object.js');
-const MessageBus = require('../lib/message-bus.js').createMessageBus('test:chum-sync-bob');
-const Storage = require('../lib/storage.js');
-const StorageHelpers = require('./_storage-helpers.js');
-const TypeChecks = require('../lib/util/type-checks.js');
-const {
+import * as ObjectUtils from '../lib/util/object';
+import {createMessageBus} from '../lib/message-bus';
+import * as Storage from '../lib/storage';
+import * as StorageHelpers from './_storage-helpers';
+import * as TypeChecks from '../lib/util/type-checks';
+import {AnyObject} from '../src/core-types';
+import {
     checkExistence,
     createObj,
     errObjConverter,
     FUNCTION,
     getConfiguration,
     grantAccess
-} = require('./_chum-sync-common.js');
+} from './_chum-sync-common';
 
 // require('../lib/logger.js').start({includeInstanceName: true, types: ['error']});
 
-const ModuleLoader = require('../lib/module-loader.js');
+import ModuleLoader from '../lib/module-loader';
 
-let Conf;
+const MessageBus = createMessageBus('test:chum-sync-bob');
+
+let Conf: any;
 let waitedForInit = false;
-let start;
-let stop;
-let iterations;
 
 /**
  * @param {ProcessComResponse} obj
  * @returns {boolean}
  */
-function send (obj) {
-    return process.send(
+function send (obj: AnyObject) {
+    return (<any>process).send(
         JSON.stringify(obj, errObjConverter)
     );
 }
@@ -80,7 +80,7 @@ async function emptyChum () {
         remoteInstanceName: Conf.alice.instance.name,
         personIdForAuthAtRemote: await ObjectUtils.calculateIdHashOfObj(Conf.bob.person),
         secretForAuthAtRemote: Conf.bob.person.secret,
-        getStopFunction: ignore => undefined,
+        getStopFunction: (ignore: any) => undefined,
         keepRunning: false
     };
 
@@ -112,52 +112,13 @@ async function onGoingChum () {
             remoteInstanceName: Conf.alice.instance.name,
             personIdForAuthAtRemote: await ObjectUtils.calculateIdHashOfObj(Conf.bob.person),
             secretForAuthAtRemote: Conf.bob.person.secret,
-            getStopFunction: ignore => undefined,
+            getStopFunction: (ignore: any) => undefined,
             keepRunning: true,
             idObjectsLatestOnly: false,
             maxNotificationDelay: 20
         },
         Conf.bob.instance.name
     );
-}
-
-/**
- * @param {*} _
- * @param {Object} msg
- * @returns {void}
- */
-function filterStorageEvents (_, msg) {
-    if (msg.type === 'OneTest$TestVersioned') {
-        if (msg.start === 0) {
-            start = msg.date;
-        }
-
-        if (msg.start === iterations - 1) {
-            stop = Date.now();
-            console.log(`Chum time for ${iterations} objects: ${stop - start}ms`);
-        }
-
-        /* const now = Date.now();
-        console.log(`sendTime: ${msg.date}ms`);
-        console.log(`receivedTime: ${now}ms`);
-        console.log(`time diff: ${now - msg.date}ms`);*/
-    }
-}
-
-/**
- * @returns {void}
- */
-function installStorageEventHandler () {
-    MessageBus.on('StoredOneObjects', filterStorageEvents);
-    MessageBus.send('info', 'Started storage listener');
-}
-
-/**
- * @returns {void}
- */
-function removeStorageEventHandler () {
-    MessageBus.remove('StoredOneObjects', filterStorageEvents);
-    MessageBus.send('info', 'Stopped storage listener');
 }
 
 process.on('message', (msg) => {
@@ -176,9 +137,6 @@ process.on('message', (msg) => {
             }
 
             case FUNCTION.deleteTestDB: {
-                // stop storage event listener
-                removeStorageEventHandler();
-
                 StorageHelpers.deleteTestDB(Conf.bob.initialDataObj.directory)
                 .then(result => send({id: msg.id, data: result}))
                 .catch(err => {
@@ -245,10 +203,9 @@ process.on('message', (msg) => {
             }
 
             case FUNCTION.performanceInfo: {
-                // set iterations
-                iterations = msg.data;
-                // start storage event listener
-                installStorageEventHandler();
+                if (!TypeChecks.isNumber(msg.data)) {
+                    return MessageBus.send('error', new Error('msg.data is not a number'));
+                }
                 break;
             }
 
@@ -256,7 +213,7 @@ process.on('message', (msg) => {
                 const {moduleName, fnName} = msg.data;
 
                 ModuleLoader.load(moduleName).then(() => {
-                    const module = ModuleLoader.requireModule(moduleName);
+                    const module = ModuleLoader.requireModule(moduleName) as AnyObject;
                     // module[fnName]('blob');
                     send({id: msg.id, data: module.hasOwnProperty(fnName)});
                 });

@@ -2,25 +2,34 @@
 
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
-const chai = require('chai');
-const expect = chai.expect;
+import {expect} from 'chai';
 
-const CryptoHelpers = require('../lib/system/crypto-helpers.js');
-const MicrodataExploder = require('../lib/microdata-exploder.js');
-const Storage = require('../lib/storage.js');
+import * as CryptoHelpers from '../lib/system/crypto-helpers';
+import * as MicrodataExploder from '../lib/microdata-exploder';
+import * as Storage from '../lib/storage';
 
-const {convertMicrodataToObject} = require('../lib/microdata-to-object.js');
-const {escapeForHtml} = require('../lib/object-to-microdata.js');
-const {calculatePlanHash} = require('../lib/plan-hash.js');
-const StorageBase = require('../lib/system/storage-base.js');
-const {createFileReadStream} = require('../lib/system/storage-streams.js');
+import {convertMicrodataToObject} from '../lib/microdata-to-object';
+import {escapeForHtml} from '../lib/object-to-microdata';
+import {calculatePlanHash} from '../lib/plan-hash';
+import * as StorageBase from '../lib/system/storage-base';
+import {createFileReadStream} from '../lib/system/storage-streams';
 
-const sortedStringify = require('../lib/util/sorted-stringify.js').stringify;
-const StorageTestInit = require('./_storage-helpers.js');
+import {stringify as sortedStringify} from '../lib/util/sorted-stringify';
+import {ModuleObj, PersonObj, PlanObj, ReferenceObj, SHA256Hash} from '../src/core-types';
+import {
+    AnyObjectCreation,
+    FileCreation, UnversionedObjectResult,
+    VersionedObjectResult,
+    WriteStorageApi
+} from '../src/storage';
+import {SimpleReadStream, SimpleWriteStream} from '../src/storage-base-common';
+import {OneTest$EmailObj, OneTest$MatryoschkaObj} from './_register-types';
+import * as StorageTestInit from './_storage-helpers';
 
-require('../lib/logger.js').start({includeInstanceName: true, types: ['error']});
+import {start} from '../lib/logger';
+start({includeInstanceName: true, types: ['error']});
 
-const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObj*/ => ({
+const createRefObj = (o: AnyObjectCreation): ReferenceObj => ({
     type: 'Reference',
     hash: o.hash
 });
@@ -37,14 +46,14 @@ const identity = {
  * @param {SHA256Hash} hash
  * @returns {Promise<string>}
  */
-function readBlobAsBase64 (hash/*: SHA256Hash*/)/*: Promise<string>*/ {
+function readBlobAsBase64 (hash: SHA256Hash): Promise<string> {
     return new Promise((resolve, reject) => {
-        const stream/*: SimpleReadStream*/ = createFileReadStream(hash, 'base64');
+        const stream: SimpleReadStream<'base64'> = createFileReadStream(hash, 'base64');
 
         let data = '';
 
         stream.onData.addListener(chunk => {
-            data += chunk;  // We know it is a string
+            data += chunk;
         });
 
         stream.promise.catch(err => reject(err));
@@ -56,8 +65,8 @@ const moduleCodeForExploderTestFileCreation = `
 'use strict;'
 
 module.exports.createObjects = ` + (
-    async function (WriteStorage/*: WriteStorageApi*/) {
-        const clobResult/*: FileCreation*/ = await WriteStorage.storeUTF8Clob(`
+    async function (WriteStorage: WriteStorageApi) {
+        const clobResult: FileCreation = await WriteStorage.storeUTF8Clob(`
 <h2>5.3 Somatosensory Neurons have Receptive Fields</h2>h2>
 
 <p>Each subcortical somatosensory neuron responds to modality-specific stimuli applied to a specific
@@ -79,7 +88,7 @@ receptive fields are required.</p>
 
 `.repeat(5));
 
-        const blob1Stream/*: SimpleWriteStream*/ = WriteStorage.createFileWriteStream();
+        const blob1Stream: SimpleWriteStream = WriteStorage.createFileWriteStream();
         blob1Stream.promise.catch(err => console.log(err));
 
         for (let i = 0; i < 10; i++) {
@@ -92,9 +101,9 @@ receptive fields are required.</p>
             blob1Stream.write(uint8Array.buffer);
         }
 
-        const blob1Result/*: FileCreation*/ = await blob1Stream.end();
+        const blob1Result = await blob1Stream.end();
 
-        const blob2Stream/*: SimpleWriteStream*/ = WriteStorage.createFileWriteStream();
+        const blob2Stream = WriteStorage.createFileWriteStream();
         blob2Stream.promise.catch(err => console.log(err));
 
         const uint8Array = new Uint8Array(256);
@@ -105,7 +114,7 @@ receptive fields are required.</p>
 
         blob2Stream.write(uint8Array.buffer);
 
-        const blob2Result/*: FileCreation*/ = await blob2Stream.end();
+        const blob2Result = await blob2Stream.end();
 
         const objCreationResults = [];
 
@@ -116,12 +125,11 @@ receptive fields are required.</p>
         ]) {
             objCreationResults.push(
                 // eslint-disable-next-line no-await-in-loop
-                await WriteStorage.storeVersionedObject(p)
+                await WriteStorage.storeVersionedObject(p as PersonObj)
             );
         }
 
-        const [idx1, idx2] = blob1Result.hash < blob2Result.hash ?
-            [0, 1] : [1, 0];
+        const [idx1, idx2] = blob1Result.hash < blob2Result.hash ? [0, 1] : [1, 0];
 
         const attachments = [
             {
@@ -177,11 +185,16 @@ receptive fields are required.</p>
  * @param {string} microdata
  * @returns {Promise<AnyObjectCreation>}
  */
-function explode (WriteStorage, microdata) {
+function explode (WriteStorage: WriteStorageApi, microdata: string): Promise<AnyObjectCreation> {
     return MicrodataExploder.explode(WriteStorage, microdata);
 }
 
-const createNaschaImploded = (tascha, sascha, wascha, mascha) =>
+const createNaschaImploded = (
+    tascha: VersionedObjectResult<OneTest$MatryoschkaObj>,
+    sascha: VersionedObjectResult<OneTest$MatryoschkaObj>,
+    wascha: VersionedObjectResult<OneTest$MatryoschkaObj>,
+    mascha: VersionedObjectResult<OneTest$MatryoschkaObj>
+): string =>
     /*eslint-disable indent*/ // @formatter:off
     '<span itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Nascha</span>' +
@@ -202,10 +215,15 @@ const createNaschaImploded = (tascha, sascha, wascha, mascha) =>
 
 describe('Microdata Exploder tests', () => {
     let person1, person2, person3,
-        email, emailImploded,
-        nascha, // naschaImploded,
-        mascha, wascha, sascha, tascha,
-        codeCreationResult,
+        email: VersionedObjectResult<OneTest$EmailObj>,
+        emailImploded: string,
+        nascha: VersionedObjectResult<OneTest$MatryoschkaObj>,
+        // naschaImploded: string,
+        mascha: VersionedObjectResult<OneTest$MatryoschkaObj>,
+        wascha: VersionedObjectResult<OneTest$MatryoschkaObj>,
+        sascha: VersionedObjectResult<OneTest$MatryoschkaObj>,
+        tascha: VersionedObjectResult<OneTest$MatryoschkaObj>,
+        codeCreationResult: VersionedObjectResult<ModuleObj>,
         expectedPlanObjHash;
 
     // For this test replace these storage functions so that we don't actually go
@@ -225,6 +243,7 @@ describe('Microdata Exploder tests', () => {
             }
         );
 
+        // @ts-ignore - attachment is not undefined
         const [idx1, idx2] = email.obj.attachment[0].hash < email.obj.attachment[1].hash ?
             [0, 1] : [1, 0];
 
@@ -232,26 +251,35 @@ describe('Microdata Exploder tests', () => {
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/OneTest$Email">' +
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
-                '<span itemprop="from" data-hash="' + person1.hash + '" data-id-hash="' + person1.idHash + '" itemscope itemtype="http://refin.io/Person">' +
+                '<span itemprop="from" data-hash="' + person1.hash + '" data-id-hash="' +
+                        person1.idHash + '" itemscope itemtype="http://refin.io/Person">' +
                     '<span itemprop="email">Asomeone@somewhere.org</span>' +
                 '</span>' +
-                '<span itemprop="to" data-hash="' + person2.hash + '" data-id-hash="' + person2.idHash + '" itemscope itemtype="http://refin.io/Person">' +
+                '<span itemprop="to" data-hash="' + person2.hash + '" data-id-hash="' +
+                        person2.idHash + '" itemscope itemtype="http://refin.io/Person">' +
                     '<span itemprop="email">Bsomeother@someother.com</span>' +
                 '</span>' +
-                '<span itemprop="to" data-hash="' + person3.hash + '" data-id-hash="' + person3.idHash + '" itemscope itemtype="http://refin.io/Person">' +
+                '<span itemprop="to" data-hash="' + person3.hash + '" data-id-hash="' +
+                        person3.idHash + '" itemscope itemtype="http://refin.io/Person">' +
                     '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
                 '</span>' +
                 '<span itemprop="date">1438418318011</span>' +
                 '<span itemprop="subject">' +
                     'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' +
                 '</span>' +
+                // @ts-ignore - html is not undefined
                 '<span itemprop="html" data-hash="' + email.obj.html.hash + '">' +
+                    // @ts-ignore - html is not undefined
                     escapeForHtml(await Storage.readUTF8TextFile(email.obj.html.hash)) +
                 '</span>' +
+                // @ts-ignore - attachment is not undefined
                 '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx1].hash + '">' +
+                    // @ts-ignore - attachment is not undefined
                     await readBlobAsBase64(email.obj.attachment[idx1].hash) +
                 '</span>' +
+                // @ts-ignore - attachment is not undefined
                 '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx2].hash + '">' +
+                    // @ts-ignore - attachment is not undefined
                     await readBlobAsBase64(email.obj.attachment[idx2].hash) +
                 '</span>' +
             '</span>';
@@ -321,7 +349,7 @@ describe('Microdata Exploder tests', () => {
     });
 
     it('should explode a OneTest$Email microdata ONE object', async () => {
-        const planResults/*: VersionedObjectResult<OneTest$EmailObj>*/ =
+        const planResults: VersionedObjectResult<OneTest$EmailObj> =
             await Storage.createSingleObjectThroughPurePlan(
                 {
                     module: '@module/ExplodeObj',
@@ -345,29 +373,34 @@ describe('Microdata Exploder tests', () => {
 
         expectedPlanObjHash = await calculatePlanHash(expectedPlanObj);
 
-        const planEnd = convertMicrodataToObject(
+        const planObj: PlanObj = convertMicrodataToObject(
             await StorageBase.readUTF8TextFile(expectedPlanObjHash)
         );
 
-        expect(planEnd.object.length).to.equal(4);
-        expect(planEnd.clob.length).to.equal(1);
-        expect(planEnd.blob.length).to.equal(2);
+        if (!planObj.object || !planObj.clob || !planObj.blob) {
+            throw new Error('No object, clob or blob');
+        }
+
+        expect(planObj.object.length).to.equal(4);
+        expect(planObj.clob.length).to.equal(1);
+        expect(planObj.blob.length).to.equal(2);
 
         // console.log(JSON.stringify(planEnd, null, 4));
     });
 
     it('should explode an object AND recurse to to save included objects', async () => {
-        const planResults/*: UnversionedObjectResult<any>*/ = await Storage.createSingleObjectThroughPurePlan(
-            {
-                module: '@module/ExplodeObj',
-                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
-            },
-            createNaschaImploded(tascha, sascha, wascha, mascha)
-        );
+        const planResults: UnversionedObjectResult<OneTest$MatryoschkaObj> =
+            await Storage.createSingleObjectThroughPurePlan(
+                {
+                    module: '@module/ExplodeObj',
+                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+                },
+                createNaschaImploded(tascha, sascha, wascha, mascha)
+            );
 
         expect(planResults.obj).to.deep.equal(nascha.obj);
 
-        const expectedPlanObj = {
+        const expectedPlanObj: PlanObj = {
             type: 'Plan',
             parameters: sortedStringify([createNaschaImploded(tascha, sascha, wascha, mascha)]),
             moduleName: '@module/ExplodeObj',
@@ -380,13 +413,17 @@ describe('Microdata Exploder tests', () => {
 
         expectedPlanObjHash = await calculatePlanHash(expectedPlanObj);
 
-        const planEnd = convertMicrodataToObject(
+        const planObj: PlanObj = convertMicrodataToObject(
             await StorageBase.readUTF8TextFile(expectedPlanObjHash)
         );
 
-        expect(planEnd.object.length).to.equal(5);
-        expect(planEnd.clob).to.be.undefined;
-        expect(planEnd.blob).to.be.undefined;
+        if (!planObj.object) {
+            throw new Error('No object, clob or blob');
+        }
+
+        expect(planObj.object.length).to.equal(5);
+        expect(planObj.clob).to.be.undefined;
+        expect(planObj.blob).to.be.undefined;
 
         // console.log(JSON.stringify(planEnd, null, 4));
     });

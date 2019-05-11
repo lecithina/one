@@ -270,7 +270,7 @@
       <scope name="one.core Source and Tests" level="WEAK WARNING" enabled="false" />
     </inspection_tool>
     <inspection_tool class="JSDeprecatedSymbols" enabled="true" level="WEAK WARNING" enabled_by_default="false">
-      <scope name="one.core Source and Tests" level="ERROR" enabled="true" />
+      <scope name="one.core Source and Tests" level="ERROR" enabled="false" />
     </inspection_tool>
     <inspection_tool class="JSDuplicatedDeclaration" enabled="true" level="WARNING" enabled_by_default="false">
       <scope name="one.core Source and Tests" level="WARNING" enabled="true" />

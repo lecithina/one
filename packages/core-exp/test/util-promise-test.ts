@@ -2,9 +2,9 @@
 
 /* eslint-disable padding-line-between-statements, @typescript-eslint/no-var-requires */
 
-const expect = require('chai').expect;
+import {expect} from 'chai';
 
-const PromiseUtils = require('../lib/util/promise.js');
+import * as PromiseUtils from '../lib/util/promise';
 
 describe('Promise helpers tests', () => {
     // Function is currently unused.

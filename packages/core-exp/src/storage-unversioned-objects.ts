@@ -12,10 +12,7 @@
  * @module
  */
 
-import {
-    OneObjectTypes,
-    OneUnversionedObjectTypes, SHA256Hash
-} from './core-types';
+import {OneObjectTypes, OneUnversionedObjectTypes, SHA256Hash} from './core-types';
 import {FileCreation, UnversionedObjectResult} from './storage';
 import {readUTF8TextFile, storeUTF8Clob} from './system/storage-base';
 import {referenceObjectsHandler} from './storage-references-handler';

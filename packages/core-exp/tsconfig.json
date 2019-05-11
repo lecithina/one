@@ -22,16 +22,14 @@
         "noImplicitReturns": true
     },
     "include": [
-        "src",
-        "build.js",
-        "node_modules/typescript/lib/typescriptServices.d.ts"
+        "src/*.ts",
+        "src/**/*.ts",
+        "test/*.ts",
+        "build.js"
     ],
     "exclude": [
         ".*.js",
-        "lib/**",
-        "builds/**",
-        "doc/**",
-        "flow-typed/**",
-        "tools/**"
+        "builds",
+        "doc"
     ]
 }

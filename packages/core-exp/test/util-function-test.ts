@@ -2,10 +2,9 @@
 
 /* eslint-disable no-console, no-await-in-loop, arrow-parens, require-jsdoc, @typescript-eslint/no-var-requires */
 
-const chai = require('chai');
-const expect = chai.expect;
+import {expect} from 'chai';
 
-const {
+import {
     createNeverFailAsyncErrorWrapper,
     createRethrowingAsyncErrorWrapper,
     flat,
@@ -13,9 +12,9 @@ const {
     concatArrays,
     memoize,
     throttleWithFixedDelay
-} = require('../lib/util/function.js');
+} from '../lib/util/function.js';
 
-const wait = require('../lib/util/promise.js').wait;
+import {wait} from '../lib/util/promise';
 
 // Overwrite the storage method so that the test does not actually store anything.
 describe('Function helpers tests', () => {
@@ -88,7 +87,7 @@ describe('Function helpers tests', () => {
      * @param {number} n
      * @returns {Promise<number>}
      */
-    function func (n) {
+    function func (n: number): Promise<number> {
         if (n < 10) {
             return Promise.resolve(n);
         } else if (n < 20) {
@@ -99,8 +98,8 @@ describe('Function helpers tests', () => {
     }
 
     it('Should create an async. error wrapper function that rethrows', async () => {
-        let error = null;
-        const onError = err => {
+        let error: any = null;
+        const onError = (err: any) => {
             error = err;
         };
 
@@ -128,8 +127,8 @@ describe('Function helpers tests', () => {
     });
 
     it('Should create an async. error wrapper function that never throws', async () => {
-        let error = null;
-        const onError = err => {
+        let error: any = null;
+        const onError = (err: any) => {
             error = err;
         };
 
@@ -153,7 +152,7 @@ describe('Function helpers tests', () => {
     });
 
     it('Should memoize a function', () => {
-        const randomFunc = _id => Math.round(Math.random() * 1000);
+        const randomFunc = (_id: any) => Math.round(Math.random() * 1000);
         const getTime = () => Date.now();
 
         const memoizedRandomFunc/*: typeof randomFunc*/ = memoize(randomFunc);
@@ -174,7 +173,7 @@ describe('Function helpers tests', () => {
         // eslint-disable-next-line no-invalid-this
         this.timeout(4000);
 
-        const executionTimes = [];
+        const executionTimes: number[] = [];
         let timeOfLastExecution = Date.now();
 
         const testFn = () => {
@@ -237,8 +236,8 @@ describe('Function helpers tests', () => {
             throw new Error('An error');
         };
 
-        let error = null;
-        const onError = err => {
+        let error: any = null;
+        const onError = (err: any) => {
             error = err;
         };
 
@@ -266,8 +265,8 @@ describe('Function helpers tests', () => {
             throw new Error('An asynchronous error');
         };
 
-        let error = null;
-        const onError = err => {
+        let error: any = null;
+        const onError = (err: any) => {
             error = err;
         };
 

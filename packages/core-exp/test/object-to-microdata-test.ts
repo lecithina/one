@@ -2,12 +2,14 @@
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-const expect = require('chai').expect;
+import {SHA256Hash} from '../src/core-types';
 
-const CoreTypes = require('../lib/core-types.js');
-const {convertObjToMicrodata} = require('../lib/object-to-microdata.js');
+import {expect} from 'chai';
 
-const TestTypes = require('./_register-types.js');
+import * as CoreTypes from '../lib/core-types';
+import {convertObjToMicrodata} from '../lib/object-to-microdata';
+
+import * as TestTypes from './_register-types';
 
 describe('Object to Microdata conversion tests', () => {
     before(() => {
@@ -281,7 +283,10 @@ describe('Object to Microdata conversion tests', () => {
     it('should FAIL to convert "OneTest$Email" object with invalid hash string', () => {
         const badHash = 'XXXX9a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184';
 
-        const microdataFn = (referenceHash, _idHash) => () => convertObjToMicrodata({
+        const microdataFn = (
+            referenceHash: SHA256Hash,
+            _idHash?: SHA256Hash
+        ) => () => convertObjToMicrodata({
             type: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com',
             from: [
@@ -292,7 +297,7 @@ describe('Object to Microdata conversion tests', () => {
             ]
         });
 
-        expect(microdataFn(badHash)).to.throw(
+        expect(microdataFn(badHash as SHA256Hash)).to.throw(
             TypeError,
             'Property "idHash" is not a valid hash: ' +
             '"XXXX9a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184"'
@@ -438,6 +443,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should not convert imploded object', () => {
+        // @ts-ignore - Deliberately wrong
         const microdataFn = () => convertObjToMicrodata({
             type: 'Access',
             object: {
@@ -502,6 +508,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should FAIL to convert object with a missing ID property to microdata', () => {
+        // @ts-ignore - Deliberately wrong
         const microdataFn = () => convertObjToMicrodata({
             type: 'Person',
             // ID property "email" is missing

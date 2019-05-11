@@ -393,7 +393,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * ## Syntax
  *
  * ```
- * const Storage from 'one.core/lib/storage.js');
+ * import * as Storage from 'one.core/lib/storage');
  *
  * const myVersionPolicy = {
  *    // The policy is one of
@@ -655,7 +655,7 @@ export {SET_ACCESS_MODE};
  * @static
  * @type {EventSourceConsumer<UnversionedObjectResult>}
  */
-export {onUnversionedObj} from './storage-unversioned-objects.js';
+export {onUnversionedObj} from './storage-unversioned-objects';
 
 /**
  * Consumers of the "new versioned object" event can subscribe and unsubscribe their event
@@ -663,7 +663,7 @@ export {onUnversionedObj} from './storage-unversioned-objects.js';
  * @static
  * @type {EventSourceConsumer<VersionedObjectResult>}
  */
-export {onVersionedObj} from './storage-versioned-objects.js';
+export {onVersionedObj} from './storage-versioned-objects';
 
 // Get an unversioned object
 
@@ -718,15 +718,15 @@ export async function getObjectAsMicrodata (hash: SHA256Hash): Promise<string> {
  * @static
  * @async
  */
-export {exists} from './system/storage-base.js';
+export {exists} from './system/storage-base';
 
-export {getFileType} from './system/storage-base.js';
+export {getFileType} from './system/storage-base';
 
-export {listAllIdHashes} from './system/storage-base.js';
+export {listAllIdHashes} from './system/storage-base';
 
-export {listAllObjectHashes} from './system/storage-base.js';
+export {listAllObjectHashes} from './system/storage-base';
 
-export {readUTF8TextFile} from './system/storage-base.js';
+export {readUTF8TextFile} from './system/storage-base';
 
 /**
  * Reads the microdata string of a ONE object from storage and converts it to a Javascript
@@ -741,7 +741,7 @@ export {readUTF8TextFile} from './system/storage-base.js';
  * file referenced by "hash" - if possible. The promise is rejected with an Error whose name
  * property is set to "FileNotFoundError" if the object does not exist.
  */
-export {getObject} from './storage-unversioned-objects.js';
+export {getObject} from './storage-unversioned-objects';
 
 /**
  * Same as {@link storage-unversioned-objects.module:ts.getObject|getObject}, but during loading
@@ -765,7 +765,7 @@ export {getObject} from './storage-unversioned-objects.js';
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-export {getObjectWithType} from './storage-unversioned-objects.js';
+export {getObjectWithType} from './storage-unversioned-objects';
 
 // Read a BLOB as stream
 
@@ -797,7 +797,7 @@ export {getObjectWithType} from './storage-unversioned-objects.js';
  * file cannot be found
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  */
-export {createFileReadStream} from './system/storage-streams.js';
+export {createFileReadStream} from './system/storage-streams';
 
 // Read versioned objects (storing only through a Plan!)
 
@@ -824,7 +824,7 @@ export {createFileReadStream} from './system/storage-streams.js';
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-export {getObjectByIdHash} from './storage-versioned-objects.js';
+export {getObjectByIdHash} from './storage-versioned-objects';
 
 /**
  * Frontend for `getObjectByIdHash()` that accepts an ID object and calculates its crypto hash
@@ -850,7 +850,7 @@ export {getObjectByIdHash} from './storage-versioned-objects.js';
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-export {getObjectByIdObj} from './storage-versioned-objects.js';
+export {getObjectByIdObj} from './storage-versioned-objects';
 
 /**
  * @see {@link version-map-query.module:ts.getNthVersionMapHash|version-map-query.getNthVersionMapHash}
@@ -868,7 +868,7 @@ export {getObjectByIdObj} from './storage-versioned-objects.js';
  * @returns {Promise<SHA256Hash>} Returns a promise resolving with the SHA-256 object hash stored
  * for the given index
  */
-export {getNthVersionMapHash as getHashByIdHash} from './version-map-query.js';
+export {getNthVersionMapHash as getHashByIdHash} from './version-map-query';
 
 /**
  * This is a frontend to {@link storage-unversioned-objects.module:ts.getObject|getObject} which
@@ -887,7 +887,7 @@ export {getNthVersionMapHash as getHashByIdHash} from './version-map-query.js';
  * from the contents of the file referenced by "hash" - if possible. The promise is rejected with
  * an Error whose name property is set to "FileNotFoundError" if the object does not exist.
  */
-export {getVersionedObjectByHash} from './storage-versioned-objects.js';
+export {getVersionedObjectByHash} from './storage-versioned-objects';
 
 // Versioned object list of versions
 
@@ -902,7 +902,7 @@ export {getVersionedObjectByHash} from './storage-versioned-objects.js';
  * @returns {Promise<VersionMapEntry[]>} Returns a promise resolving with an array
  * of {@link VersionMapEntry} objects
  */
-export {getAllVersionMapEntries} from './version-map-query.js';
+export {getAllVersionMapEntries} from './version-map-query';
 
 /**
  * Frontend for
@@ -1002,7 +1002,7 @@ export {readBlobAsBase64} from './storage-streams-common';
  * @param {...*} args - Arguments for the createObjects() function of the module
  * @returns {Promise<AnyObjectCreation[]>}
  */
-export {createManyObjectsThroughPurePlan} from './plan.js';
+export {createManyObjectsThroughPurePlan} from './plan';
 
 /**
  * Similar to
@@ -1016,7 +1016,7 @@ export {createManyObjectsThroughPurePlan} from './plan.js';
  * @param {...*} args - Arguments for the createObjects() function of the module
  * @returns {Promise<AnyObjectCreation>}
  */
-export {createSingleObjectThroughPurePlan} from './plan.js';
+export {createSingleObjectThroughPurePlan} from './plan';
 
 /**
  * Similar to
@@ -1030,7 +1030,7 @@ export {createSingleObjectThroughPurePlan} from './plan.js';
  * @param {...*} args - Arguments for the createObjects() function of the module
  * @returns {Promise<AnyObjectCreation[]>}
  */
-export {createManyObjectsThroughImpurePlan} from './plan.js';
+export {createManyObjectsThroughImpurePlan} from './plan';
 
 /**
  * Similar to
@@ -1044,4 +1044,4 @@ export {createManyObjectsThroughImpurePlan} from './plan.js';
  * @param {...*} args - Arguments for the createObjects() function of the module
  * @returns {Promise<AnyObjectCreation>}
  */
-export {createSingleObjectThroughImpurePlan} from './plan.js';
+export {createSingleObjectThroughImpurePlan} from './plan';

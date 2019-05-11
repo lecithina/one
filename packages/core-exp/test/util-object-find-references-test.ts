@@ -2,24 +2,21 @@
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-const expect = require('chai').expect;
+import {expect} from 'chai';
+import * as sinon from 'sinon';
 
-const sinon = require('sinon');
+import {convertMicrodataToObject} from '../lib/microdata-to-object';
+import * as CryptoHelpers from '../lib/system/crypto-helpers';
+import * as ObjectFindReferences from '../lib/util/object-find-links';
+import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects';
+import {ensureHash} from '../lib/util/type-checks';
+import {SHA256Hash} from '../src/core-types';
+import {OneTest$ReferenceTestObj} from './_register-types';
 
-const {convertMicrodataToObject} = require('../lib/microdata-to-object.js');
-const CryptoHelpers = require('../lib/system/crypto-helpers.js');
-const ObjectFindReferences = require('../lib/util/object-find-links.js');
-const StorageUnversionedObjects = require('../lib/storage-unversioned-objects.js');
+import * as TestTypes from './_register-types';
 
-const ensureHash = require('../lib/util/type-checks.js').ensureHash;
-
-const TestTypes = require('./_register-types.js');
-
-/**
- * The simulated filesystem
- * @type {{SHA256Hash, string}}
- */
-const files = {};
+// The simulated filesystem
+const files: Record<string, string> = {};
 
 const testMicrodata = [
     /*eslint-disable indent*/ // @formatter:off
@@ -71,10 +68,9 @@ const testMicrodata = [
     /*eslint-enabled indent*/ // @formatter:on
 ].join('');
 
-/** @type SHA256Hash*/
-let testMicrodataHash;
+let testMicrodataHash: SHA256Hash;
 
-const refTestObj = {
+const refTestObj: OneTest$ReferenceTestObj = {
     type: 'OneTest$ReferenceTest',
     versionedRef: [
         {
@@ -301,6 +297,7 @@ describe('Object find references tests', () => {
     });
 
     after(() => {
+        // @ts-ignore - sinon function stub
         StorageUnversionedObjects.getObject.restore();
     });
 });

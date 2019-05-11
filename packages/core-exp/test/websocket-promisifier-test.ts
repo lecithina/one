@@ -8,8 +8,7 @@
  *
  *******************************************************************/
 
-const chai = require('chai');
-const expect = chai.expect;
+import {expect} from 'chai';
 
 // Just requiring the module starts the server at it's default values so that it can run as a
 // standalone script as well.
@@ -20,16 +19,22 @@ const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === 
 const commServerModule = '../lib/tools/communication-server.js';
 const CommunicationServer = isBrowser ? undefined : require(commServerModule);
 
-// const MessageBus = require('../lib/message-bus.js');
-const PromiseUtils = require('../lib/util/promise.js');
-const Storage = require('../lib/storage.js');
-const StorageStreams = require('../lib/system/storage-streams.js');
-const WSPromisifier = require('../lib/websocket-promisifier.js');
-
-const StorageTestInit = require('./_storage-helpers.js');
+// import * as MessageBus '../lib/message-bus';
+import * as PromiseUtils from '../lib/util/promise';
+import * as Storage from '../lib/storage';
+import * as StorageStreams from '../lib/system/storage-streams';
+import * as WSPromisifier from '../lib/websocket-promisifier';
+import {SHA256Hash} from '../src/core-types';
+import {UnversionedObjectResult, WriteStorageApi} from '../src/storage';
+import {SimpleReadStream} from '../src/storage-base-common';
+import {WebsocketPromisifierAPI} from '../src/websocket-promisifier';
+import {OneTest$ReferenceTestObj} from './_register-types';
+import * as StorageTestInit from './_storage-helpers';
 
 // Load the logger module - it will listen on the MessageBus and log certain events
-require('../lib/logger.js').start({types: ['error']});
+import {start} from '../lib/logger';
+
+start({types: ['error']});
 
 // Unique ID for the comm.server group in case the comm.server is used by more than one instance
 const UUID = Math.random().toString(36).substring(2) + (new Date()).getTime().toString(36);
@@ -42,7 +47,7 @@ module.exports.createObjects = ` + (
     /**
      * @param {Object} WriteStorage
      */
-    async function (WriteStorage) {
+    async function (WriteStorage: WriteStorageApi) {
         const clobResult/** FileCreation*/ = await WriteStorage.storeUTF8Clob(`
 5.3 Somatosensory Neurons have Receptive Fields
 
@@ -105,26 +110,23 @@ const MESSAGE_TYPES = {
 };
 
 describe('WebSocket promisifier and Streams tests', () => {
-    let WS1/** WebsocketPromisifierAPI */;
-    let WS2/** WebsocketPromisifierAPI */;
+    let WS1: WebsocketPromisifierAPI;
+    let WS2: WebsocketPromisifierAPI;
 
-    let fileCreationResult;
+    let fileCreationResult: UnversionedObjectResult<OneTest$ReferenceTestObj>;
 
-    /* @param {SHA256Hash} hash*/
     const getObjectThroughStream = (
-        hash,
-        encoding/** undefined | 'base64'>*/
-    )/** SimpleReadStream*/ => Storage.createFileReadStream(hash, encoding);
+        hash: SHA256Hash,
+        encoding: undefined | 'base64' | 'utf8'
+    ): SimpleReadStream<typeof encoding> => Storage.createFileReadStream(hash, encoding);
 
-    const doMath = (n/** number */)/** number*/ => {
-        return n * n;
-    };
+    const doMath = (n: number) => n * n;
 
     const doNothing = async () => {
         await PromiseUtils.wait(10);
     };
 
-    const wait = async (t) => {
+    const wait = async (t: number) => {
         await PromiseUtils.wait(t);
     };
 
@@ -133,7 +135,7 @@ describe('WebSocket promisifier and Streams tests', () => {
 
     const fakeWritestorageApiObj = {
         createFileWriteStream: StorageStreams.createFileWriteStream
-    };
+    } as WriteStorageApi;
 
     before(async () => {
         if (CommunicationServer !== undefined) {
@@ -223,7 +225,6 @@ describe('WebSocket promisifier and Streams tests', () => {
             code: 0
         };
 
-        /** @type WebsocketPromisifierAPI */
         const wsObj = WSPromisifier.createWebsocketPromisifier(fakeWritestorageApiObj);
 
         try {
@@ -259,10 +260,12 @@ describe('WebSocket promisifier and Streams tests', () => {
     it('should get utf8 text file through a stream from the remote site', async () => {
         const result = await WS1.send(
             MESSAGE_TYPES.GET_OBJECT,
+            // @ts-ignore - clob is not undefined
             fileCreationResult.obj.clob[0].hash,
             'utf8'
         );
         expect(result).to.deep.equal({
+            // @ts-ignore - clob is not undefined
             'hash': fileCreationResult.obj.clob[0].hash,
             'status': 'exists'
         });
@@ -271,10 +274,12 @@ describe('WebSocket promisifier and Streams tests', () => {
     it('should get binary file through a stream from the remote site', async () => {
         const result = await WS1.send(
             MESSAGE_TYPES.GET_OBJECT,
+            // @ts-ignore - blob is not undefined
             fileCreationResult.obj.blob[0].hash
         );
 
         expect(result).to.deep.equal({
+            // @ts-ignore - blob is not undefined
             'hash': fileCreationResult.obj.blob[0].hash,
             'status': 'exists'
         });
@@ -283,10 +288,12 @@ describe('WebSocket promisifier and Streams tests', () => {
     it('should get binary file through a base64 stream from the remote site', async () => {
         const result = await WS1.send(
             MESSAGE_TYPES.GET_OBJECT,
+            // @ts-ignore - blob is not undefined
             fileCreationResult.obj.blob[0].hash,
             'base64'
         );
         expect(result).to.deep.equal({
+            // @ts-ignore - blob is not undefined
             'hash': fileCreationResult.obj.blob[0].hash,
             'status': 'exists'
         });
@@ -312,6 +319,7 @@ describe('WebSocket promisifier and Streams tests', () => {
             fileStreams.push(
                 WS1.send(
                     MESSAGE_TYPES.GET_OBJECT,
+                    // @ts-ignore - blob is not undefined
                     fileCreationResult.obj.blob[0].hash
                 )
                 .catch(err => err)
@@ -319,6 +327,7 @@ describe('WebSocket promisifier and Streams tests', () => {
             fileStreams.push(
                 WS1.send(
                     MESSAGE_TYPES.GET_OBJECT,
+                    // @ts-ignore - blob is not undefined
                     fileCreationResult.obj.blob[0].hash,
                     'base64'
                 )
@@ -334,13 +343,14 @@ describe('WebSocket promisifier and Streams tests', () => {
 
         fileStreamResults.forEach(result => {
             expect(result).to.deep.equal({
+                // @ts-ignore - blob is not undefined
                 'hash': fileCreationResult.obj.blob[0].hash,
                 'status': 'exists'
             });
         });
 
         // Creates an array with n elements and ascending values ranging from 0..n
-        const range = n => Array.from({length: n}, (_value, key) => key);
+        const range = (n: number) => Array.from({length: n}, (_value, key) => key);
 
         const mathResults = await Promise.all(maths);
 

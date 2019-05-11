@@ -2,12 +2,12 @@
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-const expect = require('chai').expect;
+import {expect} from 'chai';
 
-const MicrodataToJSON = require('../lib/microdata-to-json.js');
-const ObjectUtils = require('../lib/util/object.js');
+import * as MicrodataToJSON from '../lib/microdata-to-json';
+import * as ObjectUtils from '../lib/util/object';
 
-const TestTypes = require('./_register-types.js');
+import * as TestTypes from './_register-types';
 
 describe('Microdata to JSON conversion tests', () => {
     before(() => {

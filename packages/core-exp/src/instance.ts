@@ -166,7 +166,7 @@ export async function initInstance ({
  * The following code adds a recipe for a ONE object type "Mailbox":
  *
  * ```javascript
- * const ObjectRecipes from 'one.core/lib/object-recipes.js');
+ * import * as ObjectRecipes from 'one.core/lib/object-recipes';
  *
  * if (!ObjectRecipes.hasRecipe('Mailbox')) {
  *     ObjectRecipes.addRecipeToRuntime({

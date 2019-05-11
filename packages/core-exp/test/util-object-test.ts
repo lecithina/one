@@ -2,25 +2,23 @@
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-const expect = require('chai').expect;
+import {expect} from 'chai';
+import * as sinon from 'sinon';
 
-const sinon = require('sinon');
+import {convertObjToMicrodata} from '../lib/object-to-microdata';
+import {convertMicrodataToObject} from '../lib/microdata-to-object';
+import * as CryptoHelpers from '../lib/system/crypto-helpers';
+import * as ObjectUtils from '../lib/util/object';
+import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects';
+import {AnyObject, SHA256Hash} from '../src/core-types';
+import {OneTest$ImapAccountObj} from './_register-types';
 
-const {convertObjToMicrodata} = require('../lib/object-to-microdata.js');
-const {convertMicrodataToObject} = require('../lib/microdata-to-object.js');
-const CryptoHelpers = require('../lib/system/crypto-helpers.js');
-const ObjectUtils = require('../lib/util/object.js');
-const StorageUnversionedObjects = require('../lib/storage-unversioned-objects.js');
+import * as TestTypes from './_register-types';
 
-const TestTypes = require('./_register-types.js');
+// The simulated filesystem
+const files: Record<string, string> = {};
 
-/**
- * The simulated filesystem
- * @type {{SHA256Hash, string}}
- */
-const files = {};
-
-const obj = {
+const obj: OneTest$ImapAccountObj = {
     type: 'OneTest$ImapAccount',
     DUMMY: 42,
     email: 'hasenstein@yahoo.com',
@@ -28,7 +26,7 @@ const obj = {
     user: 'testuser',
     password: 'secret',
     port: 42
-};
+} as const;
 
 const testMicrodata = [
     /*eslint-disable indent*/ // @formatter:off
@@ -60,7 +58,7 @@ const testMicrodata = [
         /*eslint-enabled indent*/ // @formatter:on
 ].join('');
 
-let testMicrodataHash/*: SHA256Hash*/;
+let testMicrodataHash: SHA256Hash;
 
 const personMicrodata = [
     /*eslint-disable indent*/ // @formatter:off
@@ -78,7 +76,7 @@ const personIdMicrodata = [
     /*eslint-enabled indent*/ // @formatter:on
 ].join('');
 
-let personIdHash;
+let personIdHash: SHA256Hash;
 
 describe('Object helpers tests', () => {
     // Make sure the test file about to be created does not exist yet. We can just
@@ -99,8 +97,8 @@ describe('Object helpers tests', () => {
 
         personIdHash = await CryptoHelpers.createCryptoHash(personIdMicrodata);
 
-        files[(testMicrodataHash/*: string*/)] = testMicrodata;
-        files[(personHash/*: string*/)] = personMicrodata;
+        files[testMicrodataHash] = testMicrodata;
+        files[personHash] = personMicrodata;
 
         // Calculated manually using https://www.xorbin.com/tools/sha256-hash-calculator
         expect(testMicrodataHash)
@@ -134,8 +132,8 @@ describe('Object helpers tests', () => {
                 type: 'Instance',
                 name: 'Instance Name',
                 ownerId: {
-                    type: 'Person',
-                    email: 'someone@somewhere.org'
+                    type: 'ReferenceToId',
+                    idHash: 'someone@somewhere.org' as SHA256Hash
                 },
                 recipe: [],
                 module: []
@@ -165,7 +163,7 @@ describe('Object helpers tests', () => {
     });
 
     it('should create a read-only real-time tracking object of an object', () => {
-        const o/*: AnyObject*/ = {
+        const o: AnyObject = {
             a: 1,
             b: true,
             c: [1, 2, 3],
@@ -173,11 +171,11 @@ describe('Object helpers tests', () => {
             s: Symbol.for('test')
         };
 
-        const trackingObj = ObjectUtils.createReadonlyTrackingObj(o);
+        const trackingObj: AnyObject = ObjectUtils.createReadonlyTrackingObj(o);
 
-        const readFn = key => () => trackingObj[key];
+        const readFn = (key: string) => () => trackingObj[key];
 
-        const writeFn = key => () => {
+        const writeFn = (key: string) => () => {
             trackingObj[key] = 'other';
         };
 
@@ -220,11 +218,13 @@ describe('Object helpers tests', () => {
         o.b = 123;
         o.c = false;
         o.s = Symbol.for('luck');
+        // @ts-ignore
         trackingObjWithReferences.d.newProp = 1;  // Mutate the referenced object - no protection
         expect(trackingObjWithReferences).to.deep.equal(o);
     });
 
     after(() => {
+        // @ts-ignore - Sinon function stub
         StorageUnversionedObjects.getObject.restore();
     });
 });

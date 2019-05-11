@@ -2,9 +2,9 @@
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-const expect = require('chai').expect;
+import {expect} from 'chai';
 
-const {createSimpleQueue} = require('../lib/util/queue.js');
+import {createSimpleQueue} from '../lib/util/queue';
 
 describe('Queue tests', () => {
     it('should create a queue and queue and dequeue items', () => {

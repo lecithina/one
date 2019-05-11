@@ -2,32 +2,40 @@
 
 /* eslint-disable no-console, arrow-parens, no-await-in-loop, @typescript-eslint/no-var-requires */
 
-const expect = require('chai').expect;
+import {expect} from 'chai';
+
+import * as CryptoHelpers from '../lib/system/crypto-helpers';
+import * as Instance from '../lib/instance';
+import * as ObjectUtils from '../lib/util/object';
+import * as ObjectRecipes from '../lib/object-recipes';
+import {convertObjToMicrodata} from '../lib/object-to-microdata';
+import * as PromiseUtils from '../lib/util/promise';
+import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects';
+import * as StorageBase from '../lib/system/storage-base';
+import * as Storage from '../lib/storage';
+import {getAllVersionMapEntries} from '../lib/version-map-query';
+import {calculatePlanHash} from '../lib/plan-hash';
+import {InstanceObj, PersonObj, PlanObj, RecipeObj, SHA256Hash} from '../src/core-types';
+import {
+    AnyObjectCreation,
+    UnversionedObjectResult,
+    VersionMapEntry,
+    WriteStorageApi
+} from '../src/storage';
+
+import * as StorageTestInit from './_storage-helpers';
+import {RECIPES as TEST_RECIPES} from './_register-types';
 
 // Load the logger module - it will listen on the MessageBus and log certain events
-require('../lib/logger.js').start({types: ['error']});
+import {start} from '../lib/logger';
 
-const CryptoHelpers = require('../lib/system/crypto-helpers.js');
-const Instance = require('../lib/instance.js');
-const ObjectUtils = require('../lib/util/object.js');
-const ObjectRecipes = require('../lib/object-recipes.js');
-const {convertObjToMicrodata} = require('../lib/object-to-microdata.js');
-const PromiseUtils = require('../lib/util/promise.js');
-const StorageUnversionedObjects = require('../lib/storage-unversioned-objects.js');
-const StorageBase = require('../lib/system/storage-base.js');
-const Storage = require('../lib/storage.js');
-const {getAllVersionMapEntries} = require('../lib/version-map-query.js');
-const {calculatePlanHash} = require('../lib/plan-hash.js');
-
-const StorageTestInit = require('./_storage-helpers.js');
-
-const TEST_RECIPES = require('./_register-types.js').RECIPES;
+start({types: ['error']});
 
 describe('Storage base test', () => {
     before(() => StorageTestInit.init());
 
     it('should create 2x4 FIRST-RUN bootstrap files', async () => {
-        const owner = {
+        const owner: PersonObj = {
             type: 'Person',
             email: 'test@test.com'
         };
@@ -36,7 +44,7 @@ describe('Storage base test', () => {
         const ownerIdHash/*: SHA256Hash*/ = await ObjectUtils.calculateIdHashOfObj(owner);
         const ownerHash = await ObjectUtils.calculateHashOfObj(owner);
 
-        const instance = {
+        const instance: InstanceObj = {
             type: 'Instance',
             ownerId: {
                 type: 'ReferenceToId',
@@ -78,7 +86,7 @@ describe('Storage base test', () => {
             instanceObjVersionMap[0].hash, 'Instance'
         );
 
-        const planObj = await Storage.getObjectWithType(planHash, 'Plan');
+        const planObj = await Storage.getObjectWithType<PlanObj>(planHash, 'Plan');
 
         const ownerTimestamp = ownerObjVersionMap[0].timestamp;
         const instanceTimestamp = instanceObjVersionMap[0].timestamp;
@@ -110,7 +118,9 @@ describe('Storage base test', () => {
         // We don't know the exact timestamp, checking for "number" should be enough
         expect(typeof planObj.startTime).to.equal('number');
         expect(typeof planObj.endTime).to.equal('number');
+        // @ts-ignore - object is not undefined
         expect(typeof planObj.object[0].timestamp).to.equal('number');
+        // @ts-ignore - object is not undefined
         expect(typeof planObj.object[1].timestamp).to.equal('number');
         expect(planObj).to.deep.equal({
             type: 'Plan',
@@ -127,6 +137,7 @@ describe('Storage base test', () => {
                     type: 'Person',
                     status: 'new',
                     idHash: ownerIdHash,
+                    // @ts-ignore - object is not undefined
                     timestamp: planObj.object[0].timestamp
                 },
                 {
@@ -137,6 +148,7 @@ describe('Storage base test', () => {
                     type: 'Instance',
                     status: 'new',
                     idHash: instanceIdHash,
+                    // @ts-ignore - object is not undefined
                     timestamp: planObj.object[1].timestamp
                 }
             ],
@@ -185,9 +197,9 @@ describe('Storage base test', () => {
      * @returns {Promise<Array<Object>>}
      */
     async function objectCreationModule (
-        WriteStorage/*: WriteStorageApi*/
-    )/*: Promise<Array<AnyObjectCreation>>*/ {
-        const blobStream/*: SimpleWriteStream*/ = WriteStorage.createFileWriteStream();
+        WriteStorage: WriteStorageApi
+    ): Promise<Array<AnyObjectCreation>> {
+        const blobStream = WriteStorage.createFileWriteStream();
 
         blobStream.promise.catch(err => console.log(err));
 
@@ -247,10 +259,12 @@ describe('Storage base test', () => {
             ],
             subject: 'Zwei Anhänge',
             date: 1438418318001,
-            attachment: [{
-                type: 'ReferenceToBlob',
-                hash: blobResult.hash
-            }]
+            attachment: [
+                {
+                    type: 'ReferenceToBlob',
+                    hash: blobResult.hash
+                }
+            ]
         });
 
 
@@ -291,10 +305,12 @@ describe('Storage base test', () => {
 
     it('should FAIL to store a versioned object unversioned', async () => {
         // CREATE TEST MODULE
-        const objectCreationFAILModule = WriteStorage => WriteStorage.storeUnversionedObject({
-            type: 'Person',
-            email: 'winfried@mail.com'
-        });
+        const objectCreationFAILModule = (WriteStorage: WriteStorageApi) => WriteStorage.storeUnversionedObject(
+            {
+                // @ts-ignore - versioned obj. type is wrong - INTENTIONAL
+                type: 'Person',
+                email: 'winfried@mail.com'
+            });
 
         const moduleCode = '"use strict;"\n' +
             'module.exports.createObjects = ' +
@@ -327,18 +343,20 @@ describe('Storage base test', () => {
 
     it('should FAIL to store an unversioned object versioned', async () => {
         // CREATE TEST MODULE
-        const objectCreationFAILModule = WriteStorage => WriteStorage.storeVersionedObject({
-            type: 'OneTest$KeyValueMap',
-            name: 'test 1 Obj',
-            keyJsType: 'number',
-            valueJsType: 'string',
-            item: [
-                {
-                    key: 42,
-                    value: ['The answer to everything']
-                }
-            ]
-        });
+        const objectCreationFAILModule = (WriteStorage: WriteStorageApi) => WriteStorage.storeVersionedObject(
+            {
+                // @ts-ignore - unversioned obj. type is wrong - INTENTIONAL
+                type: 'OneTest$KeyValueMap',
+                name: 'test 1 Obj',
+                keyJsType: 'number',
+                valueJsType: 'string',
+                item: [
+                    {
+                        key: 42,
+                        value: ['The answer to everything']
+                    }
+                ]
+            });
 
         const moduleCode = '"use strict;"\n' +
             'module.exports.createObjects = ' +
@@ -369,7 +387,7 @@ describe('Storage base test', () => {
         }
     });
 
-    const finalPlanObj = {
+    const finalPlanObj: PlanObj = {
         type: 'Plan',
         parameters: '',
         moduleName: '',
@@ -381,7 +399,7 @@ describe('Storage base test', () => {
                 reference: {
                     type: 'Reference',
                     hash: (
-                        '2222222222222222222222222222222222222222222222222222222222222222'
+                        '2222222222222222222222222222222222222222222222222222222222222222' as SHA256Hash
                     )
                 },
                 status: 'new',
@@ -389,7 +407,7 @@ describe('Storage base test', () => {
             }
         ],
         returns: [
-            '2222222222222222222222222222222222222222222222222222222222222222'
+            '2222222222222222222222222222222222222222222222222222222222222222' as SHA256Hash
         ]
     };
 
@@ -406,7 +424,7 @@ describe('Storage base test', () => {
     it('should load the system objects using fixed hash (INTERNAL API)', async () => {
         expect(
             await StorageUnversionedObjects.getObjectWithType(
-                '1111111111111111111111111111111111111111111111111111111111111111',
+                '1111111111111111111111111111111111111111111111111111111111111111' as SHA256Hash,
                 'Plan'
             )
         ).to.deep.equal(finalPlanObj);
@@ -414,8 +432,9 @@ describe('Storage base test', () => {
 
     it('should FAIL to load a non-existing object', async () => {
         expect(
+            // @ts-ignore - invalid hash
             await Storage.getObject('INVALID HASH')
-            .catch(err => ({isFileNotFoundError: err.name === 'FileNotFoundError'}))
+            .catch((err: any) => ({isFileNotFoundError: err.name === 'FileNotFoundError'}))
         )
         .to.deep.equal({isFileNotFoundError: true});
     });
@@ -437,15 +456,12 @@ describe('Storage base test', () => {
     });
 
     it('should create 5 versions of a Person object and get objects by ID-object', async () => {
-        const testPersonIdObj = {
+        const testPersonIdObj: PersonObj = {
             type: 'Person',
             email: 'tester@demo.com'
         };
 
-        /**
-         * All objects have the same ID object!
-         * @type {OnePersonObject[]}
-         */
+        // All objects have the same ID object!
         const testObjects = [
             testPersonIdObj,
             Object.assign({}, testPersonIdObj),
@@ -516,7 +532,7 @@ describe('Storage base test', () => {
     });
 
     it.skip('should handle the same Plan being started more than once simultaneously', async () => {
-        const obj = {
+        const obj: PersonObj = {
             type: 'Person',
             email: 'otherGuy@demo.com',
             name: 'Other Guy'
@@ -545,7 +561,7 @@ describe('Storage base test', () => {
 
     // Default - no options: "ALWAYS"
     it('should create new version map entry when returning existing Plan', async () => {
-        const obj = {
+        const obj: PersonObj = {
             type: 'Person',
             email: 'different_guy@demo.com',
             name: 'Different Guy'
@@ -563,11 +579,11 @@ describe('Storage base test', () => {
 
         // ...but those entries should all be the exact same key (Plan hash) and value (object hash)
         // Take the first key/value pair and then use it to compare with all the others
-        const {/* timestamp, */ planHash, hash} = versions.shift();
+        const {/* timestamp, */ planHash, hash} = versions.shift() || {} as VersionMapEntry;
 
         expect(
             versions.reduce(
-                (_prev, {_timestamp, planHash: planHash2, hash: hash2}) =>
+                (_prev, {timestamp, planHash: planHash2, hash: hash2}) =>
                     planHash2 === planHash && hash2 === hash,
                 true
             )
@@ -578,7 +594,7 @@ describe('Storage base test', () => {
         'should always create a version map entry for new objects even when the policy is "NONE"',
         async () => {
             // TEST 1: a completely new object (ID object is new)
-            const obj1 = {
+            const obj1: PersonObj = {
                 type: 'Person',
                 email: 'very_different_guy@demo.com',
                 name: 'Very Different Guy'
@@ -620,7 +636,11 @@ describe('Storage base test', () => {
 
         // PLAN #1
         // Create a starting point for the tests so that the object already exists
-        const obj1 = {type: 'Person', email: 'versionMapPoliciesTest@demo.com', name: 'The Name'};
+        const obj1: PersonObj = {
+            type: 'Person',
+            email: 'versionMapPoliciesTest@demo.com',
+            name: 'The Name'
+        };
         const obj1Result = await Storage.createSingleObjectThroughPurePlan(
             {module: '@one/identity'}, obj1
         );
@@ -628,7 +648,7 @@ describe('Storage base test', () => {
         // PLAN #2
         // Create a second version so that there are two different versions so that the last
         // version is not the only one
-        const obj2 = Object.assign({}, obj1, {name: 'The Other Name'});
+        const obj2: PersonObj = Object.assign({}, obj1, {name: 'The Other Name'});
         const obj2Result = await Storage.createSingleObjectThroughPurePlan(
             {module: '@one/identity'}, obj2
         );
@@ -751,7 +771,7 @@ module.exports.createObjects = function (WriteStorage, name) {
         'should rollback a Plan that crashes after creating versioned objects',
         async () => {
             const moduleCodeForCrashingPlan = '"use strict;"\nmodule.exports.createObjects = ' +
-                (async function (WriteStorage) {
+                (async function (WriteStorage: WriteStorageApi) {
                     const fromPersonResult/*: VersionedObjectResult<PersonObj>*/ =
                         await WriteStorage.storeVersionedObject({
                             type: 'Person',
@@ -795,6 +815,7 @@ module.exports.createObjects = function (WriteStorage, name) {
 
             expect(result.obj.type).to.equal('Module');
             expect(result.obj.name).to.equal('@module/CrashingPlan');
+            // @ts-ignore - "requires" is not undefined
             expect(result.obj.requires.length).to.equal(0);
             expect(result.obj.code).to.deep.equal({
                 type: 'ReferenceToClob',
@@ -894,8 +915,8 @@ module.exports.createObjects = function (WriteStorage, name) {
         expect(instanceObjReloaded.recipe.length).to.equal(TEST_RECIPES.length);
         expect(instanceObjReloaded.module.length).to.equal(0);
 
-        for (const refObj/*: ReferenceObj*/ of instanceObjReloaded.recipe) {
-            const recipeObj/*: RecipeObj*/ = await Storage.getObjectWithType(refObj.hash, 'Recipe');
+        for (const refObj of instanceObjReloaded.recipe) {
+            const recipeObj: RecipeObj = await Storage.getObjectWithType(refObj.hash, 'Recipe');
             expect(
                 ObjectRecipes.hasRecipe(recipeObj.name),
                 'Type not installed: ' + recipeObj.name
@@ -904,7 +925,7 @@ module.exports.createObjects = function (WriteStorage, name) {
     });
 
     const moduleCodeForPerfTestSingle = '"use strict;"\nmodule.exports.createObjects = ' +
-        (function (WriteStorage)/*: Promise<Array<UnversionedObjectResult<any>>>*/ {
+        (function (WriteStorage: WriteStorageApi): Promise<Array<UnversionedObjectResult<any>>> {
             const objsPromises = new Array(1000);
 
             for (let i = 0; i < objsPromises.length; i++) {
@@ -941,6 +962,7 @@ module.exports.createObjects = function (WriteStorage, name) {
 
             expect(result.obj.type).to.equal('Module');
             expect(result.obj.name).to.equal('@module/CreateUnversionedSingleTest');
+            // @ts-ignore "requires" is not undefined
             expect(result.obj.requires.length).to.equal(0);
             expect(result.obj.code).to.equal({
                 type: 'ReferenceToClob',
@@ -965,7 +987,7 @@ module.exports.createObjects = function (WriteStorage, name) {
     // that no maps are updated
 
     const moduleCodeForPerfTestBulk = '"use strict;"\nmodule.exports.createObjects = ' +
-        (function (WriteStorage)/*: Promise<Array<UnversionedObjectResult<any>>>*/ {
+        (function (WriteStorage: WriteStorageApi): Promise<Array<UnversionedObjectResult<any>>> {
             const objs = new Array(1000);
 
             for (let i = 0; i < objs.length; i++) {
@@ -1002,6 +1024,7 @@ module.exports.createObjects = function (WriteStorage, name) {
 
             expect(result.obj.type).to.equal('Module');
             expect(result.obj.name).to.equal('@module/CreateUnversionedBulkTest');
+            // @ts-ignore "requires" is not undefined
             expect(result.obj.requires.length).to.equal(0);
             expect(result.obj.code).to.equal({
                 type: 'ReferenceToClob',

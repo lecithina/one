@@ -2,28 +2,28 @@
 
 /* eslint-disable no-console, @typescript-eslint/no-var-requires, @typescript-eslint/no-use-before-define */
 
-const Instance = require('../lib/instance.js');
-const StorageBase = require('../lib/system/storage-base.js');
-const Storage = require('../lib/storage.js');
-const PromiseUtils = require('../lib/util/promise.js');
-
-const TestTypes = require('./_register-types.js');
+import * as Instance from '../lib/instance';
+import * as StorageBase from '../lib/system/storage-base';
+import * as Storage from '../lib/storage';
+import * as PromiseUtils from '../lib/util/promise';
+import {InstanceObj, ModuleObj, SHA256Hash} from '../src/core-types';
+import {VersionedObjectResult} from '../src/storage';
+import * as TestTypes from './_register-types';
 
 const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === '[object Window]';
 const defaultDbName = 'testDb';
 
-const StorageBaseBrowser = isBrowser ? require('../lib/system/storage-base.js') : {};
+export const deleteTestDB = isBrowser ?
 
-module.exports.deleteTestDB = isBrowser ?
-
-    (dbKey/*: string*/ = defaultDbName)/*: Promise<mixed>*/ => {
+    (dbKey: string = defaultDbName): Promise<any> => {
         return new Promise((resolve, reject) => {
             Instance.closeInstance();
 
             let database = null;
 
             try {
-                database = StorageBaseBrowser.getDbInstance();
+                // @ts-ignore - getDbInstance only exists in the browser storage-base
+                database = StorageBase.getDbInstance();
             } catch (ignore) {
                 // ignore
             }
@@ -46,20 +46,20 @@ module.exports.deleteTestDB = isBrowser ?
         });
     } :
 
-    (folder/*: string*/ = defaultDbName) => {
+    (folder: string = defaultDbName) => {
         // The require is inside the function so that it is not executed unless the function is
         // executed. This way the file works in non-node.js environments too.
         // THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
         // those modules when it looks for imported modules with static parsing.
-        const nodeModules = ['fs', 'path'];
-        const fs = require(nodeModules.shift());  // eslint-disable-line global-require
-        const path = require(nodeModules.shift());  // eslint-disable-line global-require
+        const nodeModules = ['fs', 'path'] as any[];
+        const fs = require(nodeModules.shift());
+        const path = require(nodeModules.shift());
 
-        const deleteFile = (dir, file) => {
+        const deleteFile = (dir: string, file: string) => {
             return new Promise((resolve, reject) => {
                 const filePath = path.join(dir, file);
 
-                fs.lstat(filePath, (err, stats) => {
+                fs.lstat(filePath, (err: any, stats: any) => {
                     if (err) {
                         return reject(err);
                     }
@@ -67,7 +67,7 @@ module.exports.deleteTestDB = isBrowser ?
                     if (stats.isDirectory()) {
                         resolve(deleteDirectory(filePath));
                     } else {
-                        fs.unlink(filePath, err2 => {
+                        fs.unlink(filePath, (err2: any) => {
                             if (err2) {
                                 return reject(err2);
                             }
@@ -78,9 +78,9 @@ module.exports.deleteTestDB = isBrowser ?
             });
         };
 
-        const deleteDirectory = dir => {
+        const deleteDirectory = (dir: string): Promise<void> => {
             return new Promise((resolve, reject) => {
-                fs.readdir(dir, (err, files) => {
+                fs.readdir(dir, (err: any, files: string[]) => {
                     if (err && err.code === 'ENOENT') {
                         return resolve();
                     } else if (err) {
@@ -91,7 +91,7 @@ module.exports.deleteTestDB = isBrowser ?
                         files.map(file => deleteFile(dir, file))
                     )
                     .then(() => {
-                        fs.rmdir(dir, err2 => {
+                        fs.rmdir(dir, (err2: any) => {
                             if (err2) {
                                 return reject(err2);
                             }
@@ -106,12 +106,12 @@ module.exports.deleteTestDB = isBrowser ?
             });
         };
 
-        const dir = path.join('test', folder);
+        const dir: string = path.join('test', folder);
 
         Instance.closeInstance();
 
         return PromiseUtils.retry(
-            () => deleteDirectory(dir).catch(err => {
+            () => deleteDirectory(dir).catch((err: any): any => {
                 if (err.code !== 'ENOENT') {
                     return Promise.reject(err);
                 }
@@ -122,7 +122,10 @@ module.exports.deleteTestDB = isBrowser ?
         );
     };
 
-module.exports.createCodeModule = function (name/*: string */, code/*: string */) {
+export function createCodeModule (
+    name: string,
+    code: string
+): Promise<VersionedObjectResult<ModuleObj>> {
     return Storage.createSingleObjectThroughPurePlan(
         {
             module: '@one/module-importer',
@@ -134,16 +137,16 @@ module.exports.createCodeModule = function (name/*: string */, code/*: string */
             code
         }
     );
-};
+}
 
-module.exports.init = async function (
-    email/*: string*/ = 'test@test.com',
-    instanceName/*: string*/ = 'test',
-    dbKey/*: string*/ = defaultDbName,
-    createIfMissing/*: boolean*/ = true,
-    addTypes/*: boolean*/ = true,
-    deleteDb/*: boolean*/ = true
-)/*: Promise<InstanceObj>*/ {
+export async function init (
+    email: string = 'test@test.com',
+    instanceName: string = 'test',
+    dbKey: string = defaultDbName,
+    createIfMissing: boolean = true,
+    addTypes: boolean = true,
+    deleteDb: boolean = true
+): Promise<InstanceObj> {
     if (deleteDb) {
         await module.exports.deleteTestDB(dbKey);
     }
@@ -161,16 +164,16 @@ module.exports.init = async function (
     }
 
     return instanceObj;
-};
+}
 
-module.exports.getAllFileHashesOfType = async function (
-    type/*: string*/
-)/*: Promise<Array<SHA256Hash>>*/ {
-    const hashes/*: SHA256Hash[]*/ = await StorageBase.listAllObjectHashes();
+export async function getAllFileHashesOfType (
+    type: string
+): Promise<Array<SHA256Hash>> {
+    const hashes = await StorageBase.listAllObjectHashes();
 
     const types = await Promise.all(
         hashes.map(StorageBase.getFileType)
     );
 
     return hashes.filter((_hash, index) => types[index] === type);
-};
+}
