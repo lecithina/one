@@ -17,7 +17,7 @@
  */
 
 const fs = require('fs');
-const {join} = require('path');
+const {join, sep} = require('path');
 const {promisify} = require('util');
 const {execSync} = require('child_process');
 
@@ -92,10 +92,9 @@ const writeFile = promisify(fs.writeFile);
 /**
  * @param {string} code
  * @param {Object} options - See https://babeljs.io/docs/en/options
- * @param {boolean} [removeEndings=false]
  * @returns {Promise<string>} Returns the transformed code string
  */
-function transform (code, options, removeEndings = false) {
+function transform (code, options) {
     return new Promise((resolve, reject) => {
         // See https://babeljs.io/docs/en/babel-core
         // result: {code, map, ast}
@@ -104,13 +103,9 @@ function transform (code, options, removeEndings = false) {
                 return reject(err);
             }
 
-            if (removeEndings) {
-                return resolve(
-                    result.code.replace(/(\nimport [^"']+["'])([^"']+).js(["'];)/gm, '$1$2$3')
-                );
-            }
-
-            resolve(result.code);
+            return resolve(
+                result.code.replace(/(\nimport [^"']+["'])([^"']+).[tj]s(["'];)/gm, '$1$2$3')
+            );
         });
     });
 }
@@ -230,23 +225,23 @@ async function mkAllDestDirs (directories, targetDir, clean = false) {
  * @param {string} targetDir - Where to write the transpiled file to
  * @param {string} dir - Directory relative to PROJECT_ROOT
  * @param {string} file - The filename without path
- * @param {boolean} removeEndings - If true, the code is processed to remove ".js" endings from
- * filenames in import statements
  * @returns {Promise<void>}
  */
-async function transformAndWriteJsFile (targetDir, dir, file, removeEndings) {
+async function transformAndWriteJsFile (targetDir, dir, file) {
     const code = await readFile(join(__dirname, dir, file), 'utf8');
 
     if (!code) {
         return console.warn(`WARNING: empty file ${file}`);
     }
 
+    const re = new RegExp(`(src|test)[${sep}]?`)
+
     const relDestination = dir.includes('system-') ?
         join(targetDir, 'system', file) :
-        join(targetDir, dir, file);
+        join(targetDir, dir.replace(re, ''), file);
 
     console.log(
-        `Processing file ${join(dir, file)} ⇒ ${relDestination.replace(/\.ts$/, '')}[.ts]`
+        `Processing file ${join(dir, file)} ⇒ ${relDestination.replace(/\.ts$/, '')}[.js]`
     );
 
     const destination = join(__dirname, relDestination.replace(/\.ts$/, ''));
@@ -254,7 +249,7 @@ async function transformAndWriteJsFile (targetDir, dir, file, removeEndings) {
     BABEL_OPTS.filename = file;
 
     try {
-        const transformedCode = await transform(code, BABEL_OPTS, removeEndings);
+        const transformedCode = await transform(code, BABEL_OPTS);
         await writeFile(destination + '.js', transformedCode, {flag: 'w'});
     } catch (err) {
         return console.error(`Error processing ${file}:\n`, err);
@@ -262,8 +257,6 @@ async function transformAndWriteJsFile (targetDir, dir, file, removeEndings) {
 
     if (destination.endsWith(join('tools', file.replace(/\.ts$/, '')))) {
         await chmod(destination + '.js', '755');
-    } else {
-        // await writeFile(destination + '.ts', code, {flag: 'w'});
     }
 }
 
@@ -276,11 +269,11 @@ async function transformAndWriteJsFile (targetDir, dir, file, removeEndings) {
  * @returns {Promise<void>}
  */
 async function processOneFile (targetDir, fileWithPath, system) {
-    const filePath = fileWithPath.split('/');
+    const filePath = fileWithPath.split(sep);
 
     if (filePath.length === 2) {
         // e.g. [ 'src', 'plan.ts' ]
-        await transformAndWriteJsFile(targetDir, filePath[0], filePath[1], system === 'moddable');
+        await transformAndWriteJsFile(targetDir, filePath[0], filePath[1]);
     } else if (filePath.length === 3) {
         // Ignore any system files unless they belong to the currently targeted platform
         if (filePath[1].startsWith('system') && filePath[1] !== `system-${system}`) {
@@ -289,7 +282,7 @@ async function processOneFile (targetDir, fileWithPath, system) {
 
         // For example, [ 'src', 'util', 'function.js' ], or
         // [ 'src', 'system-nodejs', 'storage-base.js' ] if system === 'nodejs'
-        await transformAndWriteJsFile(targetDir, join(filePath[0], filePath[1]), filePath[2], system === 'moddable');
+        await transformAndWriteJsFile(targetDir, join(filePath[0], filePath[1]), filePath[2]);
     } else {
         throw new Error('Path has more parts than the expected 2 or 3: ' + fileWithPath);
     }
@@ -322,7 +315,9 @@ async function processAllFiles (srcDir, targetDir, system) {
         }
     }
 
-    await mkAllDestDirs(SUBDIRS, targetDir, true);
+    if (srcDir === 'src') {
+        await mkAllDestDirs(SUBDIRS, targetDir, true);
+    }
 
     for (const dir of ['', ...SUBDIRS]) {
 
@@ -331,12 +326,7 @@ async function processAllFiles (srcDir, targetDir, system) {
         await Promise.all(
             (await readDir(join(__dirname, srcDir, dir)))
             .filter(file => file.endsWith('.ts'))
-            .map(file => transformAndWriteJsFile(
-                targetDir,
-                join(srcDir, dir),
-                file,
-                system === 'moddable'
-            ))
+            .map(file => transformAndWriteJsFile(targetDir, join(srcDir, dir), file))
         );
     }
 
@@ -425,6 +415,10 @@ async function run () {
 
         if (file.startsWith('src/')) {
             await processOneFile(targetDir, file, system);
+        }
+
+        if (file.startsWith('test/')) {
+            await processOneFile('test', file, system);
         }
     } else {
         await processAllFiles('src', targetDir, system);
