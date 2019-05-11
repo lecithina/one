@@ -1,0 +1,231 @@
+'use strict';
+
+var ObjectUtils = require("../lib/util/object");
+
+var _messageBus = require("../lib/message-bus");
+
+var _storage = require("../lib/storage");
+
+var StorageHelpers = require("./_storage-helpers");
+
+var TypeChecks = require("../lib/util/type-checks");
+
+var _chumSyncCommon = require("./_chum-sync-common");
+
+var ModuleLoader = require("../lib/module-loader");
+
+const MessageBus = (0, _messageBus.createMessageBus)('test:chum-sync-bob');
+let Conf;
+let waitedForInit = false;
+
+function send(obj) {
+  return process.send(JSON.stringify(obj, _chumSyncCommon.errObjConverter));
+}
+
+async function init() {
+  MessageBus.send('log', 'init');
+  Conf = await (0, _chumSyncCommon.getConfiguration)();
+  await StorageHelpers.init(Conf.bob.initialDataObj.email, Conf.bob.initialDataObj.instanceName, Conf.bob.initialDataObj.directory);
+  await (0, _storage.createManyObjectsThroughPurePlan)({
+    module: '@one/identity',
+    versionMapPolicy: {
+      '*': _storage.VERSION_UPDATES.NONE_IF_LATEST
+    }
+  }, Conf.alice.person, Conf.bob.person);
+}
+
+async function emptyChum() {
+  MessageBus.send('log', 'Running "emptyChum"');
+
+  if (!waitedForInit) {
+    await init();
+    waitedForInit = true;
+  }
+
+  const initialChumObj = {
+    commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
+    commServerGroupName: `${Conf.alice.person.name}:${Conf.bob.person.name}`,
+    chumName: 'MochaTest',
+    localInstanceName: Conf.bob.instance.name,
+    remoteInstanceName: Conf.alice.instance.name,
+    personIdForAuthAtRemote: await ObjectUtils.calculateIdHashOfObj(Conf.bob.person),
+    secretForAuthAtRemote: Conf.bob.person.secret,
+    getStopFunction: ignore => undefined,
+    keepRunning: false
+  };
+
+  try {
+    return (0, _storage.createSingleObjectThroughImpurePlan)({
+      module: '@one/chum-sync'
+    }, initialChumObj, Conf.bob.instance.name);
+  } catch (err) {
+    err.stack += new Error().stack;
+    throw err;
+  }
+}
+
+async function onGoingChum() {
+  MessageBus.send('log', 'Running "onGoingChum"');
+  return (0, _storage.createSingleObjectThroughImpurePlan)({
+    module: '@one/chum-sync'
+  }, {
+    commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
+    commServerGroupName: `${Conf.alice.person.name}:${Conf.bob.person.name}`,
+    chumName: 'MochaTest',
+    localInstanceName: Conf.bob.instance.name,
+    remoteInstanceName: Conf.alice.instance.name,
+    personIdForAuthAtRemote: await ObjectUtils.calculateIdHashOfObj(Conf.bob.person),
+    secretForAuthAtRemote: Conf.bob.person.secret,
+    getStopFunction: ignore => undefined,
+    keepRunning: true,
+    idObjectsLatestOnly: false,
+    maxNotificationDelay: 20
+  }, Conf.bob.instance.name);
+}
+
+process.on('message', msg => {
+  MessageBus.send('log', 'Received message ' + JSON.stringify(msg));
+
+  try {
+    switch (msg.type) {
+      case _chumSyncCommon.FUNCTION.init:
+        {
+          init().then(() => send({
+            id: msg.id
+          })).catch(err => {
+            MessageBus.send('error', err);
+            send({
+              id: msg.id,
+              error: err
+            });
+          });
+          break;
+        }
+
+      case _chumSyncCommon.FUNCTION.deleteTestDB:
+        {
+          StorageHelpers.deleteTestDB(Conf.bob.initialDataObj.directory).then(result => send({
+            id: msg.id,
+            data: result
+          })).catch(err => {
+            MessageBus.send('error', err);
+            send({
+              id: msg.id,
+              error: err
+            });
+          });
+          break;
+        }
+
+      case _chumSyncCommon.FUNCTION.emptyChum:
+        {
+          emptyChum().then(result => send({
+            id: msg.id,
+            data: result
+          })).catch(err => {
+            MessageBus.send('error', err);
+            send({
+              id: msg.id,
+              error: err
+            });
+          });
+          break;
+        }
+
+      case _chumSyncCommon.FUNCTION.checkExistence:
+        {
+          MessageBus.send('log', 'Running "checkExistence"');
+          (0, _chumSyncCommon.checkExistence)(TypeChecks.ensureHash(msg.data)).then(result => send({
+            id: msg.id,
+            data: result
+          })).catch(err => {
+            MessageBus.send('error', err);
+            send({
+              id: msg.id,
+              error: err
+            });
+          });
+          break;
+        }
+
+      case _chumSyncCommon.FUNCTION.grantAccess:
+        {
+          MessageBus.send('log', 'Running "grantAccess"');
+          (0, _chumSyncCommon.grantAccess)(msg.data).then(result => send({
+            id: msg.id,
+            data: result
+          })).catch(err => {
+            MessageBus.send('error', err);
+            send({
+              id: msg.id,
+              error: err
+            });
+          });
+          break;
+        }
+
+      case _chumSyncCommon.FUNCTION.createObj:
+        {
+          MessageBus.send('log', 'Running "createObj"');
+          (0, _chumSyncCommon.createObj)(msg.data).then(result => send({
+            id: msg.id,
+            data: result
+          })).catch(err => {
+            MessageBus.send('error', err);
+            send({
+              id: msg.id,
+              error: err
+            });
+          });
+          break;
+        }
+
+      case _chumSyncCommon.FUNCTION.onGoingChum:
+        {
+          onGoingChum().then(result => send({
+            id: msg.id,
+            data: result
+          })).catch(err => {
+            MessageBus.send('error', err);
+            send({
+              id: msg.id,
+              error: err
+            });
+          });
+          break;
+        }
+
+      case _chumSyncCommon.FUNCTION.performanceInfo:
+        {
+          if (!TypeChecks.isNumber(msg.data)) {
+            return MessageBus.send('error', new Error('msg.data is not a number'));
+          }
+
+          break;
+        }
+
+      case _chumSyncCommon.FUNCTION.moduleTest:
+        {
+          const {
+            moduleName,
+            fnName
+          } = msg.data;
+          ModuleLoader.load(moduleName).then(() => {
+            const module = ModuleLoader.requireModule(moduleName);
+            send({
+              id: msg.id,
+              data: module.hasOwnProperty(fnName)
+            });
+          });
+          break;
+        }
+
+      default:
+        {
+          MessageBus.send('log', msg);
+        }
+    }
+  } catch (err) {
+    MessageBus.send('error', err);
+  }
+});

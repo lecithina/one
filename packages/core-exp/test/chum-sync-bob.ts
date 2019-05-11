@@ -4,10 +4,14 @@
 
 import * as ObjectUtils from '../lib/util/object';
 import {createMessageBus} from '../lib/message-bus';
-import * as Storage from '../lib/storage';
+import {
+    createManyObjectsThroughPurePlan,
+    createSingleObjectThroughImpurePlan,
+    VERSION_UPDATES
+} from '../lib/storage';
 import * as StorageHelpers from './_storage-helpers';
 import * as TypeChecks from '../lib/util/type-checks';
-import {AnyObject} from '../src/core-types';
+import {AnyObject} from '../lib/core-types';
 import {
     checkExistence,
     createObj,
@@ -19,7 +23,7 @@ import {
 
 // require('../lib/logger.js').start({includeInstanceName: true, types: ['error']});
 
-import ModuleLoader from '../lib/module-loader';
+import * as ModuleLoader from '../lib/module-loader';
 
 const MessageBus = createMessageBus('test:chum-sync-bob');
 
@@ -51,10 +55,10 @@ async function init () {
     );
 
     // need to store both users for the authentication to work
-    await Storage.createManyObjectsThroughPurePlan(
+    await createManyObjectsThroughPurePlan(
         {
             module: '@one/identity',
-            versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+            versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
         },
         Conf.alice.person,
         Conf.bob.person
@@ -85,12 +89,12 @@ async function emptyChum () {
     };
 
     try {
-        return Storage.createSingleObjectThroughImpurePlan(
+        return createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},
             initialChumObj,
             Conf.bob.instance.name
         );
-        } catch (err) {
+    } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -102,7 +106,7 @@ async function emptyChum () {
 async function onGoingChum () {
     MessageBus.send('log', 'Running "onGoingChum"');
 
-    return Storage.createSingleObjectThroughImpurePlan(
+    return createSingleObjectThroughImpurePlan(
         {module: '@one/chum-sync'},
         {
             commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,

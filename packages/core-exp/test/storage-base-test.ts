@@ -15,13 +15,13 @@ import * as StorageBase from '../lib/system/storage-base';
 import * as Storage from '../lib/storage';
 import {getAllVersionMapEntries} from '../lib/version-map-query';
 import {calculatePlanHash} from '../lib/plan-hash';
-import {InstanceObj, PersonObj, PlanObj, RecipeObj, SHA256Hash} from '../src/core-types';
+import {InstanceObj, PersonObj, PlanObj, RecipeObj, SHA256Hash} from '../lib/core-types';
 import {
     AnyObjectCreation,
     UnversionedObjectResult,
     VersionMapEntry,
     WriteStorageApi
-} from '../src/storage';
+} from '../lib/storage';
 
 import * as StorageTestInit from './_storage-helpers';
 import {RECIPES as TEST_RECIPES} from './_register-types';

@@ -2,7 +2,7 @@
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-import {SHA256Hash} from '../src/core-types';
+import {SHA256Hash} from '../lib/core-types';
 
 import {expect} from 'chai';
 

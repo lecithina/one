@@ -11,8 +11,8 @@ import * as ReverseMapQuery from '../lib/reverse-map-query';
 import * as Storage from '../lib/storage';
 import * as StorageBase from '../lib/system/storage-base';
 import {calculatePlanHash} from '../lib/plan-hash';
-import {ModuleObj, PersonObj, PlanObj, ReferenceObj} from '../src/core-types';
-import {AnyObjectCreation, VersionedObjectResult, WriteStorageApi} from '../src/storage';
+import {ModuleObj, PersonObj, PlanObj, ReferenceObj} from '../lib/core-types';
+import {AnyObjectCreation, VersionedObjectResult, WriteStorageApi} from '../lib/storage';
 import * as StorageTestInit from './_storage-helpers';
 
 // Load the logger module - it will listen on the MessageBus and log certain events

@@ -109,7 +109,7 @@ import {
     ReferenceToBlobObj,
     ReferenceToClobObj,
     ReferenceToIdObj
-} from '../src/core-types';
+} from '../lib/core-types';
 
 export const RECIPES: ReadonlyArray<RecipeObj> = [
     {

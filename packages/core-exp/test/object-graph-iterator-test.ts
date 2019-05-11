@@ -8,15 +8,21 @@ import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectUtils from '../lib/util/object';
 import * as Storage from '../lib/storage';
 import {iterateGraphFromObject} from '../lib/object-graph-iterator';
-import {clone} from '../lib/util/clone-object';
-import {SHA256Hash} from '../src/core-types';
-import {IteratorCbParam} from '../src/object-graph-iterator';
-import {WriteStorageApi} from '../src/storage';
+import {SHA256Hash} from '../lib/core-types';
+import {IteratorCbParam} from '../lib/object-graph-iterator';
+import {WriteStorageApi} from '../lib/storage';
+
 import {OneTest$VersionedReferenceTestObj} from './_register-types';
 import * as StorageTestInit from './_storage-helpers';
 import {start} from '../lib/logger';
 
 start({types: ['error']});
+
+
+// "clone" MUST NOT BE IMPORTED:
+// The transpilation of this .ts test file would change the name in the createTestObjects()
+// function below, but that name is hard-coded in the Plan module creation, also below
+declare function clone<O extends Record<string, any>>(objectToBeCloned: O): O;
 
 /**
  * INCOMPLETE PICTURE: The actual graph below has several cross-links, it is NOT A TREE.
@@ -381,7 +387,7 @@ describe('Object graph iterator test', () => {
 
     it('Should create test object graph', async () => {
         const moduleCode = '"use strict;"\n' +
-            'const clone = require(\'@one/util/clone-object.js\').clone;\n' +
+            'const {clone} = require(\'@one/util/clone-object.js\');\n' +
             'const ObjectUtils = require(\'@one/util/object.js\');\n' +
             'module.exports.createObjects = ' +
             await createTestObjects.toString();

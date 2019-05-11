@@ -6,8 +6,8 @@ import * as Instance from '../lib/instance';
 import * as StorageBase from '../lib/system/storage-base';
 import * as Storage from '../lib/storage';
 import * as PromiseUtils from '../lib/util/promise';
-import {InstanceObj, ModuleObj, SHA256Hash} from '../src/core-types';
-import {VersionedObjectResult} from '../src/storage';
+import {InstanceObj, ModuleObj, SHA256Hash} from '../lib/core-types';
+import {VersionedObjectResult} from '../lib/storage';
 import * as TestTypes from './_register-types';
 
 const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === '[object Window]';

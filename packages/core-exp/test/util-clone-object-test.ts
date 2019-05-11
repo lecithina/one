@@ -5,9 +5,9 @@
 import {expect} from 'chai';
 
 import {clone} from '../lib/util/clone-object';
-import {AnyObject} from '../src/core-types';
-import {uniqueArrayFromArray} from '../src/util/function';
-import {isString} from '../src/util/type-checks';
+import {AnyObject} from '../lib/core-types';
+import {uniqueArrayFromArray} from '../lib/util/function';
+import {isString} from '../lib/util/type-checks';
 
 const sparseArray = [];
 sparseArray[5] = 10;

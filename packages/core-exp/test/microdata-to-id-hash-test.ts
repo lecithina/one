@@ -8,7 +8,7 @@ import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as MicrodataToIdHash from '../lib/microdata-to-id-hash';
 import * as ObjectUtils from '../lib/util/object';
 import * as Storage from '../lib/storage';
-import {WriteStorageApi} from '../src/storage';
+import {WriteStorageApi} from '../lib/storage';
 
 import * as StorageTestInit from './_storage-helpers';
 
