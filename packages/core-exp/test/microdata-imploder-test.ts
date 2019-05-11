@@ -13,13 +13,13 @@ import {
     ReferenceObj,
     ReferenceToIdObj,
     SHA256Hash
-} from '../src/core-types';
+} from '../lib/core-types';
 import {
     AnyObjectCreation,
     UnversionedObjectResult,
     VersionedObjectResult,
     WriteStorageApi
-} from '../src/storage';
+} from '../lib/storage';
 import {
     OneTest$EmailObj,
     OneTest$MatryoschkaObj,

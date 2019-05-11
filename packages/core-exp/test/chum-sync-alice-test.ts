@@ -12,8 +12,8 @@ import * as chai from 'chai';
 const expect = chai.expect;
 
 import {ChildProcess, fork} from 'child_process';
-import {AnyFunction, AnyObject, ChumObj, PersonObj, ReferenceToIdObj} from '../src/core-types';
-import {VersionedObjectResult} from '../src/storage';
+import {AnyFunction, AnyObject, ChumObj, PersonObj, ReferenceToIdObj} from '../lib/core-types';
+import {VersionedObjectResult} from '../lib/storage';
 
 import {FUNCTION} from './_chum-sync-common';
 

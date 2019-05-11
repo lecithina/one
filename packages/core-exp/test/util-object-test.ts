@@ -10,7 +10,7 @@ import {convertMicrodataToObject} from '../lib/microdata-to-object';
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectUtils from '../lib/util/object';
 import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects';
-import {AnyObject, SHA256Hash} from '../src/core-types';
+import {AnyObject, SHA256Hash} from '../lib/core-types';
 import {OneTest$ImapAccountObj} from './_register-types';
 
 import * as TestTypes from './_register-types';
@@ -128,12 +128,13 @@ describe('Object helpers tests', () => {
     it('calculateIdHashOfObj should throw an error when given an imploded object', async () => {
         try {
             // This object has an ID property that is a reference
+            // @ts-ignore - Wrong included object, deliberately
             await ObjectUtils.calculateIdHashOfObj({
                 type: 'Instance',
                 name: 'Instance Name',
                 ownerId: {
-                    type: 'ReferenceToId',
-                    idHash: 'someone@somewhere.org' as SHA256Hash
+                    type: 'Person',
+                    email: 'someone@somewhere.org'
                 },
                 recipe: [],
                 module: []

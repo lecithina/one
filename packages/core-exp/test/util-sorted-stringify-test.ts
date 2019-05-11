@@ -5,7 +5,7 @@
 import {expect} from 'chai';
 
 import {stringify as sortedStringify} from '../lib/util/sorted-stringify';
-import {AnyObject} from '../src/core-types';
+import {AnyObject} from '../lib/core-types';
 
 // Overwrite the storage method so that the test does not actually store anything.
 describe('Sorted-stringify tests', () => {

@@ -15,14 +15,14 @@ import * as StorageBase from '../lib/system/storage-base';
 import {createFileReadStream} from '../lib/system/storage-streams';
 
 import {stringify as sortedStringify} from '../lib/util/sorted-stringify';
-import {ModuleObj, PersonObj, PlanObj, ReferenceObj, SHA256Hash} from '../src/core-types';
+import {ModuleObj, PersonObj, PlanObj, ReferenceObj, SHA256Hash} from '../lib/core-types';
 import {
     AnyObjectCreation,
     FileCreation, UnversionedObjectResult,
     VersionedObjectResult,
     WriteStorageApi
-} from '../src/storage';
-import {SimpleReadStream, SimpleWriteStream} from '../src/storage-base-common';
+} from '../lib/storage';
+import {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common';
 import {OneTest$EmailObj, OneTest$MatryoschkaObj} from './_register-types';
 import * as StorageTestInit from './_storage-helpers';
 

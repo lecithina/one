@@ -12,8 +12,8 @@ import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectUtils from '../lib/util/object';
 import * as FindAccessObjects from '../lib/find-access-objects';
 import * as TypeChecks from '../lib/util/type-checks';
-import {AccessObj, GroupObj, PersonObj, RecipeObj, SHA256Hash} from '../src/core-types';
-import {VersionedObjectResult} from '../src/storage';
+import {AccessObj, GroupObj, PersonObj, RecipeObj, SHA256Hash} from '../lib/core-types';
+import {VersionedObjectResult} from '../lib/storage';
 import {OneTest$EmailObj} from './_register-types';
 import * as StorageTestInit from './_storage-helpers';
 

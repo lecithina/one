@@ -24,10 +24,10 @@ import * as PromiseUtils from '../lib/util/promise';
 import * as Storage from '../lib/storage';
 import * as StorageStreams from '../lib/system/storage-streams';
 import * as WSPromisifier from '../lib/websocket-promisifier';
-import {SHA256Hash} from '../src/core-types';
-import {UnversionedObjectResult, WriteStorageApi} from '../src/storage';
-import {SimpleReadStream} from '../src/storage-base-common';
-import {WebsocketPromisifierAPI} from '../src/websocket-promisifier';
+import {SHA256Hash} from '../lib/core-types';
+import {UnversionedObjectResult, WriteStorageApi} from '../lib/storage';
+import {SimpleReadStream} from '../lib/storage-base-common';
+import {WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
 import {OneTest$ReferenceTestObj} from './_register-types';
 import * as StorageTestInit from './_storage-helpers';
 
