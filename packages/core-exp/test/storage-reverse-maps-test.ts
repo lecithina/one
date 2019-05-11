@@ -2,22 +2,25 @@
 
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
-const expect = require('chai').expect;
+import {expect} from 'chai';
+
+import * as CryptoHelpers from '../lib/system/crypto-helpers';
+import * as ObjectRecipes from '../lib/object-recipes';
+import {convertMicrodataToObject} from '../lib/microdata-to-object';
+import * as ReverseMapQuery from '../lib/reverse-map-query';
+import * as Storage from '../lib/storage';
+import * as StorageBase from '../lib/system/storage-base';
+import {calculatePlanHash} from '../lib/plan-hash';
+import {ModuleObj, PersonObj, PlanObj, ReferenceObj} from '../src/core-types';
+import {AnyObjectCreation, VersionedObjectResult, WriteStorageApi} from '../src/storage';
+import * as StorageTestInit from './_storage-helpers';
 
 // Load the logger module - it will listen on the MessageBus and log certain events
-require('../lib/logger.js').start({types: ['error']});
+import {start} from '../lib/logger';
 
-const CryptoHelpers = require('../lib/system/crypto-helpers.js');
-const ObjectRecipes = require('../lib/object-recipes.js');
-const {convertMicrodataToObject} = require('../lib/microdata-to-object.js');
-const ReverseMapQuery = require('../lib/reverse-map-query.js');
-const Storage = require('../lib/storage.js');
-const StorageBase = require('../lib/system/storage-base.js');
-const {calculatePlanHash} = require('../lib/plan-hash.js');
+start({types: ['error']});
 
-const StorageTestInit = require('./_storage-helpers.js');
-
-const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObj*/ => ({
+const createRefObj = (o: AnyObjectCreation): ReferenceObj => ({
     type: 'Reference',
     hash: o.hash
 });
@@ -32,7 +35,7 @@ const identity = {
  * @param {WriteStorageApi} WriteStorage
  * @returns {Promise<void>}
  */
-async function fn (WriteStorage) {
+async function fn (WriteStorage: WriteStorageApi) {
     const kvMap = await WriteStorage.storeUnversionedObject({
         type: 'OneTest$KeyValueMap',
         name: 'Demo Map',
@@ -54,7 +57,7 @@ async function fn (WriteStorage) {
         ]
     });
 
-    const versionedObj = {
+    const versionedObj: PersonObj = {
         type: 'Person',
         email: 'reference-test@plan.com',
         name: 'Mr. Reference Test'
@@ -162,13 +165,14 @@ describe('Storage reverse map test', () => {
             const moduleCodeForReferenceTestPlan/*: string*/ = `'use strict;'
             module.exports.createObjects = ${fn.toString()}`;
 
-            const codeCreationResult/*: VersionedObjectResult<ModuleObj>*/ = await StorageTestInit.createCodeModule(
+            const codeCreationResult: VersionedObjectResult<ModuleObj> = await StorageTestInit.createCodeModule(
                 'ReferenceTestPlan',
                 moduleCodeForReferenceTestPlan
             );
 
             expect(codeCreationResult.obj.type).to.equal('Module');
             expect(codeCreationResult.obj.name).to.equal('@module/ReferenceTestPlan');
+            // @ts-ignore - "requires" is not undefined
             expect(codeCreationResult.obj.requires.length).to.equal(0);
             expect(codeCreationResult.obj.code).to.deep.equal({
                 type: 'ReferenceToClob',
@@ -195,7 +199,7 @@ describe('Storage reverse map test', () => {
             // - 2 reverse maps OneTest$KeyValueMap, Person => OneTest$ReferenceTest
             // - 2 reverse maps OneTest$KeyValueMap, Person => Plan
             // - 1 Plan object (final version in object storage)
-            const [kvMap, _person, refParent] = await Storage.createManyObjectsThroughPurePlan(
+            const [kvMap, /* person*/, refParent] = await Storage.createManyObjectsThroughPurePlan(
                 {
                     module: '@module/ReferenceTestPlan',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
@@ -346,6 +350,7 @@ describe('Storage reverse map test', () => {
             const expectedPersonVersionMapObj = expectedPlanObjHash + ',' + expectedPersonObjHash + '\n';
 
             expect(
+                // @ts-ignore - get() returns a value
                 actualVersionMaps.get(expectedPersonIdHash).substr(17)
             ).to.equal(expectedPersonVersionMapObj);
 
@@ -458,7 +463,7 @@ describe('Storage reverse map test', () => {
             // 8 Plan
             // =============================================================================
 
-            const actualPlanObj = convertMicrodataToObject(
+            const actualPlanObj: PlanObj = convertMicrodataToObject(
                 await StorageBase.readUTF8TextFile(expectedPlanObjHash)
             );
 
@@ -502,9 +507,11 @@ describe('Storage reverse map test', () => {
                         '<span itemprop="type">Person</span>' +
                         '<span itemprop="status">new</span>' +
                         '<span itemprop="idHash">' +
+                            // @ts-ignore
                             actualPlanObj.object[2].idHash +
                         '</span>' +
                         '<span itemprop="timestamp">' +
+                            // @ts-ignore
                             actualPlanObj.object[2].timestamp +
                         '</span>' +
                     '</span>' +
@@ -759,6 +766,7 @@ describe('Storage reverse map test', () => {
             );
 
             for (const name of reverseMapFiles.keys()) {
+                // @ts-ignore
                 if (versionedTypes.has(name.split('.').pop())) {
                     // eslint-disable-next-line no-await-in-loop
                     const onlyToLatest = await ReverseMapQuery.getAllValuesLinkingMostCurrent(name);

@@ -2,20 +2,21 @@
 
 /* eslint-disable no-await-in-loop, @typescript-eslint/no-var-requires */
 
-const expect = require('chai').expect;
+import {expect} from 'chai';
 
-const CryptoHelpers = require('../lib/system/crypto-helpers.js');
-const MicrodataToIdHash = require('../lib/microdata-to-id-hash.js');
-const ObjectUtils = require('../lib/util/object.js');
-const Storage = require('../lib/storage.js');
+import * as CryptoHelpers from '../lib/system/crypto-helpers';
+import * as MicrodataToIdHash from '../lib/microdata-to-id-hash';
+import * as ObjectUtils from '../lib/util/object';
+import * as Storage from '../lib/storage';
+import {WriteStorageApi} from '../src/storage';
 
-const StorageTestInit = require('./_storage-helpers.js');
+import * as StorageTestInit from './_storage-helpers';
 
 /**
  * @param {Object} WriteStorage
  * @returns {Promise<Array<*>>}
  */
-async function fn (WriteStorage/*: WriteStorageApi*/) {
+async function fn (WriteStorage: WriteStorageApi) {
     const p1 = await WriteStorage.storeVersionedObject(
         {type: 'Person', email: 'Asomeone@somewhere.org'}
     );
@@ -98,12 +99,12 @@ async function fn (WriteStorage/*: WriteStorageApi*/) {
 }
 
 describe('Microdata to ID-hash tests', () => {
-    let testObjs;
+    let testObjs: any;
 
     before(async () => {
         await StorageTestInit.init();
 
-        const moduleCode/*: string*/ = `'use strict;'
+        const moduleCode = `'use strict;'
             module.exports.createObjects = ${fn.toString()}`;
 
         const codeCreationResult = await StorageTestInit.createCodeModule(
@@ -112,6 +113,7 @@ describe('Microdata to ID-hash tests', () => {
 
         expect(codeCreationResult.obj.type).to.equal('Module');
         expect(codeCreationResult.obj.name).to.equal('@module/TestObjsCreation');
+        // @ts-ignore "requires" is not undefined
         expect(codeCreationResult.obj.requires.length).to.equal(0);
         expect(codeCreationResult.obj.code).to.deep.equal({
             type: 'ReferenceToClob',

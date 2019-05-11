@@ -2,10 +2,12 @@
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-const chai = require('chai');
-const expect = chai.expect;
+import {expect} from 'chai';
 
-const clone = require('../lib/util/clone-object.js').clone;
+import {clone} from '../lib/util/clone-object';
+import {AnyObject} from '../src/core-types';
+import {uniqueArrayFromArray} from '../src/util/function';
+import {isString} from '../src/util/type-checks';
 
 const sparseArray = [];
 sparseArray[5] = 10;
@@ -26,8 +28,8 @@ const original = {
         d: sparseArray
     },
     obj: {
-        cycle: {},
-        innerCycle: {},
+        cycle: {} as any,
+        innerCycle: {} as any,
         arr: ['g', 'foo', 'bar']
     }
 };
@@ -82,10 +84,12 @@ describe('Object deep clone tests', () => {
 
         c.num = 1;
         c.arr.push(42);
+        // @ts-ignore - "itemprop does not exist" (of course not)
         c.obj.newProp = 'string';
 
         expect(original.num).to.equal(42);
         expect(original.arr).to.deep.equal([1, 2, 3, 4, 5]);
+        // @ts-ignore
         expect(original.obj.newProp).to.be.undefined;
     });
 
@@ -95,10 +99,14 @@ describe('Object deep clone tests', () => {
      * @param {*} value
      * @returns {Object}
      */
-    function errObjConverter (value/*: mixed*/)/*: mixed*/ {
+    function errObjConverter (value: any) {
         if (value instanceof Error) {
-            return [...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(value)])]
-            .reduce((obj, key) => {
+            return uniqueArrayFromArray([
+                'name', 'message', 'stack',
+                ...Reflect.ownKeys(value).filter(isString)
+            ])
+            .reduce((obj: AnyObject, key: string) => {
+                // @ts-ignore
                 obj[key] = value[key];
                 return obj;
             }, {});
@@ -108,7 +116,7 @@ describe('Object deep clone tests', () => {
     }
 
     it('Should clone Error objects', () => {
-        const err0 = new Error('Foo error');
+        const err0: any = new Error('Foo error');
 
         err0.code = 1000;
 
@@ -123,7 +131,7 @@ describe('Object deep clone tests', () => {
         const c1 = clone(err1);
         expect(errObjConverter(c1)).to.deep.equal(errObjConverter(err1));
 
-        const err2 = new EvalError('Foo type error');
+        const err2: any = new EvalError('Foo type error');
         err2.fileName = 'file';
         err2.code = 123;
         err2.extraProp = new Date(123456);

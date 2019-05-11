@@ -2,10 +2,116 @@
 
 /* eslint-disable arrow-parens, @typescript-eslint/no-var-requires,jsdoc/require-returns */
 
-const CoreTypes = require('../lib/core-types.js');
-const ObjectRecipes = require('../lib/object-recipes.js');
+export interface OneTest$KeyValueMapObj {
+    type: 'OneTest$KeyValueMap';
+}
 
-const RECIPES = [
+export interface OneTest$NestedKeyValueMapObj {
+    type: 'OneTest$NestedKeyValueMap';
+}
+
+export interface OneTest$NestedReferenceTestObj {
+    type: 'OneTest$NestedReferenceTest';
+}
+
+export interface OneTest$TypeTestObj {
+    type: 'OneTest$TypeTest';
+    string?: string[];
+    boolean?: boolean[];
+    number?: number[];
+    object?: AnyObject;
+    Map?: Map<any, any>[];
+    Set?: Set<any>[];
+}
+
+export interface OneTest$EmailObj {
+    type: 'OneTest$Email';
+    messageID: string;
+    subject?: string;
+    from?: Array<{type: 'ReferenceToId', idHash: string}>;
+    to?: Array<{type: 'ReferenceToId', idHash: string}>;
+    date?: number;
+    html?: {type: 'ReferenceToClob', hash: string};
+    text?: {type: 'ReferenceToBlob', hash: string};
+    rawEmail?: {type: 'ReferenceToBlob', hash: string};
+    attachment?: Array<{type:'ReferenceToBlob', hash: string}>;
+}
+
+export interface OneTest$ImapAccountObj extends AnyObject {
+    type: 'OneTest$ImapAccount';
+}
+
+export interface OneTest$MailboxObj extends AnyObject {
+    type: 'OneTest$Mailbox';
+}
+
+export interface OneTest$ReferenceTestObj {
+    type: 'OneTest$ReferenceTest';
+    versionedRef?: ReferenceObj[];
+    unversionedRef?: ReferenceObj[];
+    idRef?: ReferenceToIdObj[];
+    clob?: ReferenceToClobObj[];
+    blob?: ReferenceToBlobObj[];
+}
+
+export interface OneTest$VersionedReferenceTestObj {
+    type: 'OneTest$VersionedReferenceTest';
+    name: string;
+    versionedRef?: Array<{type: 'Reference', hash: string}>;
+    unversionedRef?: Array<{type: 'Reference', hash: string}>;
+    idRef?: Array<{type: 'ReferenceToId', idHash: string}>;
+    clob?: string[];
+    blob?: string[];
+}
+
+export interface OneTest$MatryoschkaObj {
+    type: 'OneTest$Matryoschka';
+    name?: string;
+    child?: Array<{type: 'Reference', hash: string} | OneTest$MatryoschkaObj>;
+}
+
+export interface OneTest$IdPropIsReference {
+    type: 'OneTest$IdPropIsReference';
+    id1: Array<{type: 'Reference', hash: string} | {type: 'Person', email: string}>;
+    id2: Array<{inner: {type: 'Reference', hash: string} | {type: 'Person', email: string}}>;
+    data: string[];
+}
+
+export interface OneTest$TestVersionedObj {
+    type: 'OneTest$TestVersioned';
+    id: string[];
+    data: string[];
+}
+
+export interface OneTest$TestUnversionedObj {
+    type: 'OneTest$TestUnversioned';
+    data: string[];
+}
+
+export interface OneTest$ClobAttachmentObj {
+    type: 'OneTest$ClobAttachment';
+    dataType: string;
+    data: {type: 'ReferenceToClob', hash: string};
+}
+
+export interface OneTest$BlobAttachmentObj {
+    type: 'OneTest$BlobAttachment';
+    dataType: string;
+    data: {type: 'ReferenceToBlob', hash: string};
+}
+
+import * as CoreTypes from '../lib/core-types';
+import * as ObjectRecipes from '../lib/object-recipes';
+import {
+    AnyObject,
+    RecipeObj,
+    ReferenceObj,
+    ReferenceToBlobObj,
+    ReferenceToClobObj,
+    ReferenceToIdObj
+} from '../src/core-types';
+
+export const RECIPES: ReadonlyArray<RecipeObj> = [
     {
         type: 'Recipe',
         name: 'OneTest$KeyValueMap',
@@ -475,19 +581,9 @@ const RECIPES = [
     }
 ];
 
-module.exports.RECIPES = RECIPES;
-
-/**
- * @type {string[]}
- */
-module.exports.VERSIONED_OBJECTS = RECIPES.reduce(
-    /**
-     * @param {string[]} arr
-     * @param {RecipeObj} recipe
-     * @returns {*}
-     */
-    (arr, recipe) => {
-        if (recipe.rule.some(/** @param {RecipeRule} rule*/rule => rule.isId === true)) {
+export const VERSIONED_OBJECTS: string[] = RECIPES.reduce(
+    (arr: string[], recipe: RecipeObj) => {
+        if (recipe.rule.some(rule => rule.isId === true)) {
             arr.push(recipe.name);
         }
 
@@ -499,10 +595,10 @@ module.exports.VERSIONED_OBJECTS = RECIPES.reduce(
 /**
  * @returns {void}
  */
-module.exports.addTestTypes = function () {
+export function addTestTypes () {
     RECIPES.forEach(/** @param {RecipeObj} recipe*/ recipe => {
         if (!ObjectRecipes.hasRecipe(recipe.name)) {
             ObjectRecipes.addRecipeToRuntime(recipe);
         }
     });
-};
+}

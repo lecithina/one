@@ -48,7 +48,7 @@ async function createPreviousUnversionedObjectResult (
 ): Promise<UnversionedObjectResult<OneUnversionedObjectTypes>> {
     // Type cast: We presume without check that this is an unversioned object, because we got
     // the hash from the list of unversioned results in the Plan object
-    const obj: OneUnversionedObjectTypes = (
+    const obj = (
         (await getObject(previousResult.reference.hash)) as OneUnversionedObjectTypes
     );
 
@@ -96,7 +96,7 @@ async function createPreviousVersionedObjectCreation (
         );
     }
 
-    const obj: OneVersionedObjectTypes = await getVersionedObjectByHash(previousResult.reference.hash);
+    const obj = await getVersionedObjectByHash(previousResult.reference.hash);
 
     // Returning previous Plan results should still update the version map - depending on
     // the given version map policy (default is to always update it).

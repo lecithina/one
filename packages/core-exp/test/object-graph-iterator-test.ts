@@ -2,19 +2,21 @@
 
 /* eslint-disable no-console, no-await-in-loop, arrow-parens, @typescript-eslint/no-var-requires */
 
-const chai = require('chai');
-const expect = chai.expect;
+import {expect}  from 'chai';
 
-const CryptoHelpers = require('../lib/system/crypto-helpers.js');
-const ObjectUtils = require('../lib/util/object.js');
-const Storage = require('../lib/storage.js');
-const {iterateGraphFromObject} = require('../lib/object-graph-iterator.js');
+import * as CryptoHelpers from '../lib/system/crypto-helpers';
+import * as ObjectUtils from '../lib/util/object';
+import * as Storage from '../lib/storage';
+import {iterateGraphFromObject} from '../lib/object-graph-iterator';
+import {clone} from '../lib/util/clone-object';
+import {SHA256Hash} from '../src/core-types';
+import {IteratorCbParam} from '../src/object-graph-iterator';
+import {WriteStorageApi} from '../src/storage';
+import {OneTest$VersionedReferenceTestObj} from './_register-types';
+import * as StorageTestInit from './_storage-helpers';
+import {start} from '../lib/logger';
 
-const clone = require('../lib/util/clone-object.js').clone;
-
-const StorageTestInit = require('./_storage-helpers.js');
-
-require('../lib/logger.js').start({types: ['error']});
+start({types: ['error']});
 
 /**
  * INCOMPLETE PICTURE: The actual graph below has several cross-links, it is NOT A TREE.
@@ -84,9 +86,9 @@ require('../lib/logger.js').start({types: ['error']});
  * @param {Object} WriteStorage
  * @returns {Promise<*>}
  */
-async function createTestObjects (WriteStorage) {
+async function createTestObjects (WriteStorage: WriteStorageApi) {
     // TEMPLATE
-    const o = {
+    const o: OneTest$VersionedReferenceTestObj = {
         type: 'OneTest$VersionedReferenceTest',
         name: '',
         versionedRef: [],
@@ -98,10 +100,10 @@ async function createTestObjects (WriteStorage) {
 
     // o1
 
-    const o111/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const o111: OneTest$VersionedReferenceTestObj = clone(o);
     o111.name = 'o111';
 
-    const o11/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const o11: OneTest$VersionedReferenceTestObj = clone(o);
     o11.name = 'o11';
     o11.versionedRef = [
         {
@@ -121,10 +123,10 @@ async function createTestObjects (WriteStorage) {
         }
     ];
 
-    const o12/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const o12: OneTest$VersionedReferenceTestObj = clone(o);
     o12.name = 'o12';
 
-    const o1/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const o1: OneTest$VersionedReferenceTestObj = clone(o);
     o1.name = 'o1';
     o1.versionedRef = [
         {
@@ -140,7 +142,7 @@ async function createTestObjects (WriteStorage) {
 
     // o2
 
-    const o21111/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const o21111: OneTest$VersionedReferenceTestObj = clone(o);
     o21111.name = 'o21111';
     o21111.idRef = [
         {
@@ -149,7 +151,7 @@ async function createTestObjects (WriteStorage) {
         }
     ];
 
-    const o2111/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const o2111: OneTest$VersionedReferenceTestObj = clone(o);
     o2111.name = 'o2111';
     o2111.versionedRef = [
         {
@@ -165,7 +167,7 @@ async function createTestObjects (WriteStorage) {
         }
     ];
 
-    const o211/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const o211: OneTest$VersionedReferenceTestObj = clone(o);
     o211.name = 'o211';
     o211.versionedRef = [
         {
@@ -174,7 +176,7 @@ async function createTestObjects (WriteStorage) {
         }
     ];
 
-    const o21/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const o21: OneTest$VersionedReferenceTestObj = clone(o);
     o21.name = 'o21';
     o21.versionedRef = [
         {
@@ -183,10 +185,10 @@ async function createTestObjects (WriteStorage) {
         }
     ];
 
-    const o22/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const o22: OneTest$VersionedReferenceTestObj = clone(o);
     o22.name = 'o22';
 
-    const o23/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const o23: OneTest$VersionedReferenceTestObj = clone(o);
     o23.name = 'o23';
     o23.idRef = [
         {
@@ -195,7 +197,7 @@ async function createTestObjects (WriteStorage) {
         }
     ];
 
-    const o24/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const o24: OneTest$VersionedReferenceTestObj = clone(o);
     o24.name = 'o24';
     o24.versionedRef = [
         {
@@ -210,7 +212,7 @@ async function createTestObjects (WriteStorage) {
         }
     ];
 
-    const o2/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const o2: OneTest$VersionedReferenceTestObj = clone(o);
     o2.name = 'o2';
     o2.versionedRef = [
         {
@@ -234,18 +236,18 @@ async function createTestObjects (WriteStorage) {
 
     // o3
 
-    const o3111/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const o3111: OneTest$VersionedReferenceTestObj = clone(o);
     o3111.name = 'o3111';
 
-    const o3112/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const o3112: OneTest$VersionedReferenceTestObj = clone(o);
     o3112.name = 'o3112';
 
 
     // EXTRA: This will be connected to the graph only by an old version of node o311
-    const o3113SemiOrphan/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const o3113SemiOrphan: OneTest$VersionedReferenceTestObj = clone(o);
     o3113SemiOrphan.name = 'o3113-semiOrphan';
 
-    const o311v1/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const o311v1: OneTest$VersionedReferenceTestObj = clone(o);
     o311v1.name = 'o311';
     // VERSION #1
     o311v1.versionedRef = [
@@ -264,7 +266,7 @@ async function createTestObjects (WriteStorage) {
     ];
 
     // VERSION #2
-    const o311v2/*: OneTest$VersionedReferenceTestObj*/ = clone(o311v1);
+    const o311v2: OneTest$VersionedReferenceTestObj = clone(o311v1);
     o311v2.versionedRef = [
         {
             type: 'Reference',
@@ -276,10 +278,10 @@ async function createTestObjects (WriteStorage) {
         }
     ];
 
-    const o312/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const o312: OneTest$VersionedReferenceTestObj = clone(o);
     o312.name = 'o312';
 
-    const o31/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const o31: OneTest$VersionedReferenceTestObj = clone(o);
     o31.name = 'o31';
     o31.versionedRef = [
         {
@@ -298,7 +300,7 @@ async function createTestObjects (WriteStorage) {
         }
     ];
 
-    const o3/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const o3: OneTest$VersionedReferenceTestObj = clone(o);
     o3.name = 'o3';
     o3.versionedRef = [
         {
@@ -310,7 +312,7 @@ async function createTestObjects (WriteStorage) {
 
     // ROOT
 
-    const root/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    const root: OneTest$VersionedReferenceTestObj = clone(o);
     root.name = 'root';
     root.versionedRef = [
         {
@@ -364,14 +366,15 @@ async function createTestObjects (WriteStorage) {
 }
 
 describe('Object graph iterator test', () => {
-    const testObjsByName/*: Map<string, Array<{hash:SHA256Hash, idHash?:SHA256Hash}>>*/ = new Map();
-    const testObjsByHash/*: Map<SHA256Hash, string>*/ = new Map();
+    const testObjsByName: Map<string, Array<{hash:SHA256Hash, idHash?:SHA256Hash}>> = new Map();
+    const testObjsByHash: Map<SHA256Hash, string> = new Map();
 
-    const getHash = (name/*: string*/, idx/*?: number*/ = 0)/*: null | SHA256Hash>*/ => {
+    const getHash = (name: string, idx: number = 0): null | SHA256Hash => {
         const objects = testObjsByName.get(name);
         return Array.isArray(objects) ? objects[idx].hash : null;
     };
-    const getName = (hash/*: SHA256Hash*/)/*: ?string*/ => testObjsByHash.get(hash);
+
+    const getName = (hash: SHA256Hash): string => testObjsByHash.get(hash) as string;
 
     // eslint-disable-next-line no-console
     before(() => StorageTestInit.init());
@@ -423,17 +426,17 @@ describe('Object graph iterator test', () => {
     });
 
     it('Should ignore duplicates and use all versions of versioned objects', async () => {
-        const rootIdHash/*: SHA256Hash*/ = await ObjectUtils.calculateIdHashOfObj({
+        const rootIdHash = await ObjectUtils.calculateIdHashOfObj({
             type: 'OneTest$VersionedReferenceTest',
             name: 'root'
         });
-        const rootHash/*: SHA256Hash*/ = await Storage.getHashByIdHash(rootIdHash);
+        const rootHash = await Storage.getHashByIdHash(rootIdHash);
 
-        const seqBottomUp/*: Array<[SHA256Hash, Array<?string>, SHA256Hash[]]> */ = [];
+        const seqBottomUp: Array<[SHA256Hash, Array<undefined | string>, SHA256Hash[]]> = [];
 
         const status1 = await iterateGraphFromObject(
             rootHash,
-            ({hash, _obj, links, path, hashesForIdReferences}/*: IteratorCbParam */) => {
+            ({hash, obj, links, path, hashesForIdReferences}: IteratorCbParam) => {
                 seqBottomUp.push([
                     hash,
                     path.map(h => getName(h)),
@@ -457,11 +460,11 @@ describe('Object graph iterator test', () => {
 
         expect(status1).to.be.true;
 
-        const seqTopDown/*: Array<[SHA256Hash, Array<?string>, SHA256Hash[]]> */ = [];
+        const seqTopDown: Array<[SHA256Hash, Array<undefined | string>, SHA256Hash[]]> = [];
 
         const status2 = await iterateGraphFromObject(
             rootHash,
-            ({hash, _obj, path, hashesForIdReferences}/*: IteratorCbParam */) => {
+            ({hash, obj, path, hashesForIdReferences}: IteratorCbParam) => {
                 seqTopDown.push([
                     hash,
                     path.map(h => getName(h)),
@@ -549,18 +552,18 @@ describe('Object graph iterator test', () => {
     it(
         'Should ignore duplicates and use only the latest version of versioned objects',
         async () => {
-            const idObj = {
+            const idObj: OneTest$VersionedReferenceTestObj = {
                 type: 'OneTest$VersionedReferenceTest',
                 name: 'root'
             };
-            const rootIdHash/*: SHA256Hash*/ = await ObjectUtils.calculateIdHashOfObj(idObj);
-            const rootHash/*: SHA256Hash*/ = await Storage.getHashByIdHash(rootIdHash);
+            const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
+            const rootHash = await Storage.getHashByIdHash(rootIdHash);
 
-            const seqBottomUp = [];
+            const seqBottomUp: Array<[SHA256Hash, Array<undefined | string>]> = [];
 
             const status1 = await iterateGraphFromObject(
                 rootHash,
-                ({hash, _obj, path}/*: IteratorCbParam*/) => {
+                ({hash, obj, path}: IteratorCbParam) => {
                     seqBottomUp.push([
                         hash,
                         path.map(h => getName(h))
@@ -574,11 +577,11 @@ describe('Object graph iterator test', () => {
 
             expect(status1).to.be.true;
 
-            const seqTopDown = [];
+            const seqTopDown: Array<[SHA256Hash, Array<undefined | string>]> = [];
 
             const status2 = await iterateGraphFromObject(
                 rootHash,
-                ({hash, _obj, path}/*: IteratorCbParam*/) => {
+                ({hash, obj, path}: IteratorCbParam) => {
                     seqTopDown.push([
                         hash,
                         path.map(h => getName(h))
@@ -666,17 +669,17 @@ describe('Object graph iterator test', () => {
             type: 'OneTest$VersionedReferenceTest',
             name: 'root'
         };
-        const rootIdHash/*: SHA256Hash*/ = await ObjectUtils.calculateIdHashOfObj(idObj);
-        const rootHash/*: SHA256Hash*/ = await Storage.getHashByIdHash(rootIdHash);
+        const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
+        const rootHash = await Storage.getHashByIdHash(rootIdHash);
 
-        const seqBottomUp = [];
+        const seqBottomUp: Array<Array<undefined | string>> = [];
         let status;
 
         try {
             let count = 0;
             status = await iterateGraphFromObject(
                 rootHash,
-                ({_hash, _obj, path}/*: IteratorCbParam*/) => {
+                ({hash, obj, path}: IteratorCbParam) => {
                     if (count === 10) {
                         throw new Error('Stop after 10 iterations');
                     }
@@ -726,17 +729,17 @@ describe('Object graph iterator test', () => {
                 type: 'OneTest$VersionedReferenceTest',
                 name: 'root'
             };
-            const rootIdHash/*: SHA256Hash*/ = await ObjectUtils.calculateIdHashOfObj(idObj);
-            const rootHash/*: SHA256Hash*/ = await Storage.getHashByIdHash(rootIdHash);
+            const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
+            const rootHash = await Storage.getHashByIdHash(rootIdHash);
 
-            const seqBottomUp = [];
+            const seqBottomUp: Array<Array<undefined | string>> = [];
             let status;
 
             try {
                 let count = 0;
                 status = await iterateGraphFromObject(
                     rootHash,
-                    ({_hash, _idHash, _obj, path}/*: IteratorCbParam*/) => {
+                    ({hash, obj, path}: IteratorCbParam) => {
                         if (count === 10) {
                             const err = new Error();
                             err.name = 'StopIteratorError';

@@ -2,9 +2,10 @@
 
 /* eslint-disable require-jsdoc, no-sparse-arrays, @typescript-eslint/no-var-requires */
 
-const expect = require('chai').expect;
+import {expect} from 'chai';
 
-const sortedStringify = require('../lib/util/sorted-stringify.js').stringify;
+import {stringify as sortedStringify} from '../lib/util/sorted-stringify';
+import {AnyObject} from '../src/core-types';
 
 // Overwrite the storage method so that the test does not actually store anything.
 describe('Sorted-stringify tests', () => {
@@ -47,7 +48,7 @@ describe('Sorted-stringify tests', () => {
     it('Should stringify simple arrays', () => {
         let json;
 
-        const a1 = [];
+        const a1: any[] = [];
         json = sortedStringify(a1);
         expect(json).to.equal('[]');
         expect(json).to.equal(JSON.stringify(a1));
@@ -146,7 +147,7 @@ describe('Sorted-stringify tests', () => {
     // run into a stack overflow error, why add runtime code for a condition that should halt
     // the program anyway and that also adds no additional debug value?
     it('Should FAIL to stringify objects with circular references', () => {
-        const o = {
+        const o: AnyObject = {
             foo: 'bar',
             circle: undefined
         };
@@ -260,7 +261,7 @@ describe('Sorted-stringify tests', () => {
             // JS converts keys to strings, always, so no use testing those, only the values
             acc[`v${idx}`] = val;
             return acc;
-        }, {});
+        }, {} as AnyObject);
         expect(sortedStringify(o)).to.equal(JSON.stringify(o));
     });
 
@@ -298,8 +299,10 @@ describe('Sorted-stringify tests', () => {
         );
 
         // 2) Inherited toJSON method
-        function Person (first, last) {
+        function Person (first: string, last: string) {
+            // @ts-ignore
             this.first = first;
+            // @ts-ignore
             this.last = last;
         }
 
@@ -309,6 +312,7 @@ describe('Sorted-stringify tests', () => {
             };
         };
 
+        // @ts-ignore
         const person = new Person('MyFirst', 'LastName');
         expect(
             sortedStringify(person)

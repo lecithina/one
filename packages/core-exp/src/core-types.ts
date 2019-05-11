@@ -84,7 +84,6 @@ export type OneUnversionedObjectTypes = PlanObj | ReferenceObj | ReferenceToIdOb
  */
 export type OneVersionedObjectTypeNames = 'Access' | 'AccessMutable' | 'Chum' | 'Group' |
     'IdAccess' | 'Instance' | 'InstanceOptions' | 'Module' | 'Person' | 'Recipe';
-    // AppVersionedObjectTypeNames;
 
 /**
  * The list only includes core ONE object types since this documentation is only for ONE core.
@@ -93,7 +92,7 @@ export type OneVersionedObjectTypeNames = 'Access' | 'AccessMutable' | 'Chum' | 
  * @typedef {
  *     AccessObj | ChumObj | GroupObj | IdAccessObj | InstanceObj | InstanceOptionsObj | ModuleObj |
  *     PersonObj | RecipeObj
- * } OneVersionedObjectTypes
+ * } OneVersionedObject
  */
 export type OneVersionedObjectTypes = AccessObj | ChumObj | GroupObj | IdAccessObj | InstanceObj |
     InstanceOptionsObj | ModuleObj | PersonObj | RecipeObj;  // | AppVersionedObjectTypes;
@@ -118,7 +117,6 @@ export type OneVersionedIdObjectTypes = AccessIdObj | ChumIdObj | GroupIdObj | I
  * } OneObjectTypeNames
  */
 export type OneObjectTypeNames = OneUnversionedObjectTypeNames | OneVersionedObjectTypeNames;
-    // AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
 
 /**
  * Static strings: One of {@link OneObjectTypeNames} or "`BINARY`" for binary (BLOB) files that

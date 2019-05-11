@@ -2,9 +2,9 @@
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-const expect = require('chai').expect;
+import {expect} from 'chai';
 
-const {createLruMap} = require('../lib/util/lru-map.js');
+import {createLruMap} from '../lib/util/lru-map';
 
 describe('LRU Map tests', () => {
     it('should create an LRU map and set and get items', () => {

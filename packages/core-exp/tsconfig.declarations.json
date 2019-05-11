@@ -1,0 +1,35 @@
+{
+    "compilerOptions": {
+        "noEmit": false,
+        "outDir": "lib",
+        "isolatedModules": false,
+        "sourceMap": true,
+        "emitDeclarationOnly": true,
+        "declaration":true,
+        "declarationMap": true,
+        "downlevelIteration": true,
+        "esModuleInterop": true,
+        "lib": ["esnext", "dom"],
+        "module": "es2015",
+        "target": "ESNext",
+        "strict": true,
+        "newLine": "LF",
+        "allowJs": false,
+        "checkJs": false,
+        "noUnusedLocals": true,
+        "removeComments": true,
+        "preserveConstEnums": true,
+        "forceConsistentCasingInFileNames": true,
+        "noImplicitReturns": true
+    },
+    "include": [
+        "src",
+        "node_modules/typescript/lib/typescriptServices.d.ts"
+    ],
+    "exclude": [
+        "builds",
+        "lib",
+        "test",
+        "doc"
+    ]
+}

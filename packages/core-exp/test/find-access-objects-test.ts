@@ -2,50 +2,52 @@
 
 /* eslint-disable no-await-in-loop, no-console, @typescript-eslint/no-var-requires */
 
-const expect = require('chai').expect;
+import {expect} from 'chai';
 
 // Load the logger module - it will listen on the MessageBus and log certain events
 // require('../lib/logger.js').start();
 
-const Storage = require('../lib/storage.js');
-const CryptoHelpers = require('../lib/system/crypto-helpers.js');
-const ObjectUtils = require('../lib/util/object.js');
-const FindAccessObjects = require('../lib/find-access-objects.js');
-const TypeChecks = require('../lib/util/type-checks.js');
+import * as Storage from '../lib/storage';
+import * as CryptoHelpers from '../lib/system/crypto-helpers';
+import * as ObjectUtils from '../lib/util/object';
+import * as FindAccessObjects from '../lib/find-access-objects';
+import * as TypeChecks from '../lib/util/type-checks';
+import {AccessObj, GroupObj, PersonObj, RecipeObj, SHA256Hash} from '../src/core-types';
+import {VersionedObjectResult} from '../src/storage';
+import {OneTest$EmailObj} from './_register-types';
+import * as StorageTestInit from './_storage-helpers';
 
 const isHash = TypeChecks.isHash;
 
-const StorageTestInit = require('./_storage-helpers.js');
-
-const person1 = {
+const person1: PersonObj = {
     type: 'Person',
     email: 'winfried@mail.com'
 };
 
-const person2 = {
+const person2: PersonObj = {
     type: 'Person',
     email: 'foo@test.com'
 };
 
-const person3 = {
+const person3: PersonObj = {
     type: 'Person',
     email: 'demo@foox.com',
     name: 'Demo Foo'
 };
 
-let email1;
-let email1Hash;
-let email1IdHash;
+let email1: OneTest$EmailObj;
+let email1Hash: SHA256Hash;
+let email1IdHash: SHA256Hash;
 
-let email2;
-let email2Hash;
-let email2IdHash;
+let email2: OneTest$EmailObj;
+let email2Hash: SHA256Hash;
+let email2IdHash: SHA256Hash;
 
-let email3;
-let email3Hash;
-let email3IdHash;
+let email3: OneTest$EmailObj;
+let email3Hash: SHA256Hash;
+let email3IdHash: SHA256Hash;
 
-const unversionedObj = {
+const unversionedObj: RecipeObj = {
     type: 'Recipe',
     name: 'Demo',
     rule: [
@@ -54,20 +56,21 @@ const unversionedObj = {
         }
     ]
 };
-let unversionedObjHash;
+
+let unversionedObjHash: SHA256Hash;
 
 const clobHash1 = CryptoHelpers.createRandomHexString(64);
 const clobHash2 = CryptoHelpers.createRandomHexString(64);
 const blobHash1 = CryptoHelpers.createRandomHexString(64);
 const blobHash2 = CryptoHelpers.createRandomHexString(64);
 
-let refObjHash/*: SHA256Hash*/;
-let person1Hash/*: SHA256Hash*/;
-let person1IdHash/*: SHA256Hash*/;
-let person2Hash/*: SHA256Hash*/;
-let person2IdHash/*: SHA256Hash*/;
-let person3Hash/*: SHA256Hash*/;
-let person3IdHash/*: SHA256Hash*/;
+let refObjHash: SHA256Hash;
+let person1Hash: SHA256Hash;
+let person1IdHash: SHA256Hash;
+let person2Hash: SHA256Hash;
+let person2IdHash: SHA256Hash;
+let person3Hash: SHA256Hash;
+let person3IdHash: SHA256Hash;
 
 describe('Find accessible objects test', () => {
     before(async () => {
@@ -464,7 +467,7 @@ describe('Find accessible objects test', () => {
         const accessibleHashes1 = await FindAccessObjects.findForPerson(person1IdHash);
         const accessibleHashes2 = await FindAccessObjects.findForPerson(person2IdHash);
 
-        const email1Access = {
+        const email1Access: AccessObj = {
             type: 'AccessMutable',
             object: {
                 type: 'Reference',
@@ -483,7 +486,7 @@ describe('Find accessible objects test', () => {
             group: []
         };
 
-        const email2Access = {
+        const email2Access: AccessObj = {
             type: 'AccessMutable',
             object: {
                 type: 'Reference',
@@ -498,7 +501,7 @@ describe('Find accessible objects test', () => {
             group: []
         };
 
-        const email3Access = {
+        const email3Access: AccessObj = {
             type: 'AccessMutable',
             object: {
                 type: 'Reference',
@@ -513,7 +516,7 @@ describe('Find accessible objects test', () => {
             group: []
         };
 
-        const refObjAccess = {
+        const refObjAccess: AccessObj = {
             type: 'AccessMutable',
             object: {
                 type: 'Reference',
@@ -528,7 +531,7 @@ describe('Find accessible objects test', () => {
             group: []
         };
 
-        const unversionedObjAccess = {
+        const unversionedObjAccess: AccessObj = {
             type: 'Access',
             object: {
                 type: 'Reference',
@@ -584,7 +587,7 @@ describe('Find accessible objects test', () => {
     });
 
     it('should create Access object for a group', async () => {
-        const group = {
+        const group: GroupObj = {
             type: 'Group',
             name: 'TestGroup1',
             personId: [
@@ -595,7 +598,7 @@ describe('Find accessible objects test', () => {
             ]
         };
 
-        const groupResult = await Storage.createSingleObjectThroughPurePlan(
+        const groupResult: VersionedObjectResult<GroupObj> = await Storage.createSingleObjectThroughPurePlan(
             {
                 module: '@one/identity',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -641,7 +644,7 @@ describe('Find accessible objects test', () => {
             ]
         );
 
-        const expectedAccessObj = {
+        const expectedAccessObj: AccessObj = {
             type: 'AccessMutable',
             object: {
                 type: 'Reference',
@@ -674,7 +677,7 @@ describe('Find accessible objects test', () => {
     it('should find all accessible Access object hashes (with group)', async () => {
         const accessibleHashes = await FindAccessObjects.findForPerson(person2IdHash);
 
-        const email1Access = {
+        const email1Access: AccessObj = {
             type: 'AccessMutable',
             object: {
                 type: 'Reference',
@@ -703,7 +706,7 @@ describe('Find accessible objects test', () => {
             ]
         };
 
-        const email3Access = {
+        const email3Access: AccessObj = {
             type: 'AccessMutable',
             object: {
                 type: 'Reference',
@@ -718,7 +721,7 @@ describe('Find accessible objects test', () => {
             group: []
         };
 
-        const unversionedObjAccess = {
+        const unversionedObjAccess: AccessObj = {
             type: 'Access',
             object: {
                 type: 'Reference',
@@ -761,21 +764,30 @@ describe('Find accessible objects test', () => {
         // INCOMPLETE TEST, only the most obvious cases
 
         for (const {hash} of accessibleHashes1) {
-            const accessObj = await Storage.getObjectWithType(hash, ['Access', 'AccessMutable']);
+            const accessObj: AccessObj = await Storage.getObjectWithType(
+                hash,
+                ['Access', 'AccessMutable']
+            );
             expect(
                 await FindAccessObjects.isAccessObjectForPerson(person1IdHash, accessObj)
             ).to.be.true;
         }
 
         for (const {hash} of accessibleHashes2) {
-            const accessObj = await Storage.getObjectWithType(hash, ['Access', 'AccessMutable']);
+            const accessObj: AccessObj = await Storage.getObjectWithType(
+                hash,
+                ['Access', 'AccessMutable']
+            );
             expect(
                 await FindAccessObjects.isAccessObjectForPerson(person2IdHash, accessObj)
             ).to.be.true;
         }
 
         for (const {hash} of [...accessibleHashes1, ...accessibleHashes2, ...accessibleHashes3]) {
-            const accessObj = await Storage.getObjectWithType(hash, ['Access', 'AccessMutable']);
+            const accessObj: AccessObj = await Storage.getObjectWithType(
+                hash,
+                ['Access', 'AccessMutable']
+            );
             expect(
                 await FindAccessObjects.isAccessObjectForPerson(person3IdHash, accessObj)
             ).to.be.false;

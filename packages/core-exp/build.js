@@ -227,15 +227,15 @@ async function mkAllDestDirs (directories, targetDir, clean = false) {
 }
 
 /**
- * @param {string} targetDir
- * @param {string} dir
- * @param {string} file
+ * @param {string} targetDir - Where to write the transpiled file to
+ * @param {string} dir - Directory relative to PROJECT_ROOT
+ * @param {string} file - The filename without path
  * @param {boolean} removeEndings - If true, the code is processed to remove ".js" endings from
  * filenames in import statements
  * @returns {Promise<void>}
  */
 async function transformAndWriteJsFile (targetDir, dir, file, removeEndings) {
-    const code = await readFile(join(__dirname, 'src', dir, file), 'utf8');
+    const code = await readFile(join(__dirname, dir, file), 'utf8');
 
     if (!code) {
         return console.warn(`WARNING: empty file ${file}`);
@@ -246,7 +246,7 @@ async function transformAndWriteJsFile (targetDir, dir, file, removeEndings) {
         join(targetDir, dir, file);
 
     console.log(
-        `Processing file ${join('src', dir, file)} ⇒ ${relDestination.replace(/\.ts$/, '')}[.ts]`
+        `Processing file ${join(dir, file)} ⇒ ${relDestination.replace(/\.ts$/, '')}[.ts]`
     );
 
     const destination = join(__dirname, relDestination.replace(/\.ts$/, ''));
@@ -271,16 +271,16 @@ async function transformAndWriteJsFile (targetDir, dir, file, removeEndings) {
  * This is used when called with "-f" and a single file as argument e.g. by watcher process
  * Expecting "file" to get relative paths starting with the folder directly (not with "./")
  * @param {string} targetDir
- * @param {string} file
- * @param {string} system
+ * @param {string} fileWithPath
+ * @param {string} system - One of nodejs, lowjs, moddable, browser, react-native
  * @returns {Promise<void>}
  */
-async function processOneFile (targetDir, file, system) {
-    const filePath = file.split('/');
+async function processOneFile (targetDir, fileWithPath, system) {
+    const filePath = fileWithPath.split('/');
 
     if (filePath.length === 2) {
         // e.g. [ 'src', 'plan.ts' ]
-        await transformAndWriteJsFile(targetDir, '', filePath[1], system === 'moddable');
+        await transformAndWriteJsFile(targetDir, filePath[0], filePath[1], system === 'moddable');
     } else if (filePath.length === 3) {
         // Ignore any system files unless they belong to the currently targeted platform
         if (filePath[1].startsWith('system') && filePath[1] !== `system-${system}`) {
@@ -289,69 +289,70 @@ async function processOneFile (targetDir, file, system) {
 
         // For example, [ 'src', 'util', 'function.js' ], or
         // [ 'src', 'system-nodejs', 'storage-base.js' ] if system === 'nodejs'
-        await transformAndWriteJsFile(targetDir, filePath[1], filePath[2], system === 'moddable');
+        await transformAndWriteJsFile(targetDir, join(filePath[0], filePath[1]), filePath[2], system === 'moddable');
     } else {
-        throw new Error('Path has more parts than the expected 2 or 3: ' + file);
+        throw new Error('Path has more parts than the expected 2 or 3: ' + fileWithPath);
     }
 }
 
 /**
+ * @param {string} srcDir
  * @param {string} targetDir
  * @param {string} system
  * @returns {Promise<void>}
  */
-async function processAllFiles (targetDir, system) {
+async function processAllFiles (srcDir, targetDir, system) {
     console.log(`
 ----------------------------
  Building all for ${system}
 ----------------------------
 `);
 
-    const DIRS = [];
+    /** @type string[] */
+    const SUBDIRS = [];
 
-    for (const file of await readDir(join(__dirname, 'src'))) {
-        const stats = await lstat(join(__dirname, 'src', file));
+    for (const file of await readDir(join(__dirname, srcDir))) {
+        const stats = await lstat(join(__dirname, srcDir, file));
 
         if (
             stats.isDirectory() &&
             (!file.includes('system') || file.includes('system-' + system))
         ) {
-            DIRS.push(file);
+            SUBDIRS.push(file);
         }
     }
 
-    await mkAllDestDirs(DIRS, targetDir, true);
+    await mkAllDestDirs(SUBDIRS, targetDir, true);
 
-    for (const dir of ['', ...DIRS]) {
+    for (const dir of ['', ...SUBDIRS]) {
 
-        console.log(`\n=> Processing directory ${join('src', dir)}...`);
+        console.log(`\n=> Processing directory ${join(srcDir, dir)}...`);
 
         await Promise.all(
-            (await readDir(join(__dirname, 'src', dir)))
+            (await readDir(join(__dirname, srcDir, dir)))
             .filter(file => file.endsWith('.ts'))
             .map(file => transformAndWriteJsFile(
                 targetDir,
-                join('.', dir),
+                join(srcDir, dir),
                 file,
                 system === 'moddable'
             ))
         );
     }
 
-    console.log('\nCalling tsc to create declaration and map files...');
+    if (srcDir === 'src') {
+        console.log('\nCalling tsc to create declaration and map files...');
 
-    execSync(
-        'tsc ' +
-        '--declaration --outDir ' + targetDir + ' --emitDeclarationOnly --declarationMap ' +
-        '--allowJs false --checkJs false --noEmit false',
-        {stdio: 'inherit'}
-    );
+        execSync(
+            'tsc -p tsconfig.declarations.json --outDir ' + targetDir,
+            {stdio: 'inherit'}
+        );
 
-    // Remove extraneous system folders, the target platform's code has been written to system/
-    for (const p of Object.keys(PLATFORMS)) {
-        await deleteDirectory(join(targetDir, `system-${p}`));
+        // Remove extraneous system folders, the target platform's code has been written to system/
+        for (const p of Object.keys(PLATFORMS)) {
+            await deleteDirectory(join(targetDir, `system-${p}`));
+        }
     }
-
 }
 
 /**
@@ -426,7 +427,8 @@ async function run () {
             await processOneFile(targetDir, file, system);
         }
     } else {
-        await processAllFiles(targetDir, system);
+        await processAllFiles('src', targetDir, system);
+        await processAllFiles('test', 'test', system);
     }
 }
 
@@ -438,7 +440,10 @@ function runBuilForAllTargets () {
     for (const platform of Object.keys(PLATFORMS)) {
         for (const moduleSystem of PLATFORMS[platform]) {
             execSync(
-                `node ./build.js ${platform} -t ${join('builds', platform)}.${moduleSystem} -m ${moduleSystem}`,
+                `node ./build.js ${platform} -t ${join(
+                    'builds',
+                    platform
+                )}.${moduleSystem} -m ${moduleSystem}`,
                 {stdio: 'inherit'}
             );
         }

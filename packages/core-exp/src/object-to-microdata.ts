@@ -184,7 +184,7 @@ function convertIncludedObject (
         // MailParser, for example, delivers the list of To: addresses of an email in a
         // different order each time it is called - on the same email. Since we can't rely on
         // the order within arrays given to us we just sort here.
-        objects.map((obj: OneObjectTypes): string => {
+        objects.map(obj => {
 
             // Test the type of imploded-representation objects replacing a "Reference"
             // object: Either it is the "Reference" object itself, or one of the types it

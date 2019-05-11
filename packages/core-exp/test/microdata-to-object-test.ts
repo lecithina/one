@@ -2,13 +2,14 @@
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-const expect = require('chai').expect;
+import {expect} from 'chai';
 
-const CoreTypes = require('../lib/core-types.js');
-const {convertMicrodataToObject} = require('../lib/microdata-to-object.js');
-const ObjectUtils = require('../lib/util/object.js');
+import * as CoreTypes from '../lib/core-types';
+import {convertMicrodataToObject} from '../lib/microdata-to-object';
+import * as ObjectUtils from '../lib/util/object';
+import {OneTest$TypeTestObj} from './_register-types';
 
-const TestTypes = require('./_register-types.js');
+import * as TestTypes from './_register-types';
 
 describe('Microdata to Object conversion tests', () => {
     before(() => {
@@ -432,7 +433,7 @@ describe('Microdata to Object conversion tests', () => {
     });
 
     it('should convert "OneTest$TypeTest" microdata to object', () => {
-        const obj = convertMicrodataToObject([
+        const obj: OneTest$TypeTestObj = convertMicrodataToObject([
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
                 '<span itemprop="string">winfried</span>',
@@ -451,6 +452,10 @@ describe('Microdata to Object conversion tests', () => {
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
         ].join(''));
+
+        if (!obj.Map || !obj.Set) {
+            throw new Error('no Map, no Set');
+        }
 
         expect(obj.Map[0] instanceof Map).to.be.true;
         expect(obj.Map[1] instanceof Map).to.be.true;
@@ -825,7 +830,10 @@ describe('Microdata to Object conversion tests', () => {
             /*eslint-enabled indent*/ // @formatter:on
         ].join(''));
 
-        const re = TestTypes.RECIPES.find(recipe => recipe.name === 'OneTest$TypeTest').rule[0].regexp;
+        // @ts-ignore
+        const re: any = TestTypes.RECIPES.find(
+            recipe => recipe.name === 'OneTest$TypeTest'
+        ).rule[0].regexp;
 
         expect(convertFn).to.throw(
             TypeError, `Value "${improperValue}" does not match RegExp ` + re.toString()

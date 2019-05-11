@@ -111,10 +111,10 @@
  * ```
  *
  * ```javascript
- * const MicrodataToObject from 'one.core/lib/microdata-to-object.js');
+ * import * as MicrodataToObject from 'one.core/lib/microdata-to-object';
  *
  * // The parser requires the recipes used to construct the ONE objects
- * const ObjectRecipes from './object-recipes.js');
+ * import * as ObjectRecipes from './object-recipes';
  *
  * // We need the rule that constructed the property we want - note that this is part of the
  * // nested "item" object in the OneTest$KeyValueMap recipe OneTest$KeyValueMap, defined above
@@ -737,7 +737,7 @@ function parseObjectMain (
 ): OneObjectTypes {
     // We get the data-object of the ONE object and the position in the HTML microdata string
     // immediately after the last character of the last data item.
-    const obj: OneObjectTypes = parseData(
+    const obj = parseData(
         // "type" is sent so that it can be inserted right away to be at #1 position in the
         // "order" of properties (when iterating) defined by insertion order.
         type,
@@ -873,7 +873,7 @@ export function convertMicrodataToObject<T extends OneObjectTypes> (
         position: 0
     };
 
-    const obj: OneObjectTypes = parseObject(
+    const obj = parseObject(
         new Set(Array.isArray(expectedType) ? expectedType : [expectedType]),
         CONTEXT
     );

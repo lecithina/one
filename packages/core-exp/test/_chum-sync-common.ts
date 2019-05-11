@@ -2,12 +2,14 @@
 
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires, @typescript-eslint/no-var-requires */
 
-const CryptoHelpers = require('../lib/system/crypto-helpers.js');
-const Storage = require('../lib/storage.js');
-const {isString} = require('../lib/util/type-checks.js');
+import * as CryptoHelpers from '../lib/system/crypto-helpers';
+import * as Storage from '../lib/storage';
+import {isString} from '../lib/util/type-checks';
+import {AnyObject, OneObjectTypes, SHA256Hash} from '../src/core-types';
+import {AnyObjectCreation} from '../src/storage';
 
 // string values because the debug output is much easier to read
-const FUNCTION = {
+export const FUNCTION = {
     init: 'init',
     deleteTestDB: 'delete TestDb',
     emptyChum: 'run empty Chum',
@@ -17,9 +19,7 @@ const FUNCTION = {
     onGoingChum: 'forever Chum',
     performanceInfo: 'performanceInfo',
     moduleTest: 'modulTest'
-};
-
-module.exports.FUNCTION = FUNCTION;
+} as const;
 
 /**
  * To be used as replacer function for JSON.stringify: Create a new object from the Error object
@@ -28,7 +28,7 @@ module.exports.FUNCTION = FUNCTION;
  * @param {*} value
  * @returns {Object}
  */
-module.exports.errObjConverter = function (_key, value) {
+export function errObjConverter (_key: string, value: any) {
     if (value instanceof Error) {
         return [
             ...new Set([
@@ -46,13 +46,13 @@ module.exports.errObjConverter = function (_key, value) {
     }
 
     return value;
-};
+}
 
 /**
  * @param {SetAccessParam} o
  * @returns {Promise<Array<AnyObjectCreation>>}
  */
-module.exports.grantAccess = async o => {
+export async function grantAccess (o: AnyObject): Promise<Array<AnyObjectCreation>> {
     try {
         // const result =
         return await Storage.createManyObjectsThroughPurePlan(
@@ -63,26 +63,26 @@ module.exports.grantAccess = async o => {
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * @param {SHA256Hash} hash
  * @returns {Promise<boolean>}
  */
-module.exports.checkExistence = async hash => {
+export async function checkExistence (hash: SHA256Hash): Promise<boolean> {
     try {
         return await Storage.exists(hash);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
- * @param {OneObjectTypes} object
+ * @param {OneObject} object
  * @returns {Promise<AnyObjectCreation>}
  */
-module.exports.createObj = async object => {
+export async function createObj (object: OneObjectTypes): Promise<AnyObjectCreation> {
     try {
         return await Storage.createSingleObjectThroughPurePlan(
             {
@@ -95,50 +95,52 @@ module.exports.createObj = async object => {
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * @returns {Promise<Object>}
  */
-module.exports.getConfiguration = async () => ({
-    testConnection: {
-        host: '127.0.0.1',
-        port: 8000
-    },
-    alice: {
-        person: {
-            type: 'Person',
-            email: 'alice@mail.com',
-            name: 'Alice',
-            secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
+export async function getConfiguration () {
+    return {
+        testConnection: {
+            host: '127.0.0.1',
+            port: 8000
         },
-        instance: {
-            type: 'Instance',
-            name: 'MainAlice'
+        alice: {
+            person: {
+                type: 'Person',
+                email: 'alice@mail.com',
+                name: 'Alice',
+                secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
+            },
+            instance: {
+                type: 'Instance',
+                name: 'MainAlice'
+            },
+            initialDataObj: {
+                email: 'alice@mail.com',
+                instanceName: 'MainAlice',
+                directory: 'Alice',
+                createIfMissing: true
+            }
         },
-        initialDataObj: {
-            email: 'alice@mail.com',
-            instanceName: 'MainAlice',
-            directory: 'Alice',
-            createIfMissing: true
+        bob: {
+            person: {
+                type: 'Person',
+                email: 'bob@mail.com',
+                name: 'Bob',
+                secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
+            },
+            instance: {
+                type: 'Instance',
+                name: 'MainBob'
+            },
+            initialDataObj: {
+                email: 'bob@mail.com',
+                instanceName: 'MainBob',
+                directory: 'Bob',
+                createIfMissing: true
+            }
         }
-    },
-    bob: {
-        person: {
-            type: 'Person',
-            email: 'bob@mail.com',
-            name: 'Bob',
-            secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
-        },
-        instance: {
-            type: 'Instance',
-            name: 'MainBob'
-        },
-        initialDataObj: {
-            email: 'bob@mail.com',
-            instanceName: 'MainBob',
-            directory: 'Bob',
-            createIfMissing: true
-        }
-    }
-});
+    } as const;
+}

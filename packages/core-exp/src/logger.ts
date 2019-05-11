@@ -21,11 +21,8 @@
  * Example
  *
  * ```
- * const logger from 'one.core/lib/logger.js');
- * logger.start();
- *
- * // Or more simply
- * require('one.core/lib/logger.js').start();
+ * import {start as startLogger} from 'one.core/lib/logger';
+ * startLogger();
  * ```
  * @private
  * @module
