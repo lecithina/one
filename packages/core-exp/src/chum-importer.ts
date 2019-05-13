@@ -12,7 +12,7 @@
  * @module
  */
 
-import {RecipeObj, SHA256Hash} from './core-types';
+import {Recipe, SHA256Hash} from 'types';
 import {WriteStorageApi} from './storage';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 import {createRequestFunctions, ImporterRequestFunctions} from './chum-importer-request-functions';
@@ -66,7 +66,7 @@ function ensureAccessibleObjectsEventData (data: unknown): AccessibleObjectsEven
  * @param {function(number)} onTimestampReceived
  * @param {function(SHA256Hash=):undefined} onObjectSaved
  * @param {function(SHA256Hash):undefined} onBlobSaved
- * @param {function(RecipeObj):undefined} onNewRecipe
+ * @param {function(Recipe):undefined} onNewRecipe
  * @returns {function(AccessibleObjectsEventData):Promise<undefined>} Returns a function that
  * returns a promise that never rejects
  */
@@ -75,7 +75,7 @@ const createProcessHashesFn = (
     onTimestampReceived: (timestamp: number) => void,
     onObjectSaved: (hash: SHA256Hash) => void,
     onBlobSaved: (hash: SHA256Hash) => void,
-    onNewRecipe: (recipe: RecipeObj) => void
+    onNewRecipe: (recipe: Recipe) => void
 ): (data: unknown) => Promise<void> => async (
     data: unknown  // AccessibleObjectsEventData
 ): Promise<void> => {
@@ -233,14 +233,14 @@ export async function createChumImporter ({
     // When we need to retrieve a recipe from the remote it is only registered with the running
     // instance in memory. We collect all recipes and only at the end register them with the
     // Instance object in storage.
-    const newRecipes: RecipeObj[] = [];
-    const logNewRecipe = (newRecipe: RecipeObj): void => {
+    const newRecipes: Recipe[] = [];
+    const logNewRecipe = (newRecipe: Recipe): void => {
         // Transfers are memoized, so we don't get duplicate network transfers, but we may still
         // get duplicate results here. It's probably not worth adding a separate Set() structure
         // with just the recipe.name strings for faster checks - duplicates can only occur
         // until the recipe has been added to the runtime, i.e. while waiting for the first
         // transfer.
-        if (!newRecipes.some((recipe: RecipeObj): boolean => recipe.name === newRecipe.name)) {
+        if (!newRecipes.some((recipe: Recipe): boolean => recipe.name === newRecipe.name)) {
             newRecipes.push(newRecipe);
         }
     };

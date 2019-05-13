@@ -32,7 +32,7 @@ import {
     OneObjectTypeNames,
     RecipeRule,
     ValueTypeStrings
-} from './core-types';
+} from 'types';
 import {unescapeFromHtml} from './microdata-to-object';
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
 

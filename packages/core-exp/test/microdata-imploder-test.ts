@@ -9,11 +9,11 @@ import {convertObjToMicrodata, escapeForHtml} from '../lib/object-to-microdata';
 import * as Storage from '../lib/storage';
 import {createFileReadStream} from '../lib/system/storage-streams';
 import {
-    OneVersionedObjectTypes, PersonObj,
-    ReferenceObj,
-    ReferenceToIdObj,
+    OneVersionedObjectTypes, Person,
+    Reference,
+    ReferenceToId,
     SHA256Hash
-} from '../lib/core-types';
+} from 'types';
 import {
     AnyObjectCreation,
     UnversionedObjectResult,
@@ -21,22 +21,22 @@ import {
     WriteStorageApi
 } from '../lib/storage';
 import {
-    OneTest$EmailObj,
-    OneTest$MatryoschkaObj,
-    OneTest$NestedReferenceTestObj
-} from './_register-types';
+    OneTest$Email,
+    OneTest$Matryoschka,
+    OneTest$NestedReferenceTest
+} from 'types';
 import * as StorageTestInit from './_storage-helpers';
 
 require('../lib/logger.js').start({includeInstanceName: true, types: ['error']});
 
-const createRefObj = (o: AnyObjectCreation): ReferenceObj => ({
+const createRefObj = (o: AnyObjectCreation): Reference => ({
     type: 'Reference',
     hash: o.hash
 });
 
 const createIdRefObj = (
     o: VersionedObjectResult<OneVersionedObjectTypes>
-): ReferenceToIdObj => ({
+): ReferenceToId => ({
     type: 'ReferenceToId',
     idHash: o.idHash
 });
@@ -132,7 +132,7 @@ receptive fields are required.</p>
         ]) {
             objCreationResults.push(
                 // eslint-disable-next-line no-await-in-loop
-                await WriteStorage.storeVersionedObject(p as PersonObj)
+                await WriteStorage.storeVersionedObject(p as Person)
             );
         }
 
@@ -216,16 +216,16 @@ describe('Microdata Imploder tests', () => {
     //     ]
     // };
 
-    let person1: VersionedObjectResult<PersonObj>,
-        person2: VersionedObjectResult<PersonObj>,
-        person3: VersionedObjectResult<PersonObj>,
-        email: VersionedObjectResult<OneTest$EmailObj>,
-        nascha: UnversionedObjectResult<OneTest$MatryoschkaObj>,
-        mascha: UnversionedObjectResult<OneTest$MatryoschkaObj>,
-        wascha: UnversionedObjectResult<OneTest$MatryoschkaObj>,
-        sascha: UnversionedObjectResult<OneTest$MatryoschkaObj>,
-        tascha: UnversionedObjectResult<OneTest$MatryoschkaObj>,
-        nestedTestObj: UnversionedObjectResult<OneTest$NestedReferenceTestObj>;
+    let person1: VersionedObjectResult<Person>,
+        person2: VersionedObjectResult<Person>,
+        person3: VersionedObjectResult<Person>,
+        email: VersionedObjectResult<OneTest$Email>,
+        nascha: UnversionedObjectResult<OneTest$Matryoschka>,
+        mascha: UnversionedObjectResult<OneTest$Matryoschka>,
+        wascha: UnversionedObjectResult<OneTest$Matryoschka>,
+        sascha: UnversionedObjectResult<OneTest$Matryoschka>,
+        tascha: UnversionedObjectResult<OneTest$Matryoschka>,
+        nestedTestObj: UnversionedObjectResult<OneTest$NestedReferenceTest>;
 
     // For this test replace these storage functions so that we don't actually go
     // to storage. Replace the replacement with the original in after().

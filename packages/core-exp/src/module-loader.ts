@@ -15,7 +15,7 @@
  * @module
  */
 
-import {ModuleObj, SHA256Hash} from './core-types';
+import {Module, SHA256Hash} from 'types';
 import {createMessageBus, MessageBusObj} from './message-bus';
 import {readUTF8TextFile} from './system/storage-base';
 import {getObjectByIdObj} from './storage-versioned-objects';
@@ -226,8 +226,8 @@ async function loadScript (
  * @returns {Promise<ModuleCreationObj>}
  */
 async function loadModuleFromOneStorage (name: string): Promise<LoadModule> {
-    // {ModuleObj, SHA256Hash}
-    const {obj: moduleObj, hash: moduleHash}: {obj: ModuleObj; hash: SHA256Hash} = await getObjectByIdObj(
+    // {Module, SHA256Hash}
+    const {obj: moduleObj, hash: moduleHash}: {obj: Module; hash: SHA256Hash} = await getObjectByIdObj(
         {type: 'Module', name}
     );
 

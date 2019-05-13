@@ -10,15 +10,15 @@ import {convertMicrodataToObject} from '../lib/microdata-to-object';
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectUtils from '../lib/util/object';
 import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects';
-import {AnyObject, SHA256Hash} from '../lib/core-types';
-import {OneTest$ImapAccountObj} from './_register-types';
+import {AnyObject, SHA256Hash} from 'types';
+import {OneTest$ImapAccount} from 'types';
 
 import * as TestTypes from './_register-types';
 
 // The simulated filesystem
 const files: Record<string, string> = {};
 
-const obj: OneTest$ImapAccountObj = {
+const obj: OneTest$ImapAccount = {
     type: 'OneTest$ImapAccount',
     DUMMY: 42,
     email: 'hasenstein@yahoo.com',
@@ -151,6 +151,7 @@ describe('Object helpers tests', () => {
             await ObjectUtils.calculateHashOfObj({
                 type: 'OneTest$Email',
                 messageID: 'dummy-123.123@dummy.com',
+                // @ts-ignore - Included obj. instead of Reference
                 from: [{type: 'Person', email: 'Asomeone@somewhere.org'}],
                 to: [{type: 'Person', email: 'Bsomeother@someother.com'}],
                 subject: 'Imploded dummy email',

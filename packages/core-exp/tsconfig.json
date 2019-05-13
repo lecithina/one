@@ -28,6 +28,7 @@
         "build.js"
     ],
     "exclude": [
+        "src/*.d.ts",
         ".*.js",
         "builds",
         "doc"

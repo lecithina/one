@@ -179,11 +179,11 @@ describe('Object to Microdata conversion tests', () => {
   it('should FAIL to convert invalid object with unexpected included type to microdata', () => {
     const microdataFn = () => (0, _objectToMicrodata.convertObjToMicrodata)({
       type: 'OneTest$KeyValueMap',
-      object: 'some hash',
       name: {
         type: 'Person',
         email: 'mh@foo.com'
-      }
+      },
+      item: []
     });
 
     (0, _chai.expect)(microdataFn).to.throw(Error, 'Value for itemprop "name" should be type "string"');
@@ -209,26 +209,9 @@ describe('Object to Microdata conversion tests', () => {
 
     (0, _chai.expect)(microdataFn).to.throw(TypeError, 'Expected "Reference", got "OneTest$Email"');
   });
-  it('should FAIL to convert imploded object with incorrect reference type', () => {
-    const microdataFn = () => (0, _objectToMicrodata.convertObjToMicrodata)({
-      type: 'Grant',
-      accessIsGrantedTo: {
-        type: 'OneTest$Email',
-        messageID: '3Mai1',
-        subject: 'Betreff',
-        rawEmail: {
-          type: 'ReferenceToId',
-          hash: '3426326432132432ffed3426326432132432ffed3426326432132432ffed2222'
-        }
-      }
-    });
-
-    (0, _chai.expect)(microdataFn).to.throw(TypeError, 'Type "Grant" not found in recipes');
-  });
   it('should FAIL to convert to ID object if the object is not versioned', () => {
     const microdataFn = () => (0, _objectToMicrodata.convertObjToMicrodata)({
       type: 'OneTest$KeyValueMap',
-      object: 'ownerObjectHash',
       name: 'Person => OneTest$Email',
       item: [{
         key: '0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',

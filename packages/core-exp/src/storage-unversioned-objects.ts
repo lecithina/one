@@ -12,7 +12,6 @@
  * @module
  */
 
-import {OneObjectTypes, OneUnversionedObjectTypes, SHA256Hash} from './core-types';
 import {FileCreation, UnversionedObjectResult} from './storage';
 import {readUTF8TextFile, storeUTF8Clob} from './system/storage-base';
 import {referenceObjectsHandler} from './storage-references-handler';
@@ -22,6 +21,7 @@ import {isVersionedObjectType} from './object-recipes';
 import {setIdHash} from './storage-id-hash-cache';
 import {clone} from './util/clone-object';
 import {createEventSource, EventSource, EventSourceConsumer} from './util/event-source';
+import {OneUnversionedObjectTypes, SHA256Hash, OneObjectTypes} from 'types';
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created

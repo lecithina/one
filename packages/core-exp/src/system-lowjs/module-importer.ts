@@ -16,7 +16,7 @@ import {join} from 'path';
 import {readFile as fsReadFile, readdir as fsReaddir} from 'fs';
 import {promisify} from 'util';
 
-import {ModuleObj} from '../core-types';
+import {Module} from 'types';
 import {VersionedObjectResult} from '../storage';
 import {createSingleObjectThroughPurePlan} from '../plan';
 
@@ -36,7 +36,7 @@ const readDir = promisify(fsReaddir);
  */
 export async function importJsModulesFromFs (
     directory: string = 'modules'
-): Promise<Array<VersionedObjectResult<ModuleObj>>> {
+): Promise<Array<VersionedObjectResult<Module>>> {
     const files = await readDir(directory);
 
     // The "await" enables the try/catch for "Promise.all()"
@@ -44,7 +44,7 @@ export async function importJsModulesFromFs (
         files
         .filter((filename: string): boolean => filename.endsWith('.js'))
         .map(
-            async (filename: string): Promise<VersionedObjectResult<ModuleObj>> => {
+            async (filename: string): Promise<VersionedObjectResult<Module>> => {
                 const code = await readFile(join(directory, filename), 'utf8');
 
                 // Async. error stacktrace creation is handled by the outer function

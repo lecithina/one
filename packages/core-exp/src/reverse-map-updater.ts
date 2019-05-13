@@ -66,7 +66,7 @@ export interface ReverseMapEntry {
     toIdHash?: SHA256Hash;
 }
 
-import {SHA256Hash} from './core-types';
+import {SHA256Hash} from 'types';
 import {ObjectCreationStatus} from './storage';
 import {
     appendUTF8SystemMapFile,

@@ -14,7 +14,7 @@ import {stringify} from '../lib/util/sorted-stringify';
 
 describe('Object Recipes tests', () => {
     it('should type-check the core recipes', () => {
-        for (const recipe/*: RecipeObj*/ of CORE_RECIPES) {
+        for (const recipe/*: Recipe*/ of CORE_RECIPES) {
             // Throws an error if the recipe has a problem
             ensureRecipeObj(recipe);
         }
@@ -23,7 +23,7 @@ describe('Object Recipes tests', () => {
     });
 
     it('should type-check the test recipes', () => {
-        for (const recipe/*: RecipeObj*/ of RECIPES) {
+        for (const recipe/*: Recipe*/ of RECIPES) {
             // Throws an error if the recipe has a problem
             ensureRecipeObj(recipe);
         }
@@ -32,17 +32,17 @@ describe('Object Recipes tests', () => {
     });
 
     it('should convert the core recipes to microdata and back', () => {
-        for (const recipe/*: RecipeObj*/ of CORE_RECIPES) {
+        for (const recipe/*: Recipe*/ of CORE_RECIPES) {
             const microdata/*: string*/ = convertObjToMicrodata(recipe);
-            const obj/*: RecipeObj*/ = convertMicrodataToObject(microdata);
+            const obj/*: Recipe*/ = convertMicrodataToObject(microdata);
             expect(stringify(obj)).to.equal(stringify(recipe));
         }
     });
 
     it('should convert the test recipes to microdata and back', () => {
-        for (const recipe/*: RecipeObj*/ of RECIPES) {
+        for (const recipe/*: Recipe*/ of RECIPES) {
             const microdata/*: string*/ = convertObjToMicrodata(recipe);
-            const obj/*: RecipeObj*/ = convertMicrodataToObject(microdata);
+            const obj/*: Recipe*/ = convertMicrodataToObject(microdata);
             expect(stringify(obj)).to.equal(stringify(recipe));
         }
     });

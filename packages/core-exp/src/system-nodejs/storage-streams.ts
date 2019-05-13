@@ -25,7 +25,7 @@ import {
 } from 'fs';
 import {join} from 'path';
 
-import {SHA256Hash} from '../core-types';
+import {SHA256Hash} from 'types';
 import {FileCreation, ObjectCreationStatus} from '../storage';
 import {getStorageDirs} from './storage-base';
 import {

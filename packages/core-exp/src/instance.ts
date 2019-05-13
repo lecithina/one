@@ -13,13 +13,13 @@
  */
 
 import {
-    InstanceObj,
-    InstanceOptionsObj,
+    Instance,
+    InstanceOptions,
     OneObjectTypeNames,
-    PersonObj,
-    RecipeObj,
-    ReferenceObj
-} from './core-types';
+    Person,
+    Recipe,
+    Reference
+} from 'types';
 import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {createMessageBus, MessageBusObj} from './message-bus';
 import {
@@ -40,17 +40,17 @@ const MessageBus: MessageBusObj = createMessageBus('instance');
 
 // GLOBAL INSTANCE VARIABLES
 // Remember these Instance object properties representing the running instance.
-let Instance: undefined | InstanceObj;
-let OwnerId: undefined | PersonObj;
+let INSTANCE: undefined | Instance;
+let OWNER_ID: undefined | Person;
 
 /**
  * @static
  * @returns {string|undefined} Returns the `name` property of the
- * {@link InstanceObj|Instance object} of the currently active instance, or `undefined` if the
+ * {@link INSTANCE|INSTANCE object} of the currently active instance, or `undefined` if the
  * instance has not been initialized yet
  */
 export function getInstanceName (): void | string {
-    return Instance === undefined ? Instance : Instance.name;
+    return INSTANCE === undefined ? INSTANCE : INSTANCE.name;
 }
 
 /**
@@ -64,8 +64,8 @@ export function getInstanceName (): void | string {
  *
  * @static
  * @async
- * @param {InstanceOptionsObj} options - An object with options properties
- * @returns {Promise<InstanceObj>} Returns the Instance object
+ * @param {InstanceOptions} options - An object with options properties
+ * @returns {Promise<INSTANCE>} Returns the Instance object
  */
 export async function initInstance ({
     type = 'InstanceOptions',  // eslint-disable-line @typescript-eslint/no-unused-vars
@@ -74,19 +74,19 @@ export async function initInstance ({
     createIfMissing,
     wipeStorage = false,
     directory
-}: InstanceOptionsObj): Promise<InstanceObj> {
+}: InstanceOptions): Promise<Instance> {
     // Our architecture is setup so that one Javascript runtime environment can run one
     // instance. It is not possible to have two different ONE instances in the same Javascript
     // environment.
-    if (Instance !== undefined) {
-        throw new Error(`Instance "${Instance.name}" is already active`);
+    if (INSTANCE !== undefined) {
+        throw new Error(`Instance "${INSTANCE.name}" is already active`);
     }
 
     MessageBus.send('log', `Initializing ${instanceName}`);
 
     // Used as ID-object to find or reference an existing Person object - or, if none exists,
     // the same object is used to create a minimal Person object.
-    OwnerId = {
+    OWNER_ID = {
         type: 'Person',
         email: email
     };
@@ -104,7 +104,7 @@ export async function initInstance ({
         name: instanceName,
         ownerId: {
             type: 'ReferenceToId',
-            idHash: await calculateIdHashOfObj(OwnerId)
+            idHash: await calculateIdHashOfObj(OWNER_ID)
         }
     });
 
@@ -114,39 +114,39 @@ export async function initInstance ({
 
     try {
         // Attempt to load the *latest* version, ignore "file not found"
-        ({obj: Instance} = await getObjectByIdHash<InstanceObj>(instanceIdHash, 'Instance'));
+        ({obj: INSTANCE} = await getObjectByIdHash<Instance>(instanceIdHash, 'Instance'));
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;
         }
     }
 
-    if (Instance === undefined) {
+    if (INSTANCE === undefined) {
         // Destructuring assignment to "Instance". The Instance object is the first one in the
         // result array - that's how "instance-updater" behaves.
-        [{obj: Instance}] = (
+        [{obj: INSTANCE}] = (
             await createManyObjectsThroughPurePlan(
                 {
                     module: '@one/instance-updater',
                     versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
                 },
                 instanceName,
-                OwnerId
-            ) as [VersionedObjectResult<InstanceObj>, undefined | VersionedObjectResult<PersonObj>]
+                OWNER_ID
+            ) as [VersionedObjectResult<Instance>, undefined | VersionedObjectResult<Person>]
         );
     }
 
     // Load all registered recipes so that the instance from here on understands ONE objects of
     // those types
     await Promise.all(
-        (Instance.recipe || []).map(async (ref: ReferenceObj): Promise<void> =>
+        (INSTANCE.recipe || []).map(async (ref: Reference): Promise<void> =>
             addRecipeToRuntime(
                 await getObjectWithType(ref.hash, 'Recipe')
             )
         )
     );
 
-    return Instance;
+    return INSTANCE;
 }
 
 /**
@@ -203,7 +203,7 @@ export async function initInstance ({
  * ```
  * @static
  * @async
- * @param {RecipeObj[]} recipes - Array of {@link RecipeObj|ONE "Recipe" objects} to add to
+ * @param {Recipe[]} recipes - Array of {@link Recipe|ONE "Recipe" objects} to add to
  * the currently active instance **permanently**
  * @param {WriteStorageApi} [WriteAPI] - Optional storage API object with write
  * functions, supplied when the calling code is executed from a Plan and wants the Instance
@@ -212,17 +212,17 @@ export async function initInstance ({
  * and the new Recipe objects
  */
 export async function registerRecipes (
-    recipes: ReadonlyArray<RecipeObj>,
+    recipes: ReadonlyArray<Recipe>,
     WriteAPI?: WriteStorageApi
-): Promise<Array<VersionedObjectResult<InstanceObj | RecipeObj | PersonObj>>> {
-    if (!Instance || !Instance.recipe) {
+): Promise<Array<VersionedObjectResult<Instance | Recipe | Person>>> {
+    if (!INSTANCE || !INSTANCE.recipe) {
         throw new Error('Initialize instance first');
     }
 
     // Add the recipes (if any) to the runtime so that they are available in this runtime.
     // This will throw an error if there is a problem with a Recipe object.
     recipes
-    .filter((recipe: RecipeObj) => !hasRecipe(recipe.name))
+    .filter((recipe: Recipe) => !hasRecipe(recipe.name))
     .forEach(addRecipeToRuntime);
 
     // If we are given a storage write API object from a running Plan we will use its Plan
@@ -241,10 +241,10 @@ export async function registerRecipes (
                 module: '@one/instance-updater',
                 versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
             },
-            Instance.name,
-            OwnerId,
+            INSTANCE.name,
+            OWNER_ID,
             recipes
-        ) as Array<VersionedObjectResult<InstanceObj | RecipeObj | PersonObj>>
+        ) as Array<VersionedObjectResult<Instance | Recipe | Person>>
     );
 }
 
@@ -263,5 +263,5 @@ export function closeInstance (): void {
         (type: OneObjectTypeNames): boolean => removeRecipeFromRuntime(type)
     );
 
-    Instance = undefined;
+    INSTANCE = undefined;
 }

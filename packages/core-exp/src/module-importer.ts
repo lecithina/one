@@ -33,7 +33,7 @@
  * @module
  */
 
-import {ModuleObj} from './core-types';
+import {Module} from 'types';
 import {
     FileCreation,
     VersionedObjectResult,
@@ -150,7 +150,7 @@ export async function createObjects (
         version: string;
         code: string;
     }
-): Promise<VersionedObjectResult<ModuleObj>> {
+): Promise<VersionedObjectResult<Module>> {
     // Note: We only use the hash. The status - "new" or "exists" - is of no consequence,
     // because if the file already exists we cannot conclude that the exact same ONE module
     // also exists....
@@ -161,7 +161,7 @@ export async function createObjects (
         MessageBus.send('log', `Code CLOB ${clobResult.hash} already exists`);
     }
 
-    const module: ModuleObj = {
+    const module: Module = {
         type: 'Module',
         // Prefix "@module/" tells the module loader to load this from ONE storage. In the
         // code use actual paths so that coding tools, especially the IDE, can check the

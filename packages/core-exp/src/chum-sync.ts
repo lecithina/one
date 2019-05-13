@@ -10,7 +10,7 @@
 /**
  * This modules connects two ONE instances and synchronizes (transfers) all objects accessible
  * by one instance to the other. The exchange is bidirectional. When the synchronization is
- * finished a {@link ChumObj|Chum object} is written by both sides with a log of the exchange.
+ * finished a {@link Chum|Chum object} is written by both sides with a log of the exchange.
  *
  * ## Limitations
  *
@@ -19,7 +19,7 @@
  *
  * Writes to storage while a synchronization is running may or may not influence it depending on
  * mode and on timing. For example, in mode "keepRunning = false" (see below) the list of all
- * {@link AccessObj|Access objects} accessible by the given person (by ID hash) are calculated
+ * {@link Access|Access objects} accessible by the given person (by ID hash) are calculated
  * at the start. If an Access object is for an ID hash, i.e. for all versions of a versioned
  * object, any new versions written while the synchronization is running *may* be
  * transferred (or not) depending on if the object was written before that particular object
@@ -51,7 +51,7 @@
  * While there is no sharp distinction between objects (hashes) found through the request for a
  * full synchronization and those found while watching new objects being written there is a "full
  * synchronization achieved" status. It is achieved when the objects reachable through all
- * {@link AccessObj|Access[Mutable] objects} found initially (not through monitoring ongoing
+ * {@link Access|Access[Mutable] objects} found initially (not through monitoring ongoing
  * storage writes) have all been processed (hashes collected, sent to the remote instance,
  * processed and then acknowledged by the remote instance). It significant because there is a
  * timestamp given to the remote instance when it makes its request. "Full synchronization"
@@ -101,7 +101,7 @@ export interface ChumSyncOptions {
 }
 
 import {VersionedObjectResult, WriteStorageApi} from './storage';
-import {ChumObj, ReferenceObj, ReferenceToBlobObj, SHA256Hash} from './core-types';
+import {Chum, Reference, ReferenceToBlob, SHA256Hash} from 'types';
 import {createChumImporter} from './chum-importer';
 import {createChumExporter, ExporterStats} from './chum-exporter';
 import {createMessageBus, MessageBusObj} from './message-bus';
@@ -121,11 +121,11 @@ const MessageBus: MessageBusObj = createMessageBus('chum-sync');
  * added as "Reference" links in order to get reverse maps written from the linked objects back to
  * the Chum object.
  * @private
- * @param {ReferenceObj[]} objects
+ * @param {Reference[]} objects
  * @returns {function(SHA256Hash)}
  */
 const createLogSentObjectFn = (
-    objects: ReferenceObj[]
+    objects: Reference[]
 ): (hash: SHA256Hash) => void => (
     hash: SHA256Hash
 ): void => {
@@ -139,11 +139,11 @@ const createLogSentObjectFn = (
  * Creates a function that lets importer and exporter and their submodules log received and sent
  * BLOBs directly to the prepared Chum object.
  * @private
- * @param {ReferenceToBlobObj[]} blobs
+ * @param {ReferenceToBlob[]} blobs
  * @returns {function(SHA256Hash)}
  */
 const createLogSentBlobFn = (
-    blobs: ReferenceToBlobObj[]
+    blobs: ReferenceToBlob[]
 ): (hash: SHA256Hash) => void => (
     hash: SHA256Hash
 ): void => {
@@ -155,12 +155,12 @@ const createLogSentBlobFn = (
 
 /**
  * @private
- * @param {ChumObj} chumObj
+ * @param {Chum} chumObj
  * @returns {number} Returns total number of transfers logged in the Chum object
  */
-function nrOfTotalLoggedTransfers (chumObj: Readonly<ChumObj>): number {
+function nrOfTotalLoggedTransfers (chumObj: Readonly<Chum>): number {
     return ['AtoBObjects', 'BtoAObjects', 'AtoBOther', 'BtoAOther'].reduce(
-        // @ts-ignore - chumObj[prop] "ChumObj has no index signature"
+        // @ts-ignore - chumObj[prop] "Chum has no index signature"
         (sum: number, prop: string): number => sum + chumObj[prop].length,
         0  // Initial value
     );
@@ -195,7 +195,7 @@ export async function createObjects (
         getStatisticsObj,
         idObjectsLatestOnly = false
     }: ChumSyncOptions
-): Promise<VersionedObjectResult<ChumObj>> {
+): Promise<VersionedObjectResult<Chum>> {
     if (keepRunning && typeof getStopFunction !== 'function') {
         throw new Error('Missing parameter getStopFunction (required when keepRunning=true)');
     }
@@ -205,7 +205,7 @@ export async function createObjects (
         'CHUM SYNC START, local: ' + localInstanceName + ', remote: ' + remoteInstanceName
     );
 
-    const chumObj: ChumObj = {
+    const chumObj: Chum = {
         type: 'Chum',
         name: chumName,
         instance: [localInstanceName, remoteInstanceName],
@@ -223,7 +223,7 @@ export async function createObjects (
     };
 
     try {
-        const {obj: prevChumObj}: VersionedObjectResult<ChumObj> = await getObjectByIdObj(chumObj);
+        const {obj: prevChumObj}: VersionedObjectResult<Chum> = await getObjectByIdObj(chumObj);
 
         // In case we don't get a synchronization and therefore no new highest timestamp
         chumObj.highestRemoteTimestamp = prevChumObj.highestRemoteTimestamp;

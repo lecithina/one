@@ -12,7 +12,7 @@
  * @module
  */
 
-import {AccessObj, IdAccessObj, ReferenceToIdObj, SHA256Hash} from './core-types';
+import {Access, IdAccess, ReferenceToId, SHA256Hash} from 'types';
 import {concatArrays, flat} from './util/function';
 import {getAllValuesLinkingMostCurrent, HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {isHash} from './util/type-checks';
@@ -25,15 +25,15 @@ import {isHash} from './util/type-checks';
  * @static
  * @async
  * @param {SHA256Hash} personIdHash
- * @param {(AccessObj|IdAccessObj)} accessObj
+ * @param {(Access|IdAccess)} accessObj
  * @returns {Promise<boolean>} Returns `true` if the given Access object grants access to the
  * given Person ID, `false` otherwise
  */
 export async function isAccessObjectForPerson (
     personIdHash: SHA256Hash,
-    accessObj: Readonly<AccessObj | IdAccessObj>
+    accessObj: Readonly<Access | IdAccess>
 ): Promise<boolean> {
-    if (accessObj.person.some((idRef: ReferenceToIdObj): boolean => idRef.idHash === personIdHash)) {
+    if (accessObj.person.some((idRef: ReferenceToId): boolean => idRef.idHash === personIdHash)) {
         return true;
     }
 
@@ -42,7 +42,7 @@ export async function isAccessObjectForPerson (
     );
 
     for (const {idHash} of groupHashes) {
-        if (accessObj.group.some((idRef: ReferenceToIdObj): boolean => idRef.idHash === idHash)) {
+        if (accessObj.group.some((idRef: ReferenceToId): boolean => idRef.idHash === idHash)) {
             return true;
         }
     }
@@ -52,7 +52,7 @@ export async function isAccessObjectForPerson (
 
 /**
  * This function takes a group ID hash and returns an array of all
- * {@link AccessObj|Access[Mutable] objects} granting access to that group (and through it to
+ * {@link Access|Access[Mutable] objects} granting access to that group (and through it to
  * its members). It only uses the most current version of the group object.
  * @static
  * @async

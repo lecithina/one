@@ -54,7 +54,7 @@ export interface ExporterStats {
     nrOfAcknowledged: number;
 }
 
-import {SHA256Hash} from './core-types';
+import {SHA256Hash} from 'types';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 import {MESSAGE_TYPES} from './chum-base';
 import {createOnAuthenticatedFn} from './chum-exporter-authenticator';
@@ -90,7 +90,7 @@ const MessageBus: MessageBusObj = createMessageBus('chum-exporter');
  *    function, and therefore has no parent that errors could bubble up to automatically. This
  *    function consists of two parts:
  *    - Find the directly accessible root-level objects, i.e. the ones where an
- *      {@link AccessObj|Access object} exists that points to it granting access for a given
+ *      {@link Access|Access object} exists that points to it granting access for a given
  *      user and/or group,
  *    - For each root-level object iterate over the graph created by its hash links.
  *

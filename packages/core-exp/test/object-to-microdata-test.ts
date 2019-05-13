@@ -2,7 +2,7 @@
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-import {SHA256Hash} from '../lib/core-types';
+import {SHA256Hash} from 'types';
 
 import {expect} from 'chai';
 
@@ -24,41 +24,41 @@ describe('Object to Microdata conversion tests', () => {
             from: [
                 {
                     type: 'ReferenceToId',
-                    idHash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
+                    idHash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' as SHA256Hash
                 }
             ],
             to: [
                 {
                     type: 'ReferenceToId',
-                    idHash: '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
+                    idHash: '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' as SHA256Hash
                 },
                 {
                     type: 'ReferenceToId',
-                    idHash: 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208'
+                    idHash: 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' as SHA256Hash
                 }
             ],
             subject: 'Zwei Anhänge',
             date: 1438418318001,
             rawEmail: {
                 type: 'ReferenceToBlob',
-                hash: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
+                hash: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash
             },
             html: {
                 type: 'ReferenceToClob',
-                hash: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4'
+                hash: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' as SHA256Hash
             },
             text: {
                 type: 'ReferenceToBlob',
-                hash: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+                hash: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' as SHA256Hash
             },
             attachment: [
                 {
                     type: 'ReferenceToBlob',
-                    hash: '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'
+                    hash: '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' as SHA256Hash
                 },
                 {
                     type: 'ReferenceToBlob',
-                    hash: 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+                    hash: 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash
                 }
             ]
         });
@@ -312,6 +312,7 @@ describe('Object to Microdata conversion tests', () => {
         const microdata = convertObjToMicrodata({
             type: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com',
+            // @ts-ignore
             FAKE: 'ignore me',  // no rule for this property
             from: [
                 {
@@ -419,6 +420,7 @@ describe('Object to Microdata conversion tests', () => {
                 {
                     // Wrong type: The rule for "OneTest$KeyValueMap" says this must be a nested
                     // object (no "type", just an object that belongs to the KeyValueMap type).
+                    // @ts-ignore
                     type: 'Person',
                     email: 'me@there.com'
                 }
@@ -429,14 +431,12 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should FAIL to convert invalid object with unexpected included type to microdata', () => {
+        // @ts-ignore
         const microdataFn = () => convertObjToMicrodata({
             type: 'OneTest$KeyValueMap',
-            object: 'some hash',
             // This should be a string, not an included object
-            name: {
-                type: 'Person',
-                email: 'mh@foo.com'
-            }
+            name: {type: 'Person', email: 'mh@foo.com'},
+            item: []
         });
 
         expect(microdataFn).to.throw(Error, 'Value for itemprop "name" should be type "string"');
@@ -467,28 +467,27 @@ describe('Object to Microdata conversion tests', () => {
         expect(microdataFn).to.throw(TypeError, 'Expected "Reference", got "OneTest$Email"');
     });
 
-    it('should FAIL to convert imploded object with incorrect reference type', () => {
-        const microdataFn = () => convertObjToMicrodata({
-            type: 'Grant',
-            accessIsGrantedTo: {
-                type: 'OneTest$Email',
-                messageID: '3Mai1',
-                subject: 'Betreff',
-                rawEmail: {
-                    type: 'ReferenceToId',  // Correct would be "ReferenceToBlob"
-                    hash: '3426326432132432ffed3426326432132432ffed3426326432132432ffed2222'
-                }
-            }
-        });
-
-        expect(microdataFn).to.throw(TypeError, 'Type "Grant" not found in recipes');
-    });
+    // it('should FAIL to convert imploded object with incorrect reference type', () => {
+    //     const microdataFn = () => convertObjToMicrodata({
+    //         type: 'Grant',
+    //         accessIsGrantedTo: {
+    //             type: 'OneTest$Email',
+    //             messageID: '3Mai1',
+    //             subject: 'Betreff',
+    //             rawEmail: {
+    //                 type: 'ReferenceToId',  // Correct would be "ReferenceToBlob"
+    //                 hash: '3426326432132432ffed3426326432132432ffed3426326432132432ffed2222'
+    //             }
+    //         }
+    //     });
+    //
+    //     expect(microdataFn).to.throw(TypeError, 'Type "Grant" not found in recipes');
+    // });
 
     it('should FAIL to convert to ID object if the object is not versioned', () => {
         const microdataFn = () => convertObjToMicrodata(
             {
                 type: 'OneTest$KeyValueMap',
-                object: 'ownerObjectHash',
                 name: 'Person => OneTest$Email',
                 item: [
                     {

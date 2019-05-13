@@ -6,9 +6,9 @@ Object.defineProperty(exports, "__esModule", {
 exports.addTestTypes = addTestTypes;
 exports.VERSIONED_OBJECTS = exports.RECIPES = void 0;
 
-var CoreTypes = require("../lib/core-types");
+var _objectRecipes = require("../lib/object-recipes");
 
-var ObjectRecipes = require("../lib/object-recipes");
+var _coreTypes = require("../lib/core-types");
 
 const RECIPES = [{
   type: 'Recipe',
@@ -23,12 +23,12 @@ const RECIPES = [{
     optional: true
   }, {
     itemprop: 'item',
-    list: CoreTypes.ORDERED_BY.APP,
+    list: _coreTypes.ORDERED_BY.APP,
     rule: [{
       itemprop: 'key'
     }, {
       itemprop: 'value',
-      list: CoreTypes.ORDERED_BY.ONE
+      list: _coreTypes.ORDERED_BY.ONE
     }]
   }]
 }, {
@@ -39,29 +39,29 @@ const RECIPES = [{
   }, {
     itemprop: 'reference',
     referenceTo: new Set(['*']),
-    list: CoreTypes.ORDERED_BY.ONE,
+    list: _coreTypes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'preorderedReferenceItem',
-    list: CoreTypes.ORDERED_BY.APP,
+    list: _coreTypes.ORDERED_BY.APP,
     optional: true,
     rule: [{
       itemprop: 'name'
     }, {
       itemprop: 'nestedReference1',
       referenceTo: new Set(['*']),
-      list: CoreTypes.ORDERED_BY.ONE
+      list: _coreTypes.ORDERED_BY.ONE
     }]
   }, {
     itemprop: 'unorderedReferenceItem',
-    list: CoreTypes.ORDERED_BY.ONE,
+    list: _coreTypes.ORDERED_BY.ONE,
     optional: true,
     rule: [{
       itemprop: 'name'
     }, {
       itemprop: 'nestedReference2',
       referenceTo: new Set(['*']),
-      list: CoreTypes.ORDERED_BY.ONE
+      list: _coreTypes.ORDERED_BY.ONE
     }]
   }]
 }, {
@@ -71,17 +71,17 @@ const RECIPES = [{
     itemprop: 'string',
     valueType: 'string',
     regexp: /^[\w"'\s]*$/,
-    list: CoreTypes.ORDERED_BY.APP,
+    list: _coreTypes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'boolean',
     valueType: 'boolean',
-    list: CoreTypes.ORDERED_BY.APP,
+    list: _coreTypes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'number',
     valueType: 'number',
-    list: CoreTypes.ORDERED_BY.APP,
+    list: _coreTypes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'object',
@@ -90,12 +90,12 @@ const RECIPES = [{
   }, {
     itemprop: 'Map',
     valueType: 'Map',
-    list: CoreTypes.ORDERED_BY.APP,
+    list: _coreTypes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'Set',
     valueType: 'Set',
-    list: CoreTypes.ORDERED_BY.APP,
+    list: _coreTypes.ORDERED_BY.APP,
     optional: true
   }]
 }, {
@@ -107,17 +107,17 @@ const RECIPES = [{
   }, {
     itemprop: 'from',
     idReferenceTo: new Set(['Person']),
-    list: CoreTypes.ORDERED_BY.ONE,
+    list: _coreTypes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'to',
     idReferenceTo: new Set(['Person']),
-    list: CoreTypes.ORDERED_BY.ONE,
+    list: _coreTypes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'cc',
     idReferenceTo: new Set(['Person']),
-    list: CoreTypes.ORDERED_BY.ONE,
+    list: _coreTypes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'date',
@@ -137,7 +137,7 @@ const RECIPES = [{
   }, {
     itemprop: 'attachment',
     blobReference: true,
-    list: CoreTypes.ORDERED_BY.ONE,
+    list: _coreTypes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'rawEmail',
@@ -203,7 +203,7 @@ const RECIPES = [{
   }, {
     itemprop: 'mailbox',
     idReferenceTo: new Set(['OneTest$Mailbox']),
-    list: CoreTypes.ORDERED_BY.ONE,
+    list: _coreTypes.ORDERED_BY.ONE,
     optional: true
   }]
 }, {
@@ -225,7 +225,7 @@ const RECIPES = [{
   }, {
     itemprop: 'email',
     referenceTo: new Set(['OneTest$Email']),
-    list: CoreTypes.ORDERED_BY.ONE,
+    list: _coreTypes.ORDERED_BY.ONE,
     optional: true
   }]
 }, {
@@ -234,27 +234,27 @@ const RECIPES = [{
   rule: [{
     itemprop: 'versionedRef',
     referenceTo: new Set(['*']),
-    list: CoreTypes.ORDERED_BY.ONE,
+    list: _coreTypes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'unversionedRef',
     referenceTo: new Set(['*']),
-    list: CoreTypes.ORDERED_BY.ONE,
+    list: _coreTypes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'idRef',
     idReferenceTo: new Set(['*']),
-    list: CoreTypes.ORDERED_BY.ONE,
+    list: _coreTypes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'clob',
     clobReference: true,
-    list: CoreTypes.ORDERED_BY.ONE,
+    list: _coreTypes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'blob',
     blobReference: true,
-    list: CoreTypes.ORDERED_BY.ONE,
+    list: _coreTypes.ORDERED_BY.ONE,
     optional: true
   }]
 }, {
@@ -266,27 +266,27 @@ const RECIPES = [{
   }, {
     itemprop: 'versionedRef',
     referenceTo: new Set(['*']),
-    list: CoreTypes.ORDERED_BY.APP,
+    list: _coreTypes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'unversionedRef',
     referenceTo: new Set(['*']),
-    list: CoreTypes.ORDERED_BY.APP,
+    list: _coreTypes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'idRef',
     idReferenceTo: new Set(['*']),
-    list: CoreTypes.ORDERED_BY.APP,
+    list: _coreTypes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'clob',
     clobReference: true,
-    list: CoreTypes.ORDERED_BY.APP,
+    list: _coreTypes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'blob',
     blobReference: true,
-    list: CoreTypes.ORDERED_BY.APP,
+    list: _coreTypes.ORDERED_BY.APP,
     optional: true
   }]
 }, {
@@ -298,7 +298,7 @@ const RECIPES = [{
   }, {
     itemprop: 'child',
     referenceTo: new Set(['OneTest$Matryoschka']),
-    list: CoreTypes.ORDERED_BY.ONE,
+    list: _coreTypes.ORDERED_BY.ONE,
     optional: true
   }]
 }, {
@@ -308,10 +308,10 @@ const RECIPES = [{
     itemprop: 'id1',
     isId: true,
     referenceTo: new Set(['Person']),
-    list: CoreTypes.ORDERED_BY.ONE
+    list: _coreTypes.ORDERED_BY.ONE
   }, {
     itemprop: 'data',
-    list: CoreTypes.ORDERED_BY.ONE
+    list: _coreTypes.ORDERED_BY.ONE
   }]
 }, {
   type: 'Recipe',
@@ -319,17 +319,17 @@ const RECIPES = [{
   rule: [{
     itemprop: 'id',
     isId: true,
-    list: CoreTypes.ORDERED_BY.ONE
+    list: _coreTypes.ORDERED_BY.ONE
   }, {
     itemprop: 'data',
-    list: CoreTypes.ORDERED_BY.ONE
+    list: _coreTypes.ORDERED_BY.ONE
   }]
 }, {
   type: 'Recipe',
   name: 'OneTest$TestUnversioned',
   rule: [{
     itemprop: 'data',
-    list: CoreTypes.ORDERED_BY.ONE
+    list: _coreTypes.ORDERED_BY.ONE
   }]
 }, {
   type: 'Recipe',
@@ -364,8 +364,8 @@ exports.VERSIONED_OBJECTS = VERSIONED_OBJECTS;
 
 function addTestTypes() {
   RECIPES.forEach(recipe => {
-    if (!ObjectRecipes.hasRecipe(recipe.name)) {
-      ObjectRecipes.addRecipeToRuntime(recipe);
+    if (!(0, _objectRecipes.hasRecipe)(recipe.name)) {
+      (0, _objectRecipes.addRecipeToRuntime)(recipe);
     }
   });
 }

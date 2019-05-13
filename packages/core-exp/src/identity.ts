@@ -12,7 +12,7 @@
  * @module
  */
 
-import {OneObjectTypes, OneVersionedObjectTypes} from './core-types';
+import {OneObjectTypes, OneVersionedObjectTypes} from 'types';
 import {AnyObjectCreation, WriteStorageApi} from './storage';
 import {isObject, isString} from './util/type-checks';
 

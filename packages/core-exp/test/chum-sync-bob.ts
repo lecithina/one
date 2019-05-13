@@ -11,7 +11,7 @@ import {
 } from '../lib/storage';
 import * as StorageHelpers from './_storage-helpers';
 import * as TypeChecks from '../lib/util/type-checks';
-import {AnyObject} from '../lib/core-types';
+
 import {
     checkExistence,
     createObj,
@@ -24,6 +24,7 @@ import {
 // require('../lib/logger.js').start({includeInstanceName: true, types: ['error']});
 
 import * as ModuleLoader from '../lib/module-loader';
+import {AnyObject} from 'types';
 
 const MessageBus = createMessageBus('test:chum-sync-bob');
 
@@ -66,7 +67,7 @@ async function init () {
 }
 
 /**
- * @returns {Promise<VersionedObjectResult<ChumObj>>}
+ * @returns {Promise<VersionedObjectResult<Chum>>}
  */
 async function emptyChum () {
     MessageBus.send('log', 'Running "emptyChum"');
@@ -101,7 +102,7 @@ async function emptyChum () {
 }
 
 /**
- * @returns {Promise<VersionedObjectResult<ChumObj>>}
+ * @returns {Promise<VersionedObjectResult<Chum>>}
  */
 async function onGoingChum () {
     MessageBus.send('log', 'Running "onGoingChum"');
@@ -143,7 +144,7 @@ process.on('message', (msg) => {
             case FUNCTION.deleteTestDB: {
                 StorageHelpers.deleteTestDB(Conf.bob.initialDataObj.directory)
                 .then(result => send({id: msg.id, data: result}))
-                .catch(err => {
+                .catch((err: any) => {
                     MessageBus.send('error', err);
                     send({id: msg.id, error: err});
                 });

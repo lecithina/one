@@ -11,7 +11,7 @@ import * as ReverseMapQuery from '../lib/reverse-map-query';
 import * as Storage from '../lib/storage';
 import * as StorageBase from '../lib/system/storage-base';
 import {calculatePlanHash} from '../lib/plan-hash';
-import {ModuleObj, PersonObj, PlanObj, ReferenceObj} from '../lib/core-types';
+import {Module, Person, Plan, Reference} from 'types';
 import {AnyObjectCreation, VersionedObjectResult, WriteStorageApi} from '../lib/storage';
 import * as StorageTestInit from './_storage-helpers';
 
@@ -20,7 +20,7 @@ import {start} from '../lib/logger';
 
 start({types: ['error']});
 
-const createRefObj = (o: AnyObjectCreation): ReferenceObj => ({
+const createRefObj = (o: AnyObjectCreation): Reference => ({
     type: 'Reference',
     hash: o.hash
 });
@@ -57,7 +57,7 @@ async function fn (WriteStorage: WriteStorageApi) {
         ]
     });
 
-    const versionedObj: PersonObj = {
+    const versionedObj: Person = {
         type: 'Person',
         email: 'reference-test@plan.com',
         name: 'Mr. Reference Test'
@@ -165,7 +165,7 @@ describe('Storage reverse map test', () => {
             const moduleCodeForReferenceTestPlan/*: string*/ = `'use strict;'
             module.exports.createObjects = ${fn.toString()}`;
 
-            const codeCreationResult: VersionedObjectResult<ModuleObj> = await StorageTestInit.createCodeModule(
+            const codeCreationResult: VersionedObjectResult<Module> = await StorageTestInit.createCodeModule(
                 'ReferenceTestPlan',
                 moduleCodeForReferenceTestPlan
             );
@@ -463,7 +463,7 @@ describe('Storage reverse map test', () => {
             // 8 Plan
             // =============================================================================
 
-            const actualPlanObj: PlanObj = convertMicrodataToObject(
+            const actualPlanObj: Plan = convertMicrodataToObject(
                 await StorageBase.readUTF8TextFile(expectedPlanObjHash)
             );
 

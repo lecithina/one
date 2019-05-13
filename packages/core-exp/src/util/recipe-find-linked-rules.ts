@@ -11,7 +11,7 @@
  * @module
  */
 
-import {RecipeRule} from '../core-types';
+import {RecipeRule} from 'types';
 
 /**
  * @private

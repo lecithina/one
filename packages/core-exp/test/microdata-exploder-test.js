@@ -128,6 +128,7 @@ receptive fields are required.</p>
   objCreationResults.push((await WriteStorage.storeVersionedObject({
     type: 'OneTest$Email',
     messageID: 'dummy-123.123@dummy.com',
+    subject: 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
     from: [{
       type: 'ReferenceToId',
       idHash: objCreationResults[0].idHash
@@ -140,7 +141,6 @@ receptive fields are required.</p>
       idHash: objCreationResults[2].idHash
     }],
     date: 1438418318011,
-    subject: 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
     html: {
       type: 'ReferenceToClob',
       hash: clobResult.hash

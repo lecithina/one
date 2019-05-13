@@ -27,7 +27,7 @@
  */
 
 import {FindAccessibleObjectsFn} from './chum-exporter-find-objects';
-import {PersonObj, SHA256Hash} from './core-types';
+import {Person, SHA256Hash} from 'types';
 import {createMessageBus, MessageBusObj} from './message-bus';
 import {SimpleReadStream} from './storage-base-common';
 import {VersionedObjectResult} from './storage';
@@ -75,7 +75,7 @@ export const createAuthenticateFn = (
 
     MessageBus.send('log', 'AUTHENTICATE: ' + personIdHash + ' with ' + String(secret));
 
-    let storedPerson: VersionedObjectResult<PersonObj>;
+    let storedPerson: VersionedObjectResult<Person>;
 
     try {
         storedPerson = await getObjectByIdHash(personIdHash, 'Person');

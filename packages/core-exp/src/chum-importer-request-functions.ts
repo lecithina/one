@@ -42,10 +42,10 @@ export interface ImporterRequestFunctions {
     getBLOB: (hash: SHA256Hash, clob?: boolean) => Promise<FileCreation>;
     getCLOB: (hash: SHA256Hash) => Promise<FileCreation>;
     getObject: (hash: SHA256Hash, hashesForIdReferences: null | SHA256Hash[]) => Promise<AnyObjectCreation>;
-    getRecipe: (type: string) => Promise<VersionedObjectResult<RecipeObj>>;
+    getRecipe: (type: string) => Promise<VersionedObjectResult<Recipe>>;
 }
 
-import {OneObjectTypes, RecipeObj, SHA256Hash} from './core-types';
+import {OneObjectTypes, Recipe, SHA256Hash} from 'types';
 import {concatArrays} from './util/function';
 import {
     AnyObjectCreation,
@@ -253,7 +253,7 @@ export function createRequestFunctions (
      */
     async function sendGetRecipeRequest (
         type: string
-    ): Promise<VersionedObjectResult<RecipeObj>> {
+    ): Promise<VersionedObjectResult<Recipe>> {
         const microdata: unknown = await wsSend(
             MESSAGE_TYPES.RECIPE,
             type
@@ -268,7 +268,7 @@ export function createRequestFunctions (
         // This operation throws an Error (object) if it cannot completely parse the
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
-        const recipeObj: RecipeObj = convertMicrodataToObject(microdata, 'Recipe');
+        const recipeObj: Recipe = convertMicrodataToObject(microdata, 'Recipe');
 
         // TODO Recipes should be instance-registered right away to avoid problems when the app
         //   crashes between downloading objects of new types and registering those new recipes at

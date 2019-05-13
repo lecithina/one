@@ -12,7 +12,7 @@
  * to access the version map or the reverse map(s) for the given object.
  *
  * We used to pass ID hashes through from object creation to object use and also store them in
- * {@link ReferenceObj|Reference} objects when the reference pointed to a versioned object.
+ * {@link Reference|Reference} objects when the reference pointed to a versioned object.
  * Since we decided to remove the ID hash from all references unless they are (pure) ID
  * references the ID hash is frequently missing in many places where it is needed.
  *
@@ -38,7 +38,7 @@
  * @module
  */
 
-import {SHA256Hash} from './core-types';
+import {SHA256Hash} from 'types';
 import {createLruMap, LruMapObj} from './util/lru-map';
 import {calculateIdHash} from './microdata-to-id-hash';
 

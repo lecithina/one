@@ -8,13 +8,13 @@
  */
 
 /**
- * The function to create {@link PlanObj|Plan object} hashes has been extracted into its own
+ * The function to create {@link Plan|Plan object} hashes has been extracted into its own
  * module to avoid a circular import.
  * @private
  * @module
  */
 
-import {PlanObj, ReferenceObj, SHA256Hash} from './core-types';
+import {Plan, Reference, SHA256Hash} from 'types';
 import {createCryptoHash} from './system/crypto-helpers';
 
 /**
@@ -29,10 +29,10 @@ import {createCryptoHash} from './system/crypto-helpers';
  * temporary Plan object this leaves out the `startTime` property, and for the final Plan object
  * all properties only available after a Plan finished executing.
  * @static
- * @param {PlanObj} plan
+ * @param {Plan} plan
  * @returns {Promise<SHA256Hash>} Hash under which a Plan object is stored
  */
-export function calculatePlanHash (plan: PlanObj): Promise<SHA256Hash> {
+export function calculatePlanHash (plan: Plan): Promise<SHA256Hash> {
     return createCryptoHash(
         /*eslint-disable indent*/ // @formatter:off
         '<span itemscope itemtype="http://refin.io/Plan">' +
@@ -59,7 +59,7 @@ export function calculatePlanHash (plan: PlanObj): Promise<SHA256Hash> {
             (
                 plan.moduleDependency === undefined ?
                     '' :
-                    plan.moduleDependency.map(({hash}: ReferenceObj) =>
+                    plan.moduleDependency.map(({hash}: Reference) =>
                         '<span itemprop="moduleDependency" itemscope itemtype="http://refin.io/Reference">' +
                             '<a itemprop="hash" href="' + hash + '">' + hash + '</a>' +
                         '</span>'

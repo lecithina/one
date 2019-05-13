@@ -13,7 +13,7 @@
  * @module
  */
 
-import {OneObjectTypeNamesAndBinaryAndUTF8, ReferenceObj, SHA256Hash} from './core-types';
+import {OneObjectTypeNamesAndBinaryAndUTF8, Reference, SHA256Hash} from 'types';
 
 /**
  * Options object for Chum importer function
@@ -98,7 +98,7 @@ export interface AccessibleObjectsEventData {
  * @property {SHA256Hash[]} hashes
  */
 export interface ChumListOfTransfers {
-    objects: ReferenceObj[];
+    objects: Reference[];
     hashes: SHA256Hash[];
 }
 

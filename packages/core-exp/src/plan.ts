@@ -18,12 +18,12 @@
  * object can be included. The public API only gets to see the VersionedObjectResult array.
  * @private
  * @typedef {Object} PlanResult
- * @property {PlanObj} plan - A Plan object containing the results
+ * @property {Plan} plan - A Plan object containing the results
  * @property {SHA256Hash} planHash - The hash of the final Plan object
  * @property {AnyObjectCreation[]} results
  */
 export interface PlanResult {
-    plan: PlanObj;
+    plan: Plan;
     planHash: SHA256Hash;
     results: AnyObjectCreation[];
 }
@@ -78,10 +78,10 @@ import {
     BlobCreationResult,
     ClobCreationResult,
     ObjectCreationResult,
-    PlanObj,
-    ReferenceObj,
+    Plan,
+    Reference,
     SHA256Hash
-} from './core-types';
+} from 'types';
 // import {createMessageBus, MessageBusObj} from './message-bus';
 import {load as loadModule, LoadModule, requireModule} from './module-loader';
 import {hasRecipe} from './object-recipes';
@@ -260,14 +260,14 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
  * @private
  * @param {PlanOptions} planOptions - Plan options passed through from the Plan API function
  * @param {SHA256Hash} planHash - The SHA-256 of the Plan object for this Plan.
- * @param {PlanObj} planObj - The initial Plan object written to temporary storage
+ * @param {Plan} planObj - The initial Plan object written to temporary storage
  * @param {Array<*>} args - Arguments for the object-creation function of the given Plan module
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan
  */
 async function createNewPlanResult (
     planOptions: PlanOptions,
     planHash: SHA256Hash,
-    planObj: PlanObj,
+    planObj: Plan,
     args: ReadonlyArray<any>
 ): Promise<PlanResult> {
     const initialPlanObjMicrodata = convertObjToMicrodata(planObj);
@@ -391,7 +391,7 @@ async function createNewPlanResult (
     // unsorted, the ONE to-microdata converter will sort the resulting subset of microdata
     // <span> tags for the given property, which may differ from the order here in the
     // arrays (which we cannot rely on).
-    planObj.child = writerResults.subPlans.map((child: SHA256Hash): ReferenceObj => ({
+    planObj.child = writerResults.subPlans.map((child: SHA256Hash): Reference => ({
         type: 'Reference',
         hash: child
     }));
@@ -455,13 +455,13 @@ async function createNewPlanResult (
  * @param {PlanOptions} planOptions - Plan options passed through from the Plan API function
  * @param {boolean} pure - `true` for pure (idempotent) Plans, `false`for impure Plans
  * @param {Array<*>} args - Arguments for the object-creation function of the given Plan module
- * @returns {Promise<PlanObj>} Resolves with the Plan object (unsaved, just the JS object!)
+ * @returns {Promise<Plan>} Resolves with the Plan object (unsaved, just the JS object!)
  */
 async function buildInitialPlanObj (
     planOptions: PlanOptions,
     pure: boolean,
     args: ReadonlyArray<unknown>
-): Promise<PlanObj> {
+): Promise<Plan> {
     const planStartTime = Date.now();
 
     // The module-loading is "serialized" just in case - unsure if it's actually necessary, but
@@ -532,7 +532,7 @@ async function createObjectsWithPurePlan (
     planOptions: PlanOptions,
     args: ReadonlyArray<any>
 ): Promise<PlanResult> {
-    const planObj: PlanObj = await buildInitialPlanObj(planOptions, true, args);
+    const planObj: Plan = await buildInitialPlanObj(planOptions, true, args);
     const planHash: SHA256Hash = await calculatePlanHash(planObj);
 
     // 2. Check if such a pure Plan was run (and finished) previously
@@ -543,7 +543,7 @@ async function createObjectsWithPurePlan (
     let prevPlan;
 
     try {
-        prevPlan = await getObjectWithType<PlanObj>(planHash, 'Plan');
+        prevPlan = await getObjectWithType<Plan>(planHash, 'Plan');
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;
@@ -574,7 +574,7 @@ async function createObjectsWithImpurePlan (
     planOptions: PlanOptions,
     args: ReadonlyArray<any>
 ): Promise<PlanResult> {
-    const planObj: PlanObj = await buildInitialPlanObj(planOptions, false, args);
+    const planObj: Plan = await buildInitialPlanObj(planOptions, false, args);
     const planHash: SHA256Hash = await calculatePlanHash(planObj);
 
     // The "await" (some day) allows a complete async. stacktrace
@@ -613,14 +613,14 @@ function checkPlanParams (planOptions: PlanOptions): void {
  * @private
  * @static
  * @async
- * @param {PlanObj} planObj
+ * @param {Plan} planObj
  * @param {SHA256Hash} planHash
  * @param {InteractivePlanApi} planApiObj
  * @param {PlanWritersPromises} writers
  * @returns {Promise<void>}
  */
 /* async function waitForEndOfInteractivePlan (
-    planObj: PlanObj,
+    planObj: Plan,
     planHash: SHA256Hash,
     planApiObj: InteractivePlanApi,
     writers: PlanWritersPromises
@@ -672,7 +672,7 @@ function checkPlanParams (planOptions: PlanOptions): void {
     // unsorted, the ONE to-microdata converter will sort the resulting subset of microdata
     // <span> tags for the given property, which may differ from the order here in the
     // arrays (which we cannot rely on).
-    planObj.child = writerResults.subPlans.map((child: SHA256Hash): ReferenceObj => ({
+    planObj.child = writerResults.subPlans.map((child: SHA256Hash): Reference => ({
         type: 'Reference',
         hash: child
     }));
@@ -757,7 +757,7 @@ function checkPlanParams (planOptions: PlanOptions): void {
 ): Promise<InteractivePlanApi> {
     checkPlanParams(planOptions);
 
-    const planObj: PlanObj = await buildInitialPlanObj(planOptions, false, args);
+    const planObj: Plan = await buildInitialPlanObj(planOptions, false, args);
     const planHash: SHA256Hash = await calculatePlanHash(planObj);
     const initialPlanObjMicrodata = convertObjToMicrodata(planObj);
     const planStatus: FileCreationStatus = await writeUTF8TextFile(
