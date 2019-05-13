@@ -2,7 +2,7 @@
 
 import {Recipe} from 'types';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
-import {ORDERED_BY} from '../lib/core-types';
+import {ORDERED_BY} from '../lib/recipes';
 
 export const RECIPES: ReadonlyArray<Recipe> = [
     {

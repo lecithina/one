@@ -14,8 +14,6 @@ var _objectToMicrodata = require("../lib/object-to-microdata");
 
 var PromiseUtils = require("../lib/util/promise");
 
-var StorageUnversionedObjects = require("../lib/storage-unversioned-objects");
-
 var StorageBase = require("../lib/system/storage-base");
 
 var _versionMapQuery = require("../lib/version-map-query");
@@ -290,10 +288,10 @@ describe('Storage base test', () => {
     (0, _chai.expect)((await StorageBase.writeUTF8TextFile((0, _objectToMicrodata.convertObjToMicrodata)(finalPlanObj), '1111111111111111111111111111111111111111111111111111111111111111'))).to.deep.equal(_storage.CREATION_STATUS.NEW);
   });
   it('should load the system objects using fixed hash (INTERNAL API)', async () => {
-    (0, _chai.expect)((await StorageUnversionedObjects.getObjectWithType('1111111111111111111111111111111111111111111111111111111111111111', 'Plan'))).to.deep.equal(finalPlanObj);
+    (0, _chai.expect)((await (0, _storage.getObjectWithType)('1111111111111111111111111111111111111111111111111111111111111111', 'Plan'))).to.deep.equal(finalPlanObj);
   });
   it('should FAIL to load a non-existing object', async () => {
-    (0, _chai.expect)((await Storage.getObject('INVALID HASH').catch(err => ({
+    (0, _chai.expect)((await (0, _storage.getObject)('INVALID HASH').catch(err => ({
       isFileNotFoundError: err.name === 'FileNotFoundError'
     })))).to.deep.equal({
       isFileNotFoundError: true

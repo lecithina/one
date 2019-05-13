@@ -2,7 +2,7 @@
 
 var _chai = require("chai");
 
-var CoreTypes = require("../lib/core-types");
+var _recipes = require("../lib/recipes");
 
 var _microdataToObject = require("../lib/microdata-to-object");
 
@@ -235,7 +235,7 @@ describe('Microdata to Object conversion tests', () => {
     });
   });
   it('should convert Recipe object to microdata', () => {
-    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/Recipe">', '<span itemprop="name">Demo</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop1</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop2</span>', '<span itemprop="makeHref">true</span>', '<span itemprop="isId">true</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop3</span>', '<span itemprop="list">' + CoreTypes.ORDERED_BY.APP + '</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop4</span>', '<span itemprop="valueType">object</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop5</span>', '<span itemprop="referenceTo">["OneTest$Email","OneTest$Mailbox"]</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop6</span>', '<span itemprop="blobLink">true</span>', '</span>', '</span>'].join(''));
+    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/Recipe">', '<span itemprop="name">Demo</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop1</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop2</span>', '<span itemprop="makeHref">true</span>', '<span itemprop="isId">true</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop3</span>', '<span itemprop="list">' + _recipes.ORDERED_BY.APP + '</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop4</span>', '<span itemprop="valueType">object</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop5</span>', '<span itemprop="referenceTo">["OneTest$Email","OneTest$Mailbox"]</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop6</span>', '<span itemprop="blobLink">true</span>', '</span>', '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
       type: 'Recipe',
       name: 'Demo',
@@ -247,7 +247,7 @@ describe('Microdata to Object conversion tests', () => {
         makeHref: true
       }, {
         itemprop: 'prop3',
-        list: CoreTypes.ORDERED_BY.APP
+        list: _recipes.ORDERED_BY.APP
       }, {
         itemprop: 'prop4',
         valueType: 'object'

@@ -4,7 +4,7 @@
 
 import {expect} from 'chai';
 
-import {CORE_RECIPES} from '../lib/core-types';
+import {CORE_RECIPES} from '../lib/recipes';
 import {convertObjToMicrodata} from '../lib/object-to-microdata';
 import {convertMicrodataToObject} from '../lib/microdata-to-object';
 import {RECIPES} from './_register-types';

@@ -6,7 +6,7 @@ import {SHA256Hash} from 'types';
 
 import {expect} from 'chai';
 
-import * as CoreTypes from '../lib/core-types';
+import {ORDERED_BY} from '../lib/recipes';
 import {convertObjToMicrodata} from '../lib/object-to-microdata';
 
 import * as TestTypes from './_register-types';
@@ -634,7 +634,7 @@ describe('Object to Microdata conversion tests', () => {
                 },
                 {
                     itemprop: 'prop3',
-                    list: CoreTypes.ORDERED_BY.APP
+                    list: ORDERED_BY.APP
                 },
                 {
                     itemprop: 'prop4',
@@ -665,7 +665,7 @@ describe('Object to Microdata conversion tests', () => {
                 '</span>',
                 '<span itemprop="rule">',
                     '<span itemprop="itemprop">prop3</span>',
-                    '<span itemprop="list">' + CoreTypes.ORDERED_BY.APP + '</span>',
+                    '<span itemprop="list">' + ORDERED_BY.APP + '</span>',
                 '</span>',
                 '<span itemprop="rule">',
                     '<span itemprop="itemprop">prop4</span>',
