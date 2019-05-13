@@ -27,7 +27,7 @@ import {
     Recipe,
     RecipeRule
 } from 'types';
-import {CORE_RECIPES} from './core-types';
+import {CORE_RECIPES} from './recipes';
 import {createMessageBus, MessageBusObj} from './message-bus';
 import {findAllLinkedRules} from './util/recipe-find-linked-rules';
 import {ensureRecipeObj} from './util/type-checks';

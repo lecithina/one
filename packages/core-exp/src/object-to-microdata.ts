@@ -69,7 +69,7 @@ import {
     RecipeRule,
     ValueTypeStrings
 } from 'types';
-import {ORDERED_BY} from './core-types';
+import {ORDERED_BY} from './recipes';
 import {getRecipe, resolveRuleInheritance} from './object-recipes';
 import {stringify} from './util/sorted-stringify';
 import {getObjTypeName, isHash, isObject} from './util/type-checks';

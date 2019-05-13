@@ -337,7 +337,10 @@ async function processAllFiles (srcDir, targetDir, system) {
         await Promise.all(
             files
             .filter(file => file.endsWith('.d.ts') && !(join(srcDir, subDir, file) === join(targetDir, file)))
-            .map(file => {console.log(`COPYING ${join(srcDir, subDir, file)} => ${join(targetDir, file)}`); return file;})
+            .map(file => {
+                console.log(`COPYING ${join(srcDir, subDir, file)} => ${join(targetDir, file)}`);
+                return file;
+            })
             .map(file => copyFile(join(srcDir, subDir, file), join(targetDir, file)))
         );
     }

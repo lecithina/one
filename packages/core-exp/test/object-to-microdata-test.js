@@ -2,7 +2,7 @@
 
 var _chai = require("chai");
 
-var CoreTypes = require("../lib/core-types");
+var _recipes = require("../lib/recipes");
 
 var _objectToMicrodata = require("../lib/object-to-microdata");
 
@@ -269,7 +269,7 @@ describe('Object to Microdata conversion tests', () => {
         makeHref: true
       }, {
         itemprop: 'prop3',
-        list: CoreTypes.ORDERED_BY.APP
+        list: _recipes.ORDERED_BY.APP
       }, {
         itemprop: 'prop4',
         valueType: 'Map'
@@ -281,7 +281,7 @@ describe('Object to Microdata conversion tests', () => {
         blobLink: true
       }]
     });
-    (0, _chai.expect)(microdata).to.equal(['<span itemscope itemtype="http://refin.io/Recipe">', '<span itemprop="name">Demo</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop1</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop2</span>', '<span itemprop="makeHref">true</span>', '<span itemprop="isId">true</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop3</span>', '<span itemprop="list">' + CoreTypes.ORDERED_BY.APP + '</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop4</span>', '<span itemprop="valueType">Map</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop5</span>', '<span itemprop="referenceTo">["OneTest$Email","OneTest$Mailbox"]</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop6</span>', '<span itemprop="blobLink">true</span>', '</span>', '</span>'].join(''));
+    (0, _chai.expect)(microdata).to.equal(['<span itemscope itemtype="http://refin.io/Recipe">', '<span itemprop="name">Demo</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop1</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop2</span>', '<span itemprop="makeHref">true</span>', '<span itemprop="isId">true</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop3</span>', '<span itemprop="list">' + _recipes.ORDERED_BY.APP + '</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop4</span>', '<span itemprop="valueType">Map</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop5</span>', '<span itemprop="referenceTo">["OneTest$Email","OneTest$Mailbox"]</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop6</span>', '<span itemprop="blobLink">true</span>', '</span>', '</span>'].join(''));
   });
   it('should convert nested key-value map object to key-value map microdata', () => {
     const microdata = (0, _objectToMicrodata.convertObjToMicrodata)({

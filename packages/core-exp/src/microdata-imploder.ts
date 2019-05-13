@@ -68,7 +68,7 @@ import {
     ReferenceToId,
     SHA256Hash
 } from 'types';
-import {ORDERED_BY} from './core-types';
+import {ORDERED_BY} from './recipes';
 import {readBlobAsBase64} from './storage-streams-common';
 import {ArrayValueMap, createArrayValueMap} from './util/function';
 import {parseHeader, parseInnerObject, ParseContext} from './microdata-to-object';

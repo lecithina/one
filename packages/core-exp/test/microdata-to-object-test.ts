@@ -6,7 +6,7 @@ import {expect} from 'chai';
 
 import {OneTest$TypeTest} from 'types';
 
-import * as CoreTypes from '../lib/core-types';
+import {ORDERED_BY} from '../lib/recipes';
 import {convertMicrodataToObject} from '../lib/microdata-to-object';
 import * as ObjectUtils from '../lib/util/object';
 
@@ -680,7 +680,7 @@ describe('Microdata to Object conversion tests', () => {
                 '</span>',
                 '<span itemprop="rule">',
                     '<span itemprop="itemprop">prop3</span>',
-                    '<span itemprop="list">' + CoreTypes.ORDERED_BY.APP + '</span>',
+                    '<span itemprop="list">' + ORDERED_BY.APP + '</span>',
                 '</span>',
                 '<span itemprop="rule">',
                     '<span itemprop="itemprop">prop4</span>',
@@ -721,7 +721,7 @@ describe('Microdata to Object conversion tests', () => {
                 },
                 {
                     itemprop: 'prop3',
-                    list: CoreTypes.ORDERED_BY.APP
+                    list: ORDERED_BY.APP
                 },
                 {
                     itemprop: 'prop4',

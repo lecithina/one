@@ -20,10 +20,11 @@ import {
     Reference,
     ReferenceToBlob,
     ReferenceToClob,
-    ReferenceToId, SHA256Hash,
+    ReferenceToId,
+    SHA256Hash,
     ValueTypeStrings
 } from 'types';
-import {CORE_RECIPES, ORDERED_BY} from '../core-types';
+import {CORE_RECIPES, ORDERED_BY} from '../recipes';
 import {InteractivePlanApi} from '../plan';
 import {FileCreation} from '../storage';
 import {EventSource, EventSourceConsumer} from './event-source';

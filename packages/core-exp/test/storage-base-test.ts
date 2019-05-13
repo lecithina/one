@@ -12,7 +12,6 @@ import * as ObjectUtils from '../lib/util/object';
 import * as ObjectRecipes from '../lib/object-recipes';
 import {convertObjToMicrodata} from '../lib/object-to-microdata';
 import * as PromiseUtils from '../lib/util/promise';
-import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects';
 import * as StorageBase from '../lib/system/storage-base';
 import {getAllVersionMapEntries} from '../lib/version-map-query';
 import {calculatePlanHash} from '../lib/plan-hash';
@@ -28,7 +27,8 @@ import {
     VersionMapEntry,
     VERSION_UPDATES,
     WriteStorageApi,
-    VersionedObjectResult
+    VersionedObjectResult,
+    getObject
 } from '../lib/storage';
 
 import * as StorageTestInit from './_storage-helpers';
@@ -429,7 +429,7 @@ describe('Storage base test', () => {
 
     it('should load the system objects using fixed hash (INTERNAL API)', async () => {
         expect(
-            await StorageUnversionedObjects.getObjectWithType(
+            await getObjectWithType(
                 '1111111111111111111111111111111111111111111111111111111111111111' as SHA256Hash,
                 'Plan'
             )
@@ -438,8 +438,7 @@ describe('Storage base test', () => {
 
     it('should FAIL to load a non-existing object', async () => {
         expect(
-            // @ts-ignore - invalid hash
-            await Storage.getObject('INVALID HASH')
+            await getObject('INVALID HASH' as SHA256Hash)
             .catch((err: any) => ({isFileNotFoundError: err.name === 'FileNotFoundError'}))
         )
         .to.deep.equal({isFileNotFoundError: true});
