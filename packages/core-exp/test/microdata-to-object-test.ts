@@ -4,10 +4,11 @@
 
 import {expect} from 'chai';
 
+import {OneTest$TypeTest} from 'types';
+
 import * as CoreTypes from '../lib/core-types';
 import {convertMicrodataToObject} from '../lib/microdata-to-object';
 import * as ObjectUtils from '../lib/util/object';
-import {OneTest$TypeTestObj} from './_register-types';
 
 import * as TestTypes from './_register-types';
 
@@ -433,7 +434,7 @@ describe('Microdata to Object conversion tests', () => {
     });
 
     it('should convert "OneTest$TypeTest" microdata to object', () => {
-        const obj: OneTest$TypeTestObj = convertMicrodataToObject([
+        const obj: OneTest$TypeTest = convertMicrodataToObject([
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
                 '<span itemprop="string">winfried</span>',

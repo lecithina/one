@@ -5,7 +5,7 @@
 import {expect} from 'chai';
 
 import {clone} from '../lib/util/clone-object';
-import {AnyObject} from '../lib/core-types';
+import {AnyObject} from 'types';
 import {uniqueArrayFromArray} from '../lib/util/function';
 import {isString} from '../lib/util/type-checks';
 

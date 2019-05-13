@@ -93,7 +93,7 @@ export interface StopIteratorError extends Error {
     name: 'StopIteratorError';
 }
 
-import {OneObjectTypes, SHA256Hash} from './core-types';
+import {OneObjectTypes, SHA256Hash} from 'types';
 import {VersionMapEntry} from './storage';
 import {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {flat} from './util/function';

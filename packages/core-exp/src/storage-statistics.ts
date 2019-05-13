@@ -13,7 +13,7 @@
  * @module
  */
 
-import {SHA256Hash} from './core-types';
+import {SHA256Hash} from 'types';
 import {exists, getFileType, listAllObjectHashes} from './system/storage-base';
 
 /**

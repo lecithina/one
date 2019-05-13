@@ -12,6 +12,8 @@
  * @module
  */
 
+import {OneObjectTypeNamesAndBinaryAndUTF8} from 'types';
+
 /**
  * Type of function in {@link HashesCollectionApi} to add hashes to the collection
  * @typedef {Function} AddHashToCollection
@@ -56,7 +58,7 @@ export interface HashesCollectionApi {
  */
 type AccessibleObjectsEventFn = (data: AccessibleObjectsEventData) => Promise<void>;
 
-import {SHA256Hash} from './core-types';
+import {SHA256Hash} from 'types';
 import {IteratorCbParam} from './object-graph-iterator';
 import {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
@@ -183,7 +185,7 @@ const createWaitForRemoteToCatchUpFn = (
 
 /**
  * Creates an environment that manages the collection of hashes collected a) by the object graph
- * iterator that starts from all {@link AccessObj|Access[Mutable] objects} granting access to
+ * iterator that starts from all {@link Access|Access[Mutable] objects} granting access to
  * the remote instance, and b) if `keepRunning` is `true` for any objects created while the
  * remote instance remains connected that it should have access to, or that it gains access to
  * because new rights are created. Hashes are removed from the collection when they are sent to
@@ -278,7 +280,11 @@ export function createChumExporterCollector (
             return;
         }
 
-        collectedHashes.push([data.hash, data.obj.type, data.hashesForIdReferences]);
+        collectedHashes.push([
+            data.hash,
+            data.obj.type as OneObjectTypeNamesAndBinaryAndUTF8,
+            data.hashesForIdReferences
+        ]);
 
         // The iterator does not (cannot) descend into BLOB/CLOB links and the version map updates
         // also only yield the object itself. That means BLOB links (i.e. everything that is not

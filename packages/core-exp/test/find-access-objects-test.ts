@@ -7,47 +7,48 @@ import {expect} from 'chai';
 // Load the logger module - it will listen on the MessageBus and log certain events
 // require('../lib/logger.js').start();
 
+import {OneTest$Email} from 'types';
+
 import * as Storage from '../lib/storage';
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectUtils from '../lib/util/object';
 import * as FindAccessObjects from '../lib/find-access-objects';
 import * as TypeChecks from '../lib/util/type-checks';
-import {AccessObj, GroupObj, PersonObj, RecipeObj, SHA256Hash} from '../lib/core-types';
+import {Access, Group, Person, Recipe, SHA256Hash} from 'types';
 import {VersionedObjectResult} from '../lib/storage';
-import {OneTest$EmailObj} from './_register-types';
 import * as StorageTestInit from './_storage-helpers';
 
 const isHash = TypeChecks.isHash;
 
-const person1: PersonObj = {
+const person1: Person = {
     type: 'Person',
     email: 'winfried@mail.com'
 };
 
-const person2: PersonObj = {
+const person2: Person = {
     type: 'Person',
     email: 'foo@test.com'
 };
 
-const person3: PersonObj = {
+const person3: Person = {
     type: 'Person',
     email: 'demo@foox.com',
     name: 'Demo Foo'
 };
 
-let email1: OneTest$EmailObj;
+let email1: OneTest$Email;
 let email1Hash: SHA256Hash;
 let email1IdHash: SHA256Hash;
 
-let email2: OneTest$EmailObj;
+let email2: OneTest$Email;
 let email2Hash: SHA256Hash;
 let email2IdHash: SHA256Hash;
 
-let email3: OneTest$EmailObj;
+let email3: OneTest$Email;
 let email3Hash: SHA256Hash;
 let email3IdHash: SHA256Hash;
 
-const unversionedObj: RecipeObj = {
+const unversionedObj: Recipe = {
     type: 'Recipe',
     name: 'Demo',
     rule: [
@@ -96,24 +97,24 @@ describe('Find accessible objects test', () => {
                 date: 1438418318011,
                 rawEmail: {
                     type: 'ReferenceToBlob',
-                    hash: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
+                    hash: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash
                 },
                 html: {
                     type: 'ReferenceToClob',
-                    hash: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4'
+                    hash: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' as SHA256Hash
                 },
                 text: {
                     type: 'ReferenceToBlob',
-                    hash: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+                    hash: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' as SHA256Hash
                 },
                 attachment: [
                     {
                         type: 'ReferenceToBlob',
-                        hash: '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'
+                        hash: '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' as SHA256Hash
                     },
                     {
                         type: 'ReferenceToBlob',
-                        hash: 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+                        hash: 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash
                     }
                 ]
             };
@@ -131,24 +132,24 @@ describe('Find accessible objects test', () => {
                 date: 1438418318022,
                 rawEmail: {
                     type: 'ReferenceToBlob',
-                    hash: '123425d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
+                    hash: '123425d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash
                 },
                 html: {
                     type: 'ReferenceToClob',
-                    hash: '1234c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4'
+                    hash: '1234c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' as SHA256Hash
                 },
                 text: {
                     type: 'ReferenceToBlob',
-                    hash: '1234d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+                    hash: '1234d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' as SHA256Hash
                 },
                 attachment: [
                     {
                         type: 'ReferenceToBlob',
-                        hash: '12343c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'
+                        hash: '12343c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' as SHA256Hash
                     },
                     {
                         type: 'ReferenceToBlob',
-                        hash: '1234eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+                        hash: '1234eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash
                     }
                 ]
             };
@@ -166,24 +167,24 @@ describe('Find accessible objects test', () => {
                 date: 1438418318033,
                 rawEmail: {
                     type: 'ReferenceToBlob',
-                    hash: '000025d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
+                    hash: '000025d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash
                 },
                 html: {
                     type: 'ReferenceToClob',
-                    hash: '0000c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4'
+                    hash: '0000c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' as SHA256Hash
                 },
                 text: {
                     type: 'ReferenceToBlob',
-                    hash: '0000d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+                    hash: '0000d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' as SHA256Hash
                 },
                 attachment: [
                     {
                         type: 'ReferenceToBlob',
-                        hash: '00003c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'
+                        hash: '00003c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' as SHA256Hash
                     },
                     {
                         type: 'ReferenceToBlob',
-                        hash: '0000eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+                        hash: '0000eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash
                     }
                 ]
             };
@@ -467,7 +468,7 @@ describe('Find accessible objects test', () => {
         const accessibleHashes1 = await FindAccessObjects.findForPerson(person1IdHash);
         const accessibleHashes2 = await FindAccessObjects.findForPerson(person2IdHash);
 
-        const email1Access: AccessObj = {
+        const email1Access: Access = {
             type: 'AccessMutable',
             object: {
                 type: 'Reference',
@@ -486,7 +487,7 @@ describe('Find accessible objects test', () => {
             group: []
         };
 
-        const email2Access: AccessObj = {
+        const email2Access: Access = {
             type: 'AccessMutable',
             object: {
                 type: 'Reference',
@@ -501,7 +502,7 @@ describe('Find accessible objects test', () => {
             group: []
         };
 
-        const email3Access: AccessObj = {
+        const email3Access: Access = {
             type: 'AccessMutable',
             object: {
                 type: 'Reference',
@@ -516,7 +517,7 @@ describe('Find accessible objects test', () => {
             group: []
         };
 
-        const refObjAccess: AccessObj = {
+        const refObjAccess: Access = {
             type: 'AccessMutable',
             object: {
                 type: 'Reference',
@@ -531,7 +532,7 @@ describe('Find accessible objects test', () => {
             group: []
         };
 
-        const unversionedObjAccess: AccessObj = {
+        const unversionedObjAccess: Access = {
             type: 'Access',
             object: {
                 type: 'Reference',
@@ -587,7 +588,7 @@ describe('Find accessible objects test', () => {
     });
 
     it('should create Access object for a group', async () => {
-        const group: GroupObj = {
+        const group: Group = {
             type: 'Group',
             name: 'TestGroup1',
             personId: [
@@ -598,7 +599,7 @@ describe('Find accessible objects test', () => {
             ]
         };
 
-        const groupResult: VersionedObjectResult<GroupObj> = await Storage.createSingleObjectThroughPurePlan(
+        const groupResult: VersionedObjectResult<Group> = await Storage.createSingleObjectThroughPurePlan(
             {
                 module: '@one/identity',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -644,7 +645,7 @@ describe('Find accessible objects test', () => {
             ]
         );
 
-        const expectedAccessObj: AccessObj = {
+        const expectedAccessObj: Access = {
             type: 'AccessMutable',
             object: {
                 type: 'Reference',
@@ -677,7 +678,7 @@ describe('Find accessible objects test', () => {
     it('should find all accessible Access object hashes (with group)', async () => {
         const accessibleHashes = await FindAccessObjects.findForPerson(person2IdHash);
 
-        const email1Access: AccessObj = {
+        const email1Access: Access = {
             type: 'AccessMutable',
             object: {
                 type: 'Reference',
@@ -706,7 +707,7 @@ describe('Find accessible objects test', () => {
             ]
         };
 
-        const email3Access: AccessObj = {
+        const email3Access: Access = {
             type: 'AccessMutable',
             object: {
                 type: 'Reference',
@@ -721,7 +722,7 @@ describe('Find accessible objects test', () => {
             group: []
         };
 
-        const unversionedObjAccess: AccessObj = {
+        const unversionedObjAccess: Access = {
             type: 'Access',
             object: {
                 type: 'Reference',
@@ -764,7 +765,7 @@ describe('Find accessible objects test', () => {
         // INCOMPLETE TEST, only the most obvious cases
 
         for (const {hash} of accessibleHashes1) {
-            const accessObj: AccessObj = await Storage.getObjectWithType(
+            const accessObj: Access = await Storage.getObjectWithType(
                 hash,
                 ['Access', 'AccessMutable']
             );
@@ -774,7 +775,7 @@ describe('Find accessible objects test', () => {
         }
 
         for (const {hash} of accessibleHashes2) {
-            const accessObj: AccessObj = await Storage.getObjectWithType(
+            const accessObj: Access = await Storage.getObjectWithType(
                 hash,
                 ['Access', 'AccessMutable']
             );
@@ -784,7 +785,7 @@ describe('Find accessible objects test', () => {
         }
 
         for (const {hash} of [...accessibleHashes1, ...accessibleHashes2, ...accessibleHashes3]) {
-            const accessObj: AccessObj = await Storage.getObjectWithType(
+            const accessObj: Access = await Storage.getObjectWithType(
                 hash,
                 ['Access', 'AccessMutable']
             );

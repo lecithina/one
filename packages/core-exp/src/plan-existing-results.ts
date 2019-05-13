@@ -16,9 +16,9 @@ import {
     ObjectCreationResult,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
-    PlanObj,
+    Plan,
     SHA256Hash
-} from './core-types';
+} from 'types';
 import {PlanResult} from './plan';
 import {
     AnyObjectCreation,
@@ -143,13 +143,13 @@ async function createPreviousVersionedObjectCreation (
  * We find out if it finished by trying to load the Plan's matching Plan object.
  * @private
  * @param {SHA256Hash} planHash
- * @param {PlanObj} planObj
+ * @param {Plan} planObj
  * @param {PlanOptions} planOptions
  * @returns {Promise<PlanResult>}
  */
 export async function handleExistingPurePlan (
     planHash: SHA256Hash,
-    planObj: PlanObj,
+    planObj: Plan,
     {
         versionMapPolicy = {}
     }: PlanOptions,

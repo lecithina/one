@@ -32,7 +32,7 @@ import {
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
     SHA256Hash
-} from './core-types';
+} from 'types';
 import {PlanResult, PlanWritersPromises} from './plan';
 import {SimpleWriteStream} from './storage-base-common';
 import {
@@ -40,7 +40,7 @@ import {
     FileCreation,
     PlanOptions,
     UnversionedObjectResult,
-    VersionedObjectResult,
+    VersionedObjectResult, VersionMapUpdatePolicy,
     WriteStorageApi
 } from './storage';
 import {isVersionedObjectType} from './object-recipes';
@@ -66,7 +66,7 @@ import {isFunction} from './util/type-checks';
  */
 export function createPlanStorageAPI (
     {
-        versionMapPolicy = {}
+        versionMapPolicy = {} as VersionMapUpdatePolicy
     }: PlanOptions,
     planHash: SHA256Hash,
     checkPlanParams: (opt: PlanOptions) => void,

@@ -8,13 +8,13 @@ exports.init = init;
 exports.getAllFileHashesOfType = getAllFileHashesOfType;
 exports.deleteTestDB = void 0;
 
-var Instance = require("../lib/instance");
+var _instance = require("../lib/instance");
 
-var StorageBase = require("../lib/system/storage-base");
+var _storageBase = require("../lib/system/storage-base");
 
-var Storage = require("../lib/storage");
+var _promise = require("../lib/util/promise");
 
-var PromiseUtils = require("../lib/util/promise");
+var _storage = require("../lib/storage");
 
 var TestTypes = require("./_register-types");
 
@@ -22,7 +22,7 @@ const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === 
 const defaultDbName = 'testDb';
 const deleteTestDB = isBrowser ? (dbKey = defaultDbName) => {
   return new Promise((resolve, reject) => {
-    Instance.closeInstance();
+    (0, _instance.closeInstance)();
     let database = null;
 
     try {
@@ -96,8 +96,8 @@ const deleteTestDB = isBrowser ? (dbKey = defaultDbName) => {
   };
 
   const dir = path.join('test', folder);
-  Instance.closeInstance();
-  return PromiseUtils.retry(() => deleteDirectory(dir).catch(err => {
+  (0, _instance.closeInstance)();
+  return (0, _promise.retry)(() => deleteDirectory(dir).catch(err => {
     if (err.code !== 'ENOENT') {
       return Promise.reject(err);
     }
@@ -108,10 +108,10 @@ const deleteTestDB = isBrowser ? (dbKey = defaultDbName) => {
 exports.deleteTestDB = deleteTestDB;
 
 function createCodeModule(name, code) {
-  return Storage.createSingleObjectThroughPurePlan({
+  return (0, _storage.createSingleObjectThroughPurePlan)({
     module: '@one/module-importer',
     versionMapPolicy: {
-      '*': Storage.VERSION_UPDATES.NONE
+      '*': _storage.VERSION_UPDATES.NONE
     }
   }, {
     moduleName: name,
@@ -125,7 +125,7 @@ async function init(email = 'test@test.com', instanceName = 'test', dbKey = defa
     await module.exports.deleteTestDB(dbKey);
   }
 
-  const instanceObj = await Instance.initInstance({
+  const instanceObj = await (0, _instance.initInstance)({
     type: 'InstanceOptions',
     email,
     instanceName,
@@ -141,7 +141,7 @@ async function init(email = 'test@test.com', instanceName = 'test', dbKey = defa
 }
 
 async function getAllFileHashesOfType(type) {
-  const hashes = await StorageBase.listAllObjectHashes();
-  const types = await Promise.all(hashes.map(StorageBase.getFileType));
+  const hashes = await (0, _storageBase.listAllObjectHashes)();
+  const types = await Promise.all(hashes.map(_storageBase.getFileType));
   return hashes.filter((_hash, index) => types[index] === type);
 }

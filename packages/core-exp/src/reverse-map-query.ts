@@ -59,7 +59,7 @@
  * @module
  */
 
-import {SHA256Hash} from './core-types';
+import {SHA256Hash} from 'types';
 import {ReverseMapEntry} from './reverse-map-updater';
 import {VersionMapEntry} from './storage';
 import {ArrayValueMap, createArrayValueMap} from './util/function';
@@ -230,8 +230,8 @@ async function filterNonCurrentLinks (
  * is the case.
  *
  * The original use case for this function is checking access rights: Both
- * {@link AccessObj|Access} and {@link GroupObj|Group} objects are versioned, and both only
- * grant access through the latest version. If a {@link PersonObj|Person} once was member of a
+ * {@link Access|Access} and {@link Group|Group} objects are versioned, and both only
+ * grant access through the latest version. If a {@link Person|Person} once was member of a
  * group but is not a member in the latest version of the group they should not get access.
  * Similar for Access objects which revoke a previously granted right.
  * @static

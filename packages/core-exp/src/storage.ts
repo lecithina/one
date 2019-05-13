@@ -278,7 +278,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * Plans started using the {@link WriteStorageApi} object's methods
  * `createSingleObjectThroughSubPlan` and `createManyObjectsThroughSubPlan` given to the
  * `createObjects` function of a module executed through a Plan are sub-Plans under the current
- * Plan and listed in the current Plan's final {@link PlanObj|``} object's `child` array
+ * Plan and listed in the current Plan's final {@link Plan|``} object's `child` array
  * property. This option is not applied to sub-Plans executed within this Plan. They get their
  * options from their own Plan invocations.
  *
@@ -473,9 +473,9 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
  * Plan module.
  * @global
  * @typedef {Object} SetAccessParam
- * @property {ReferenceObj} [object] - A reference to the unversioned or versioned object for which
+ * @property {Reference} [object] - A reference to the unversioned or versioned object for which
  * access rights are set
- * @property {ReferenceToIdObj} [id] - An ID reference to the ID object of a versioned object for
+ * @property {ReferenceToId} [id] - An ID reference to the ID object of a versioned object for
  * which access rights are set *for all current and future versions*
  * @property {('replace'|'add')} mode - If there already is an Access object, add to its list of
  * grant hashes or ignore its contents and let the new Access object exclusively use the data
@@ -483,10 +483,10 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
  * this piece of information each time access is set. This is to prevent errors when the code
  * makes an assumption but during runtime the actual behavior depends on if there is a previous
  * Access object or not.
- * @property {ReferenceToIdObj[]} person - An array of references to Person ID objects to whom
+ * @property {ReferenceToId[]} person - An array of references to Person ID objects to whom
  * access is granted. All versions of A reference Person ID object are granted access - versions
  * in space (Person) vs. versions in time (Group) access.
- * @property {ReferenceToIdObj[]} group - An array of references to  Group ID objects to whom
+ * @property {ReferenceToId[]} group - An array of references to  Group ID objects to whom
  * access is granted. Only the latest version (at the time of actual access attempt) is granted
  * access - versions in space (Person) vs. versions in time (Group) access.
  *
@@ -500,10 +500,10 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
  * the Plan's options).
  */
 export interface SetAccessParam {
-    object?: ReferenceObj;
-    id?: ReferenceToIdObj;
-    person: ReferenceToIdObj[];
-    group: ReferenceToIdObj[];
+    object?: Reference;
+    id?: ReferenceToId;
+    person: ReferenceToId[];
+    group: ReferenceToId[];
     mode: SetAccessMode;
 }
 
@@ -566,10 +566,10 @@ import {
     OneUnversionedObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
-    ReferenceObj,
-    ReferenceToIdObj,
+    Reference,
+    ReferenceToId,
     SHA256Hash
-} from './core-types';
+} from 'types';
 import {MICRODATA_START, calculateIdHashOfObj} from './util/object';
 import {
     CREATION_STATUS,

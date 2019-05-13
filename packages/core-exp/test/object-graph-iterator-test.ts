@@ -8,11 +8,10 @@ import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectUtils from '../lib/util/object';
 import * as Storage from '../lib/storage';
 import {iterateGraphFromObject} from '../lib/object-graph-iterator';
-import {SHA256Hash} from '../lib/core-types';
+import {OneTest$VersionedReferenceTest, SHA256Hash} from 'types';
 import {IteratorCbParam} from '../lib/object-graph-iterator';
 import {WriteStorageApi} from '../lib/storage';
 
-import {OneTest$VersionedReferenceTestObj} from './_register-types';
 import * as StorageTestInit from './_storage-helpers';
 import {start} from '../lib/logger';
 
@@ -94,7 +93,7 @@ declare function clone<O extends Record<string, any>>(objectToBeCloned: O): O;
  */
 async function createTestObjects (WriteStorage: WriteStorageApi) {
     // TEMPLATE
-    const o: OneTest$VersionedReferenceTestObj = {
+    const o: OneTest$VersionedReferenceTest = {
         type: 'OneTest$VersionedReferenceTest',
         name: '',
         versionedRef: [],
@@ -106,10 +105,10 @@ async function createTestObjects (WriteStorage: WriteStorageApi) {
 
     // o1
 
-    const o111: OneTest$VersionedReferenceTestObj = clone(o);
+    const o111: OneTest$VersionedReferenceTest = clone(o);
     o111.name = 'o111';
 
-    const o11: OneTest$VersionedReferenceTestObj = clone(o);
+    const o11: OneTest$VersionedReferenceTest = clone(o);
     o11.name = 'o11';
     o11.versionedRef = [
         {
@@ -129,10 +128,10 @@ async function createTestObjects (WriteStorage: WriteStorageApi) {
         }
     ];
 
-    const o12: OneTest$VersionedReferenceTestObj = clone(o);
+    const o12: OneTest$VersionedReferenceTest = clone(o);
     o12.name = 'o12';
 
-    const o1: OneTest$VersionedReferenceTestObj = clone(o);
+    const o1: OneTest$VersionedReferenceTest = clone(o);
     o1.name = 'o1';
     o1.versionedRef = [
         {
@@ -148,7 +147,7 @@ async function createTestObjects (WriteStorage: WriteStorageApi) {
 
     // o2
 
-    const o21111: OneTest$VersionedReferenceTestObj = clone(o);
+    const o21111: OneTest$VersionedReferenceTest = clone(o);
     o21111.name = 'o21111';
     o21111.idRef = [
         {
@@ -157,7 +156,7 @@ async function createTestObjects (WriteStorage: WriteStorageApi) {
         }
     ];
 
-    const o2111: OneTest$VersionedReferenceTestObj = clone(o);
+    const o2111: OneTest$VersionedReferenceTest = clone(o);
     o2111.name = 'o2111';
     o2111.versionedRef = [
         {
@@ -173,7 +172,7 @@ async function createTestObjects (WriteStorage: WriteStorageApi) {
         }
     ];
 
-    const o211: OneTest$VersionedReferenceTestObj = clone(o);
+    const o211: OneTest$VersionedReferenceTest = clone(o);
     o211.name = 'o211';
     o211.versionedRef = [
         {
@@ -182,7 +181,7 @@ async function createTestObjects (WriteStorage: WriteStorageApi) {
         }
     ];
 
-    const o21: OneTest$VersionedReferenceTestObj = clone(o);
+    const o21: OneTest$VersionedReferenceTest = clone(o);
     o21.name = 'o21';
     o21.versionedRef = [
         {
@@ -191,10 +190,10 @@ async function createTestObjects (WriteStorage: WriteStorageApi) {
         }
     ];
 
-    const o22: OneTest$VersionedReferenceTestObj = clone(o);
+    const o22: OneTest$VersionedReferenceTest = clone(o);
     o22.name = 'o22';
 
-    const o23: OneTest$VersionedReferenceTestObj = clone(o);
+    const o23: OneTest$VersionedReferenceTest = clone(o);
     o23.name = 'o23';
     o23.idRef = [
         {
@@ -203,7 +202,7 @@ async function createTestObjects (WriteStorage: WriteStorageApi) {
         }
     ];
 
-    const o24: OneTest$VersionedReferenceTestObj = clone(o);
+    const o24: OneTest$VersionedReferenceTest = clone(o);
     o24.name = 'o24';
     o24.versionedRef = [
         {
@@ -218,7 +217,7 @@ async function createTestObjects (WriteStorage: WriteStorageApi) {
         }
     ];
 
-    const o2: OneTest$VersionedReferenceTestObj = clone(o);
+    const o2: OneTest$VersionedReferenceTest = clone(o);
     o2.name = 'o2';
     o2.versionedRef = [
         {
@@ -242,18 +241,18 @@ async function createTestObjects (WriteStorage: WriteStorageApi) {
 
     // o3
 
-    const o3111: OneTest$VersionedReferenceTestObj = clone(o);
+    const o3111: OneTest$VersionedReferenceTest = clone(o);
     o3111.name = 'o3111';
 
-    const o3112: OneTest$VersionedReferenceTestObj = clone(o);
+    const o3112: OneTest$VersionedReferenceTest = clone(o);
     o3112.name = 'o3112';
 
 
     // EXTRA: This will be connected to the graph only by an old version of node o311
-    const o3113SemiOrphan: OneTest$VersionedReferenceTestObj = clone(o);
+    const o3113SemiOrphan: OneTest$VersionedReferenceTest = clone(o);
     o3113SemiOrphan.name = 'o3113-semiOrphan';
 
-    const o311v1: OneTest$VersionedReferenceTestObj = clone(o);
+    const o311v1: OneTest$VersionedReferenceTest = clone(o);
     o311v1.name = 'o311';
     // VERSION #1
     o311v1.versionedRef = [
@@ -272,7 +271,7 @@ async function createTestObjects (WriteStorage: WriteStorageApi) {
     ];
 
     // VERSION #2
-    const o311v2: OneTest$VersionedReferenceTestObj = clone(o311v1);
+    const o311v2: OneTest$VersionedReferenceTest = clone(o311v1);
     o311v2.versionedRef = [
         {
             type: 'Reference',
@@ -284,10 +283,10 @@ async function createTestObjects (WriteStorage: WriteStorageApi) {
         }
     ];
 
-    const o312: OneTest$VersionedReferenceTestObj = clone(o);
+    const o312: OneTest$VersionedReferenceTest = clone(o);
     o312.name = 'o312';
 
-    const o31: OneTest$VersionedReferenceTestObj = clone(o);
+    const o31: OneTest$VersionedReferenceTest = clone(o);
     o31.name = 'o31';
     o31.versionedRef = [
         {
@@ -306,7 +305,7 @@ async function createTestObjects (WriteStorage: WriteStorageApi) {
         }
     ];
 
-    const o3: OneTest$VersionedReferenceTestObj = clone(o);
+    const o3: OneTest$VersionedReferenceTest = clone(o);
     o3.name = 'o3';
     o3.versionedRef = [
         {
@@ -318,7 +317,7 @@ async function createTestObjects (WriteStorage: WriteStorageApi) {
 
     // ROOT
 
-    const root: OneTest$VersionedReferenceTestObj = clone(o);
+    const root: OneTest$VersionedReferenceTest = clone(o);
     root.name = 'root';
     root.versionedRef = [
         {
@@ -558,7 +557,7 @@ describe('Object graph iterator test', () => {
     it(
         'Should ignore duplicates and use only the latest version of versioned objects',
         async () => {
-            const idObj: OneTest$VersionedReferenceTestObj = {
+            const idObj: OneTest$VersionedReferenceTest = {
                 type: 'OneTest$VersionedReferenceTest',
                 name: 'root'
             };
@@ -671,7 +670,7 @@ describe('Object graph iterator test', () => {
     );
 
     it('Should stop iteration with rejection when the callback function throws', async () => {
-        const idObj = {
+        const idObj: OneTest$VersionedReferenceTest = {
             type: 'OneTest$VersionedReferenceTest',
             name: 'root'
         };
@@ -731,7 +730,7 @@ describe('Object graph iterator test', () => {
     it(
         'Should stop iteration without rejection using special Error name in callback',
         async () => {
-            const idObj = {
+            const idObj: OneTest$VersionedReferenceTest = {
                 type: 'OneTest$VersionedReferenceTest',
                 name: 'root'
             };

@@ -2,12 +2,15 @@
 
 /* eslint-disable no-console, @typescript-eslint/no-var-requires, @typescript-eslint/no-use-before-define */
 
-import * as Instance from '../lib/instance';
-import * as StorageBase from '../lib/system/storage-base';
-import * as Storage from '../lib/storage';
-import * as PromiseUtils from '../lib/util/promise';
-import {InstanceObj, ModuleObj, SHA256Hash} from '../lib/core-types';
-import {VersionedObjectResult} from '../lib/storage';
+import {closeInstance, initInstance} from '../lib/instance';
+import {getFileType, listAllObjectHashes} from '../lib/system/storage-base';
+import {retry} from '../lib/util/promise';
+import {Instance, Module, SHA256Hash} from 'types';
+import {
+    createSingleObjectThroughPurePlan,
+    VersionedObjectResult,
+    VERSION_UPDATES
+} from '../lib/storage';
 import * as TestTypes from './_register-types';
 
 const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === '[object Window]';
@@ -17,7 +20,7 @@ export const deleteTestDB = isBrowser ?
 
     (dbKey: string = defaultDbName): Promise<any> => {
         return new Promise((resolve, reject) => {
-            Instance.closeInstance();
+            closeInstance();
 
             let database = null;
 
@@ -108,9 +111,9 @@ export const deleteTestDB = isBrowser ?
 
         const dir: string = path.join('test', folder);
 
-        Instance.closeInstance();
+        closeInstance();
 
-        return PromiseUtils.retry(
+        return retry(
             () => deleteDirectory(dir).catch((err: any): any => {
                 if (err.code !== 'ENOENT') {
                     return Promise.reject(err);
@@ -125,11 +128,11 @@ export const deleteTestDB = isBrowser ?
 export function createCodeModule (
     name: string,
     code: string
-): Promise<VersionedObjectResult<ModuleObj>> {
-    return Storage.createSingleObjectThroughPurePlan(
+): Promise<VersionedObjectResult<Module>> {
+    return createSingleObjectThroughPurePlan(
         {
             module: '@one/module-importer',
-            versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+            versionMapPolicy: {'*': VERSION_UPDATES.NONE}
         },
         {
             moduleName: name,
@@ -146,12 +149,12 @@ export async function init (
     createIfMissing: boolean = true,
     addTypes: boolean = true,
     deleteDb: boolean = true
-): Promise<InstanceObj> {
+): Promise<Instance> {
     if (deleteDb) {
         await module.exports.deleteTestDB(dbKey);
     }
 
-    const instanceObj/*: InstanceObj*/ = await Instance.initInstance({
+    const instanceObj/*: Instance*/ = await initInstance({
         type: 'InstanceOptions',
         email,
         instanceName,
@@ -169,11 +172,11 @@ export async function init (
 export async function getAllFileHashesOfType (
     type: string
 ): Promise<Array<SHA256Hash>> {
-    const hashes = await StorageBase.listAllObjectHashes();
+    const hashes = await listAllObjectHashes();
 
     const types = await Promise.all(
-        hashes.map(StorageBase.getFileType)
+        hashes.map(getFileType)
     );
 
-    return hashes.filter((_hash, index) => types[index] === type);
+    return hashes.filter((_hash: any, index: number) => types[index] === type);
 }

@@ -75,7 +75,7 @@
  * platform-independent.
  */
 
-import {OneUnversionedObjectTypes, SHA256Hash} from '../core-types';
+import {OneUnversionedObjectTypes, SHA256Hash} from 'types';
 import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage';
 import {createCryptoHash} from './crypto-helpers';
 import {getTypeFromMicrodata} from '../util/object';

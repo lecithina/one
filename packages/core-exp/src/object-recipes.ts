@@ -24,10 +24,10 @@
 import {
     OneObjectTypeNames,
     OneVersionedObjectTypeNames,
-    RecipeObj,
-    RecipeRule,
-    CORE_RECIPES
-} from './core-types';
+    Recipe,
+    RecipeRule
+} from 'types';
+import {CORE_RECIPES} from './core-types';
 import {createMessageBus, MessageBusObj} from './message-bus';
 import {findAllLinkedRules} from './util/recipe-find-linked-rules';
 import {ensureRecipeObj} from './util/type-checks';
@@ -61,9 +61,9 @@ export const UTF8 = 'UTF8';
  * Key: ONE object type name strings
  * Value: The ONE Recipe object with its array of rules
  * @private
- * @type {Map<string,RecipeObj>}
+ * @type {Map<string,Recipe>}
  */
-const recipes: Map<string, RecipeObj> = new Map();
+const recipes: Map<string, Recipe> = new Map();
 
 /**
  * This map is filled whenever new recipes are added to the runtime and is used to quickly
@@ -102,7 +102,7 @@ const versioneObjects: Set<string> = new Set();
 /**
  * Check if we have a recipe *in memory* for the given type string. The recipe must have been
  * registered with the instance and loaded into memory, the function does not check for
- * {@link RecipeObj|Recipe objects} in storage.
+ * {@link Recipe|Recipe objects} in storage.
  * @static
  * @param {string} type - Any string
  * @returns {boolean} Returns true if the given string is the name of a type that we have a
@@ -116,7 +116,7 @@ export function hasRecipe (type: string): boolean {
  * Convenience function for the static type checker: Turns a generic "string" into a
  * "OneObjectTypeNames". Check if we have a recipe *in memory* for the given type string. The
  * recipe must have been registered with the instance and loaded into memory, the function does
- * not check for {@link RecipeObj|Recipe objects} in storage. If we have the recipe the function
+ * not check for {@link Recipe|Recipe objects} in storage. If we have the recipe the function
  * returns the string, but now tagged as "OneObjectTypeNames" instead of as generic "string".
  * @static
  * @param {string} type - Any string
@@ -133,7 +133,7 @@ export function ensureRecipe (type: string): OneObjectTypeNames {
 }
 
 /**
- * Returns the {@link RecipeObj} object describing how a ONE object of the given type looks like.
+ * Returns the {@link Recipe} object describing how a ONE object of the given type looks like.
  *
  * ### Example
  *
@@ -169,10 +169,10 @@ export function ensureRecipe (type: string): OneObjectTypeNames {
  * ```
  * @static
  * @param {OneObjectTypeNames|string} type - The name of a ONE type for which we have a recipe
- * @returns {RecipeObj} returns a Recipe object describing the ONE object type
+ * @returns {Recipe} returns a Recipe object describing the ONE object type
  * @throws {TypeError} If the given type is unknown
  */
-export function getRecipe (type: string): RecipeObj {
+export function getRecipe (type: string): Recipe {
     const recipe = recipes.get(type);
 
     // If we have a recipe for such a type we accept it. We check the string against RECIPES as
@@ -239,15 +239,15 @@ export function getRecipe (type: string): RecipeObj {
  * </span>
  * ```
  * @static
- * @param {RecipeObj} uncheckedRecipe - (Hopefully) a {@link RecipeObj|ONE "Recipe" object}
+ * @param {Recipe} uncheckedRecipe - (Hopefully) a {@link Recipe|ONE "Recipe" object}
  * @returns {undefined} Returns nothing, but if a type with the given name already exists it
  * throws an error, also if the given recipe does not pass a few basic tests
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
  * (incomplete) tests detect
  */
-export function addRecipeToRuntime (uncheckedRecipe: Readonly<RecipeObj>): void {
+export function addRecipeToRuntime (uncheckedRecipe: Readonly<Recipe>): void {
     // Throws a TypeError if it is not a valid Recipe object
-    const recipe: RecipeObj = ensureRecipeObj(uncheckedRecipe);
+    const recipe: Recipe = ensureRecipeObj(uncheckedRecipe);
 
     // We could ignore this because it has no immediate effect, but code that avoids it usually
     // is noticeable better - cleaner, more logical, easier to maintain.
@@ -359,7 +359,7 @@ export function getKnownTypes (): OneObjectTypeNames[] {
 }
 
 /**
- * {@link RecipeRule} objects in {@link RecipeObj|Recipes} can link to other RecipeRule objects
+ * {@link RecipeRule} objects in {@link Recipe|Recipes} can link to other RecipeRule objects
  * in the same recipe by name. They inherit all properties of the linked rule, but any
  * properties defined in the linking rule override or add to what is inherited from the linked
  * rule.

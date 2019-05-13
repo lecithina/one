@@ -24,11 +24,11 @@ import * as PromiseUtils from '../lib/util/promise';
 import * as Storage from '../lib/storage';
 import * as StorageStreams from '../lib/system/storage-streams';
 import * as WSPromisifier from '../lib/websocket-promisifier';
-import {SHA256Hash} from '../lib/core-types';
+import {SHA256Hash} from 'types';
 import {UnversionedObjectResult, WriteStorageApi} from '../lib/storage';
 import {SimpleReadStream} from '../lib/storage-base-common';
 import {WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
-import {OneTest$ReferenceTestObj} from './_register-types';
+import {OneTest$ReferenceTest} from 'types';
 import * as StorageTestInit from './_storage-helpers';
 
 // Load the logger module - it will listen on the MessageBus and log certain events
@@ -113,7 +113,7 @@ describe('WebSocket promisifier and Streams tests', () => {
     let WS1: WebsocketPromisifierAPI;
     let WS2: WebsocketPromisifierAPI;
 
-    let fileCreationResult: UnversionedObjectResult<OneTest$ReferenceTestObj>;
+    let fileCreationResult: UnversionedObjectResult<OneTest$ReferenceTest>;
 
     const getObjectThroughStream = (
         hash: SHA256Hash,

@@ -12,12 +12,7 @@
  * @module
  */
 
-import {
-    OneObjectTypes,
-    OneVersionedIdObjectTypes,
-    OneVersionedObjectTypes,
-    SHA256Hash
-} from './core-types';
+import {OneObjectTypes, OneVersionedObjectTypes, SHA256Hash} from 'types';
 import {
     FileCreation,
     VersionMapEntry,
@@ -220,8 +215,8 @@ export async function getObjectByIdHash<T extends OneVersionedObjectTypes> (
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-export async function getObjectByIdObj<T extends OneVersionedObjectTypes> (
-    obj: T | OneVersionedIdObjectTypes,
+export async function getObjectByIdObj<T extends OneVersionedObjectTypes, OneIdObjectTypes> (
+    obj: T,
     index: number = -1
 ): Promise<VersionedObjectResult<T>> {
     const idHash: SHA256Hash = await calculateIdHashOfObj(obj);

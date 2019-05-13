@@ -13,7 +13,7 @@
  * @module
  */
 
-import {OneUnversionedObjectTypes, SHA256Hash} from '../core-types';
+import {OneUnversionedObjectTypes, SHA256Hash} from 'types';
 import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage';
 import {StorageDirTypes} from '../storage-base-common';
 

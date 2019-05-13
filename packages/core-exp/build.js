@@ -86,6 +86,7 @@ const lstat = promisify(fs.lstat);
 const mkDir = promisify(fs.mkdir);
 const rmDir = promisify(fs.rmdir);
 const readDir = promisify(fs.readdir);
+const copyFile = promisify(fs.copyFile);
 const readFile = promisify(fs.readFile);
 const writeFile = promisify(fs.writeFile);
 
@@ -228,6 +229,10 @@ async function mkAllDestDirs (directories, targetDir, clean = false) {
  * @returns {Promise<void>}
  */
 async function transformAndWriteJsFile (targetDir, dir, file) {
+    if (file.endsWith('.d.ts')) {
+        return;
+    }
+
     const code = await readFile(join(__dirname, dir, file), 'utf8');
 
     if (!code) {
@@ -269,6 +274,10 @@ async function transformAndWriteJsFile (targetDir, dir, file) {
  * @returns {Promise<void>}
  */
 async function processOneFile (targetDir, fileWithPath, system) {
+    if (fileWithPath.endsWith('.d.ts')) {
+        return;
+    }
+
     const filePath = fileWithPath.split(sep);
 
     if (filePath.length === 2) {
@@ -295,13 +304,6 @@ async function processOneFile (targetDir, fileWithPath, system) {
  * @returns {Promise<void>}
  */
 async function processAllFiles (srcDir, targetDir, system) {
-    console.log(`
-----------------------------
- Building all for ${system}
-----------------------------
-`);
-
-    /** @type string[] */
     const SUBDIRS = [];
 
     for (const file of await readDir(join(__dirname, srcDir))) {
@@ -319,14 +321,24 @@ async function processAllFiles (srcDir, targetDir, system) {
         await mkAllDestDirs(SUBDIRS, targetDir, true);
     }
 
-    for (const dir of ['', ...SUBDIRS]) {
+    for (const subDir of ['', ...SUBDIRS]) {
 
-        console.log(`\n=> Processing directory ${join(srcDir, dir)}...`);
+        console.log(`\n=> Processing directory ${join(srcDir, subDir)}...`);
+
+        const files = await readDir(join(__dirname, srcDir, subDir));
 
         await Promise.all(
-            (await readDir(join(__dirname, srcDir, dir)))
+            files
             .filter(file => file.endsWith('.ts'))
-            .map(file => transformAndWriteJsFile(targetDir, join(srcDir, dir), file))
+            .map(file => transformAndWriteJsFile(targetDir, join(srcDir, subDir), file))
+        );
+
+        // Only top level dir (subDir === '')
+        await Promise.all(
+            files
+            .filter(file => file.endsWith('.d.ts') && !(join(srcDir, subDir, file) === join(targetDir, file)))
+            .map(file => {console.log(`COPYING ${join(srcDir, subDir, file)} => ${join(targetDir, file)}`); return file;})
+            .map(file => copyFile(join(srcDir, subDir, file), join(targetDir, file)))
         );
     }
 
@@ -421,8 +433,10 @@ async function run () {
             await processOneFile('test', file, system);
         }
     } else {
-        await processAllFiles('src', targetDir, system);
-        await processAllFiles('test', 'test', system);
+        await Promise.all([
+            processAllFiles('src', targetDir, system),
+            processAllFiles('test', 'test', system)
+        ])
     }
 }
 

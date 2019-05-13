@@ -16,10 +16,10 @@
 import {
     AnyObject,
     OneObjectTypes,
-    OneVersionedIdObjectTypes,
+    OneIdObjectTypes,
     OneVersionedObjectTypes,
     SHA256Hash
-} from '../core-types';
+} from 'types';
 import {createCryptoHash} from '../system/crypto-helpers';
 import {BINARY} from '../object-recipes';
 import {convertObjToMicrodata} from '../object-to-microdata';
@@ -62,7 +62,7 @@ export function calculateHashOfObj (
  * @returns {Promise<SHA256Hash>} ID hash of the given versioned ONE object
  */
 export function calculateIdHashOfObj (
-    obj: OneVersionedObjectTypes | OneVersionedIdObjectTypes
+    obj: OneVersionedObjectTypes | OneIdObjectTypes
 ): Promise<SHA256Hash> {
     return calculateHashOfObj(obj, true);
 }

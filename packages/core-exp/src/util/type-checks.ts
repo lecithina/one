@@ -15,16 +15,15 @@
 
 import {
     AnyObject,
-    CORE_RECIPES,
-    ORDERED_BY,
-    RecipeObj,
+    Recipe,
     RecipeRule,
-    ReferenceObj,
-    ReferenceToBlobObj,
-    ReferenceToClobObj,
-    ReferenceToIdObj, SHA256Hash,
+    Reference,
+    ReferenceToBlob,
+    ReferenceToClob,
+    ReferenceToId, SHA256Hash,
     ValueTypeStrings
-} from '../core-types';
+} from 'types';
+import {CORE_RECIPES, ORDERED_BY} from '../core-types';
 import {InteractivePlanApi} from '../plan';
 import {FileCreation} from '../storage';
 import {EventSource, EventSourceConsumer} from './event-source';
@@ -203,7 +202,7 @@ export function ensureHash (thing: unknown): SHA256Hash {
  * @param {*} thing - Any value
  * @returns {boolean} True if the given value is a ONE Reference object to another ONE object
  */
-export function isReferenceObject (thing: unknown): thing is ReferenceObj {
+export function isReferenceObject (thing: unknown): thing is Reference {
     return isObject(thing) &&
         countProperties(thing) === 2 &&
         thing.type === 'Reference' &&
@@ -215,7 +214,7 @@ export function isReferenceObject (thing: unknown): thing is ReferenceObj {
  * @param {*} thing - Any value
  * @returns {boolean} True if the given value is a ONE ID Reference object
  */
-export function isReferenceToIdObject (thing: unknown): thing is ReferenceToIdObj {
+export function isReferenceToIdect (thing: unknown): thing is ReferenceToId {
     return isObject(thing) &&
         countProperties(thing) === 2 &&
         thing.type === 'ReferenceToId' &&
@@ -227,7 +226,7 @@ export function isReferenceToIdObject (thing: unknown): thing is ReferenceToIdOb
  * @param {*} thing - Any value
  * @returns {boolean} True if the given value is a ONE Reference object to a BLOB file
  */
-export function isReferenceToBlobObject (thing: unknown): thing is ReferenceToBlobObj {
+export function isReferenceToBlobect (thing: unknown): thing is ReferenceToBlob {
     return isObject(thing) &&
         countProperties(thing) === 2 &&
         thing.type === 'ReferenceToBlob' &&
@@ -239,7 +238,7 @@ export function isReferenceToBlobObject (thing: unknown): thing is ReferenceToBl
  * @param {*} thing - Any value
  * @returns {boolean} True if the given value is a ONE Reference object to a CLOB file
  */
-export function isReferenceToClobObject (thing: unknown): thing is ReferenceToClobObj {
+export function isReferenceToClobect (thing: unknown): thing is ReferenceToClob {
     return isObject(thing) &&
         countProperties(thing) === 2 &&
         thing.type === 'ReferenceToClob' &&
@@ -251,12 +250,12 @@ export function isReferenceToClobObject (thing: unknown): thing is ReferenceToCl
  * concrete versioned or unversioned object. It throws a TypeError if this is not the case.
  * @static
  * @param {*} thing
- * @returns {ReferenceObj} Returns the ONE Reference object
+ * @returns {Reference} Returns the ONE Reference object
  * @throws {TypeError}
  */
-export function ensureReferenceObject (thing: unknown): ReferenceObj {
+export function ensureReferenceObject (thing: unknown): Reference {
     if (isReferenceObject(thing)) {
-        return thing as ReferenceObj;
+        return thing as Reference;
     }
 
     throw new TypeError(`Value "${stringify(thing)}" is not a ONE Reference object`);
@@ -267,12 +266,12 @@ export function ensureReferenceObject (thing: unknown): ReferenceObj {
  * throws a TypeError if this is not the case.
  * @static
  * @param {*} thing
- * @returns {ReferenceToIdObj} Returns the ONE ID Reference object
+ * @returns {ReferenceToId} Returns the ONE ID Reference object
  * @throws {TypeError}
  */
-export function ensureReferenceToIdObject (thing: unknown): ReferenceToIdObj {
-    if (isReferenceToIdObject(thing)) {
-        return thing as ReferenceToIdObj;
+export function ensureReferenceToIdect (thing: unknown): ReferenceToId {
+    if (isReferenceToIdect(thing)) {
+        return thing as ReferenceToId;
     }
 
     throw new TypeError(`Value "${stringify(thing)}" is not a ONE ReferenceToId object`);
@@ -730,11 +729,11 @@ function checkItempropsForDuplicates (rules: ReadonlyArray<RecipeRule>): void {
  * A test performed internally before adding new recipes for ONE objects.
  * @static
  * @param {*} thing
- * @returns {RecipeObj} Returns the Recipe ONE object
+ * @returns {Recipe} Returns the Recipe ONE object
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
  * (incomplete) tests detect
  */
-export function ensureRecipeObj (thing: unknown): RecipeObj {
+export function ensureRecipeObj (thing: unknown): Recipe {
     if (!isObject(thing)) {
         throw new TypeError(`Not an object but "${typeof thing}"`);
     }
@@ -774,7 +773,7 @@ export function ensureRecipeObj (thing: unknown): RecipeObj {
         throw err;
     }
 
-    return thing as RecipeObj;
+    return thing as Recipe;
 }
 
 /**

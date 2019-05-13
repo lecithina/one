@@ -44,7 +44,7 @@ export type WaitForRemoteToCatchUpFn = () => Promise<void>;
 /**
  * Chum exporter callback function for the
  * {@link object-graph-iterator.module:ts|object graph iterator} iterating over all accessible
- * objects starting from reference object links in {@link AccessObj|Access[Mutable]} objects.
+ * objects starting from reference object links in {@link Access|Access[Mutable]} objects.
  * The function collects hashes of accessible objects as well as ID object link hashes. It does
  * not collect created before a cutoff timestamp sent by the remote instance.
  * @typedef {Function(IteratorCbParam=):Promise<undefined>} HashesCollectorFn
@@ -86,7 +86,7 @@ export type ProcessAccessObjsDataFn = (o: ReadonlyArray<HashAndIdHashAndTimestam
 import {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {TrackingPromiseObj} from './util/promise';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
-import {AccessObj, IdAccessObj, SHA256Hash} from './core-types';
+import {Access, IdAccess, SHA256Hash} from 'types';
 import {
     createChumExporterCollector,
     AddHashToCollectionAndWait,
@@ -115,7 +115,7 @@ const MessageBus: MessageBusObj = createMessageBus('chum-exporter-find-objects')
  * text files, large BLOB files) it may be beneficial to run more than one iterator at once locally.
  *
  * Starting from an Access[Mutable] object the iterator walks along the ONE object graph created
- * by {@link ReferenceObj|Reference object} links inside ONE objects. A callback function
+ * by {@link Reference|Reference object} links inside ONE objects. A callback function
  * collects those hashes and when a certain number of them is reached sends a message to the
  * importer with those hashes. The importer than proceeds to process those hashes. This number
  * can be used to fine-tune the speed of iteration on the exporter side.
@@ -227,7 +227,7 @@ const createIterateOverAccessibleGraphFn = (
     // for a ONE object to link to an Access[Mutable] object, but neither do I want to create a
     // restriction that would be unexpected. Taking the root Access[Mutable] object out even
     // before the iteration starts solves that problem.
-    const accessObj: AccessObj | IdAccessObj = await getObjectWithType(
+    const accessObj: Access | IdAccess = await getObjectWithType(
         hash, ['Access', 'AccessMutable', 'IdAccess']
     );
 

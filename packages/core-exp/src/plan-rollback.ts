@@ -7,7 +7,7 @@
  * @version 0.0.1
  */
 
-import {SHA256Hash} from './core-types';
+import {SHA256Hash} from 'types';
 import {WritersResults} from './plan';
 import {createMessageBus, MessageBusObj} from './message-bus';
 // import * as PromiseUtils from './promise';
@@ -130,8 +130,8 @@ const MessageBus: MessageBusObj = createMessageBus('plan-rollback');
 /**
  * This function removes all traces left by a Plan from storage:
  *
- * - The initial {@link PlanObj|Plan} object in temporary storage
- * - The final {@link PlanObj|Plan} object in regular object storage. It may not exist, if
+ * - The initial {@link Plan|Plan} object in temporary storage
+ * - The final {@link Plan|Plan} object in regular object storage. It may not exist, if
  *   this is the rollback of an aborted Plan that never finished.
  * - All versioned objects created by the Plan unless they already existed, which includes
  *   modifying and possibly removing (if the removed object is the only version) the
@@ -218,12 +218,12 @@ export async function rollback (
 }
 
 /**
- * Rollback by deleting all files and objects created by this {@link PlanObj|Plan} (provided
+ * Rollback by deleting all files and objects created by this {@link Plan|Plan} (provided
  * they did not already exist previously) and by removing all {@link ReverseMapObj|ReverseMap} and
  * {@link VersionMapObj|VersionMap} entries caused by this Plan.
  *
  * Results of Plans including a full record of every file they created or modified (in the case
- * of ReverseMap and VersionMap system files) are stored in the {@link PlanObj|Plan} object
+ * of ReverseMap and VersionMap system files) are stored in the {@link Plan|Plan} object
  * for the given Plan.
  * @static
  * @async
@@ -233,7 +233,7 @@ export async function rollback (
  */
 // export async function rollbackFinishedPlan (planHash: SHA256Hash): Promise<void> {
 // MessageBus.send('log', 'ROLLBACK ' + planHash + ' (Rollback functionality disabled, W.I.P.)');
-// let planObj: PlanObj;
+// let planObj: Plan;
 //
 //     planObj = await StorageUnversionedObjects.getObjectWithType(planHash);
 //

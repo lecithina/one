@@ -10,8 +10,7 @@ import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectFindReferences from '../lib/util/object-find-links';
 import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects';
 import {ensureHash} from '../lib/util/type-checks';
-import {SHA256Hash} from '../lib/core-types';
-import {OneTest$ReferenceTestObj} from './_register-types';
+import {OneTest$ReferenceTest, SHA256Hash} from 'types';
 
 import * as TestTypes from './_register-types';
 
@@ -70,7 +69,7 @@ const testMicrodata = [
 
 let testMicrodataHash: SHA256Hash;
 
-const refTestObj: OneTest$ReferenceTestObj = {
+const refTestObj: OneTest$ReferenceTest = {
     type: 'OneTest$ReferenceTest',
     versionedRef: [
         {

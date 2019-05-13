@@ -16,10 +16,10 @@
 import {
     OneObjectTypeNames,
     OneObjectTypes,
-    RecipeObj,
+    Recipe,
     RecipeRule,
     SHA256Hash
-} from './core-types';
+} from 'types';
 import {createCryptoHash} from './system/crypto-helpers';
 import {parseHeader, ParseContext} from './microdata-to-object';
 import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
@@ -151,7 +151,7 @@ export function extractIdObject<T extends OneObjectTypes> (
         return;
     }
 
-    const recipe: RecipeObj = getRecipe(type);
+    const recipe: Recipe = getRecipe(type);
 
     // Outer ONE object <span> tag with the type information. Make it ID-object microdata by
     // inserting the virtual (never found in storage) attribute used to make hashes of ID

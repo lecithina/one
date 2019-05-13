@@ -11,7 +11,7 @@
  * @module
  */
 
-import {OneObjectTypes, RecipeObj, RecipeRule, SHA256Hash} from '../core-types';
+import {OneObjectTypes, Recipe, RecipeRule, SHA256Hash} from 'types';
 import {getRecipe, resolveRuleInheritance} from '../object-recipes';
 
 /**
@@ -141,7 +141,7 @@ function findLinks2 (
     obj: Readonly<OneObjectTypes>,
     linkLists: LinkedObjectsList
 ): LinkedObjectsList {
-    const recipe: RecipeObj = getRecipe(obj.type);
+    const recipe: Recipe = getRecipe(obj.type);
 
     iterateObjectUsingRecipe(obj, recipe.rule, linkLists);
 
@@ -151,7 +151,7 @@ function findLinks2 (
 /**
  * Given a ONE object find all ONE Reference objects pointing to versioned or unversioned
  * ONE objects, to ID objects (all versions of a versioned object), or to CLOB/BLOB files. The
- * object is traversed using the order of the array of rules of the {@link RecipeObj|Recipe},
+ * object is traversed using the order of the array of rules of the {@link Recipe|Recipe},
  * i.e. it is deterministic and independent of things like insertion order of the properties,
  * which is usually used when iterating over a Javascript object.
  * @static

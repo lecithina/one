@@ -47,21 +47,21 @@ export type ProcessNewObjFn = (
 /**
  * @private
  * @typedef {Function} ProcessNewGroupObjFn
- * @param {VersionedObjectResult<GroupObj>}
+ * @param {VersionedObjectResult<Group>}
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
  */
 export type ProcessNewGroupObjFn = (
-    newObjResult: Readonly<VersionedObjectResult<GroupObj>>
+    newObjResult: Readonly<VersionedObjectResult<Group>>
 ) => Promise<void>;
 
 /**
  * @private
  * @typedef {Function} ProcessNewAccessObjFn
- * @param {VersionedObjectResult<AccessObj | IdAccessObj>}
+ * @param {VersionedObjectResult<Access | IdAccess>}
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
  */
 export type ProcessNewAccessObjFn = (
-    newObjResult: Readonly<VersionedObjectResult<AccessObj | IdAccessObj>>
+    newObjResult: Readonly<VersionedObjectResult<Access | IdAccess>>
 ) => Promise<void>;
 
 import {
@@ -70,13 +70,13 @@ import {
     ProcessAccessObjsDataFn
 } from './chum-exporter-find-objects';
 import {
-    AccessObj,
-    GroupObj,
-    IdAccessObj,
+    Access,
+    Group,
+    IdAccess,
     OneVersionedObjectTypes,
-    ReferenceToIdObj,
+    ReferenceToId,
     SHA256Hash
-} from './core-types';
+} from 'types';
 import {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {VersionedObjectResult} from './storage';
 import {
@@ -105,11 +105,11 @@ const createOnNewGroupObjectFn = (
     personIdUsedByRemote: SHA256Hash,
     processAccessObjData: ProcessAccessObjsDataFn
 ): ProcessNewGroupObjFn => async (
-    newGroupObjectData: Readonly<VersionedObjectResult<GroupObj>>
+    newGroupObjectData: Readonly<VersionedObjectResult<Group>>
 ): Promise<void> => {
     MessageBus.send('log', 'onNewGroupObjectFn: ' + JSON.stringify(newGroupObjectData));
 
-    if (!newGroupObjectData.obj.personId.some((idRef: ReferenceToIdObj) => idRef.idHash === personIdUsedByRemote)) {
+    if (!newGroupObjectData.obj.personId.some((idRef: ReferenceToId) => idRef.idHash === personIdUsedByRemote)) {
         return;
     }
 
@@ -131,7 +131,7 @@ const createOnNewAccessObjectFn = (
     personIdUsedByRemote: SHA256Hash,
     processAccessObjData: ProcessAccessObjsDataFn
 ): ProcessNewAccessObjFn => async (
-    newAccessObjectData: Readonly<VersionedObjectResult<AccessObj | IdAccessObj>>
+    newAccessObjectData: Readonly<VersionedObjectResult<Access | IdAccess>>
 ): Promise<void> => {
     const isForPerson: boolean = await isAccessObjectForPerson(
         personIdUsedByRemote,
@@ -241,7 +241,7 @@ const createOnNewVersionedObjectFn = (
     switch (newObjectData.obj.type) {
         case 'Group':
             await onNewGroupObjFn(
-                newObjectData as VersionedObjectResult<GroupObj>
+                newObjectData as VersionedObjectResult<Group>
             );
             break;
 
@@ -249,7 +249,7 @@ const createOnNewVersionedObjectFn = (
         case 'AccessMutable':
         case 'IdAccess':
             await onNewAccessObjFn(
-                newObjectData as VersionedObjectResult<AccessObj | IdAccessObj>
+                newObjectData as VersionedObjectResult<Access | IdAccess>
             );
             break;
 

@@ -18,12 +18,12 @@
  * @typedef {Object} ImploderSectionWithReference
  * @property {number} start
  * @property {number} end
- * @property {ReferenceObj} reference
+ * @property {Reference} reference
  */
 interface ImploderSectionWithReference {
     start: number;
     end: number;
-    reference: ReferenceObj | ReferenceToIdObj | ReferenceToBlobObj | ReferenceToClobObj;
+    reference: Reference | ReferenceToId | ReferenceToBlob | ReferenceToClob;
 }
 
 /**
@@ -47,7 +47,7 @@ interface ImploderSectionWithMicrodata {
  */
 type GetFileFn = (
     itemprop: string,
-    reference: ReferenceObj | ReferenceToIdObj | ReferenceToBlobObj | ReferenceToClobObj
+    reference: Reference | ReferenceToId | ReferenceToBlob | ReferenceToClob
 ) => Promise<string>;
 
 /**
@@ -60,15 +60,15 @@ type MapFn = (
 ) => Promise<ImploderSectionWithMicrodata>;
 
 import {
-    ORDERED_BY,
     OneObjectTypeNames,
     RecipeRule,
-    ReferenceObj,
-    ReferenceToBlobObj,
-    ReferenceToClobObj,
-    ReferenceToIdObj,
+    Reference,
+    ReferenceToBlob,
+    ReferenceToClob,
+    ReferenceToId,
     SHA256Hash
-} from './core-types';
+} from 'types';
+import {ORDERED_BY} from './core-types';
 import {readBlobAsBase64} from './storage-streams-common';
 import {ArrayValueMap, createArrayValueMap} from './util/function';
 import {parseHeader, parseInnerObject, ParseContext} from './microdata-to-object';
@@ -76,7 +76,7 @@ import {MICRODATA_START} from './util/object';
 import {getRecipe} from './object-recipes';
 import {escapeForHtml, maybeSortAndCreateString} from './object-to-microdata';
 import {readUTF8TextFile} from './system/storage-base';
-import {isReferenceToIdObject, isString} from './util/type-checks';
+import {isReferenceToIdect, isString} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
 
 /**
@@ -111,7 +111,7 @@ const SEARCH_STR_LENGTH = SEARCH_STR.length;
 
 /**
  * In a given string of microdata it finds all hashes that are of type "Reference". It parses a
- * ONE object microdata string and for each {@link ReferenceObj|"Reference" object} yields
+ * ONE object microdata string and for each {@link Reference|"Reference" object} yields
  * the positions of the first and last character of the Reference object's microdata inside the
  * string as well as the Javascript object representation of the Reference object.
  * @static
@@ -176,7 +176,7 @@ export function findAllReferenceHashes (
             {
                 start: itempropBegin - 15,
                 end: position,
-                reference: obj as ReferenceObj | ReferenceToIdObj
+                reference: obj as Reference | ReferenceToId
             }
         );
     }
@@ -204,16 +204,16 @@ async function defaultReferenceToIdCallback (idHash: SHA256Hash): Promise<SHA256
  * reference object in the parent object.
  * @private
  * @param {function(SHA256Hash):SHA256Hash} idReferenceCallback
- * @returns {function(string,ReferenceObj):Promise<?string>}
+ * @returns {function(string,Reference):Promise<?string>}
  */
 const createGetFile = (
     idReferenceCallback: (hash: SHA256Hash) => SHA256Hash | Promise<SHA256Hash>
 ): GetFileFn => async (
     itemprop: string,
-    reference: ReferenceObj | ReferenceToIdObj | ReferenceToBlobObj | ReferenceToClobObj
+    reference: Reference | ReferenceToId | ReferenceToBlob | ReferenceToClob
 ): Promise<string> => {
     // If it is an ID reference one concrete version has to be chosen
-    const hash = isReferenceToIdObject(reference) ?
+    const hash = isReferenceToIdect(reference) ?
         await idReferenceCallback(reference.idHash) :
         reference.hash;
 
@@ -231,7 +231,7 @@ const createGetFile = (
         // to
         //   <span itemprop="ITEMPROP" data-hash="..." itemScope itemType="http://refin.io/TYPE">...
         return `<span itemprop="${itemprop}" data-hash="${hash}"` +
-            (isReferenceToIdObject(reference) ? ` data-id-hash="${reference.idHash}"` : '') +
+            (isReferenceToIdect(reference) ? ` data-id-hash="${reference.idHash}"` : '') +
             data.substring(5);
     } else if (reference.type === 'ReferenceToClob') {
         return `<span itemprop="${itemprop}" data-hash="${hash}">` +
@@ -251,7 +251,7 @@ const createGetFile = (
  * microdata string
  * @private
  * @param {string} objType
- * @param {function(string,ReferenceObj):Promise<string>} getFile
+ * @param {function(string,Reference):Promise<string>} getFile
  * @returns {function(string,ImploderSectionWithReference[]):ImploderSectionWithMicrodata}
  */
 const createMapFn = (

@@ -30,7 +30,7 @@
 
 /* eslint-disable no-console */
 
-import {AnyObject} from './core-types';
+import {AnyObject} from 'types';
 import {getInstanceName} from './instance';
 import {createMessageBus, MessageBusObj} from './message-bus';
 import {uniqueArrayFromArray} from './util/function';

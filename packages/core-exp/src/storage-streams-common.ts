@@ -13,7 +13,7 @@
  */
 
 
-import {SHA256Hash} from './core-types';
+import {SHA256Hash} from 'types';
 import {createFileReadStream} from './system/storage-streams';
 
 /**

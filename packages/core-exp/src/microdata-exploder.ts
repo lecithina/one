@@ -73,12 +73,12 @@ import {
     OneObjectTypeNames,
     OneObjectTypes,
     RecipeRule,
-    ReferenceObj,
-    ReferenceToBlobObj,
-    ReferenceToClobObj,
-    ReferenceToIdObj,
+    Reference,
+    ReferenceToBlob,
+    ReferenceToClob,
+    ReferenceToId,
     SHA256Hash
-} from './core-types';
+} from 'types';
 import {SimpleWriteStream} from './storage-base-common';
 import {AnyObjectCreation, FileCreation, WriteStorageApi} from './storage';
 import {CONVERSION_FUNCTIONS, unescapeFromHtml} from './microdata-to-object';
@@ -99,7 +99,7 @@ async function parseInnerBlob (
     html: string,
     position: number,
     rule: RecipeRule
-): Promise<ValueAndPosition<undefined | ReferenceToBlobObj>> {
+): Promise<ValueAndPosition<undefined | ReferenceToBlob>> {
     if (!html.substr(position).startsWith('<span itemprop="' + rule.itemprop + '" data-hash=')) {
         return {
             value: undefined,
@@ -141,7 +141,7 @@ async function parseInnerClob (
     html: string,
     position: number,
     rule: RecipeRule
-): Promise<ValueAndPosition<undefined | ReferenceToClobObj>> {
+): Promise<ValueAndPosition<undefined | ReferenceToClob>> {
     if (!html.substr(position).startsWith('<span itemprop="' + rule.itemprop + '" data-hash=')) {
         return {
             value: undefined,
@@ -740,7 +740,7 @@ async function parseInnerObject (
     expectedType: Set<OneObjectTypeNames | '*'>,
     position: number,
     rule: RecipeRule
-): Promise<ValueAndPosition<undefined | ReferenceObj | ReferenceToIdObj>> {
+): Promise<ValueAndPosition<undefined | Reference | ReferenceToId>> {
     const {value, position: dataBegin} = parseInnerHeader(
         html, expectedType, position, rule.itemprop
     );
@@ -791,7 +791,7 @@ async function parseInnerObject (
         );
     }
 
-    let ref: undefined | ReferenceObj | ReferenceToIdObj;
+    let ref: undefined | Reference | ReferenceToId;
 
     if (rule.referenceTo instanceof Set) {
         ref = {
@@ -915,7 +915,7 @@ async function parseObject (
  * @static
  * @async
  * @param {WriteStorageApi} WriteStorage - Since this function writes to storage it needs to be
- * called from a module that is run through a {@link PlanObj|Plan}. The
+ * called from a module that is run through a {@link Plan|Plan}. The
  * `createObjects` function of that Plan module receives a {@link WriteStorageApi} object with
  * functions that allow writes to ONE storage.
  * @param {string} html - One object in HTML (MicroData) representation

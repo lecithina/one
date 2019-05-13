@@ -12,7 +12,7 @@
  * @module
  */
 
-import {AnyFunction, SHA256Hash} from './core-types';
+import {AnyFunction, SHA256Hash} from 'types';
 import {ExporterStats} from './chum-exporter';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 import {TrackingPromiseObj} from './util/promise';

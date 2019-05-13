@@ -65,11 +65,11 @@ import {
     AnyObject,
     OneObjectTypeNames,
     OneObjectTypes,
-    OneVersionedIdObjectTypes,
-    ORDERED_BY,
+    OneIdObjectTypes,
     RecipeRule,
     ValueTypeStrings
-} from './core-types';
+} from 'types';
+import {ORDERED_BY} from './core-types';
 import {getRecipe, resolveRuleInheritance} from './object-recipes';
 import {stringify} from './util/sorted-stringify';
 import {getObjTypeName, isHash, isObject} from './util/type-checks';
@@ -500,7 +500,7 @@ function convertNestedObjects (
  * @throws {(Error|TypeError)}
  */
 function convertObject (
-    obj: OneObjectTypes | OneVersionedIdObjectTypes,
+    obj: OneObjectTypes | OneIdObjectTypes,
     itemprop: string,
     makeIdObject: boolean = false
 ): string {
@@ -569,7 +569,7 @@ function convertObject (
  * @throws {(Error|TypeError)} Throws a `TypeError` if the mandatory object parameter is missing
  */
 export function convertObjToMicrodata (
-    obj: Readonly<OneObjectTypes | OneVersionedIdObjectTypes>,
+    obj: Readonly<OneObjectTypes | OneIdObjectTypes>,
     makeIdObject: boolean = false
 ): string {
     if (!isObject(obj)) {
