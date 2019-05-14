@@ -68,6 +68,7 @@
 export type FileCreationStatus = typeof CREATION_STATUS[keyof typeof CREATION_STATUS];
 
 /**
+ * Return result object of creating CLOB and BLOB file objects.
  * @global
  * @typedef {Object} FileCreation
  * @property {SHA256Hash} hash - The SHA-256 hash of the contents of a versioned ONE object
@@ -208,6 +209,8 @@ export interface VersionMapEntry {
 }
 
 /**
+ * A union type of versioned and unversioned object creation result objects, for any ONE object
+ * type.
  * @global
  * @typedef {(UnversionedObjectResult|VersionedObjectResult)} AnyObjectCreation
  */
@@ -440,6 +443,11 @@ export type VersionMapUpdatePolicy = {
 };
 
 /**
+ * Options object for the Plan-creating functions. They are used to execute modules stored in
+ * ONE storage, provide them with a {@link WriteStorageApi} object, which they can use to create
+ * objects in ONE storage. The Plan options specify which module is to be loaded and several
+ * parameters for Plan execution and version map control, when versioned objects are created by
+ * the module.
  * @global
  * @typedef {Object} PlanOptions
  * @property {string} module - The module whose createObjects() function is to be called
@@ -463,6 +471,8 @@ export interface PlanOptions {
 }
 
 /**
+ * An `enum` to be used when calling the {@link access.module:ts} `access` Plan module to set
+ * access rights and create {@link IdAccess} or {@link Access|Access[Mutable]} ONE objects.
  * @global
  * @typedef {('replace'|'add')} SetAccessMode
  */
@@ -720,12 +730,32 @@ export async function getObjectAsMicrodata (hash: SHA256Hash): Promise<string> {
  */
 export {exists} from './system/storage-base';
 
+/**
+ * @see {@link system/storage-base.module:ts|system/storage-base}
+ * @static
+ * @async
+ */
 export {getFileType} from './system/storage-base';
 
+/**
+ * @see {@link system/storage-base.module:ts|system/storage-base}
+ * @static
+ * @async
+ */
 export {listAllIdHashes} from './system/storage-base';
 
+/**
+ * @see {@link system/storage-base.module:ts|system/storage-base}
+ * @static
+ * @async
+ */
 export {listAllObjectHashes} from './system/storage-base';
 
+/**
+ * @see {@link system/storage-base.module:ts|system/storage-base}
+ * @static
+ * @async
+ */
 export {readUTF8TextFile} from './system/storage-base';
 
 /**
