@@ -27,26 +27,6 @@
  */
 
 /**
- * The numbers are without network overhead. The number of sent requests always includes the
- * connect request, so after communication finished both parties will have sent one more request
- * than they themselves received, since the connect request is to the communication server!
- * @typedef {Object} WebsocketStatistics
- * @property {number} sent Total number of application bytes sent thus far
- * @property {number} received Total number of application bytes received thus far
- * @property {number} requestsSentTotal Total number of requests made thus far
- * @property {number} requestsReceivedTotal Total number of requests received thus far
- * @property {number} requestsReceivedInvalid Total number of requests received that had to be
- * ignored because they were either unparsable (invalid JSON) or otherwise unusable
- */
-export interface WebsocketStatistics {
-    sent: number;
-    received: number;
-    requestsSentTotal: number;
-    requestsReceivedTotal: number;
-    requestsReceivedInvalid: number;
-}
-
-/**
  * The API assumes that all communication goes through a communication server that forwards
  * messages between clients that usually could not connect directly to one another. Client code
  * receives the API object of this type once at least one other client has connected to the same
@@ -120,6 +100,8 @@ export interface MsgResponseObject {
     // the other party signaling that a request they made could not be fulfilled.
     error?: string;
 }
+
+import {WebsocketStatistics} from 'types';
 
 /**
  * @private

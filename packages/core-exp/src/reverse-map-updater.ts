@@ -67,7 +67,7 @@ export interface ReverseMapEntry {
 }
 
 import {SHA256Hash} from 'types';
-import {ObjectCreationStatus} from './storage';
+import {FileCreationStatus} from './storage';
 import {
     appendUTF8SystemMapFile,
     readUTF8TextFile,
@@ -87,14 +87,14 @@ import {serializeWithType} from './util/promise';
  * which is useful to check if this reference comes from the most current version of the object.
  * This in turn is needed for access checks, for example, where the versioned object types
  * Access and Group determine access, but only there most current version should be used.
- * @returns {Promise<ObjectCreationStatus>}
+ * @returns {Promise<FileCreationStatus>}
  */
 async function serializedAppendEntry (
     mapName: string,
     fromHash: SHA256Hash,
     toHash: SHA256Hash,
     toIdHash: SHA256Hash | '' = ''
-): Promise<ObjectCreationStatus> {
+): Promise<FileCreationStatus> {
     const newEntry: string = fromHash + ',' + toIdHash + ',' + toHash + '\n';
 
     let mapContents = '';
@@ -133,7 +133,7 @@ async function serializedAppendEntry (
  * which is useful to check if this reference comes from the most current version of the object.
  * This in turn is needed for access checks, for example, where the versioned object types
  * Access and Group determine access, but only there most current version should be used.
- * @returns {Promise<ObjectCreationStatus>} The returned status is
+ * @returns {Promise<FileCreationStatus>} The returned status is
  * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
  * write (the key/value pair to be added is already present in the map).
  */
@@ -142,7 +142,7 @@ export function createReverseMapOrAppendEntry (
     fromHash: SHA256Hash,
     toHash: SHA256Hash,
     toIdHash?: SHA256Hash
-): Promise<ObjectCreationStatus> {
+): Promise<FileCreationStatus> {
     if (fromHash === undefined || toHash === undefined) {
         throw new TypeError(
             `Missing required parameters, fromHash: ${fromHash}, toHash: ${toHash}`
@@ -156,7 +156,7 @@ export function createReverseMapOrAppendEntry (
         // other, then one writes the new file, then the other. We can also limit serialization
         // to operations on one and the same map file.
         'Storage.write ReverseMap ' + mapName,
-        (): Promise<ObjectCreationStatus> =>
+        (): Promise<FileCreationStatus> =>
             serializedAppendEntry(mapName, fromHash, toHash, toIdHash)
     );
 }

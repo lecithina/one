@@ -101,15 +101,14 @@ export interface ChumSyncOptions {
 }
 
 import {VersionedObjectResult, WriteStorageApi} from './storage';
-import {Chum, Reference, ReferenceToBlob, SHA256Hash} from 'types';
+import {Chum, Reference, ReferenceToBlob, SHA256Hash, WebsocketStatistics} from 'types';
 import {createChumImporter} from './chum-importer';
 import {createChumExporter, ExporterStats} from './chum-exporter';
 import {createMessageBus, MessageBusObj} from './message-bus';
 import {getObjectByIdObj} from './storage-versioned-objects';
 import {
     createWebsocketPromisifier,
-    WebsocketPromisifierAPI,
-    WebsocketStatistics
+    WebsocketPromisifierAPI
 } from './websocket-promisifier';
 
 const MessageBus: MessageBusObj = createMessageBus('chum-sync');

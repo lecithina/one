@@ -100,7 +100,6 @@ import {
     AnyObjectCreation,
     FileCreation,
     FileCreationStatus,
-    ObjectCreationStatus,
     PlanOptions
 } from './storage';
 import {isFunction, isObject} from './util/type-checks';
@@ -423,7 +422,7 @@ async function createNewPlanResult (
     // succeeded or not, which we get for free because in case of failure an error is thrown.
     // The Plan object is stored under the hash of the initial Plan object created before the
     // Plan was started, independent of the results logged in the final Plan object.
-    const status: ObjectCreationStatus = await writeUTF8TextFile(finalPlanObjMicrodata, planHash);
+    const status: FileCreationStatus = await writeUTF8TextFile(finalPlanObjMicrodata, planHash);
 
     // Those two can safely run in parallel.
     await Promise.all([
@@ -702,7 +701,7 @@ function checkPlanParams (planOptions: PlanOptions): void {
     // succeeded or not, which we get for free because in case of failure an error is thrown.
     // The Plan object is stored under the hash of the initial Plan object created before the
     // Plan was started, independent of the results logged in the final Plan object.
-    const status: ObjectCreationStatus = await writeUTF8TextFile(finalPlanObjMicrodata, planHash);
+    const status: FileCreationStatus = await writeUTF8TextFile(finalPlanObjMicrodata, planHash);
 
     // Those two can safely run in parallel.
     await Promise.all([

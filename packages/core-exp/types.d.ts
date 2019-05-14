@@ -5,10 +5,10 @@
  * @version 0.0.1
  */
 
-import {ObjectCreationStatus} from './lib/storage';
-import {WebsocketStatistics} from './lib/websocket-promisifier';
-
 declare module 'types' {
+    // HACK: Avoid importing this from module "storage" to avoid cyclic imports which confuse
+    // tsc when creating the declaration files.
+    type FileCreationStatus = 'new' | 'exists';
 
     /**
      * (Simulated) opaque type name alias for strings that are SHA-256 hashes.
@@ -383,6 +383,27 @@ declare module 'types' {
         name: string;
         instance: [string, string];
         person: [SHA256Hash, undefined | SHA256Hash];
+    }
+
+    /**
+     * This type is included in {@link Chum} objects as well as used internally.
+     * The numbers are without network overhead. The number of sent requests always includes the
+     * connect request, so after communication finished both parties will have sent one more request
+     * than they themselves received, since the connect request is to the communication server!
+     * @typedef {Object} WebsocketStatistics
+     * @property {number} sent Total number of application bytes sent thus far
+     * @property {number} received Total number of application bytes received thus far
+     * @property {number} requestsSentTotal Total number of requests made thus far
+     * @property {number} requestsReceivedTotal Total number of requests received thus far
+     * @property {number} requestsReceivedInvalid Total number of requests received that had to be
+     * ignored because they were either unparsable (invalid JSON) or otherwise unusable
+     */
+    export interface WebsocketStatistics {
+        sent: number;
+        received: number;
+        requestsSentTotal: number;
+        requestsReceivedTotal: number;
+        requestsReceivedInvalid: number;
     }
 
     /**
@@ -884,7 +905,7 @@ declare module 'types' {
      * @property {OneObjectTypeNames} object.type - Since we don't have the actual object as in
      * {@link VersionedObjectResult} object where the type is available on the `type` property the
      *     ONE object type name of the created object is stored in this property.
-     * @property {ObjectCreationStatus} object.status - The object is completely new (no previous
+     * @property {FileCreationStatus} object.status - The object is completely new (no previous
      * version either), a new version was created, or the exact same version already existed.
      * @property {SHA256Hash} [object.idHash] - The ID hash if it is a versioned object.
      * @property {number} [object.timestamp] - Timestamp of the version map entry, if this is data
@@ -937,7 +958,7 @@ declare module 'types' {
      * @property {OneObjectTypeNames} type - Since we don't have the actual object as in
      * {@link VersionedObjectResult} where the type is available on the `type` property the ONE
      * object type name of the created object is stored in this property
-     * @property {ObjectCreationStatus} status - The object is completely new (no previous
+     * @property {FileCreationStatus} status - The object is completely new (no previous
      * version either), a new version was created, or the exact same version already existed
      * @property {SHA256Hash} [idHash] - The ID hash if it is a versioned object
      * @property {number} [timestamp] - Timestamp of the version map entry, if this is data for a
@@ -946,7 +967,7 @@ declare module 'types' {
     export interface ObjectCreationResult {
         reference: Reference;
         type: OneObjectTypeNames;
-        status: ObjectCreationStatus;
+        status: FileCreationStatus;
         idHash?: void | SHA256Hash;
         timestamp?: void | number;
     }
@@ -958,11 +979,11 @@ declare module 'types' {
      * @private
      * @typedef {Object} BlobCreationResult
      * @property {ReferenceToBlob} reference- Reference to the BLOB file
-     * @property {ObjectCreationStatus} status - The file is new or it already existed
+     * @property {FileCreationStatus} status - The file is new or it already existed
      */
     export interface BlobCreationResult {
         reference: ReferenceToBlob;
-        status: ObjectCreationStatus;
+        status: FileCreationStatus;
     }
 
     /**
@@ -972,11 +993,11 @@ declare module 'types' {
      * @private
      * @typedef {Object} ClobCreationResult
      * @property {ReferenceToClob} reference- Reference to the BLOB file
-     * @property {ObjectCreationStatus} status - The file is new or it already existed
+     * @property {FileCreationStatus} status - The file is new or it already existed
      */
     export interface ClobCreationResult {
         reference: ReferenceToClob;
-        status: ObjectCreationStatus;
+        status: FileCreationStatus;
     }
 
     /**

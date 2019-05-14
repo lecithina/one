@@ -24,7 +24,7 @@
  */
 
 import {OneUnversionedObjectTypes, SHA256Hash} from 'types';
-import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage';
+import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
 import {
     access,
     appendFile,
@@ -291,7 +291,7 @@ export function readUTF8TextFile (
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR
  * @param {StorageDirTypes} [type='objects']
- * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type
+ * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
  */
@@ -299,7 +299,7 @@ export function writeUTF8TextFile (
     contents: string,
     filename: string,
     type: StorageDirTypes = 'objects'
-): Promise<ObjectCreationStatus> {
+): Promise<FileCreationStatus> {
     return new Promise((resolve, reject): void => {
         // Errors created inside the promise because this could legitimately happen in production.
         if (contents === undefined) {
@@ -341,7 +341,7 @@ export function writeUTF8TextFile (
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR
  * @param {('version-maps' | 'reverse-maps')} type
- * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type
+ * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
@@ -350,7 +350,7 @@ export function writeUTF8SystemMapFile (
     contents: string,
     filename: string,
     type: 'version-maps' | 'reverse-maps'
-): Promise<ObjectCreationStatus> {
+): Promise<FileCreationStatus> {
     return new Promise((resolve, reject): void => {
         // Errors created inside the promise because this could legitimately happen in production.
         if (contents === undefined) {
@@ -392,7 +392,7 @@ export function writeUTF8SystemMapFile (
  * @param {string} contents
  * @param {string} filename - Plain filename without directory
  * @param {('reverse-maps'|'version-maps')} type
- * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type
+ * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
@@ -402,7 +402,7 @@ export function appendUTF8SystemMapFile (
     contents: string,
     filename: string,
     type: 'reverse-maps' | 'version-maps'
-): Promise<ObjectCreationStatus> {
+): Promise<FileCreationStatus> {
     return new Promise((resolve, reject): void => {
         // Errors created inside the promise because this could legitimately happen in production.
         if (contents === undefined) {
@@ -604,7 +604,7 @@ export async function storeUTF8Clob (str: string): Promise<FileCreation> {
 
     // The name for the microdata object is the crypto-hash over its text representation
     const hash: SHA256Hash = await createCryptoHash(str);
-    const status: ObjectCreationStatus = await writeUTF8TextFile(str, hash);
+    const status: FileCreationStatus = await writeUTF8TextFile(str, hash);
 
     return {
         hash,
