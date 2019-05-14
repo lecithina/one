@@ -17,7 +17,7 @@
         "allowJs": false,
         "checkJs": false,
         "noUnusedLocals": true,
-        "removeComments": true,
+        "removeComments": false,
         "preserveConstEnums": true,
         "forceConsistentCasingInFileNames": true,
         "noImplicitReturns": true
