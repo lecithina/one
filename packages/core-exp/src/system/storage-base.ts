@@ -42,6 +42,7 @@ export async function initStorage (
 }
 
 /**
+ * Read the given file as UTF-8 string.
  * @static
  * @async
  * @param {string} filename
