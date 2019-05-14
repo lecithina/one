@@ -239,7 +239,7 @@ async function transformAndWriteJsFile (targetDir, dir, file) {
         return console.warn(`WARNING: empty file ${file}`);
     }
 
-    const re = new RegExp(`(src|test)[${sep}]?`)
+    const re = new RegExp(`(src|test)[${sep}]?`);
 
     const relDestination = dir.includes('system-') ?
         join(targetDir, 'system', file) :
@@ -336,7 +336,10 @@ async function processAllFiles (srcDir, targetDir, system) {
         // Only top level dir (subDir === '')
         await Promise.all(
             files
-            .filter(file => file.endsWith('.d.ts') && !(join(srcDir, subDir, file) === join(targetDir, file)))
+            .filter(file => file.endsWith('.d.ts') && !(join(srcDir, subDir, file) === join(
+                targetDir,
+                file
+            )))
             .map(file => {
                 console.log(`COPYING ${join(srcDir, subDir, file)} => ${join(targetDir, file)}`);
                 return file;
@@ -344,15 +347,21 @@ async function processAllFiles (srcDir, targetDir, system) {
             .map(file => copyFile(join(srcDir, subDir, file), join(targetDir, file)))
         );
     }
+}
 
-    if (srcDir === 'src') {
-        console.log('\nCalling tsc to create declaration and map files...');
+/**
+ * @param {string} targetDir
+ * @returns {Promise<void>}
+ */
+async function createDeclarationFiles (targetDir) {
+    console.log('\nCalling tsc to create declaration and map files...');
 
+    try {
         execSync(
             'tsc -p tsconfig.declarations.json --outDir ' + targetDir,
             {stdio: 'inherit'}
         );
-
+    } finally {
         // Remove extraneous system folders, the target platform's code has been written to system/
         for (const p of Object.keys(PLATFORMS)) {
             await deleteDirectory(join(targetDir, `system-${p}`));
@@ -439,7 +448,9 @@ async function run () {
         await Promise.all([
             processAllFiles('src', targetDir, system),
             processAllFiles('test', 'test', system)
-        ])
+        ]);
+
+        await createDeclarationFiles(targetDir);
     }
 }
 
