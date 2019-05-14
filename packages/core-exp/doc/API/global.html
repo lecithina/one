@@ -102,7 +102,7 @@
 
         
                 
-<h4 class="name" id="AccessObj">AccessObj</h4>
+<h4 class="name" id="Access">Access</h4>
 
 
 
@@ -231,7 +231,7 @@ depending on if the directed graph of ONE objects it points to contains any ID o
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#ReferenceObj">ReferenceObj</a></span>
+<span class="param-type"><a href="global.html#Reference">Reference</a></span>
 
 
             
@@ -261,7 +261,7 @@ versioned or unversioned object that the access rights are being set for.</p></t
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#ReferenceToIdObj">ReferenceToIdObj</a>></span>
+<span class="param-type">Array.&lt;<a href="global.html#ReferenceToId">ReferenceToId</a>></span>
 
 
             
@@ -293,7 +293,7 @@ right is granted to <em>all</em> versions of a referenced Person ID object.</p><
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#ReferenceToIdObj">ReferenceToIdObj</a>></span>
+<span class="param-type">Array.&lt;<a href="global.html#ReferenceToId">ReferenceToId</a>></span>
 
 
             
@@ -351,7 +351,7 @@ the latest version</em> of a group is granted access!</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line199">line 199</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line279">line 279</a>
     </li></ul></dd>
     
 
@@ -986,6 +986,11 @@ to avoid inline repetition of these constants.</p>
 
 
 
+<div class="description">
+    <p>A union type of versioned and unversioned object creation result objects, for any ONE object
+type.</p>
+</div>
+
 
 
     <h5>Type:</h5>
@@ -1034,7 +1039,7 @@ to avoid inline repetition of these constants.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line210">line 210</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line211">line 211</a>
     </li></ul></dd>
     
 
@@ -1259,7 +1264,7 @@ available through the returned promise.</p></td>
 
             
                 
-<h4 class="name" id="ChumObj">ChumObj</h4>
+<h4 class="name" id="Chum">Chum</h4>
 
 
 
@@ -1434,7 +1439,8 @@ Initially it only filters by persons.</p>
             
 
             <td class="description last"><p>A pair of Person ID hashes. The first one is the one the
-local instance (owner of the Chum object) used for authentication to the remote instance, the
+local instance (owner of the Chum object) used for authentication to the remote instance,
+the
 second one is the one the remote instance used to do the same for the local instance.</p></td>
         </tr>
 
@@ -1465,11 +1471,13 @@ second one is the one the remote instance used to do the same for the local inst
             
 
             <td class="description last"><p>A numeric timestamp specifying a date-time on the
-remote system. We can be sure to have all objects accessible to us created or made accessible
+remote system. We can be sure to have all objects accessible to us created or made
+accessible
 to us before that time. NOTE: If older objects are made accessible to us it will be through
 an object created at a later time. Since this cutoff date-time specifies the root node of an
 accessible directed graph, which by necessity (hash links!) has to be created after all
-others, we get older objects linked from such a root node in any case. This timestamp is only
+others, we get older objects linked from such a root node in any case. This timestamp is
+only
 used to filter root nodes.</p></td>
         </tr>
 
@@ -1483,7 +1491,7 @@ used to filter root nodes.</p></td>
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#ReferenceObj">ReferenceObj</a>></span>
+<span class="param-type">Array.&lt;<a href="global.html#Reference">Reference</a>></span>
 
 
             
@@ -1512,7 +1520,7 @@ used to filter root nodes.</p></td>
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;(<a href="global.html#ReferenceToBlobObj">ReferenceToBlobObj</a>|<a href="global.html#ReferenceToClobObj">ReferenceToClobObj</a>)></span>
+<span class="param-type">Array.&lt;(<a href="global.html#ReferenceToBlob">ReferenceToBlob</a>|<a href="global.html#ReferenceToClob">ReferenceToClob</a>)></span>
 
 
             
@@ -1542,7 +1550,7 @@ A to B</p></td>
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#ReferenceObj">ReferenceObj</a>></span>
+<span class="param-type">Array.&lt;<a href="global.html#Reference">Reference</a>></span>
 
 
             
@@ -1571,7 +1579,7 @@ A to B</p></td>
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;(<a href="global.html#ReferenceToBlobObj">ReferenceToBlobObj</a>|<a href="global.html#ReferenceToClobObj">ReferenceToClobObj</a>)></span>
+<span class="param-type">Array.&lt;(<a href="global.html#ReferenceToBlob">ReferenceToBlob</a>|<a href="global.html#ReferenceToClob">ReferenceToClob</a>)></span>
 
 
             
@@ -1648,10 +1656,10 @@ B to A</p></td>
 
             
 
-            <td class="description last"><p>List of hashes of files sent for which we did not
-receive an acknowledgement that it was successfully stored by the importer. <strong>NOTE:</strong>
-These hashes don't cause any reverse map entries to be created - this field is somewhat
-optional and &quot;FYI&quot;. The main fields are the other transfers-recording fields.</p></td>
+            <td class="description last"><p>List of hashes of files sent for which we did
+not receive an acknowledgement that it was successfully stored by the importer.
+<strong>NOTE:</strong> These hashes don't cause any reverse map entries to be created - this field is
+somewhat optional and &quot;FYI&quot;. The main fields are the other transfers-recording fields.</p></td>
         </tr>
 
     
@@ -1682,7 +1690,8 @@ optional and &quot;FYI&quot;. The main fields are the other transfers-recording 
 
             
 
-            <td class="description last"><p>Data about the exchange such as bytes sent/received</p></td>
+            <td class="description last"><p>Data about the exchange such as bytes
+sent/received</p></td>
         </tr>
 
     
@@ -1721,7 +1730,7 @@ optional and &quot;FYI&quot;. The main fields are the other transfers-recording 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line315">line 315</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line395">line 395</a>
     </li></ul></dd>
     
 
@@ -1743,6 +1752,10 @@ optional and &quot;FYI&quot;. The main fields are the other transfers-recording 
 
 
 
+
+<div class="description">
+    <p>Return result object of creating CLOB and BLOB file objects.</p>
+</div>
 
 
 
@@ -2145,13 +2158,13 @@ formatted message. They are constructed by taking any Javascript <code>Error</co
 
             
                 
-<h4 class="name" id="GroupObj">GroupObj</h4>
+<h4 class="name" id="Group">Group</h4>
 
 
 
 
 <div class="description">
-    <p><a href="global.html#AccessObj">Access</a> objects link to <code>Group</code> objects to grant access rights.</p>
+    <p><a href="global.html#Access">Access</a> objects link to <code>Group</code> objects to grant access rights.</p>
 <h3 id="example">Example</h3>
 <p>Javascript representation:</p>
 <pre class="prettyprint source lang-javascript"><code>const obj = {
@@ -2276,7 +2289,7 @@ formatted message. They are constructed by taking any Javascript <code>Error</co
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#ReferenceToIdObj">ReferenceToIdObj</a>></span>
+<span class="param-type">Array.&lt;<a href="global.html#ReferenceToId">ReferenceToId</a>></span>
 
 
             
@@ -2325,7 +2338,7 @@ formatted message. They are constructed by taking any Javascript <code>Error</co
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line383">line 383</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line467">line 467</a>
     </li></ul></dd>
     
 
@@ -2473,7 +2486,7 @@ several places where functions return or require such data.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line174">line 174</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line175">line 175</a>
     </li></ul></dd>
     
 
@@ -2491,13 +2504,13 @@ several places where functions return or require such data.</p>
 
             
                 
-<h4 class="name" id="IdAccessObj">IdAccessObj</h4>
+<h4 class="name" id="IdAccess">IdAccess</h4>
 
 
 
 
 <div class="description">
-    <p>Same as <a href="global.html#AccessObj">Access object</a> but instead of a reference to a concrete object it
+    <p>Same as <a href="global.html#Access">Access object</a> but instead of a reference to a concrete object it
 has a reference to an ID object of a versioned object and grants access to all current <em>and
 future</em> versions of the object.</p>
 </div>
@@ -2583,7 +2596,7 @@ depending on if the directed graph of ONE objects it points to contains any ID o
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#ReferenceToIdObj">ReferenceToIdObj</a></span>
+<span class="param-type"><a href="global.html#ReferenceToId">ReferenceToId</a></span>
 
 
             
@@ -2613,7 +2626,7 @@ rights are being set for.</p></td>
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#ReferenceToIdObj">ReferenceToIdObj</a>></span>
+<span class="param-type">Array.&lt;<a href="global.html#ReferenceToId">ReferenceToId</a>></span>
 
 
             
@@ -2645,7 +2658,7 @@ right is granted to <em>all</em> versions of a referenced Person ID object.</p><
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#ReferenceToIdObj">ReferenceToIdObj</a>></span>
+<span class="param-type">Array.&lt;<a href="global.html#ReferenceToId">ReferenceToId</a>></span>
 
 
             
@@ -2703,7 +2716,7 @@ the latest version</em> of a group is granted access!</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line276">line 276</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line356">line 356</a>
     </li></ul></dd>
     
 
@@ -2721,7 +2734,7 @@ the latest version</em> of a group is granted access!</p></td>
 
             
                 
-<h4 class="name" id="InstanceObj">InstanceObj</h4>
+<h4 class="name" id="Instance">Instance</h4>
 
 
 
@@ -2868,7 +2881,7 @@ much of their respective data.</p>
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#ReferenceToIdObj">ReferenceToIdObj</a></span>
+<span class="param-type"><a href="global.html#ReferenceToId">ReferenceToId</a></span>
 
 
             
@@ -2897,7 +2910,7 @@ much of their respective data.</p>
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#ReferenceObj">ReferenceObj</a>></span>
+<span class="param-type">Array.&lt;<a href="global.html#Reference">Reference</a>></span>
 
 
             
@@ -2928,7 +2941,7 @@ much of their respective data.</p>
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#ReferenceObj">ReferenceObj</a>></span>
+<span class="param-type">Array.&lt;<a href="global.html#Reference">Reference</a>></span>
 
 
             
@@ -2985,7 +2998,7 @@ much of their respective data.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line447">line 447</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line531">line 531</a>
     </li></ul></dd>
     
 
@@ -3003,7 +3016,7 @@ much of their respective data.</p>
 
             
                 
-<h4 class="name" id="InstanceOptionsObj">InstanceOptionsObj</h4>
+<h4 class="name" id="InstanceOptions">InstanceOptions</h4>
 
 
 
@@ -3253,8 +3266,9 @@ the instance is initialized. All files means <em>every single file</em>. Storage
             
 
             <td class="description last"><p>For filesystem based storage (node.js) the directory
-where this ONE instances can store and read its objects. On browsers the name of the IndexedDB
-database, if this is not set a default of &quot;OneDB&quot; is used. This option is unused on mobile
+where this ONE instances can store and read its objects. On browsers the name of the
+IndexedDB database, if this is not set a default of &quot;OneDB&quot; is used. This option is
+unused on mobile
 (react-native).</p></td>
         </tr>
 
@@ -3294,7 +3308,7 @@ database, if this is not set a default of &quot;OneDB&quot; is used. This option
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line514">line 514</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line598">line 598</a>
     </li></ul></dd>
     
 
@@ -3936,7 +3950,7 @@ of that type would expect.</p></td>
 
             
                 
-<h4 class="name" id="ModuleObj">ModuleObj</h4>
+<h4 class="name" id="Module">Module</h4>
 
 
 
@@ -4227,7 +4241,7 @@ require() or import calls from its code</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line576">line 576</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line661">line 661</a>
     </li></ul></dd>
     
 
@@ -4579,7 +4593,235 @@ export of</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line82">line 82</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line83">line 83</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="OneIdObjectInterfaces">OneIdObjectInterfaces</h4>
+
+
+
+
+<div class="description">
+    <p>A meta-type defined in <code>one.core/lib/type.d.ts</code> in module namespace <code>&quot;types&quot;</code> that can be
+extended through TypeScript's
+<a href="https://www.typescriptlang.org/docs/handbook/declaration-merging.html"><em>declaration merging</em></a>
+feature to include ONE object definitions defined through recipes of the application.</p>
+<p>To extend this structure have a look at file <code>one.core/test/types.d.ts</code> and do what was
+one there to add ONE object types defined for the one.core tests for your own application
+types.</p>
+<p>Interface <code>OneIdObjectInterfaces</code> contains the names and TS interface types of all ID
+objects (basis for their respective versioned object types).</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type-name</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">ONE-object-interface-type</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Use the same string literal as used for
+the &quot;type&quot; property in your ONE object(s) as key and the TypeScript interface definition
+name as the value</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line108">line 108</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="OneIdObjectTypes">OneIdObjectTypes</h4>
+
+
+
+
+<div class="description">
+    <p>The list only includes core ONE object types since this documentation is only for ONE core.
+Applications add their own additional types.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">AccessId</span>
+|
+
+<span class="param-type">ChumId</span>
+|
+
+<span class="param-type">GroupId</span>
+|
+
+<span class="param-type">InstanceId</span>
+|
+
+<span class="param-type">InstanceOptionsId</span>
+|
+
+<span class="param-type">ModuleId</span>
+|
+
+<span class="param-type">PersonId</span>
+|
+
+<span class="param-type">RecipeId</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line213">line 213</a>
     </li></ul></dd>
     
 
@@ -4656,7 +4898,7 @@ export of</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line113">line 113</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line224">line 224</a>
     </li></ul></dd>
     
 
@@ -4735,7 +4977,7 @@ and (UTF8) CLOBs.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line123">line 123</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line233">line 233</a>
     </li></ul></dd>
     
 
@@ -4817,7 +5059,7 @@ exporter and importer respectively for <code>clobReference</code> links. The sto
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line134">line 134</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line244">line 244</a>
     </li></ul></dd>
     
 
@@ -4849,7 +5091,7 @@ exporter and importer respectively for <code>clobReference</code> links. The sto
 <span class="param-type"><a href="global.html#OneUnversionedObjectTypes">OneUnversionedObjectTypes</a></span>
 |
 
-<span class="param-type"><a href="global.html#OneVersionedObjectTypes">OneVersionedObjectTypes</a></span>
+<span class="param-type">OneVersionedObjectTypes</span>
 |
 
 <span class="param-type">AppUnversionedObjectTypes</span>
@@ -4894,7 +5136,141 @@ exporter and importer respectively for <code>clobReference</code> links. The sto
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line145">line 145</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line255">line 255</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="OneUnversionedObjectInterfaces">OneUnversionedObjectInterfaces</h4>
+
+
+
+
+<div class="description">
+    <p>A meta-type defined in <code>one.core/lib/type.d.ts</code> in module namespace <code>&quot;types&quot;</code> that can be
+extended through TypeScript's
+<a href="https://www.typescriptlang.org/docs/handbook/declaration-merging.html"><em>declaration merging</em></a>
+feature to include ONE object definitions defined through recipes of the application.</p>
+<p>To extend this structure have a look at file <code>one.core/test/types.d.ts</code> and do what was
+one there to add ONE object types defined for the one.core tests for your own application
+types.</p>
+<p>Interface <code>OneUnversionedObjectInterfaces</code> contains the names and TS interface types of
+all unversioned objects.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type-name</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">ONE-object-interface-type</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Use the same string literal as used for
+the &quot;type&quot; property in your ONE object(s) as key and the TypeScript interface definition
+name as the value</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line82">line 82</a>
     </li></ul></dd>
     
 
@@ -4979,7 +5355,7 @@ The &quot;type&quot; property strings, not the types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line52">line 52</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line169">line 169</a>
     </li></ul></dd>
     
 
@@ -5013,19 +5389,19 @@ Applications add their own additional types.</p>
     <ul>
         <li>
             
-<span class="param-type"><a href="global.html#PlanObj">PlanObj</a></span>
+<span class="param-type"><a href="global.html#Plan">Plan</a></span>
 |
 
-<span class="param-type"><a href="global.html#ReferenceObj">ReferenceObj</a></span>
+<span class="param-type"><a href="global.html#Reference">Reference</a></span>
 |
 
-<span class="param-type"><a href="global.html#ReferenceToIdObj">ReferenceToIdObj</a></span>
+<span class="param-type"><a href="global.html#ReferenceToId">ReferenceToId</a></span>
 |
 
-<span class="param-type"><a href="global.html#ReferenceToBlobObj">ReferenceToBlobObj</a></span>
+<span class="param-type"><a href="global.html#ReferenceToBlob">ReferenceToBlob</a></span>
 |
 
-<span class="param-type"><a href="global.html#ReferenceToClobObj">ReferenceToClobObj</a></span>
+<span class="param-type"><a href="global.html#ReferenceToClob">ReferenceToClob</a></span>
 |
 
 <span class="param-type">VersionMapObj</span>
@@ -5067,7 +5443,7 @@ Applications add their own additional types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line64">line 64</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line179">line 179</a>
     </li></ul></dd>
     
 
@@ -5085,7 +5461,7 @@ Applications add their own additional types.</p>
 
             
                 
-<h4 class="name" id="OneVersionedIdObjectTypes">OneVersionedIdObjectTypes</h4>
+<h4 class="name" id="OneVersionedObject">OneVersionedObject</h4>
 
 
 
@@ -5101,28 +5477,31 @@ Applications add their own additional types.</p>
     <ul>
         <li>
             
-<span class="param-type">AccessIdObj</span>
+<span class="param-type"><a href="global.html#Access">Access</a></span>
 |
 
-<span class="param-type">ChumIdObj</span>
+<span class="param-type"><a href="global.html#Chum">Chum</a></span>
 |
 
-<span class="param-type">GroupIdObj</span>
+<span class="param-type"><a href="global.html#Group">Group</a></span>
 |
 
-<span class="param-type">InstanceIdObj</span>
+<span class="param-type"><a href="global.html#IdAccess">IdAccess</a></span>
 |
 
-<span class="param-type">InstanceOptionsIdObj</span>
+<span class="param-type"><a href="global.html#Instance">Instance</a></span>
 |
 
-<span class="param-type">ModuleIdObj</span>
+<span class="param-type"><a href="global.html#InstanceOptions">InstanceOptions</a></span>
 |
 
-<span class="param-type">PersonIdObj</span>
+<span class="param-type"><a href="global.html#Module">Module</a></span>
 |
 
-<span class="param-type">RecipeIdObj</span>
+<span class="param-type"><a href="global.html#Person">Person</a></span>
+|
+
+<span class="param-type"><a href="global.html#Recipe">Recipe</a></span>
 
 
         </li>
@@ -5161,7 +5540,141 @@ Applications add their own additional types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line101">line 101</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line202">line 202</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="OneVersionedObjectInterfaces">OneVersionedObjectInterfaces</h4>
+
+
+
+
+<div class="description">
+    <p>A meta-type defined in <code>one.core/lib/type.d.ts</code> in module namespace <code>&quot;types&quot;</code> that can be
+extended through TypeScript's
+<a href="https://www.typescriptlang.org/docs/handbook/declaration-merging.html"><em>declaration merging</em></a>
+feature to include ONE object definitions defined through recipes of the application.</p>
+<p>To extend this structure have a look at file <code>one.core/test/types.d.ts</code> and do what was
+one there to add ONE object types defined for the one.core tests for your own application
+types.</p>
+<p>Interface <code>OneVersionedObjectInterfaces</code> contains the names and TS interface types of all
+versioned objects.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type-name</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">ONE-object-interface-type</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Use the same string literal as used for
+the &quot;type&quot; property in your ONE object(s) as key and the TypeScript interface definition
+name as the value</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line138">line 138</a>
     </li></ul></dd>
     
 
@@ -5258,104 +5771,7 @@ The &quot;type&quot; property strings, not the types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line76">line 76</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-            
-                
-<h4 class="name" id="OneVersionedObjectTypes">OneVersionedObjectTypes</h4>
-
-
-
-
-<div class="description">
-    <p>The list only includes core ONE object types since this documentation is only for ONE core.
-Applications add their own additional types.</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type"><a href="global.html#AccessObj">AccessObj</a></span>
-|
-
-<span class="param-type"><a href="global.html#ChumObj">ChumObj</a></span>
-|
-
-<span class="param-type"><a href="global.html#GroupObj">GroupObj</a></span>
-|
-
-<span class="param-type"><a href="global.html#IdAccessObj">IdAccessObj</a></span>
-|
-
-<span class="param-type"><a href="global.html#InstanceObj">InstanceObj</a></span>
-|
-
-<span class="param-type"><a href="global.html#InstanceOptionsObj">InstanceOptionsObj</a></span>
-|
-
-<span class="param-type"><a href="global.html#ModuleObj">ModuleObj</a></span>
-|
-
-<span class="param-type"><a href="global.html#PersonObj">PersonObj</a></span>
-|
-
-<span class="param-type"><a href="global.html#RecipeObj">RecipeObj</a></span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line89">line 89</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line190">line 190</a>
     </li></ul></dd>
     
 
@@ -5536,7 +5952,7 @@ parsing got so far</p></td>
 
             
                 
-<h4 class="name" id="PersonObj">PersonObj</h4>
+<h4 class="name" id="Person">Person</h4>
 
 
 
@@ -5755,7 +6171,7 @@ versions of the same Person object</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line636">line 636</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line721">line 721</a>
     </li></ul></dd>
     
 
@@ -5773,7 +6189,7 @@ versions of the same Person object</p></td>
 
             
                 
-<h4 class="name" id="PlanObj">PlanObj</h4>
+<h4 class="name" id="Plan">Plan</h4>
 
 
 
@@ -5810,10 +6226,11 @@ before a Plan is started:</p>
 &lt;/span>
 </code></pre>
 <p>If there is a Plan in temporary storage the Plan either is still being executed, or it did
-not finish. If there is a Plan object in regular object storage it contains links to the objects
-previously created by the Plan.</p>
+not finish. If there is a Plan object in regular object storage it contains links to the
+objects previously created by the Plan.</p>
 <h3 id="example-2">Example</h3>
-<p>Example for a final Plan object in regular object storage, written after a Plan was completed:</p>
+<p>Example for a final Plan object in regular object storage, written after a Plan was
+completed:</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Plan&quot;>
   &lt;span itemprop=&quot;parameters&quot;>[&quot;214bc57....585644c949233e&quot;]&lt;/span>
   &lt;span itemprop=&quot;moduleName&quot;>@module/email-blob-parser&lt;/span>
@@ -5988,9 +6405,10 @@ called with</p></td>
 
             
 
-            <td class="description last"><p>Functions run as <em>impure Plans</em> use external state that is only
-available after the function has been started, because it is obtained from an external
-source. Pure Plans on the other hand are idempotent and always create the exact same result
+            <td class="description last"><p>Functions run as <em>impure Plans</em> use external state that is
+only available after the function has been started, because it is obtained from an
+external source. Pure Plans on the other hand are idempotent and always create the exact
+same result
 (i.e. objects) when called with the exact same parameters. Since we cannot represent the at
 Plan object creation still unknown external state we add this <em>dummy property</em>, which
 is a timestamp combined with a random number as string. The random part serves two purposes:
@@ -5998,7 +6416,8 @@ For one, the timestamp only has millisecond resolution and it is plausible that 
 be calls to the same Plan within the same millisecond. Second, timestamps may not be
 completely accurate all the time. If time is adjusted it is possible to end up with the same
 timestamp again. Inclusion of this property into the Plan object leads to the creation of
-a different Plan object and subsequent execution of the Plan module's code for the exact same
+a different Plan object and subsequent execution of the Plan module's code for the exact
+same
 Plan module and parameters. Pure Plans, where this parameter remains undefined, instead
 return an already existing result if the same Plan is called again.</p></td>
         </tr>
@@ -6042,7 +6461,7 @@ return an already existing result if the same Plan is called again.</p></td>
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#ReferenceObj">ReferenceObj</a></span>
+<span class="param-type"><a href="global.html#Reference">Reference</a></span>
 
 
             
@@ -6074,7 +6493,7 @@ is only set if the requested module is a versioned ONE module loaded from ONE st
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#ReferenceObj">ReferenceObj</a>></span>
+<span class="param-type">Array.&lt;<a href="global.html#Reference">Reference</a>></span>
 
 
             
@@ -6091,7 +6510,7 @@ is only set if the requested module is a versioned ONE module loaded from ONE st
             
 
             <td class="description last"><p>Module dependencies loaded from
-<a href="global.html#ModuleObj">Module</a> objects in ONE storage found by recursing into the modules loaded by
+<a href="global.html#Module">Module</a> objects in ONE storage found by recursing into the modules loaded by
 the Plan module</p></td>
         </tr>
 
@@ -6281,7 +6700,7 @@ this Plan. (<em>Only present finished Plans</em>)</p></td>
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#ReferenceObj">ReferenceObj</a></span>
+<span class="param-type"><a href="global.html#Reference">Reference</a></span>
 
 
             
@@ -6329,8 +6748,8 @@ and the ID hash.</p></td>
             
 
             <td class="description last"><p>Since we don't have the actual object as in
-<a href="global.html#VersionedObjectResult">VersionedObjectResult</a> object where the type is available on the <code>type</code> property the ONE
-object type name of the created object is stored in this property.</p></td>
+<a href="global.html#VersionedObjectResult">VersionedObjectResult</a> object where the type is available on the <code>type</code> property the
+ONE object type name of the created object is stored in this property.</p></td>
         </tr>
 
     
@@ -6422,8 +6841,8 @@ version either), a new version was created, or the exact same version already ex
 
             
 
-            <td class="description last"><p>Timestamp of the version map entry, if this is data for
-a versioned object</p></td>
+            <td class="description last"><p>Timestamp of the version map entry, if this is data
+for a versioned object</p></td>
         </tr>
 
     
@@ -6462,8 +6881,8 @@ a versioned object</p></td>
             
 
             <td class="description last"><p>Array of hashes pointing to all BLOB files
-created by this Plan. <strong>Note:</strong> The order may be randomly determined by the asynchronous object
-creation. (<em>Only present finished Plans</em>)</p></td>
+created by this Plan. <strong>Note:</strong> The order may be randomly determined by the asynchronous
+object creation. (<em>Only present finished Plans</em>)</p></td>
         </tr>
 
     
@@ -6558,8 +6977,8 @@ asynchronous object creation. (<em>Only present finished Plans</em>)</p></td>
 
             
 
-            <td class="description last"><p>Array of hashes of those objects actually returned by the Plan
-module's object creation function. (<em>Only present finished Plans</em>)
+            <td class="description last"><p>Array of hashes of those objects actually returned by the
+Plan module's object creation function. (<em>Only present finished Plans</em>)
 <strong>Note:</strong> If this array is ordered or random because of the asynchronous nature of object
 creation (if nothing else is, at least the writes are) depends on the module's code. WE
 ASSUME IT IS ORDERED (i.e. we will keep the order we get from the module).</p></td>
@@ -6601,7 +7020,7 @@ ASSUME IT IS ORDERED (i.e. we will keep the order we get from the module).</p></
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line670">line 670</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line755">line 755</a>
     </li></ul></dd>
     
 
@@ -6623,6 +7042,14 @@ ASSUME IT IS ORDERED (i.e. we will keep the order we get from the module).</p></
 
 
 
+
+<div class="description">
+    <p>Options object for the Plan-creating functions. They are used to execute modules stored in
+ONE storage, provide them with a <a href="global.html#WriteStorageApi">WriteStorageApi</a> object, which they can use to create
+objects in ONE storage. The Plan options specify which module is to be loaded and several
+parameters for Plan execution and version map control, when versioned objects are created by
+the module.</p>
+</div>
 
 
 
@@ -6800,7 +7227,7 @@ type. Make sure you read and understand <a href="global.html#VersionMapUpdatePol
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line442">line 442</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line445">line 445</a>
     </li></ul></dd>
     
 
@@ -6818,7 +7245,7 @@ type. Make sure you read and understand <a href="global.html#VersionMapUpdatePol
 
             
                 
-<h4 class="name" id="RecipeObj">RecipeObj</h4>
+<h4 class="name" id="Recipe">Recipe</h4>
 
 
 
@@ -7019,7 +7446,7 @@ written microdata representation).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line913">line 913</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1001">line 1001</a>
     </li></ul></dd>
     
 
@@ -7043,7 +7470,7 @@ written microdata representation).</p>
 
 
 <div class="description">
-    <p>This object is part of Recipe but has an extra type because the rule objects  appear
+    <p>This object is part of <a href="global.html#Recipe">Recipe</a> but has an extra type because the rule objects  appear
 on their own in parts of the code, where those rules are given to functions to process parts
 of ONE objects.</p>
 <p>NOTE: If this type is updated don't forget to also update function <code>ensureRecipeRule()</code> in
@@ -7122,10 +7549,10 @@ of ONE objects.</p>
                 </td>
             
 
-            <td class="description last"><p>Create a microdata span tag with attribute &quot;itemprop&quot;. Equivalent
-to the &quot;key&quot; in a Javascript object literal. The equivalent of the &quot;value&quot; is, again similar
-to a JS object, either another object (recursion: see &quot;referenceTo&quot; below) or an actual
-value (string).</p></td>
+            <td class="description last"><p>Create a microdata span tag with attribute &quot;itemprop&quot;.
+Equivalent to the &quot;key&quot; in a Javascript object literal. The equivalent of the &quot;value&quot;
+is, again similar to a JS object, either another object (recursion: see &quot;referenceTo&quot;
+below) or an actual value (string).</p></td>
         </tr>
 
     
@@ -7160,9 +7587,9 @@ value (string).</p></td>
                 </td>
             
 
-            <td class="description last"><p>If this is true, which it should be only for Reference links,
-the microdata will show this property as HTML A link tag instead of as a span, pointing to
-the value.</p></td>
+            <td class="description last"><p>If this is true, which it should be only for Reference
+links, the microdata will show this property as HTML A link tag instead of as a span,
+pointing to the value.</p></td>
         </tr>
 
     
@@ -7197,12 +7624,13 @@ the value.</p></td>
                 </td>
             
 
-            <td class="description last"><p>Include another recipe as a sub-item. Create
-microdata span tag for complex data with attributes itemscope and
-itemtype=&quot;http://refin.io/{THIS TYPE}&quot;. The actual values are placed in inner span tags with
-an itemprop attribute. This is a list of acceptable types to include. The &quot;itemprop&quot; either
-is a &quot;Reference&quot; object, or in imploded microdata those objects themselves are included. If
-the list includes the type string '*' the meaning is &quot;any type&quot;.</p></td>
+            <td class="description last"><p>Include another recipe as a sub-item.
+Create microdata span tag for complex data with attributes itemscope and
+itemtype=&quot;http://refin.io/{THIS TYPE}&quot;. The actual values are placed in inner span tags
+with an itemprop attribute. This is a list of acceptable types to include. The
+&quot;itemprop&quot; either is a &quot;Reference&quot; object, or in imploded microdata those objects
+themselves are included. If the list includes the type string '*' the meaning is &quot;any
+type&quot;.</p></td>
         </tr>
 
     
@@ -7387,8 +7815,9 @@ BLOB hash. It also is just a boolean value.</p></td>
             
 
             <td class="description last"><p>If missing the rule describes a single
-value. If set the rule describes a list of items represented by an Array object in Javascript.
-See <a href="core-types.module_ts.html#.ORDERED_BY"><code>object-recipes.LIST_OPTIONS</code></a> for details.
+value. If set the rule describes a list of items represented by an Array object in
+Javascript. See <code>object-recipes.LIST_OPTIONS</code>
+for details.
 <strong>NOTE:</strong> Use the exported <code>ORDERED_BY</code> object from the <code>core-types</code> module and not
 static strings, because the actual values could change!</p></td>
         </tr>
@@ -7462,9 +7891,9 @@ allowed to have such a property.</strong></p></td>
                 </td>
             
 
-            <td class="description last"><p>If true the value or values are SHA-256 ID(!) hashes pointing to
-all versions of a versioned One object. <strong>Only the built-in &quot;Reference&quot; object type is allowed
-to have such a property.</strong></p></td>
+            <td class="description last"><p>If true the value or values are SHA-256 ID(!) hashes pointing
+to all versions of a versioned One object. <strong>Only the built-in &quot;Reference&quot; object type
+is allowed to have such a property.</strong></p></td>
         </tr>
 
     
@@ -7534,7 +7963,8 @@ to have such a property.</strong></p></td>
                 </td>
             
 
-            <td class="description last"><p>If true this property is a hash that points to a UTF-8 CLOB file</p></td>
+            <td class="description last"><p>If true this property is a hash that points to a UTF-8 CLOB
+file</p></td>
         </tr>
 
     
@@ -7647,8 +8077,8 @@ other ONE instances, where each received object is converted and checked against
                 </td>
             
 
-            <td class="description last"><p>If undefined <code>false</code> is assumed, if set to <code>true</code> the property
-may be left out.</p></td>
+            <td class="description last"><p>If undefined <code>false</code> is assumed, if set to <code>true</code> the
+property may be left out.</p></td>
         </tr>
 
     
@@ -7761,7 +8191,8 @@ nested object array of rules.</p></td>
 <em>inherits</em> all properties of the linked rule and can override them or add to them with its
 own properties.
 <strong>Note: It is only possible to link to rules in the same recipe.</strong> Forward-links to rules at
-higher positions in the rules array are allowed. Linked rules can be used to define recursive
+higher positions in the rules array are allowed. Linked rules can be used to define
+recursive
 nested structures. <strong>Note:</strong> We only support single inheritance (one level). It is not
 possible to have both &quot;<code>name</code>&quot; and &quot;<code>inheritFromNamedRule</code>&quot; in the same rule because a rule
 that inherits may not be inherited from by another rule.</p>
@@ -7823,7 +8254,7 @@ that inherits may not be inherited from by another rule.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line981">line 981</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1069">line 1069</a>
     </li></ul></dd>
     
 
@@ -7841,7 +8272,7 @@ that inherits may not be inherited from by another rule.</p>
 
             
                 
-<h4 class="name" id="ReferenceObj">ReferenceObj</h4>
+<h4 class="name" id="Reference">Reference</h4>
 
 
 
@@ -7987,7 +8418,7 @@ possible ONE cannot recognize that the respective property is holding a link.</p
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line1102">line 1102</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1195">line 1195</a>
     </li></ul></dd>
     
 
@@ -8005,7 +8436,7 @@ possible ONE cannot recognize that the respective property is holding a link.</p
 
             
                 
-<h4 class="name" id="ReferenceToBlobObj">ReferenceToBlobObj</h4>
+<h4 class="name" id="ReferenceToBlob">ReferenceToBlob</h4>
 
 
 
@@ -8151,7 +8582,7 @@ possible ONE cannot recognize that the respective property is holding a link.</p
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line1183">line 1183</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1279">line 1279</a>
     </li></ul></dd>
     
 
@@ -8169,7 +8600,7 @@ possible ONE cannot recognize that the respective property is holding a link.</p
 
             
                 
-<h4 class="name" id="ReferenceToClobObj">ReferenceToClobObj</h4>
+<h4 class="name" id="ReferenceToClob">ReferenceToClob</h4>
 
 
 
@@ -8315,7 +8746,7 @@ possible ONE cannot recognize that the respective property is holding a link.</p
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line1221">line 1221</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1317">line 1317</a>
     </li></ul></dd>
     
 
@@ -8333,7 +8764,7 @@ possible ONE cannot recognize that the respective property is holding a link.</p
 
             
                 
-<h4 class="name" id="ReferenceToIdObj">ReferenceToIdObj</h4>
+<h4 class="name" id="ReferenceToId">ReferenceToId</h4>
 
 
 
@@ -8342,7 +8773,8 @@ possible ONE cannot recognize that the respective property is holding a link.</p
     <p>An ID reference is a ONE Reference object that only has an &quot;idHash&quot; property pointing to the
 version map (and thereby to all versions) of a versioned ONE object.</p>
 <p><strong>Note:</strong></p>
-<p>Links to objects <strong>must</strong> be done using the &quot;Reference&quot; object type (and one of the types all
+<p>Links to objects <strong>must</strong> be done using the &quot;Reference&quot; object type (and one of the types
+all
 representing this object for the different kinds of links).</p>
 <p>Applications should never store a hash in a normal string property. While it is of course
 possible ONE cannot recognize that the respective property is holding a link.</p>
@@ -8442,8 +8874,10 @@ possible ONE cannot recognize that the respective property is holding a link.</p
 
             
 
-            <td class="description last"><p>The ID hash representing all versions of the referenced object. The
-VersionMap is stored under this hash and ReverseMaps for all versions of this
+            <td class="description last"><p>The ID hash representing all versions of the referenced
+object. The
+VersionMap is stored under this hash and ReverseMaps for all versions of
+this
 object are stored under a hash dependent on the ID hash.</p></td>
         </tr>
 
@@ -8483,7 +8917,7 @@ object are stored under a hash dependent on the ID hash.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line1140">line 1140</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1233">line 1233</a>
     </li></ul></dd>
     
 
@@ -9015,7 +9449,7 @@ hash of that object.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line19">line 19</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line20">line 20</a>
     </li></ul></dd>
     
 
@@ -9037,6 +9471,11 @@ hash of that object.</p>
 
 
 
+
+<div class="description">
+    <p>An <code>enum</code> to be used when calling the <a href="access.module_ts.html">access.module:ts</a> <code>access</code> Plan module to set
+access rights and create <a href="global.html#IdAccess">IdAccess</a> or <a href="global.html#Access">Access[Mutable]</a> ONE objects.</p>
+</div>
 
 
 
@@ -9086,7 +9525,7 @@ hash of that object.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line465">line 465</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line473">line 473</a>
     </li></ul></dd>
     
 
@@ -9164,7 +9603,7 @@ Plan module.</p>
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#ReferenceObj">ReferenceObj</a></span>
+<span class="param-type"><a href="global.html#Reference">Reference</a></span>
 
 
             
@@ -9196,7 +9635,7 @@ access rights are set</p></td>
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#ReferenceToIdObj">ReferenceToIdObj</a></span>
+<span class="param-type"><a href="global.html#ReferenceToId">ReferenceToId</a></span>
 
 
             
@@ -9265,7 +9704,7 @@ Access object or not.</p></td>
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#ReferenceToIdObj">ReferenceToIdObj</a>></span>
+<span class="param-type">Array.&lt;<a href="global.html#ReferenceToId">ReferenceToId</a>></span>
 
 
             
@@ -9296,7 +9735,7 @@ in space (Person) vs. versions in time (Group) access.</p></td>
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#ReferenceToIdObj">ReferenceToIdObj</a>></span>
+<span class="param-type">Array.&lt;<a href="global.html#ReferenceToId">ReferenceToId</a>></span>
 
 
             
@@ -9361,7 +9800,7 @@ the Plan's options).</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line471">line 471</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line481">line 481</a>
     </li></ul></dd>
     
 
@@ -10875,7 +11314,7 @@ already existed or if it had to be created.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line117">line 117</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line118">line 118</a>
     </li></ul></dd>
     
 
@@ -10978,7 +11417,7 @@ information. By default everything remains a string.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.ts.html">core-types.ts</a>, <a href="core-types.ts.html#line156">line 156</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line53">line 53</a>
     </li></ul></dd>
     
 
@@ -11156,7 +11595,7 @@ position in the version map with 0 denoting the very first object version.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line187">line 187</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line188">line 188</a>
     </li></ul></dd>
     
 
@@ -11217,7 +11656,7 @@ changed, moved or even removed.</p>
 <p>Plans started using the <a href="global.html#WriteStorageApi">WriteStorageApi</a> object's methods
 <code>createSingleObjectThroughSubPlan</code> and <code>createManyObjectsThroughSubPlan</code> given to the
 <code>createObjects</code> function of a module executed through a Plan are sub-Plans under the current
-Plan and listed in the current Plan's final <a href="global.html#PlanObj">``</a> object's <code>child</code> array
+Plan and listed in the current Plan's final <a href="global.html#Plan">``</a> object's <code>child</code> array
 property. This option is not applied to sub-Plans executed within this Plan. They get their
 options from their own Plan invocations.</p>
 <h2 id="versions-in-time-or-in-space">Versions in Time or in Space</h2>
@@ -11319,7 +11758,7 @@ lowest cost in terms of CPU, I/O and also space because it requires the least pr
 file operations and also the least amount of space since it writes the least amount into
 version map files.</p>
 <h2 id="syntax">Syntax</h2>
-<pre class="prettyprint source"><code>const Storage from 'one.core/lib/storage.js');
+<pre class="prettyprint source"><code>import * as Storage from 'one.core/lib/storage');
 
 const myVersionPolicy = {
    // The policy is one of
@@ -11401,7 +11840,7 @@ const planResults = Storage.createManyObjectsThroughImpurePlan(
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line233">line 233</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line236">line 236</a>
     </li></ul></dd>
     
 
@@ -11488,7 +11927,7 @@ storage API module <code>storage</code>.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line222">line 222</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line225">line 225</a>
     </li></ul></dd>
     
 
@@ -11576,7 +12015,7 @@ version map.</p>
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#OneVersionedObjectTypes">OneVersionedObjectTypes</a></span>
+<span class="param-type">OneVersionedObjectTypes</span>
 
 
             
@@ -11756,7 +12195,7 @@ already existed or if it had to be created or if a new version was added.</p></t
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line144">line 144</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line145">line 145</a>
     </li></ul></dd>
     
 
@@ -12093,7 +12532,7 @@ either <code>storeUnversionedObject</code> or <code>storeVersionedObject</code><
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line510">line 510</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line520">line 520</a>
     </li></ul></dd>
     
 
@@ -12123,13 +12562,13 @@ either <code>storeUnversionedObject</code> or <code>storeVersionedObject</code><
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="core-types.module_ts.html">core-types</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.1</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.2</a>
 </footer>
 
 <script> prettyPrint(); </script>
