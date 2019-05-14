@@ -5,8 +5,8 @@
  * @version 0.0.1
  */
 
-import {ObjectCreationStatus} from './storage';
-import {WebsocketStatistics} from './websocket-promisifier';
+import {ObjectCreationStatus} from './lib/storage';
+import {WebsocketStatistics} from './lib/websocket-promisifier';
 
 declare module 'types' {
 
