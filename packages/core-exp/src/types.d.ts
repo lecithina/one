@@ -72,6 +72,24 @@ declare module 'types' {
         | 'Map'
         | 'Set';
 
+    /**
+     * A meta-type defined in `one.core/lib/type.d.ts` in module namespace `"types"` that can be
+     * extended through TypeScript's
+     * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*}
+     * feature to include ONE object definitions defined through recipes of the application.
+     *
+     * To extend this structure have a look at file `one.core/test/types.d.ts` and do what was
+     * one there to add ONE object types defined for the one.core tests for your own application
+     * types.
+     *
+     * Interface `OneUnversionedObjectInterfaces` contains the names and TS interface types of
+     * all unversioned objects.
+     * @global
+     * @typedef {Object} OneUnversionedObjectInterfaces
+     * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
+     * the "type" property in your ONE object(s) as key and the TypeScript interface definition
+     * name as the value
+     */
     export interface OneUnversionedObjectInterfaces {
         Plan: Plan;
         Reference: Reference;
@@ -80,6 +98,24 @@ declare module 'types' {
         ReferenceToClob: ReferenceToClob;
     }
 
+    /**
+     * A meta-type defined in `one.core/lib/type.d.ts` in module namespace `"types"` that can be
+     * extended through TypeScript's
+     * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*}
+     * feature to include ONE object definitions defined through recipes of the application.
+     *
+     * To extend this structure have a look at file `one.core/test/types.d.ts` and do what was
+     * one there to add ONE object types defined for the one.core tests for your own application
+     * types.
+     *
+     * Interface `OneIdObjectInterfaces` contains the names and TS interface types of all ID
+     * objects (basis for their respective versioned object types).
+     * @global
+     * @typedef {Object} OneIdObjectInterfaces
+     * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
+     * the "type" property in your ONE object(s) as key and the TypeScript interface definition
+     * name as the value
+     */
     export interface OneIdObjectInterfaces {
         AccessId: AccessId;
         ChumId: ChumId;
@@ -92,6 +128,24 @@ declare module 'types' {
         RecipeId: RecipeId;
     }
 
+    /**
+     * A meta-type defined in `one.core/lib/type.d.ts` in module namespace `"types"` that can be
+     * extended through TypeScript's
+     * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*}
+     * feature to include ONE object definitions defined through recipes of the application.
+     *
+     * To extend this structure have a look at file `one.core/test/types.d.ts` and do what was
+     * one there to add ONE object types defined for the one.core tests for your own application
+     * types.
+     *
+     * Interface `OneVersionedObjectInterfaces` contains the names and TS interface types of all
+     * versioned objects.
+     * @global
+     * @typedef {Object} OneVersionedObjectInterfaces
+     * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
+     * the "type" property in your ONE object(s) as key and the TypeScript interface definition
+     * name as the value
+     */
     export interface OneVersionedObjectInterfaces {
         Access: Access;
         AccessMutable: Access;
