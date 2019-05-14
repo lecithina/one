@@ -41,13 +41,13 @@
  */
 
 import {
-    InstanceObj,
-    InstanceOptionsObj,
+    Instance,
+    InstanceOptions,
     OneObjectTypeNames,
-    PersonObj,
-    RecipeObj,
-    ReferenceObj
-} from './core-types';
+    Person,
+    Recipe,
+    Reference
+} from 'types';
 import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {createMessageBus, MessageBusObj} from './message-bus';
 import {
@@ -68,17 +68,17 @@ const MessageBus: MessageBusObj = createMessageBus('instance');
 
 // GLOBAL INSTANCE VARIABLES
 // Remember these Instance object properties representing the running instance.
-let Instance: undefined | InstanceObj;
-let OwnerId: undefined | PersonObj;
+let INSTANCE: undefined | Instance;
+let OWNER_ID: undefined | Person;
 
 /**
  * @static
  * @returns {string|undefined} Returns the `name` property of the
- * {@link InstanceObj|Instance object} of the currently active instance, or `undefined` if the
+ * {@link INSTANCE|INSTANCE object} of the currently active instance, or `undefined` if the
  * instance has not been initialized yet
  */
 export function getInstanceName (): void | string {
-    return Instance === undefined ? Instance : Instance.name;
+    return INSTANCE === undefined ? INSTANCE : INSTANCE.name;
 }
 
 /**
@@ -92,8 +92,8 @@ export function getInstanceName (): void | string {
  *
  * @static
  * @async
- * @param {InstanceOptionsObj} options - An object with options properties
- * @returns {Promise&lt;InstanceObj>} Returns the Instance object
+ * @param {InstanceOptions} options - An object with options properties
+ * @returns {Promise&lt;INSTANCE>} Returns the Instance object
  */
 export async function initInstance ({
     type = 'InstanceOptions',  // eslint-disable-line @typescript-eslint/no-unused-vars
@@ -102,19 +102,19 @@ export async function initInstance ({
     createIfMissing,
     wipeStorage = false,
     directory
-}: InstanceOptionsObj): Promise&lt;InstanceObj> {
+}: InstanceOptions): Promise&lt;Instance> {
     // Our architecture is setup so that one Javascript runtime environment can run one
     // instance. It is not possible to have two different ONE instances in the same Javascript
     // environment.
-    if (Instance !== undefined) {
-        throw new Error(`Instance "${Instance.name}" is already active`);
+    if (INSTANCE !== undefined) {
+        throw new Error(`Instance "${INSTANCE.name}" is already active`);
     }
 
     MessageBus.send('log', `Initializing ${instanceName}`);
 
     // Used as ID-object to find or reference an existing Person object - or, if none exists,
     // the same object is used to create a minimal Person object.
-    OwnerId = {
+    OWNER_ID = {
         type: 'Person',
         email: email
     };
@@ -132,7 +132,7 @@ export async function initInstance ({
         name: instanceName,
         ownerId: {
             type: 'ReferenceToId',
-            idHash: await calculateIdHashOfObj(OwnerId)
+            idHash: await calculateIdHashOfObj(OWNER_ID)
         }
     });
 
@@ -142,39 +142,39 @@ export async function initInstance ({
 
     try {
         // Attempt to load the *latest* version, ignore "file not found"
-        ({obj: Instance} = await getObjectByIdHash&lt;InstanceObj>(instanceIdHash, 'Instance'));
+        ({obj: INSTANCE} = await getObjectByIdHash&lt;Instance>(instanceIdHash, 'Instance'));
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;
         }
     }
 
-    if (Instance === undefined) {
+    if (INSTANCE === undefined) {
         // Destructuring assignment to "Instance". The Instance object is the first one in the
         // result array - that's how "instance-updater" behaves.
-        [{obj: Instance}] = (
+        [{obj: INSTANCE}] = (
             await createManyObjectsThroughPurePlan(
                 {
                     module: '@one/instance-updater',
                     versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
                 },
                 instanceName,
-                OwnerId
-            ) as [VersionedObjectResult&lt;InstanceObj>, undefined | VersionedObjectResult&lt;PersonObj>]
+                OWNER_ID
+            ) as [VersionedObjectResult&lt;Instance>, undefined | VersionedObjectResult&lt;Person>]
         );
     }
 
     // Load all registered recipes so that the instance from here on understands ONE objects of
     // those types
     await Promise.all(
-        (Instance.recipe || []).map(async (ref: ReferenceObj): Promise&lt;void> =>
+        (INSTANCE.recipe || []).map(async (ref: Reference): Promise&lt;void> =>
             addRecipeToRuntime(
                 await getObjectWithType(ref.hash, 'Recipe')
             )
         )
     );
 
-    return Instance;
+    return INSTANCE;
 }
 
 /**
@@ -194,7 +194,7 @@ export async function initInstance ({
  * The following code adds a recipe for a ONE object type "Mailbox":
  *
  * ```javascript
- * const ObjectRecipes from 'one.core/lib/object-recipes.js');
+ * import * as ObjectRecipes from 'one.core/lib/object-recipes';
  *
  * if (!ObjectRecipes.hasRecipe('Mailbox')) {
  *     ObjectRecipes.addRecipeToRuntime({
@@ -231,7 +231,7 @@ export async function initInstance ({
  * ```
  * @static
  * @async
- * @param {RecipeObj[]} recipes - Array of {@link RecipeObj|ONE "Recipe" objects} to add to
+ * @param {Recipe[]} recipes - Array of {@link Recipe|ONE "Recipe" objects} to add to
  * the currently active instance **permanently**
  * @param {WriteStorageApi} [WriteAPI] - Optional storage API object with write
  * functions, supplied when the calling code is executed from a Plan and wants the Instance
@@ -240,17 +240,17 @@ export async function initInstance ({
  * and the new Recipe objects
  */
 export async function registerRecipes (
-    recipes: ReadonlyArray&lt;RecipeObj>,
+    recipes: ReadonlyArray&lt;Recipe>,
     WriteAPI?: WriteStorageApi
-): Promise&lt;Array&lt;VersionedObjectResult&lt;InstanceObj | RecipeObj | PersonObj>>> {
-    if (!Instance || !Instance.recipe) {
+): Promise&lt;Array&lt;VersionedObjectResult&lt;Instance | Recipe | Person>>> {
+    if (!INSTANCE || !INSTANCE.recipe) {
         throw new Error('Initialize instance first');
     }
 
     // Add the recipes (if any) to the runtime so that they are available in this runtime.
     // This will throw an error if there is a problem with a Recipe object.
     recipes
-    .filter((recipe: RecipeObj) => !hasRecipe(recipe.name))
+    .filter((recipe: Recipe) => !hasRecipe(recipe.name))
     .forEach(addRecipeToRuntime);
 
     // If we are given a storage write API object from a running Plan we will use its Plan
@@ -269,10 +269,10 @@ export async function registerRecipes (
                 module: '@one/instance-updater',
                 versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
             },
-            Instance.name,
-            OwnerId,
+            INSTANCE.name,
+            OWNER_ID,
             recipes
-        ) as Array&lt;VersionedObjectResult&lt;InstanceObj | RecipeObj | PersonObj>>
+        ) as Array&lt;VersionedObjectResult&lt;Instance | Recipe | Person>>
     );
 }
 
@@ -291,7 +291,7 @@ export function closeInstance (): void {
         (type: OneObjectTypeNames): boolean => removeRecipeFromRuntime(type)
     );
 
-    Instance = undefined;
+    INSTANCE = undefined;
 }
 </code></pre>
         </article>
@@ -303,13 +303,13 @@ export function closeInstance (): void {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="core-types.module_ts.html">core-types</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.1</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.2</a>
 </footer>
 
 <script> prettyPrint(); </script>

@@ -43,13 +43,13 @@
 
 import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {
-    InstanceObj,
-    ModuleObj,
-    PersonObj,
-    RecipeObj,
-    ReferenceObj,
+    Instance,
+    Module,
+    Person,
+    Recipe,
+    Reference,
     SHA256Hash
-} from './core-types';
+} from 'types';
 import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects';
 import {concatArrays} from './util/function';
 import {ensureRecipeObj} from './util/type-checks';
@@ -58,7 +58,7 @@ import {calculateIdHashOfObj} from './util/object';
 /**
  * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for
  * your convenience. It provides the `instanceName` and `ownerIdHash` from the active instance
- * and registers any given {@link RecipeObj|Recipes} with the currently running instance, which
+ * and registers any given {@link Recipe|Recipes} with the currently running instance, which
  * this function does not do since you could create or update an inactive instance.
  * Note that recipes are *not* added to the runtime, since you might be updating an inactive
  * Instance object.
@@ -66,9 +66,9 @@ import {calculateIdHashOfObj} from './util/object';
  * @async
  * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
  * @param {string} instanceName - A name given to the instance by the user
- * @param {PersonObj} ownerId - The ID Person object of the instance owner
- * @param {RecipeObj[]} [recipes=[]]
- * @param {ModuleObj[]} [modules=[]]
+ * @param {Person} ownerId - The ID Person object of the instance owner
+ * @param {Recipe[]} [recipes=[]]
+ * @param {Module[]} [modules=[]]
  * @returns {Promise&lt;ObjectCreation[]>} Returns the result of creating the Instance
  * object and, if provided Recipe and Module objects. The Instance object creation result always
  * is in the first position.
@@ -76,14 +76,14 @@ import {calculateIdHashOfObj} from './util/object';
 export async function createObjects (
     WriteStorage: WriteStorageApi,
     instanceName: string,
-    ownerId: PersonObj,
-    recipes: ReadonlyArray&lt;RecipeObj> = [],
-    modules: ReadonlyArray&lt;ModuleObj> = []
-): Promise&lt;Array&lt;VersionedObjectResult&lt;InstanceObj | ModuleObj | RecipeObj | PersonObj>>> {
+    ownerId: Person,
+    recipes: ReadonlyArray&lt;Recipe> = [],
+    modules: ReadonlyArray&lt;Module> = []
+): Promise&lt;Array&lt;VersionedObjectResult&lt;Instance | Module | Recipe | Person>>> {
     const ownerIdHash: SHA256Hash = await calculateIdHashOfObj(ownerId);
 
     // Used only if the person object for the owner does not already exist
-    let personCreation: undefined | VersionedObjectResult&lt;PersonObj>;
+    let personCreation: undefined | VersionedObjectResult&lt;Person>;
 
     try {
         // This could be simplified to a version map query to save the seemingly useless loading
@@ -100,7 +100,7 @@ export async function createObjects (
 
     // Used as ID-object to find or reference an existing Instance object - or, if none exists,
     // the same object is used to create a minimal Instance object.
-    let newInstanceObj: InstanceObj = {
+    let newInstanceObj: Instance = {
         type: 'Instance',
         name: instanceName,
         ownerId: {
@@ -135,22 +135,22 @@ export async function createObjects (
     // Create caches used to remove duplicates, when newly added modules or recipes have already
     // been registered previously
     const existingRecipeObjHashes: Set&lt;SHA256Hash> = new Set(
-        newInstanceObj.recipe.map((ref: ReferenceObj): SHA256Hash => ref.hash)
+        newInstanceObj.recipe.map((ref: Reference): SHA256Hash => ref.hash)
     );
     const existingModuleObjHashes: Set&lt;SHA256Hash> = new Set(
-        newInstanceObj.module.map((ref: ReferenceObj): SHA256Hash => ref.hash)
+        newInstanceObj.module.map((ref: Reference): SHA256Hash => ref.hash)
     );
 
-    const recipeCreation: Array&lt;VersionedObjectResult&lt;RecipeObj>> = await Promise.all(
-        recipes.map((recipe: RecipeObj): Promise&lt;VersionedObjectResult&lt;RecipeObj>> => {
+    const recipeCreation: Array&lt;VersionedObjectResult&lt;Recipe>> = await Promise.all(
+        recipes.map((recipe: Recipe): Promise&lt;VersionedObjectResult&lt;Recipe>> => {
             // This will throw an error if a Recipe object is invalid
             ensureRecipeObj(recipe);
             return WriteStorage.storeVersionedObject(recipe);
         })
     );
 
-    const moduleCreation: Array&lt;VersionedObjectResult&lt;ModuleObj>> = await Promise.all(
-        modules.map((module: ModuleObj): Promise&lt;VersionedObjectResult&lt;ModuleObj>> => {
+    const moduleCreation: Array&lt;VersionedObjectResult&lt;Module>> = await Promise.all(
+        modules.map((module: Module): Promise&lt;VersionedObjectResult&lt;Module>> => {
             if (module.type !== 'Module') {
                 throw new Error(
                     'Expected Array of Module objects: ' + JSON.stringify(modules)
@@ -163,10 +163,10 @@ export async function createObjects (
 
     newInstanceObj.recipe.push(
         ...recipeCreation
-        .filter((result: VersionedObjectResult&lt;RecipeObj>) =>
+        .filter((result: VersionedObjectResult&lt;Recipe>) =>
             !existingRecipeObjHashes.has(result.hash)
         )
-        .map((result: VersionedObjectResult&lt;RecipeObj>): ReferenceObj => ({
+        .map((result: VersionedObjectResult&lt;Recipe>): Reference => ({
             type: 'Reference',
             hash: result.hash
         }))
@@ -174,22 +174,22 @@ export async function createObjects (
 
     newInstanceObj.module.push(
         ...moduleCreation
-        .filter((result: VersionedObjectResult&lt;ModuleObj>) =>
+        .filter((result: VersionedObjectResult&lt;Module>) =>
             !existingModuleObjHashes.has(result.hash)
         )
-        .map((result: VersionedObjectResult&lt;ModuleObj>): ReferenceObj => ({
+        .map((result: VersionedObjectResult&lt;Module>): Reference => ({
             type: 'Reference',
             hash: result.hash
         }))
     );
 
-    const instanceCreation: VersionedObjectResult&lt;InstanceObj> = await WriteStorage.storeVersionedObject(
+    const instanceCreation: VersionedObjectResult&lt;Instance> = await WriteStorage.storeVersionedObject(
         newInstanceObj
     );
 
     // Convention: The Instance object creation result should always be in first place to make it
     // easier for the caller to locate without a search
-    return concatArrays&lt;VersionedObjectResult&lt;InstanceObj | ModuleObj | RecipeObj | PersonObj>>(
+    return concatArrays&lt;VersionedObjectResult&lt;Instance | Module | Recipe | Person>>(
         instanceCreation, personCreation, recipeCreation, moduleCreation
     );
 }
@@ -203,13 +203,13 @@ export async function createObjects (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="core-types.module_ts.html">core-types</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.1</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.2</a>
 </footer>
 
 <script> prettyPrint(); </script>
