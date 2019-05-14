@@ -26,7 +26,7 @@ import {
 import {join} from 'path';
 
 import {SHA256Hash} from 'types';
-import {FileCreation, ObjectCreationStatus} from '../storage';
+import {FileCreation, FileCreationStatus} from '../storage';
 import {getStorageDirs} from './storage-base';
 import {
     CREATION_STATUS,
@@ -57,13 +57,13 @@ export const USE_BASE64 = undefined;
  * @private
  * @param {string} oldName - Old filename
  * @param {string} newName - New filename
- * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type creation
+ * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type creation
  * status string (new, exists)
  */
 function moveFromTempToObjectSpace (
     oldName: string,
     newName: string
-): Promise<ObjectCreationStatus> {
+): Promise<FileCreationStatus> {
     return new Promise((resolve, reject) => {
         // Thrown inside the promise because this could legitimately happen outside of development.
         if (oldName === undefined || newName === undefined) {
@@ -383,7 +383,7 @@ export function createFileWriteStream (encoding?: undefined | 'base64' | 'utf8')
                 const hash = cryptoHashObj.digest('hex') as SHA256Hash;
 
                 moveFromTempToObjectSpace(tmpFile, hash)
-                .then((status: ObjectCreationStatus) => {
+                .then((status: FileCreationStatus) => {
                     const result: FileCreation = {
                         hash,
                         status
@@ -458,7 +458,7 @@ export function storeNodeJSReadStream (
             // synced by a background process. Wrapping the operation in PromiseUtils.retry()
             // helped.
             moveFromTempToObjectSpace(tmpFile, hash)
-            .then((status: ObjectCreationStatus) => resolve({
+            .then((status: FileCreationStatus) => resolve({
                 hash,
                 status
             }))

@@ -93,7 +93,7 @@ export async function referenceObjectsHandler (
                 hash + '.H.to.' + obj.type :
                 idHash + '.I.to.' + obj.type;
 
-            // Ignore the returned ObjectCreationStatus value
+            // Ignore the returned FileCreationStatus value
             await createReverseMapOrAppendEntry(
                 // #1: Map name depends on the reference target
                 mapName,
@@ -112,7 +112,7 @@ export async function referenceObjectsHandler (
             // are for all versions and their names are therefore based on the ID hash.
             const mapName = hash + '.I.to.' + obj.type;
 
-            // Ignore the returned ObjectCreationStatus value
+            // Ignore the returned FileCreationStatus value
             await createReverseMapOrAppendEntry(
                 // #1: Map name depends on the reference target
                 mapName,
@@ -128,7 +128,7 @@ export async function referenceObjectsHandler (
     const reverseIndexBlobReferenceWriterPromises: Array<Promise<void>> =
         concatArrays(allLinks.blobs, allLinks.clobs)
         .map(async hash => {
-            // Ignore the returned ObjectCreationStatus value
+            // Ignore the returned FileCreationStatus value
             await createReverseMapOrAppendEntry(
                 // #1: Map name depends on the reference target
                 hash + '.H.to.' + obj.type,

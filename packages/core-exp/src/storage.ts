@@ -41,10 +41,10 @@
 // ===========================================================================================
 
 /**
- * This defines the creation status string constants for files (CLOBs and BLOBs). This overlaps
- * with the status for unversioned ONE objects because those are simple text files for the
- * low-level storage API that does not deal with ONE objects but simple with "files" in the most
- * general sense.
+ * This defines the creation status string constants for files such as ONE microdata files,
+ * CLOBs and BLOBs). This overlaps with the status for unversioned ONE objects because those are
+ * simple text files for the low-level storage API that does not deal with ONE objects but
+ * simple with "files" in the most general sense.
  *
  * To check a status don't use the string constants directly (they could be changed!). Use
  * storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW and
@@ -80,37 +80,6 @@ export interface FileCreation {
     status: FileCreationStatus;
 }
 
-/**
- * This defines the creation status string constants for objects.
- *
- * THIS IS THE SAME AS {@link `FileCreationStatus`} because all ONE objects are files to the
- * low-level storage API. We introduce two types for programmers: Use
- * {@link `FileCreationStatus`} when you care about "files" and not what they contain (is it a
- * random text file, a binary file, or is it ONE object microdata?), and use `ObjectCreationStatus`
- * when the context is a ONE object.
- *
- * To check a status don't use the string constants directly (they could be changed). Use
- * storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW and
- * EXISTS.
- *
- * ### Usage
- *
- * Instead of using these strings directly please use the
- * {@link storage-base-common.module:ts.CREATION_STATUS|storage-base-common.CREATION_STATUS}
- * export of
- *
- * ```javascript
- * import {StorageBaseCommon} from 'storage-base-common');
- *
- * // StorageBaseCommon.CREATION_STATUS.NEW
- * // StorageBaseCommon.CREATION_STATUS.EXISTS
- * ```
- * @global
- * @typedef {FileCreationStatus} ObjectCreationStatus
- */
-export type ObjectCreationStatus = FileCreationStatus;
-
-
 // ===========================================================================================
 // Unversioned objects
 // ===========================================================================================
@@ -127,14 +96,14 @@ export type ObjectCreationStatus = FileCreationStatus;
  * chain also needs access to the object and not just the result of storing it.
  * @property {SHA256Hash} hash - The crypto hash of the microdata representation of the object
  * and also the filename.
- * @property {ObjectCreationStatus} status - A string constant showing whether the file
+ * @property {FileCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created.
  */
 export interface UnversionedObjectResult<T extends OneUnversionedObjectTypes> {
     readonly obj: T;
     hash: SHA256Hash;
     idHash?: void;
-    status: ObjectCreationStatus;
+    status: FileCreationStatus;
     timestamp?: void;
 }
 
@@ -161,14 +130,14 @@ export interface UnversionedObjectResult<T extends OneUnversionedObjectTypes> {
  * map entry was made. Version map entries can be made repeatedly for already existing objects
  * to make an already existing object the most current version without creating it (since it
  * already exists...)
- * @property {ObjectCreationStatus} status - A string constant showing whether the file
+ * @property {FileCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created or if a new version was added.
  */
 export interface VersionedObjectResult<T extends OneVersionedObjectTypes> {
     readonly obj: T;
     hash: SHA256Hash;
     idHash: SHA256Hash;
-    status: ObjectCreationStatus;
+    status: FileCreationStatus;
     timestamp: undefined | number;
 }
 
