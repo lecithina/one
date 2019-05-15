@@ -253,12 +253,8 @@ async function transformAndWriteJsFile (targetDir, dir, file) {
 
     BABEL_OPTS.filename = file;
 
-    try {
-        const transformedCode = await transform(code, BABEL_OPTS);
-        await writeFile(destination + '.js', transformedCode, {flag: 'w'});
-    } catch (err) {
-        return console.error(`Error processing ${file}:\n`, err);
-    }
+    const transformedCode = await transform(code, BABEL_OPTS);
+    await writeFile(destination + '.js', transformedCode, {flag: 'w'});
 
     if (destination.endsWith(join('tools', file.replace(/\.ts$/, '')))) {
         await chmod(destination + '.js', '755');
@@ -318,7 +314,7 @@ async function processAllFiles (srcDir, targetDir, system) {
     }
 
     if (srcDir === 'src') {
-        await mkAllDestDirs(SUBDIRS, targetDir, true);
+        await mkAllDestDirs(SUBDIRS, targetDir, false);
     }
 
     for (const subDir of ['', ...SUBDIRS]) {
