@@ -11,7 +11,7 @@ import * as ReverseMapQuery from '../lib/reverse-map-query';
 import * as Storage from '../lib/storage';
 import * as StorageBase from '../lib/system/storage-base';
 import {calculatePlanHash} from '../lib/plan-hash';
-import {Module, Person, Plan, Reference} from 'types';
+import {Module, Person, Plan, Reference} from '@OneCoreTypes';
 import {AnyObjectCreation, VersionedObjectResult, WriteStorageApi} from '../lib/storage';
 import * as StorageTestInit from './_storage-helpers';
 

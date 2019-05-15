@@ -16,7 +16,7 @@
  * @module
  */
 
-import {Recipe} from 'types';
+import {Recipe} from '@OneCoreTypes';
 
 /**
  * The allowed values for {@link RecipeRule}'s property `list` for list properties (i.e. more
@@ -51,13 +51,8 @@ export const ORDERED_BY = {
  * Declare the private ONE storage for RECIPES. They describe how objects are built and are used
  * to create the Javascript, JSON and the microdata representations of ONE objects.
  *
- * NOTE #1: THE EXAMPLES ARE **WITH** NEWLINES AND INDENTATION FOR READABILITY. The actual
- * output will not have spaces or newlines!
- *
- * NOTE #2: We use "string" instead of "OneObjectTypeNames" as the type for the key throughout
- * the code because we found issues with using the much more concrete union type. For example,
- * checking if a string we get from a random source (such as storage) is a known type already
- * leads to (type-related) trouble.
+ * Note: The examples for each ONE object type recipe are **with newlines and indentation** for
+ * readability. The actual output will not have spaces or newlines!
  * @static
  * @type {Recipe[]}
  */

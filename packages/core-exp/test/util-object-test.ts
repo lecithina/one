@@ -10,8 +10,8 @@ import {convertMicrodataToObject} from '../lib/microdata-to-object';
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectUtils from '../lib/util/object';
 import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects';
-import {AnyObject, SHA256Hash} from 'types';
-import {OneTest$ImapAccount} from 'types';
+import {AnyObject, SHA256Hash} from '@OneCoreTypes';
+import {OneTest$ImapAccount} from '@OneCoreTypes';
 
 import * as TestTypes from './_register-types';
 

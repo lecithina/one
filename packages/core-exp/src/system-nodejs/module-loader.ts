@@ -12,7 +12,7 @@
  * @module
  */
 
-import {AnyFunction, AnyObject} from 'types';
+import {AnyFunction, AnyObject} from '@OneCoreTypes';
 
 import {join} from 'path';
 

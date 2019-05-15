@@ -13,7 +13,7 @@ import {
     Reference,
     ReferenceToId,
     SHA256Hash
-} from 'types';
+} from '@OneCoreTypes';
 import {
     AnyObjectCreation,
     UnversionedObjectResult,
@@ -24,10 +24,11 @@ import {
     OneTest$Email,
     OneTest$Matryoschka,
     OneTest$NestedReferenceTest
-} from 'types';
+} from '@OneCoreTypes';
 import * as StorageTestInit from './_storage-helpers';
+import {start} from '../lib/logger.js';
 
-require('../lib/logger.js').start({includeInstanceName: true, types: ['error']});
+start({includeInstanceName: true, types: ['error']});
 
 const createRefObj = (o: AnyObjectCreation): Reference => ({
     type: 'Reference',

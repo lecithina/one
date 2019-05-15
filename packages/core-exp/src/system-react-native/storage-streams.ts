@@ -12,7 +12,7 @@
  * @module
  */
 
-import {SHA256Hash} from 'types';
+import {SHA256Hash} from '@OneCoreTypes';
 import {FileCreation} from '../storage';
 import {getStorageDirs} from './storage-base';
 import {

@@ -11,10 +11,10 @@ import * as chai from 'chai';
 
 const expect = chai.expect;
 
-import {OneTest$BlobAttachment, OneTest$Email} from 'types';
+import {OneTest$BlobAttachment, OneTest$Email} from '@OneCoreTypes';
 
 import {ChildProcess, fork} from 'child_process';
-import {AnyFunction, AnyObject, Chum, Person, ReferenceToId} from 'types';
+import {AnyFunction, AnyObject, Chum, Person, ReferenceToId} from '@OneCoreTypes';
 import {VersionedObjectResult} from '../lib/storage';
 
 import {FUNCTION} from './_chum-sync-common';

@@ -19,7 +19,7 @@ import {
     Recipe,
     RecipeRule,
     SHA256Hash
-} from 'types';
+} from '@OneCoreTypes';
 import {createCryptoHash} from './system/crypto-helpers';
 import {parseHeader, ParseContext} from './microdata-to-object';
 import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';

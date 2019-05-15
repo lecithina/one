@@ -7,7 +7,7 @@
  * @version 0.0.1
  */
 
-import {SHA256Hash} from 'types';
+import {SHA256Hash} from '@OneCoreTypes';
 import {WritersResults} from './plan';
 import {createMessageBus, MessageBusObj} from './message-bus';
 // import * as PromiseUtils from './promise';

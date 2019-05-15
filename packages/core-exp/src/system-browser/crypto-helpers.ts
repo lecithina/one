@@ -12,7 +12,7 @@
  * @module
  */
 
-import {SHA256Hash} from 'types';
+import {SHA256Hash} from '@OneCoreTypes';
 
 /**
  * @private

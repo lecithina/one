@@ -86,7 +86,7 @@ export type ProcessAccessObjsDataFn = (o: ReadonlyArray<HashAndIdHashAndTimestam
 import {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {TrackingPromiseObj} from './util/promise';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
-import {Access, IdAccess, SHA256Hash} from 'types';
+import {Access, IdAccess, SHA256Hash} from '@OneCoreTypes';
 import {
     createChumExporterCollector,
     AddHashToCollectionAndWait,

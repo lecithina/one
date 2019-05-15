@@ -4,7 +4,7 @@
 
 import {expect} from 'chai';
 
-import {Instance, Person, Plan, Recipe, SHA256Hash} from 'types';
+import {Instance, Person, Plan, Recipe, SHA256Hash} from '@OneCoreTypes';
 
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import {closeInstance, registerRecipes} from '../lib/instance';

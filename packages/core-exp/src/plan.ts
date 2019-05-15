@@ -81,7 +81,7 @@ import {
     Plan,
     Reference,
     SHA256Hash
-} from 'types';
+} from '@OneCoreTypes';
 // import {createMessageBus, MessageBusObj} from './message-bus';
 import {load as loadModule, LoadModule, requireModule} from './module-loader';
 import {hasRecipe} from './object-recipes';

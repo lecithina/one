@@ -23,7 +23,7 @@ import {
     ReferenceToId,
     SHA256Hash,
     ValueTypeStrings
-} from 'types';
+} from '@OneCoreTypes';
 import {CORE_RECIPES, ORDERED_BY} from '../recipes';
 import {InteractivePlanApi} from '../plan';
 import {FileCreation} from '../storage';

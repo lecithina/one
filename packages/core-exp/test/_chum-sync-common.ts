@@ -5,7 +5,7 @@
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as Storage from '../lib/storage';
 import {isString} from '../lib/util/type-checks';
-import {AnyObject, OneObjectTypes, SHA256Hash} from 'types';
+import {AnyObject, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
 import {AnyObjectCreation} from '../lib/storage';
 
 // string values because the debug output is much easier to read

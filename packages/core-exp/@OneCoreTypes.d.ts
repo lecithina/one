@@ -5,7 +5,7 @@
  * @version 0.0.1
  */
 
-declare module 'types' {
+declare module '@OneCoreTypes' {
     // HACK: Avoid importing this from module "storage" to avoid cyclic imports which confuse
     // tsc when creating the declaration files.
     type FileCreationStatus = 'new' | 'exists';

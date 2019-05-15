@@ -78,7 +78,7 @@ import {
     ReferenceToClob,
     ReferenceToId,
     SHA256Hash
-} from 'types';
+} from '@OneCoreTypes';
 import {SimpleWriteStream} from './storage-base-common';
 import {AnyObjectCreation, FileCreation, WriteStorageApi} from './storage';
 import {CONVERSION_FUNCTIONS, unescapeFromHtml} from './microdata-to-object';

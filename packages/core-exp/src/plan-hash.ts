@@ -14,7 +14,7 @@
  * @module
  */
 
-import {Plan, Reference, SHA256Hash} from 'types';
+import {Plan, Reference, SHA256Hash} from '@OneCoreTypes';
 import {createCryptoHash} from './system/crypto-helpers';
 
 /**

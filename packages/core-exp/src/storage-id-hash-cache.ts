@@ -38,7 +38,7 @@
  * @module
  */
 
-import {SHA256Hash} from 'types';
+import {SHA256Hash} from '@OneCoreTypes';
 import {createLruMap, LruMapObj} from './util/lru-map';
 import {calculateIdHash} from './microdata-to-id-hash';
 

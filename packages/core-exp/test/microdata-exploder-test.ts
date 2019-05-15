@@ -24,7 +24,7 @@ import {
     SHA256Hash,
     OneTest$Email,
     OneTest$Matryoschka
-} from 'types';
+} from '@OneCoreTypes';
 import {
     AnyObjectCreation,
     FileCreation, UnversionedObjectResult,

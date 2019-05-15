@@ -19,7 +19,7 @@
  */
 type PersonAndGroupIdRefs = [ReferenceToId[], ReferenceToId[]];
 
-import {Access, IdAccess, ReferenceToId, SHA256Hash} from 'types';
+import {Access, IdAccess, ReferenceToId, SHA256Hash} from '@OneCoreTypes';
 import {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage';
 import {
     createStopIteratorError,

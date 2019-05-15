@@ -17,7 +17,7 @@ import {
     toByteArray as toByteArrayFromBase64
 } from 'base64-js';
 
-import {SHA256Hash} from 'types';
+import {SHA256Hash} from '@OneCoreTypes';
 import {FileCreation, FileCreationStatus} from '../storage';
 import {getDbInstance, writeUTF8TextFile} from './storage-base';
 import {

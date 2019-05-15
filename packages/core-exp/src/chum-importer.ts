@@ -12,7 +12,7 @@
  * @module
  */
 
-import {Recipe, SHA256Hash} from 'types';
+import {Recipe, SHA256Hash} from '@OneCoreTypes';
 import {WriteStorageApi} from './storage';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 import {createRequestFunctions, ImporterRequestFunctions} from './chum-importer-request-functions';

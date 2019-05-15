@@ -13,7 +13,7 @@
  * @module
  */
 
-import {OneObjectTypeNamesAndBinaryAndUTF8, Reference, SHA256Hash} from 'types';
+import {OneObjectTypeNamesAndBinaryAndUTF8, Reference, SHA256Hash} from '@OneCoreTypes';
 
 /**
  * Options object for Chum importer function

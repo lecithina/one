@@ -42,7 +42,7 @@
  */
 
 import {FileCreationStatus, VersionUpdatePolicyValues} from './storage';
-import {SHA256Hash} from 'types';
+import {SHA256Hash} from '@OneCoreTypes';
 import {serializeWithType} from './util/promise';
 import {
     appendUTF8SystemMapFile,

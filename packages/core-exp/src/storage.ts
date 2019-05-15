@@ -548,7 +548,7 @@ import {
     Reference,
     ReferenceToId,
     SHA256Hash
-} from 'types';
+} from '@OneCoreTypes';
 import {MICRODATA_START, calculateIdHashOfObj} from './util/object';
 import {
     CREATION_STATUS,

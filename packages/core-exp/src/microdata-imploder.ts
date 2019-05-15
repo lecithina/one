@@ -67,7 +67,7 @@ import {
     ReferenceToClob,
     ReferenceToId,
     SHA256Hash
-} from 'types';
+} from '@OneCoreTypes';
 import {ORDERED_BY} from './recipes';
 import {readBlobAsBase64} from './storage-streams-common';
 import {ArrayValueMap, createArrayValueMap} from './util/function';

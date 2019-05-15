@@ -21,7 +21,7 @@ import {
     Recipe,
     Reference,
     SHA256Hash
-} from 'types';
+} from '@OneCoreTypes';
 import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects';
 import {concatArrays} from './util/function';
 import {ensureRecipeObj} from './util/type-checks';

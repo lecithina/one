@@ -18,7 +18,7 @@ import {
     OneVersionedObjectTypes,
     Plan,
     SHA256Hash
-} from 'types';
+} from '@OneCoreTypes';
 import {PlanResult} from './plan';
 import {
     AnyObjectCreation,

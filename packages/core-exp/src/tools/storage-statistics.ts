@@ -13,7 +13,7 @@
  * @module
  */
 
-import {SHA256Hash} from 'types';
+import {SHA256Hash} from '@OneCoreTypes';
 import {initInstance} from '../instance';
 import {storageObjectsOverview, StorageObjectsOverview} from '../storage-statistics';
 
