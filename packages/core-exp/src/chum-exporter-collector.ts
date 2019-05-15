@@ -12,7 +12,7 @@
  * @module
  */
 
-import {OneObjectTypeNamesAndBinaryAndUTF8} from 'types';
+import {OneObjectTypeNamesAndBinaryAndUTF8} from '@OneCoreTypes';
 
 /**
  * Type of function in {@link HashesCollectionApi} to add hashes to the collection
@@ -58,7 +58,7 @@ export interface HashesCollectionApi {
  */
 type AccessibleObjectsEventFn = (data: AccessibleObjectsEventData) => Promise<void>;
 
-import {SHA256Hash} from 'types';
+import {SHA256Hash} from '@OneCoreTypes';
 import {IteratorCbParam} from './object-graph-iterator';
 import {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';

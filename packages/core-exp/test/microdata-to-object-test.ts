@@ -4,7 +4,7 @@
 
 import {expect} from 'chai';
 
-import {OneTest$TypeTest} from 'types';
+import {OneTest$TypeTest} from '@OneCoreTypes';
 
 import {ORDERED_BY} from '../lib/recipes';
 import {convertMicrodataToObject} from '../lib/microdata-to-object';

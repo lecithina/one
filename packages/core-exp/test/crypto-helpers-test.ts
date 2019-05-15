@@ -5,7 +5,7 @@
 import {expect} from 'chai';
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as TypeChecks from '../lib/util/type-checks';
-import {SHA256Hash} from 'types';
+import {SHA256Hash} from '@OneCoreTypes';
 
 const s1 = [
     /*eslint-disable indent*/ // @formatter:off

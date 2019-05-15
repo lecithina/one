@@ -33,7 +33,7 @@
  * @module
  */
 
-import {Module} from 'types';
+import {Module} from '@OneCoreTypes';
 import {
     FileCreation,
     VersionedObjectResult,

@@ -12,7 +12,9 @@ var _storageStreams = require("../lib/system/storage-streams");
 
 var StorageTestInit = require("./_storage-helpers");
 
-require('../lib/logger.js').start({
+var _logger = require("../lib/logger.js");
+
+(0, _logger.start)({
   includeInstanceName: true,
   types: ['error']
 });

@@ -12,7 +12,7 @@
  * @module
  */
 
-import {AnyFunction, AnyObject} from 'types';
+import {AnyFunction, AnyObject} from '@OneCoreTypes';
 
 // DUMMY IMPORTS for dynamically loaded core ONE Plan modules. They are imported here so that
 // the dependency tree finding build process finds and includes them in its output.

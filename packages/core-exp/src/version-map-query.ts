@@ -30,7 +30,7 @@
  * @module
  */
 
-import {SHA256Hash} from 'types';
+import {SHA256Hash} from '@OneCoreTypes';
 import {VersionMapEntry} from './storage';
 import {ensureHash} from './util/type-checks';
 import {readUTF8TextFile} from './system/storage-base';

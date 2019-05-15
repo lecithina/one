@@ -18,7 +18,7 @@
 import {Digest} from 'crypt';
 // @ts-ignore
 import Hex from 'hex';
-import {SHA256Hash} from 'types';
+import {SHA256Hash} from '@OneCoreTypes';
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The

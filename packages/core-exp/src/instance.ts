@@ -19,7 +19,7 @@ import {
     Person,
     Recipe,
     Reference
-} from 'types';
+} from '@OneCoreTypes';
 import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {createMessageBus, MessageBusObj} from './message-bus';
 import {

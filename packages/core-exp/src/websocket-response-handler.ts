@@ -50,7 +50,7 @@ export interface WebsocketResponseHandler {
     cancelWriteStreams: () => void;
 }
 
-import {AnyFunction} from 'types';
+import {AnyFunction} from '@OneCoreTypes';
 import {MsgResponseObject} from './websocket-promisifier';
 import {SimpleWriteStream} from './storage-base-common';
 import {WriteStorageApi} from './storage';

@@ -5,7 +5,7 @@
 import {closeInstance, initInstance} from '../lib/instance';
 import {getFileType, listAllObjectHashes} from '../lib/system/storage-base';
 import {retry} from '../lib/util/promise';
-import {Instance, Module, SHA256Hash} from 'types';
+import {Instance, Module, SHA256Hash} from '@OneCoreTypes';
 import {
     createSingleObjectThroughPurePlan,
     VersionedObjectResult,

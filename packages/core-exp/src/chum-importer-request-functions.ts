@@ -45,7 +45,7 @@ export interface ImporterRequestFunctions {
     getRecipe: (type: string) => Promise<VersionedObjectResult<Recipe>>;
 }
 
-import {OneObjectTypes, Recipe, SHA256Hash} from 'types';
+import {OneObjectTypes, Recipe, SHA256Hash} from '@OneCoreTypes';
 import {concatArrays} from './util/function';
 import {
     AnyObjectCreation,

@@ -14,7 +14,7 @@
  * @module
  */
 
-import {AnyFunction, AnyObject} from 'types';
+import {AnyFunction, AnyObject} from '@OneCoreTypes';
 
 /**
  * @static

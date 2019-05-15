@@ -68,7 +68,7 @@ import {
     OneIdObjectTypes,
     RecipeRule,
     ValueTypeStrings
-} from 'types';
+} from '@OneCoreTypes';
 import {ORDERED_BY} from './recipes';
 import {getRecipe, resolveRuleInheritance} from './object-recipes';
 import {stringify} from './util/sorted-stringify';

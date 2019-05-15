@@ -12,7 +12,7 @@
  * @module
  */
 
-import {OneObjectTypes, OneVersionedObjectTypes, SHA256Hash} from 'types';
+import {OneObjectTypes, OneVersionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
 import {
     FileCreation,
     VersionMapEntry,

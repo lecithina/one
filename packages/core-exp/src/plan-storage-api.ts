@@ -32,7 +32,7 @@ import {
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
     SHA256Hash
-} from 'types';
+} from '@OneCoreTypes';
 import {PlanResult, PlanWritersPromises} from './plan';
 import {SimpleWriteStream} from './storage-base-common';
 import {

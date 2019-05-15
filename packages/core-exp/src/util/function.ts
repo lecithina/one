@@ -107,7 +107,7 @@ export interface ThrottledFunction {
     throttled: () => void;
 }
 
-import {AnyAsyncFunction, AnyFunction} from 'types';
+import {AnyAsyncFunction, AnyFunction} from '@OneCoreTypes';
 import {isFunction} from './type-checks';
 
 /**

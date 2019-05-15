@@ -76,7 +76,7 @@ import {
     OneVersionedObjectTypes,
     ReferenceToId,
     SHA256Hash
-} from 'types';
+} from '@OneCoreTypes';
 import {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {VersionedObjectResult} from './storage';
 import {

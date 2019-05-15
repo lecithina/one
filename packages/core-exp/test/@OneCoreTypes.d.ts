@@ -1,4 +1,4 @@
-declare module 'types' {
+declare module '@OneCoreTypes' {
 
     export interface OneUnversionedObjectInterfaces {
         OneTest$KeyValueMap: OneTest$KeyValueMap;

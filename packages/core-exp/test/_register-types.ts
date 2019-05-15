@@ -1,6 +1,6 @@
 'use strict';
 
-import {Recipe} from 'types';
+import {Recipe} from '@OneCoreTypes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {ORDERED_BY} from '../lib/recipes';
 

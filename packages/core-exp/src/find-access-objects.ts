@@ -12,7 +12,7 @@
  * @module
  */
 
-import {Access, IdAccess, ReferenceToId, SHA256Hash} from 'types';
+import {Access, IdAccess, ReferenceToId, SHA256Hash} from '@OneCoreTypes';
 import {concatArrays, flat} from './util/function';
 import {getAllValuesLinkingMostCurrent, HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {isHash} from './util/type-checks';

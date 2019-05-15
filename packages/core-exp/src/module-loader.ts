@@ -15,7 +15,7 @@
  * @module
  */
 
-import {Module, SHA256Hash} from 'types';
+import {Module, SHA256Hash} from '@OneCoreTypes';
 import {createMessageBus, MessageBusObj} from './message-bus';
 import {readUTF8TextFile} from './system/storage-base';
 import {getObjectByIdObj} from './storage-versioned-objects';

@@ -21,10 +21,11 @@ import {
     grantAccess
 } from './_chum-sync-common';
 
-// require('../lib/logger.js').start({includeInstanceName: true, types: ['error']});
+// import {start} from '../lib/logger';
+// start({includeInstanceName: true, types: ['error']});
 
 import * as ModuleLoader from '../lib/module-loader';
-import {AnyObject} from 'types';
+import {AnyObject} from '@OneCoreTypes';
 
 const MessageBus = createMessageBus('test:chum-sync-bob');
 

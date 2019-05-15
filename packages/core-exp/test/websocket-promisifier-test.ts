@@ -24,11 +24,11 @@ import * as PromiseUtils from '../lib/util/promise';
 import * as Storage from '../lib/storage';
 import * as StorageStreams from '../lib/system/storage-streams';
 import * as WSPromisifier from '../lib/websocket-promisifier';
-import {SHA256Hash} from 'types';
+import {SHA256Hash} from '@OneCoreTypes';
 import {UnversionedObjectResult, WriteStorageApi} from '../lib/storage';
 import {SimpleReadStream} from '../lib/storage-base-common';
 import {WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
-import {OneTest$ReferenceTest} from 'types';
+import {OneTest$ReferenceTest} from '@OneCoreTypes';
 import * as StorageTestInit from './_storage-helpers';
 
 // Load the logger module - it will listen on the MessageBus and log certain events

@@ -17,7 +17,7 @@ import {readFile as fsReadFile, readdir as fsReaddir} from 'fs';
 import {promisify} from 'util';
 
 import {createSingleObjectThroughPurePlan} from '../plan';
-import {Module} from 'types';
+import {Module} from '@OneCoreTypes';
 import {VersionedObjectResult} from '../storage';
 
 const readFile = promisify(fsReadFile);

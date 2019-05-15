@@ -27,7 +27,7 @@
  */
 
 import {FindAccessibleObjectsFn} from './chum-exporter-find-objects';
-import {Person, SHA256Hash} from 'types';
+import {Person, SHA256Hash} from '@OneCoreTypes';
 import {createMessageBus, MessageBusObj} from './message-bus';
 import {SimpleReadStream} from './storage-base-common';
 import {VersionedObjectResult} from './storage';

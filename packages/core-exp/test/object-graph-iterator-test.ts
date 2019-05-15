@@ -8,7 +8,7 @@ import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectUtils from '../lib/util/object';
 import * as Storage from '../lib/storage';
 import {iterateGraphFromObject} from '../lib/object-graph-iterator';
-import {OneTest$VersionedReferenceTest, SHA256Hash} from 'types';
+import {OneTest$VersionedReferenceTest, SHA256Hash} from '@OneCoreTypes';
 import {IteratorCbParam} from '../lib/object-graph-iterator';
 import {WriteStorageApi} from '../lib/storage';
 

@@ -101,7 +101,7 @@ export interface MsgResponseObject {
     error?: string;
 }
 
-import {WebsocketStatistics} from 'types';
+import {WebsocketStatistics} from '@OneCoreTypes';
 
 /**
  * @private
@@ -177,7 +177,7 @@ export type WebsocketError = Error & {
  */
 export type FindServiceByChannelAndId = (channel: number, id: number) => void | AnyFunction;
 
-import {AnyFunction} from 'types';
+import {AnyFunction} from '@OneCoreTypes';
 import {WriteStorageApi} from './storage';
 import {createMessageBus, MessageBusObj} from './message-bus';
 import {createReadonlyTrackingObj} from './util/object';

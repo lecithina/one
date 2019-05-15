@@ -21,7 +21,7 @@ import {isVersionedObjectType} from './object-recipes';
 import {setIdHash} from './storage-id-hash-cache';
 import {clone} from './util/clone-object';
 import {createEventSource, EventSource, EventSourceConsumer} from './util/event-source';
-import {OneUnversionedObjectTypes, SHA256Hash, OneObjectTypes} from 'types';
+import {OneUnversionedObjectTypes, SHA256Hash, OneObjectTypes} from '@OneCoreTypes';
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created

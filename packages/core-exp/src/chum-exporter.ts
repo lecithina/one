@@ -54,7 +54,7 @@ export interface ExporterStats {
     nrOfAcknowledged: number;
 }
 
-import {SHA256Hash} from 'types';
+import {SHA256Hash} from '@OneCoreTypes';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 import {MESSAGE_TYPES} from './chum-base';
 import {createOnAuthenticatedFn} from './chum-exporter-authenticator';

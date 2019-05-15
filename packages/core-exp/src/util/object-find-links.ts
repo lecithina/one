@@ -11,7 +11,7 @@
  * @module
  */
 
-import {OneObjectTypes, Recipe, RecipeRule, SHA256Hash} from 'types';
+import {OneObjectTypes, Recipe, RecipeRule, SHA256Hash} from '@OneCoreTypes';
 import {getRecipe, resolveRuleInheritance} from '../object-recipes';
 
 /**

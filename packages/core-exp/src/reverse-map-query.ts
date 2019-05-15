@@ -59,7 +59,7 @@
  * @module
  */
 
-import {SHA256Hash} from 'types';
+import {SHA256Hash} from '@OneCoreTypes';
 import {ReverseMapEntry} from './reverse-map-updater';
 import {VersionMapEntry} from './storage';
 import {ArrayValueMap, createArrayValueMap} from './util/function';

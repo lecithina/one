@@ -16,7 +16,7 @@ import {join} from 'path';
 import {readFile as fsReadFile, readdir as fsReaddir} from 'fs';
 import {promisify} from 'util';
 
-import {Module} from 'types';
+import {Module} from '@OneCoreTypes';
 import {VersionedObjectResult} from '../storage';
 import {createSingleObjectThroughPurePlan} from '../plan';
 

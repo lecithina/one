@@ -10,7 +10,7 @@ import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectFindReferences from '../lib/util/object-find-links';
 import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects';
 import {ensureHash} from '../lib/util/type-checks';
-import {OneTest$ReferenceTest, SHA256Hash} from 'types';
+import {OneTest$ReferenceTest, SHA256Hash} from '@OneCoreTypes';
 
 import * as TestTypes from './_register-types';
 

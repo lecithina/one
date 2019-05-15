@@ -19,7 +19,7 @@ import {
     OneIdObjectTypes,
     OneVersionedObjectTypes,
     SHA256Hash
-} from 'types';
+} from '@OneCoreTypes';
 import {createCryptoHash} from '../system/crypto-helpers';
 import {BINARY} from '../object-recipes';
 import {convertObjToMicrodata} from '../object-to-microdata';

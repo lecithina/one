@@ -12,7 +12,7 @@
  * @module
  */
 
-import {OneObjectTypes, SHA256Hash} from 'types';
+import {OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
 import {FileCreation} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
 import {getIdHash} from './storage-id-hash-cache';

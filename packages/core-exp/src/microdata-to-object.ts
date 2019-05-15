@@ -193,7 +193,7 @@ export interface ParseContext {
     position: number;
 }
 
-import {AnyObject, OneObjectTypeNames, OneObjectTypes, RecipeRule} from 'types';
+import {AnyObject, OneObjectTypeNames, OneObjectTypes, RecipeRule} from '@OneCoreTypes';
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {isHash, isString} from './util/type-checks';
 

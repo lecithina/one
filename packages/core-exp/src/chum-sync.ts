@@ -101,7 +101,7 @@ export interface ChumSyncOptions {
 }
 
 import {VersionedObjectResult, WriteStorageApi} from './storage';
-import {Chum, Reference, ReferenceToBlob, SHA256Hash, WebsocketStatistics} from 'types';
+import {Chum, Reference, ReferenceToBlob, SHA256Hash, WebsocketStatistics} from '@OneCoreTypes';
 import {createChumImporter} from './chum-importer';
 import {createChumExporter, ExporterStats} from './chum-exporter';
 import {createMessageBus, MessageBusObj} from './message-bus';

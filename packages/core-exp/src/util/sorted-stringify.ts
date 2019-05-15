@@ -11,7 +11,7 @@
  * @module
  */
 
-import {AnyObject} from 'types';
+import {AnyObject} from '@OneCoreTypes';
 import {uniqueArrayFromArray} from './function';
 import {getObjTypeName, isFunction, isObject, isString, isSymbol} from './type-checks';
 

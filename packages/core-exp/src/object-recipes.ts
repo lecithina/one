@@ -26,7 +26,7 @@ import {
     OneVersionedObjectTypeNames,
     Recipe,
     RecipeRule
-} from 'types';
+} from '@OneCoreTypes';
 import {CORE_RECIPES} from './recipes';
 import {createMessageBus, MessageBusObj} from './message-bus';
 import {findAllLinkedRules} from './util/recipe-find-linked-rules';

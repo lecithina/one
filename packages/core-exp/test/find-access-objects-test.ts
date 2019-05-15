@@ -5,16 +5,17 @@
 import {expect} from 'chai';
 
 // Load the logger module - it will listen on the MessageBus and log certain events
-// require('../lib/logger.js').start();
+// import {start} from '../lib/logger';
+// start();
 
-import {OneTest$Email} from 'types';
+import {OneTest$Email} from '@OneCoreTypes';
 
 import * as Storage from '../lib/storage';
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectUtils from '../lib/util/object';
 import * as FindAccessObjects from '../lib/find-access-objects';
 import * as TypeChecks from '../lib/util/type-checks';
-import {Access, Group, Person, Recipe, SHA256Hash} from 'types';
+import {Access, Group, Person, Recipe, SHA256Hash} from '@OneCoreTypes';
 import {VersionedObjectResult} from '../lib/storage';
 import * as StorageTestInit from './_storage-helpers';
 
