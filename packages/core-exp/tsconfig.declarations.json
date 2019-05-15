@@ -23,8 +23,7 @@
         "noImplicitReturns": true
     },
     "include": [
-        "src",
-        "node_modules/typescript/lib/typescriptServices.d.ts"
+        "src"
     ],
     "exclude": [
         "builds",
