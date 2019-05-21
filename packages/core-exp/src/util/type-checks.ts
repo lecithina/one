@@ -215,7 +215,7 @@ export function isReferenceObject (thing: unknown): thing is Reference {
  * @param {*} thing - Any value
  * @returns {boolean} True if the given value is a ONE ID Reference object
  */
-export function isReferenceToIdect (thing: unknown): thing is ReferenceToId {
+export function isReferenceToId (thing: unknown): thing is ReferenceToId {
     return isObject(thing) &&
         countProperties(thing) === 2 &&
         thing.type === 'ReferenceToId' &&
@@ -227,7 +227,7 @@ export function isReferenceToIdect (thing: unknown): thing is ReferenceToId {
  * @param {*} thing - Any value
  * @returns {boolean} True if the given value is a ONE Reference object to a BLOB file
  */
-export function isReferenceToBlobect (thing: unknown): thing is ReferenceToBlob {
+export function isReferenceToBlob (thing: unknown): thing is ReferenceToBlob {
     return isObject(thing) &&
         countProperties(thing) === 2 &&
         thing.type === 'ReferenceToBlob' &&
@@ -239,7 +239,7 @@ export function isReferenceToBlobect (thing: unknown): thing is ReferenceToBlob 
  * @param {*} thing - Any value
  * @returns {boolean} True if the given value is a ONE Reference object to a CLOB file
  */
-export function isReferenceToClobect (thing: unknown): thing is ReferenceToClob {
+export function isReferenceToClob (thing: unknown): thing is ReferenceToClob {
     return isObject(thing) &&
         countProperties(thing) === 2 &&
         thing.type === 'ReferenceToClob' &&
@@ -271,7 +271,7 @@ export function ensureReferenceObject (thing: unknown): Reference {
  * @throws {TypeError}
  */
 export function ensureReferenceToIdect (thing: unknown): ReferenceToId {
-    if (isReferenceToIdect(thing)) {
+    if (isReferenceToId(thing)) {
         return thing as ReferenceToId;
     }
 

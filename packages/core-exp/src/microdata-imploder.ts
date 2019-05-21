@@ -76,7 +76,7 @@ import {MICRODATA_START} from './util/object';
 import {getRecipe} from './object-recipes';
 import {escapeForHtml, maybeSortAndCreateString} from './object-to-microdata';
 import {readUTF8TextFile} from './system/storage-base';
-import {isReferenceToIdect, isString} from './util/type-checks';
+import {isReferenceToId, isString} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
 
 /**
@@ -213,7 +213,7 @@ const createGetFile = (
     reference: Reference | ReferenceToId | ReferenceToBlob | ReferenceToClob
 ): Promise<string> => {
     // If it is an ID reference one concrete version has to be chosen
-    const hash = isReferenceToIdect(reference) ?
+    const hash = isReferenceToId(reference) ?
         await idReferenceCallback(reference.idHash) :
         reference.hash;
 
@@ -231,7 +231,7 @@ const createGetFile = (
         // to
         //   <span itemprop="ITEMPROP" data-hash="..." itemScope itemType="http://refin.io/TYPE">...
         return `<span itemprop="${itemprop}" data-hash="${hash}"` +
-            (isReferenceToIdect(reference) ? ` data-id-hash="${reference.idHash}"` : '') +
+            (isReferenceToId(reference) ? ` data-id-hash="${reference.idHash}"` : '') +
             data.substring(5);
     } else if (reference.type === 'ReferenceToClob') {
         return `<span itemprop="${itemprop}" data-hash="${hash}">` +

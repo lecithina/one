@@ -30,7 +30,7 @@ import {getObjectByIdObj} from './storage-versioned-objects';
 import {
     ensureReferenceObject,
     ensureReferenceToIdect,
-    isReferenceToIdect
+    isReferenceToId
 } from './util/type-checks';
 import {SET_ACCESS_MODE} from './storage-base-common';
 
@@ -100,7 +100,7 @@ function checkParams (accessRequest: SetAccessParam): PersonAndGroupIdRefs {
         !Array.isArray(groupIdRefs) ||
         !(
             personIdRefs.concat(groupIdRefs).every(
-                (item: unknown): boolean => isReferenceToIdect(item)
+                (item: unknown): boolean => isReferenceToId(item)
             )
         )
     ) {
