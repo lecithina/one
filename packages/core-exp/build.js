@@ -239,7 +239,7 @@ async function transformAndWriteJsFile (targetDir, dir, file) {
         return console.warn(`WARNING: empty file ${file}`);
     }
 
-    const re = new RegExp(`(src|test)[${sep}]?`);
+    const re = new RegExp(`(src|test)[\\${sep}]?`);
 
     const relDestination = dir.includes('system-') ?
         join(targetDir, 'system', file) :
