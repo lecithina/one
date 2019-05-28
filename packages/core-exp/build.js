@@ -319,7 +319,7 @@ async function processAllFiles (srcDir, targetDir, system) {
 
     for (const subDir of ['', ...SUBDIRS]) {
 
-        console.log(`\n=> Processing directory ${join(srcDir, subDir)}...`);
+        console.log(`=> Processing directory ${join(srcDir, subDir)}...`);
 
         const files = await readDir(join(__dirname, srcDir, subDir));
 
@@ -350,7 +350,7 @@ async function processAllFiles (srcDir, targetDir, system) {
  * @returns {Promise<void>}
  */
 async function createDeclarationFiles (targetDir) {
-    console.log('\nCalling tsc to create declaration and map files...');
+    console.log('Calling tsc to create declaration and map files...');
 
     try {
         execSync(
@@ -404,15 +404,15 @@ async function run () {
 
     const moduleTarget = mIndex >= 0 ? process.argv[mIndex + 1] || '' : PLATFORMS[system][0];
 
+    console.log(`\n========== Begin building one.core (module target: ${moduleTarget}) ==========`);
+
     switch (moduleTarget.toLocaleLowerCase()) {
         case 'es2015':
-            console.log('MODULE SYSTEM: ES 2015 import/export module syntax');
             break;
 
         case 'commonjs':
         case 'systemjs':
         case 'umd':
-            console.log(`MODULE SYSTEM: ${moduleTarget} import/export module syntax`);
             // @ts-ignore
             BABEL_OPTS.plugins.push(BABEL_MODULE_TARGETS[moduleTarget]);
             break;
@@ -448,6 +448,8 @@ async function run () {
 
         await createDeclarationFiles(targetDir);
     }
+
+    console.log('========== Done building one.core ==========\n');
 }
 
 
