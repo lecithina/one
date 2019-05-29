@@ -45,7 +45,7 @@ declare module '@OneCoreTypes' {
         string?: string[];
         boolean?: boolean[];
         number?: number[];
-        object?: AnyObject;
+        object?: object;
         Map?: Map<any, any>[];
         Set?: Set<any>[];
     }

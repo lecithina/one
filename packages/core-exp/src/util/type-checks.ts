@@ -687,7 +687,7 @@ function ensureRecipeRule (
         );
     }
 
-    return thing as RecipeRule;
+    return thing as unknown as RecipeRule;
 }
 
 /**
@@ -774,7 +774,7 @@ export function ensureRecipeObj (thing: unknown): Recipe {
         throw err;
     }
 
-    return thing as Recipe;
+    return thing as unknown as Recipe;
 }
 
 /**

@@ -51,7 +51,7 @@ function ensureAccessibleObjectsEventData (data: unknown): AccessibleObjectsEven
             )
         )
     ) {
-        return data as AccessibleObjectsEventData;
+        return data as unknown as AccessibleObjectsEventData;
     }
 
     throw new TypeError('Bad request: Invalid data: ' + JSON.stringify(data));

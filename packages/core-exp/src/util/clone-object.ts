@@ -63,9 +63,10 @@ import {isObject, isString} from './type-checks';
 export function clone<O extends Record<string, any>> (objectToBeCloned: O): O {
     // Cycle detection: map of objects already seen -> first clone, to avoid creating another
     // clone.
+    let cloneFunc: <T extends Record<string, any>>(obj: T) => T;
     const seenObjects: Map<any, any> = new Map();
 
-    const cloneFunc = <T extends Record<string, any>> (obj: T): T => {
+    cloneFunc = <T extends Record<string, any>> (obj: T): T => {
         if (!isObject(obj)) {
             return obj;
         }
@@ -120,6 +121,7 @@ export function clone<O extends Record<string, any>> (objectToBeCloned: O): O {
         seenObjects.set(obj, objectClone);
 
         for (const prop of Reflect.ownKeys(obj).filter(isString)) {
+            // @ts-ignore - https://github.com/microsoft/TypeScript/issues/31661
             objectClone[prop] = isObject(obj[prop]) ? cloneFunc(obj[prop]) : obj[prop];
         }
 

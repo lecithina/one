@@ -92,7 +92,7 @@ const writeFile = promisify(fs.writeFile);
 
 /**
  * @param {string} code
- * @param {Object} options - See https://babeljs.io/docs/en/options
+ * @param {object} options - See https://babeljs.io/docs/en/options
  * @returns {Promise<string>} Returns the transformed code string
  */
 function transform (code, options) {

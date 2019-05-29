@@ -597,7 +597,7 @@ export function parseData (
         }
     }
 
-    return obj as OneObjectTypes;
+    return obj as unknown as OneObjectTypes;
 }
 
 /**

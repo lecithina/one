@@ -123,7 +123,7 @@ const BASIC_TYPES = new Set(['boolean', 'number', 'string', 'symbol']);
  * @returns {Object} A read-only object whose top-level properties track the values of the
  * top-level properties of the given object
  */
-export function createReadonlyTrackingObj<T extends AnyObject> (
+export function createReadonlyTrackingObj<T extends any> (
     obj: Readonly<T>,
     includeMutableReferences: boolean = false
 ): Readonly<T> {
