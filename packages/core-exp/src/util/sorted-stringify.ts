@@ -146,7 +146,7 @@ function actualStringify (obj: unknown, seenObjects: null | Set<unknown>): strin
             // make sure they are in the array of properties only once, that's why we go through
             // a Set object conversion and back to an array
             return buildObjString(
-                (obj as Error),
+                obj as AnyObject,
                 uniqueArrayFromArray([
                     // Guaranteed to be included on any platform:
                     'name', 'message', 'stack',

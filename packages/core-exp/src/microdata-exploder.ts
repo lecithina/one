@@ -152,7 +152,7 @@ async function parseInnerClob (
     const start = position + BLOB_START_LENGTH + rule.itemprop.length;
     const end = html.indexOf('<', start);
 
-    const writeResult: FileCreation = await await WriteStorage.storeUTF8Clob(
+    const writeResult: FileCreation = await WriteStorage.storeUTF8Clob(
         unescapeFromHtml(html.slice(start, end))
     );
 
@@ -489,7 +489,7 @@ async function parseData (
     }
 
     return {
-        value: obj as OneObjectTypes,
+        value: obj as unknown as OneObjectTypes,
         position: newPosition
     };
 }

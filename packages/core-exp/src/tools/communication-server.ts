@@ -85,7 +85,7 @@ function ensureRegistrationMsg (thing: unknown): RegistrationRequestMsg {
         throw new TypeError('Expected args to be a one-string array with the group name');
     }
 
-    return thing as RegistrationRequestMsg;
+    return thing as unknown as RegistrationRequestMsg;
 }
 
 /**
