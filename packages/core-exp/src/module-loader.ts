@@ -60,7 +60,7 @@ export interface LoadModule {
  */
 interface ModuleCreationObj {
     id: string;
-    exports: Record<string, unknown>;
+    exports: Record<string, any>;
 }
 
 const MessageBus: MessageBusObj = createMessageBus('module-loader');

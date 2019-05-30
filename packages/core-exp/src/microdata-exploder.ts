@@ -366,7 +366,7 @@ async function parseNestedData (
     rules: ReadonlyArray<RecipeRule>,
     position: number,
     itemprop: string
-): Promise<ValueAndPosition<undefined | Record<string, unknown>>> {
+): Promise<ValueAndPosition<undefined | Record<string, any>>> {
     // The type is the last word in the URL value of attribute "itemtype":
     // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
     const startStr = `<span itemprop="${itemprop}">`;
@@ -383,7 +383,7 @@ async function parseNestedData (
     }
 
     // The nested object to add the parsed data to
-    const obj: Record<string, unknown> = {};
+    const obj: Record<string, any> = {};
 
     let newPosition = position + startStr.length;
     let value;
@@ -458,7 +458,7 @@ async function parseData (
     rules: ReadonlyArray<RecipeRule>
 ): Promise<ValueAndPosition<OneObjectTypes>> {
     // The ONE object to add the parsed data to, pre-filled with the "type" property.
-    const obj: Record<string, unknown> = {type};
+    const obj: Record<string, any> = {type};
 
     let newPosition = position;
     let value;
@@ -489,7 +489,7 @@ async function parseData (
     }
 
     return {
-        value: obj as unknown as OneObjectTypes,
+        value: obj as OneObjectTypes,
         position: newPosition
     };
 }

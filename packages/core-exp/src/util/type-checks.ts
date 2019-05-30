@@ -111,7 +111,7 @@ function countProperties (o: AnyObject): number {
  * @param {*} thing
  * @returns {boolean}
  */
-export function isObject (thing: unknown): thing is Record<string, unknown> {
+export function isObject (thing: unknown): thing is Record<string, any> {
     return typeof thing === 'object' && thing !== null;
 }
 
