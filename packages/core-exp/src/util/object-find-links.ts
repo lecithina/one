@@ -79,7 +79,7 @@ const findLinksInIncludedOneObj = (
  * @returns {undefined}
  */
 function iterateObjectUsingRecipe (
-    obj: Readonly<Record<string, unknown>>,
+    obj: Readonly<Record<string, any>>,
     rules: ReadonlyArray<RecipeRule>,
     linkLists: LinkedObjectsList
 ): void {
@@ -112,7 +112,7 @@ function iterateObjectUsingRecipe (
                 // A nested object level
                 if (actualRule.list === undefined) {
                     iterateObjectUsingRecipe(
-                        obj[actualRule.itemprop] as Record<string, unknown>,
+                        obj[actualRule.itemprop] as Record<string, any>,
                         actualRule.rule,
                         linkLists
                     );
@@ -121,7 +121,7 @@ function iterateObjectUsingRecipe (
                     // in conjunction with function calls
                     const actualRules: RecipeRule[] = actualRule.rule;
 
-                    for (const o of obj[actualRule.itemprop] as Record<string, unknown>[]) {
+                    for (const o of obj[actualRule.itemprop] as Record<string, any>[]) {
                         iterateObjectUsingRecipe(o, actualRules, linkLists);
                     }
                 }

@@ -502,7 +502,7 @@ function parseNestedData (
     }
 
     // The nested object to add the parsed data to
-    const obj: Record<string, unknown> = {};
+    const obj: Record<string, any> = {};
 
     CONTEXT.position += startStr.length;
 
@@ -570,7 +570,7 @@ export function parseData (
 ): OneObjectTypes {
     // The ONE object to add the parsed data to, pre-filled with the "type" property.
     // Type cast because this still needs to be filled with data properties
-    const obj: Record<string, unknown> = {type};
+    const obj: Record<string, any> = {type};
 
     // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
     const rulesLength: number = rules.length;
@@ -597,7 +597,7 @@ export function parseData (
         }
     }
 
-    return obj as unknown as OneObjectTypes;
+    return obj as OneObjectTypes;
 }
 
 /**

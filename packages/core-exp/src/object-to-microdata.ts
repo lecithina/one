@@ -440,7 +440,7 @@ function convertValue (
  * @throws {(Error|TypeError)}
  */
 function convertNestedObjects (
-    objects: ReadonlyArray<Record<string, unknown>>,
+    objects: ReadonlyArray<Record<string, any>>,
     itemprop: string,
     rules: Readonly<RecipeRule[]>,
     sort?: boolean
