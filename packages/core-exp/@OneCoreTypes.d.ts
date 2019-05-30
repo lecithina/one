@@ -41,7 +41,7 @@ declare module '@OneCoreTypes' {
      * @private
      * @typedef {Object} AnyObject
      */
-    export type AnyObject = Record<string, unknown>
+    export type AnyObject = Record<string, any>
 
     /**
      * ONE microdata object properties can store one of these types:
