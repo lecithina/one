@@ -404,7 +404,7 @@ async function run () {
 
     const moduleTarget = mIndex >= 0 ? process.argv[mIndex + 1] || '' : PLATFORMS[system][0];
 
-    console.log(`\n========== Begin building one.core (module target: ${moduleTarget}) ==========`);
+    console.log(`\n========== Begin building one.core (${moduleTarget}) ==========`);
 
     switch (moduleTarget.toLocaleLowerCase()) {
         case 'es2015':
