@@ -30,7 +30,7 @@ const PLATFORMS = {
     lowjs: ['es2015'],
     moddable: ['es2015'],
     browser: ['es2015'],
-    'react-native': ['es2015']
+    rn: ['es2015']
 };
 
 /**
@@ -124,11 +124,14 @@ Options:
 
   Target:
 
-  node       Build for node.js
-  low        Build for low.js
+  nodejs     Build for node.js
+  lowjs      Build for low.js
   moddable   Build for Moddable
   browser    Build for webbrowsers
   rn         Build for React Native
+
+  NOTE: The target can also be given in environment variable ONE_TARGET_PLATFORM
+        Specifying a target platform as command line argument overrides the environment variable.
 
   -m Choose the target module system. Default is CommonJS, other options are ES2015, 
      SystemJS and UMD (all names need to be without any capitalization).
@@ -266,7 +269,7 @@ async function transformAndWriteJsFile (targetDir, dir, file) {
  * Expecting "file" to get relative paths starting with the folder directly (not with "./")
  * @param {string} targetDir
  * @param {string} fileWithPath
- * @param {string} system - One of nodejs, lowjs, moddable, browser, react-native
+ * @param {string} system - One of nodejs, lowjs, moddable, browser, rn (React Native)
  * @returns {Promise<void>}
  */
 async function processOneFile (targetDir, fileWithPath, system) {
@@ -373,10 +376,10 @@ async function run () {
         process.argv.includes('h') || process.argv.includes('-h') ||
         process.argv.includes('help') || process.argv.includes('--help')
     ) {
-        usage();
+        return usage();
     }
 
-    let system = 'nodejs';
+    let system;
 
     if (process.argv.includes('node') || process.argv.includes('nodejs')) {
         system = 'nodejs';
@@ -387,9 +390,17 @@ async function run () {
     } else if (process.argv.includes('browser')) {
         system = 'browser';
     } else if (process.argv.includes('rn') || process.argv.includes('react-native')) {
-        system = 'react-native';
+        system = 'rn';
+    } else if (typeof process.env.ONE_TARGET_PLATFORM === 'string') {
+        if (Object.keys(PLATFORMS).includes(process.env.ONE_TARGET_PLATFORM)) {
+            system = process.env.ONE_TARGET_PLATFORM;
+        } else {
+            throw new Error(
+                `ONE_TARGET_PLATFORM is set to ${process.env.ONE_TARGET_PLATFORM}, but it must be one of ${Object.keys(PLATFORMS).join(', ')}`
+            );
+        }
     } else {
-        usage();
+        return usage();
     }
 
     let targetDir = 'lib';
@@ -404,7 +415,7 @@ async function run () {
 
     const moduleTarget = mIndex >= 0 ? process.argv[mIndex + 1] || '' : PLATFORMS[system][0];
 
-    console.log(`\n========== Begin building one.core (${moduleTarget}) ==========`);
+    console.log(`\n========== Begin building one.core (${system}, ${moduleTarget}) ==========`);
 
     switch (moduleTarget.toLocaleLowerCase()) {
         case 'es2015':
