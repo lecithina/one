@@ -28,6 +28,7 @@
     "@babel/preset-typescript": "*",
     "@babel/register": "*",
     "@babel/runtime": "*",
+    "@babel/types": "^7.4.4",
     "@types/base64-js": "*",
     "@types/ws": "*",
     "babel-preset-minify": "*",
