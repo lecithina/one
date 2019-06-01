@@ -3,6 +3,7 @@
         "noEmit": false,
         "outDir": "lib",
         "isolatedModules": false,
+        "moduleResolution": "node",
         "sourceMap": true,
         "emitDeclarationOnly": true,
         "declaration":true,
@@ -23,7 +24,8 @@
         "noImplicitReturns": true
     },
     "include": [
-        "src"
+        "src",
+        "./@OneCoreTypes.d.ts"
     ],
     "exclude": [
         "builds",
