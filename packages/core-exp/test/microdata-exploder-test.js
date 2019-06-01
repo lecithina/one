@@ -1,18 +1,30 @@
 'use strict';
 
-import { expect } from 'chai';
-import * as CryptoHelpers from '../lib/system/crypto-helpers';
-import * as MicrodataExploder from '../lib/microdata-exploder';
-import * as Storage from '../lib/storage';
-import { convertMicrodataToObject } from '../lib/microdata-to-object';
-import { escapeForHtml } from '../lib/object-to-microdata';
-import { calculatePlanHash } from '../lib/plan-hash';
-import * as StorageBase from '../lib/system/storage-base';
-import { createFileReadStream } from '../lib/system/storage-streams';
-import { stringify as sortedStringify } from '../lib/util/sorted-stringify';
-import * as StorageTestInit from './_storage-helpers';
-import { start } from '../lib/logger';
-start({
+var _chai = require("chai");
+
+var CryptoHelpers = require("../lib/system/crypto-helpers");
+
+var MicrodataExploder = require("../lib/microdata-exploder");
+
+var Storage = require("../lib/storage");
+
+var _microdataToObject = require("../lib/microdata-to-object");
+
+var _objectToMicrodata = require("../lib/object-to-microdata");
+
+var _planHash = require("../lib/plan-hash");
+
+var StorageBase = require("../lib/system/storage-base");
+
+var _storageStreams = require("../lib/system/storage-streams");
+
+var _sortedStringify = require("../lib/util/sorted-stringify");
+
+var StorageTestInit = require("./_storage-helpers");
+
+var _logger = require("../lib/logger");
+
+(0, _logger.start)({
   includeInstanceName: true,
   types: ['error']
 });
@@ -31,7 +43,7 @@ const identity = {
 
 function readBlobAsBase64(hash) {
   return new Promise((resolve, reject) => {
-    const stream = createFileReadStream(hash, 'base64');
+    const stream = (0, _storageStreams.createFileReadStream)(hash, 'base64');
     let data = '';
     stream.onData.addListener(chunk => {
       data += chunk;
@@ -156,7 +168,7 @@ describe('Microdata Exploder tests', () => {
       }
     });
     const [idx1, idx2] = email.obj.attachment[0].hash < email.obj.attachment[1].hash ? [0, 1] : [1, 0];
-    emailImploded = '<span itemscope itemtype="http://refin.io/OneTest$Email">' + '<span itemprop="messageID">dummy-123.123@dummy.com</span>' + '<span itemprop="from" data-hash="' + person1.hash + '" data-id-hash="' + person1.idHash + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Asomeone@somewhere.org</span>' + '</span>' + '<span itemprop="to" data-hash="' + person2.hash + '" data-id-hash="' + person2.idHash + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Bsomeother@someother.com</span>' + '</span>' + '<span itemprop="to" data-hash="' + person3.hash + '" data-id-hash="' + person3.idHash + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Cyetanother@somewhereelse.com</span>' + '</span>' + '<span itemprop="date">1438418318011</span>' + '<span itemprop="subject">' + 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' + '</span>' + '<span itemprop="html" data-hash="' + email.obj.html.hash + '">' + escapeForHtml((await Storage.readUTF8TextFile(email.obj.html.hash))) + '</span>' + '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx1].hash + '">' + (await readBlobAsBase64(email.obj.attachment[idx1].hash)) + '</span>' + '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx2].hash + '">' + (await readBlobAsBase64(email.obj.attachment[idx2].hash)) + '</span>' + '</span>';
+    emailImploded = '<span itemscope itemtype="http://refin.io/OneTest$Email">' + '<span itemprop="messageID">dummy-123.123@dummy.com</span>' + '<span itemprop="from" data-hash="' + person1.hash + '" data-id-hash="' + person1.idHash + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Asomeone@somewhere.org</span>' + '</span>' + '<span itemprop="to" data-hash="' + person2.hash + '" data-id-hash="' + person2.idHash + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Bsomeother@someother.com</span>' + '</span>' + '<span itemprop="to" data-hash="' + person3.hash + '" data-id-hash="' + person3.idHash + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Cyetanother@somewhereelse.com</span>' + '</span>' + '<span itemprop="date">1438418318011</span>' + '<span itemprop="subject">' + 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' + '</span>' + '<span itemprop="html" data-hash="' + email.obj.html.hash + '">' + (0, _objectToMicrodata.escapeForHtml)((await Storage.readUTF8TextFile(email.obj.html.hash))) + '</span>' + '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx1].hash + '">' + (await readBlobAsBase64(email.obj.attachment[idx1].hash)) + '</span>' + '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx2].hash + '">' + (await readBlobAsBase64(email.obj.attachment[idx2].hash)) + '</span>' + '</span>';
     [mascha, wascha] = await Storage.createManyObjectsThroughPurePlan(identity, {
       type: 'OneTest$Matryoschka',
       name: 'Mascha',
@@ -183,10 +195,10 @@ describe('Microdata Exploder tests', () => {
     });
     const moduleCode = '"use strict;"\n' + 'const MicrodataExploder = require(\'@one/microdata-exploder.js\');\n' + 'const ObjectToMicrodata = require(\'@one/object-to-microdata.js\');;\n' + 'module.exports.createObjects = ' + (await explode.toString());
     codeCreationResult = await StorageTestInit.createCodeModule('ExplodeObj', moduleCode);
-    expect(codeCreationResult.obj.type).to.equal('Module');
-    expect(codeCreationResult.obj.name).to.equal('@module/ExplodeObj');
-    expect(codeCreationResult.obj.requires).to.deep.equal(['@one/microdata-exploder.js', '@one/object-to-microdata.js']);
-    expect(codeCreationResult.obj.code).to.deep.equal({
+    (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
+    (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/ExplodeObj');
+    (0, _chai.expect)(codeCreationResult.obj.requires).to.deep.equal(['@one/microdata-exploder.js', '@one/object-to-microdata.js']);
+    (0, _chai.expect)(codeCreationResult.obj.code).to.deep.equal({
       type: 'ReferenceToClob',
       hash: await CryptoHelpers.createCryptoHash(moduleCode)
     });
@@ -198,10 +210,10 @@ describe('Microdata Exploder tests', () => {
         '*': Storage.VERSION_UPDATES.NONE
       }
     }, emailImploded);
-    expect(planResults.obj).to.deep.equal(email.obj);
+    (0, _chai.expect)(planResults.obj).to.deep.equal(email.obj);
     const expectedPlanObj = {
       type: 'Plan',
-      parameters: sortedStringify([emailImploded]),
+      parameters: (0, _sortedStringify.stringify)([emailImploded]),
       moduleName: '@module/ExplodeObj',
       moduleHash: {
         type: 'Reference',
@@ -209,16 +221,16 @@ describe('Microdata Exploder tests', () => {
       },
       namedDependency: ['@one/microdata-exploder', '@one/object-to-microdata']
     };
-    expectedPlanObjHash = await calculatePlanHash(expectedPlanObj);
-    const planObj = convertMicrodataToObject((await StorageBase.readUTF8TextFile(expectedPlanObjHash)));
+    expectedPlanObjHash = await (0, _planHash.calculatePlanHash)(expectedPlanObj);
+    const planObj = (0, _microdataToObject.convertMicrodataToObject)((await StorageBase.readUTF8TextFile(expectedPlanObjHash)));
 
     if (!planObj.object || !planObj.clob || !planObj.blob) {
       throw new Error('No object, clob or blob');
     }
 
-    expect(planObj.object.length).to.equal(4);
-    expect(planObj.clob.length).to.equal(1);
-    expect(planObj.blob.length).to.equal(2);
+    (0, _chai.expect)(planObj.object.length).to.equal(4);
+    (0, _chai.expect)(planObj.clob.length).to.equal(1);
+    (0, _chai.expect)(planObj.blob.length).to.equal(2);
   });
   it('should explode an object AND recurse to to save included objects', async () => {
     const planResults = await Storage.createSingleObjectThroughPurePlan({
@@ -227,10 +239,10 @@ describe('Microdata Exploder tests', () => {
         '*': Storage.VERSION_UPDATES.NONE
       }
     }, createNaschaImploded(tascha, sascha, wascha, mascha));
-    expect(planResults.obj).to.deep.equal(nascha.obj);
+    (0, _chai.expect)(planResults.obj).to.deep.equal(nascha.obj);
     const expectedPlanObj = {
       type: 'Plan',
-      parameters: sortedStringify([createNaschaImploded(tascha, sascha, wascha, mascha)]),
+      parameters: (0, _sortedStringify.stringify)([createNaschaImploded(tascha, sascha, wascha, mascha)]),
       moduleName: '@module/ExplodeObj',
       moduleHash: {
         type: 'Reference',
@@ -238,16 +250,16 @@ describe('Microdata Exploder tests', () => {
       },
       namedDependency: ['@one/microdata-exploder', '@one/object-to-microdata']
     };
-    expectedPlanObjHash = await calculatePlanHash(expectedPlanObj);
-    const planObj = convertMicrodataToObject((await StorageBase.readUTF8TextFile(expectedPlanObjHash)));
+    expectedPlanObjHash = await (0, _planHash.calculatePlanHash)(expectedPlanObj);
+    const planObj = (0, _microdataToObject.convertMicrodataToObject)((await StorageBase.readUTF8TextFile(expectedPlanObjHash)));
 
     if (!planObj.object) {
       throw new Error('No object, clob or blob');
     }
 
-    expect(planObj.object.length).to.equal(5);
-    expect(planObj.clob).to.be.undefined;
-    expect(planObj.blob).to.be.undefined;
+    (0, _chai.expect)(planObj.object.length).to.equal(5);
+    (0, _chai.expect)(planObj.clob).to.be.undefined;
+    (0, _chai.expect)(planObj.blob).to.be.undefined;
   });
   after(() => StorageTestInit.deleteTestDB());
 });

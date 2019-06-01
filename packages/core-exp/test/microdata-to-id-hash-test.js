@@ -1,11 +1,16 @@
 'use strict';
 
-import { expect } from 'chai';
-import * as CryptoHelpers from '../lib/system/crypto-helpers';
-import * as MicrodataToIdHash from '../lib/microdata-to-id-hash';
-import * as ObjectUtils from '../lib/util/object';
-import * as Storage from '../lib/storage';
-import * as StorageTestInit from './_storage-helpers';
+var _chai = require("chai");
+
+var CryptoHelpers = require("../lib/system/crypto-helpers");
+
+var MicrodataToIdHash = require("../lib/microdata-to-id-hash");
+
+var ObjectUtils = require("../lib/util/object");
+
+var Storage = require("../lib/storage");
+
+var StorageTestInit = require("./_storage-helpers");
 
 async function fn(WriteStorage) {
   const p1 = await WriteStorage.storeVersionedObject({
@@ -80,10 +85,10 @@ describe('Microdata to ID-hash tests', () => {
     const moduleCode = `'use strict;'
             module.exports.createObjects = ${fn.toString()}`;
     const codeCreationResult = await StorageTestInit.createCodeModule('TestObjsCreation', moduleCode);
-    expect(codeCreationResult.obj.type).to.equal('Module');
-    expect(codeCreationResult.obj.name).to.equal('@module/TestObjsCreation');
-    expect(codeCreationResult.obj.requires.length).to.equal(0);
-    expect(codeCreationResult.obj.code).to.deep.equal({
+    (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
+    (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/TestObjsCreation');
+    (0, _chai.expect)(codeCreationResult.obj.requires.length).to.equal(0);
+    (0, _chai.expect)(codeCreationResult.obj.code).to.deep.equal({
       type: 'ReferenceToClob',
       hash: await CryptoHelpers.createCryptoHash(moduleCode)
     });
@@ -103,21 +108,21 @@ describe('Microdata to ID-hash tests', () => {
       idHashToTest[i] = await MicrodataToIdHash.calculateIdHash(testObjs[i].hash);
     }
 
-    expect(idHashToTest).to.deep.equal(idHashOrig);
+    (0, _chai.expect)(idHashToTest).to.deep.equal(idHashOrig);
   });
   it('should return undefined for unversioned objects', async () => {
     const idHash1 = await MicrodataToIdHash.calculateIdHash(testObjs[testObjs.length - 1].hash);
-    expect(idHash1).to.be.undefined;
+    (0, _chai.expect)(idHash1).to.be.undefined;
   });
   it.skip('should throw an error when used on imploded objects', async () => {
     const imploded = ['<span itemscope itemtype="http://refin.io/OneTest$IdPropIsReference">', '<span itemprop="id1" itemscope itemtype="http://refin.io/Person">', '<span itemprop="email">Asomeone@somewhere.org</span>', '</span>', '<span itemprop="id2">', '<span itemprop="inner" itemscope itemtype="http://refin.io/Reference">', '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">', 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184', '</a>', '</span>', '</span>', '<span itemprop="data">Random data</span>', '<span itemprop="data">More random data</span>', '</span>'].join('');
 
     try {
       await MicrodataToIdHash.extractIdObject(imploded);
-      expect(false, 'Function should have thrown an error').to.be.true;
+      (0, _chai.expect)(false, 'Function should have thrown an error').to.be.true;
     } catch (error) {
-      expect(error, error).to.be.instanceof(TypeError);
-      expect(error.message).to.equal('Boo!');
+      (0, _chai.expect)(error, error).to.be.instanceof(TypeError);
+      (0, _chai.expect)(error.message).to.equal('Boo!');
     }
   });
   it.skip('should throw an error when used on imploded objects with nested ID property', async () => {
@@ -125,10 +130,10 @@ describe('Microdata to ID-hash tests', () => {
 
     try {
       await MicrodataToIdHash.extractIdObject(imploded);
-      expect(false, 'Function should have thrown an error').to.be.true;
+      (0, _chai.expect)(false, 'Function should have thrown an error').to.be.true;
     } catch (error) {
-      expect(error, error).to.be.instanceof(TypeError);
-      expect(error.message).to.equal('Boo!');
+      (0, _chai.expect)(error, error).to.be.instanceof(TypeError);
+      (0, _chai.expect)(error.message).to.equal('Boo!');
     }
   });
   after(() => StorageTestInit.deleteTestDB());

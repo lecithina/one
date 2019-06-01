@@ -1,15 +1,28 @@
 'use strict';
 
-import { closeInstance, initInstance } from '../lib/instance';
-import { getFileType, listAllObjectHashes } from '../lib/system/storage-base';
-import { retry } from '../lib/util/promise';
-import { createSingleObjectThroughPurePlan, VERSION_UPDATES } from '../lib/storage';
-import * as TestTypes from './_register-types';
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.createCodeModule = createCodeModule;
+exports.init = init;
+exports.getAllFileHashesOfType = getAllFileHashesOfType;
+exports.deleteTestDB = void 0;
+
+var _instance = require("../lib/instance");
+
+var _storageBase = require("../lib/system/storage-base");
+
+var _promise = require("../lib/util/promise");
+
+var _storage = require("../lib/storage");
+
+var TestTypes = require("./_register-types");
+
 const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === '[object Window]';
 const defaultDbName = 'testDb';
-export const deleteTestDB = isBrowser ? (dbKey = defaultDbName) => {
+const deleteTestDB = isBrowser ? (dbKey = defaultDbName) => {
   return new Promise((resolve, reject) => {
-    closeInstance();
+    (0, _instance.closeInstance)();
     let database = null;
 
     try {
@@ -83,8 +96,8 @@ export const deleteTestDB = isBrowser ? (dbKey = defaultDbName) => {
   };
 
   const dir = path.join('test', folder);
-  closeInstance();
-  return retry(() => deleteDirectory(dir).catch(err => {
+  (0, _instance.closeInstance)();
+  return (0, _promise.retry)(() => deleteDirectory(dir).catch(err => {
     if (err.code !== 'ENOENT') {
       return Promise.reject(err);
     }
@@ -92,11 +105,13 @@ export const deleteTestDB = isBrowser ? (dbKey = defaultDbName) => {
     delay: 250
   });
 };
-export function createCodeModule(name, code) {
-  return createSingleObjectThroughPurePlan({
+exports.deleteTestDB = deleteTestDB;
+
+function createCodeModule(name, code) {
+  return (0, _storage.createSingleObjectThroughPurePlan)({
     module: '@one/module-importer',
     versionMapPolicy: {
-      '*': VERSION_UPDATES.NONE
+      '*': _storage.VERSION_UPDATES.NONE
     }
   }, {
     moduleName: name,
@@ -104,12 +119,13 @@ export function createCodeModule(name, code) {
     code
   });
 }
-export async function init(email = 'test@test.com', instanceName = 'test', dbKey = defaultDbName, createIfMissing = true, addTypes = true, deleteDb = true) {
+
+async function init(email = 'test@test.com', instanceName = 'test', dbKey = defaultDbName, createIfMissing = true, addTypes = true, deleteDb = true) {
   if (deleteDb) {
     await module.exports.deleteTestDB(dbKey);
   }
 
-  const instanceObj = await initInstance({
+  const instanceObj = await (0, _instance.initInstance)({
     type: 'InstanceOptions',
     email,
     instanceName,
@@ -123,8 +139,9 @@ export async function init(email = 'test@test.com', instanceName = 'test', dbKey
 
   return instanceObj;
 }
-export async function getAllFileHashesOfType(type) {
-  const hashes = await listAllObjectHashes();
-  const types = await Promise.all(hashes.map(getFileType));
+
+async function getAllFileHashesOfType(type) {
+  const hashes = await (0, _storageBase.listAllObjectHashes)();
+  const types = await Promise.all(hashes.map(_storageBase.getFileType));
   return hashes.filter((_hash, index) => types[index] === type);
 }

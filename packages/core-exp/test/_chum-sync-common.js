@@ -1,9 +1,22 @@
 'use strict';
 
-import * as CryptoHelpers from '../lib/system/crypto-helpers';
-import * as Storage from '../lib/storage';
-import { isString } from '../lib/util/type-checks';
-export const FUNCTION = {
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.errObjConverter = errObjConverter;
+exports.grantAccess = grantAccess;
+exports.checkExistence = checkExistence;
+exports.createObj = createObj;
+exports.getConfiguration = getConfiguration;
+exports.FUNCTION = void 0;
+
+var CryptoHelpers = require("../lib/system/crypto-helpers");
+
+var Storage = require("../lib/storage");
+
+var _typeChecks = require("../lib/util/type-checks");
+
+const FUNCTION = {
   init: 'init',
   deleteTestDB: 'delete TestDb',
   emptyChum: 'run empty Chum',
@@ -14,9 +27,11 @@ export const FUNCTION = {
   performanceInfo: 'performanceInfo',
   moduleTest: 'modulTest'
 };
-export function errObjConverter(_key, value) {
+exports.FUNCTION = FUNCTION;
+
+function errObjConverter(_key, value) {
   if (value instanceof Error) {
-    return [...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(value).filter(isString)])].reduce((obj, key) => {
+    return [...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(value).filter(_typeChecks.isString)])].reduce((obj, key) => {
       obj[key] = value[key];
       return obj;
     }, {});
@@ -24,7 +39,8 @@ export function errObjConverter(_key, value) {
 
   return value;
 }
-export async function grantAccess(o) {
+
+async function grantAccess(o) {
   try {
     return await Storage.createManyObjectsThroughPurePlan({
       module: '@one/access'
@@ -34,7 +50,8 @@ export async function grantAccess(o) {
     throw err;
   }
 }
-export async function checkExistence(hash) {
+
+async function checkExistence(hash) {
   try {
     return await Storage.exists(hash);
   } catch (err) {
@@ -42,7 +59,8 @@ export async function checkExistence(hash) {
     throw err;
   }
 }
-export async function createObj(object) {
+
+async function createObj(object) {
   try {
     return await Storage.createSingleObjectThroughPurePlan({
       module: '@one/identity',
@@ -55,7 +73,8 @@ export async function createObj(object) {
     throw err;
   }
 }
-export async function getConfiguration() {
+
+async function getConfiguration() {
   return {
     testConnection: {
       host: '127.0.0.1',
