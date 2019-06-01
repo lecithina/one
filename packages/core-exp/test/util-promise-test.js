@@ -1,9 +1,7 @@
 'use strict';
 
-var _chai = require("chai");
-
-var PromiseUtils = require("../lib/util/promise");
-
+import { expect } from 'chai';
+import * as PromiseUtils from '../lib/util/promise';
 describe('Promise helpers tests', () => {
   it('should timeout a promise that takes too long to produce a result', async () => {
     const makeDelayedResolvingPromise = () => new Promise(resolve => {
@@ -16,12 +14,12 @@ describe('Promise helpers tests', () => {
 
     let result;
     result = await PromiseUtils.timeout(undefined, makeDelayedResolvingPromise());
-    (0, _chai.expect)(result).to.equal(42);
+    expect(result).to.equal(42);
     result = await PromiseUtils.timeout(undefined, makeDelayedRejectingPromise()).catch(err => ({
       isError: err instanceof Error,
       msg: err.message
     }));
-    (0, _chai.expect)(result).to.deep.equal({
+    expect(result).to.deep.equal({
       isError: true,
       msg: 'Aborted'
     });
@@ -29,7 +27,7 @@ describe('Promise helpers tests', () => {
       isError: err instanceof Error,
       msg: err.message
     }));
-    (0, _chai.expect)(result).to.deep.equal({
+    expect(result).to.deep.equal({
       isError: true,
       msg: 'Timeout: TXT'
     });
@@ -37,7 +35,7 @@ describe('Promise helpers tests', () => {
       isError: err instanceof Error,
       msg: err.message
     }));
-    (0, _chai.expect)(result).to.deep.equal({
+    expect(result).to.deep.equal({
       isError: true,
       msg: 'Timeout: MSG'
     });
@@ -46,14 +44,14 @@ describe('Promise helpers tests', () => {
     let counter = 0;
     const functions = [() => PromiseUtils.wait(9, 0).then(() => counter++), () => PromiseUtils.wait(5, 0).then(() => counter++), () => PromiseUtils.wait(3, 0).then(() => counter++), () => PromiseUtils.wait(8, 0).then(() => counter++), () => PromiseUtils.wait(2).then(() => Promise.reject(Error('foo2'))), () => PromiseUtils.wait(1, 0).then(() => counter++), () => PromiseUtils.wait(6, 0).then(() => counter++)];
     const promises = functions.map(fn => PromiseUtils.serializeWithType('testType', fn));
-    return Promise.all([(0, _chai.expect)((await promises[0])).to.equal(0), (0, _chai.expect)((await promises[1])).to.equal(1), (0, _chai.expect)((await promises[2])).to.equal(2), (0, _chai.expect)((await promises[3])).to.equal(3), (0, _chai.expect)((await promises[4].catch(err => err)) instanceof Error).to.equal(true), (0, _chai.expect)((await promises[4].then(() => ({})).catch(err => err)).message).to.equal('foo2'), (0, _chai.expect)((await promises[5])).to.equal(4), (0, _chai.expect)((await promises[6])).to.equal(5)]);
+    return Promise.all([expect((await promises[0])).to.equal(0), expect((await promises[1])).to.equal(1), expect((await promises[2])).to.equal(2), expect((await promises[3])).to.equal(3), expect((await promises[4].catch(err => err)) instanceof Error).to.equal(true), expect((await promises[4].then(() => ({})).catch(err => err)).message).to.equal('foo2'), expect((await promises[5])).to.equal(4), expect((await promises[6])).to.equal(5)]);
   });
   it('should settle an array of promises', async () => {
     const err1 = new Error('foo3');
     const err2 = new Error('bar');
     const err3 = new TypeError('foo x');
     const promises = [PromiseUtils.wait(9, 1), PromiseUtils.wait(3, 2), PromiseUtils.wait(6, 3), PromiseUtils.wait(9).then(() => Promise.reject(err1)), Promise.reject(err2), PromiseUtils.wait(9).then(() => Promise.resolve(7)), PromiseUtils.wait(9).then(() => Promise.reject(err3))];
-    return (0, _chai.expect)((await PromiseUtils.allSettled(promises))).to.deep.equal([{
+    return expect((await PromiseUtils.allSettled(promises))).to.deep.equal([{
       value: 1,
       status: 'fulfilled'
     }, {
@@ -79,7 +77,7 @@ describe('Promise helpers tests', () => {
   it('should retry and reject a rejecting promise-returning function', async () => {
     const fn = () => Promise.reject(new Error());
 
-    return (0, _chai.expect)((await PromiseUtils.retry(fn, {
+    return expect((await PromiseUtils.retry(fn, {
       delay: 10,
       retries: 3,
       delayMultiplier: 1
@@ -92,7 +90,7 @@ describe('Promise helpers tests', () => {
       return count++ === 3 ? Promise.resolve(42) : Promise.reject(Error('foo'));
     };
 
-    return (0, _chai.expect)((await PromiseUtils.retry(fn, {
+    return expect((await PromiseUtils.retry(fn, {
       delay: 10,
       retries: 3,
       delayMultiplier: 1
@@ -100,59 +98,59 @@ describe('Promise helpers tests', () => {
   });
   it('should create a tracking-promise', async () => {
     const p1 = PromiseUtils.createTrackingPromise();
-    (0, _chai.expect)(p1.promise).to.be.an.instanceof(Promise);
-    (0, _chai.expect)(p1.promise.then).to.be.an.instanceof(Function);
-    (0, _chai.expect)(p1.promise.catch).to.be.an.instanceof(Function);
-    (0, _chai.expect)(p1.resolve).to.be.an.instanceof(Function);
-    (0, _chai.expect)(p1.reject).to.be.an.instanceof(Function);
+    expect(p1.promise).to.be.an.instanceof(Promise);
+    expect(p1.promise.then).to.be.an.instanceof(Function);
+    expect(p1.promise.catch).to.be.an.instanceof(Function);
+    expect(p1.resolve).to.be.an.instanceof(Function);
+    expect(p1.reject).to.be.an.instanceof(Function);
     p1.reject(new Error('foo'));
 
     try {
       await p1.promise.then(() => {
-        (0, _chai.expect)(true).to.equal(false);
+        expect(true).to.equal(false);
       });
     } catch (err) {
-      (0, _chai.expect)(err).to.be.an.instanceof(Error);
-      (0, _chai.expect)(err.message).to.equal('foo');
+      expect(err).to.be.an.instanceof(Error);
+      expect(err.message).to.equal('foo');
     }
 
     await p1.promise.catch(err => {
-      (0, _chai.expect)(err).to.be.an.instanceof(Error);
-      (0, _chai.expect)(err.message).to.equal('foo');
+      expect(err).to.be.an.instanceof(Error);
+      expect(err.message).to.equal('foo');
     });
 
     try {
       await p1.promise;
-      (0, _chai.expect)(true).to.equal(false);
+      expect(true).to.equal(false);
     } catch (err) {
-      (0, _chai.expect)(err).to.be.an.instanceof(Error);
-      (0, _chai.expect)(err.message).to.equal('foo');
+      expect(err).to.be.an.instanceof(Error);
+      expect(err.message).to.equal('foo');
     }
 
     const p2 = PromiseUtils.createTrackingPromise();
     p2.resolve(42);
-    (0, _chai.expect)((await p2.promise)).to.equal(42);
+    expect((await p2.promise)).to.equal(42);
     const p3 = PromiseUtils.createTrackingPromise();
     p3.reject(new Error('bar'));
     await PromiseUtils.wait(1);
-    (0, _chai.expect)(true).to.equal(true);
+    expect(true).to.equal(true);
     const p4 = PromiseUtils.createTrackingPromise();
     p4.reject(new Error('foo bar'));
 
     try {
       await p4.promise;
-      (0, _chai.expect)(true).to.equal(false);
+      expect(true).to.equal(false);
     } catch (err) {
-      (0, _chai.expect)(err).to.be.an.instanceof(Error);
-      (0, _chai.expect)(err.message).to.equal('foo bar');
+      expect(err).to.be.an.instanceof(Error);
+      expect(err.message).to.equal('foo bar');
     }
 
     try {
       await p4.promise.then(() => 1);
-      (0, _chai.expect)(true).to.equal(false);
+      expect(true).to.equal(false);
     } catch (err) {
-      (0, _chai.expect)(err).to.be.an.instanceof(Error);
-      (0, _chai.expect)(err.message).to.equal('foo bar');
+      expect(err).to.be.an.instanceof(Error);
+      expect(err.message).to.equal('foo bar');
     }
   });
 });

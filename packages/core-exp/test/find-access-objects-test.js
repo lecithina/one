@@ -1,19 +1,12 @@
 'use strict';
 
-var _chai = require("chai");
-
-var Storage = require("../lib/storage");
-
-var CryptoHelpers = require("../lib/system/crypto-helpers");
-
-var ObjectUtils = require("../lib/util/object");
-
-var FindAccessObjects = require("../lib/find-access-objects");
-
-var TypeChecks = require("../lib/util/type-checks");
-
-var StorageTestInit = require("./_storage-helpers");
-
+import { expect } from 'chai';
+import * as Storage from '../lib/storage';
+import * as CryptoHelpers from '../lib/system/crypto-helpers';
+import * as ObjectUtils from '../lib/util/object';
+import * as FindAccessObjects from '../lib/find-access-obje';
+import * as TypeChecks from '../lib/util/type-checks';
+import * as StorageTestInit from './_storage-helpers';
 const isHash = TypeChecks.isHash;
 const person1 = {
   type: 'Person',
@@ -213,8 +206,8 @@ describe('Find accessible objects test', () => {
   it('should find nothing when no rights exist', async () => {
     const accessibleHashes1 = await FindAccessObjects.findForPerson(person1IdHash);
     const accessibleHashes2 = await FindAccessObjects.findForPerson(person2IdHash);
-    (0, _chai.expect)(accessibleHashes1).to.deep.equal([]);
-    (0, _chai.expect)(accessibleHashes2).to.deep.equal([]);
+    expect(accessibleHashes1).to.deep.equal([]);
+    expect(accessibleHashes2).to.deep.equal([]);
   });
   it('should create access rights', async () => {
     const accessResult = await Storage.createManyObjectsThroughPurePlan({
@@ -276,8 +269,8 @@ describe('Find accessible objects test', () => {
       }],
       mode: Storage.SET_ACCESS_MODE.REPLACE
     }]);
-    (0, _chai.expect)(accessResult.length).to.equal(5);
-    (0, _chai.expect)(accessResult[0].obj).to.deep.equal({
+    expect(accessResult.length).to.equal(5);
+    expect(accessResult[0].obj).to.deep.equal({
       type: 'AccessMutable',
       object: {
         type: 'Reference',
@@ -292,7 +285,7 @@ describe('Find accessible objects test', () => {
       }],
       group: []
     });
-    (0, _chai.expect)(accessResult[1].obj).to.deep.equal({
+    expect(accessResult[1].obj).to.deep.equal({
       type: 'AccessMutable',
       object: {
         type: 'Reference',
@@ -304,7 +297,7 @@ describe('Find accessible objects test', () => {
       }],
       group: []
     });
-    (0, _chai.expect)(accessResult[2].obj).to.deep.equal({
+    expect(accessResult[2].obj).to.deep.equal({
       type: 'AccessMutable',
       object: {
         type: 'Reference',
@@ -316,7 +309,7 @@ describe('Find accessible objects test', () => {
       }],
       group: []
     });
-    (0, _chai.expect)(accessResult[3].obj).to.deep.equal({
+    expect(accessResult[3].obj).to.deep.equal({
       type: 'AccessMutable',
       object: {
         type: 'Reference',
@@ -328,7 +321,7 @@ describe('Find accessible objects test', () => {
       }],
       group: []
     });
-    (0, _chai.expect)(accessResult[4].obj).to.deep.equal({
+    expect(accessResult[4].obj).to.deep.equal({
       type: 'Access',
       object: {
         type: 'Reference',
@@ -407,20 +400,20 @@ describe('Find accessible objects test', () => {
       }],
       group: []
     };
-    (0, _chai.expect)(accessibleHashes1.map(({
+    expect(accessibleHashes1.map(({
       hash,
       idHash
     }) => hash + ',' + idHash).sort()).to.deep.equal([(await ObjectUtils.calculateHashOfObj(email1Access)) + ',' + (await ObjectUtils.calculateIdHashOfObj(email1Access)), (await ObjectUtils.calculateHashOfObj(email2Access)) + ',' + (await ObjectUtils.calculateIdHashOfObj(email2Access)), (await ObjectUtils.calculateHashOfObj(refObjAccess)) + ',' + (await ObjectUtils.calculateIdHashOfObj(refObjAccess))].sort());
-    (0, _chai.expect)(accessibleHashes1.map(({
+    expect(accessibleHashes1.map(({
       hash,
       idHash,
       timestamp
     }) => [isHash(hash), isHash(idHash), typeof timestamp])).to.deep.equal([[true, true, 'number'], [true, true, 'number'], [true, true, 'number']]);
-    (0, _chai.expect)(accessibleHashes2.map(({
+    expect(accessibleHashes2.map(({
       hash,
       idHash
     }) => hash + ',' + idHash).sort()).to.deep.equal([(await ObjectUtils.calculateHashOfObj(email3Access)) + ',' + (await ObjectUtils.calculateIdHashOfObj(email3Access)), (await ObjectUtils.calculateHashOfObj(email1Access)) + ',' + (await ObjectUtils.calculateIdHashOfObj(email1Access)), (await ObjectUtils.calculateHashOfObj(unversionedObjAccess)) + ',' + (await ObjectUtils.calculateIdHashOfObj(unversionedObjAccess))].sort());
-    (0, _chai.expect)(accessibleHashes2.map(({
+    expect(accessibleHashes2.map(({
       hash,
       idHash,
       timestamp
@@ -441,8 +434,8 @@ describe('Find accessible objects test', () => {
         '*': Storage.VERSION_UPDATES.NONE_IF_LATEST
       }
     }, group);
-    (0, _chai.expect)(typeof groupResult.timestamp).to.equal('number');
-    (0, _chai.expect)(groupResult).to.deep.equal({
+    expect(typeof groupResult.timestamp).to.equal('number');
+    expect(groupResult).to.deep.equal({
       hash: await ObjectUtils.calculateHashOfObj(group),
       idHash: await ObjectUtils.calculateIdHashOfObj(group),
       obj: group,
@@ -484,8 +477,8 @@ describe('Find accessible objects test', () => {
         idHash: groupResult.idHash
       }]
     };
-    (0, _chai.expect)(typeof accessResult.timestamp).to.equal('number');
-    (0, _chai.expect)(accessResult).to.deep.equal({
+    expect(typeof accessResult.timestamp).to.equal('number');
+    expect(accessResult).to.deep.equal({
       obj: expectedAccessObj,
       hash: await ObjectUtils.calculateHashOfObj(expectedAccessObj),
       idHash: await ObjectUtils.calculateIdHashOfObj(expectedAccessObj),
@@ -541,11 +534,11 @@ describe('Find accessible objects test', () => {
       }],
       group: []
     };
-    (0, _chai.expect)(accessibleHashes.map(({
+    expect(accessibleHashes.map(({
       hash,
       idHash
     }) => hash + ',' + idHash).sort()).to.deep.equal([(await ObjectUtils.calculateHashOfObj(email3Access)) + ',' + (await ObjectUtils.calculateIdHashOfObj(email3Access)), (await ObjectUtils.calculateHashOfObj(unversionedObjAccess)) + ',' + (await ObjectUtils.calculateIdHashOfObj(unversionedObjAccess)), (await ObjectUtils.calculateHashOfObj(email1Access)) + ',' + (await ObjectUtils.calculateIdHashOfObj(email1Access))].sort());
-    (0, _chai.expect)(accessibleHashes.map(({
+    expect(accessibleHashes.map(({
       hash,
       idHash,
       timestamp
@@ -561,7 +554,7 @@ describe('Find accessible objects test', () => {
         hash
       } = _ref;
       const accessObj = await Storage.getObjectWithType(hash, ['Access', 'AccessMutable']);
-      (0, _chai.expect)((await FindAccessObjects.isAccessObjectForPerson(person1IdHash, accessObj))).to.be.true;
+      expect((await FindAccessObjects.isAccessObjectForPerson(person1IdHash, accessObj))).to.be.true;
     }
 
     for (const _ref2 of accessibleHashes2) {
@@ -569,7 +562,7 @@ describe('Find accessible objects test', () => {
         hash
       } = _ref2;
       const accessObj = await Storage.getObjectWithType(hash, ['Access', 'AccessMutable']);
-      (0, _chai.expect)((await FindAccessObjects.isAccessObjectForPerson(person2IdHash, accessObj))).to.be.true;
+      expect((await FindAccessObjects.isAccessObjectForPerson(person2IdHash, accessObj))).to.be.true;
     }
 
     for (const _ref3 of [...accessibleHashes1, ...accessibleHashes2, ...accessibleHashes3]) {
@@ -577,7 +570,7 @@ describe('Find accessible objects test', () => {
         hash
       } = _ref3;
       const accessObj = await Storage.getObjectWithType(hash, ['Access', 'AccessMutable']);
-      (0, _chai.expect)((await FindAccessObjects.isAccessObjectForPerson(person3IdHash, accessObj))).to.be.false;
+      expect((await FindAccessObjects.isAccessObjectForPerson(person3IdHash, accessObj))).to.be.false;
     }
   });
   after(() => StorageTestInit.deleteTestDB());

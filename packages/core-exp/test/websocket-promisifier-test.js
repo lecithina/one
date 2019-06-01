@@ -1,23 +1,16 @@
 'use strict';
 
-var _chai = require("chai");
-
-var PromiseUtils = require("../lib/util/promise");
-
-var Storage = require("../lib/storage");
-
-var StorageStreams = require("../lib/system/storage-streams");
-
-var WSPromisifier = require("../lib/websocket-promisifier");
-
-var StorageTestInit = require("./_storage-helpers");
-
-var _logger = require("../lib/logger");
-
+import { expect } from 'chai';
 const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === '[object Window]';
 const commServerModule = '../lib/tools/communication-server.js';
 const CommunicationServer = isBrowser ? undefined : require(commServerModule);
-(0, _logger.start)({
+import * as PromiseUtils from '../lib/util/promise';
+import * as Storage from '../lib/storage';
+import * as StorageStreams from '../lib/system/storage-streams';
+import * as WSPromisifier from '../lib/websocket-promisifier';
+import * as StorageTestInit from './_storage-helpers';
+import { start } from '../lib/logger';
+start({
   types: ['error']
 });
 const UUID = Math.random().toString(36).substring(2) + new Date().getTime().toString(36);
@@ -168,51 +161,51 @@ describe('WebSocket promisifier and Streams tests', () => {
       error = err;
     }
 
-    (0, _chai.expect)(error.message).to.equal('Group is already full');
-    (0, _chai.expect)(error.code).to.equal(4001);
+    expect(error.message).to.equal('Group is already full');
+    expect(error.code).to.equal(4001);
   });
   it('should have created a WS object for clients 1 and 2', () => {
-    (0, _chai.expect)(typeof WS1).to.equal('object');
-    (0, _chai.expect)(typeof WS1.send).to.equal('function');
-    (0, _chai.expect)(typeof WS1.close).to.equal('function');
-    (0, _chai.expect)(typeof WS1.stats).to.equal('object');
-    (0, _chai.expect)(typeof WS1.stats.sent).to.equal('number');
-    (0, _chai.expect)(typeof WS1.stats.received).to.equal('number');
-    (0, _chai.expect)(typeof WS2).to.equal('object');
-    (0, _chai.expect)(typeof WS2.send).to.equal('function');
-    (0, _chai.expect)(typeof WS2.close).to.equal('function');
-    (0, _chai.expect)(typeof WS2.stats).to.equal('object');
-    (0, _chai.expect)(typeof WS2.stats.sent).to.equal('number');
-    (0, _chai.expect)(typeof WS2.stats.received).to.equal('number');
+    expect(typeof WS1).to.equal('object');
+    expect(typeof WS1.send).to.equal('function');
+    expect(typeof WS1.close).to.equal('function');
+    expect(typeof WS1.stats).to.equal('object');
+    expect(typeof WS1.stats.sent).to.equal('number');
+    expect(typeof WS1.stats.received).to.equal('number');
+    expect(typeof WS2).to.equal('object');
+    expect(typeof WS2.send).to.equal('function');
+    expect(typeof WS2.close).to.equal('function');
+    expect(typeof WS2.stats).to.equal('object');
+    expect(typeof WS2.stats.sent).to.equal('number');
+    expect(typeof WS2.stats.received).to.equal('number');
   });
   it('should execute simple requests on the remote site', async () => {
     const result = await WS1.send(MESSAGE_TYPES.DO_MATH, 12);
-    (0, _chai.expect)(result).to.equal(144);
+    expect(result).to.equal(144);
   });
   it('should get utf8 text file through a stream from the remote site', async () => {
     const result = await WS1.send(MESSAGE_TYPES.GET_OBJECT, fileCreationResult.obj.clob[0].hash, 'utf8');
-    (0, _chai.expect)(result).to.deep.equal({
+    expect(result).to.deep.equal({
       'hash': fileCreationResult.obj.clob[0].hash,
       'status': 'exists'
     });
   });
   it('should get binary file through a stream from the remote site', async () => {
     const result = await WS1.send(MESSAGE_TYPES.GET_OBJECT, fileCreationResult.obj.blob[0].hash);
-    (0, _chai.expect)(result).to.deep.equal({
+    expect(result).to.deep.equal({
       'hash': fileCreationResult.obj.blob[0].hash,
       'status': 'exists'
     });
   });
   it('should get binary file through a base64 stream from the remote site', async () => {
     const result = await WS1.send(MESSAGE_TYPES.GET_OBJECT, fileCreationResult.obj.blob[0].hash, 'base64');
-    (0, _chai.expect)(result).to.deep.equal({
+    expect(result).to.deep.equal({
       'hash': fileCreationResult.obj.blob[0].hash,
       'status': 'exists'
     });
   });
   it('should work with a server function that returns nothing', async () => {
     const result = await WS1.send(MESSAGE_TYPES.DO_NOTHING);
-    (0, _chai.expect)(result).to.equal(undefined);
+    expect(result).to.equal(undefined);
   });
   it('should pass a load test with lots of parallel requests and streams', async function () {
     this.timeout(42000);
@@ -228,7 +221,7 @@ describe('WebSocket promisifier and Streams tests', () => {
 
     const fileStreamResults = await Promise.all(fileStreams);
     fileStreamResults.forEach(result => {
-      (0, _chai.expect)(result).to.deep.equal({
+      expect(result).to.deep.equal({
         'hash': fileCreationResult.obj.blob[0].hash,
         'status': 'exists'
       });
@@ -239,12 +232,12 @@ describe('WebSocket promisifier and Streams tests', () => {
     }, (_value, key) => key);
 
     const mathResults = await Promise.all(maths);
-    (0, _chai.expect)(mathResults).to.deep.equal(range(NR_TESTS).map(n => doMath(n)));
+    expect(mathResults).to.deep.equal(range(NR_TESTS).map(n => doMath(n)));
   });
   it.skip('should pong', async function () {
     this.timeout(80000);
     await WS1.send(MESSAGE_TYPES.WAIT, 60000);
-    (0, _chai.expect)(true).to.be.true;
+    expect(true).to.be.true;
   });
   it('should close the connection', async () => {
     WS1.close();
@@ -257,10 +250,10 @@ describe('WebSocket promisifier and Streams tests', () => {
       sent: undefined,
       received: undefined
     }));
-    (0, _chai.expect)(typeof result1.sent).to.equal('number');
-    (0, _chai.expect)(typeof result1.received).to.equal('number');
-    (0, _chai.expect)(typeof result2.sent).to.equal('number');
-    (0, _chai.expect)(typeof result2.received).to.equal('number');
+    expect(typeof result1.sent).to.equal('number');
+    expect(typeof result1.received).to.equal('number');
+    expect(typeof result2.sent).to.equal('number');
+    expect(typeof result2.received).to.equal('number');
   });
   it('should apply a connection timeout', async function () {
     this.timeout(4000);
@@ -269,13 +262,13 @@ describe('WebSocket promisifier and Streams tests', () => {
     try {
       await extraWS.connect('ws://127.0.0.1:8000/', 'connecion-timoeut-test-' + UUID, 500);
     } catch (err) {
-      (0, _chai.expect)(err.code, err).to.equal(4012);
+      expect(err.code, err).to.equal(4012);
     }
 
     try {
       await extraWS.promise;
     } catch (err) {
-      (0, _chai.expect)(err.code, err).to.equal(4012);
+      expect(err.code, err).to.equal(4012);
     }
 
     extraWS.close();

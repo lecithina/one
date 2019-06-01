@@ -1,21 +1,13 @@
 'use strict';
 
-var _chai = require("chai");
-
-var sinon = require("sinon");
-
-var _objectToMicrodata = require("../lib/object-to-microdata");
-
-var _microdataToObject = require("../lib/microdata-to-object");
-
-var CryptoHelpers = require("../lib/system/crypto-helpers");
-
-var ObjectUtils = require("../lib/util/object");
-
-var StorageUnversionedObjects = require("../lib/storage-unversioned-objects");
-
-var TestTypes = require("./_register-types");
-
+import { expect } from 'chai';
+import * as sinon from 'sinon';
+import { convertObjToMicrodata } from '../lib/object-to-microdata';
+import { convertMicrodataToObject } from '../lib/microdata-to-object';
+import * as CryptoHelpers from '../lib/system/crypto-helpers';
+import * as ObjectUtils from '../lib/util/object';
+import * as StorageUnversionedObjects from '../lib/storage-unversioned-obje';
+import * as TestTypes from './_register-types';
 const files = {};
 const obj = {
   type: 'OneTest$ImapAccount',
@@ -33,21 +25,21 @@ const personIdMicrodata = ['<span data-id-object="true" itemscope itemtype="http
 let personIdHash;
 describe('Object helpers tests', () => {
   before(async () => {
-    sinon.stub(StorageUnversionedObjects, 'getObject').callsFake(hash => Promise.resolve((0, _microdataToObject.convertMicrodataToObject)(files[hash])));
+    sinon.stub(StorageUnversionedObjects, 'getObject').callsFake(hash => Promise.resolve(convertMicrodataToObject(files[hash])));
     TestTypes.addTestTypes();
     testMicrodataHash = await CryptoHelpers.createCryptoHash(testMicrodata);
     const personHash = await CryptoHelpers.createCryptoHash(personMicrodata);
     personIdHash = await CryptoHelpers.createCryptoHash(personIdMicrodata);
     files[testMicrodataHash] = testMicrodata;
     files[personHash] = personMicrodata;
-    (0, _chai.expect)(testMicrodataHash).to.equal('a3fd4c124670303aa6facf9e883d2a0abfee70bc96fb4044ac72991d47511900');
-    (0, _chai.expect)(personIdHash).to.equal('b013e4f69fca15a3409ded3936eef8e6af1c4c2010b92a5d1eda21af830f9000');
+    expect(testMicrodataHash).to.equal('a3fd4c124670303aa6facf9e883d2a0abfee70bc96fb4044ac72991d47511900');
+    expect(personIdHash).to.equal('b013e4f69fca15a3409ded3936eef8e6af1c4c2010b92a5d1eda21af830f9000');
   });
   it('calculateIdHashOfObj should create ID obj. different from one with only ID properties', async () => {
-    (0, _chai.expect)((await ObjectUtils.calculateIdHashOfObj(obj))).to.not.equal((await ObjectUtils.calculateHashOfObj(obj)));
+    expect((await ObjectUtils.calculateIdHashOfObj(obj))).to.not.equal((await ObjectUtils.calculateHashOfObj(obj)));
   });
   it('calculateObjIdHash should create object ID', async () => {
-    (0, _chai.expect)((await ObjectUtils.calculateIdHashOfObj(obj))).to.equal((await CryptoHelpers.createCryptoHash((0, _objectToMicrodata.convertObjToMicrodata)(obj, true))));
+    expect((await ObjectUtils.calculateIdHashOfObj(obj))).to.equal((await CryptoHelpers.createCryptoHash(convertObjToMicrodata(obj, true))));
   });
   it('calculateIdHashOfObj should throw an error when given an imploded object', async () => {
     try {
@@ -61,10 +53,10 @@ describe('Object helpers tests', () => {
         recipe: [],
         module: []
       });
-      (0, _chai.expect)(false, 'Function should have thrown an error').to.be.true;
+      expect(false, 'Function should have thrown an error').to.be.true;
     } catch (error) {
-      (0, _chai.expect)(error, error).to.be.instanceof(TypeError);
-      (0, _chai.expect)(error.message).to.include('Expected "ReferenceToId", got "Person"');
+      expect(error, error).to.be.instanceof(TypeError);
+      expect(error.message).to.include('Expected "ReferenceToId", got "Person"');
     }
   });
   it('calculateHashOfObj should throw an error when given an imploded object', async () => {
@@ -83,10 +75,10 @@ describe('Object helpers tests', () => {
         subject: 'Imploded dummy email',
         date: 1438424218122
       });
-      (0, _chai.expect)(false, 'Function should have thrown an error').to.be.true;
+      expect(false, 'Function should have thrown an error').to.be.true;
     } catch (error) {
-      (0, _chai.expect)(error, error).to.be.instanceof(TypeError);
-      (0, _chai.expect)(error.message).to.include('Expected "ReferenceToId", got "Person"');
+      expect(error, error).to.be.instanceof(TypeError);
+      expect(error.message).to.include('Expected "ReferenceToId", got "Person"');
     }
   });
   it('should create a read-only real-time tracking object of an object', () => {
@@ -107,35 +99,35 @@ describe('Object helpers tests', () => {
       trackingObj[key] = 'other';
     };
 
-    (0, _chai.expect)(trackingObj.a).to.equal(1);
-    (0, _chai.expect)(trackingObj.b).to.equal(true);
-    (0, _chai.expect)(readFn('c')).to.throw(Error, 'Access to "c" denied: Reference to a mutable object');
-    (0, _chai.expect)(readFn('d')).to.throw(Error, 'Access to "d" denied: Reference to a mutable object');
-    (0, _chai.expect)(trackingObj.s).to.equal(Symbol.for('test'));
-    (0, _chai.expect)(writeFn('a')).to.throw(Error, 'Write access to "a" denied');
-    (0, _chai.expect)(writeFn('b')).to.throw(Error, 'Write access to "b" denied');
-    (0, _chai.expect)(writeFn('c')).to.throw(Error, 'Write access to "c" denied');
-    (0, _chai.expect)(writeFn('d')).to.throw(Error, 'Write access to "d" denied');
-    (0, _chai.expect)(writeFn('s')).to.throw(Error, 'Write access to "s" denied');
+    expect(trackingObj.a).to.equal(1);
+    expect(trackingObj.b).to.equal(true);
+    expect(readFn('c')).to.throw(Error, 'Access to "c" denied: Reference to a mutable object');
+    expect(readFn('d')).to.throw(Error, 'Access to "d" denied: Reference to a mutable object');
+    expect(trackingObj.s).to.equal(Symbol.for('test'));
+    expect(writeFn('a')).to.throw(Error, 'Write access to "a" denied');
+    expect(writeFn('b')).to.throw(Error, 'Write access to "b" denied');
+    expect(writeFn('c')).to.throw(Error, 'Write access to "c" denied');
+    expect(writeFn('d')).to.throw(Error, 'Write access to "d" denied');
+    expect(writeFn('s')).to.throw(Error, 'Write access to "s" denied');
     o.a = 42;
     o.b = false;
     o.s = Symbol.for('other');
-    (0, _chai.expect)(trackingObj.a).to.equal(42);
-    (0, _chai.expect)(trackingObj.b).to.equal(false);
-    (0, _chai.expect)(trackingObj.s).to.equal(Symbol.for('other'));
+    expect(trackingObj.a).to.equal(42);
+    expect(trackingObj.b).to.equal(false);
+    expect(trackingObj.s).to.equal(Symbol.for('other'));
     o.a = [5, 6, 7];
-    (0, _chai.expect)(readFn('a')).to.throw(Error, 'Access to "a" denied: Reference to a mutable object');
+    expect(readFn('a')).to.throw(Error, 'Access to "a" denied: Reference to a mutable object');
     o.a = 1;
     o.b = true;
     o.s = Symbol.for('test');
     const trackingObjWithReferences = ObjectUtils.createReadonlyTrackingObj(o, true);
-    (0, _chai.expect)(trackingObjWithReferences).to.deep.equal(o);
+    expect(trackingObjWithReferences).to.deep.equal(o);
     o.a = 123;
     o.b = 123;
     o.c = false;
     o.s = Symbol.for('luck');
     trackingObjWithReferences.d.newProp = 1;
-    (0, _chai.expect)(trackingObjWithReferences).to.deep.equal(o);
+    expect(trackingObjWithReferences).to.deep.equal(o);
   });
   after(() => {
     StorageUnversionedObjects.getObject.restore();

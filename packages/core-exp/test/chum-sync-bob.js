@@ -1,35 +1,28 @@
 'use strict';
 
-var ObjectUtils = require("../lib/util/object");
-
-var _messageBus = require("../lib/message-bus");
-
-var _storage = require("../lib/storage");
-
-var StorageHelpers = require("./_storage-helpers");
-
-var TypeChecks = require("../lib/util/type-checks");
-
-var _chumSyncCommon = require("./_chum-sync-common");
-
-var ModuleLoader = require("../lib/module-loader");
-
-const MessageBus = (0, _messageBus.createMessageBus)('test:chum-sync-bob');
+import * as ObjectUtils from '../lib/util/object';
+import { createMessageBus } from '../lib/message-bus';
+import { createManyObjectsThroughPurePlan, createSingleObjectThroughImpurePlan, VERSION_UPDATES } from '../lib/storage';
+import * as StorageHelpers from './_storage-helpers';
+import * as TypeChecks from '../lib/util/type-checks';
+import { checkExistence, createObj, errObjConverter, FUNCTION, getConfiguration, grantAccess } from './_chum-sync-common';
+import * as ModuleLoader from '../lib/module-loader';
+const MessageBus = createMessageBus('test:chum-sync-bob');
 let Conf;
 let waitedForInit = false;
 
 function send(obj) {
-  return process.send(JSON.stringify(obj, _chumSyncCommon.errObjConverter));
+  return process.send(JSON.stringify(obj, errObjConverter));
 }
 
 async function init() {
   MessageBus.send('log', 'init');
-  Conf = await (0, _chumSyncCommon.getConfiguration)();
+  Conf = await getConfiguration();
   await StorageHelpers.init(Conf.bob.initialDataObj.email, Conf.bob.initialDataObj.instanceName, Conf.bob.initialDataObj.directory);
-  await (0, _storage.createManyObjectsThroughPurePlan)({
+  await createManyObjectsThroughPurePlan({
     module: '@one/identity',
     versionMapPolicy: {
-      '*': _storage.VERSION_UPDATES.NONE_IF_LATEST
+      '*': VERSION_UPDATES.NONE_IF_LATEST
     }
   }, Conf.alice.person, Conf.bob.person);
 }
@@ -55,7 +48,7 @@ async function emptyChum() {
   };
 
   try {
-    return (0, _storage.createSingleObjectThroughImpurePlan)({
+    return createSingleObjectThroughImpurePlan({
       module: '@one/chum-sync'
     }, initialChumObj, Conf.bob.instance.name);
   } catch (err) {
@@ -66,7 +59,7 @@ async function emptyChum() {
 
 async function onGoingChum() {
   MessageBus.send('log', 'Running "onGoingChum"');
-  return (0, _storage.createSingleObjectThroughImpurePlan)({
+  return createSingleObjectThroughImpurePlan({
     module: '@one/chum-sync'
   }, {
     commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
@@ -88,7 +81,7 @@ process.on('message', msg => {
 
   try {
     switch (msg.type) {
-      case _chumSyncCommon.FUNCTION.init:
+      case FUNCTION.init:
         {
           init().then(() => send({
             id: msg.id
@@ -102,7 +95,7 @@ process.on('message', msg => {
           break;
         }
 
-      case _chumSyncCommon.FUNCTION.deleteTestDB:
+      case FUNCTION.deleteTestDB:
         {
           StorageHelpers.deleteTestDB(Conf.bob.initialDataObj.directory).then(result => send({
             id: msg.id,
@@ -117,7 +110,7 @@ process.on('message', msg => {
           break;
         }
 
-      case _chumSyncCommon.FUNCTION.emptyChum:
+      case FUNCTION.emptyChum:
         {
           emptyChum().then(result => send({
             id: msg.id,
@@ -132,10 +125,10 @@ process.on('message', msg => {
           break;
         }
 
-      case _chumSyncCommon.FUNCTION.checkExistence:
+      case FUNCTION.checkExistence:
         {
           MessageBus.send('log', 'Running "checkExistence"');
-          (0, _chumSyncCommon.checkExistence)(TypeChecks.ensureHash(msg.data)).then(result => send({
+          checkExistence(TypeChecks.ensureHash(msg.data)).then(result => send({
             id: msg.id,
             data: result
           })).catch(err => {
@@ -148,10 +141,10 @@ process.on('message', msg => {
           break;
         }
 
-      case _chumSyncCommon.FUNCTION.grantAccess:
+      case FUNCTION.grantAccess:
         {
           MessageBus.send('log', 'Running "grantAccess"');
-          (0, _chumSyncCommon.grantAccess)(msg.data).then(result => send({
+          grantAccess(msg.data).then(result => send({
             id: msg.id,
             data: result
           })).catch(err => {
@@ -164,10 +157,10 @@ process.on('message', msg => {
           break;
         }
 
-      case _chumSyncCommon.FUNCTION.createObj:
+      case FUNCTION.createObj:
         {
           MessageBus.send('log', 'Running "createObj"');
-          (0, _chumSyncCommon.createObj)(msg.data).then(result => send({
+          createObj(msg.data).then(result => send({
             id: msg.id,
             data: result
           })).catch(err => {
@@ -180,7 +173,7 @@ process.on('message', msg => {
           break;
         }
 
-      case _chumSyncCommon.FUNCTION.onGoingChum:
+      case FUNCTION.onGoingChum:
         {
           onGoingChum().then(result => send({
             id: msg.id,
@@ -195,7 +188,7 @@ process.on('message', msg => {
           break;
         }
 
-      case _chumSyncCommon.FUNCTION.performanceInfo:
+      case FUNCTION.performanceInfo:
         {
           if (!TypeChecks.isNumber(msg.data)) {
             return MessageBus.send('error', new Error('msg.data is not a number'));
@@ -204,7 +197,7 @@ process.on('message', msg => {
           break;
         }
 
-      case _chumSyncCommon.FUNCTION.moduleTest:
+      case FUNCTION.moduleTest:
         {
           const {
             moduleName,

@@ -1,20 +1,13 @@
 'use strict';
 
-var _chai = require("chai");
-
-var CryptoHelpers = require("../lib/system/crypto-helpers");
-
-var ObjectUtils = require("../lib/util/object");
-
-var Storage = require("../lib/storage");
-
-var _objectGraphIterator = require("../lib/object-graph-iterator");
-
-var StorageTestInit = require("./_storage-helpers");
-
-var _logger = require("../lib/logger");
-
-(0, _logger.start)({
+import { expect } from 'chai';
+import * as CryptoHelpers from '../lib/system/crypto-helpers';
+import * as ObjectUtils from '../lib/util/object';
+import * as Storage from '../lib/storage';
+import { iterateGraphFromObject } from '../lib/object-graph-iterator';
+import * as StorageTestInit from './_storage-helpers';
+import { start } from '../lib/logger';
+start({
   types: ['error']
 });
 
@@ -197,10 +190,10 @@ describe('Object graph iterator test', () => {
   it('Should create test object graph', async () => {
     const moduleCode = '"use strict;"\n' + 'const {clone} = require(\'@one/util/clone-object.js\');\n' + 'const ObjectUtils = require(\'@one/util/object.js\');\n' + 'module.exports.createObjects = ' + (await createTestObjects.toString());
     const result = await StorageTestInit.createCodeModule('CreateTestObjects', moduleCode);
-    (0, _chai.expect)(result.obj.type).to.equal('Module');
-    (0, _chai.expect)(result.obj.name).to.equal('@module/CreateTestObjects');
-    (0, _chai.expect)(result.obj.requires).to.deep.equal(['@one/util/clone-object.js', '@one/util/object.js']);
-    (0, _chai.expect)(result.obj.code).to.deep.equal({
+    expect(result.obj.type).to.equal('Module');
+    expect(result.obj.name).to.equal('@module/CreateTestObjects');
+    expect(result.obj.requires).to.deep.equal(['@one/util/clone-object.js', '@one/util/object.js']);
+    expect(result.obj.code).to.deep.equal({
       type: 'ReferenceToClob',
       hash: await CryptoHelpers.createCryptoHash(moduleCode)
     });
@@ -210,7 +203,7 @@ describe('Object graph iterator test', () => {
         '*': Storage.VERSION_UPDATES.NONE
       }
     });
-    (0, _chai.expect)(planResults.length).to.equal(21);
+    expect(planResults.length).to.equal(21);
     planResults.forEach(res => {
       const newItem = {
         hash: res.hash,
@@ -234,7 +227,7 @@ describe('Object graph iterator test', () => {
     });
     const rootHash = await Storage.getHashByIdHash(rootIdHash);
     const seqBottomUp = [];
-    const status1 = await (0, _objectGraphIterator.iterateGraphFromObject)(rootHash, ({
+    const status1 = await iterateGraphFromObject(rootHash, ({
       hash,
       obj,
       links,
@@ -244,15 +237,15 @@ describe('Object graph iterator test', () => {
       seqBottomUp.push([hash, path.map(h => getName(h)), hashesForIdReferences]);
 
       for (const h of links.references) {
-        (0, _chai.expect)(seqBottomUp.findIndex(item => item[0] === h)).to.be.above(-1);
+        expect(seqBottomUp.findIndex(item => item[0] === h)).to.be.above(-1);
       }
     }, {
       topDown: false,
       idObjectsLatestOnly: false
     });
-    (0, _chai.expect)(status1).to.be.true;
+    expect(status1).to.be.true;
     const seqTopDown = [];
-    const status2 = await (0, _objectGraphIterator.iterateGraphFromObject)(rootHash, ({
+    const status2 = await iterateGraphFromObject(rootHash, ({
       hash,
       obj,
       path,
@@ -263,11 +256,11 @@ describe('Object graph iterator test', () => {
       topDown: true,
       idObjectsLatestOnly: false
     });
-    (0, _chai.expect)(status2).to.be.true;
-    (0, _chai.expect)(seqBottomUp.length).to.equal(21);
-    (0, _chai.expect)(seqBottomUp.map(([_hash, path, hashesForIdRefs]) => [path, hashesForIdRefs])).to.deep.equal([[['root', 'o1', 'o11', 'o111'], []], [['root', 'o1', 'o11'], [getHash('o1')]], [['root', 'o1', 'o12'], []], [['root', 'o1'], []], [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'], [getHash('o1')]], [['root', 'o2', 'o21', 'o211', 'o2111'], [getHash('o2111')]], [['root', 'o2', 'o21', 'o211'], []], [['root', 'o2', 'o21'], []], [['root', 'o2', 'o22'], []], [['root', 'o2', 'o23'], [getHash('o21111')]], [['root', 'o2', 'o24'], [getHash('o1')]], [['root', 'o2'], []], [['root', 'o3', 'o31', 'o312'], []], [['root', 'o3', 'o31', 'o311', 'o3113-semiOrphan'], []], [['root', 'o3', 'o31', 'o311', 'o3111'], []], [['root', 'o3', 'o31', 'o311', 'o3112'], []], [['root', 'o3', 'o31', 'o311'], []], [['root', 'o3', 'o31', 'o311'], []], [['root', 'o3', 'o31'], [getHash('o2111'), getHash('o311', 0), getHash('o311', 1)]], [['root', 'o3'], []], [['root'], []]]);
-    (0, _chai.expect)(seqTopDown.length).to.equal(21);
-    (0, _chai.expect)(seqTopDown.map(([_hash, path, hashesForIdRefs]) => [path, hashesForIdRefs])).to.deep.equal([[['root'], []], [['root', 'o1'], []], [['root', 'o1', 'o11'], [getHash('o1')]], [['root', 'o1', 'o11', 'o111'], []], [['root', 'o1', 'o12'], []], [['root', 'o2'], []], [['root', 'o2', 'o21'], []], [['root', 'o2', 'o21', 'o211'], []], [['root', 'o2', 'o21', 'o211', 'o2111'], [getHash('o2111')]], [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'], [getHash('o1')]], [['root', 'o2', 'o22'], []], [['root', 'o2', 'o23'], [getHash('o21111')]], [['root', 'o2', 'o24'], [getHash('o1')]], [['root', 'o3'], []], [['root', 'o3', 'o31'], [getHash('o2111'), getHash('o311', 0), getHash('o311', 1)]], [['root', 'o3', 'o31', 'o312'], []], [['root', 'o3', 'o31', 'o311'], []], [['root', 'o3', 'o31', 'o311', 'o3113-semiOrphan'], []], [['root', 'o3', 'o31', 'o311', 'o3111'], []], [['root', 'o3', 'o31', 'o311', 'o3112'], []], [['root', 'o3', 'o31', 'o311'], []]]);
+    expect(status2).to.be.true;
+    expect(seqBottomUp.length).to.equal(21);
+    expect(seqBottomUp.map(([_hash, path, hashesForIdRefs]) => [path, hashesForIdRefs])).to.deep.equal([[['root', 'o1', 'o11', 'o111'], []], [['root', 'o1', 'o11'], [getHash('o1')]], [['root', 'o1', 'o12'], []], [['root', 'o1'], []], [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'], [getHash('o1')]], [['root', 'o2', 'o21', 'o211', 'o2111'], [getHash('o2111')]], [['root', 'o2', 'o21', 'o211'], []], [['root', 'o2', 'o21'], []], [['root', 'o2', 'o22'], []], [['root', 'o2', 'o23'], [getHash('o21111')]], [['root', 'o2', 'o24'], [getHash('o1')]], [['root', 'o2'], []], [['root', 'o3', 'o31', 'o312'], []], [['root', 'o3', 'o31', 'o311', 'o3113-semiOrphan'], []], [['root', 'o3', 'o31', 'o311', 'o3111'], []], [['root', 'o3', 'o31', 'o311', 'o3112'], []], [['root', 'o3', 'o31', 'o311'], []], [['root', 'o3', 'o31', 'o311'], []], [['root', 'o3', 'o31'], [getHash('o2111'), getHash('o311', 0), getHash('o311', 1)]], [['root', 'o3'], []], [['root'], []]]);
+    expect(seqTopDown.length).to.equal(21);
+    expect(seqTopDown.map(([_hash, path, hashesForIdRefs]) => [path, hashesForIdRefs])).to.deep.equal([[['root'], []], [['root', 'o1'], []], [['root', 'o1', 'o11'], [getHash('o1')]], [['root', 'o1', 'o11', 'o111'], []], [['root', 'o1', 'o12'], []], [['root', 'o2'], []], [['root', 'o2', 'o21'], []], [['root', 'o2', 'o21', 'o211'], []], [['root', 'o2', 'o21', 'o211', 'o2111'], [getHash('o2111')]], [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'], [getHash('o1')]], [['root', 'o2', 'o22'], []], [['root', 'o2', 'o23'], [getHash('o21111')]], [['root', 'o2', 'o24'], [getHash('o1')]], [['root', 'o3'], []], [['root', 'o3', 'o31'], [getHash('o2111'), getHash('o311', 0), getHash('o311', 1)]], [['root', 'o3', 'o31', 'o312'], []], [['root', 'o3', 'o31', 'o311'], []], [['root', 'o3', 'o31', 'o311', 'o3113-semiOrphan'], []], [['root', 'o3', 'o31', 'o311', 'o3111'], []], [['root', 'o3', 'o31', 'o311', 'o3112'], []], [['root', 'o3', 'o31', 'o311'], []]]);
   });
   it('Should ignore duplicates and use only the latest version of versioned objects', async () => {
     const idObj = {
@@ -277,7 +270,7 @@ describe('Object graph iterator test', () => {
     const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
     const rootHash = await Storage.getHashByIdHash(rootIdHash);
     const seqBottomUp = [];
-    const status1 = await (0, _objectGraphIterator.iterateGraphFromObject)(rootHash, ({
+    const status1 = await iterateGraphFromObject(rootHash, ({
       hash,
       obj,
       path
@@ -287,9 +280,9 @@ describe('Object graph iterator test', () => {
       topDown: false,
       idObjectsLatestOnly: true
     });
-    (0, _chai.expect)(status1).to.be.true;
+    expect(status1).to.be.true;
     const seqTopDown = [];
-    const status2 = await (0, _objectGraphIterator.iterateGraphFromObject)(rootHash, ({
+    const status2 = await iterateGraphFromObject(rootHash, ({
       hash,
       obj,
       path
@@ -299,11 +292,11 @@ describe('Object graph iterator test', () => {
       topDown: true,
       idObjectsLatestOnly: true
     });
-    (0, _chai.expect)(status2).to.be.true;
-    (0, _chai.expect)(seqBottomUp.length).to.equal(19);
-    (0, _chai.expect)(seqBottomUp).to.deep.equal([[getHash('o111'), ['root', 'o1', 'o11', 'o111']], [getHash('o11'), ['root', 'o1', 'o11']], [getHash('o12'), ['root', 'o1', 'o12']], [getHash('o1'), ['root', 'o1']], [getHash('o21111'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111']], [getHash('o2111'), ['root', 'o2', 'o21', 'o211', 'o2111']], [getHash('o211'), ['root', 'o2', 'o21', 'o211']], [getHash('o21'), ['root', 'o2', 'o21']], [getHash('o22'), ['root', 'o2', 'o22']], [getHash('o23'), ['root', 'o2', 'o23']], [getHash('o24'), ['root', 'o2', 'o24']], [getHash('o2'), ['root', 'o2']], [getHash('o312'), ['root', 'o3', 'o31', 'o312']], [getHash('o3111'), ['root', 'o3', 'o31', 'o311', 'o3111']], [getHash('o3112'), ['root', 'o3', 'o31', 'o311', 'o3112']], [getHash('o311', 1), ['root', 'o3', 'o31', 'o311']], [getHash('o31'), ['root', 'o3', 'o31']], [getHash('o3'), ['root', 'o3']], [getHash('root'), ['root']]]);
-    (0, _chai.expect)(seqTopDown.length).to.equal(19);
-    (0, _chai.expect)(seqTopDown).to.deep.equal([[getHash('root'), ['root']], [getHash('o1'), ['root', 'o1']], [getHash('o11'), ['root', 'o1', 'o11']], [getHash('o111'), ['root', 'o1', 'o11', 'o111']], [getHash('o12'), ['root', 'o1', 'o12']], [getHash('o2'), ['root', 'o2']], [getHash('o21'), ['root', 'o2', 'o21']], [getHash('o211'), ['root', 'o2', 'o21', 'o211']], [getHash('o2111'), ['root', 'o2', 'o21', 'o211', 'o2111']], [getHash('o21111'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111']], [getHash('o22'), ['root', 'o2', 'o22']], [getHash('o23'), ['root', 'o2', 'o23']], [getHash('o24'), ['root', 'o2', 'o24']], [getHash('o3'), ['root', 'o3']], [getHash('o31'), ['root', 'o3', 'o31']], [getHash('o312'), ['root', 'o3', 'o31', 'o312']], [getHash('o311', 1), ['root', 'o3', 'o31', 'o311']], [getHash('o3111'), ['root', 'o3', 'o31', 'o311', 'o3111']], [getHash('o3112'), ['root', 'o3', 'o31', 'o311', 'o3112']]]);
+    expect(status2).to.be.true;
+    expect(seqBottomUp.length).to.equal(19);
+    expect(seqBottomUp).to.deep.equal([[getHash('o111'), ['root', 'o1', 'o11', 'o111']], [getHash('o11'), ['root', 'o1', 'o11']], [getHash('o12'), ['root', 'o1', 'o12']], [getHash('o1'), ['root', 'o1']], [getHash('o21111'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111']], [getHash('o2111'), ['root', 'o2', 'o21', 'o211', 'o2111']], [getHash('o211'), ['root', 'o2', 'o21', 'o211']], [getHash('o21'), ['root', 'o2', 'o21']], [getHash('o22'), ['root', 'o2', 'o22']], [getHash('o23'), ['root', 'o2', 'o23']], [getHash('o24'), ['root', 'o2', 'o24']], [getHash('o2'), ['root', 'o2']], [getHash('o312'), ['root', 'o3', 'o31', 'o312']], [getHash('o3111'), ['root', 'o3', 'o31', 'o311', 'o3111']], [getHash('o3112'), ['root', 'o3', 'o31', 'o311', 'o3112']], [getHash('o311', 1), ['root', 'o3', 'o31', 'o311']], [getHash('o31'), ['root', 'o3', 'o31']], [getHash('o3'), ['root', 'o3']], [getHash('root'), ['root']]]);
+    expect(seqTopDown.length).to.equal(19);
+    expect(seqTopDown).to.deep.equal([[getHash('root'), ['root']], [getHash('o1'), ['root', 'o1']], [getHash('o11'), ['root', 'o1', 'o11']], [getHash('o111'), ['root', 'o1', 'o11', 'o111']], [getHash('o12'), ['root', 'o1', 'o12']], [getHash('o2'), ['root', 'o2']], [getHash('o21'), ['root', 'o2', 'o21']], [getHash('o211'), ['root', 'o2', 'o21', 'o211']], [getHash('o2111'), ['root', 'o2', 'o21', 'o211', 'o2111']], [getHash('o21111'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111']], [getHash('o22'), ['root', 'o2', 'o22']], [getHash('o23'), ['root', 'o2', 'o23']], [getHash('o24'), ['root', 'o2', 'o24']], [getHash('o3'), ['root', 'o3']], [getHash('o31'), ['root', 'o3', 'o31']], [getHash('o312'), ['root', 'o3', 'o31', 'o312']], [getHash('o311', 1), ['root', 'o3', 'o31', 'o311']], [getHash('o3111'), ['root', 'o3', 'o31', 'o311', 'o3111']], [getHash('o3112'), ['root', 'o3', 'o31', 'o311', 'o3112']]]);
   });
   it('Should stop iteration with rejection when the callback function throws', async () => {
     const idObj = {
@@ -317,7 +310,7 @@ describe('Object graph iterator test', () => {
 
     try {
       let count = 0;
-      status = await (0, _objectGraphIterator.iterateGraphFromObject)(rootHash, ({
+      status = await iterateGraphFromObject(rootHash, ({
         hash,
         obj,
         path
@@ -333,14 +326,14 @@ describe('Object graph iterator test', () => {
         idObjectsLatestOnly: true
       });
     } catch (err) {
-      (0, _chai.expect)(err).to.be.an.instanceof(Error);
-      (0, _chai.expect)(err.name).to.equal('Error');
-      (0, _chai.expect)(err.message).to.equal('Stop after 10 iterations');
+      expect(err).to.be.an.instanceof(Error);
+      expect(err.name).to.equal('Error');
+      expect(err.message).to.equal('Stop after 10 iterations');
     }
 
-    (0, _chai.expect)(status).to.be.undefined;
-    (0, _chai.expect)(seqBottomUp.length).to.equal(10);
-    (0, _chai.expect)(seqBottomUp).to.deep.equal([['root', 'o1', 'o11', 'o111'], ['root', 'o1', 'o11'], ['root', 'o1', 'o12'], ['root', 'o1'], ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'], ['root', 'o2', 'o21', 'o211', 'o2111'], ['root', 'o2', 'o21', 'o211'], ['root', 'o2', 'o21'], ['root', 'o2', 'o22'], ['root', 'o2', 'o23']]);
+    expect(status).to.be.undefined;
+    expect(seqBottomUp.length).to.equal(10);
+    expect(seqBottomUp).to.deep.equal([['root', 'o1', 'o11', 'o111'], ['root', 'o1', 'o11'], ['root', 'o1', 'o12'], ['root', 'o1'], ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'], ['root', 'o2', 'o21', 'o211', 'o2111'], ['root', 'o2', 'o21', 'o211'], ['root', 'o2', 'o21'], ['root', 'o2', 'o22'], ['root', 'o2', 'o23']]);
   });
   it('Should stop iteration without rejection using special Error name in callback', async () => {
     const idObj = {
@@ -354,7 +347,7 @@ describe('Object graph iterator test', () => {
 
     try {
       let count = 0;
-      status = await (0, _objectGraphIterator.iterateGraphFromObject)(rootHash, ({
+      status = await iterateGraphFromObject(rootHash, ({
         hash,
         obj,
         path
@@ -372,12 +365,12 @@ describe('Object graph iterator test', () => {
         idObjectsLatestOnly: true
       });
     } catch (err) {
-      (0, _chai.expect)(true, err).to.equal(false);
+      expect(true, err).to.equal(false);
     }
 
-    (0, _chai.expect)(status).to.be.false;
-    (0, _chai.expect)(seqBottomUp.length).to.equal(10);
-    (0, _chai.expect)(seqBottomUp).to.deep.equal([['root', 'o1', 'o11', 'o111'], ['root', 'o1', 'o11'], ['root', 'o1', 'o12'], ['root', 'o1'], ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'], ['root', 'o2', 'o21', 'o211', 'o2111'], ['root', 'o2', 'o21', 'o211'], ['root', 'o2', 'o21'], ['root', 'o2', 'o22'], ['root', 'o2', 'o23']]);
+    expect(status).to.be.false;
+    expect(seqBottomUp.length).to.equal(10);
+    expect(seqBottomUp).to.deep.equal([['root', 'o1', 'o11', 'o111'], ['root', 'o1', 'o11'], ['root', 'o1', 'o12'], ['root', 'o1'], ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'], ['root', 'o2', 'o21', 'o211', 'o2111'], ['root', 'o2', 'o21', 'o211'], ['root', 'o2', 'o21'], ['root', 'o2', 'o22'], ['root', 'o2', 'o23']]);
   });
   after(() => StorageTestInit.deleteTestDB());
 });
