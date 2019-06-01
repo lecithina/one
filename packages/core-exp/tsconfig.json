@@ -3,6 +3,7 @@
         "noEmit": true,
         "outDir": "lib",
         "isolatedModules": false,
+        "moduleResolution": "node",
         "sourceMap": false,
         "declaration": false,
         "declarationMap": false,
@@ -25,7 +26,8 @@
         "src/*.ts",
         "src/**/*.ts",
         "test/*.ts",
-        "build.js"
+        "build.js",
+        "./@OneCoreTypes.d.ts"
     ],
     "exclude": [
         "src/*.d.ts",
