@@ -1,13 +1,20 @@
 'use strict';
 
-import { expect } from 'chai';
-import * as MicrodataImploder from '../lib/microdata-imploder';
-import { convertObjToMicrodata, escapeForHtml } from '../lib/object-to-microdata';
-import * as Storage from '../lib/storage';
-import { createFileReadStream } from '../lib/system/storage-streams';
-import * as StorageTestInit from './_storage-helpers';
-import { start } from '../lib/logger';
-start({
+var _chai = require("chai");
+
+var MicrodataImploder = require("../lib/microdata-imploder");
+
+var _objectToMicrodata = require("../lib/object-to-microdata");
+
+var Storage = require("../lib/storage");
+
+var _storageStreams = require("../lib/system/storage-streams");
+
+var StorageTestInit = require("./_storage-helpers");
+
+var _logger = require("../lib/logger.js");
+
+(0, _logger.start)({
   includeInstanceName: true,
   types: ['error']
 });
@@ -31,7 +38,7 @@ const identity = {
 
 function readBlobAsBase64(hash) {
   return new Promise((resolve, reject) => {
-    const stream = createFileReadStream(hash, 'base64');
+    const stream = (0, _storageStreams.createFileReadStream)(hash, 'base64');
     let data = '';
     stream.onData.addListener(chunk => {
       data += chunk;
@@ -200,7 +207,7 @@ describe('Microdata Imploder tests', () => {
   it('should find all Reference objects in a nested ONE object', async () => {
     const microdata1 = await Storage.getObjectAsMicrodata(email.hash);
     const ref1 = MicrodataImploder.findAllReferenceHashes(microdata1);
-    expect([...ref1.mapObj]).to.deep.equal([['from', [{
+    (0, _chai.expect)([...ref1.mapObj]).to.deep.equal([['from', [{
       start: 114,
       end: 355,
       reference: createIdRefObj(person1)
@@ -236,7 +243,7 @@ describe('Microdata Imploder tests', () => {
     }]]]);
     const microdata2 = await Storage.getObjectAsMicrodata(nestedTestObj.hash);
     const ref2 = MicrodataImploder.findAllReferenceHashes(microdata2);
-    expect([...ref2.mapObj]).to.deep.equal([['reference', [{
+    (0, _chai.expect)([...ref2.mapObj]).to.deep.equal([['reference', [{
       end: 349,
       reference: createRefObj(person2),
       start: 109
@@ -301,21 +308,21 @@ describe('Microdata Imploder tests', () => {
   it('should implode an OneTest$Email microdata ONE object', async () => {
     const [idx1, idx2] = email.obj.attachment[0].hash < email.obj.attachment[1].hash ? [0, 1] : [1, 0];
     const result = await MicrodataImploder.implode(email.hash);
-    expect(result).to.equal('<span itemscope itemtype="http://refin.io/OneTest$Email">' + '<span itemprop="messageID">dummy-123.123@dummy.com</span>' + '<span itemprop="from" data-hash="' + person1.hash + '" data-id-hash="' + person1.idHash + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Asomeone@somewhere.org</span>' + '</span>' + '<span itemprop="to" data-hash="' + person2.hash + '" data-id-hash="' + person2.idHash + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Bsomeother@someother.com</span>' + '</span>' + '<span itemprop="to" data-hash="' + person3.hash + '" data-id-hash="' + person3.idHash + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Cyetanother@somewhereelse.com</span>' + '</span>' + '<span itemprop="date">1438418318011</span>' + '<span itemprop="subject">' + 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' + '</span>' + '<span itemprop="html" data-hash="' + email.obj.html.hash + '">' + escapeForHtml((await Storage.readUTF8TextFile(email.obj.html.hash))) + '</span>' + '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx1].hash + '">' + (await readBlobAsBase64(email.obj.attachment[idx1].hash)) + '</span>' + '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx2].hash + '">' + (await readBlobAsBase64(email.obj.attachment[idx2].hash)) + '</span>' + '</span>');
+    (0, _chai.expect)(result).to.equal('<span itemscope itemtype="http://refin.io/OneTest$Email">' + '<span itemprop="messageID">dummy-123.123@dummy.com</span>' + '<span itemprop="from" data-hash="' + person1.hash + '" data-id-hash="' + person1.idHash + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Asomeone@somewhere.org</span>' + '</span>' + '<span itemprop="to" data-hash="' + person2.hash + '" data-id-hash="' + person2.idHash + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Bsomeother@someother.com</span>' + '</span>' + '<span itemprop="to" data-hash="' + person3.hash + '" data-id-hash="' + person3.idHash + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Cyetanother@somewhereelse.com</span>' + '</span>' + '<span itemprop="date">1438418318011</span>' + '<span itemprop="subject">' + 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' + '</span>' + '<span itemprop="html" data-hash="' + email.obj.html.hash + '">' + (0, _objectToMicrodata.escapeForHtml)((await Storage.readUTF8TextFile(email.obj.html.hash))) + '</span>' + '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx1].hash + '">' + (await readBlobAsBase64(email.obj.attachment[idx1].hash)) + '</span>' + '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx2].hash + '">' + (await readBlobAsBase64(email.obj.attachment[idx2].hash)) + '</span>' + '</span>');
   });
   it('should implode an object AND recurse to include an object referenced by an included object', async () => {
-    expect((await MicrodataImploder.implode(nascha.hash))).to.equal('<span itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Nascha</span>' + '<span itemprop="child" data-hash="' + tascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Tascha</span>' + '<span itemprop="child" data-hash="' + sascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Sascha</span>' + ['<span itemprop="child" data-hash="' + mascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Mascha</span>' + '</span>', '<span itemprop="child" data-hash="' + wascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Wascha</span>' + '</span>'].sort().join('') + '</span>' + '</span>' + '</span>');
+    (0, _chai.expect)((await MicrodataImploder.implode(nascha.hash))).to.equal('<span itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Nascha</span>' + '<span itemprop="child" data-hash="' + tascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Tascha</span>' + '<span itemprop="child" data-hash="' + sascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Sascha</span>' + ['<span itemprop="child" data-hash="' + mascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Mascha</span>' + '</span>', '<span itemprop="child" data-hash="' + wascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Wascha</span>' + '</span>'].sort().join('') + '</span>' + '</span>' + '</span>');
   });
   it('should handle an object with nothing to implode', async () => {
-    expect((await MicrodataImploder.implode(person1.hash))).to.equal(convertObjToMicrodata(person1.obj));
+    (0, _chai.expect)((await MicrodataImploder.implode(person1.hash))).to.equal((0, _objectToMicrodata.convertObjToMicrodata)(person1.obj));
   });
   it('should return FileNotFound error if the given hash does not exist', async () => {
     try {
       await MicrodataImploder.implode('000000000000000000000000000000000fffffffffffffffffffffffffffffff');
-      expect(false).to.equal(true);
+      (0, _chai.expect)(false).to.equal(true);
     } catch (err) {
-      expect(err.name).to.equal('FileNotFoundError');
-      expect(err.message).to.equal('File not found: ' + '000000000000000000000000000000000fffffffffffffffffffffffffffffff [objects]');
+      (0, _chai.expect)(err.name).to.equal('FileNotFoundError');
+      (0, _chai.expect)(err.message).to.equal('File not found: ' + '000000000000000000000000000000000fffffffffffffffffffffffffffffff [objects]');
     }
   });
   after(() => StorageTestInit.deleteTestDB());

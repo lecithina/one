@@ -1,8 +1,16 @@
 'use strict';
 
-import { addRecipeToRuntime, hasRecipe } from '../lib/object-recipes';
-import { ORDERED_BY } from '../lib/recipes';
-export const RECIPES = [{
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.addTestTypes = addTestTypes;
+exports.VERSIONED_OBJECTS = exports.RECIPES = void 0;
+
+var _objectRecipes = require("../lib/object-recipes");
+
+var _recipes = require("../lib/recipes");
+
+const RECIPES = [{
   type: 'Recipe',
   name: 'OneTest$KeyValueMap',
   rule: [{
@@ -15,12 +23,12 @@ export const RECIPES = [{
     optional: true
   }, {
     itemprop: 'item',
-    list: ORDERED_BY.APP,
+    list: _recipes.ORDERED_BY.APP,
     rule: [{
       itemprop: 'key'
     }, {
       itemprop: 'value',
-      list: ORDERED_BY.ONE
+      list: _recipes.ORDERED_BY.ONE
     }]
   }]
 }, {
@@ -31,29 +39,29 @@ export const RECIPES = [{
   }, {
     itemprop: 'reference',
     referenceTo: new Set(['*']),
-    list: ORDERED_BY.ONE,
+    list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'preorderedReferenceItem',
-    list: ORDERED_BY.APP,
+    list: _recipes.ORDERED_BY.APP,
     optional: true,
     rule: [{
       itemprop: 'name'
     }, {
       itemprop: 'nestedReference1',
       referenceTo: new Set(['*']),
-      list: ORDERED_BY.ONE
+      list: _recipes.ORDERED_BY.ONE
     }]
   }, {
     itemprop: 'unorderedReferenceItem',
-    list: ORDERED_BY.ONE,
+    list: _recipes.ORDERED_BY.ONE,
     optional: true,
     rule: [{
       itemprop: 'name'
     }, {
       itemprop: 'nestedReference2',
       referenceTo: new Set(['*']),
-      list: ORDERED_BY.ONE
+      list: _recipes.ORDERED_BY.ONE
     }]
   }]
 }, {
@@ -63,17 +71,17 @@ export const RECIPES = [{
     itemprop: 'string',
     valueType: 'string',
     regexp: /^[\w"'\s]*$/,
-    list: ORDERED_BY.APP,
+    list: _recipes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'boolean',
     valueType: 'boolean',
-    list: ORDERED_BY.APP,
+    list: _recipes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'number',
     valueType: 'number',
-    list: ORDERED_BY.APP,
+    list: _recipes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'object',
@@ -82,12 +90,12 @@ export const RECIPES = [{
   }, {
     itemprop: 'Map',
     valueType: 'Map',
-    list: ORDERED_BY.APP,
+    list: _recipes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'Set',
     valueType: 'Set',
-    list: ORDERED_BY.APP,
+    list: _recipes.ORDERED_BY.APP,
     optional: true
   }]
 }, {
@@ -99,17 +107,17 @@ export const RECIPES = [{
   }, {
     itemprop: 'from',
     idReferenceTo: new Set(['Person']),
-    list: ORDERED_BY.ONE,
+    list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'to',
     idReferenceTo: new Set(['Person']),
-    list: ORDERED_BY.ONE,
+    list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'cc',
     idReferenceTo: new Set(['Person']),
-    list: ORDERED_BY.ONE,
+    list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'date',
@@ -129,7 +137,7 @@ export const RECIPES = [{
   }, {
     itemprop: 'attachment',
     blobReference: true,
-    list: ORDERED_BY.ONE,
+    list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'rawEmail',
@@ -195,7 +203,7 @@ export const RECIPES = [{
   }, {
     itemprop: 'mailbox',
     idReferenceTo: new Set(['OneTest$Mailbox']),
-    list: ORDERED_BY.ONE,
+    list: _recipes.ORDERED_BY.ONE,
     optional: true
   }]
 }, {
@@ -217,7 +225,7 @@ export const RECIPES = [{
   }, {
     itemprop: 'email',
     referenceTo: new Set(['OneTest$Email']),
-    list: ORDERED_BY.ONE,
+    list: _recipes.ORDERED_BY.ONE,
     optional: true
   }]
 }, {
@@ -226,27 +234,27 @@ export const RECIPES = [{
   rule: [{
     itemprop: 'versionedRef',
     referenceTo: new Set(['*']),
-    list: ORDERED_BY.ONE,
+    list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'unversionedRef',
     referenceTo: new Set(['*']),
-    list: ORDERED_BY.ONE,
+    list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'idRef',
     idReferenceTo: new Set(['*']),
-    list: ORDERED_BY.ONE,
+    list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'clob',
     clobReference: true,
-    list: ORDERED_BY.ONE,
+    list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'blob',
     blobReference: true,
-    list: ORDERED_BY.ONE,
+    list: _recipes.ORDERED_BY.ONE,
     optional: true
   }]
 }, {
@@ -258,27 +266,27 @@ export const RECIPES = [{
   }, {
     itemprop: 'versionedRef',
     referenceTo: new Set(['*']),
-    list: ORDERED_BY.APP,
+    list: _recipes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'unversionedRef',
     referenceTo: new Set(['*']),
-    list: ORDERED_BY.APP,
+    list: _recipes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'idRef',
     idReferenceTo: new Set(['*']),
-    list: ORDERED_BY.APP,
+    list: _recipes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'clob',
     clobReference: true,
-    list: ORDERED_BY.APP,
+    list: _recipes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'blob',
     blobReference: true,
-    list: ORDERED_BY.APP,
+    list: _recipes.ORDERED_BY.APP,
     optional: true
   }]
 }, {
@@ -290,7 +298,7 @@ export const RECIPES = [{
   }, {
     itemprop: 'child',
     referenceTo: new Set(['OneTest$Matryoschka']),
-    list: ORDERED_BY.ONE,
+    list: _recipes.ORDERED_BY.ONE,
     optional: true
   }]
 }, {
@@ -300,10 +308,10 @@ export const RECIPES = [{
     itemprop: 'id1',
     isId: true,
     referenceTo: new Set(['Person']),
-    list: ORDERED_BY.ONE
+    list: _recipes.ORDERED_BY.ONE
   }, {
     itemprop: 'data',
-    list: ORDERED_BY.ONE
+    list: _recipes.ORDERED_BY.ONE
   }]
 }, {
   type: 'Recipe',
@@ -311,17 +319,17 @@ export const RECIPES = [{
   rule: [{
     itemprop: 'id',
     isId: true,
-    list: ORDERED_BY.ONE
+    list: _recipes.ORDERED_BY.ONE
   }, {
     itemprop: 'data',
-    list: ORDERED_BY.ONE
+    list: _recipes.ORDERED_BY.ONE
   }]
 }, {
   type: 'Recipe',
   name: 'OneTest$TestUnversioned',
   rule: [{
     itemprop: 'data',
-    list: ORDERED_BY.ONE
+    list: _recipes.ORDERED_BY.ONE
   }]
 }, {
   type: 'Recipe',
@@ -344,17 +352,20 @@ export const RECIPES = [{
     blobReference: true
   }]
 }];
-export const VERSIONED_OBJECTS = RECIPES.reduce((arr, recipe) => {
+exports.RECIPES = RECIPES;
+const VERSIONED_OBJECTS = RECIPES.reduce((arr, recipe) => {
   if (recipe.rule.some(rule => rule.isId === true)) {
     arr.push(recipe.name);
   }
 
   return arr;
 }, []);
-export function addTestTypes() {
+exports.VERSIONED_OBJECTS = VERSIONED_OBJECTS;
+
+function addTestTypes() {
   RECIPES.forEach(recipe => {
-    if (!hasRecipe(recipe.name)) {
-      addRecipeToRuntime(recipe);
+    if (!(0, _objectRecipes.hasRecipe)(recipe.name)) {
+      (0, _objectRecipes.addRecipeToRuntime)(recipe);
     }
   });
 }
