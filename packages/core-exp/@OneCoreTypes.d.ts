@@ -117,15 +117,15 @@ declare module '@OneCoreTypes' {
      * name as the value
      */
     export interface OneIdObjectInterfaces {
-        AccessId: AccessId;
-        ChumId: ChumId;
-        GroupId: GroupId;
-        IdAccessId: IdAccessId;
-        InstanceId: InstanceId;
-        InstanceOptionsId: InstanceOptionsId;
-        ModuleId: ModuleId;
-        PersonId: PersonId;
-        RecipeId: RecipeId;
+        AccessId: Pick<Access, 'type' | 'object'>;
+        ChumId: Pick<Chum, 'type' | 'name' | 'instance' | 'person'>;
+        GroupId: Pick<Group, 'type' | 'name'>;
+        IdAccessId: Pick<IdAccess, 'type' | 'id'>;
+        InstanceId: Pick<Instance, 'type' | 'name' | 'ownerId'>;
+        InstanceOptionsId: Pick<InstanceOptions, 'type' | 'email' | 'instanceName'>;
+        ModuleId: Pick<Module, 'type' | 'name'>;
+        PersonId: Pick<Person, 'type' | 'email'>;
+        RecipeId: Pick<Recipe, 'type' | 'name'>;
     }
 
     /**
@@ -256,20 +256,6 @@ declare module '@OneCoreTypes' {
         OneIdObjectTypes | OneIdObjectTypes;
 
     /**
-     * The ID object for the {@link Access|Access object} with only the ID properties
-     * @private
-     * @typedef {Object} AccessId
-     * @property {('Access'|'AccessMutable')} type Fixed string 'Access' or 'AccessMutable'
-     * depending on if the directed graph of ONE objects it points to contains any ID object links.
-     * @property {Reference} object A versioned or unversioned reference object link to a
-     * concrete versioned or unversioned object that the access rights are being set for.
-     */
-    export interface AccessId {
-        type: 'Access' | 'AccessMutable';
-        object: Reference;
-    }
-
-    /**
      * There are two Access objects that are identical in structure and purpose except for in name:
      * 'Access' points to immutable graphs, 'AccessMutable' points to mutable graphs that contain at
      * least one ID object link.
@@ -327,23 +313,11 @@ declare module '@OneCoreTypes' {
      * @property {ReferenceToId[]} [group] An array of ID references to Group objects. *Only
      * the latest version* of a group is granted access!
      */
-    export interface Access extends AccessId {
+    export interface Access {
+        type: 'Access' | 'AccessMutable';
+        object: Reference;
         person: ReferenceToId[];
         group: ReferenceToId[];
-    }
-
-    /**
-     * The ID object for the {@link IdAccess|IdAccess object} with only the ID properties
-     * @private
-     * @typedef {Object} IdAccessId
-     * @property {'IdAccess'} type Fixed string 'IdAccess'
-     * depending on if the directed graph of ONE objects it points to contains any ID object links.
-     * @property {ReferenceToId} id A reference to all versions of an ID object that the access
-     * rights are being set for.
-     */
-    export interface IdAccessId {
-        type: 'IdAccess';
-        id: ReferenceToId;
     }
 
     /**
@@ -362,27 +336,11 @@ declare module '@OneCoreTypes' {
      * @property {ReferenceToId[]} [group] An array of ID references to Group objects. *Only
      * the latest version* of a group is granted access!
      */
-    export interface IdAccess extends IdAccessId {
+    export interface IdAccess {
+        type: 'IdAccess';
+        id: ReferenceToId;
         person: ReferenceToId[];
         group: ReferenceToId[];
-    }
-
-    /**
-     * The ID object for the {@link Chum|Chum object} with only the ID properties
-     * @private
-     * @typedef {Object} ChumId
-     * @property {'Chum'} type Fixed string 'Chum'
-     * @property {string} name
-     * @property {string[]} instance A pair of instance names
-     * @property {SHA256Hash[]} person A pair of Person ID hashes. The first one is the one the
-     * local instance (owner of the Chum object) used for authentication to the remote instance, the
-     * second one is the one the remote instance used to do the same for the local instance.
-     */
-    export interface ChumId {
-        type: 'Chum';
-        name: string;
-        instance: [string, string];
-        person: [SHA256Hash, undefined | SHA256Hash];
     }
 
     /**
@@ -455,7 +413,11 @@ declare module '@OneCoreTypes' {
      * @property {WebsocketStatistics} [statistics] Data about the exchange such as bytes
      *     sent/received
      */
-    export interface Chum extends ChumId {
+    export interface Chum {
+        type: 'Chum';
+        name: string;
+        instance: [string, string];
+        person: [SHA256Hash, undefined | SHA256Hash];
         highestRemoteTimestamp: number;
         AtoBObjects: Reference[];
         BtoAObjects: Reference[];
@@ -464,18 +426,6 @@ declare module '@OneCoreTypes' {
         errors: Error[];
         unacknowledged?: Set<SHA256Hash>;
         statistics?: WebsocketStatistics;
-    }
-
-    /**
-     * The ID object for the {@link Group|Group object} with only the ID properties
-     * @private
-     * @typedef {Object} GroupId
-     * @property {'Group'} type Fixed string 'Group'
-     * @property {string} name
-     */
-    export interface GroupId {
-        type: 'Group';
-        name: string;
     }
 
     /**
@@ -522,24 +472,10 @@ declare module '@OneCoreTypes' {
      * @property {ReferenceToId[]} personId
      *
      */
-    export interface Group extends GroupId {
+    export interface Group {
         type: 'Group';
         name: string;
         personId: ReferenceToId[];
-    }
-
-    /**
-     * The ID object for the {@link Instance|Instance object} with only the ID properties
-     * @private
-     * @typedef {Object} InstanceId
-     * @property {'Instance'} type Fixed string 'Instance'
-     * @property {string} name The name of the instance chosen by the user
-     * @property {ReferenceToId} ownerId An ID reference to all versions of a Person object
-     */
-    export interface InstanceId {
-        type: 'Instance';
-        name: string;
-        ownerId: ReferenceToId;
     }
 
     /**
@@ -589,24 +525,12 @@ declare module '@OneCoreTypes' {
      * @property {Reference[]} [recipe] A list of ONE object recipes
      * @property {Reference[]} [module] A list of code modules
      */
-    export interface Instance extends InstanceId {
+    export interface Instance {
+        type: 'Instance';
+        name: string;
+        ownerId: ReferenceToId;
         recipe: Reference[];
         module: Reference[];
-    }
-
-    /**
-     * The ID object for the {@link InstanceOptions|InstanceOptions object} with only the ID
-     * properties
-     * @private
-     * @typedef {Object} InstanceOptionsId
-     * @property {'InstanceOptions'} type Fixed string 'InstanceOptions'
-     * @property {string} The email of the instance owner chosen by the user
-     * @property {string} The instance name chosen by the user
-     */
-    export interface InstanceOptionsId {
-        type: 'InstanceOptions';
-        email: string;
-        instanceName: string;
     }
 
     /**
@@ -654,22 +578,13 @@ declare module '@OneCoreTypes' {
      *     unused on mobile
      * (react-native).
      */
-    export interface InstanceOptions extends InstanceOptionsId {
+    export interface InstanceOptions {
+        type: 'InstanceOptions';
+        email: string;
+        instanceName: string;
         createIfMissing?: boolean;
         wipeStorage?: boolean;
         directory?: string;
-    }
-
-    /**
-     * The ID object for the {@link Module|Module object} with only the ID properties
-     * @private
-     * @typedef {Object} ModuleId
-     * @property {'Module'} type Fixed string 'Module'
-     * @property {string} name The name of the module
-     */
-    export interface ModuleId {
-        type: 'Module';
-        name: string;
     }
 
     /**
@@ -713,23 +628,13 @@ declare module '@OneCoreTypes' {
      * @property {string} [version] An optional version string
      * @property {SHA256Hash} [code] Link to a UTF-8 CLOB with the Javascript code for this module
      */
-    export interface Module extends ModuleId {
+    export interface Module {
+        type: 'Module';
+        name: string;
         provides?: string[];
         requires?: string[];
         version?: string;
         code?: ReferenceToClob;
-    }
-
-    /**
-     * The ID object for the {@link Person|Person object} with only the ID properties
-     * @private
-     * @typedef {Object} PersonId
-     * @property {'Person'} type Fixed string 'Person'
-     * @property {string} email The email address of the person
-     */
-    export interface PersonId {
-        type: 'Person';
-        email: string;
     }
 
     /**
@@ -761,7 +666,9 @@ declare module '@OneCoreTypes' {
      * @property {string} [name]
      * @property {SHA256Hash} [secret] SHA-256 hash of a password
      */
-    export interface Person extends PersonId {
+    export interface Person {
+        type: 'Person';
+        email: string;
         name?: string;
         secret?: SHA256Hash;
     }
@@ -1001,18 +908,6 @@ declare module '@OneCoreTypes' {
     }
 
     /**
-     * The ID object for the {@link Recipe|Recipe object} with only the ID properties
-     * @private
-     * @typedef {Object} RecipeId
-     * @property {'Recipe'} type Fixed string 'Recipe'
-     * @property {string} name The type-name of the recipe
-     */
-    export interface RecipeId {
-        type: 'Recipe';
-        name: string;
-    }
-
-    /**
      * The array of rules determines the properties of the ONE object and their order (in the
      * written microdata representation).
      *
@@ -1076,7 +971,9 @@ declare module '@OneCoreTypes' {
      * @property {string} name The type-string constant identifying this ONE object type
      * @property {RecipeRule[]} rule Array of rules
      */
-    export interface Recipe extends RecipeId {
+    export interface Recipe {
+        type: 'Recipe';
+        name: string;
         rule: RecipeRule[];
     }
 

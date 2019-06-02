@@ -13,6 +13,12 @@ declare module '@OneCoreTypes' {
     }
 
     export interface OneIdObjectInterfaces {
+        OneTest$Email: Pick<OneTest$Email, 'type' | 'messageID'>;
+        OneTest$ImapAccount: Pick<OneTest$ImapAccount, 'type' | 'host' | 'user'>;
+        OneTest$Mailbox: Pick<OneTest$Mailbox, 'type' | 'account' | 'name'>;
+        OneTest$VersionedReferenceTest: Pick<OneTest$VersionedReferenceTest, 'type' | 'name'>;
+        OneTest$IdPropIsReference: Pick<OneTest$IdPropIsReference, 'type' | 'id1'>;
+        OneTest$TestVersioned: Pick<OneTest$TestVersioned, 'type' | 'id'>;
     }
 
     export interface OneVersionedObjectInterfaces {
@@ -65,10 +71,15 @@ declare module '@OneCoreTypes' {
 
     export interface OneTest$ImapAccount extends AnyObject {
         type: 'OneTest$ImapAccount';
+        host: string;
+        user: string;
+        email?: string;
     }
 
     export interface OneTest$Mailbox extends AnyObject {
         type: 'OneTest$Mailbox';
+        account: string;
+        name: string;
     }
 
     export interface OneTest$ReferenceTest {
@@ -99,7 +110,9 @@ declare module '@OneCoreTypes' {
     export interface OneTest$IdPropIsReference {
         type: 'OneTest$IdPropIsReference';
         id1: Array<{type: 'Reference', hash: string} | {type: 'Person', email: string}>;
+        /*
         id2: Array<{inner: {type: 'Reference', hash: string} | {type: 'Person', email: string}}>;
+         */
         data: string[];
     }
 
