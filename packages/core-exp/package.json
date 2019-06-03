@@ -28,7 +28,7 @@
     "@babel/preset-typescript": "*",
     "@babel/register": "*",
     "@babel/runtime": "*",
-    "@babel/types": "^7.4.4",
+    "@babel/types": "*",
     "@types/base64-js": "*",
     "@types/ws": "*",
     "babel-preset-minify": "*",
@@ -53,6 +53,7 @@
     "jsdoc": "*",
     "jsdoc-babel": "*",
     "mocha": "*",
+    "prettier": "*",
     "sinon": "*"
   }
 }
