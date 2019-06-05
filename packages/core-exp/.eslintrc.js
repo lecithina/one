@@ -302,7 +302,7 @@ module.exports = {
             }
         ],
         'space-before-blocks': ['error', 'always'],
-        'space-before-function-paren': ['error', 'always'],
+        'space-before-function-paren': ['error', 'never'],
         'space-in-parens': ['error', 'never'],
         // Require spaces around infix operators
         'space-infix-ops': 'error',
