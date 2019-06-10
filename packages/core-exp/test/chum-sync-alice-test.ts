@@ -1,5 +1,3 @@
-'use strict';
-
 /* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens, @typescript-eslint/no-var-requires */
 
 /*
