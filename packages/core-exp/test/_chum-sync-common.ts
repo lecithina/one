@@ -1,5 +1,3 @@
-'use strict';
-
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires, @typescript-eslint/no-var-requires */
 
 import * as CryptoHelpers from '../lib/system/crypto-helpers';

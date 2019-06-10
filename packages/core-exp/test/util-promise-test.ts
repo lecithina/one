@@ -1,5 +1,3 @@
-'use strict';
-
 /* eslint-disable padding-line-between-statements, @typescript-eslint/no-var-requires */
 
 import {expect} from 'chai';

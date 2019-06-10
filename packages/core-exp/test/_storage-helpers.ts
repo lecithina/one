@@ -1,5 +1,3 @@
-'use strict';
-
 /* eslint-disable no-console, @typescript-eslint/no-var-requires, @typescript-eslint/no-use-before-define */
 
 import {closeInstance, initInstance} from '../lib/instance';

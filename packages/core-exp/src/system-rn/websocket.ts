@@ -1,5 +1,3 @@
-'use strict';
-
 /**
  * @author Maximilian Wisgickl <wisgicklma@gmail.com>
  * @copyright REFINIO GmbH 2018

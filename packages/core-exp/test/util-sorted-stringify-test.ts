@@ -1,5 +1,3 @@
-'use strict';
-
 /* eslint-disable require-jsdoc, no-sparse-arrays, @typescript-eslint/no-var-requires */
 
 import {expect} from 'chai';

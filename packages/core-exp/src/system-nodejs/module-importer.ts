@@ -1,5 +1,3 @@
-'use strict';
-
 /**
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017

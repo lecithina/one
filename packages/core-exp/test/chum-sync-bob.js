@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 var ObjectUtils = require("../lib/util/object");
 

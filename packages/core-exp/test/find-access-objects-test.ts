@@ -1,5 +1,3 @@
-'use strict';
-
 /* eslint-disable no-await-in-loop, no-console, @typescript-eslint/no-var-requires */
 
 import {expect} from 'chai';

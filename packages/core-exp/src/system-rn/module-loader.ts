@@ -1,5 +1,3 @@
-'use strict';
-
 /**
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @author Maximilian Wisgickl <wisgicklma@gmail.com>
