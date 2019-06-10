@@ -35,18 +35,23 @@ import {start} from '../lib/logger';
 start({types: ['error']});
 
 // Unique ID for the comm.server group in case the comm.server is used by more than one instance
-const UUID = Math.random().toString(36).substring(2) + (new Date()).getTime().toString(36);
+const UUID =
+    Math.random()
+        .toString(36)
+        .substring(2) + new Date().getTime().toString(36);
 
 // Produce text and binary files for the websocket-stream tests
-const moduleCodeForWsTestFileCreation = `
+const moduleCodeForWsTestFileCreation =
+    `
 'use strict;'
 
-module.exports.createObjects = ` + (
+module.exports.createObjects = ` +
     /**
      * @param {Object} WriteStorage
      */
-    async function (WriteStorage: WriteStorageApi) {
-        const clobResult/** FileCreation*/ = await WriteStorage.storeUTF8Clob(`
+    async function(WriteStorage: WriteStorageApi) {
+        const clobResult /** FileCreation*/ = await WriteStorage.storeUTF8Clob(
+            `
 5.3 Somatosensory Neurons have Receptive Fields
 
 Each subcortical somatosensory neuron responds to modality-specific stimuli applied to a specific
@@ -66,7 +71,8 @@ accuracy in locating the point of stimulus contact or movement, smaller cutaneou
 are required. For fine motor control, as in playing the piano or speaking, small proprioceptive
 receptive fields are required.
 
-`.repeat(100));
+`.repeat(100)
+        );
 
         /** @type import('../src/storage-base-common.js').SimpleWriteStream */
         const blobStream = WriteStorage.createFileWriteStream();
@@ -74,7 +80,7 @@ receptive fields are required.
         blobStream.promise.catch(err => console.log(err));
 
         for (let i = 0; i < 16; i++) {
-            const uint8Array = new Uint8Array(64 * 1002);  // ca. 1 MB - but not exactly
+            const uint8Array = new Uint8Array(64 * 1002); // ca. 1 MB - but not exactly
 
             for (let j = 0; j < uint8Array.byteLength; j++) {
                 uint8Array[j] = Math.floor(Math.random() * 255) + 1;
@@ -88,17 +94,20 @@ receptive fields are required.
 
         return WriteStorage.storeUnversionedObject({
             type: 'OneTest$ReferenceTest',
-            clob: [{
-                type: 'ReferenceToClob',
-                hash: clobResult.hash
-            }],
-            blob: [{
-                type: 'ReferenceToBlob',
-                hash: blobResult.hash
-            }]
+            clob: [
+                {
+                    type: 'ReferenceToClob',
+                    hash: clobResult.hash
+                }
+            ],
+            blob: [
+                {
+                    type: 'ReferenceToBlob',
+                    hash: blobResult.hash
+                }
+            ]
         });
-    }
-).toString();
+    }.toString();
 
 const MESSAGE_TYPES = {
     GET_OBJECT: 2,
@@ -144,15 +153,14 @@ describe('WebSocket promisifier and Streams tests', () => {
         await StorageTestInit.init();
 
         await StorageTestInit.createCodeModule(
-            'WsTestFileCreation', moduleCodeForWsTestFileCreation
+            'WsTestFileCreation',
+            moduleCodeForWsTestFileCreation
         );
 
-        fileCreationResult = await Storage.createSingleObjectThroughPurePlan(
-            {
-                module: '@module/WsTestFileCreation',
-                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
-            }
-        );
+        fileCreationResult = await Storage.createSingleObjectThroughPurePlan({
+            module: '@module/WsTestFileCreation',
+            versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+        });
     });
 
     beforeEach(async () => {
@@ -164,13 +172,10 @@ describe('WebSocket promisifier and Streams tests', () => {
         WS2.addService(0, MESSAGE_TYPES.DO_NOTHING, doNothing);
         WS2.addService(0, MESSAGE_TYPES.WAIT, wait);
 
-        await Promise.all(
-            [
-                WS1.connect(commServerUrl, commServerGroupName, 3000),
-                WS2.connect(commServerUrl, commServerGroupName, 3000)
-            ]
-        )
-        .catch(err => {
+        await Promise.all([
+            WS1.connect(commServerUrl, commServerGroupName, 3000),
+            WS2.connect(commServerUrl, commServerGroupName, 3000)
+        ]).catch(err => {
             console.log('\nMake sure the communication server is running at localhost:8000\n');
             console.log(err);
             throw err;
@@ -179,14 +184,16 @@ describe('WebSocket promisifier and Streams tests', () => {
         WS1.promise.catch(err => {
             console.log(
                 'Client #1 unexpected early close event:',
-                err.code, '"' + err.message + '"'
+                err.code,
+                '"' + err.message + '"'
             );
         });
 
         WS2.promise.catch(err => {
             console.log(
                 'Client #2 unexpected early close event:',
-                err.code, '"' + err.message + '"'
+                err.code,
+                '"' + err.message + '"'
             );
         });
     });
@@ -209,13 +216,12 @@ describe('WebSocket promisifier and Streams tests', () => {
     });
 
     after(() => {
-            if (CommunicationServer !== undefined) {
-                CommunicationServer.stop();
-            }
-
-            return StorageTestInit.deleteTestDB();
+        if (CommunicationServer !== undefined) {
+            CommunicationServer.stop();
         }
-    );
+
+        return StorageTestInit.deleteTestDB();
+    });
 
     it('should fail to register 3rd client', async () => {
         let error = {
@@ -264,8 +270,8 @@ describe('WebSocket promisifier and Streams tests', () => {
         );
         expect(result).to.deep.equal({
             // @ts-ignore - clob is not undefined
-            'hash': fileCreationResult.obj.clob[0].hash,
-            'status': 'exists'
+            hash: fileCreationResult.obj.clob[0].hash,
+            status: 'exists'
         });
     });
 
@@ -278,8 +284,8 @@ describe('WebSocket promisifier and Streams tests', () => {
 
         expect(result).to.deep.equal({
             // @ts-ignore - blob is not undefined
-            'hash': fileCreationResult.obj.blob[0].hash,
-            'status': 'exists'
+            hash: fileCreationResult.obj.blob[0].hash,
+            status: 'exists'
         });
     });
 
@@ -292,19 +298,17 @@ describe('WebSocket promisifier and Streams tests', () => {
         );
         expect(result).to.deep.equal({
             // @ts-ignore - blob is not undefined
-            'hash': fileCreationResult.obj.blob[0].hash,
-            'status': 'exists'
+            hash: fileCreationResult.obj.blob[0].hash,
+            status: 'exists'
         });
     });
 
     it('should work with a server function that returns nothing', async () => {
-        const result = await WS1.send(
-            MESSAGE_TYPES.DO_NOTHING
-        );
+        const result = await WS1.send(MESSAGE_TYPES.DO_NOTHING);
         expect(result).to.equal(undefined);
     });
 
-    it('should pass a load test with lots of parallel requests and streams', async function () {
+    it('should pass a load test with lots of parallel requests and streams', async function() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(42000);
 
@@ -319,8 +323,7 @@ describe('WebSocket promisifier and Streams tests', () => {
                     MESSAGE_TYPES.GET_OBJECT,
                     // @ts-ignore - blob is not undefined
                     fileCreationResult.obj.blob[0].hash
-                )
-                .catch(err => err)
+                ).catch(err => err)
             );
             fileStreams.push(
                 WS1.send(
@@ -328,13 +331,9 @@ describe('WebSocket promisifier and Streams tests', () => {
                     // @ts-ignore - blob is not undefined
                     fileCreationResult.obj.blob[0].hash,
                     'base64'
-                )
-                .catch(err => err)
+                ).catch(err => err)
             );
-            maths.push(
-                WS1.send(MESSAGE_TYPES.DO_MATH, i)
-                .catch(err => err)
-            );
+            maths.push(WS1.send(MESSAGE_TYPES.DO_MATH, i).catch(err => err));
         }
 
         const fileStreamResults = await Promise.all(fileStreams);
@@ -342,8 +341,8 @@ describe('WebSocket promisifier and Streams tests', () => {
         fileStreamResults.forEach(result => {
             expect(result).to.deep.equal({
                 // @ts-ignore - blob is not undefined
-                'hash': fileCreationResult.obj.blob[0].hash,
-                'status': 'exists'
+                hash: fileCreationResult.obj.blob[0].hash,
+                status: 'exists'
             });
         });
 
@@ -352,12 +351,10 @@ describe('WebSocket promisifier and Streams tests', () => {
 
         const mathResults = await Promise.all(maths);
 
-        expect(mathResults).to.deep.equal(
-            range(NR_TESTS).map(n => doMath(n))
-        );
+        expect(mathResults).to.deep.equal(range(NR_TESTS).map(n => doMath(n)));
     });
 
-    it.skip('should pong', async function () {
+    it.skip('should pong', async function() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(80000);
         await WS1.send(MESSAGE_TYPES.WAIT, 60000);
@@ -377,18 +374,14 @@ describe('WebSocket promisifier and Streams tests', () => {
         expect(typeof result2.received).to.equal('number');
     });
 
-    it('should apply a connection timeout', async function () {
+    it('should apply a connection timeout', async function() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(4000);
 
         const extraWS = WSPromisifier.createWebsocketPromisifier(fakeWritestorageApiObj);
 
         try {
-            await extraWS.connect(
-                'ws://127.0.0.1:8000/',
-                'connecion-timoeut-test-' + UUID,
-                500
-            );
+            await extraWS.connect('ws://127.0.0.1:8000/', 'connecion-timoeut-test-' + UUID, 500);
         } catch (err) {
             expect(err.code, err).to.equal(4012);
         }

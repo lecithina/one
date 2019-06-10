@@ -22,7 +22,7 @@ const directory = process.argv[2];
 if (!directory) {
     console.log(
         '\nUsage: ./tools/storage-statistics.js [path]\n' +
-        '\nExample: ./tools/storage-statistics.js /C/ONE/\n'
+            '\nExample: ./tools/storage-statistics.js /C/ONE/\n'
     );
     process.exit(0);
 }
@@ -31,7 +31,7 @@ if (!directory) {
  * @static
  * @returns {Promise<void>}
  */
-async function run (): Promise<void> {
+async function run(): Promise<void> {
     await initInstance({
         type: 'InstanceOptions',
         email: 'foo@bar.com',
@@ -57,8 +57,7 @@ Nr. of unfinished Plans: ${unfinished.length}
 `;
 
     if (unfinished.length > 0) {
-        output += '\nHashes of unfinished Plan objects:\n' +
-            JSON.stringify(unfinished, null, 4);
+        output += '\nHashes of unfinished Plan objects:\n' + JSON.stringify(unfinished, null, 4);
     }
 
     console.log(output);

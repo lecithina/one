@@ -10,9 +10,9 @@ exports.createObj = createObj;
 exports.getConfiguration = getConfiguration;
 exports.FUNCTION = void 0;
 
-var CryptoHelpers = require("../lib/system/crypto-helpers");
+var _storage = require("../lib/storage");
 
-var Storage = require("../lib/storage");
+var CryptoHelpers = require("../lib/system/crypto-helpers");
 
 var _typeChecks = require("../lib/util/type-checks");
 
@@ -42,7 +42,7 @@ function errObjConverter(_key, value) {
 
 async function grantAccess(o) {
   try {
-    return await Storage.createManyObjectsThroughPurePlan({
+    return await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@one/access'
     }, [o]);
   } catch (err) {
@@ -53,7 +53,7 @@ async function grantAccess(o) {
 
 async function checkExistence(hash) {
   try {
-    return await Storage.exists(hash);
+    return await (0, _storage.exists)(hash);
   } catch (err) {
     err.stack += new Error().stack;
     throw err;
@@ -62,10 +62,10 @@ async function checkExistence(hash) {
 
 async function createObj(object) {
   try {
-    return await Storage.createSingleObjectThroughPurePlan({
+    return await (0, _storage.createSingleObjectThroughPurePlan)({
       module: '@one/identity',
       versionMapPolicy: {
-        '*': Storage.VERSION_UPDATES.NONE_IF_LATEST
+        '*': _storage.VERSION_UPDATES.NONE_IF_LATEST
       }
     }, object);
   } catch (err) {

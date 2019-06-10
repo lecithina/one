@@ -32,24 +32,23 @@ const MessageBus: MessageBusObj = createMessageBus('chum-importer');
  * {@link AccessibleObjectsEventData} and after ensuring the data has the correct structure
  * @throws {TypeError}
  */
-function ensureAccessibleObjectsEventData (data: unknown): AccessibleObjectsEventData {
+function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEventData {
     if (
         isObject(data) &&
         (data.timestamp === undefined || isNumber(data.timestamp)) &&
         Array.isArray(data.list) &&
-        data.list.every((item: unknown): boolean =>
-            Array.isArray(item) &&
-            item.length === 3 &&
-            isHash(item[0]) &&
-            isString(item[1]) &&
-            (
-                (item[1] === BINARY && item[2] === null) ||
-                (item[1] === UTF8 && item[2] === null) ||
-                Array.isArray(ensureArrayOfSHA256Hash(item[2]))
-            )
+        data.list.every(
+            (item: unknown): boolean =>
+                Array.isArray(item) &&
+                item.length === 3 &&
+                isHash(item[0]) &&
+                isString(item[1]) &&
+                ((item[1] === BINARY && item[2] === null) ||
+                    (item[1] === UTF8 && item[2] === null) ||
+                    Array.isArray(ensureArrayOfSHA256Hash(item[2])))
         )
     ) {
-        return data as unknown as AccessibleObjectsEventData;
+        return (data as unknown) as AccessibleObjectsEventData;
     }
 
     throw new TypeError('Bad request: Invalid data: ' + JSON.stringify(data));
@@ -74,8 +73,8 @@ const createProcessHashesFn = (
     onObjectSaved: (hash: SHA256Hash) => void,
     onBlobSaved: (hash: SHA256Hash) => void,
     onNewRecipe: (recipe: Recipe) => void
-): (data: unknown) => Promise<void> => async (
-    data: unknown  // AccessibleObjectsEventData
+): ((data: unknown) => Promise<void>) => async (
+    data: unknown // AccessibleObjectsEventData
 ): Promise<void> => {
     const {list, timestamp}: AccessibleObjectsEventData = ensureAccessibleObjectsEventData(data);
 
@@ -157,7 +156,7 @@ const createProcessHashesFn = (
  * @returns {Promise<number>} Returns the time on the remote instance as milliseconds since
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
-export async function createChumImporter ({
+export async function createChumImporter({
     WriteStorage,
     WebsocketObj,
     logSavedObject,
@@ -223,7 +222,8 @@ export async function createChumImporter ({
 
     // This throws an error if authentication fails (we don't get an exact reason)
     await RequestFunctions.sendAuthenticationRequest(
-        personIdForAuthAtRemote, secretForAuthAtRemote
+        personIdForAuthAtRemote,
+        secretForAuthAtRemote
     );
 
     MessageBus.send('log', 'DONE: Authenticate as ' + personIdForAuthAtRemote);
@@ -246,9 +246,7 @@ export async function createChumImporter ({
     // A second error wrapper function that prevents exceptions from being thrown. This is
     // for fully detached functions started by service functions, whose exceptions would
     // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
-    const detachedFnErrorWrapper = createNeverFailAsyncErrorWrapper(
-        onDecoupledProcessingError
-    );
+    const detachedFnErrorWrapper = createNeverFailAsyncErrorWrapper(onDecoupledProcessingError);
 
     // Create the function that does the actual work of requesting hashes obtained from
     // "accessible objects" events sent by the remote instance's exporter. We create it here for
@@ -265,27 +263,23 @@ export async function createChumImporter ({
         )
     );
 
-    WebsocketObj.addService(
-        0,
-        MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
-        (data: unknown): void => {
-            // NETWORK DATA: Needs to be checked before use
-            // DECOUPLE the actual processing so that the event handler returns right away. This
-            // creates a response websocket message to the event-sending remote instance,
-            // resolving its event promise. Our processing should be decoupled from the event.
-            setTimeout(
-                serializeWithType,
-                0,
-                // Using a fixed string serializes across all connections, if there is more
-                // than one. That's probably desirable depending on the impact of system and
-                // network load. For per-connection parallelism we need to add a
-                // per-connection string.
-                // @ts-ignore
-                'ACCESSIBLE_OBJECTS_EVENT',
-                (): Promise<void> => processHashesDETACHED(data)
-            );
-        }
-    );
+    WebsocketObj.addService(0, MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT, (data: unknown): void => {
+        // NETWORK DATA: Needs to be checked before use
+        // DECOUPLE the actual processing so that the event handler returns right away. This
+        // creates a response websocket message to the event-sending remote instance,
+        // resolving its event promise. Our processing should be decoupled from the event.
+        setTimeout(
+            serializeWithType,
+            0,
+            // Using a fixed string serializes across all connections, if there is more
+            // than one. That's probably desirable depending on the impact of system and
+            // network load. For per-connection parallelism we need to add a
+            // per-connection string.
+            // @ts-ignore
+            'ACCESSIBLE_OBJECTS_EVENT',
+            (): Promise<void> => processHashesDETACHED(data)
+        );
+    });
 
     // Everything above is setup - the next line actually starts the importer. Tell the remote
     // instance's exporter to start sending us "accessible objects" events.

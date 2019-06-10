@@ -40,7 +40,7 @@ export const MICRODATA_START = '<span itemscope itemtype="http://refin.io/';
  * used, so the resulting microdata can be used to calculate an ID hash.
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash
  */
-export function calculateHashOfObj (
+export function calculateHashOfObj(
     obj: Readonly<OneObjectTypes>,
     makeIdObject: boolean = false
 ): Promise<SHA256Hash> {
@@ -59,7 +59,7 @@ export function calculateHashOfObj (
  * @param {OneVersionedObjectTypes} obj - A versioned ONE object
  * @returns {Promise<SHA256Hash>} ID hash of the given versioned ONE object
  */
-export function calculateIdHashOfObj (
+export function calculateIdHashOfObj(
     obj: OneVersionedObjectTypes | OneIdObjectTypes
 ): Promise<SHA256Hash> {
     return calculateHashOfObj(obj, true);
@@ -76,7 +76,7 @@ export function calculateIdHashOfObj (
  * @returns {(string|'BINARY')} The type string of the given microdata object, or 'BINARY' if the
  * given string does not look like ONE object microdata
  */
-export function getTypeFromMicrodata (microdata: string): string | 'BINARY' {
+export function getTypeFromMicrodata(microdata: string): string | 'BINARY' {
     if (!microdata.startsWith(MICRODATA_START)) {
         return BINARY;
     }
@@ -84,8 +84,8 @@ export function getTypeFromMicrodata (microdata: string): string | 'BINARY' {
     // Extracts the TYPE string from the opening span tag:
     // <span itemscope itemtype="http://refin.io/TYPE">
     const type: string = microdata.slice(
-        MICRODATA_START.length,  // from
-        microdata.indexOf('">', MICRODATA_START.length)  // to
+        MICRODATA_START.length, // from
+        microdata.indexOf('">', MICRODATA_START.length) // to
     );
 
     if (type === '') {
@@ -121,32 +121,29 @@ const BASIC_TYPES = new Set(['boolean', 'number', 'string', 'symbol']);
  * @returns {Object} A read-only object whose top-level properties track the values of the
  * top-level properties of the given object
  */
-export function createReadonlyTrackingObj<T extends any> (
+export function createReadonlyTrackingObj<T extends any>(
     obj: Readonly<T>,
     includeMutableReferences: boolean = false
 ): Readonly<T> {
     return Object.create(
         Object.prototype,
-        Object.keys(obj).reduce(
-            (conf: AnyObject, key: string) => {
-                conf[key] = {
-                    enumerable: true,
-                    configurable: false,
-                    get: () => {
-                        if (BASIC_TYPES.has(typeof obj[key]) || includeMutableReferences) {
-                            return obj[key];
-                        }
-
-                        throw new Error(`Access to "${key}" denied: Reference to a mutable object`);
-                    },
-                    set: () => {
-                        throw new Error(`Write access to "${key}" denied`);
+        Object.keys(obj).reduce((conf: AnyObject, key: string) => {
+            conf[key] = {
+                enumerable: true,
+                configurable: false,
+                get: () => {
+                    if (BASIC_TYPES.has(typeof obj[key]) || includeMutableReferences) {
+                        return obj[key];
                     }
-                };
 
-                return conf;
-            },
-            {}
-        )
+                    throw new Error(`Access to "${key}" denied: Reference to a mutable object`);
+                },
+                set: () => {
+                    throw new Error(`Write access to "${key}" denied`);
+                }
+            };
+
+            return conf;
+        }, {})
     );
 }

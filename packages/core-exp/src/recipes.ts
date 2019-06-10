@@ -161,7 +161,7 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 // <span itemprop="instance">instance name</span>
                 itemprop: 'instance',
                 isId: true,
-                list: ORDERED_BY.APP  // always 2
+                list: ORDERED_BY.APP // always 2
             },
             {
                 // Person hash of the two persons who can exchange data via this Chum.
@@ -169,8 +169,8 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 // <span itemprop="person">personHash</span>
                 itemprop: 'person',
                 isId: true,
-                list: ORDERED_BY.APP,  // always 2
-                regexp: /^(undefined|[0-9a-f]{64})$/  // Our type "SHA256Hash"
+                list: ORDERED_BY.APP, // always 2
+                regexp: /^(undefined|[0-9a-f]{64})$/ // Our type "SHA256Hash"
             },
             {
                 // Milliseconds-since 1/1/1970 timestamp
@@ -397,7 +397,7 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 // SHA-256 hash of a password
                 // <span itemprop="secret">secret to authenticate</span>
                 itemprop: 'secret',
-                regexp: /^[0-9a-f]{64}$/,  // Our type "SHA256Hash"
+                regexp: /^[0-9a-f]{64}$/, // Our type "SHA256Hash"
                 optional: true
             }
         ]
@@ -507,7 +507,7 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                         // Only used when the object is versioned
                         // <span itemprop="idHash">${hash}</span>
                         itemprop: 'idHash',
-                        regexp: /^[0-9a-f]{64}$/,  // Our type "SHA256Hash"
+                        regexp: /^[0-9a-f]{64}$/, // Our type "SHA256Hash"
                         optional: true
                     },
                     {
@@ -590,7 +590,7 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 // <span itemprop="returns">${hash}</span>
                 itemprop: 'returns',
                 list: ORDERED_BY.APP,
-                regexp: /^[0-9a-f]{64}$/,  // Our type "SHA256Hash"
+                regexp: /^[0-9a-f]{64}$/, // Our type "SHA256Hash"
                 optional: true
             }
         ]
@@ -598,7 +598,7 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
 
     {
         type: 'Recipe',
-        name: 'Recipe',  // This recipe describes _itself_ :-)
+        name: 'Recipe', // This recipe describes _itself_ :-)
         rule: [
             {
                 // <span itemprop="name">${name}</span>
@@ -607,7 +607,7 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
             },
             {
                 itemprop: 'rule',
-                name: 'RecipeRule',  // NAMED RULE for recursion
+                name: 'RecipeRule', // NAMED RULE for recursion
                 rule: [
                     {
                         // <span itemprop="itemprop">${itemprop}</span>

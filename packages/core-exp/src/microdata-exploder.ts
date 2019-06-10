@@ -92,7 +92,7 @@ import {ensureHash, isHash, isString} from './util/type-checks';
  * @param {RecipeRule} rule
  * @returns {Promise<ValueAndPosition>}
  */
-async function parseInnerBlob (
+async function parseInnerBlob(
     WriteStorage: WriteStorageApi,
     html: string,
     position: number,
@@ -134,7 +134,7 @@ async function parseInnerBlob (
  * @param {RecipeRule} rule
  * @returns {Promise<ValueAndPosition>}
  */
-async function parseInnerClob (
+async function parseInnerClob(
     WriteStorage: WriteStorageApi,
     html: string,
     position: number,
@@ -187,7 +187,7 @@ const BLOB_START_LENGTH = '<span itemprop="" data-hash="">'.length + 64;
  * rule.valueType property, which if not present is assumed to be "string".
  * @throws {Error}
  */
-async function parseValue (
+async function parseValue(
     WriteStorage: WriteStorageApi,
     html: string,
     position: number,
@@ -207,13 +207,7 @@ async function parseValue (
     if (refType !== undefined) {
         // An included object: This is its own ONE object. Normally it is a Reference or
         // ReferenceToId object, but in imploded microdata this is the referenced object itself.
-        return await parseInnerObject(
-            WriteStorage,
-            html,
-            new Set(refType),
-            position,
-            rule
-        );
+        return await parseInnerObject(WriteStorage, html, new Set(refType), position, rule);
     } else if (rule.blobReference) {
         return await parseInnerBlob(WriteStorage, html, position, rule);
     } else if (rule.clobReference) {
@@ -222,13 +216,7 @@ async function parseValue (
 
     if (Array.isArray(rule.rule)) {
         // A nested object (no "itemscope" and no "itemtype") that is part of the current object.
-        return await parseNestedData(
-            WriteStorage,
-            html,
-            rule.rule,
-            position,
-            rule.itemprop
-        );
+        return await parseNestedData(WriteStorage, html, rule.rule, position, rule.itemprop);
     }
 
     let startStr: string;
@@ -240,9 +228,9 @@ async function parseValue (
     // a) simple value <span itemprop="name">${value}</span>
     // b) reference value <a itemprop="hash" href="${hash}">${hash}</a>
     if (rule.makeHref) {
-        startStr = `<a itemprop="${rule.itemprop}" href="`;  // ..."> (64 + 2 characters)
+        startStr = `<a itemprop="${rule.itemprop}" href="`; // ..."> (64 + 2 characters)
         endStr = '</a>';
-        startStrLen = startStr.length + 66;  // + {hash}"> = 64 + 2
+        startStrLen = startStr.length + 66; // + {hash}"> = 64 + 2
     } else {
         startStr = `<span itemprop="${rule.itemprop}">`;
         endStr = '</span>';
@@ -261,7 +249,7 @@ async function parseValue (
         rule.hashLink === true ||
         rule.idLink === true ||
         rule.clobLink === true ||
-        rule.blobLink === true ;
+        rule.blobLink === true;
 
     const valueStart = position + startStrLen;
 
@@ -290,16 +278,12 @@ async function parseValue (
     // can only be set for string properties, but we still check if it is a string because the
     // static type checker does not understand that larger context. Plus, extra safety.
     if (
-        rule.regexp !== undefined && isString(value) &&
-        (
-            // Skip RegExp test if the value is optional and undefined
-            (value === undefined && rule.optional) ||
-            !rule.regexp.test(value)
-        )
+        rule.regexp !== undefined &&
+        isString(value) &&
+        // Skip RegExp test if the value is optional and undefined
+        ((value === undefined && rule.optional) || !rule.regexp.test(value))
     ) {
-        throw new TypeError(
-            `Value "${value}" does not match RegExp ${rule.regexp.toString()}`
-        );
+        throw new TypeError(`Value "${value}" does not match RegExp ${rule.regexp.toString()}`);
     }
 
     return {
@@ -321,7 +305,7 @@ async function parseValue (
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  */
-async function parseArrayOfValues (
+async function parseArrayOfValues(
     WriteStorage: WriteStorageApi,
     html: string,
     position: number,
@@ -358,7 +342,7 @@ async function parseArrayOfValues (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-async function parseNestedData (
+async function parseNestedData(
     WriteStorage: WriteStorageApi,
     html: string,
     rules: ReadonlyArray<RecipeRule>,
@@ -394,11 +378,12 @@ async function parseNestedData (
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
-        ({value, position: newPosition} = actualRule.list === undefined ?
-            // Returns one value (string|number|boolean|Object)
-            await parseValue(WriteStorage, html, newPosition, actualRule) :
-            // Returns array of (string|number|boolean|Object)
-            await parseArrayOfValues(WriteStorage, html, newPosition, actualRule));
+        ({value, position: newPosition} =
+            actualRule.list === undefined
+                ? // Returns one value (string|number|boolean|Object)
+                  await parseValue(WriteStorage, html, newPosition, actualRule)
+                : // Returns array of (string|number|boolean|Object)
+                  await parseArrayOfValues(WriteStorage, html, newPosition, actualRule));
 
         if (value === undefined && actualRule.optional !== true) {
             throw new Error(
@@ -448,7 +433,7 @@ async function parseNestedData (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-async function parseData (
+async function parseData(
     WriteStorage: WriteStorageApi,
     type: OneObjectTypeNames,
     html: string,
@@ -469,11 +454,12 @@ async function parseData (
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
-        ({value, position: newPosition} = actualRule.list === undefined ?
-            // Returns one value (string|number|boolean|Object)
-            await parseValue(WriteStorage, html, newPosition, actualRule) :
-            // Returns array of (string|number|boolean|Object)
-            await parseArrayOfValues(WriteStorage, html, newPosition, actualRule));
+        ({value, position: newPosition} =
+            actualRule.list === undefined
+                ? // Returns one value (string|number|boolean|Object)
+                  await parseValue(WriteStorage, html, newPosition, actualRule)
+                : // Returns array of (string|number|boolean|Object)
+                  await parseArrayOfValues(WriteStorage, html, newPosition, actualRule));
 
         if (value === undefined && actualRule.optional !== true) {
             throw new Error(
@@ -503,7 +489,7 @@ async function parseData (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-function parseHeaderType (
+function parseHeaderType(
     html: string,
     expectedType: undefined | Set<OneObjectTypeNames | '*'>,
     position: number
@@ -511,8 +497,8 @@ function parseHeaderType (
     // Find the type string: between the end of startStr and "> completing the tag
     const type: OneObjectTypeNames = ensureRecipe(
         html.slice(
-            position,  // from
-            html.indexOf('">', position)  // to
+            position, // from
+            html.indexOf('">', position) // to
         )
     );
 
@@ -528,7 +514,7 @@ function parseHeaderType (
 
     return {
         value: type,
-        position: position + type.length + 2  // ">
+        position: position + type.length + 2 // ">
     };
 }
 
@@ -545,17 +531,11 @@ const DATA_ID_HASH_START = ' data-id-hash="';
  * @param {number} position
  * @returns {ValueAndPosition}
  */
-function parseHashAttribute (
-    html: string,
-    position: number
-): ValueAndPosition<SHA256Hash> {
+function parseHashAttribute(html: string, position: number): ValueAndPosition<SHA256Hash> {
     const hashStart = position + DATA_HASH_START.length;
     const hashEnd = hashStart + 64;
 
-    if (
-        !html.startsWith(DATA_HASH_START, position) ||
-        html.charAt(hashEnd) !== '"'
-    ) {
+    if (!html.startsWith(DATA_HASH_START, position) || html.charAt(hashEnd) !== '"') {
         throw new Error(
             `Expected data-hash attribute at ${position} not found;\nMicrodata: ${html}`
         );
@@ -563,7 +543,7 @@ function parseHashAttribute (
 
     return {
         value: ensureHash(html.slice(hashStart, hashEnd)),
-        position: hashEnd + 1  // '"'
+        position: hashEnd + 1 // '"'
     };
 }
 
@@ -573,17 +553,14 @@ function parseHashAttribute (
  * @param {number} position
  * @returns {ValueAndPosition}
  */
-function parseIdHashAttribute (
+function parseIdHashAttribute(
     html: string,
     position: number
 ): ValueAndPosition<undefined | SHA256Hash> {
     const hashStart = position + DATA_ID_HASH_START.length;
     const hashEnd = hashStart + 64;
 
-    if (
-        !html.startsWith(DATA_ID_HASH_START, position) ||
-        html.charAt(hashEnd) !== '"'
-    ) {
+    if (!html.startsWith(DATA_ID_HASH_START, position) || html.charAt(hashEnd) !== '"') {
         return {
             value: undefined,
             position
@@ -592,7 +569,7 @@ function parseIdHashAttribute (
 
     return {
         value: ensureHash(html.slice(hashStart, hashEnd)),
-        position: hashEnd + 1  // '"'
+        position: hashEnd + 1 // '"'
     };
 }
 
@@ -608,7 +585,7 @@ function parseIdHashAttribute (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-function parseInnerHeader (
+function parseInnerHeader(
     html: string,
     expectedType: undefined | Set<OneObjectTypeNames | '*'>,
     position: number,
@@ -647,10 +624,10 @@ function parseInnerHeader (
         itempropEnd
     );
 
-    const {value: idHash, position: idHashEnd}: ValueAndPosition<undefined | SHA256Hash> = parseIdHashAttribute(
-        html,
-        hashEnd
-    );
+    const {
+        value: idHash,
+        position: idHashEnd
+    }: ValueAndPosition<undefined | SHA256Hash> = parseIdHashAttribute(html, hashEnd);
 
     if (!html.startsWith(INNER_HEADER_TYPE_START, idHashEnd)) {
         throw new Error(
@@ -700,7 +677,7 @@ function parseInnerHeader (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-function parseHeader (
+function parseHeader(
     html: string,
     expectedType: undefined | Set<OneObjectTypeNames | '*'>
 ): ValueAndPosition<OneObjectTypeNames> {
@@ -732,7 +709,7 @@ function parseHeader (
  * same restriction/expectation.
  * @returns {ValueAndPosition}
  */
-async function parseInnerObject (
+async function parseInnerObject(
     WriteStorage: WriteStorageApi,
     html: string,
     expectedType: Set<OneObjectTypeNames | '*'>,
@@ -740,7 +717,10 @@ async function parseInnerObject (
     rule: RecipeRule
 ): Promise<ValueAndPosition<undefined | Reference | ReferenceToId>> {
     const {value, position: dataBegin} = parseInnerHeader(
-        html, expectedType, position, rule.itemprop
+        html,
+        expectedType,
+        position,
+        rule.itemprop
     );
 
     // This happens when there is an array of included objects and the array ends, and a new
@@ -784,8 +764,9 @@ async function parseInnerObject (
 
     if (result.hash !== hash || result.idHash !== idHash) {
         throw new Error(
-            `Hash mismatch, expected hash/idHash ${hash}/${String(idHash)}, got ${result.hash}/${String(
-                result.idHash)}`
+            `Hash mismatch, expected hash/idHash ${hash}/${String(idHash)}, got ${
+                result.hash
+            }/${String(result.idHash)}`
         );
     }
 
@@ -844,13 +825,14 @@ async function parseInnerObject (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-async function parseObject (
+async function parseObject(
     WriteStorage: WriteStorageApi,
     html: string,
     expectedType: Set<OneObjectTypeNames | '*'>
 ): Promise<AnyObjectCreation> {
     const {value: type, position: dataBegin}: ValueAndPosition<OneObjectTypeNames> = parseHeader(
-        html, expectedType
+        html,
+        expectedType
     );
 
     // We get the data-object of the ONE object and the position in the HTML microdata string
@@ -925,7 +907,7 @@ async function parseObject (
  * inner objects were stored separately and replaced by Reference objects.
  * @throws {(Error|TypeError)}
  */
-export async function explode (
+export async function explode(
     WriteStorage: WriteStorageApi,
     html: string,
     expectedType: OneObjectTypeNames | '*' | ReadonlyArray<OneObjectTypeNames> = '*'

@@ -58,10 +58,7 @@ export const USE_BASE64 = undefined;
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type creation
  * status string (new, exists)
  */
-function moveFromTempToObjectSpace (
-    oldName: string,
-    newName: string
-): Promise<FileCreationStatus> {
+function moveFromTempToObjectSpace(oldName: string, newName: string): Promise<FileCreationStatus> {
     return new Promise((resolve, reject) => {
         // Thrown inside the promise because this could legitimately happen outside of development.
         if (oldName === undefined || newName === undefined) {
@@ -80,13 +77,7 @@ function moveFromTempToObjectSpace (
                 // "No such file or directory" - perfect, go ahead.
                 rename(oldWithPath, newWithPath, renameErr => {
                     if (renameErr && renameErr.code === 'ENOENT') {
-                        reject(
-                            decorateAsFileNotFoundError(
-                                new Error(),
-                                oldName,
-                                'tmp'
-                            )
-                        );
+                        reject(decorateAsFileNotFoundError(new Error(), oldName, 'tmp'));
                     } else if (renameErr) {
                         reject(renameErr);
                     } else {
@@ -102,13 +93,7 @@ function moveFromTempToObjectSpace (
                         // The file we were supposed to rename no longer exists. While this is
                         // seemingly okay since the target already exists so that it seems we've
                         // got what we wanted the disappearance of the file is unexpected.
-                        reject(
-                            decorateAsFileNotFoundError(
-                                new Error(),
-                                oldName,
-                                'tmp'
-                            )
-                        );
+                        reject(decorateAsFileNotFoundError(new Error(), oldName, 'tmp'));
                     } else if (unlinkErr) {
                         reject(unlinkErr);
                     } else {
@@ -122,19 +107,16 @@ function moveFromTempToObjectSpace (
 
 // OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
 // depending on the value of "encoding"
-export function createFileReadStream (
+export function createFileReadStream(
     hash: SHA256Hash,
     encoding?: undefined
 ): SimpleReadStream<undefined>;
-export function createFileReadStream (
+export function createFileReadStream(
     hash: SHA256Hash,
     encoding: 'base64'
 ): SimpleReadStream<'base64'>;
-export function createFileReadStream (
-    hash: SHA256Hash,
-    encoding: 'utf8'
-): SimpleReadStream<'utf8'>;
-export function createFileReadStream (
+export function createFileReadStream(hash: SHA256Hash, encoding: 'utf8'): SimpleReadStream<'utf8'>;
+export function createFileReadStream(
     hash: SHA256Hash,
     encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream<undefined | 'base64' | 'utf8'>;
@@ -160,7 +142,7 @@ export function createFileReadStream (
  * @throws {Error} Throws an Error whose name is `FileNotFoundError` if the version map does not
  * exist
  */
-export function createFileReadStream (
+export function createFileReadStream(
     hash: SHA256Hash,
     encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream<any> {
@@ -170,10 +152,7 @@ export function createFileReadStream (
     }
 
     // node.js default highWaterMark of 64 kb; autoClose default: true
-    const stream: ReadStream = createReadStream(
-        join(getStorageDirs('objects'), hash),
-        {encoding}
-    );
+    const stream: ReadStream = createReadStream(join(getStorageDirs('objects'), hash), {encoding});
 
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj<void> = createTrackingPromise();
@@ -208,10 +187,7 @@ export function createFileReadStream (
                 // creates a copy, that's why we only do this when necessary.
                 if (data.byteOffset !== 0 || data.length < data.buffer.byteLength) {
                     onDataEvents.dispatch(
-                        data.buffer.slice(
-                            data.byteOffset,
-                            data.byteOffset + data.length
-                        )
+                        data.buffer.slice(data.byteOffset, data.byteOffset + data.length)
                     );
                 } else {
                     onDataEvents.dispatch(data.buffer);
@@ -225,9 +201,7 @@ export function createFileReadStream (
     // No need to close the underlying platform stream since "autoClose" is true by default
     stream.on('error', err => {
         if (err.code === 'ENOENT') {
-            streamTracker.reject(
-                decorateAsFileNotFoundError(new Error(), hash, 'objects')
-            );
+            streamTracker.reject(decorateAsFileNotFoundError(new Error(), hash, 'objects'));
         } else {
             streamTracker.reject(err);
         }
@@ -269,7 +243,7 @@ export function createFileReadStream (
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream (encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream {
+export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream {
     // Generate a random name for the temporary file by creating a random number sequence of
     // bytes and converting it to a hex string (string length will be twice the number of
     // bytes).
@@ -280,10 +254,7 @@ export function createFileWriteStream (encoding?: undefined | 'base64' | 'utf8')
     // it is consistent.
     const cryptoHashObj: Hash = createHash('sha256');
 
-    const stream: WriteStream = createWriteStream(
-        join(getStorageDirs('tmp'), tmpFile),
-        {encoding}
-    );
+    const stream: WriteStream = createWriteStream(join(getStorageDirs('tmp'), tmpFile), {encoding});
 
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj<FileCreation> = createTrackingPromise();
@@ -302,10 +273,10 @@ export function createFileWriteStream (encoding?: undefined | 'base64' | 'utf8')
         // Remove the temporary file and ignore errors occurring during that step - that error
         // would be secondary to the one we are already dealing with
         deleteFile(tmpFile, 'tmp')
-        .catch(ignore => undefined)
-        .then((): void => {
-            streamTracker.reject(err);
-        });
+            .catch(ignore => undefined)
+            .then((): void => {
+                streamTracker.reject(err);
+            });
     });
 
     const writeFn = (data: string | ArrayBuffer): void => {
@@ -318,8 +289,8 @@ export function createFileWriteStream (encoding?: undefined | 'base64' | 'utf8')
                 return streamTracker.reject(
                     new Error(
                         'Received string chunk with encoding=undefined: ' +
-                        'Use "utf8" encoding for UTF-8 streams and "base64" for ' +
-                        'binary streams if chunks are strings'
+                            'Use "utf8" encoding for UTF-8 streams and "base64" for ' +
+                            'binary streams if chunks are strings'
                     )
                 );
             }
@@ -331,7 +302,7 @@ export function createFileWriteStream (encoding?: undefined | 'base64' | 'utf8')
                 return streamTracker.reject(
                     new Error(
                         `Writing to binary file with encoding="${String(encoding)}": ` +
-                        'Use no encoding (undefined) if chunks are ArrayBuffers'
+                            'Use no encoding (undefined) if chunks are ArrayBuffers'
                     )
                 );
             }
@@ -360,10 +331,10 @@ export function createFileWriteStream (encoding?: undefined | 'base64' | 'utf8')
             // temporary stream file
             stream.end((): void => {
                 deleteFile(tmpFile, 'tmp')
-                .then(() => resolve())
-                .catch((err: Error) => {
-                    reject(err);
-                });
+                    .then(() => resolve())
+                    .catch((err: Error) => {
+                        reject(err);
+                    });
             });
         });
     };
@@ -381,22 +352,22 @@ export function createFileWriteStream (encoding?: undefined | 'base64' | 'utf8')
                 const hash = cryptoHashObj.digest('hex') as SHA256Hash;
 
                 moveFromTempToObjectSpace(tmpFile, hash)
-                .then((status: FileCreationStatus) => {
-                    const result: FileCreation = {
-                        hash,
-                        status
-                    };
+                    .then((status: FileCreationStatus) => {
+                        const result: FileCreation = {
+                            hash,
+                            status
+                        };
 
-                    // Tell 3rd party listeners of the stream promise
-                    streamTracker.resolve(result);
+                        // Tell 3rd party listeners of the stream promise
+                        streamTracker.resolve(result);
 
-                    // Tell caller of end()
-                    resolve(result);
-                })
-                .catch((err: Error) => {
-                    streamTracker.reject(err);
-                    reject(err);
-                });
+                        // Tell caller of end()
+                        resolve(result);
+                    })
+                    .catch((err: Error) => {
+                        streamTracker.reject(err);
+                        reject(err);
+                    });
             });
 
             stream.end();
@@ -421,9 +392,7 @@ export function createFileWriteStream (encoding?: undefined | 'base64' | 'utf8')
  * @param {stream$Readable} readStream
  * @returns {Promise<FileCreation>} A promise with the result of the object creation
  */
-export function storeNodeJSReadStream (
-    readStream: NodeJS.ReadStream
-): Promise<FileCreation> {
+export function storeNodeJSReadStream(readStream: NodeJS.ReadStream): Promise<FileCreation> {
     return new Promise((resolve, reject) => {
         // Generate a random name for the temporary file by creating a random number sequence of
         // bytes and converting it to a hex string (string length will be twice the number of
@@ -433,9 +402,7 @@ export function storeNodeJSReadStream (
         // Since we will only know the name for the blob to be stored after we have fully
         // received it and have its crypto hash we store the stream under a temporary name, to
         // be moved and renamed afterwards.
-        const writeStream: WriteStream = createWriteStream(
-            join(getStorageDirs('tmp'), tmpFile)
-        );
+        const writeStream: WriteStream = createWriteStream(join(getStorageDirs('tmp'), tmpFile));
 
         // By definition ONE saves everything using the crypto-hash over the entire buffer (or
         // string) as identifier. Which crypto hash function is used does not matter as long as
@@ -456,11 +423,13 @@ export function storeNodeJSReadStream (
             // synced by a background process. Wrapping the operation in PromiseUtils.retry()
             // helped.
             moveFromTempToObjectSpace(tmpFile, hash)
-            .then((status: FileCreationStatus) => resolve({
-                hash,
-                status
-            }))
-            .catch(reject);
+                .then((status: FileCreationStatus) =>
+                    resolve({
+                        hash,
+                        status
+                    })
+                )
+                .catch(reject);
         });
 
         // Create two consumers for the ReadableStream, either one switches the stream to

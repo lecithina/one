@@ -103,9 +103,7 @@ const MessageBus: MessageBusObj = createMessageBus('chum-exporter');
  * don't know if the recipient was able to successfully add them to their storage, as well as
  * the Person ID hash they used for authentication
  */
-export async function createChumExporter (
-    options: ChumExporterOptions
-): Promise<ExporterStats> {
+export async function createChumExporter(options: ChumExporterOptions): Promise<ExporterStats> {
     const {
         WebsocketObj,
         logRemotePersonIdHash,
@@ -126,9 +124,7 @@ export async function createChumExporter (
     // are realized through this promise.
     const exporterTracker: TrackingPromiseObj<void> = createTrackingPromise();
 
-    WebsocketObj.promise
-    .catch(ignore => undefined)
-    .then(() => exporterTracker.resolve());
+    WebsocketObj.promise.catch(ignore => undefined).then(() => exporterTracker.resolve());
 
     // Tracks the results of the authentication service function called by the remote instance.
     // The authentication either ends in failure or with an authenticated Person ID hash.
@@ -156,7 +152,9 @@ export async function createChumExporter (
     // are invoked by the remote instance through the websocket-promisifier connection. The
     // actual caller only gets a generic error message, the place where the error must be
     // handled is here, however.
-    const authServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(authenticationTracker.reject);
+    const authServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+        authenticationTracker.reject
+    );
 
     const onAuthenticated: (hash: SHA256Hash) => void = createOnAuthenticatedFn({
         WebsocketObj,
@@ -176,9 +174,7 @@ export async function createChumExporter (
     WebsocketObj.addService(
         0,
         MESSAGE_TYPES.AUTHENTICATE,
-        authServiceFnErrorWrapper(
-            createAuthenticateFn(onAuthenticated)
-        )
+        authServiceFnErrorWrapper(createAuthenticateFn(onAuthenticated))
     );
 
     // STEP #1
@@ -231,10 +227,17 @@ export async function createChumExporter (
     MessageBus.send(
         'debug',
         'END OF EXPORTER, statistics:\n' +
-        '  remotePersonId: ' + String(exporterStats.remotePersonId) + '\n' +
-        '  nrOfAccessible: ' + exporterStats.nrOfAccessible + '\n' +
-        '  nrOfAcknowledged: ' + exporterStats.nrOfAcknowledged + '\n' +
-        '  sentWaitingForImporterAck: ' + JSON.stringify(Array.from(exporterStats.sentWaitingForImporterAck))
+            '  remotePersonId: ' +
+            String(exporterStats.remotePersonId) +
+            '\n' +
+            '  nrOfAccessible: ' +
+            exporterStats.nrOfAccessible +
+            '\n' +
+            '  nrOfAcknowledged: ' +
+            exporterStats.nrOfAcknowledged +
+            '\n' +
+            '  sentWaitingForImporterAck: ' +
+            JSON.stringify(Array.from(exporterStats.sentWaitingForImporterAck))
     );
 
     return exporterStats;

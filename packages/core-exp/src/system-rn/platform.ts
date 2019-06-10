@@ -23,27 +23,19 @@ export const platform = PLATFORMS.REACT_NATIVE;
 // React Native issue: https://github.com/facebook/react-native/issues/19594
 
 if (getObjTypeName(new Map()) !== 'Map') {
-    Object.defineProperty(
-        Map.prototype,
-        Symbol.toStringTag,
-        {
-            writable: false,
-            enumerable: false,
-            configurable: true,
-            value: 'Map'
-        }
-    );
+    Object.defineProperty(Map.prototype, Symbol.toStringTag, {
+        writable: false,
+        enumerable: false,
+        configurable: true,
+        value: 'Map'
+    });
 }
 
 if (getObjTypeName(new Set()) !== 'Set') {
-    Object.defineProperty(
-        Set.prototype,
-        Symbol.toStringTag,
-        {
-            writable: false,
-            enumerable: false,
-            configurable: true,
-            value: 'Set'
-        }
-    );
+    Object.defineProperty(Set.prototype, Symbol.toStringTag, {
+        writable: false,
+        enumerable: false,
+        configurable: true,
+        value: 'Set'
+    });
 }

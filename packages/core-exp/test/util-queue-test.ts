@@ -64,7 +64,7 @@ describe('Queue tests', () => {
 
         // => {bar: 'foo'}, {foo: 'bar'}, {foo: 'bar'}
 
-        expect(q.dequeue()).to.deep.equal({'bar': 'foo'});
+        expect(q.dequeue()).to.deep.equal({bar: 'foo'});
         expect(q.size()).to.equal(2);
         expect(q.isEmpty()).to.equal(false);
 

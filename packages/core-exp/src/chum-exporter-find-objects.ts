@@ -79,7 +79,9 @@ export type GraphIteratorFn = (o: HashAndIdHashAndTimestamp) => Promise<boolean>
  * @param {HashAndIdHashAndTimestamp} hashAndIdHashAndTimestamp
  * @returns {Promise<boolean>} Returns a promise that resolves with `true` or `false`
  */
-export type ProcessAccessObjsDataFn = (o: ReadonlyArray<HashAndIdHashAndTimestamp>) => Promise<boolean>;
+export type ProcessAccessObjsDataFn = (
+    o: ReadonlyArray<HashAndIdHashAndTimestamp>
+) => Promise<boolean>;
 
 import {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {TrackingPromiseObj} from './util/promise';
@@ -147,9 +149,7 @@ const createIteratorObjectCb = (
     cutoffTimestamp: number,
     addIdLinkHashes: (hashes: SHA256Hash[]) => void,
     addHashAndWaitForRemote: AddHashToCollectionAndWait
-): HashesCollectorFn => async (
-    objectData: IteratorCbParam
-): Promise<void> => {
+): HashesCollectorFn => async (objectData: IteratorCbParam): Promise<void> => {
     if (shouldStop()) {
         // Throwing this specific error stops the iterator without letting its promise
         // reject. This enables us to let only actual (unexpected) errors cause that promise
@@ -165,9 +165,7 @@ const createIteratorObjectCb = (
     // concrete objects ID object links may get new members (versions) and since they are
     // accessible to the remote instance if keepRunning=true we have to inform the remote
     // instance when new versions are created.
-    addIdLinkHashes(
-        objectData.links.idReferences
-    );
+    addIdLinkHashes(objectData.links.idReferences);
 
     // #2
     // Don't send objects to the remote instance that were created before the timestamp of the
@@ -214,9 +212,10 @@ const createIterateOverAccessibleGraphFn = (
     _createdAfter: number,
     addIdLinkHashes: (hashes: SHA256Hash[]) => void,
     idObjectsLatestOnly: boolean
-): GraphIteratorFn => async (
-    {hash, timestamp}: HashAndTimestamp | HashAndIdHashAndTimestamp
-): Promise<boolean> => {
+): GraphIteratorFn => async ({
+    hash,
+    timestamp
+}: HashAndTimestamp | HashAndIdHashAndTimestamp): Promise<boolean> => {
     // Reason for not loading the Access object:
     // 1) The object graph iterator should not traverse it because it is not meant for the remote
     // instance,
@@ -225,9 +224,11 @@ const createIterateOverAccessibleGraphFn = (
     // for a ONE object to link to an Access[Mutable] object, but neither do I want to create a
     // restriction that would be unexpected. Taking the root Access[Mutable] object out even
     // before the iteration starts solves that problem.
-    const accessObj: Access | IdAccess = await getObjectWithType(
-        hash, ['Access', 'AccessMutable', 'IdAccess']
-    );
+    const accessObj: Access | IdAccess = await getObjectWithType(hash, [
+        'Access',
+        'AccessMutable',
+        'IdAccess'
+    ]);
 
     // Access is given to an ID object (all versions - including future ones!). The ID hash will
     // be monitored for new objects during the lifetime of the Chum exchange.
@@ -248,12 +249,12 @@ const createIterateOverAccessibleGraphFn = (
         // implemented per received object on the side of the importer.
         topDown: false,
         idObjectsLatestOnly,
-        rootCreationTimestamp: timestamp  // Ignored for ID object iteration ("IdAccess")
+        rootCreationTimestamp: timestamp // Ignored for ID object iteration ("IdAccess")
     };
 
-    return accessObj.type === 'IdAccess' ?
-        iterateGraphFromAllVersionsOfIdObject(accessObj.id.idHash, collector, options) :
-        iterateGraphFromObject(accessObj.object.hash, collector, options);
+    return accessObj.type === 'IdAccess'
+        ? iterateGraphFromAllVersionsOfIdObject(accessObj.id.idHash, collector, options)
+        : iterateGraphFromObject(accessObj.object.hash, collector, options);
 };
 
 /**
@@ -295,10 +296,11 @@ const createProcessAccessObjDataFn = (
         // eslint-disable-next-line no-await-in-loop
         const values: boolean[] = await Promise.all(
             mutableCloneOfAccessObjectData
-            .splice(-SIMULTANEOUS_ITERATORS)
-            .map((data: HashAndIdHashAndTimestamp): Promise<boolean> =>
-                iterateOverAccessibleGraph(data)
-            )
+                .splice(-SIMULTANEOUS_ITERATORS)
+                .map(
+                    (data: HashAndIdHashAndTimestamp): Promise<boolean> =>
+                        iterateOverAccessibleGraph(data)
+                )
         );
 
         iteratorsCompleted = values.every((value: boolean) => value);
@@ -384,15 +386,15 @@ export const createFindAccessibleObjects = (
     // The end of the parent or other components managed by the parent should stop all of this
     // module's activities
     exporterTracker.promise
-    .catch(ignore => undefined)
-    .then(() => {
-        stopIterator = true;
-        // IMPORTANT: In order for this to never be undefined we must ensure that object is
-        // indeed created synchronously when the other function is executed. That means between
-        // setting of this promise failure callback and the assigment to hashesCollection THERE
-        // MUST BE NO "await"
-        hashesCollection.stop();
-    });
+        .catch(ignore => undefined)
+        .then(() => {
+            stopIterator = true;
+            // IMPORTANT: In order for this to never be undefined we must ensure that object is
+            // indeed created synchronously when the other function is executed. That means between
+            // setting of this promise failure callback and the assigment to hashesCollection THERE
+            // MUST BE NO "await"
+            hashesCollection.stop();
+        });
 
     // STEP #1
     // Access objects are root objects pointing to graphs of linked ONE objects accessible to
@@ -400,7 +402,8 @@ export const createFindAccessibleObjects = (
     // is used to filter "Access" graph roots, but not "AccessMutable" roots (they may contain
     // ID hash links which may link to objects newer than the root).
     const accessObjectData: HashAndIdHashAndTimestamp[] = await findAccessObjsForPerson(
-        personIdUsedByRemote, createdAfter
+        personIdUsedByRemote,
+        createdAfter
     );
 
     MessageBus.send(
@@ -410,11 +413,10 @@ export const createFindAccessibleObjects = (
 
     // Used when keepRunning is true, then we need to monitor ID object link hashes for updates
     const idLinkHashes: Set<SHA256Hash> = new Set();
-    const addIdLinkHashes = (idHashes: SHA256Hash[]): void => idHashes.forEach(
-        (idHash: SHA256Hash) => idLinkHashes.add(idHash)
-    );
-    const hasIdLinkHash: (hash: SHA256Hash) => boolean = (idHash: SHA256Hash) => idLinkHashes.has(
-        idHash);
+    const addIdLinkHashes = (idHashes: SHA256Hash[]): void =>
+        idHashes.forEach((idHash: SHA256Hash) => idLinkHashes.add(idHash));
+    const hasIdLinkHash: (hash: SHA256Hash) => boolean = (idHash: SHA256Hash) =>
+        idLinkHashes.has(idHash);
 
     // STEP #3
     // Iterator callback to collect output from the find-accessible-hashes iterator(s).
@@ -455,10 +457,7 @@ export const createFindAccessibleObjects = (
         if (keepRunning) {
             try {
                 // The end condition for this function now extends beyond the initial sync
-                await Promise.race([
-                    exporterTracker.promise,
-                    WebsocketObj.promise
-                ]);
+                await Promise.race([exporterTracker.promise, WebsocketObj.promise]);
             } catch (ignore) {
                 // We use those promises for synchronization and timing, the errors are
                 // already handled by the parent

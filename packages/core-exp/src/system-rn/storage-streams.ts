@@ -43,19 +43,16 @@ export const USE_BASE64 = true;
 
 // OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
 // depending on the value of "encoding"
-export function createFileReadStream (
+export function createFileReadStream(
     hash: SHA256Hash,
     encoding?: undefined
 ): SimpleReadStream<undefined>;
-export function createFileReadStream (
+export function createFileReadStream(
     hash: SHA256Hash,
     encoding: 'base64'
 ): SimpleReadStream<'base64'>;
-export function createFileReadStream (
-    hash: SHA256Hash,
-    encoding: 'utf8'
-): SimpleReadStream<'utf8'>;
-export function createFileReadStream (
+export function createFileReadStream(hash: SHA256Hash, encoding: 'utf8'): SimpleReadStream<'utf8'>;
+export function createFileReadStream(
     hash: SHA256Hash,
     encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream<undefined | 'base64' | 'utf8'>;
@@ -84,9 +81,9 @@ export function createFileReadStream (
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  */
-export function createFileReadStream (
+export function createFileReadStream(
     hash: SHA256Hash,
-    encoding?: undefined | 'base64' | 'utf8'  // This platform has no true binary streams
+    encoding?: undefined | 'base64' | 'utf8' // This platform has no true binary streams
 ): SimpleReadStream<any> {
     // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
@@ -100,8 +97,8 @@ export function createFileReadStream (
         // Fixed reading rate formula: BufferSize * (1000 / milliseconds)
         // 64 kB * (1000/10) = 6,480 kB/s = 6,25 MB/s
         // Stream can be paused via stream.pause() if rate is too high
-        65536,  // 64 kByte chunks
-        10      // Read chunk size data every ... milliseconds
+        65536, // 64 kByte chunks
+        10 // Read chunk size data every ... milliseconds
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
@@ -130,9 +127,7 @@ export function createFileReadStream (
 
     stream.onError((err: NodeJS.ErrnoException) => {
         if (err.code === 'ENOENT') {
-            streamTracker.reject(
-                decorateAsFileNotFoundError(new Error(), hash, 'objects')
-            );
+            streamTracker.reject(decorateAsFileNotFoundError(new Error(), hash, 'objects'));
         } else {
             streamTracker.reject(err);
         }
@@ -173,8 +168,8 @@ export function createFileReadStream (
  * across the Javascript-Android/iOS native bridge.
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream (
-    encoding?: undefined | 'base64' | 'utf8'  // This platform has no true binary streams
+export function createFileWriteStream(
+    encoding?: undefined | 'base64' | 'utf8' // This platform has no true binary streams
 ): SimpleWriteStream {
     // Generate a random name for the temporary file by creating a random number sequence of
     // bytes and converting it to a hex string (string length will be twice the number of
@@ -184,10 +179,7 @@ export function createFileWriteStream (
     // In react-native-fetch-blob write stream object creation is asynchronous
     // https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API
     // RNFetchBlobReadStream
-    const stream: typeof RNFetchBlob = writeStream(
-        getStorageDirs('tmp') + '/' + tmpFile,
-        encoding
-    );
+    const stream: typeof RNFetchBlob = writeStream(getStorageDirs('tmp') + '/' + tmpFile, encoding);
 
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj<FileCreation> = createTrackingPromise();
@@ -198,25 +190,25 @@ export function createFileWriteStream (
     // the stream as a whole. What is unique for this platform and the react-native-fetch-blob
     // module in particular is that the only operation that can create errors for that global
     // stream error handler is this write() operation.
-    function writeFn (data: string | number[]): void {
+    function writeFn(data: string | number[]): void {
         // We have to return "undefined". We have to deal with the asynchronous errors in here.
         // The RNFB write() function throws an error if it gets the wrong encoding or chunk type
-        stream.write(data)
-        .catch((err: Error) => {
+        stream.write(data).catch((err: Error) => {
             // Several catch() statements because we want the steps to run independent of
             // whether the others succeeded or not, and because we only report the primary error.
-            stream.close()
-            .catch((ignore: any) => undefined)
-            .then(() => unlink(getStorageDirs('tmp') + '/' + tmpFile))
-            .catch((ignore: any) => undefined)
-            .then(() => {
-                // Send the notifications only now after cleanup
-                streamTracker.reject(err);
-            });
+            stream
+                .close()
+                .catch((ignore: any) => undefined)
+                .then(() => unlink(getStorageDirs('tmp') + '/' + tmpFile))
+                .catch((ignore: any) => undefined)
+                .then(() => {
+                    // Send the notifications only now after cleanup
+                    streamTracker.reject(err);
+                });
         });
     }
 
-    async function cancelFn (): Promise<void> {
+    async function cancelFn(): Promise<void> {
         // Different points of view: For 3rd party listeners on the stream promise follow-up
         // errors don't matter, for them the cancellation of the stream itself is the error.
         streamTracker.reject(new Error('Write stream was canceled'));
@@ -228,20 +220,16 @@ export function createFileWriteStream (
         await unlink(getStorageDirs('tmp') + '/' + tmpFile);
     }
 
-    async function endFn (): Promise<FileCreation> {
+    async function endFn(): Promise<FileCreation> {
         try {
             await stream.close();
 
-            const hash = await createHash(
-                getStorageDirs('tmp') + '/' + tmpFile, 'sha256'
-            );
+            const hash = await createHash(getStorageDirs('tmp') + '/' + tmpFile, 'sha256');
 
             // The RNFetchBlob.fs.mv command is unreliable as far as errors go, and since we rely
             // on being able to tell if a destination file (SHA-256 hash) already exists we add
             // this check
-            const exists = await fileExists(
-                getStorageDirs('objects') + '/' + hash
-            );
+            const exists = await fileExists(getStorageDirs('objects') + '/' + hash);
 
             if (exists) {
                 await unlink(getStorageDirs('tmp') + '/' + tmpFile);
@@ -254,9 +242,7 @@ export function createFileWriteStream (
 
             const result: FileCreation = {
                 hash,
-                status: exists ?
-                    CREATION_STATUS.EXISTS :
-                    CREATION_STATUS.NEW
+                status: exists ? CREATION_STATUS.EXISTS : CREATION_STATUS.NEW
             };
 
             // Tell 3rd party listeners of the stream promise

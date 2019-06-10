@@ -62,7 +62,7 @@ export type AccessibleObjectsList = [
     SHA256Hash,
     OneObjectTypeNamesAndBinaryAndUTF8,
     null | SHA256Hash[]
-    ];
+];
 
 /**
  * @typedef {Object} AccessibleObjectsEventData

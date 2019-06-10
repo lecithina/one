@@ -15,10 +15,7 @@ import {ExporterStats} from './chum-exporter';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 import {TrackingPromiseObj} from './util/promise';
 import {MESSAGE_TYPES} from './chum-base';
-import {
-    createFindAccessibleObjects,
-    FindAccessibleObjectsFn
-} from './chum-exporter-find-objects';
+import {createFindAccessibleObjects, FindAccessibleObjectsFn} from './chum-exporter-find-objects';
 import {
     createAcknowledgeFn,
     createRunFindAccessibleObjectsFn,
@@ -74,9 +71,7 @@ export const createOnAuthenticatedFn = ({
     logSentBlob: (hash: SHA256Hash) => void;
     logError: (error: Error) => void;
     localKeepRunningSetting: boolean;
-}): (hash: SHA256Hash) => void => (
-    remotePersonIdHash: SHA256Hash
-): void => {
+}): ((hash: SHA256Hash) => void) => (remotePersonIdHash: SHA256Hash): void => {
     MessageBus.send('log', 'onAuthenticated: ' + remotePersonIdHash);
 
     // The remote instance gets only one chance to call the authentication service
@@ -97,15 +92,16 @@ export const createOnAuthenticatedFn = ({
         // within each graph, but a new iterator is created for each Access[Mutable] object, and
         // the object graphs they point to may overlap
         if (accessibleHashes.has(hash)) {
-            return false;  // Hash was not added
+            return false; // Hash was not added
         }
 
         accessibleHashes.set(hash, false);
         exporterStats.nrOfAccessible += 1;
-        return true;  // Hash was added
+        return true; // Hash was added
     };
 
-    const getAccessibleHashStatus = (hash: SHA256Hash): void | boolean => accessibleHashes.get(hash);
+    const getAccessibleHashStatus = (hash: SHA256Hash): void | boolean =>
+        accessibleHashes.get(hash);
 
     const addUnacknowledged = (hash: SHA256Hash): void => {
         exporterStats.sentWaitingForImporterAck.add(hash);
@@ -113,10 +109,10 @@ export const createOnAuthenticatedFn = ({
 
     let iteratorDone = false;
     findObjectsTracker.promise
-    .catch(ignore => undefined)
-    .then(() => {
-        iteratorDone = true;
-    });
+        .catch(ignore => undefined)
+        .then(() => {
+            iteratorDone = true;
+        });
 
     // The chum-exporter-iterator function collecting accessible hashes and sending them to the
     // remote importer wants to know about acknowledgements and the resulting sizes of the two
@@ -126,9 +122,7 @@ export const createOnAuthenticatedFn = ({
         onAckSubscribers.add(fn);
     };
     const onAcknowledgeMsg = (hashesAcknowledgedByRemote: ReadonlyArray<SHA256Hash>): void => {
-        MessageBus.send(
-            'log', 'onAcknowledgeMsg: [' + hashesAcknowledgedByRemote.join(',') + ']'
-        );
+        MessageBus.send('log', 'onAcknowledgeMsg: [' + hashesAcknowledgedByRemote.join(',') + ']');
 
         hashesAcknowledgedByRemote.forEach((hash: SHA256Hash): void => {
             exporterStats.sentWaitingForImporterAck.delete(hash);
@@ -191,12 +185,15 @@ export const createOnAuthenticatedFn = ({
     // for fully detached functions started by service functions, whose exceptions would
     // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
     const iteratorErrorWrapper: NeverFailAsyncErrorWrapper = createNeverFailAsyncErrorWrapper(
-        onIteratorError);
+        onIteratorError
+    );
 
     // The main part of the MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST event handler
     // runs decoupled from the actual event handler through setTimeout. Since that means the
     // service function loses control
-    const detachedFindAccessibleObjFn: NeverFailAsyncErrorWrappedFn<FindAccessibleObjectsFn> = iteratorErrorWrapper(
+    const detachedFindAccessibleObjFn: NeverFailAsyncErrorWrappedFn<
+        FindAccessibleObjectsFn
+    > = iteratorErrorWrapper(
         createFindAccessibleObjects(
             WebsocketObj,
             addAccessible,
@@ -211,44 +208,21 @@ export const createOnAuthenticatedFn = ({
     const services: Array<[number, AnyFunction]> = [
         [
             MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-            createRunFindAccessibleObjectsFn(
-                detachedFindAccessibleObjFn,
-                localKeepRunningSetting
-            )
+            createRunFindAccessibleObjectsFn(detachedFindAccessibleObjFn, localKeepRunningSetting)
         ],
-        [
-            MESSAGE_TYPES.RECIPE,
-            createSendRecipeFn(
-                logSentObject
-            )
-        ],
+        [MESSAGE_TYPES.RECIPE, createSendRecipeFn(logSentObject)],
         [
             MESSAGE_TYPES.GET_OBJECT,
-            createSendObjectFn(
-                logSentObject,
-                getAccessibleHashStatus,
-                addUnacknowledged
-            )
+            createSendObjectFn(logSentObject, getAccessibleHashStatus, addUnacknowledged)
         ],
         [
             MESSAGE_TYPES.GET_BLOB,
-            createSendBlobFn(
-                logSentBlob,
-                getAccessibleHashStatus,
-                addUnacknowledged
-            )
+            createSendBlobFn(logSentBlob, getAccessibleHashStatus, addUnacknowledged)
         ],
-        [
-            MESSAGE_TYPES.ACKNOWLEDGE,
-            createAcknowledgeFn(
-                onAcknowledgeMsg
-            )
-        ]
+        [MESSAGE_TYPES.ACKNOWLEDGE, createAcknowledgeFn(onAcknowledgeMsg)]
     ];
 
-    services.forEach(
-        ([id, fn]) => WebsocketObj.addService(0, id, serviceFnErrorWrapper(fn))
-    );
+    services.forEach(([id, fn]) => WebsocketObj.addService(0, id, serviceFnErrorWrapper(fn)));
 
     authenticationTracker.resolve(remotePersonIdHash);
 };

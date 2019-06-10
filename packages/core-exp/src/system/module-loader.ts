@@ -19,6 +19,6 @@ import {AnyFunction, AnyObject} from '@OneCoreTypes';
  * @param {string} name - The module to be loaded from the file system
  * @returns {*} Return with the exports of the requested module
  */
-export function systemLoader (name: string): AnyObject | AnyFunction {
+export function systemLoader(name: string): AnyObject | AnyFunction {
     throw new Error('dummy');
 }

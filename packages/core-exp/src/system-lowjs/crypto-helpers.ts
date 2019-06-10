@@ -22,12 +22,10 @@ import {SHA256Hash} from '@OneCoreTypes';
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
  * input string
  */
-export function createCryptoHash (s: string): Promise<SHA256Hash> {
-    return Promise.resolve(
-        createHash('sha256')
+export function createCryptoHash(s: string): Promise<SHA256Hash> {
+    return Promise.resolve(createHash('sha256')
         .update(s, 'utf8')
-        .digest('hex') as SHA256Hash
-    );
+        .digest('hex') as SHA256Hash);
 }
 
 /**
@@ -37,7 +35,7 @@ export function createCryptoHash (s: string): Promise<SHA256Hash> {
  * @returns {string} A random string consisting of hexadecimal characters of the given length or 80
  * characters long
  */
-export function createRandomHexString (length: number = 80): string {
+export function createRandomHexString(length: number = 80): string {
     // HACK: quick and not all that dirty random string creation that works anywhere.
     // We don't have any requirements for security, we don't use these for encryption, so no
     // need to use a great source of randomness. All we want is a quick random string.

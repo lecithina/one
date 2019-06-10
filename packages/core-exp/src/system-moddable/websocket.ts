@@ -22,7 +22,7 @@ import {Client} from 'websocket';
  * @param {string} url
  * @returns {WebSocket}
  */
-export function createWebSocket (url: string): WebSocket {
+export function createWebSocket(url: string): WebSocket {
     const ws = new Client({host: '', port: 80});
 
     return ({

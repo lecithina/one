@@ -12,14 +12,7 @@
  */
 
 import {VersionedObjectResult, WriteStorageApi} from './storage';
-import {
-    Instance,
-    Module,
-    Person,
-    Recipe,
-    Reference,
-    SHA256Hash
-} from '@OneCoreTypes';
+import {Instance, Module, Person, Recipe, Reference, SHA256Hash} from '@OneCoreTypes';
 import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects';
 import {concatArrays} from './util/function';
 import {ensureRecipeObj} from './util/type-checks';
@@ -43,7 +36,7 @@ import {calculateIdHashOfObj} from './util/object';
  * object and, if provided Recipe and Module objects. The Instance object creation result always
  * is in the first position.
  */
-export async function createObjects (
+export async function createObjects(
     WriteStorage: WriteStorageApi,
     instanceName: string,
     ownerId: Person,
@@ -112,54 +105,63 @@ export async function createObjects (
     );
 
     const recipeCreation: Array<VersionedObjectResult<Recipe>> = await Promise.all(
-        recipes.map((recipe: Recipe): Promise<VersionedObjectResult<Recipe>> => {
-            // This will throw an error if a Recipe object is invalid
-            ensureRecipeObj(recipe);
-            return WriteStorage.storeVersionedObject(recipe);
-        })
+        recipes.map(
+            (recipe: Recipe): Promise<VersionedObjectResult<Recipe>> => {
+                // This will throw an error if a Recipe object is invalid
+                ensureRecipeObj(recipe);
+                return WriteStorage.storeVersionedObject(recipe);
+            }
+        )
     );
 
     const moduleCreation: Array<VersionedObjectResult<Module>> = await Promise.all(
-        modules.map((module: Module): Promise<VersionedObjectResult<Module>> => {
-            if (module.type !== 'Module') {
-                throw new Error(
-                    'Expected Array of Module objects: ' + JSON.stringify(modules)
-                );
-            }
+        modules.map(
+            (module: Module): Promise<VersionedObjectResult<Module>> => {
+                if (module.type !== 'Module') {
+                    throw new Error('Expected Array of Module objects: ' + JSON.stringify(modules));
+                }
 
-            return WriteStorage.storeVersionedObject(module);
-        })
+                return WriteStorage.storeVersionedObject(module);
+            }
+        )
     );
 
     newInstanceObj.recipe.push(
         ...recipeCreation
-        .filter((result: VersionedObjectResult<Recipe>) =>
-            !existingRecipeObjHashes.has(result.hash)
-        )
-        .map((result: VersionedObjectResult<Recipe>): Reference => ({
-            type: 'Reference',
-            hash: result.hash
-        }))
+            .filter(
+                (result: VersionedObjectResult<Recipe>) => !existingRecipeObjHashes.has(result.hash)
+            )
+            .map(
+                (result: VersionedObjectResult<Recipe>): Reference => ({
+                    type: 'Reference',
+                    hash: result.hash
+                })
+            )
     );
 
     newInstanceObj.module.push(
         ...moduleCreation
-        .filter((result: VersionedObjectResult<Module>) =>
-            !existingModuleObjHashes.has(result.hash)
-        )
-        .map((result: VersionedObjectResult<Module>): Reference => ({
-            type: 'Reference',
-            hash: result.hash
-        }))
+            .filter(
+                (result: VersionedObjectResult<Module>) => !existingModuleObjHashes.has(result.hash)
+            )
+            .map(
+                (result: VersionedObjectResult<Module>): Reference => ({
+                    type: 'Reference',
+                    hash: result.hash
+                })
+            )
     );
 
-    const instanceCreation: VersionedObjectResult<Instance> = await WriteStorage.storeVersionedObject(
-        newInstanceObj
-    );
+    const instanceCreation: VersionedObjectResult<
+        Instance
+    > = await WriteStorage.storeVersionedObject(newInstanceObj);
 
     // Convention: The Instance object creation result should always be in first place to make it
     // easier for the caller to locate without a search
     return concatArrays<VersionedObjectResult<Instance | Module | Recipe | Person>>(
-        instanceCreation, personCreation, recipeCreation, moduleCreation
+        instanceCreation,
+        personCreation,
+        recipeCreation,
+        moduleCreation
     );
 }

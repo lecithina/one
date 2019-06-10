@@ -39,62 +39,66 @@ const MessageBus: MessageBusObj = createMessageBus('logger');
 const isBrowser = typeof window !== 'undefined' && getObjTypeName(window) === 'Window';
 
 // ANSI terminal codes to turn on certain font effects
-const COLOR = isBrowser ? {
-    OFF: '',
-    BOLD_ON: 'font-weight: bold;',
-    BOLD_OFF: 'font-weight: normal;',
-    INVERSE_ON: '',
-    FG_BLACK: 'color: black;',
-    FG_RED: 'color: red;',
-    FG_GREEN: 'color: green;',
-    FG_YELLOW: 'color: yellow;',
-    FG_BLUE: 'color: blue;',
-    FG_MAGENTA: 'color: magenta;',
-    FG_CYAN: 'color: cyan;',
-    FG_WHITE: 'color: white;',
-    BG_BLACK: 'background-color: black;',
-    BG_RED: 'background-color: red;',
-    BG_GREEN: 'background-color: green;',
-    BG_YELLOW: 'background-color: yellow;',
-    BG_BLUE: 'background-color: blue;',
-    BG_MAGENTA: 'background-color: magenta;',
-    BG_CYAN: 'background-color: cyan;',
-    BG_WHITE: 'background-color: white;'
-} as const : {
-    OFF: '\x1b[0m',
-    BOLD_ON: '\x1b[1m',
-    BOLD_OFF: '\x1b[22m',
-    INVERSE_ON: '\x1b[7m',
-    FG_BLACK: '\x1b[30m',
-    FG_RED: '\x1b[31m',
-    FG_GREEN: '\x1b[32m',
-    FG_YELLOW: '\x1b[33m',
-    FG_BLUE: '\x1b[34m',
-    FG_MAGENTA: '\x1b[35m',
-    FG_CYAN: '\x1b[36m',
-    FG_WHITE: '\x1b[37m',
-    BG_BLACK: '',
-    BG_RED: '\x1b[41m',
-    BG_GREEN: '\x1b[42m',
-    BG_YELLOW: '\x1b[43m',
-    BG_BLUE: '\x1b[44m',
-    BG_MAGENTA: '\x1b[45m',
-    BG_CYAN: '\x1b[46m',
-    BG_WHITE: '\x1b[47m'
-} as const;
+const COLOR = isBrowser
+    ? ({
+          OFF: '',
+          BOLD_ON: 'font-weight: bold;',
+          BOLD_OFF: 'font-weight: normal;',
+          INVERSE_ON: '',
+          FG_BLACK: 'color: black;',
+          FG_RED: 'color: red;',
+          FG_GREEN: 'color: green;',
+          FG_YELLOW: 'color: yellow;',
+          FG_BLUE: 'color: blue;',
+          FG_MAGENTA: 'color: magenta;',
+          FG_CYAN: 'color: cyan;',
+          FG_WHITE: 'color: white;',
+          BG_BLACK: 'background-color: black;',
+          BG_RED: 'background-color: red;',
+          BG_GREEN: 'background-color: green;',
+          BG_YELLOW: 'background-color: yellow;',
+          BG_BLUE: 'background-color: blue;',
+          BG_MAGENTA: 'background-color: magenta;',
+          BG_CYAN: 'background-color: cyan;',
+          BG_WHITE: 'background-color: white;'
+      } as const)
+    : ({
+          OFF: '\x1b[0m',
+          BOLD_ON: '\x1b[1m',
+          BOLD_OFF: '\x1b[22m',
+          INVERSE_ON: '\x1b[7m',
+          FG_BLACK: '\x1b[30m',
+          FG_RED: '\x1b[31m',
+          FG_GREEN: '\x1b[32m',
+          FG_YELLOW: '\x1b[33m',
+          FG_BLUE: '\x1b[34m',
+          FG_MAGENTA: '\x1b[35m',
+          FG_CYAN: '\x1b[36m',
+          FG_WHITE: '\x1b[37m',
+          BG_BLACK: '',
+          BG_RED: '\x1b[41m',
+          BG_GREEN: '\x1b[42m',
+          BG_YELLOW: '\x1b[43m',
+          BG_BLUE: '\x1b[44m',
+          BG_MAGENTA: '\x1b[45m',
+          BG_CYAN: '\x1b[46m',
+          BG_WHITE: '\x1b[47m'
+      } as const);
 
 // Assign ANSI effect codes to log levels
-const LEVEL_COLOR = isBrowser ? {
-    'debug': COLOR.FG_YELLOW + COLOR.BG_BLACK,
-    'log': COLOR.FG_GREEN,
-    'alert': COLOR.BG_WHITE + COLOR.FG_BLUE,
-    'error': COLOR.BOLD_ON + COLOR.BG_RED + COLOR.FG_BLACK
-} as const : {
-    'debug': COLOR.FG_YELLOW,
-    'log': COLOR.FG_GREEN,
-    'alert': COLOR.BG_WHITE + COLOR.FG_BLUE,
-    'error': COLOR.BOLD_ON + COLOR.BG_RED + COLOR.FG_BLACK
-} as const;
+const LEVEL_COLOR = isBrowser
+    ? ({
+          debug: COLOR.FG_YELLOW + COLOR.BG_BLACK,
+          log: COLOR.FG_GREEN,
+          alert: COLOR.BG_WHITE + COLOR.FG_BLUE,
+          error: COLOR.BOLD_ON + COLOR.BG_RED + COLOR.FG_BLACK
+      } as const)
+    : ({
+          debug: COLOR.FG_YELLOW,
+          log: COLOR.FG_GREEN,
+          alert: COLOR.BG_WHITE + COLOR.FG_BLUE,
+          error: COLOR.BOLD_ON + COLOR.BG_RED + COLOR.FG_BLACK
+      } as const);
 
 const LOG_LEVELS = ['debug', 'log', 'alert', 'error'] as const;
 
@@ -119,18 +123,10 @@ LOG_LEVELS.forEach(level => {
         const instanceName = getInstanceName() || 'n/a';
         const name = printInstanceName ? '[' + instanceName + '] ' : '';
 
-        isBrowser ?
-
-            console.log(
-                `${name}%c ${id} ${level} ${messages.join(' ')}`,
-                LEVEL_COLOR[level]
-            ) :
-
-            // Use "+" to add the ANSI codes because console.log turns commas into spaces
-            console.log(
-                ...[name + LEVEL_COLOR[level] + id, level + COLOR.OFF],
-                ...messages
-            );
+        isBrowser
+            ? console.log(`${name}%c ${id} ${level} ${messages.join(' ')}`, LEVEL_COLOR[level])
+            : // Use "+" to add the ANSI codes because console.log turns commas into spaces
+              console.log(...[name + LEVEL_COLOR[level] + id, level + COLOR.OFF], ...messages);
     };
 });
 
@@ -141,50 +137,50 @@ LOG_LEVELS.forEach(level => {
  * @param {Array<*>} messages
  * @returns {undefined}
  */
-function log (type: string, src: string, messages: ReadonlyArray<unknown>): void {
+function log(type: string, src: string, messages: ReadonlyArray<unknown>): void {
     const level = LOG_LEVELS.includes(type as any) ? type : 'debug';
 
     Log[level](
         src,
         messages
-        .map((msg: unknown) => {
-            if (isObject(msg)) {
-                // Use "duck typing" because "msg instanceof Error" would fail across execution
-                // contexts (frames, windows, node's vm.runInNewContext, etc.)
-                if (isString(msg.message) && isString(msg.stack)) {
-                    // Make sure to include all guaranteed-to-be-there Error properties on all
-                    // platforms, and go through a set to ensure we include them only once
-                    return uniqueArrayFromArray([
-                        'name',
-                        'message',
-                        'stack',
-                        ...Reflect.ownKeys(msg).filter(isString)
-                    ])
-                    .map(key => msg[key])
-                    .join(' ');
-                }
-
-                // A circle-proof JSON.stringify. Details are lost - better than a crash.
-                // DETECTS ALL DUPLICATE REFERENCES - not just circles. Actually dealing with
-                // loops would take quite a bit more code, not worth it for this logging
-                // function.
-                const seenObjects: Set<AnyObject> = new Set();
-
-                return JSON.stringify(msg, (_key: string, value: unknown): unknown => {
-                    if (isObject(value)) {
-                        if (seenObjects.has(value)) {
-                            return '[~CIRCLE-OR-DUPLICATE]';
-                        }
-                        seenObjects.add(value);
+            .map((msg: unknown) => {
+                if (isObject(msg)) {
+                    // Use "duck typing" because "msg instanceof Error" would fail across execution
+                    // contexts (frames, windows, node's vm.runInNewContext, etc.)
+                    if (isString(msg.message) && isString(msg.stack)) {
+                        // Make sure to include all guaranteed-to-be-there Error properties on all
+                        // platforms, and go through a set to ensure we include them only once
+                        return uniqueArrayFromArray([
+                            'name',
+                            'message',
+                            'stack',
+                            ...Reflect.ownKeys(msg).filter(isString)
+                        ])
+                            .map(key => msg[key])
+                            .join(' ');
                     }
 
-                    return value;
-                });
-            }
+                    // A circle-proof JSON.stringify. Details are lost - better than a crash.
+                    // DETECTS ALL DUPLICATE REFERENCES - not just circles. Actually dealing with
+                    // loops would take quite a bit more code, not worth it for this logging
+                    // function.
+                    const seenObjects: Set<AnyObject> = new Set();
 
-            return msg;
-        })
-        .join('\n')
+                    return JSON.stringify(msg, (_key: string, value: unknown): unknown => {
+                        if (isObject(value)) {
+                            if (seenObjects.has(value)) {
+                                return '[~CIRCLE-OR-DUPLICATE]';
+                            }
+                            seenObjects.add(value);
+                        }
+
+                        return value;
+                    });
+                }
+
+                return msg;
+            })
+            .join('\n')
     );
 }
 
@@ -204,15 +200,13 @@ function log (type: string, src: string, messages: ReadonlyArray<unknown>): void
  * subscribe to for logging? If none are provided subscribe to the four default log message types.
  * @returns {undefined} Returns nothing
  */
-export function start (
-    {
-        includeInstanceName = false,
-        types = ['error', 'alert', 'log', 'debug']
-    }: {
-        includeInstanceName?: boolean;
-        types?: string[];
-    } = {}
-): void {
+export function start({
+    includeInstanceName = false,
+    types = ['error', 'alert', 'log', 'debug']
+}: {
+    includeInstanceName?: boolean;
+    types?: string[];
+} = {}): void {
     printInstanceName = includeInstanceName;
 
     for (const type of types) {

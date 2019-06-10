@@ -63,7 +63,7 @@ const idHashCache: LruMapObj<SHA256Hash, null | SHA256Hash> = createLruMap(ID_HA
  * @param {(null|SHA256Hash)} idHash
  * @returns {undefined}
  */
-export function setIdHash (hash: SHA256Hash, idHash: null | SHA256Hash): void {
+export function setIdHash(hash: SHA256Hash, idHash: null | SHA256Hash): void {
     idHashCache.set(hash, idHash);
 }
 
@@ -81,7 +81,7 @@ export function setIdHash (hash: SHA256Hash, idHash: null | SHA256Hash): void {
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
  * hash if it is a versioned object.
  */
-export async function getIdHash (hash: SHA256Hash): Promise<undefined | SHA256Hash> {
+export async function getIdHash(hash: SHA256Hash): Promise<undefined | SHA256Hash> {
     const cachedIdHash: void | null | SHA256Hash = idHashCache.get(hash);
 
     if (cachedIdHash !== undefined) {
@@ -91,10 +91,7 @@ export async function getIdHash (hash: SHA256Hash): Promise<undefined | SHA256Ha
 
     const idHash: undefined | SHA256Hash = await calculateIdHash(hash);
 
-    idHashCache.set(
-        hash,
-        idHash === undefined ? null : idHash
-    );
+    idHashCache.set(hash, idHash === undefined ? null : idHash);
 
     return idHash;
 }

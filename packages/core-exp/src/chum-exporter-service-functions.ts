@@ -64,8 +64,8 @@ export type AcknowledgeFn = (data: unknown) => void;
 export const createAuthenticateFn = (
     onAuthenticated: (personIdHash: SHA256Hash) => void
 ): AuthenticateFn => async (
-    data: unknown,  // expecting SHA256Hash (Person ID hash)
-    secret: unknown  // expecting SHA256Hash (of a password string)
+    data: unknown, // expecting SHA256Hash (Person ID hash)
+    secret: unknown // expecting SHA256Hash (of a password string)
 ): Promise<void> => {
     // RECEIVES NETWORK DATA
     // No need to check "passwordHash" because we compare it to the secret
@@ -118,9 +118,7 @@ const DEFAULT_MAX_NOTIFICATION_DELAY = 500;
 export const createRunFindAccessibleObjectsFn = (
     findAccessibleObjectsDETACHED: NeverFailAsyncErrorWrappedFn<FindAccessibleObjectsFn>,
     keepRunningLocalSetting: boolean
-): RunFindAccessibleObjectsFn => (
-    options: unknown
-): void => {
+): RunFindAccessibleObjectsFn => (options: unknown): void => {
     MessageBus.send('log', 'FIND-ACCESSIBLE-OBJECTS: ' + JSON.stringify(options));
 
     // RECEIVES NETWORK DATA
@@ -130,26 +128,24 @@ export const createRunFindAccessibleObjectsFn = (
 
     // For the options see documentation for type AccessibleObjectsRequestOptions (chum-base)
 
-    const createdAfter: number = typeof options.createdAfter === 'number' ?
-        options.createdAfter :
-        0;
+    const createdAfter: number =
+        typeof options.createdAfter === 'number' ? options.createdAfter : 0;
 
-    const idObjectsLatestOnly: boolean = typeof options.idObjectsLatestOnly === 'boolean' ?
-        options.idObjectsLatestOnly :
-        false;
+    const idObjectsLatestOnly: boolean =
+        typeof options.idObjectsLatestOnly === 'boolean' ? options.idObjectsLatestOnly : false;
 
-    const keepRunning: boolean = typeof options.keepRunning === 'boolean' ?
-        options.keepRunning :
-        false;
+    const keepRunning: boolean =
+        typeof options.keepRunning === 'boolean' ? options.keepRunning : false;
 
-    const maxNotificationDelay: number = typeof options.maxNotificationDelay === 'number' ?
-        options.maxNotificationDelay :
-        DEFAULT_MAX_NOTIFICATION_DELAY;
+    const maxNotificationDelay: number =
+        typeof options.maxNotificationDelay === 'number'
+            ? options.maxNotificationDelay
+            : DEFAULT_MAX_NOTIFICATION_DELAY;
 
     if (keepRunningLocalSetting !== keepRunning) {
         throw new Error(
             'Local and remote setting for "keepRunning" differ, ' +
-            `local: ${String(keepRunningLocalSetting)}/${String(keepRunning)}`
+                `local: ${String(keepRunningLocalSetting)}/${String(keepRunning)}`
         );
     }
 
@@ -179,9 +175,7 @@ export const createRunFindAccessibleObjectsFn = (
  */
 export const createSendRecipeFn = (
     logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void
-): SendRecipeFn => async (
-    type: unknown
-): Promise<string> => {
+): SendRecipeFn => async (type: unknown): Promise<string> => {
     MessageBus.send('log', 'SEND-RECIPE: ' + JSON.stringify(type));
 
     // RECEIVES NETWORK DATA
@@ -228,10 +222,7 @@ export const createSendBlobFn = (
     logSentBlob: (hash: SHA256Hash) => void,
     getAccessibleHashStatus: (hash: SHA256Hash) => void | boolean,
     addToUnacknowledgedList: (hash: SHA256Hash) => void
-): SendBlobFn => async (
-    data: unknown,
-    encoding?: unknown
-): Promise<SimpleReadStream> => {
+): SendBlobFn => async (data: unknown, encoding?: unknown): Promise<SimpleReadStream> => {
     MessageBus.send('log', 'SEND-BLOB: ' + JSON.stringify(data));
 
     // RECEIVES NETWORK DATA
@@ -263,11 +254,11 @@ export const createSendBlobFn = (
     // success event. Stream errors are handled in websocket-request-handler's
     // readStreamHandler, which informs the recipient.
     stream.promise
-    .catch(ignore => undefined)
-    .then(() => {
-        logSentBlob(hash);
-        addToUnacknowledgedList(hash);
-    });
+        .catch(ignore => undefined)
+        .then(() => {
+            logSentBlob(hash);
+            addToUnacknowledgedList(hash);
+        });
 
     return stream;
 };
@@ -295,9 +286,7 @@ export const createSendObjectFn = (
     logSentObject: (hash: SHA256Hash) => void,
     getAccessibleHashStatus: (hash: SHA256Hash) => void | boolean,
     addToUnacknowledgedList: (hash: SHA256Hash) => void
-): SendObjectFn => async (
-    data: unknown
-): Promise<string> => {
+): SendObjectFn => async (data: unknown): Promise<string> => {
     MessageBus.send('log', 'SEND-OBJECT: ' + JSON.stringify(data));
 
     // RECEIVES NETWORK DATA
@@ -351,13 +340,9 @@ export const createSendObjectFn = (
  */
 export const createAcknowledgeFn = (
     onAcknowledgeMsg: (hashes: SHA256Hash[]) => void
-): AcknowledgeFn => (
-    data: unknown
-): void => {
+): AcknowledgeFn => (data: unknown): void => {
     MessageBus.send('log', 'ACKNOWLEDGE: ' + JSON.stringify(data));
 
     // RECEIVES NETWORK DATA - check that it is an array of SHA256Hash
-    onAcknowledgeMsg(
-        ensureArrayOfSHA256Hash(data)
-    );
+    onAcknowledgeMsg(ensureArrayOfSHA256Hash(data));
 };

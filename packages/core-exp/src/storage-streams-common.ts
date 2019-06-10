@@ -10,7 +10,6 @@
  * @module
  */
 
-
 import {SHA256Hash} from '@OneCoreTypes';
 import {createFileReadStream} from './system/storage-streams';
 
@@ -20,7 +19,7 @@ import {createFileReadStream} from './system/storage-streams';
  * @param {ArrayBuffer[]} buffers
  * @returns {ArrayBuffer} Returns an `ArrayBuffer`
  */
-export function concatenateUint8Arrays (buffers: ArrayBuffer[]): ArrayBuffer {
+export function concatenateUint8Arrays(buffers: ArrayBuffer[]): ArrayBuffer {
     let totalLength = 0;
 
     for (let arr of buffers) {
@@ -45,7 +44,7 @@ export function concatenateUint8Arrays (buffers: ArrayBuffer[]): ArrayBuffer {
  * @param {SHA256Hash} hash
  * @returns {Promise<ArrayBuffer>} Returns an `ArrayBuffer`
  */
-export async function readBlobAsArrayBuffer (hash: SHA256Hash): Promise<ArrayBuffer> {
+export async function readBlobAsArrayBuffer(hash: SHA256Hash): Promise<ArrayBuffer> {
     const stream = createFileReadStream(hash);
 
     const blobData: ArrayBuffer[] = [];
@@ -65,7 +64,7 @@ export async function readBlobAsArrayBuffer (hash: SHA256Hash): Promise<ArrayBuf
  * @param {SHA256Hash} hash
  * @returns {Promise<string>} Returns a Base64 encoded string
  */
-export async function readBlobAsBase64 (hash: SHA256Hash): Promise<string> {
+export async function readBlobAsBase64(hash: SHA256Hash): Promise<string> {
     const stream = createFileReadStream(hash, 'base64');
 
     const data: string[] = [];

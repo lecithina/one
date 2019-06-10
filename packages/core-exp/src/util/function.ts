@@ -20,7 +20,9 @@
  * @returns {Promise<undefined>} Returns a promise that always resolves with `undefined` and
  * *never rejects*.
  */
-export type NeverFailAsyncErrorWrappedFn<F extends AnyAsyncFunction> = (...args: Parameters<F>) => Promise<void>;
+export type NeverFailAsyncErrorWrappedFn<F extends AnyAsyncFunction> = (
+    ...args: Parameters<F>
+) => Promise<void>;
 
 /**
  * The function returned by
@@ -32,7 +34,9 @@ export type NeverFailAsyncErrorWrappedFn<F extends AnyAsyncFunction> = (...args:
  * @returns {NeverFailAsyncErrorWrappedFn} Returns a {@link NeverFailAsyncErrorWrappedFn} function
  * that takes a function and wraps it
  */
-export type NeverFailAsyncErrorWrapper = <F extends AnyAsyncFunction> (fn: F) => NeverFailAsyncErrorWrappedFn<F>;
+export type NeverFailAsyncErrorWrapper = <F extends AnyAsyncFunction>(
+    fn: F
+) => NeverFailAsyncErrorWrappedFn<F>;
 
 /**
  * The function returned by calling the {@link RethrowingAsyncErrorWrapper} function returned by
@@ -44,7 +48,9 @@ export type NeverFailAsyncErrorWrapper = <F extends AnyAsyncFunction> (fn: F) =>
  * @returns {Promise<*>} Returns a promise that resolves either with the return value of the
  * wrapped function, or it resolves with `undefined` if an error was thrown.
  */
-export type RethrowingAsyncErrorWrappedFn<F extends AnyFunction> = (...args: Parameters<F>) => Promise<unknown>;
+export type RethrowingAsyncErrorWrappedFn<F extends AnyFunction> = (
+    ...args: Parameters<F>
+) => Promise<unknown>;
 
 /**
  * The function returned by
@@ -57,7 +63,9 @@ export type RethrowingAsyncErrorWrappedFn<F extends AnyFunction> = (...args: Par
  * @returns {RethrowingAsyncErrorWrappedFn} Returns a {@link RethrowingAsyncErrorWrappedFn} function
  * that takes a function and wraps it
  */
-export type RethrowingAsyncErrorWrapper = <F extends AnyFunction> (fn: F) => RethrowingAsyncErrorWrappedFn<F>;
+export type RethrowingAsyncErrorWrapper = <F extends AnyFunction>(
+    fn: F
+) => RethrowingAsyncErrorWrappedFn<F>;
 
 /**
  * An API object interface to a `Map<K, V[]>` object created by
@@ -86,8 +94,8 @@ export type RethrowingAsyncErrorWrapper = <F extends AnyFunction> (fn: F) => Ret
 export interface ArrayValueMap<K, V> {
     mapObj: Map<K, V[]>;
     add: (a: K, b: V) => void;
-    map: <U> (fn: (a: K, b: V[]) => U) => Map<K, U>;
-    mapAsync: <U> (fn: (a: K, b: V[]) => Promise<U>) => Promise<Map<K, U>>;
+    map: <U>(fn: (a: K, b: V[]) => U) => Map<K, U>;
+    mapAsync: <U>(fn: (a: K, b: V[]) => Promise<U>) => Promise<Map<K, U>>;
 }
 
 /**
@@ -215,11 +223,9 @@ import {isFunction} from './type-checks';
  */
 export const createNeverFailAsyncErrorWrapper = (
     onError: (err: Error) => void
-): NeverFailAsyncErrorWrapper => <F extends AnyAsyncFunction> (
+): NeverFailAsyncErrorWrapper => <F extends AnyAsyncFunction>(
     fn: F
-): NeverFailAsyncErrorWrappedFn<F> => async (
-    ...args: Parameters<F>
-): Promise<void> => {
+): NeverFailAsyncErrorWrappedFn<F> => async (...args: Parameters<F>): Promise<void> => {
     try {
         // The "await" (some day) allows a complete async. stacktrace
         await fn(...args);
@@ -250,11 +256,9 @@ export const createNeverFailAsyncErrorWrapper = (
  */
 export const createRethrowingAsyncErrorWrapper = (
     onError: (err: Error) => void
-): RethrowingAsyncErrorWrapper => <F extends AnyFunction> (
+): RethrowingAsyncErrorWrapper => <F extends AnyFunction>(
     fn: F
-): RethrowingAsyncErrorWrappedFn<F> => async (
-    ...args: Parameters<F>
-): Promise<unknown> => {
+): RethrowingAsyncErrorWrappedFn<F> => async (...args: Parameters<F>): Promise<unknown> => {
     try {
         // The "await" (some day) allows a complete async. stacktrace
         return await fn(...args);
@@ -276,16 +280,14 @@ export const createRethrowingAsyncErrorWrapper = (
  * is created
  * @returns {ArrayValueMap} Returns an {@link ArrayValueMap} API object
  */
-export function createArrayValueMap<K, V> (
-    mapObj: Map<K, V[]> = new Map()
-): ArrayValueMap<K, V> {
+export function createArrayValueMap<K, V>(mapObj: Map<K, V[]> = new Map()): ArrayValueMap<K, V> {
     /**
      * @see {@link ArrayValueMap}
      * @param {*} itemprop
      * @param {*} newValue
      * @returns {undefined}
      */
-    function add (itemprop: K, newValue: V): void {
+    function add(itemprop: K, newValue: V): void {
         const arrayOfValues: undefined | V[] = mapObj.get(itemprop);
 
         if (arrayOfValues === undefined) {
@@ -300,12 +302,9 @@ export function createArrayValueMap<K, V> (
      * @param {function(*,Array<*>)} fn
      * @returns {Map<*,*>}
      */
-    function map<U> (fn: (key: K, value: V[]) => U): Map<K, U> {
+    function map<U>(fn: (key: K, value: V[]) => U): Map<K, U> {
         return new Map(
-            Array.from(mapObj).map(
-                ([key, values]: [K, V[]]): [K, U] =>
-                    [key, fn(key, values)]
-            )
+            Array.from(mapObj).map(([key, values]: [K, V[]]): [K, U] => [key, fn(key, values)])
         );
     }
 
@@ -314,12 +313,11 @@ export function createArrayValueMap<K, V> (
      * @param {function(*,Array<*>)} fn
      * @returns {Promise<Map<*,*>>}
      */
-    async function mapAsync<U> (fn: (key: K, value: V[]) => Promise<U>): Promise<Map<K, U>> {
+    async function mapAsync<U>(fn: (key: K, value: V[]) => Promise<U>): Promise<Map<K, U>> {
         return new Map(
             await Promise.all(
                 Array.from(mapObj).map(
-                    async ([key, values]: [K, V[]]): Promise<[K, U]> =>
-                        [key, await fn(key, values)]
+                    async ([key, values]: [K, V[]]): Promise<[K, U]> => [key, await fn(key, values)]
                 )
             )
         );
@@ -352,20 +350,14 @@ export function createArrayValueMap<K, V> (
  * @param {number} [currentDepth=0]
  * @returns {Array<*>}
  */
-function flatten<T> (
-    arr: ReadonlyArray<T[] | T>,
-    depth: number,
-    currentDepth: number = 0
-): T[] {
+function flatten<T>(arr: ReadonlyArray<T[] | T>, depth: number, currentDepth: number = 0): T[] {
     const result: T[] = [];
 
     for (let i = 0, length = arr.length; i < length; i++) {
         const value: T[] | T = arr[i];
 
         if (Array.isArray(value) && currentDepth < depth) {
-            result.push(
-                ...flatten(value, depth, currentDepth + 1)
-            );
+            result.push(...flatten(value, depth, currentDepth + 1));
         } else {
             result.push(value as T);
         }
@@ -382,10 +374,7 @@ function flatten<T> (
  * @param {number} [depth=1]
  * @returns {Array<*>} Returns a new array that is the flattened version of the input array
  */
-export function flat<T> (
-    arr: ReadonlyArray<T[] | T>,
-    depth: number = 1
-): T[] {
+export function flat<T>(arr: ReadonlyArray<T[] | T>, depth: number = 1): T[] {
     // https://tc39.github.io/proposal-flatMap/
     // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flat
     if (isFunction(Array.prototype.flat)) {
@@ -414,7 +403,7 @@ export function flat<T> (
  * @param {T[]} array - An array potentially with duplicate items
  * @returns {T[]} Returns a new array without duplicate entries
  */
-export function uniqueArrayFromArray <T> (array: ReadonlyArray<T>): T[] {
+export function uniqueArrayFromArray<T>(array: ReadonlyArray<T>): T[] {
     return array.filter(
         (item: T, index: number, arr: ReadonlyArray<T>): boolean => arr.indexOf(item) === index
     );
@@ -430,9 +419,7 @@ export function uniqueArrayFromArray <T> (array: ReadonlyArray<T>): T[] {
  * into one new array (in the given order)
  * @returns {T[]}
  */
-export function concatArrays<T> (
-    ...arrays: Array<T[] | T | undefined | void | null>
-): T[] {
+export function concatArrays<T>(...arrays: Array<T[] | T | undefined | void | null>): T[] {
     return Array.prototype.concat.apply(
         [],
         arrays.filter(arr => arr !== undefined && arr !== null)
@@ -451,26 +438,24 @@ export function concatArrays<T> (
  * @returns {Function} Returns a function that returns the cached result if it is available,
  * otherwise it runs the supplied function
  */
-export function memoize<T extends AnyFunction> (
+export function memoize<T extends AnyFunction>(
     fn: T,
     keyFunc: (arr: ReadonlyArray<unknown>) => unknown = args => args[0]
 ): T {
     const cache: Map<unknown, ReturnType<T>> = new Map();
 
-    return (
-        ((...args) => {
-            const hashKey = keyFunc(args);
-            const cachedResult = cache.get(hashKey);
+    return ((...args) => {
+        const hashKey = keyFunc(args);
+        const cachedResult = cache.get(hashKey);
 
-            if (cachedResult === undefined) {
-                const result = fn(...args);
-                cache.set(hashKey, result);
-                return result;
-            }
+        if (cachedResult === undefined) {
+            const result = fn(...args);
+            cache.set(hashKey, result);
+            return result;
+        }
 
-            return cachedResult;
-        }) as T
-    );
+        return cachedResult;
+    }) as T;
 }
 
 /**
@@ -505,7 +490,7 @@ export function memoize<T extends AnyFunction> (
  * @returns {ThrottledFunction} Returns an object with the throttled function and a function to
  * cancel the timer if it is running.
  */
-export function throttleWithFixedDelay (
+export function throttleWithFixedDelay(
     fn: AnyFunction,
     delay: number,
     onError?: (err: Error) => void
@@ -525,25 +510,22 @@ export function throttleWithFixedDelay (
             return;
         }
 
-        timeoutId = setTimeout(
-            async () => {
-                timeoutId = undefined;
+        timeoutId = setTimeout(async () => {
+            timeoutId = undefined;
 
-                try {
-                    // Works for both synchronous or asynchronous functions
-                    await fn();
-                } catch (err) {
-                    if (typeof onError === 'function') {
-                        onError(err);
-                    } else {
-                        err.message = 'UNHANDLED EXCEPTION: No onError callback\n' + err.message;
-                        // Leads to "Unhandled promise rejection" error, no other option
-                        throw err;
-                    }
+            try {
+                // Works for both synchronous or asynchronous functions
+                await fn();
+            } catch (err) {
+                if (typeof onError === 'function') {
+                    onError(err);
+                } else {
+                    err.message = 'UNHANDLED EXCEPTION: No onError callback\n' + err.message;
+                    // Leads to "Unhandled promise rejection" error, no other option
+                    throw err;
                 }
-            },
-            delay
-        );
+            }
+        }, delay);
     };
 
     return {

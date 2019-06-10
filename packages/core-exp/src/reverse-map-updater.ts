@@ -87,7 +87,7 @@ import {serializeWithType} from './util/promise';
  * Access and Group determine access, but only there most current version should be used.
  * @returns {Promise<FileCreationStatus>}
  */
-async function serializedAppendEntry (
+async function serializedAppendEntry(
     mapName: string,
     fromHash: SHA256Hash,
     toHash: SHA256Hash,
@@ -135,7 +135,7 @@ async function serializedAppendEntry (
  * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
  * write (the key/value pair to be added is already present in the map).
  */
-export function createReverseMapOrAppendEntry (
+export function createReverseMapOrAppendEntry(
     mapName: string,
     fromHash: SHA256Hash,
     toHash: SHA256Hash,
@@ -167,10 +167,7 @@ export function createReverseMapOrAppendEntry (
  * @param {SHA256Hash} toHash - **To** the object that contains the reference
  * @returns {Promise<boolean>}
  */
-async function serializedRemoveEntry (
-    mapName: string,
-    toHash: SHA256Hash
-): Promise<boolean> {
+async function serializedRemoveEntry(mapName: string, toHash: SHA256Hash): Promise<boolean> {
     const mapContents: string = await readUTF8TextFile(mapName, 'reverse-maps');
     const newMapContents: string = mapContents.replace(
         // Match any SHA-256 hash + ',' separator plus optional ID hash plus the given "to" hash,
@@ -206,11 +203,9 @@ async function serializedRemoveEntry (
  * @returns {Promise<boolean>} A promise that resolves with `true` if the given entry was
  * removed and with `false` if it could not be found and therefore not be removed.
  */
-export function removeReverseMapEntry (mapName: string, toHash: SHA256Hash): Promise<boolean> {
+export function removeReverseMapEntry(mapName: string, toHash: SHA256Hash): Promise<boolean> {
     if (mapName === undefined || toHash === undefined) {
-        throw new TypeError(
-            `Missing required parameters, mapName: ${mapName}, toHash: ${toHash}`
-        );
+        throw new TypeError(`Missing required parameters, mapName: ${mapName}, toHash: ${toHash}`);
     }
 
     return serializeWithType(

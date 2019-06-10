@@ -32,7 +32,7 @@ const createRefObj = o => ({
 const identity = {
   module: '@one/identity',
   versionMapPolicy: {
-    'Person': Storage.VERSION_UPDATES.NONE
+    Person: Storage.VERSION_UPDATES.NONE
   }
 };
 

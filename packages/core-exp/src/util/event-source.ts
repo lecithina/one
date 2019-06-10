@@ -135,10 +135,10 @@ export interface EventSource<T> {
  * @static
  * @returns {EventSource} Returns an {@link EventSource} object
  */
-export function createEventSource<T> (): EventSource<T> {
+export function createEventSource<T>(): EventSource<T> {
     const listeners: Set<EventHandlerCb<T>> = new Set();
 
-    function addListener (fn: EventHandlerCb<T>): void {
+    function addListener(fn: EventHandlerCb<T>): void {
         if (listeners.has(fn)) {
             throw new Error('Function is already subscribed');
         }
@@ -150,7 +150,7 @@ export function createEventSource<T> (): EventSource<T> {
         }
     }
 
-    function removeListener (fn: EventHandlerCb<T>): void {
+    function removeListener(fn: EventHandlerCb<T>): void {
         if (!listeners.has(fn)) {
             throw new Error('Function is not subscribed');
         }
@@ -162,7 +162,7 @@ export function createEventSource<T> (): EventSource<T> {
         }
     }
 
-    function dispatch (data: T): void {
+    function dispatch(data: T): void {
         listeners.forEach((fn: EventHandlerCb<T>): void | Promise<void> => fn(data));
     }
 

@@ -106,10 +106,8 @@ import {WebsocketStatistics} from '@OneCoreTypes';
  * @param {*} thing
  * @returns {boolean}
  */
-function isMsgResponseObject (thing: unknown): thing is MsgResponseObject {
-    return isObject(thing) &&
-        isNumber(thing.channel) &&
-        isNumber(thing.responseId);
+function isMsgResponseObject(thing: unknown): thing is MsgResponseObject {
+    return isObject(thing) && isNumber(thing.channel) && isNumber(thing.responseId);
 }
 
 /**
@@ -144,11 +142,13 @@ export interface MsgRequestObject {
  * @param {*} thing
  * @returns {boolean}
  */
-function isMsgRequestObject (thing: unknown): thing is MsgRequestObject {
-    return isObject(thing) &&
+function isMsgRequestObject(thing: unknown): thing is MsgRequestObject {
+    return (
+        isObject(thing) &&
         isNumber(thing.channel) &&
         isNumber(thing.requestId) &&
-        isNumber(thing.type);
+        isNumber(thing.type)
+    );
 }
 
 /**
@@ -253,10 +253,7 @@ const UNDEFINED_STR = '$__undefined$';
  * @returns {WebsocketError} Returns the error object received as input after modifying it to be
  * a `WebsocketError`
  */
-function decorateAsWebsocketError (
-    err: Error,
-    code: number = CLOSE_CODES.ERROR
-): WebsocketError {
+function decorateAsWebsocketError(err: Error, code: number = CLOSE_CODES.ERROR): WebsocketError {
     const e = err as WebsocketError;
     e.name = 'WebsocketError';
     e.code = code;
@@ -293,7 +290,7 @@ function decorateAsWebsocketError (
  * in which case a replacement string is returned
  * @throws {TypeError} Throws a `TypeError` if a value is of an unsupported type
  */
-function encodeUnstringifiableValues<T extends unknown> (
+function encodeUnstringifiableValues<T extends unknown>(
     key: string,
     value: T
 ): T | typeof UNDEFINED_STR {
@@ -304,13 +301,14 @@ function encodeUnstringifiableValues<T extends unknown> (
     }
 
     if (
-        isSymbol(value) || isFunction(value) ||
-        value === Infinity || value === -Infinity || Number.isNaN(value as any)
+        isSymbol(value) ||
+        isFunction(value) ||
+        value === Infinity ||
+        value === -Infinity ||
+        Number.isNaN(value as any)
     ) {
         const val = isFunction(value) ? '[function]' : String(value);
-        throw new TypeError(
-            `Key "${key}" value ${val} ("${typeof value}") is not allowed`
-        );
+        throw new TypeError(`Key "${key}" value ${val} ("${typeof value}") is not allowed`);
     }
 
     return value;
@@ -328,7 +326,7 @@ function encodeUnstringifiableValues<T extends unknown> (
  * @param {*} value
  * @returns {*} Returns the decoded value or if no decoding was necessary the value itself
  */
-function decodeUnstringifiableValues<T extends unknown> (_key: string, value: T): undefined | T {
+function decodeUnstringifiableValues<T extends unknown>(_key: string, value: T): undefined | T {
     if (value === UNDEFINED_STR) {
         return undefined;
     }
@@ -371,9 +369,7 @@ const createJsonMessageHandler = (
     requestHandler: WebsocketRequestHandler['requestMsgHandler'],
     responseHandler: WebsocketResponseHandler['jsonResponseMsgHandler'],
     statistics: WebsocketStatistics
-): (json: string) => void => (
-    json: string
-): void => {
+): ((json: string) => void) => (json: string): void => {
     // In the error cases below there is no way to find which request may have lead to the
     // response, so we can only make a note, but we cannot find a specific request whose promise
     // we could reject as failed. Such an error always is an error of the connection as a whole.
@@ -418,9 +414,7 @@ const createJsonMessageHandler = (
  * available to modules called through a Plan.
  * @returns {WebsocketPromisifierAPI} Returns a {@link WebsocketPromisifierAPI} object
  */
-export function createWebsocketPromisifier (
-    WriteStorage: WriteStorageApi
-): WebsocketPromisifierAPI {
+export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): WebsocketPromisifierAPI {
     // Writing to storage is only allowed if we got a WriteStorageApi object as a storage write
     // interface from a Plan-module.
     if (!isObject(WriteStorage)) {
@@ -510,7 +504,7 @@ export function createWebsocketPromisifier (
     // an error or because it is shut down, so that we don't leave promises hanging.
     const requests: Map<number, [PromiseResolveCb<any>, PromiseRejectCb]> = new Map();
 
-    function sendFn (type: number, ...args: ReadonlyArray<unknown>): Promise<unknown> {
+    function sendFn(type: number, ...args: ReadonlyArray<unknown>): Promise<unknown> {
         return new Promise((resolve, reject): void => {
             if (ws === undefined) {
                 return reject(
@@ -521,9 +515,7 @@ export function createWebsocketPromisifier (
             }
 
             if (ws.readyState !== ws.OPEN) {
-                return reject(
-                    decorateAsWebsocketError(new Error('Connection is not open'))
-                );
+                return reject(decorateAsWebsocketError(new Error('Connection is not open')));
             }
 
             if (!isNumber(type) || type <= 0) {
@@ -558,7 +550,7 @@ export function createWebsocketPromisifier (
         });
     }
 
-    function closeFn (): void {
+    function closeFn(): void {
         if (ws === undefined) {
             throw decorateAsWebsocketError(
                 new Error('Websocket has not been created yet (undefined)')
@@ -577,7 +569,7 @@ export function createWebsocketPromisifier (
      * time it is rejected. Default is 2 minutes (2 * 60 seconds * 1,000)
      * @returns {Promise<any>}
      */
-    function connectFn (
+    function connectFn(
         commServerUrl: string,
         commServerGroupName: string,
         timeout: number = 120000
@@ -596,19 +588,16 @@ export function createWebsocketPromisifier (
 
             statistics.requestsSentTotal += 1;
 
-            const timeoutId = setTimeout(
-                () => {
-                    ws.close(CLOSE_CODES.CONNECT_TIMEOUT, 'Connection timeout');
+            const timeoutId = setTimeout(() => {
+                ws.close(CLOSE_CODES.CONNECT_TIMEOUT, 'Connection timeout');
 
-                    return reject(
-                        decorateAsWebsocketError(
-                            new Error('Connection timeout'),
-                            CLOSE_CODES.CONNECT_TIMEOUT
-                        )
-                    );
-                },
-                timeout
-            );
+                return reject(
+                    decorateAsWebsocketError(
+                        new Error('Connection timeout'),
+                        CLOSE_CODES.CONNECT_TIMEOUT
+                    )
+                );
+            }, timeout);
 
             const wrappedResolve: PromiseResolveCb<void> = (): void => {
                 clearTimeout(timeoutId);
@@ -621,9 +610,7 @@ export function createWebsocketPromisifier (
             };
 
             ws.send = (data: string | ArrayBuffer) => {
-                statistics.sent += data instanceof ArrayBuffer ?
-                    data.byteLength :
-                    data.length;
+                statistics.sent += data instanceof ArrayBuffer ? data.byteLength : data.length;
 
                 return sendOrig(data);
             };
@@ -660,7 +647,7 @@ export function createWebsocketPromisifier (
                     stringifyRequestMsg({
                         channel: 0,
                         requestId: connectRequestId,
-                        type: 0,  // Reserved type number for the initial registration request
+                        type: 0, // Reserved type number for the initial registration request
                         args: [commServerGroupName]
                     })
                 );
@@ -671,9 +658,7 @@ export function createWebsocketPromisifier (
             // The error leads to the closing of the connection, so the wsTracker promise will be
             // rejected
             ws.onerror = (_ev: Event): void => {
-                wrappedReject(
-                    decorateAsWebsocketError(new Error('Unspecified error'))
-                );
+                wrappedReject(decorateAsWebsocketError(new Error('Unspecified error')));
 
                 // Promise-rejection of the FUNCTION PROMISE (not the websocket promise!) is a
                 // pointless NOOP after the "onopen" event, of course. This is meaningful only for

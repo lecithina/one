@@ -94,9 +94,7 @@ const RESUME_THRESHOLD = 50;
 const createSendAccessibleObjectsEventFn = (
     wsSend: (type: number, ...args: ReadonlyArray<unknown>) => Promise<unknown>,
     activeSendPromises: Set<Promise<unknown>>
-): AccessibleObjectsEventFn => async (
-    data: AccessibleObjectsEventData
-): Promise<void> => {
+): AccessibleObjectsEventFn => async (data: AccessibleObjectsEventData): Promise<void> => {
     // "timestamp" needs to be sent in any case, but no data and also no "timestamp" does not
     if (data.timestamp === undefined && data.list.length === 0) {
         return Promise.resolve();
@@ -197,7 +195,7 @@ const createWaitForRemoteToCatchUpFn = (
  * @param {number} maxNotificationDelay
  * @returns {HashesCollectionApi} An object with methods to access the collection of hashes
  */
-export function createChumExporterCollector (
+export function createChumExporterCollector(
     wsSend: WebsocketPromisifierAPI['send'],
     onSendError: (err: Error) => void,
     addAccessibleHashToCache: (hash: SHA256Hash) => boolean,
@@ -232,7 +230,7 @@ export function createChumExporterCollector (
      * @param {number} [timestamp]
      * @returns {Promise<undefined>}
      */
-    function sendNow (timestamp?: number): Promise<void> {
+    function sendNow(timestamp?: number): Promise<void> {
         // Clone and then empty the array
         const copy: AccessibleObjectsList[] = Array.from(collectedHashes);
         collectedHashes.length = 0;
@@ -250,11 +248,10 @@ export function createChumExporterCollector (
         });
     }
 
-    const {cancel: cancelThrottled, throttled: sendThrottled}: ThrottledFunction = throttleWithFixedDelay(
-        sendNow,
-        maxNotificationDelay,
-        onSendError
-    );
+    const {
+        cancel: cancelThrottled,
+        throttled: sendThrottled
+    }: ThrottledFunction = throttleWithFixedDelay(sendNow, maxNotificationDelay, onSendError);
 
     /**
      * Hashes can be added from:
@@ -270,7 +267,7 @@ export function createChumExporterCollector (
      * @param {IteratorCbParam} data
      * @returns {undefined}
      */
-    function addHash (data: IteratorCbParam): void {
+    function addHash(data: IteratorCbParam): void {
         const wasAdded: boolean = addAccessibleHashToCache(data.hash);
 
         if (!wasAdded) {
@@ -301,12 +298,12 @@ export function createChumExporterCollector (
         sendThrottled();
     }
 
-    async function addHashAndWaitForRemote (data: IteratorCbParam): Promise<void> {
+    async function addHashAndWaitForRemote(data: IteratorCbParam): Promise<void> {
         addHash(data);
         await waitForRemoteToCatchUp();
     }
 
-    function stop (): void {
+    function stop(): void {
         cancelThrottled();
 
         // Cleanup any remaining promises so that code that called addHashAndWaitForRemote() can

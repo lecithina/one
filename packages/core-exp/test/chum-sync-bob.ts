@@ -34,16 +34,14 @@ let waitedForInit = false;
  * @param {ProcessComResponse} obj
  * @returns {boolean}
  */
-function send (obj: AnyObject) {
-    return (<any>process).send(
-        JSON.stringify(obj, errObjConverter)
-    );
+function send(obj: AnyObject) {
+    return (<any>process).send(JSON.stringify(obj, errObjConverter));
 }
 
 /**
  * @returns {Promise<void>}
  */
-async function init () {
+async function init() {
     MessageBus.send('log', 'init');
 
     Conf = await getConfiguration();
@@ -68,7 +66,7 @@ async function init () {
 /**
  * @returns {Promise<VersionedObjectResult<Chum>>}
  */
-async function emptyChum () {
+async function emptyChum() {
     MessageBus.send('log', 'Running "emptyChum"');
 
     if (!waitedForInit) {
@@ -95,7 +93,7 @@ async function emptyChum () {
             Conf.bob.instance.name
         );
     } catch (err) {
-        err.stack += (new Error()).stack;
+        err.stack += new Error().stack;
         throw err;
     }
 }
@@ -103,7 +101,7 @@ async function emptyChum () {
 /**
  * @returns {Promise<VersionedObjectResult<Chum>>}
  */
-async function onGoingChum () {
+async function onGoingChum() {
     MessageBus.send('log', 'Running "onGoingChum"');
 
     return createSingleObjectThroughImpurePlan(
@@ -125,38 +123,38 @@ async function onGoingChum () {
     );
 }
 
-process.on('message', (msg) => {
+process.on('message', msg => {
     MessageBus.send('log', 'Received message ' + JSON.stringify(msg));
 
     try {
         switch (msg.type) {
             case FUNCTION.init: {
                 init()
-                .then(() => send({id: msg.id}))
-                .catch(err => {
-                    MessageBus.send('error', err);
-                    send({id: msg.id, error: err});
-                });
+                    .then(() => send({id: msg.id}))
+                    .catch(err => {
+                        MessageBus.send('error', err);
+                        send({id: msg.id, error: err});
+                    });
                 break;
             }
 
             case FUNCTION.deleteTestDB: {
                 StorageHelpers.deleteTestDB(Conf.bob.initialDataObj.directory)
-                .then(result => send({id: msg.id, data: result}))
-                .catch((err: any) => {
-                    MessageBus.send('error', err);
-                    send({id: msg.id, error: err});
-                });
+                    .then(result => send({id: msg.id, data: result}))
+                    .catch((err: any) => {
+                        MessageBus.send('error', err);
+                        send({id: msg.id, error: err});
+                    });
                 break;
             }
 
             case FUNCTION.emptyChum: {
                 emptyChum()
-                .then(result => send({id: msg.id, data: result}))
-                .catch(err => {
-                    MessageBus.send('error', err);
-                    send({id: msg.id, error: err});
-                });
+                    .then(result => send({id: msg.id, data: result}))
+                    .catch(err => {
+                        MessageBus.send('error', err);
+                        send({id: msg.id, error: err});
+                    });
                 break;
             }
 
@@ -164,11 +162,11 @@ process.on('message', (msg) => {
                 MessageBus.send('log', 'Running "checkExistence"');
 
                 checkExistence(TypeChecks.ensureHash(msg.data))
-                .then(result => send({id: msg.id, data: result}))
-                .catch(err => {
-                    MessageBus.send('error', err);
-                    send({id: msg.id, error: err});
-                });
+                    .then(result => send({id: msg.id, data: result}))
+                    .catch(err => {
+                        MessageBus.send('error', err);
+                        send({id: msg.id, error: err});
+                    });
                 break;
             }
 
@@ -176,11 +174,11 @@ process.on('message', (msg) => {
                 MessageBus.send('log', 'Running "grantAccess"');
 
                 grantAccess(msg.data)
-                .then(result => send({id: msg.id, data: result}))
-                .catch(err => {
-                    MessageBus.send('error', err);
-                    send({id: msg.id, error: err});
-                });
+                    .then(result => send({id: msg.id, data: result}))
+                    .catch(err => {
+                        MessageBus.send('error', err);
+                        send({id: msg.id, error: err});
+                    });
                 break;
             }
 
@@ -188,21 +186,21 @@ process.on('message', (msg) => {
                 MessageBus.send('log', 'Running "createObj"');
 
                 createObj(msg.data)
-                .then(result => send({id: msg.id, data: result}))
-                .catch(err => {
-                    MessageBus.send('error', err);
-                    send({id: msg.id, error: err});
-                });
+                    .then(result => send({id: msg.id, data: result}))
+                    .catch(err => {
+                        MessageBus.send('error', err);
+                        send({id: msg.id, error: err});
+                    });
                 break;
             }
 
             case FUNCTION.onGoingChum: {
                 onGoingChum()
-                .then(result => send({id: msg.id, data: result}))
-                .catch(err => {
-                    MessageBus.send('error', err);
-                    send({id: msg.id, error: err});
-                });
+                    .then(result => send({id: msg.id, data: result}))
+                    .catch(err => {
+                        MessageBus.send('error', err);
+                        send({id: msg.id, error: err});
+                    });
                 break;
             }
 

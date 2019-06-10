@@ -35,7 +35,7 @@ const BLOB_STORAGE_TYPE = 'objects';
  * @param {ArrayBuffer} buf
  * @returns {Promise<SHA256Hash>}
  */
-async function createSHA256ofArrayBuffer (buf: ArrayBuffer): Promise<SHA256Hash> {
+async function createSHA256ofArrayBuffer(buf: ArrayBuffer): Promise<SHA256Hash> {
     const hashBuffer: ArrayBuffer = await crypto.subtle.digest('SHA-256', buf);
     const hashArray: Uint8Array = new Uint8Array(hashBuffer);
 
@@ -62,7 +62,7 @@ async function createSHA256ofArrayBuffer (buf: ArrayBuffer): Promise<SHA256Hash>
  * @param {string} filename
  * @returns {Promise<string|ArrayBuffer>}
  */
-function readStringOrBuffer (filename: string): Promise<string | ArrayBuffer> {
+function readStringOrBuffer(filename: string): Promise<string | ArrayBuffer> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = getDbInstance().transaction(BLOB_STORAGE_TYPE);
 
@@ -80,13 +80,7 @@ function readStringOrBuffer (filename: string): Promise<string | ArrayBuffer> {
         // We should not have any "undefined" values for any key in the database.
         request.onsuccess = (): void => {
             if (request.result === undefined) {
-                reject(
-                    decorateAsFileNotFoundError(
-                        new Error(),
-                        filename,
-                        BLOB_STORAGE_TYPE
-                    )
-                );
+                reject(decorateAsFileNotFoundError(new Error(), filename, BLOB_STORAGE_TYPE));
             } else {
                 // For a read task we can resolve from the request's success handler, no need to
                 // wait for the transaction's "oncomplete" handler.
@@ -105,7 +99,7 @@ function readStringOrBuffer (filename: string): Promise<string | ArrayBuffer> {
  */
 export const USE_BASE64 = undefined;
 
-async function emitFileInSingleChunk (
+async function emitFileInSingleChunk(
     hash: SHA256Hash,
     encoding: undefined | 'base64' | 'utf8',
     streamTracker: TrackingPromiseObj<void>,
@@ -124,27 +118,24 @@ async function emitFileInSingleChunk (
                 streamTracker.reject(
                     new Error(
                         `Requesting UTF-8 file ${hash} with encoding="${String(encoding)}": ` +
-                        'Use "utf8" encoding instead'
+                            'Use "utf8" encoding instead'
                     )
                 );
             }
 
             dispatch(chunk);
-        } else {  // ArrayBuffer
+        } else {
+            // ArrayBuffer
             if (encoding === 'utf8') {
                 streamTracker.reject(
                     new Error(
                         `Requesting binary file ${hash} with encoding="utf8": ` +
-                        'Use "base64" or no encoding instead'
+                            'Use "base64" or no encoding instead'
                     )
                 );
             }
 
-            dispatch(
-                encoding === 'base64' ?
-                    fromByteArrayToBase64(new Uint8Array(chunk)) :
-                    chunk
-            );
+            dispatch(encoding === 'base64' ? fromByteArrayToBase64(new Uint8Array(chunk)) : chunk);
         }
 
         setTimeout(streamTracker.resolve, 0);
@@ -153,22 +144,18 @@ async function emitFileInSingleChunk (
     }
 }
 
-
 // OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
 // depending on the value of "encoding"
-export function createFileReadStream (
+export function createFileReadStream(
     hash: SHA256Hash,
     encoding?: undefined
 ): SimpleReadStream<undefined>;
-export function createFileReadStream (
+export function createFileReadStream(
     hash: SHA256Hash,
     encoding: 'base64'
 ): SimpleReadStream<'base64'>;
-export function createFileReadStream (
-    hash: SHA256Hash,
-    encoding: 'utf8'
-): SimpleReadStream<'utf8'>;
-export function createFileReadStream (
+export function createFileReadStream(hash: SHA256Hash, encoding: 'utf8'): SimpleReadStream<'utf8'>;
+export function createFileReadStream(
     hash: SHA256Hash,
     encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream<undefined | 'base64' | 'utf8'>;
@@ -201,7 +188,7 @@ export function createFileReadStream (
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  */
-export function createFileReadStream (
+export function createFileReadStream(
     hash: SHA256Hash,
     encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream<any> {
@@ -227,14 +214,7 @@ export function createFileReadStream (
             throw new Error('Only one event listener allowed');
         }
 
-        setTimeout(
-            emitFileInSingleChunk,
-            0,
-            hash,
-            encoding,
-            streamTracker,
-            onDataEvents.dispatch
-        );
+        setTimeout(emitFileInSingleChunk, 0, hash, encoding, streamTracker, onDataEvents.dispatch);
     };
 
     return {
@@ -253,7 +233,7 @@ export function createFileReadStream (
  * (if the runtime wants to), so that the contents does not occupy RAM twice when all is done
  * @returns {ArrayBuffer}
  */
-function concatenateBuffersAndClearArray (buffers: ArrayBuffer[]): ArrayBuffer {
+function concatenateBuffersAndClearArray(buffers: ArrayBuffer[]): ArrayBuffer {
     let totalLength = 0;
 
     for (const buf of buffers) {
@@ -286,7 +266,7 @@ function concatenateBuffersAndClearArray (buffers: ArrayBuffer[]): ArrayBuffer {
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream (encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream {
+export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream {
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj<FileCreation> = createTrackingPromise();
 
@@ -317,22 +297,21 @@ export function createFileWriteStream (encoding?: undefined | 'base64' | 'utf8')
                     return streamTracker.reject(
                         new Error(
                             'Received string chunk with encoding=undefined: ' +
-                            'Use "utf8" encoding for UTF-8 streams and "base64" for ' +
-                            'binary streams if chunks are strings'
+                                'Use "utf8" encoding for UTF-8 streams and "base64" for ' +
+                                'binary streams if chunks are strings'
                         )
                     );
                 }
 
-                chunks.push(
-                    encoding === 'base64' ? toByteArrayFromBase64(data) : data
-                );
-            } else {  // ArrayBuffer
+                chunks.push(encoding === 'base64' ? toByteArrayFromBase64(data) : data);
+            } else {
+                // ArrayBuffer
                 if (encoding !== undefined) {
                     streamEnded = true;
                     return streamTracker.reject(
                         new Error(
                             `Writing to binary file with encoding="${String(encoding)}": ` +
-                            'Use no encoding (undefined) if chunks are ArrayBuffers'
+                                'Use no encoding (undefined) if chunks are ArrayBuffers'
                         )
                     );
                 }

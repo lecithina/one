@@ -18,7 +18,7 @@ import {isObject} from '../util/type-checks';
  * @param {string} name - The module to be loaded from the file system
  * @returns {*} Return with the exports of the requested module
  */
-export function systemLoader (name: string): AnyObject | AnyFunction {
+export function systemLoader(name: string): AnyObject | AnyFunction {
     const file = name.replace(/^\.\//, '');
 
     // We assume that we *either* run in an environment with SystemJS loaded globally

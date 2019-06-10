@@ -47,7 +47,7 @@ describe('Queue tests', () => {
     (0, _chai.expect)(q.size()).to.equal(3);
     (0, _chai.expect)(q.isEmpty()).to.equal(false);
     (0, _chai.expect)(q.dequeue()).to.deep.equal({
-      'bar': 'foo'
+      bar: 'foo'
     });
     (0, _chai.expect)(q.size()).to.equal(2);
     (0, _chai.expect)(q.isEmpty()).to.equal(false);

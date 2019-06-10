@@ -74,7 +74,13 @@ const LIST_OPTIONS_VALUES: Set<typeof ORDERED_BY[keyof typeof ORDERED_BY]> = new
  * @type {Set<ValueTypeStrings>}
  */
 const JS_TYPE_STRINGS: Set<ValueTypeStrings> = new Set([
-    'string', 'boolean', 'number', 'regexp', 'object', 'Map', 'Set'
+    'string',
+    'boolean',
+    'number',
+    'regexp',
+    'object',
+    'Map',
+    'Set'
 ]);
 
 /**
@@ -92,7 +98,7 @@ const FILE_CREATION_STATUS_VALUES = new Set(Object.values(CREATION_STATUS));
  * @param {Object} o
  * @returns {number}
  */
-function countProperties (o: AnyObject): number {
+function countProperties(o: AnyObject): number {
     let count = 0;
 
     for (const prop in o) {
@@ -109,7 +115,7 @@ function countProperties (o: AnyObject): number {
  * @param {*} thing
  * @returns {boolean}
  */
-export function isObject (thing: unknown): thing is Record<string, any> {
+export function isObject(thing: unknown): thing is Record<string, any> {
     return typeof thing === 'object' && thing !== null;
 }
 
@@ -118,7 +124,7 @@ export function isObject (thing: unknown): thing is Record<string, any> {
  * @param {*} thing
  * @returns {boolean}
  */
-export function isString (thing: unknown): thing is string {
+export function isString(thing: unknown): thing is string {
     return typeof thing === 'string';
 }
 
@@ -127,7 +133,7 @@ export function isString (thing: unknown): thing is string {
  * @param {*} thing
  * @returns {boolean}
  */
-export function isSymbol (thing: unknown): thing is symbol {
+export function isSymbol(thing: unknown): thing is symbol {
     return typeof thing === 'symbol';
 }
 
@@ -136,7 +142,7 @@ export function isSymbol (thing: unknown): thing is symbol {
  * @param {*} thing
  * @returns {boolean}
  */
-export function isNumber (thing: unknown): thing is number {
+export function isNumber(thing: unknown): thing is number {
     return typeof thing === 'number';
 }
 
@@ -145,7 +151,7 @@ export function isNumber (thing: unknown): thing is number {
  * @param {*} thing
  * @returns {boolean}
  */
-export function isFunction (thing: unknown): thing is Function {
+export function isFunction(thing: unknown): thing is Function {
     return typeof thing === 'function';
 }
 
@@ -154,7 +160,7 @@ export function isFunction (thing: unknown): thing is Function {
  * @param {*} thing
  * @returns {boolean}
  */
-export function isEncoding (thing: unknown): thing is undefined | 'base64' | 'utf8' {
+export function isEncoding(thing: unknown): thing is undefined | 'base64' | 'utf8' {
     return thing === undefined || thing === 'base64' || thing === 'utf8';
 }
 
@@ -176,7 +182,7 @@ export function isEncoding (thing: unknown): thing is undefined | 'base64' | 'ut
  * @param {*} thing - An argument that can be of any type
  * @returns {boolean} True if the argument is a SHA-256 lowercase hexadecimal string, false if not
  */
-export function isHash (thing: unknown): thing is SHA256Hash {
+export function isHash(thing: unknown): thing is SHA256Hash {
     return isString(thing) && CRYPTO_HASH_RE.test(thing as string);
 }
 
@@ -188,7 +194,7 @@ export function isHash (thing: unknown): thing is SHA256Hash {
  * @returns {SHA256Hash}
  * @throws {TypeError}
  */
-export function ensureHash (thing: unknown): SHA256Hash {
+export function ensureHash(thing: unknown): SHA256Hash {
     if (isHash(thing)) {
         return thing as SHA256Hash;
     }
@@ -201,11 +207,13 @@ export function ensureHash (thing: unknown): SHA256Hash {
  * @param {*} thing - Any value
  * @returns {boolean} True if the given value is a ONE Reference object to another ONE object
  */
-export function isReferenceObject (thing: unknown): thing is Reference {
-    return isObject(thing) &&
+export function isReferenceObject(thing: unknown): thing is Reference {
+    return (
+        isObject(thing) &&
         countProperties(thing) === 2 &&
         thing.type === 'Reference' &&
-        isHash(thing.hash);
+        isHash(thing.hash)
+    );
 }
 
 /**
@@ -213,11 +221,13 @@ export function isReferenceObject (thing: unknown): thing is Reference {
  * @param {*} thing - Any value
  * @returns {boolean} True if the given value is a ONE ID Reference object
  */
-export function isReferenceToId (thing: unknown): thing is ReferenceToId {
-    return isObject(thing) &&
+export function isReferenceToId(thing: unknown): thing is ReferenceToId {
+    return (
+        isObject(thing) &&
         countProperties(thing) === 2 &&
         thing.type === 'ReferenceToId' &&
-        isHash(thing.idHash);
+        isHash(thing.idHash)
+    );
 }
 
 /**
@@ -225,11 +235,13 @@ export function isReferenceToId (thing: unknown): thing is ReferenceToId {
  * @param {*} thing - Any value
  * @returns {boolean} True if the given value is a ONE Reference object to a BLOB file
  */
-export function isReferenceToBlob (thing: unknown): thing is ReferenceToBlob {
-    return isObject(thing) &&
+export function isReferenceToBlob(thing: unknown): thing is ReferenceToBlob {
+    return (
+        isObject(thing) &&
         countProperties(thing) === 2 &&
         thing.type === 'ReferenceToBlob' &&
-        isHash(thing.hash);
+        isHash(thing.hash)
+    );
 }
 
 /**
@@ -237,11 +249,13 @@ export function isReferenceToBlob (thing: unknown): thing is ReferenceToBlob {
  * @param {*} thing - Any value
  * @returns {boolean} True if the given value is a ONE Reference object to a CLOB file
  */
-export function isReferenceToClob (thing: unknown): thing is ReferenceToClob {
-    return isObject(thing) &&
+export function isReferenceToClob(thing: unknown): thing is ReferenceToClob {
+    return (
+        isObject(thing) &&
         countProperties(thing) === 2 &&
         thing.type === 'ReferenceToClob' &&
-        isHash(thing.hash);
+        isHash(thing.hash)
+    );
 }
 
 /**
@@ -252,7 +266,7 @@ export function isReferenceToClob (thing: unknown): thing is ReferenceToClob {
  * @returns {Reference} Returns the ONE Reference object
  * @throws {TypeError}
  */
-export function ensureReferenceObject (thing: unknown): Reference {
+export function ensureReferenceObject(thing: unknown): Reference {
     if (isReferenceObject(thing)) {
         return thing as Reference;
     }
@@ -268,7 +282,7 @@ export function ensureReferenceObject (thing: unknown): Reference {
  * @returns {ReferenceToId} Returns the ONE ID Reference object
  * @throws {TypeError}
  */
-export function ensureReferenceToIdect (thing: unknown): ReferenceToId {
+export function ensureReferenceToIdect(thing: unknown): ReferenceToId {
     if (isReferenceToId(thing)) {
         return thing as ReferenceToId;
     }
@@ -283,10 +297,8 @@ export function ensureReferenceToIdect (thing: unknown): ReferenceToId {
  * @param {*} thing
  * @returns {boolean}
  */
-export function isEventSourceConsumer (thing: unknown): thing is EventSourceConsumer<unknown> {
-    return isObject(thing) &&
-        isFunction(thing.addListener) &&
-        isFunction(thing.removeListener);
+export function isEventSourceConsumer(thing: unknown): thing is EventSourceConsumer<unknown> {
+    return isObject(thing) && isFunction(thing.addListener) && isFunction(thing.removeListener);
 }
 
 /**
@@ -296,7 +308,7 @@ export function isEventSourceConsumer (thing: unknown): thing is EventSourceCons
  * @param {*} thing
  * @returns {boolean}
  */
-export function isEventSource (thing: unknown): thing is EventSource<unknown> {
+export function isEventSource(thing: unknown): thing is EventSource<unknown> {
     return isObject(thing) && isEventSourceConsumer(thing.consumer);
 }
 
@@ -311,10 +323,8 @@ export function isEventSource (thing: unknown): thing is EventSource<unknown> {
  * @param {*} thing
  * @returns {boolean}
  */
-export function isInteractivePlanApi (thing: unknown): thing is InteractivePlanApi {
-    return isObject(thing) &&
-        !(thing instanceof Promise) &&
-        thing.promise instanceof Promise;
+export function isInteractivePlanApi(thing: unknown): thing is InteractivePlanApi {
+    return isObject(thing) && !(thing instanceof Promise) && thing.promise instanceof Promise;
 }
 
 /**
@@ -324,14 +334,16 @@ export function isInteractivePlanApi (thing: unknown): thing is InteractivePlanA
  * @param {*} thing
  * @returns {boolean}
  */
-export function isSimpleReadStream (thing: unknown): thing is SimpleReadStream {
-    return isObject(thing) &&
+export function isSimpleReadStream(thing: unknown): thing is SimpleReadStream {
+    return (
+        isObject(thing) &&
         isFunction(thing.pause) &&
         isFunction(thing.resume) &&
         isFunction(thing.cancel) &&
         thing.promise instanceof Promise &&
         (thing.thing === undefined || thing.thing === 'base64' || thing.thing === 'utf8') &&
-        isEventSourceConsumer(thing.onData);
+        isEventSourceConsumer(thing.onData)
+    );
 }
 
 /**
@@ -341,11 +353,13 @@ export function isSimpleReadStream (thing: unknown): thing is SimpleReadStream {
  * @param {*} thing
  * @returns {boolean}
  */
-export function isFileCreationResult (thing: unknown): thing is FileCreation {
-    return isObject(thing) &&
+export function isFileCreationResult(thing: unknown): thing is FileCreation {
+    return (
+        isObject(thing) &&
         countProperties(thing) === 2 &&
         isHash(thing.hash) &&
-        FILE_CREATION_STATUS_VALUES.has(thing.status as any);
+        FILE_CREATION_STATUS_VALUES.has(thing.status as any)
+    );
 }
 
 /**
@@ -356,7 +370,12 @@ export function isFileCreationResult (thing: unknown): thing is FileCreation {
  * @type {Set<string>}
  */
 const ALLOWED_WITH_NESTED_RULES = new Set([
-    'isId', 'name', 'itemprop', 'list', 'rule', 'optional'
+    'isId',
+    'name',
+    'itemprop',
+    'list',
+    'rule',
+    'optional'
 ] as const);
 
 /**
@@ -417,17 +436,15 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
     }
 
     return new Map(
-        recipeRulesRule.rule.map(
-            (o: RecipeRule): [string, CachedRuleProperties] => [
-                o.itemprop,
-                {
-                    valueType: o.valueType ? o.valueType : 'string',
-                    optional: o.optional === true
-                }
-            ]
-        )
+        recipeRulesRule.rule.map((o: RecipeRule): [string, CachedRuleProperties] => [
+            o.itemprop,
+            {
+                valueType: o.valueType ? o.valueType : 'string',
+                optional: o.optional === true
+            }
+        ])
     );
-})();  // IIFE
+})(); // IIFE
 
 /**
  * Returns the value of an object's Symbol.toStringTag
@@ -435,7 +452,7 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
  * @param {*} o - Any object or value
  * @returns {string}
  */
-export function getObjTypeName (o: unknown): string {
+export function getObjTypeName(o: unknown): string {
     // "[object TypeName]" ==> "[object ".length === 8
     return Object.prototype.toString.call(o).slice(8, -1);
 }
@@ -451,7 +468,7 @@ export function getObjTypeName (o: unknown): string {
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
  * (incomplete) tests detect
  */
-function ensureRecipeRule (
+function ensureRecipeRule(
     objType: string,
     thing: unknown,
     index: number,
@@ -527,8 +544,10 @@ function ensureRecipeRule (
 
     if (thing.list !== undefined && !LIST_OPTIONS_VALUES.has(thing.list as any)) {
         throw new TypeError(
-            '"list" must be one of undefined, ' + String(Array.from(LIST_OPTIONS_VALUES)) +
-            ' but is ' + stringify(thing.list)
+            '"list" must be one of undefined, ' +
+                String(Array.from(LIST_OPTIONS_VALUES)) +
+                ' but is ' +
+                stringify(thing.list)
         );
     }
 
@@ -544,8 +563,9 @@ function ensureRecipeRule (
     ) {
         throw new TypeError(
             '"hashLink" and/or "idLink" is used, but links to ONE objects - versioned or' +
-            ' unversioned - must be done using the builtin "Reference" object type.\n' +
-            'rule: ' + stringify(thing)
+                ' unversioned - must be done using the builtin "Reference" object type.\n' +
+                'rule: ' +
+                stringify(thing)
         );
     }
 
@@ -560,52 +580,44 @@ function ensureRecipeRule (
 
     if (
         thing.referenceTo !== undefined &&
-        (
-            !(thing.referenceTo instanceof Set) ||
+        (!(thing.referenceTo instanceof Set) ||
             // Should be <OneObjectTypeNames | '*'> but we only test "string" to enable "lazy
             // recipe registration", when a type is mentioned that is not yet registered
-            !Array.from(thing.referenceTo).every(type => isString(type))
-        )
+            !Array.from(thing.referenceTo).every(type => isString(type)))
     ) {
         throw new TypeError(
             `Rule #${index}: "referenceTo" must be a Set of ONE object type strings or "*",\n` +
-            'but it is currently set to ' +
-            `${String(thing.referenceTo)} (${getObjTypeName(thing.referenceTo)})`
+                'but it is currently set to ' +
+                `${String(thing.referenceTo)} (${getObjTypeName(thing.referenceTo)})`
         );
     }
 
     if (
         thing.idReferenceTo !== undefined &&
-        (
-            !(thing.idReferenceTo instanceof Set) ||
+        (!(thing.idReferenceTo instanceof Set) ||
             // Should be <OneVersionedObjectTypes | '*'> but we only check for string
-            !Array.from(thing.idReferenceTo).every(type => isString(type))
-        )
+            !Array.from(thing.idReferenceTo).every(type => isString(type)))
     ) {
         throw new TypeError(
             `Rule #${index}: "idReferenceTo" must be a Set of ONE object type strings or "*",\n` +
-            'but it is currently set to ' +
-            `${String(thing.idReferenceTo)} (${getObjTypeName(thing.idReferenceTo)})`
+                'but it is currently set to ' +
+                `${String(thing.idReferenceTo)} (${getObjTypeName(thing.idReferenceTo)})`
         );
     }
 
-    if (
-        thing.blobReference !== undefined && typeof thing.blobReference !== 'boolean'
-    ) {
+    if (thing.blobReference !== undefined && typeof thing.blobReference !== 'boolean') {
         throw new TypeError(
             `Rule #${index}: "blobReference" must be boolean,\n` +
-            'but it is currently set to ' +
-            `${String(thing.blobReference)} (${getObjTypeName(thing.blobReference)})`
+                'but it is currently set to ' +
+                `${String(thing.blobReference)} (${getObjTypeName(thing.blobReference)})`
         );
     }
 
-    if (
-        thing.clobReference !== undefined && typeof thing.clobReference !== 'boolean'
-    ) {
+    if (thing.clobReference !== undefined && typeof thing.clobReference !== 'boolean') {
         throw new TypeError(
             `Rule #${index}: "clobReference" must be boolean,\n` +
-            'but it is currently set to ' +
-            `${String(thing.clobReference)} (${getObjTypeName(thing.clobReference)})`
+                'but it is currently set to ' +
+                `${String(thing.clobReference)} (${getObjTypeName(thing.clobReference)})`
         );
     }
 
@@ -626,33 +638,31 @@ function ensureRecipeRule (
     if (thing.valueType !== undefined && !JS_TYPE_STRINGS.has(thing.valueType as any)) {
         throw new TypeError(
             `Rule #${index}: optional "valueType" must be one of ` +
-            `${Array.from(JS_TYPE_STRINGS).join(',')} but is ${String(thing.valueType)}`
+                `${Array.from(JS_TYPE_STRINGS).join(',')} but is ${String(thing.valueType)}`
         );
     }
 
     if (thing.valueType === 'object' && thing.list !== undefined) {
         throw new TypeError(
             `Rule #${index}: when "valueType" is "object" (i.e. JSON) also setting "list" ` +
-            'is useless: You get the entire array stored anyway, just as a single value (JSON); ' +
-            stringify(thing)
+                'is useless: You get the entire array stored anyway, just as a single value (JSON); ' +
+                stringify(thing)
         );
     }
 
     if (
         thing.regexp !== undefined &&
-        thing.valueType !== undefined && thing.valueType !== 'string'
+        thing.valueType !== undefined &&
+        thing.valueType !== 'string'
     ) {
         throw new TypeError(
             `Rule #${index}: "regexp" can only be used on properties with string values ` +
-            stringify(thing)
+                stringify(thing)
         );
     }
 
     if (thing.regexp !== undefined && getObjTypeName(thing.regexp) !== 'RegExp') {
-        throw new TypeError(
-            `Rule #${index}: "regexp" is not a RegExp object` +
-            stringify(thing)
-        );
+        throw new TypeError(`Rule #${index}: "regexp" is not a RegExp object` + stringify(thing));
     }
 
     // RECURSION: Rules for a nested object or an array of nested objects, depending on thing.list
@@ -661,14 +671,15 @@ function ensureRecipeRule (
         !(
             Array.isArray(thing.rule) &&
             thing.rule.length > 0 &&
-            thing.rule.every(
-                ((rule: unknown): boolean => isObject(ensureRecipeRule(objType, rule, index, true)))
+            thing.rule.every((rule: unknown): boolean =>
+                isObject(ensureRecipeRule(objType, rule, index, true))
             )
         )
     ) {
         throw new TypeError(
             `Rule #${index}: optional "rule" must be non-empty array of RecipeRule objects;\n` +
-            '  Property "rule": ' + stringify(thing.rule)
+                '  Property "rule": ' +
+                stringify(thing.rule)
         );
     }
 
@@ -679,13 +690,13 @@ function ensureRecipeRule (
         !Object.keys(thing).every(prop => ALLOWED_WITH_NESTED_RULES.has(prop as any))
     ) {
         throw new TypeError(
-            `Rule #${index}: "rule" can only be combined with [${
-                Array.from(ALLOWED_WITH_NESTED_RULES).join(', ')
-                }]; All keys: [${Object.keys(thing).join(', ')}]`
+            `Rule #${index}: "rule" can only be combined with [${Array.from(
+                ALLOWED_WITH_NESTED_RULES
+            ).join(', ')}]; All keys: [${Object.keys(thing).join(', ')}]`
         );
     }
 
-    return thing as unknown as RecipeRule;
+    return (thing as unknown) as RecipeRule;
 }
 
 /**
@@ -703,16 +714,14 @@ function ensureRecipeRule (
  * @param {RecipeRule[]} rules
  * @returns {undefined}
  */
-function checkItempropsForDuplicates (rules: ReadonlyArray<RecipeRule>): void {
+function checkItempropsForDuplicates(rules: ReadonlyArray<RecipeRule>): void {
     const seen: Set<string> = new Set();
 
     // No need to consider possible rule inheritance since this iterates over every single rule
     // anyway, and order does not matter
     for (const rule of rules) {
         if (seen.has(rule.itemprop)) {
-            throw new TypeError(
-                `"${rule.itemprop}" found more than once in rules`
-            );
+            throw new TypeError(`"${rule.itemprop}" found more than once in rules`);
         }
 
         seen.add(rule.itemprop);
@@ -732,7 +741,7 @@ function checkItempropsForDuplicates (rules: ReadonlyArray<RecipeRule>): void {
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
  * (incomplete) tests detect
  */
-export function ensureRecipeObj (thing: unknown): Recipe {
+export function ensureRecipeObj(thing: unknown): Recipe {
     if (!isObject(thing)) {
         throw new TypeError(`Not an object but "${typeof thing}"`);
     }
@@ -758,8 +767,8 @@ export function ensureRecipeObj (thing: unknown): Recipe {
     // will only see the specific rule that caused the error and may have to guess to which
     // recipe it belongs.
     try {
-        const rules: RecipeRule[] = thing.rule.map(
-            (rule: unknown, index: number) => ensureRecipeRule(recipeName, rule, index)
+        const rules: RecipeRule[] = thing.rule.map((rule: unknown, index: number) =>
+            ensureRecipeRule(recipeName, rule, index)
         );
 
         // AFTER all rules have been checked individually, perform these checks that require
@@ -772,7 +781,7 @@ export function ensureRecipeObj (thing: unknown): Recipe {
         throw err;
     }
 
-    return thing as unknown as Recipe;
+    return (thing as unknown) as Recipe;
 }
 
 /**
@@ -782,7 +791,7 @@ export function ensureRecipeObj (thing: unknown): Recipe {
  * @throws {TypeError} Throws a TypeError when the given data is not an array of (only) SHA-256
  * hashes
  */
-export function ensureArrayOfSHA256Hash (thing: unknown): SHA256Hash[] {
+export function ensureArrayOfSHA256Hash(thing: unknown): SHA256Hash[] {
     if (Array.isArray(thing) && thing.every(item => isHash(item))) {
         return thing as SHA256Hash[];
     }

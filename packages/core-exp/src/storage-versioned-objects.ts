@@ -42,13 +42,16 @@ import {createEventSource, EventSource, EventSourceConsumer} from './util/event-
  * @private
  * @type {EventSource<VersionedObjectResult>}
  */
-export const versionedObjEvent: EventSource<VersionedObjectResult<OneVersionedObjectTypes>> = createEventSource();
+export const versionedObjEvent: EventSource<
+    VersionedObjectResult<OneVersionedObjectTypes>
+> = createEventSource();
 
 /**
  * @static
  * @type {EventSourceConsumer<VersionedObjectResult>}
  */
-export const onVersionedObj: EventSourceConsumer<VersionedObjectResult<OneVersionedObjectTypes>> = versionedObjEvent.consumer;
+export const onVersionedObj: EventSourceConsumer<VersionedObjectResult<OneVersionedObjectTypes>> =
+    versionedObjEvent.consumer;
 
 /**
  * Object writing policy:
@@ -84,7 +87,7 @@ export const onVersionedObj: EventSourceConsumer<VersionedObjectResult<OneVersio
  * CREATION_STATUS.NEW if this particular object is new, CREATION_STATUS.EXISTS if it
  * already exists.
  */
-export async function storeVersionedObject<T extends OneVersionedObjectTypes> (
+export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     obj: T,
     planHash: SHA256Hash,
     versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
@@ -96,9 +99,7 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes> (
     }
 
     if (!isVersionedObjectType(obj.type)) {
-        throw new TypeError(
-            `${obj.type} is not a versioned object type: ${JSON.stringify(obj)}`
-        );
+        throw new TypeError(`${obj.type} is not a versioned object type: ${JSON.stringify(obj)}`);
     }
 
     // Trading (mostly memory-) efficiency for correctness: Insurance against mutation
@@ -135,10 +136,10 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes> (
     const [, timestamp] = await Promise.all([
         referenceObjectsHandler(clonedObj, objFileWriteResult, objId),
         createVersionMapOrAppendEntry(
-            objId,                       // map filename
-            planHash,                    // key
-            objFileWriteResult.hash,     // value
-            objFileWriteResult.status,   // 'NEW' or 'EXISTS'
+            objId, // map filename
+            planHash, // key
+            objFileWriteResult.hash, // value
+            objFileWriteResult.status, // 'NEW' or 'EXISTS'
             versionMapUpdatePolicy
         )
     ]);
@@ -175,7 +176,7 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes> (
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-export async function getObjectByIdHash<T extends OneVersionedObjectTypes> (
+export async function getObjectByIdHash<T extends OneVersionedObjectTypes>(
     idHash: SHA256Hash,
     type: T['type'] | '*' = '*',
     index: number = -1
@@ -213,7 +214,7 @@ export async function getObjectByIdHash<T extends OneVersionedObjectTypes> (
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-export async function getObjectByIdObj<T extends OneVersionedObjectTypes, OneIdObjectTypes> (
+export async function getObjectByIdObj<T extends OneVersionedObjectTypes, OneIdObjectTypes>(
     obj: T,
     index: number = -1
 ): Promise<VersionedObjectResult<T>> {
@@ -238,9 +239,7 @@ export async function getObjectByIdObj<T extends OneVersionedObjectTypes, OneIdO
  * from the contents of the file referenced by "hash" - if possible. The promise is rejected with
  * an Error whose name property is set to "FileNotFoundError" if the object does not exist.
  */
-export async function getVersionedObjectByHash (
-    hash: SHA256Hash
-): Promise<OneVersionedObjectTypes> {
+export async function getVersionedObjectByHash(hash: SHA256Hash): Promise<OneVersionedObjectTypes> {
     const obj: OneObjectTypes = await getObject(hash);
 
     if (isVersionedObjectType(obj.type)) {

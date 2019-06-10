@@ -104,10 +104,7 @@ import {createChumImporter} from './chum-importer';
 import {createChumExporter, ExporterStats} from './chum-exporter';
 import {createMessageBus, MessageBusObj} from './message-bus';
 import {getObjectByIdObj} from './storage-versioned-objects';
-import {
-    createWebsocketPromisifier,
-    WebsocketPromisifierAPI
-} from './websocket-promisifier';
+import {createWebsocketPromisifier, WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus: MessageBusObj = createMessageBus('chum-sync');
 
@@ -121,9 +118,7 @@ const MessageBus: MessageBusObj = createMessageBus('chum-sync');
  * @param {Reference[]} objects
  * @returns {function(SHA256Hash)}
  */
-const createLogSentObjectFn = (
-    objects: Reference[]
-): (hash: SHA256Hash) => void => (
+const createLogSentObjectFn = (objects: Reference[]): ((hash: SHA256Hash) => void) => (
     hash: SHA256Hash
 ): void => {
     objects.push({
@@ -139,9 +134,7 @@ const createLogSentObjectFn = (
  * @param {ReferenceToBlob[]} blobs
  * @returns {function(SHA256Hash)}
  */
-const createLogSentBlobFn = (
-    blobs: ReferenceToBlob[]
-): (hash: SHA256Hash) => void => (
+const createLogSentBlobFn = (blobs: ReferenceToBlob[]): ((hash: SHA256Hash) => void) => (
     hash: SHA256Hash
 ): void => {
     blobs.push({
@@ -155,11 +148,11 @@ const createLogSentBlobFn = (
  * @param {Chum} chumObj
  * @returns {number} Returns total number of transfers logged in the Chum object
  */
-function nrOfTotalLoggedTransfers (chumObj: Readonly<Chum>): number {
+function nrOfTotalLoggedTransfers(chumObj: Readonly<Chum>): number {
     return ['AtoBObjects', 'BtoAObjects', 'AtoBOther', 'BtoAOther'].reduce(
         // @ts-ignore - chumObj[prop] "Chum has no index signature"
         (sum: number, prop: string): number => sum + chumObj[prop].length,
-        0  // Initial value
+        0 // Initial value
     );
 }
 
@@ -175,7 +168,7 @@ function nrOfTotalLoggedTransfers (chumObj: Readonly<Chum>): number {
  * @returns {Promise<VersionedObjectResult>} Resolves with the result of storing the new Chum
  * object.
  */
-export async function createObjects (
+export async function createObjects(
     WriteStorage: WriteStorageApi,
     {
         commServerUrl,
@@ -359,9 +352,7 @@ export async function createObjects (
         }
     }
 
-    MessageBus.send(
-        'log', 'END of chum-sync, writing new Chum object: ' + JSON.stringify(chumObj)
-    );
+    MessageBus.send('log', 'END of chum-sync, writing new Chum object: ' + JSON.stringify(chumObj));
 
     chumEnded = true;
 

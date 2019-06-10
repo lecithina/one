@@ -41,14 +41,12 @@ import {createVersionMapOrAppendEntry} from './version-map-updater';
  * the object instead of the object itself
  * @returns {Promise<UnversionedObjectResult>}
  */
-async function createPreviousUnversionedObjectResult (
+async function createPreviousUnversionedObjectResult(
     previousResult: ObjectCreationResult
 ): Promise<UnversionedObjectResult<OneUnversionedObjectTypes>> {
     // Type cast: We presume without check that this is an unversioned object, because we got
     // the hash from the list of unversioned results in the Plan object
-    const obj = (
-        (await getObject(previousResult.reference.hash)) as OneUnversionedObjectTypes
-    );
+    const obj = (await getObject(previousResult.reference.hash)) as OneUnversionedObjectTypes;
 
     const objCreationResult: UnversionedObjectResult<OneUnversionedObjectTypes> = {
         obj,
@@ -78,7 +76,7 @@ async function createPreviousUnversionedObjectResult (
  * @param {VersionMapUpdatePolicy} versionMapPolicy
  * @returns {Promise<VersionedObjectResult>}
  */
-async function createPreviousVersionedObjectCreation (
+async function createPreviousVersionedObjectCreation(
     previousResult: ObjectCreationResult,
     planHash: SHA256Hash,
     versionMapPolicy: VersionMapUpdatePolicy
@@ -90,7 +88,8 @@ async function createPreviousVersionedObjectCreation (
     if (prevIdHash === undefined) {
         throw new Error(
             'Expecting a versioned object result, but there is no ID hash in previous ' +
-            'Plan result ' + JSON.stringify(previousResult)
+                'Plan result ' +
+                JSON.stringify(previousResult)
         );
     }
 
@@ -103,11 +102,9 @@ async function createPreviousVersionedObjectCreation (
         planHash,
         previousResult.reference.hash,
         CREATION_STATUS.EXISTS,
-        (
-            versionMapPolicy[ensureVersionedObjectTypeName(previousResult.type)] ||
+        versionMapPolicy[ensureVersionedObjectTypeName(previousResult.type)] ||
             versionMapPolicy['*'] ||
             VERSION_UPDATES.ALWAYS
-        )
     );
 
     const objCreationResult: VersionedObjectResult<OneVersionedObjectTypes> = {
@@ -145,12 +142,10 @@ async function createPreviousVersionedObjectCreation (
  * @param {PlanOptions} planOptions
  * @returns {Promise<PlanResult>}
  */
-export async function handleExistingPurePlan (
+export async function handleExistingPurePlan(
     planHash: SHA256Hash,
     planObj: Plan,
-    {
-        versionMapPolicy = {}
-    }: PlanOptions,
+    {versionMapPolicy = {}}: PlanOptions
 ): Promise<PlanResult> {
     if (!Array.isArray(planObj.returns)) {
         throw new Error(`No returns were recorded for plan ${planHash}`);
@@ -170,20 +165,20 @@ export async function handleExistingPurePlan (
 
                 if (previousResult) {
                     // Transform stored previous result into the appropriate format
-                    return isVersionedObjectType(previousResult.type) ?
-                        // The 2nd and 3rd parameter are used to also update the version map
-                        // if the policy says that it should be updated.
-                        createPreviousVersionedObjectCreation(
-                            previousResult,
-                            planHash,
-                            versionMapPolicy
-                        ) :
-                        createPreviousUnversionedObjectResult(previousResult);
+                    return isVersionedObjectType(previousResult.type)
+                        ? // The 2nd and 3rd parameter are used to also update the version map
+                          // if the policy says that it should be updated.
+                          createPreviousVersionedObjectCreation(
+                              previousResult,
+                              planHash,
+                              versionMapPolicy
+                          )
+                        : createPreviousUnversionedObjectResult(previousResult);
                 }
 
                 throw new Error(
                     `While recreating the result of Plan ${planHash}: ` +
-                    `Hash ${objHash} not found in the results of the previous Plan object`
+                        `Hash ${objHash} not found in the results of the previous Plan object`
                 );
             }
         )

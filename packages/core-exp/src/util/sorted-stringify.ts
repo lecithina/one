@@ -24,7 +24,7 @@ import {getObjTypeName, isFunction, isObject, isString, isSymbol} from './type-c
  * this parameter in the parent function `actualStringify`
  * @returns {string}
  */
-function buildObjString (
+function buildObjString(
     obj: Readonly<AnyObject>,
     keys: string[],
     seenObjects: Set<unknown>
@@ -44,14 +44,18 @@ function buildObjString (
                 jsonStr += ',';
             }
 
-            jsonStr += '"' + keys[i] + '":' + actualStringify(
-                obj[keys[i]],
-                // BRANCHING: Each item creates a different branch and therefore needs a
-                // copy, otherwise the branches would detect objects in another branch which
-                // are not a circle.
-                // Optimization: The (expensive) clone operation is only needed for objects.
-                isObject(obj[keys[i]]) ? new Set(seenObjects) : null
-            );
+            jsonStr +=
+                '"' +
+                keys[i] +
+                '":' +
+                actualStringify(
+                    obj[keys[i]],
+                    // BRANCHING: Each item creates a different branch and therefore needs a
+                    // copy, otherwise the branches would detect objects in another branch which
+                    // are not a circle.
+                    // Optimization: The (expensive) clone operation is only needed for objects.
+                    isObject(obj[keys[i]]) ? new Set(seenObjects) : null
+                );
         }
     }
 
@@ -74,7 +78,7 @@ function buildObjString (
  * an object
  * @returns {string} Returns a JSON string
  */
-function actualStringify (obj: unknown, seenObjects: null | Set<unknown>): string {
+function actualStringify(obj: unknown, seenObjects: null | Set<unknown>): string {
     let jsonStr = '';
 
     // Circle detection - Like the native stringify function we do not handle circles, but we want
@@ -94,7 +98,6 @@ function actualStringify (obj: unknown, seenObjects: null | Set<unknown>): strin
     }
 
     switch (getObjTypeName(obj)) {
-
         case 'Array': {
             jsonStr = '[';
 
@@ -128,14 +131,13 @@ function actualStringify (obj: unknown, seenObjects: null | Set<unknown>): strin
             //    new (but identical) one each time so circle detection would fail, but it was
             //    already done before we get here using the original object.
             // @ts-ignore - obj is an object
-            return isFunction(obj.toJSON) ?
-                // @ts-ignore - obj is an object
-                actualStringify(obj.toJSON(), seenObjects) :
-                buildObjString(
-                    (obj as AnyObject),
-                    Reflect.ownKeys((obj as AnyObject)).filter(isString),
-                    seenObjects as Set<unknown>
-                );
+            return isFunction(obj.toJSON)
+                ? actualStringify((obj as AnyObject).toJSON(), seenObjects)
+                : buildObjString(
+                      obj as AnyObject,
+                      Reflect.ownKeys(obj as AnyObject).filter(isString),
+                      seenObjects as Set<unknown>
+                  );
 
         case 'Error':
             // About the "keys" (2nd parameter):
@@ -147,7 +149,9 @@ function actualStringify (obj: unknown, seenObjects: null | Set<unknown>): strin
                 obj as AnyObject,
                 uniqueArrayFromArray([
                     // Guaranteed to be included on any platform:
-                    'name', 'message', 'stack',
+                    'name',
+                    'message',
+                    'stack',
                     // Any additional Error object properties
                     ...Reflect.ownKeys(obj as Error).filter(isString)
                 ]),
@@ -185,7 +189,6 @@ function actualStringify (obj: unknown, seenObjects: null | Set<unknown>): strin
         default:
             // All simple types incl. special values such as NaN
             return JSON.stringify(obj);
-
     }
 }
 
@@ -228,7 +231,7 @@ function actualStringify (obj: unknown, seenObjects: null | Set<unknown>): strin
  * @param {*} obj - A value or an object.
  * @returns {string} Returns a JSON string
  */
-export function stringify<T extends void | unknown> (obj: unknown): T extends void ? void : string {
+export function stringify<T extends void | unknown>(obj: unknown): T extends void ? void : string {
     // RETURN TYPE CASTS for the conditional function return type as recommended here:
     // https://github.com/Microsoft/TypeScript/issues/22735#issuecomment-374817151
 
@@ -238,8 +241,5 @@ export function stringify<T extends void | unknown> (obj: unknown): T extends vo
 
     // Use an inner function to hide the internal circle detection array parameter and for teh
     // special undefined value return that is only used for the parent value.
-    return actualStringify(
-        obj,
-        isObject(obj) ? new Set() : null
-    ) as T extends void ? void : string;
+    return actualStringify(obj, isObject(obj) ? new Set() : null) as T extends void ? void : string;
 }

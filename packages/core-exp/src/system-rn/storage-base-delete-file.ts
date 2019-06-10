@@ -35,7 +35,7 @@ const {exists: fileExists, unlink} = RNFetchBlob.fs;
  * @returns {Promise<undefined>} A promise resolving with `undefined`
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-export async function deleteFile (
+export async function deleteFile(
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise<void> {

@@ -22,13 +22,15 @@ describe('Promise helpers tests', () => {
     // });
 
     it('should timeout a promise that takes too long to produce a result', async () => {
-        const makeDelayedResolvingPromise = () => new Promise(resolve => {
-            setTimeout(() => resolve(42), 5);
-        });
+        const makeDelayedResolvingPromise = () =>
+            new Promise(resolve => {
+                setTimeout(() => resolve(42), 5);
+            });
 
-        const makeDelayedRejectingPromise = () => new Promise((_resolve, reject) => {
-            setTimeout(() => reject(new Error('Aborted')), 5);
-        });
+        const makeDelayedRejectingPromise = () =>
+            new Promise((_resolve, reject) => {
+                setTimeout(() => reject(new Error('Aborted')), 5);
+            });
 
         let result;
 
@@ -37,18 +39,23 @@ describe('Promise helpers tests', () => {
         result = await PromiseUtils.timeout(undefined, makeDelayedResolvingPromise());
         expect(result).to.equal(42);
 
-        result = await PromiseUtils.timeout(undefined, makeDelayedRejectingPromise())
-        .catch(err => ({isError: err instanceof Error, msg: err.message}));
+        result = await PromiseUtils.timeout(undefined, makeDelayedRejectingPromise()).catch(
+            err => ({isError: err instanceof Error, msg: err.message})
+        );
         expect(result).to.deep.equal({isError: true, msg: 'Aborted'});
 
         // TIMEOUT
 
-        result = await PromiseUtils.timeout(1, makeDelayedResolvingPromise(), 'TXT')
-        .catch(err => ({isError: err instanceof Error, msg: err.message}));
+        result = await PromiseUtils.timeout(1, makeDelayedResolvingPromise(), 'TXT').catch(err => ({
+            isError: err instanceof Error,
+            msg: err.message
+        }));
         expect(result).to.deep.equal({isError: true, msg: 'Timeout: TXT'});
 
-        result = await PromiseUtils.timeout(1, makeDelayedRejectingPromise(), 'MSG')
-        .catch(err => ({isError: err instanceof Error, msg: err.message}));
+        result = await PromiseUtils.timeout(1, makeDelayedRejectingPromise(), 'MSG').catch(err => ({
+            isError: err instanceof Error,
+            msg: err.message
+        }));
         expect(result).to.deep.equal({isError: true, msg: 'Timeout: MSG'});
     });
 
@@ -74,16 +81,14 @@ describe('Promise helpers tests', () => {
 
         // Add the functions to the sequencer one by one and simultaneously collect the
         // resulting promises.
-        const promises = functions.map(
-            fn => PromiseUtils.serializeWithType('testType', fn)
-        );
+        const promises = functions.map(fn => PromiseUtils.serializeWithType('testType', fn));
 
         return Promise.all([
             expect(await promises[0]).to.equal(0),
             expect(await promises[1]).to.equal(1),
             expect(await promises[2]).to.equal(2),
             expect(await promises[3]).to.equal(3),
-            expect(await promises[4].catch(err => err) instanceof Error).to.equal(true),
+            expect((await promises[4].catch(err => err)) instanceof Error).to.equal(true),
             expect((await promises[4].then(() => ({})).catch(err => err)).message).to.equal('foo2'),
             expect(await promises[5]).to.equal(4),
             expect(await promises[6]).to.equal(5)
@@ -105,30 +110,24 @@ describe('Promise helpers tests', () => {
             PromiseUtils.wait(9).then(() => Promise.reject(err3))
         ];
 
-        return expect(
-            await PromiseUtils.allSettled(promises)
-        ).to.deep.equal(
-            [
-                {value: 1, status: 'fulfilled'},
-                {value: 2, status: 'fulfilled'},
-                {value: 3, status: 'fulfilled'},
-                {reason: err1, status: 'rejected'},
-                {reason: err2, status: 'rejected'},
-                {value: 7, status: 'fulfilled'},
-                {reason: err3, status: 'rejected'}
-            ]
-        );
+        return expect(await PromiseUtils.allSettled(promises)).to.deep.equal([
+            {value: 1, status: 'fulfilled'},
+            {value: 2, status: 'fulfilled'},
+            {value: 3, status: 'fulfilled'},
+            {reason: err1, status: 'rejected'},
+            {reason: err2, status: 'rejected'},
+            {value: 7, status: 'fulfilled'},
+            {reason: err3, status: 'rejected'}
+        ]);
     });
 
     it('should retry and reject a rejecting promise-returning function', async () => {
         const fn = () => Promise.reject(new Error());
 
         return expect(
-            await PromiseUtils.retry(
-                fn,
-                {delay: 10, retries: 3, delayMultiplier: 1}
-            )
-            .catch(err => err) instanceof Error
+            (await PromiseUtils.retry(fn, {delay: 10, retries: 3, delayMultiplier: 1}).catch(
+                err => err
+            )) instanceof Error
         ).to.equal(true);
     });
 
@@ -141,10 +140,7 @@ describe('Promise helpers tests', () => {
         };
 
         return expect(
-            await PromiseUtils.retry(
-                fn,
-                {delay: 10, retries: 3, delayMultiplier: 1}
-            )
+            await PromiseUtils.retry(fn, {delay: 10, retries: 3, delayMultiplier: 1})
         ).to.equal(42);
     });
 
