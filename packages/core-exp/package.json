@@ -52,6 +52,7 @@
     "jsdoc": "*",
     "jsdoc-babel": "*",
     "mocha": "*",
+    "prettier": "*",
     "sinon": "*"
   }
 }
