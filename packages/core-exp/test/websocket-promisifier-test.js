@@ -192,22 +192,22 @@ describe('WebSocket promisifier and Streams tests', () => {
   it('should get utf8 text file through a stream from the remote site', async () => {
     const result = await WS1.send(MESSAGE_TYPES.GET_OBJECT, fileCreationResult.obj.clob[0].hash, 'utf8');
     (0, _chai.expect)(result).to.deep.equal({
-      'hash': fileCreationResult.obj.clob[0].hash,
-      'status': 'exists'
+      hash: fileCreationResult.obj.clob[0].hash,
+      status: 'exists'
     });
   });
   it('should get binary file through a stream from the remote site', async () => {
     const result = await WS1.send(MESSAGE_TYPES.GET_OBJECT, fileCreationResult.obj.blob[0].hash);
     (0, _chai.expect)(result).to.deep.equal({
-      'hash': fileCreationResult.obj.blob[0].hash,
-      'status': 'exists'
+      hash: fileCreationResult.obj.blob[0].hash,
+      status: 'exists'
     });
   });
   it('should get binary file through a base64 stream from the remote site', async () => {
     const result = await WS1.send(MESSAGE_TYPES.GET_OBJECT, fileCreationResult.obj.blob[0].hash, 'base64');
     (0, _chai.expect)(result).to.deep.equal({
-      'hash': fileCreationResult.obj.blob[0].hash,
-      'status': 'exists'
+      hash: fileCreationResult.obj.blob[0].hash,
+      status: 'exists'
     });
   });
   it('should work with a server function that returns nothing', async () => {
@@ -229,8 +229,8 @@ describe('WebSocket promisifier and Streams tests', () => {
     const fileStreamResults = await Promise.all(fileStreams);
     fileStreamResults.forEach(result => {
       (0, _chai.expect)(result).to.deep.equal({
-        'hash': fileCreationResult.obj.blob[0].hash,
-        'status': 'exists'
+        hash: fileCreationResult.obj.blob[0].hash,
+        status: 'exists'
       });
     });
 

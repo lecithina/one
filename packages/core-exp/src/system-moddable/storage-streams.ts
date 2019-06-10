@@ -24,19 +24,19 @@ export const USE_BASE64 = undefined;
 
 // OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
 // depending on the value of "encoding"
-export function createFileReadStream (
+export function createFileReadStream(
     _hash: SHA256Hash,
     _encoding?: undefined
 ): SimpleReadStream<undefined>;
-export function createFileReadStream (
+export function createFileReadStream(
     _hash: SHA256Hash,
     _encoding: 'base64'
 ): SimpleReadStream<'base64'>;
-export function createFileReadStream (
+export function createFileReadStream(
     _hash: SHA256Hash,
     _encoding: 'utf8'
 ): SimpleReadStream<'utf8'>;
-export function createFileReadStream (
+export function createFileReadStream(
     _hash: SHA256Hash,
     _encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream<undefined | 'base64' | 'utf8'>;
@@ -50,7 +50,7 @@ export function createFileReadStream (
  * @throws {Error} Throws an Error whose name is `FileNotFoundError` if the version map does not
  * exist
  */
-export function createFileReadStream (
+export function createFileReadStream(
     _hash: SHA256Hash,
     _encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream<any> {
@@ -62,7 +62,9 @@ export function createFileReadStream (
  * @param {('base64'|'utf8')} [_encoding]
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream (_encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream {
+export function createFileWriteStream(
+    _encoding?: undefined | 'base64' | 'utf8'
+): SimpleWriteStream {
     throw new Error('Unsupported on the "moddable" platform');
 }
 

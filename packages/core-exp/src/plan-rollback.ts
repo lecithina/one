@@ -151,7 +151,7 @@ const MessageBus: MessageBusObj = createMessageBus('plan-rollback');
  * @returns {Promise<undefined>} Returns nothing, the rollback either succeeds of it does not.
  * If it does not the promise is rejected with the error.
  */
-export async function rollback (
+export async function rollback(
     planHash: SHA256Hash,
     _writersResults: WritersResults
 ): Promise<void> {
@@ -163,10 +163,7 @@ export async function rollback (
 
     // At the very least remove the Plan file if it exists in object storage as well as the one
     // in temporary storage. If the Plan finished only the former exists, otherwise only the latter.
-    await Promise.all([
-        deleteFile(planHash, 'objects'),
-        deleteFile(planHash, 'tmp')
-    ]);
+    await Promise.all([deleteFile(planHash, 'objects'), deleteFile(planHash, 'tmp')]);
 
     // // Versioned objects can be rolled back easily because through their ReverseMaps we know if
     // // they are referenced from somewhere else. THE OBJECTS MAY POINT TO EACH OTHER! The objects

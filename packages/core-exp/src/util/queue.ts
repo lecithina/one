@@ -87,7 +87,7 @@ interface QueueItem<T> {
  * @static
  * @returns {SimpleQueue} Returns an API object for a simple queue
  */
-export function createSimpleQueue<T> (): SimpleQueue<T> {
+export function createSimpleQueue<T>(): SimpleQueue<T> {
     let first: null | QueueItem<T> = null;
     let last: null | QueueItem<T> = null;
     let count = 0;
@@ -139,9 +139,7 @@ export function createSimpleQueue<T> (): SimpleQueue<T> {
             throw new Error('Queue does not have enough elements');
         }
 
-        return (new Array(n))
-        .fill(null)
-        .map(ignore => dequeue());
+        return new Array(n).fill(null).map(ignore => dequeue());
     };
 
     const clear = (): void => {

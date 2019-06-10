@@ -32,11 +32,7 @@
  */
 
 import {Module} from '@OneCoreTypes';
-import {
-    FileCreation,
-    VersionedObjectResult,
-    WriteStorageApi
-} from './storage';
+import {FileCreation, VersionedObjectResult, WriteStorageApi} from './storage';
 
 import {createMessageBus} from './message-bus';
 import {CREATION_STATUS} from './storage-base-common';
@@ -61,7 +57,7 @@ const MessageBus = createMessageBus('module-importer');
  * @param {string} name
  * @returns {string} Returns the translated path.
  */
-export function translateRealToVirtualPath (name: string): string {
+export function translateRealToVirtualPath(name: string): string {
     if (name.startsWith('one.core/lib/')) {
         // 'one.core/lib/...' is used to import core ONE files into an app that has ONE in
         // node_modules/one/. We don't use that path component, we only deal with our own relative
@@ -109,7 +105,7 @@ const REQUIRE_PLATFORM_REGEXP = new RegExp(/require\s*\(\s*["']([^"']+)["']\s*\)
  * @returns {string[]} Returns an array of strings with names of modules imported by
  * this module
  */
-function extractRequires (jsModuleCode: string): string[] {
+function extractRequires(jsModuleCode: string): string[] {
     const results: string[] = [];
 
     let match: null | RegExpMatchArray;
@@ -137,7 +133,7 @@ function extractRequires (jsModuleCode: string): string[] {
  * @param {string} options.code - The entire Javascript code of the new module object (ready to run)
  * @returns {Promise<VersionedObjectResult>}
  */
-export async function createObjects (
+export async function createObjects(
     WriteStorage: WriteStorageApi,
     {
         moduleName,
@@ -168,11 +164,11 @@ export async function createObjects (
         // required modules - "./" would look strange and incomprehensible since the actual
         // path is an implementation detail. So we hide the actual path in the ONE Module
         // objects.
-        name: '@module/' + (
+        name:
+            '@module/' +
             // We standardize on not having the .js ending in the Module object name property.
             // Focus is on the name, not the type (which always is the same).
-            moduleName.replace(/\.js$/, '')
-        ),
+            moduleName.replace(/\.js$/, ''),
         provides: [],
         requires: extractRequires(code),
         version,

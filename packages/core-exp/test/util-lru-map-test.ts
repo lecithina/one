@@ -6,7 +6,7 @@ import {createLruMap} from '../lib/util/lru-map';
 
 describe('LRU Map tests', () => {
     it('should create an LRU map and set and get items', () => {
-        const m/*: LruMapObj<number, number>*/ = createLruMap(10);
+        const m /*: LruMapObj<number, number>*/ = createLruMap(10);
 
         for (let i = 0; i < 20; i++) {
             m.set(i, i);
@@ -39,8 +39,8 @@ describe('LRU Map tests', () => {
             [19, 19]
         ]);
 
-        m.set(14,14);
-        m.set(15,15);
+        m.set(14, 14);
+        m.set(15, 15);
 
         expect([...m]).to.deep.equal([
             [10, 10],

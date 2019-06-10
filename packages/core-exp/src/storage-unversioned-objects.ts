@@ -30,13 +30,17 @@ import {OneUnversionedObjectTypes, SHA256Hash, OneObjectTypes} from '@OneCoreTyp
  * @private
  * @type {EventSource<UnversionedObjectResult>}
  */
-export const unversionedObjEvent: EventSource<UnversionedObjectResult<OneUnversionedObjectTypes>> = createEventSource();
+export const unversionedObjEvent: EventSource<
+    UnversionedObjectResult<OneUnversionedObjectTypes>
+> = createEventSource();
 
 /**
  * @static
  * @type {EventSourceConsumer<UnversionedObjectResult>}
  */
-export const onUnversionedObj: EventSourceConsumer<UnversionedObjectResult<OneUnversionedObjectTypes>> = unversionedObjEvent.consumer;
+export const onUnversionedObj: EventSourceConsumer<
+    UnversionedObjectResult<OneUnversionedObjectTypes>
+> = unversionedObjEvent.consumer;
 
 /**
  * Converts the input object to microdata (string) and then calls storeUTF8Clob()
@@ -50,7 +54,7 @@ export const onUnversionedObj: EventSourceConsumer<UnversionedObjectResult<OneUn
  * @returns {Promise<UnversionedObjectResult>} A promise with the result of the object
  * creation.
  */
-export async function storeUnversionedObject<T extends OneUnversionedObjectTypes> (
+export async function storeUnversionedObject<T extends OneUnversionedObjectTypes>(
     obj: T
 ): Promise<UnversionedObjectResult<T>> {
     if (isVersionedObjectType(obj.type)) {
@@ -97,7 +101,7 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
  * file referenced by "hash" - if possible. The promise is rejected with an Error whose name
  * property is set to "FileNotFoundError" if the object does not exist.
  */
-export async function getObject (hash: SHA256Hash): Promise<OneObjectTypes> {
+export async function getObject(hash: SHA256Hash): Promise<OneObjectTypes> {
     // Only the asynchronous function is inside the try block, convertObjToMicrodata() is
     // not because it is synchronous and if function throws it already produces a full stack
     // trace that we don't want to add anything to.
@@ -125,7 +129,7 @@ export async function getObject (hash: SHA256Hash): Promise<OneObjectTypes> {
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-export async function getObjectWithType<T extends OneObjectTypes> (
+export async function getObjectWithType<T extends OneObjectTypes>(
     hash: SHA256Hash,
     type: T['type'] | '*' | Array<T['type']>
 ): Promise<T> {

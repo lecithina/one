@@ -82,7 +82,7 @@ export const RECIPIENT_STREAM_ERROR = 'Error writing chunk';
  * Returns an object with two message handler functions and a helper function to cancel all open
  * write streams for this connection
  */
-export function createResponseHandler (
+export function createResponseHandler(
     WriteStorage: WriteStorageApi,
     requests: Map<number, [AnyFunction, AnyFunction]>,
     ws: WebSocket
@@ -114,7 +114,7 @@ export function createResponseHandler (
      * encoded string streams, `undefined` for binary streams
      * @returns {SimpleWriteStream}
      */
-    function createAndRegisterWriteStream (
+    function createAndRegisterWriteStream(
         responseId: number,
         encoding?: undefined | 'base64' | 'utf8'
     ): SimpleWriteStream {
@@ -159,7 +159,8 @@ export function createResponseHandler (
             // entry *should* still exist.
             if (!isFunction(reject)) {
                 return MessageBus.send(
-                    'alert', 'Stream error for already deleted request: ' + responseId
+                    'alert',
+                    'Stream error for already deleted request: ' + responseId
                 );
             }
 
@@ -178,7 +179,7 @@ export function createResponseHandler (
      * the actual binary stream chunk
      * @returns {undefined} Websocket message (event) handler function: returns nothing
      */
-    function binaryResponseMsgHandler (msg: ArrayBuffer): void {
+    function binaryResponseMsgHandler(msg: ArrayBuffer): void {
         // The binary chunk consists of 8 bytes "number" and the rest is the actual data
         const responseId = new Float64Array(msg, 0, 1)[0];
 
@@ -203,7 +204,7 @@ export function createResponseHandler (
      * @param {MsgResponseObject} msg
      * @returns {undefined}
      */
-    function stringStreamResponseHandler (msg: Readonly<MsgResponseObject>): void {
+    function stringStreamResponseHandler(msg: Readonly<MsgResponseObject>): void {
         let stream: undefined | null | SimpleWriteStream = streams.get(msg.responseId);
 
         // undefined: This is the first chunk of a requested file
@@ -230,14 +231,15 @@ export function createResponseHandler (
      * @param {MsgResponseObject} msg
      * @returns {undefined}
      */
-    function streamEndResponseHandler (msg: Readonly<MsgResponseObject>): void {
+    function streamEndResponseHandler(msg: Readonly<MsgResponseObject>): void {
         const responseId = msg.responseId;
 
         const [resolve, reject] = requests.get(responseId) || [undefined, undefined];
 
         if (!isFunction(resolve) || !isFunction(reject)) {
             return MessageBus.send(
-                'alert', 'Received response for non-existent request: ' + JSON.stringify(msg)
+                'alert',
+                'Received response for non-existent request: ' + JSON.stringify(msg)
             );
         }
 
@@ -257,15 +259,15 @@ export function createResponseHandler (
             // With catch(): Handle the promise completely - there is nobody to return it
             // to.
             stream
-            .cancel()
-            .then(() => {
-                reject(new Error('Remote ReadStream failed'));
-            })
-            .catch((err: Error) => {
-                // At this point informing the other party would be futile - for them the
-                // stream request was already over when they sent this last message
-                reject(err);
-            });
+                .cancel()
+                .then(() => {
+                    reject(new Error('Remote ReadStream failed'));
+                })
+                .catch((err: Error) => {
+                    // At this point informing the other party would be futile - for them the
+                    // stream request was already over when they sent this last message
+                    reject(err);
+                });
 
             // This will only be a generic message most of the time - the remote instance will
             // not reveal most errors apart from telling us that there was one.
@@ -274,13 +276,13 @@ export function createResponseHandler (
             // With catch(): Handle the promise completely - there is nobody to return it
             // to.
             stream
-            .end()
-            .then(resolve)
-            .catch((err: Error) => {
-                // At this point informing the other party would be futile - for them the
-                // stream request was already over when they sent this last message
-                reject(err);
-            });
+                .end()
+                .then(resolve)
+                .catch((err: Error) => {
+                    // At this point informing the other party would be futile - for them the
+                    // stream request was already over when they sent this last message
+                    reject(err);
+                });
         }
 
         // Since websocket messages unlike IP packets are received in-order we can be sure
@@ -295,7 +297,7 @@ export function createResponseHandler (
      * WebSocket
      * @returns {undefined} Websocket message (event) handler function: returns nothing
      */
-    function jsonResponseMsgHandler (msg: Readonly<MsgResponseObject>): void {
+    function jsonResponseMsgHandler(msg: Readonly<MsgResponseObject>): void {
         if (isString(msg.chunk)) {
             // Base64 encoded stream
             return stringStreamResponseHandler(msg);
@@ -310,7 +312,8 @@ export function createResponseHandler (
 
         if (!resolve) {
             return MessageBus.send(
-                'alert', 'Received response for non-existent request: ' + JSON.stringify(msg)
+                'alert',
+                'Received response for non-existent request: ' + JSON.stringify(msg)
             );
         }
 
@@ -331,7 +334,7 @@ export function createResponseHandler (
      * @function
      * @returns {undefined}
      */
-    function cancelWriteStreams (): void {
+    function cancelWriteStreams(): void {
         streams.forEach((stream: null | SimpleWriteStream, requestId: number) => {
             if (stream !== null) {
                 stream.cancel().catch(ignore => undefined);

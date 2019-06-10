@@ -99,9 +99,7 @@ export interface HashAndIdHashAndTimestamp {
  * hashes (undefined for unversioned object hashes) of objects referencing the object(s) the
  * reverse map is for. If the map file does not exist an empty array is returned.
  */
-export async function getAllValues (
-    mapName: string
-): Promise<ReverseMapEntry[]> {
+export async function getAllValues(mapName: string): Promise<ReverseMapEntry[]> {
     if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
         throw new TypeError(`The given map filename "${mapName}" is an invalid reverse map name`);
     }
@@ -126,16 +124,18 @@ export async function getAllValues (
     // the Map we need, and below to turn the Map back into the array of pairs, now free of dupes.
     // The original sequence of entries is maintained because the Map object preserves the
     // insertion order.
-    return mapData
-    .slice(0, -1)  // Remove the final newline character
-    .split('\n')
-    // Exactly three hashes, 2nd can be '' for undefined
-    .map((line: string) => line.split(','))
-    .map(([fromHash, toIdHash, toHash]) => ({
-        fromHash: ensureHash(fromHash),
-        toHash: ensureHash(toHash),
-        toIdHash: toIdHash === '' ? undefined : ensureHash(toIdHash)
-    }));
+    return (
+        mapData
+            .slice(0, -1) // Remove the final newline character
+            .split('\n')
+            // Exactly three hashes, 2nd can be '' for undefined
+            .map((line: string) => line.split(','))
+            .map(([fromHash, toIdHash, toHash]) => ({
+                fromHash: ensureHash(fromHash),
+                toHash: ensureHash(toHash),
+                toIdHash: toIdHash === '' ? undefined : ensureHash(toIdHash)
+            }))
+    );
 }
 
 /**
@@ -152,7 +152,7 @@ export async function getAllValues (
  * timestamp. Both the hashes as well as the ID hashes will be unique by themselves, because
  * there will be only and exactly one concrete object hash for any given ID hash.
  */
-async function filterNonCurrentLinks (
+async function filterNonCurrentLinks(
     values: ReadonlyArray<ReverseMapEntry>,
     createdAfter?: number
 ): Promise<HashAndIdHashAndTimestamp[]> {
@@ -189,22 +189,23 @@ async function filterNonCurrentLinks (
     // The raw result will be one entry per ID hash with empty (undefined) items whenever the
     // reverse links don't point to the latest version of the referencing versioned object
     const rawResults: Array<void | HashAndIdHashAndTimestamp> = await Promise.all(
-        Array.from(idHashesMap.keys())
-        .map(async (idHash: SHA256Hash): Promise<void | HashAndIdHashAndTimestamp> => {
-            const {timestamp, hash}: VersionMapEntry = await getNthVersionMapEntry(idHash);
+        Array.from(idHashesMap.keys()).map(
+            async (idHash: SHA256Hash): Promise<void | HashAndIdHashAndTimestamp> => {
+                const {timestamp, hash}: VersionMapEntry = await getNthVersionMapEntry(idHash);
 
-            if (typeof createdAfter !== 'number' || timestamp > createdAfter) {
-                const hashesSet = idHashesMap.get(idHash);
+                if (typeof createdAfter !== 'number' || timestamp > createdAfter) {
+                    const hashesSet = idHashesMap.get(idHash);
 
-                if (hashesSet instanceof Set && hashesSet.has(hash)) {
-                    return {
-                        hash,
-                        idHash,
-                        timestamp
-                    };
+                    if (hashesSet instanceof Set && hashesSet.has(hash)) {
+                        return {
+                            hash,
+                            idHash,
+                            timestamp
+                        };
+                    }
                 }
             }
-        })
+        )
     );
 
     // Filter all reverse map entries for ID hashes where that ID object's latest version does
@@ -242,7 +243,7 @@ async function filterNonCurrentLinks (
  * function guarantees that there always are ID hashes, since it throws a `TypeError` if invoked
  * for unversioned object type reverse maps.
  */
-export async function getAllValuesLinkingMostCurrent (
+export async function getAllValuesLinkingMostCurrent(
     mapName: string,
     createdAfter?: number
 ): Promise<HashAndIdHashAndTimestamp[]> {
@@ -273,9 +274,7 @@ export async function getAllValuesLinkingMostCurrent (
  * map for an unversioned object). The values are arrays of pairs of {@link ReverseMapEntry}
  * objects.
  */
-export async function getAllEntries (
-    mapName: string
-): Promise<Map<SHA256Hash, ReverseMapEntry[]>> {
+export async function getAllEntries(mapName: string): Promise<Map<SHA256Hash, ReverseMapEntry[]>> {
     if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
         throw new TypeError(`The given map filename "${mapName}" is an invalid reverse map name`);
     }
@@ -295,24 +294,21 @@ export async function getAllEntries (
     const from1HashToNTargets: ArrayValueMap<SHA256Hash, ReverseMapEntry> = createArrayValueMap();
 
     mapData
-    .slice(0, -1)  // Remove the final newline character
-    .split('\n')
-    .forEach((line: string) => {
-        // Exactly three hashes, 1st is the map key, 2nd + 3rd are the map value
-        // The 2nd hash (ID hash) can be '' for undefined
-        const [part1, part2, part3] = line.split(',');
+        .slice(0, -1) // Remove the final newline character
+        .split('\n')
+        .forEach((line: string) => {
+            // Exactly three hashes, 1st is the map key, 2nd + 3rd are the map value
+            // The 2nd hash (ID hash) can be '' for undefined
+            const [part1, part2, part3] = line.split(',');
 
-        const fromHash = ensureHash(part1);
+            const fromHash = ensureHash(part1);
 
-        from1HashToNTargets.add(
-            fromHash,
-            {
+            from1HashToNTargets.add(fromHash, {
                 fromHash: fromHash,
                 toHash: ensureHash(part3),
                 toIdHash: part2 === '' ? undefined : ensureHash(part2)
-            }
-        );
-    });
+            });
+        });
 
     return from1HashToNTargets.mapObj;
 }

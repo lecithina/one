@@ -16,7 +16,7 @@
  * @param {string} name - The module to be loaded from the file system
  * @returns {*} Return with the exports of the requested module
  */
-export function systemLoader (name: string): Record<string, any> {
+export function systemLoader(name: string): Record<string, any> {
     // In react-native it is not possible to implement a dynamic require based on how the
     // packaging in react-native works.
     // That is why it's needed to statically require the ONE core modules.

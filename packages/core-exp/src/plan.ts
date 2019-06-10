@@ -119,20 +119,14 @@ import {stringify} from './util/sorted-stringify';
  * @param {PlanWritersPromises} writers
  * @returns {WritersResults}
  */
-async function collectWriterResults (writers: PlanWritersPromises): Promise<WritersResults> {
-    const [
-        objectsResults,
-        objectsBulkResults,
-        blobsResults,
-        clobsResults,
-        subPlansResults
-    ]: [
+async function collectWriterResults(writers: PlanWritersPromises): Promise<WritersResults> {
+    const [objectsResults, objectsBulkResults, blobsResults, clobsResults, subPlansResults]: [
         Array<AllSettled<AnyObjectCreation>>,
         Array<AllSettled<AnyObjectCreation[]>>,
         Array<AllSettled<FileCreation>>,
         Array<AllSettled<FileCreation>>,
         Array<AllSettled<PlanResult>>
-        ] = await Promise.all([
+    ] = await Promise.all([
         allSettled(writers.objects),
         allSettled(writers.objectsBulk),
         allSettled(writers.blobs),
@@ -144,10 +138,12 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
 
     objectsBulkResults.forEach((o: AllSettled<AnyObjectCreation[]>) => {
         if (o.status === AllSettledStatus.FULFILLED) {
-            o.value.forEach(o2 => objectsResults.push(({
-                value: o2,
-                status: o.status
-            })));
+            o.value.forEach(o2 =>
+                objectsResults.push({
+                    value: o2,
+                    status: o.status
+                })
+            );
         } else {
             errors.push(o.reason);
         }
@@ -187,10 +183,7 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
         ),
 
         clobs: clobsResults.reduce(
-            (
-                acc: ClobCreationResult[],
-                o: AllSettled<FileCreation>
-            ): ClobCreationResult[] => {
+            (acc: ClobCreationResult[], o: AllSettled<FileCreation>): ClobCreationResult[] => {
                 if (o.status === AllSettledStatus.REJECTED) {
                     errors.push(o);
                 } else {
@@ -209,10 +202,7 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
         ),
 
         blobs: blobsResults.reduce(
-            (
-                acc: BlobCreationResult[],
-                o: AllSettled<FileCreation>
-            ): BlobCreationResult[] => {
+            (acc: BlobCreationResult[], o: AllSettled<FileCreation>): BlobCreationResult[] => {
                 if (o.status === AllSettledStatus.REJECTED) {
                     errors.push(o);
                 } else {
@@ -261,7 +251,7 @@ async function collectWriterResults (writers: PlanWritersPromises): Promise<Writ
  * @param {Array<*>} args - Arguments for the object-creation function of the given Plan module
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan
  */
-async function createNewPlanResult (
+async function createNewPlanResult(
     planOptions: PlanOptions,
     planHash: SHA256Hash,
     planObj: Plan,
@@ -279,7 +269,7 @@ async function createNewPlanResult (
     if (planStatus === CREATION_STATUS.EXISTS) {
         throw new Error(
             `Previous tmp. Plan ${planHash} (${planOptions.module}) already exists; ` +
-            'Either the Plan previously failed and was aborted, or it is already being run'
+                'Either the Plan previously failed and was aborted, or it is already being run'
         );
     }
 
@@ -313,7 +303,8 @@ async function createNewPlanResult (
     // it would have to filter the results in an extra step.
     // Note: Duplicates are allowed, we only check that all returns are versioned ONE objects.
     const objectCreatingPromise: Promise<AnyObjectCreation[]> = moduleExports.createObjects(
-        writeStorageApi, ...args
+        writeStorageApi,
+        ...args
     );
 
     // A Plan module's object creation function is only allowed to return object creation
@@ -351,10 +342,7 @@ async function createNewPlanResult (
             // Either a timeout or an error from the Plan module
         }
 
-        await rollback(
-            planHash,
-            await collectWriterResults(writers)
-        );
+        await rollback(planHash, await collectWriterResults(writers));
 
         throw err;
     }
@@ -376,7 +364,8 @@ async function createNewPlanResult (
     if (!everyResultIsOkay) {
         throw new TypeError(
             `Result of Plan ${planHash} not of type AnyObjectCreation[], ` +
-            'Plan result: ' + JSON.stringify(returnedResults, null, 4)
+                'Plan result: ' +
+                JSON.stringify(returnedResults, null, 4)
         );
     }
 
@@ -388,10 +377,12 @@ async function createNewPlanResult (
     // unsorted, the ONE to-microdata converter will sort the resulting subset of microdata
     // <span> tags for the given property, which may differ from the order here in the
     // arrays (which we cannot rely on).
-    planObj.child = writerResults.subPlans.map((child: SHA256Hash): Reference => ({
-        type: 'Reference',
-        hash: child
-    }));
+    planObj.child = writerResults.subPlans.map(
+        (child: SHA256Hash): Reference => ({
+            type: 'Reference',
+            hash: child
+        })
+    );
 
     planObj.object = writerResults.objects;
     planObj.clob = writerResults.clobs;
@@ -429,13 +420,10 @@ async function createNewPlanResult (
         // or updates the reverse maps for the target objects to point to the Plan object, something
         // the regular object storing functions for both versioned and unversioned objects does too
         // but not the low-level storage function that we used above.
-        referenceObjectsHandler(
-            planObj,
-            {
-                hash: planHash,
-                status
-            }
-        )
+        referenceObjectsHandler(planObj, {
+            hash: planHash,
+            status
+        })
     ]);
 
     return {
@@ -454,7 +442,7 @@ async function createNewPlanResult (
  * @param {Array<*>} args - Arguments for the object-creation function of the given Plan module
  * @returns {Promise<Plan>} Resolves with the Plan object (unsaved, just the JS object!)
  */
-async function buildInitialPlanObj (
+async function buildInitialPlanObj(
     planOptions: PlanOptions,
     pure: boolean,
     args: ReadonlyArray<unknown>
@@ -485,12 +473,13 @@ async function buildInitialPlanObj (
         // separate entry for the main module so that we know what the entry point was.
         // THIS IS ONLY SET if the Plan-module is a versioned ONE module. Core ONE library
         // modules like "lib/identity.js" don't have a hash because they are not in ONE storage.
-        moduleHash: moduleLoader.hash === undefined ?
-            undefined :
-            {
-                type: 'Reference',
-                hash: moduleLoader.hash
-            },
+        moduleHash:
+            moduleLoader.hash === undefined
+                ? undefined
+                : {
+                      type: 'Reference',
+                      hash: moduleLoader.hash
+                  },
         // The dependencies need to be saved for two reasons: A) To include *all*
         // code in the Plan(-hash), not just the main module, and B) to be able to
         // replay the Plan using the exact same code, since code modules could have been
@@ -501,12 +490,10 @@ async function buildInitialPlanObj (
         // need to sort here.
         // A) Versioned code modules in ONE storage: these are hashes pointing to "Module"
         // objects which point to code identified by a hash.
-        moduleDependency: moduleLoader.moduleDependencies.map(
-            (hash: SHA256Hash) => ({
-                type: 'Reference',
-                hash
-            })
-        ),
+        moduleDependency: moduleLoader.moduleDependencies.map((hash: SHA256Hash) => ({
+            type: 'Reference',
+            hash
+        })),
         // B) All other dependencies for which we only have a name, which may be a 3rd party
         // npm package but also a ONE core library module.
         namedDependency: moduleLoader.namedDependencies,
@@ -525,7 +512,7 @@ async function buildInitialPlanObj (
  * @param {Array<*>} args - Arguments for the object-creation function of the given Plan module
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan
  */
-async function createObjectsWithPurePlan (
+async function createObjectsWithPurePlan(
     planOptions: PlanOptions,
     args: ReadonlyArray<any>
 ): Promise<PlanResult> {
@@ -567,7 +554,7 @@ async function createObjectsWithPurePlan (
  * @param {Array<*>} args - Arguments for the object-creation function of the given Plan module
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan
  */
-async function createObjectsWithImpurePlan (
+async function createObjectsWithImpurePlan(
     planOptions: PlanOptions,
     args: ReadonlyArray<any>
 ): Promise<PlanResult> {
@@ -584,24 +571,22 @@ async function createObjectsWithImpurePlan (
  * @returns {undefined} Returns `undefined`
  * @throws {TypeError} Throws a `TypeError` if a problem is detected with a Plan function argument
  */
-function checkPlanParams (planOptions: PlanOptions): void {
+function checkPlanParams(planOptions: PlanOptions): void {
     if (!isObject(planOptions)) {
         throw new TypeError('Mandatory paremeter "planOptions" (object) is missing');
     }
 
     if (
         planOptions.versionMapPolicy !== undefined &&
-        (
-            !isObject(planOptions.versionMapPolicy) ||
-            Object.keys(planOptions.versionMapPolicy).some(
-                key => key !== '*' && !hasRecipe(key)
-            )
-        )
+        (!isObject(planOptions.versionMapPolicy) ||
+            Object.keys(planOptions.versionMapPolicy).some(key => key !== '*' && !hasRecipe(key)))
     ) {
         throw new TypeError(
-            'Invalid version map policy ' + JSON.stringify(planOptions.versionMapPolicy) + '.\n' +
-            'The version map policy parameter must be an object. The keys must be valid (known)' +
-            'ONE object types or "*" for a default policy.'
+            'Invalid version map policy ' +
+                JSON.stringify(planOptions.versionMapPolicy) +
+                '.\n' +
+                'The version map policy parameter must be an object. The keys must be valid (known)' +
+                'ONE object types or "*" for a default policy.'
         );
     }
 }
@@ -817,7 +802,7 @@ function checkPlanParams (planOptions: PlanOptions): void {
  * @param {...*} args
  * @returns {Promise<AnyObjectCreation[]>}
  */
-export async function createManyObjectsThroughPurePlan (
+export async function createManyObjectsThroughPurePlan(
     planOptions: PlanOptions,
     ...args: ReadonlyArray<any>
 ): Promise<any[]> {
@@ -837,7 +822,7 @@ export async function createManyObjectsThroughPurePlan (
  * @param {...*} args
  * @returns {Promise<AnyObjectCreation>}
  */
-export async function createSingleObjectThroughPurePlan (
+export async function createSingleObjectThroughPurePlan(
     planOptions: PlanOptions,
     ...args: ReadonlyArray<any>
 ): Promise<any> {
@@ -863,7 +848,7 @@ export async function createSingleObjectThroughPurePlan (
  * @param {...*} args
  * @returns {Promise<AnyObjectCreation>}
  */
-export async function createManyObjectsThroughImpurePlan (
+export async function createManyObjectsThroughImpurePlan(
     planOptions: PlanOptions,
     ...args: ReadonlyArray<any>
 ): Promise<any[]> {
@@ -883,7 +868,7 @@ export async function createManyObjectsThroughImpurePlan (
  * @param {...*} args
  * @returns {Promise<AnyObjectCreation>}
  */
-export async function createSingleObjectThroughImpurePlan (
+export async function createSingleObjectThroughImpurePlan(
     planOptions: PlanOptions,
     ...args: ReadonlyArray<any>
 ): Promise<any> {

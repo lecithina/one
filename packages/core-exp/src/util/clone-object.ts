@@ -23,7 +23,7 @@ import {isObject} from './type-checks';
  * @returns {Object} Returns a new object which is a clone of the given object's enumerable
  * properties
  */
-function cloneFunc<O extends any> (obj: O, seenObjects: Map<any, any>): O {
+function cloneFunc<O extends any>(obj: O, seenObjects: Map<any, any>): O {
     if (!isObject(obj)) {
         return obj;
     }
@@ -42,7 +42,6 @@ function cloneFunc<O extends any> (obj: O, seenObjects: Map<any, any>): O {
     const Constructor = obj.constructor;
 
     switch (Constructor) {
-
         // Implement other special objects here.
         case Array:
             // We cannot simply do Array.from(obj) because we need to look at each item in
@@ -66,14 +65,13 @@ function cloneFunc<O extends any> (obj: O, seenObjects: Map<any, any>): O {
             // Object
             objectClone = new Constructor();
             break;
-
     }
 
     // For cycle detection: When we detect one, recreate it in the new object by using the
     // object previously created as clone for the given original.
     seenObjects.set(obj, objectClone);
 
-    for (const prop of Reflect.ownKeys(obj as unknown as object)) {
+    for (const prop of Reflect.ownKeys((obj as unknown) as object)) {
         objectClone[prop] = isObject(obj[prop]) ? cloneFunc(obj[prop], seenObjects) : obj[prop];
     }
 
@@ -123,7 +121,7 @@ function cloneFunc<O extends any> (obj: O, seenObjects: Map<any, any>): O {
  * @returns {Object} Returns a new object which is a clone of the given object's enumerable
  * properties
  */
-export function clone<O extends any> (objectToBeCloned: O): O {
+export function clone<O extends any>(objectToBeCloned: O): O {
     // 2nd param for cycle detection: map of objects already seen -> first clone, to avoid creating
     // another clone. Creating - and hiding! - this Map is the reason why we have an inner and
     // this outer clone function.

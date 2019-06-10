@@ -51,7 +51,7 @@ import {isObject, isString} from './util/type-checks';
  * @param {...OneObjectType} objects - One or more ONE objects
  * @returns {Promise<ObjectCreation[]>}
  */
-export async function createObjects (
+export async function createObjects(
     WriteStorage: WriteStorageApi,
     ...objects: ReadonlyArray<OneVersionedObjectTypes>
 ): Promise<AnyObjectCreation[]> {
@@ -63,7 +63,8 @@ export async function createObjects (
         // this module.
         throw new TypeError(
             'Argument is an array but creation of multiple objects requires spreading; ' +
-            'argument: ' + JSON.stringify(objects[0])
+                'argument: ' +
+                JSON.stringify(objects[0])
         );
     }
 

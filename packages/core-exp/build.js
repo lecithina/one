@@ -257,9 +257,9 @@ async function processAllFiles(srcDir, targetDir, system) {
             }
         } else {
             await transformAndWriteJsFile(
-                srcDir.endsWith('system-' + system) ?
-                    targetDir.replace('system-' + system, 'system') :
-                    targetDir,
+                srcDir.endsWith('system-' + system)
+                    ? targetDir.replace('system-' + system, 'system')
+                    : targetDir,
                 srcDir,
                 file
             );

@@ -37,7 +37,7 @@ interface NamesAndLinks {
  * @param {Set<RecipeRule>} [links=new Set()] - All rules that inherit from another rule
  * @returns {NamesAndLinks}
  */
-function findAllNamesAndLinks (
+function findAllNamesAndLinks(
     rules: ReadonlyArray<RecipeRule>,
     names: Map<string, RecipeRule> = new Map(),
     links: Set<RecipeRule> = new Set()
@@ -82,9 +82,7 @@ function findAllNamesAndLinks (
  * @throws {TypeError} Throws a TypeError a) if there are multiple rules using the same name, or
  * b) if there is no rule of the name given in a link
  */
-export function findAllLinkedRules (
-    rules: ReadonlyArray<RecipeRule>
-): Map<RecipeRule, RecipeRule> {
+export function findAllLinkedRules(rules: ReadonlyArray<RecipeRule>): Map<RecipeRule, RecipeRule> {
     const {names, links}: NamesAndLinks = findAllNamesAndLinks(rules);
 
     const namedLinks: Map<RecipeRule, RecipeRule> = new Map();

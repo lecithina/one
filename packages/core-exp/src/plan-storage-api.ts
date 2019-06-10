@@ -38,7 +38,8 @@ import {
     FileCreation,
     PlanOptions,
     UnversionedObjectResult,
-    VersionedObjectResult, VersionMapUpdatePolicy,
+    VersionedObjectResult,
+    VersionMapUpdatePolicy,
     WriteStorageApi
 } from './storage';
 import {isVersionedObjectType} from './object-recipes';
@@ -62,10 +63,8 @@ import {isFunction} from './util/type-checks';
  * @param {function(PlanOptions,Array<*>):Promise<PlanResult>} createObjectsWithImpurePlan
  * @returns {PlanStorageApiAndWriters} A {@link PlanStorageApiAndWriters} object
  */
-export function createPlanStorageAPI (
-    {
-        versionMapPolicy = {} as VersionMapUpdatePolicy
-    }: PlanOptions,
+export function createPlanStorageAPI(
+    {versionMapPolicy = {} as VersionMapUpdatePolicy}: PlanOptions,
     planHash: SHA256Hash,
     checkPlanParams: (opt: PlanOptions) => void,
     createObjectsWithPurePlan: (opt: PlanOptions, args: ReadonlyArray<any>) => Promise<PlanResult>,
@@ -85,7 +84,7 @@ export function createPlanStorageAPI (
      * @param {OneUnversionedObjectTypes} obj
      * @returns {Promise<UnversionedObjectResult>}
      */
-    async function storeUnversionedObject<T extends OneUnversionedObjectTypes> (
+    async function storeUnversionedObject<T extends OneUnversionedObjectTypes>(
         obj: T
     ): Promise<UnversionedObjectResult<T>> {
         // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
@@ -105,7 +104,7 @@ export function createPlanStorageAPI (
      * @param {OneUnversionedObjectTypes} objs
      * @returns {Promise<UnversionedObjectResult[]>}
      */
-    async function storeUnversionedObjects<T extends OneUnversionedObjectTypes> (
+    async function storeUnversionedObjects<T extends OneUnversionedObjectTypes>(
         objs: ReadonlyArray<T>
     ): Promise<Array<UnversionedObjectResult<T>>> {
         // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
@@ -125,7 +124,7 @@ export function createPlanStorageAPI (
      * @param {OneVersionedObjectTypes} obj
      * @returns {Promise<VersionedObjectResult>}
      */
-    async function storeVersionedObject<T extends OneVersionedObjectTypes> (
+    async function storeVersionedObject<T extends OneVersionedObjectTypes>(
         obj: T
     ): Promise<VersionedObjectResult<T>> {
         const writerPromise = internalStoreVersionedObjectFn(
@@ -143,51 +142,47 @@ export function createPlanStorageAPI (
 
     const createSingleObjectFn = (
         pure: boolean
-    ): (opt: PlanOptions, ...args: ReadonlyArray<any>) => Promise<any> => async function (
-        planOptions: PlanOptions,
-        ...args: ReadonlyArray<any>
-    ): Promise<any> {
-        checkPlanParams(planOptions);
+    ): ((opt: PlanOptions, ...args: ReadonlyArray<any>) => Promise<any>) =>
+        async function(planOptions: PlanOptions, ...args: ReadonlyArray<any>): Promise<any> {
+            checkPlanParams(planOptions);
 
-        const plan: Promise<PlanResult> = pure ?
-            createObjectsWithPurePlan(planOptions, args) :
-            createObjectsWithImpurePlan(planOptions, args);
+            const plan: Promise<PlanResult> = pure
+                ? createObjectsWithPurePlan(planOptions, args)
+                : createObjectsWithImpurePlan(planOptions, args);
 
-        writers.subPlans.push(plan);
+            writers.subPlans.push(plan);
 
-        const planResult = await plan;
-        const nrResults = planResult.results.length;
+            const planResult = await plan;
+            const nrResults = planResult.results.length;
 
-        if (nrResults === 1) {
-            return planResult.results[0];
-        }
+            if (nrResults === 1) {
+                return planResult.results[0];
+            }
 
-        throw Error(
-            `Plan module ${planOptions.module} returned ${nrResults} objects instead of 1`
-        );
-    };
+            throw Error(
+                `Plan module ${planOptions.module} returned ${nrResults} objects instead of 1`
+            );
+        };
 
     const createManyObjectsFn = (
         pure: boolean
-    ): (opt: PlanOptions, ...args: ReadonlyArray<any>) => Promise<any[]> => async function (
-        planOptions: PlanOptions,
-        ...args: ReadonlyArray<any>
-    ): Promise<any[]> {
-        checkPlanParams(planOptions);
+    ): ((opt: PlanOptions, ...args: ReadonlyArray<any>) => Promise<any[]>) =>
+        async function(planOptions: PlanOptions, ...args: ReadonlyArray<any>): Promise<any[]> {
+            checkPlanParams(planOptions);
 
-        const plan: Promise<PlanResult> = pure ?
-            createObjectsWithPurePlan(planOptions, args) :
-            createObjectsWithImpurePlan(planOptions, args);
+            const plan: Promise<PlanResult> = pure
+                ? createObjectsWithPurePlan(planOptions, args)
+                : createObjectsWithImpurePlan(planOptions, args);
 
-        writers.subPlans.push(plan);
+            writers.subPlans.push(plan);
 
-        const planResult = await plan;
+            const planResult = await plan;
 
-        return planResult.results;
-    };
+            return planResult.results;
+        };
 
     const api: WriteStorageApi = {
-        storeUTF8Clob: async function (str: string): Promise<FileCreation> {
+        storeUTF8Clob: async function(str: string): Promise<FileCreation> {
             const writerPromise = storeUTF8Clob(str);
 
             writers.clobs.push(writerPromise);
@@ -195,28 +190,30 @@ export function createPlanStorageAPI (
             // The "await" (some day) allows a complete async. stacktrace
             return await writerPromise;
         },
-        createFileWriteStream: function (encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream {
+        createFileWriteStream: function(
+            encoding?: undefined | 'base64' | 'utf8'
+        ): SimpleWriteStream {
             const stream = createFileWriteStream(encoding);
 
             writers.blobs.push(stream.promise);
 
             return stream;
         },
-        storeNodeJSReadStream: isFunction(storeNodeJSReadStream) ?
-            function (readStream: NodeJS.ReadStream): Promise<FileCreation> {
-                // @ts-ignore - TS ignores the type refinement
-                const stream = storeNodeJSReadStream(readStream);
-                writers.blobs.push(stream);
-                return stream;
-            } :
-            undefined,
+        storeNodeJSReadStream: isFunction(storeNodeJSReadStream)
+            ? function(readStream: NodeJS.ReadStream): Promise<FileCreation> {
+                  // @ts-ignore - TS ignores the type refinement
+                  const stream = storeNodeJSReadStream(readStream);
+                  writers.blobs.push(stream);
+                  return stream;
+              }
+            : undefined,
         storeUnversionedObject,
         storeUnversionedObjects,
         storeVersionedObject,
-        storeObject: function <T extends OneObjectTypes> (obj: T): Promise<AnyObjectCreation> {
-            return isVersionedObjectType(obj.type) ?
-                storeVersionedObject(obj as OneVersionedObjectTypes) :
-                storeUnversionedObject(obj as OneUnversionedObjectTypes);
+        storeObject: function<T extends OneObjectTypes>(obj: T): Promise<AnyObjectCreation> {
+            return isVersionedObjectType(obj.type)
+                ? storeVersionedObject(obj as OneVersionedObjectTypes)
+                : storeUnversionedObject(obj as OneUnversionedObjectTypes);
         },
         createSingleObjectThroughPureSubPlan: createSingleObjectFn(true),
         createManyObjectsThroughPureSubPlan: createManyObjectsFn(true),

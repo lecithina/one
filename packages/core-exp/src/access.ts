@@ -25,11 +25,7 @@ import {
     IteratorCbParam
 } from './object-graph-iterator';
 import {getObjectByIdObj} from './storage-versioned-objects';
-import {
-    ensureReferenceObject,
-    ensureReferenceToIdect,
-    isReferenceToId
-} from './util/type-checks';
+import {ensureReferenceObject, ensureReferenceToIdect, isReferenceToId} from './util/type-checks';
 import {SET_ACCESS_MODE} from './storage-base-common';
 
 /**
@@ -39,7 +35,7 @@ import {SET_ACCESS_MODE} from './storage-base-common';
  * @throws {Error} If the object has any ID object links  the function throws an error whose name
  * is set to "StopIteratorError"
  */
-function stopIteratorIfIdLinkFound ({links}: IteratorCbParam): void {
+function stopIteratorIfIdLinkFound({links}: IteratorCbParam): void {
     if (links.idReferences.length > 0) {
         throw createStopIteratorError();
     }
@@ -52,14 +48,15 @@ function stopIteratorIfIdLinkFound ({links}: IteratorCbParam): void {
  * group, defaulting to an empty array if they are missing from the given input parameters
  * @throws {TypeError} If there are missing oir conflicting parameters a `TypeError` is thrown
  */
-function checkParams (accessRequest: SetAccessParam): PersonAndGroupIdRefs {
+function checkParams(accessRequest: SetAccessParam): PersonAndGroupIdRefs {
     if (
         accessRequest.mode !== SET_ACCESS_MODE.ADD &&
         accessRequest.mode !== SET_ACCESS_MODE.REPLACE
     ) {
         throw new TypeError(
             '"mode" must be set and have value Storage.SET_ACCESS_MODE.[ADD|REPLACE]; ' +
-            'Set-Access request: ' + JSON.stringify(accessRequest)
+                'Set-Access request: ' +
+                JSON.stringify(accessRequest)
         );
     }
 
@@ -79,13 +76,11 @@ function checkParams (accessRequest: SetAccessParam): PersonAndGroupIdRefs {
         ensureReferenceToIdect(accessRequest.id);
     }
 
-    const personIdRefs: ReferenceToId[] = accessRequest.person === undefined ?
-        [] :
-        accessRequest.person;
+    const personIdRefs: ReferenceToId[] =
+        accessRequest.person === undefined ? [] : accessRequest.person;
 
-    const groupIdRefs: ReferenceToId[] = accessRequest.group === undefined ?
-        [] :
-        accessRequest.group;
+    const groupIdRefs: ReferenceToId[] =
+        accessRequest.group === undefined ? [] : accessRequest.group;
 
     // NOTE: An empty array is allowed! This creates an Access objects without any grants, which
     // revokes any grants set in the previous version of the Access object. We place no
@@ -96,15 +91,12 @@ function checkParams (accessRequest: SetAccessParam): PersonAndGroupIdRefs {
     if (
         !Array.isArray(personIdRefs) ||
         !Array.isArray(groupIdRefs) ||
-        !(
-            personIdRefs.concat(groupIdRefs).every(
-                (item: unknown): boolean => isReferenceToId(item)
-            )
-        )
+        !personIdRefs.concat(groupIdRefs).every((item: unknown): boolean => isReferenceToId(item))
     ) {
         throw new TypeError(
             '"person" and "group" parameters must be arrays of ID reference objects; ' +
-            'Set-Access request: ' + JSON.stringify(accessRequest)
+                'Set-Access request: ' +
+                JSON.stringify(accessRequest)
         );
     }
 
@@ -119,21 +111,15 @@ function checkParams (accessRequest: SetAccessParam): PersonAndGroupIdRefs {
  * @param {SHA256Hash} hash - Hash pointing to a concrete object
  * @returns {Promise<boolean>}
  */
-async function graphHasIdLinks (hash: SHA256Hash): Promise<boolean> {
+async function graphHasIdLinks(hash: SHA256Hash): Promise<boolean> {
     // The callback stops the iterator if it encounters any ID link, which causes it to
     // stop the iteration and return `false`. If there is no ID link in any object in the
     // graph the iterator will finish and return `true`. The "await" enables the try/catch
     // for this promise.
-    return !(
-        await iterateGraphFromObject(
-            hash,
-            stopIteratorIfIdLinkFound,
-            {
-                topDown: false,
-                idObjectsLatestOnly: false
-            }
-        )
-    );
+    return !(await iterateGraphFromObject(hash, stopIteratorIfIdLinkFound, {
+        topDown: false,
+        idObjectsLatestOnly: false
+    }));
 }
 
 /**
@@ -144,7 +130,7 @@ async function graphHasIdLinks (hash: SHA256Hash): Promise<boolean> {
  * @returns {Promise<VersionedObjectResult>}
  * @throws {TypeError} If there are missing oir conflicting parameters a `TypeError` is thrown
  */
-async function setAccessForOneObject (
+async function setAccessForOneObject(
     WriteStorage: WriteStorageApi,
     accessRequest: SetAccessParam
 ): Promise<VersionedObjectResult<Access | IdAccess>> {
@@ -155,7 +141,7 @@ async function setAccessForOneObject (
     if (accessRequest.object !== undefined && accessRequest.id !== undefined) {
         throw new Error(
             'SetAccessParam: Only and exactly one of "object" or "id" must be set; ' +
-            JSON.stringify(accessRequest)
+                JSON.stringify(accessRequest)
         );
     }
 
@@ -183,8 +169,9 @@ async function setAccessForOneObject (
 
     if (accessRequest.mode === SET_ACCESS_MODE.ADD) {
         try {
-            const {obj: previousAccessObj}: VersionedObjectResult<Access | IdAccess> =
-                await getObjectByIdObj(accessObj);
+            const {
+                obj: previousAccessObj
+            }: VersionedObjectResult<Access | IdAccess> = await getObjectByIdObj(accessObj);
 
             accessObj.person.push(...previousAccessObj.person);
             accessObj.group.push(...previousAccessObj.group);
@@ -267,7 +254,7 @@ async function setAccessForOneObject (
  * @returns {Promise<VersionedObjectResult[]>} Returns the result of writing the Access
  * object.
  */
-export function createObjects (
+export function createObjects(
     WriteStorage: WriteStorageApi,
     accessRequests: SetAccessParam[]
 ): Promise<Array<VersionedObjectResult<Access | IdAccess>>> {

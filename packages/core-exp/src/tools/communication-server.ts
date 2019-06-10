@@ -51,7 +51,7 @@ const Groups: Map<string, Set<WebSocket>> = new Map();
  * @param {...*} args
  * @returns {undefined}
  */
-function log (...args: unknown[]): void {
+function log(...args: unknown[]): void {
     if (!suppressLogs) {
         console.log(...args);
     }
@@ -64,7 +64,7 @@ function log (...args: unknown[]): void {
  * @throws {TypeError} Throws an error if the given thing is not an object of type
  * RegistrationRequestMsg
  */
-function ensureRegistrationMsg (thing: unknown): RegistrationRequestMsg {
+function ensureRegistrationMsg(thing: unknown): RegistrationRequestMsg {
     if (!isObject(thing)) {
         throw new TypeError('Received data is not an object');
     }
@@ -85,7 +85,7 @@ function ensureRegistrationMsg (thing: unknown): RegistrationRequestMsg {
         throw new TypeError('Expected args to be a one-string array with the group name');
     }
 
-    return thing as unknown as RegistrationRequestMsg;
+    return (thing as unknown) as RegistrationRequestMsg;
 }
 
 /**
@@ -94,7 +94,7 @@ function ensureRegistrationMsg (thing: unknown): RegistrationRequestMsg {
  * @param {*} msg
  * @returns {undefined|string} Returns the group name or undefined
  */
-function registerNewClient (ws: WebSocket, msg: unknown): void | string {
+function registerNewClient(ws: WebSocket, msg: unknown): void | string {
     // NOTE: CLOSE CODES 4001, 4002
     // These magic numbers are used in ONE's websocket-promisifier module. No import() of the enum
     // used there because the comm.server may not have the ONE source code always available.
@@ -167,7 +167,7 @@ function registerNewClient (ws: WebSocket, msg: unknown): void | string {
  * message, or undefined if we ourselves are the sender
  * @returns {undefined}
  */
-function broadcastMessageToGroup (
+function broadcastMessageToGroup(
     groupName: string,
     message: string | ArrayBuffer,
     msgOriginWs?: WebSocket
@@ -195,7 +195,7 @@ let suppressLogs = false;
  * @param {WebSocket} ws
  * @returns {undefined}
  */
-function onConnection (ws: WebSocket): void {
+function onConnection(ws: WebSocket): void {
     log('A client connected.');
 
     // This variable is also used as "isConnected?" flag
@@ -270,7 +270,7 @@ function onConnection (ws: WebSocket): void {
  * @param {boolean} [options.silent= false]
  * @returns {undefined}
  */
-export function start ({
+export function start({
     host = 'localhost',
     port = 8000,
     silent = false
@@ -293,7 +293,7 @@ export function start ({
  * @static
  * @returns {undefined}
  */
-export function stop (): void {
+export function stop(): void {
     log('Closed WebSocket server');
 
     if (wss !== undefined) {

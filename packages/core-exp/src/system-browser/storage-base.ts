@@ -94,7 +94,7 @@ const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps'];
  * @returns {IDBDatabase} Returns the database instance
  * @throws {Error} Throws an error if the database has not yet been initialized
  */
-export function getDbInstance (): IDBDatabase {
+export function getDbInstance(): IDBDatabase {
     if (database === null) {
         throw new Error('DB not initialized');
     }
@@ -107,7 +107,7 @@ export function getDbInstance (): IDBDatabase {
  * @static
  * @returns {Promise<undefined>}
  */
-function wipeStorageFn (): Promise<void> {
+function wipeStorageFn(): Promise<void> {
     return new Promise((resolve, reject): void => {
         for (const type of STORAGE_TYPES) {
             const transaction: IDBTransaction = getDbInstance().transaction(type, 'readwrite');
@@ -145,7 +145,7 @@ function wipeStorageFn (): Promise<void> {
  * @returns {Promise<undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
-export function initStorage (
+export function initStorage(
     instanceIdHash: SHA256Hash,
     _createIfMissing: boolean = false,
     wipeStorage: boolean = false,
@@ -166,9 +166,8 @@ export function initStorage (
 
         request.onerror = (): void => reject(request.error);
 
-        request.onblocked = (): void => reject(
-            new Error(`Upgrade of database "${name}" blocked by open connections`)
-        );
+        request.onblocked = (): void =>
+            reject(new Error(`Upgrade of database "${name}" blocked by open connections`));
 
         // Create the ObjectStores. If the event handler exits successfully, the success-handler
         // of the "open database" request will then be triggered.
@@ -178,12 +177,8 @@ export function initStorage (
             const db: IDBDatabase = request.result;
 
             // See https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/onerror
-            db.onerror = () => reject(
-                new Error(`Error opening database "${db.name}"`)
-            );
-            db.onabort = () => reject(
-                new Error(`Opening of database "${db.name}" aborted`)
-            );
+            db.onerror = () => reject(new Error(`Error opening database "${db.name}"`));
+            db.onabort = () => reject(new Error(`Opening of database "${db.name}" aborted`));
 
             db.onclose = ignore => undefined;
 
@@ -211,7 +206,9 @@ export function initStorage (
             database = request.result;
 
             if (wipeStorage) {
-                wipeStorageFn().then(resolve).catch(reject);
+                wipeStorageFn()
+                    .then(resolve)
+                    .catch(reject);
             } else {
                 resolve();
             }
@@ -229,7 +226,7 @@ export function initStorage (
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
-export function readUTF8TextFile (
+export function readUTF8TextFile(
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise<string> {
@@ -256,9 +253,7 @@ export function readUTF8TextFile (
         // We should not have any "undefined" values for any key in the database.
         request.onsuccess = (): void => {
             if (request.result === undefined) {
-                reject(
-                    decorateAsFileNotFoundError(new Error(), filename, type)
-                );
+                reject(decorateAsFileNotFoundError(new Error(), filename, type));
             } else if (typeof request.result === 'string') {
                 // For a read task we can resolve from the request's success handler, no need to
                 // wait for the transaction's "oncomplete" handler.
@@ -285,7 +280,7 @@ export function readUTF8TextFile (
  * creation status string (new, exists).
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
  */
-export function writeUTF8TextFile (
+export function writeUTF8TextFile(
     contents: string,
     filename: string,
     type: StorageDirTypes = 'objects'
@@ -357,7 +352,7 @@ export function writeUTF8TextFile (
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-export function writeUTF8SystemMapFile (
+export function writeUTF8SystemMapFile(
     contents: string,
     filename: string,
     type: 'version-maps' | 'reverse-maps'
@@ -421,7 +416,7 @@ export function writeUTF8SystemMapFile (
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-export function appendUTF8SystemMapFile (
+export function appendUTF8SystemMapFile(
     contents: string,
     filename: string,
     type: 'reverse-maps' | 'version-maps'
@@ -492,7 +487,7 @@ export function appendUTF8SystemMapFile (
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
-export async function getNCharacters (
+export async function getNCharacters(
     filename: string,
     position: number = 0,
     length: number = 100
@@ -513,10 +508,7 @@ export async function getNCharacters (
  * @returns {Promise<boolean>}
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-export function exists (
-    filename: string,
-    type: StorageDirTypes = 'objects'
-): Promise<boolean> {
+export function exists(filename: string, type: StorageDirTypes = 'objects'): Promise<boolean> {
     return new Promise((resolve, reject): void => {
         if (filename === undefined) {
             throw new TypeError('No filename given');
@@ -542,7 +534,7 @@ export function exists (
  * @returns {Promise<string[]>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-export function listAllObjectHashes (): Promise<SHA256Hash[]> {
+export function listAllObjectHashes(): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = getDbInstance().transaction('objects');
 
@@ -564,7 +556,7 @@ export function listAllObjectHashes (): Promise<SHA256Hash[]> {
  * @returns {Promise<string[]>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-export function listAllIdHashes (): Promise<SHA256Hash[]> {
+export function listAllIdHashes(): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = getDbInstance().transaction('version-maps');
 
@@ -586,7 +578,7 @@ export function listAllIdHashes (): Promise<SHA256Hash[]> {
  * @returns {Promise<string[]>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-export function listAllReverseMapNames (): Promise<string[]> {
+export function listAllReverseMapNames(): Promise<string[]> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = getDbInstance().transaction('reverse-maps');
 
@@ -612,9 +604,7 @@ export function listAllReverseMapNames (): Promise<string[]> {
  * @returns {Promise<string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
  * if the given string does not look like ONE object microdata
  */
-export async function getFileType (
-    hash: SHA256Hash
-): Promise<string | 'BINARY'> {
+export async function getFileType(hash: SHA256Hash): Promise<string | 'BINARY'> {
     const firstChars = await getNCharacters(hash);
 
     return getTypeFromMicrodata(firstChars);
@@ -633,7 +623,7 @@ export async function getFileType (
  * @param {string} str - A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
-export async function storeUTF8Clob (str: string): Promise<FileCreation> {
+export async function storeUTF8Clob(str: string): Promise<FileCreation> {
     if (str === undefined || str.length === 0) {
         throw new TypeError('String undefined or it has zero length');
     }
@@ -664,7 +654,7 @@ type StoreObjTriple<T extends OneUnversionedObjectTypes> = [T, string, SHA256Has
  * @param {Array<*>} data
  * @returns {Promise<UnversionedObjectResult>}
  */
-function storeObjs<T extends OneUnversionedObjectTypes> (
+function storeObjs<T extends OneUnversionedObjectTypes>(
     data: Array<[T, string, SHA256Hash]>
 ): Promise<Array<UnversionedObjectResult<T>>> {
     return new Promise((resolve, reject): void => {
@@ -716,7 +706,7 @@ function storeObjs<T extends OneUnversionedObjectTypes> (
  * @returns {Promise<UnversionedObjectResult[]>} A promise with the result of the object
  * creation.
  */
-export async function storeUnversionedObjects<T extends OneUnversionedObjectTypes> (
+export async function storeUnversionedObjects<T extends OneUnversionedObjectTypes>(
     objs: ReadonlyArray<T>
 ): Promise<Array<UnversionedObjectResult<T>>> {
     return storeObjs(
@@ -725,11 +715,7 @@ export async function storeUnversionedObjects<T extends OneUnversionedObjectType
                 async (obj: T): Promise<StoreObjTriple<T>> => {
                     const microdata = convertObjToMicrodata(obj);
 
-                    return [
-                        obj,
-                        microdata,
-                        await createCryptoHash(microdata)
-                    ];
+                    return [obj, microdata, await createCryptoHash(microdata)];
                 }
             )
         )

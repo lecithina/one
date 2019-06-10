@@ -42,7 +42,9 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
  * {@link util/promise.module:ts.createTrackingPromise|tracking promise}
  * for 3rd parties to get the result when the stream ends (stream completed or error)
  */
-export interface SimpleReadStream<T extends undefined | 'base64' | 'utf8' = undefined | 'base64' | 'utf8'> {
+export interface SimpleReadStream<
+    T extends undefined | 'base64' | 'utf8' = undefined | 'base64' | 'utf8'
+> {
     encoding: T;
     onData: EventSourceConsumer<T extends undefined ? ArrayBuffer : string>;
     pause: () => void;
@@ -164,7 +166,7 @@ import {EventSourceConsumer} from './util/event-source';
  * @returns {FileNotFoundError} Returns the error object received as input after modifying it to
  * be a FileNotFoundError
  */
-export function decorateAsFileNotFoundError (
+export function decorateAsFileNotFoundError(
     err: Error,
     file: string,
     type: StorageDirTypes
@@ -264,7 +266,7 @@ let tempFileNameCounter = 0;
  * @static
  * @returns {string} A randomly created temporary filename
  */
-export function createTempFileName (): string {
+export function createTempFileName(): string {
     // If we assume 1000 requests to create temporary files per second there will be duplicate and
     // non-integer-based string generated about every 285,616 years:
     // Number.MAX_SAFE_INTEGER / (1000 * 60 * 60 * 24 * 365)

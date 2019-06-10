@@ -41,7 +41,7 @@ declare module '@OneCoreTypes' {
      * @private
      * @typedef {Object} AnyObject
      */
-    export type AnyObject = Record<string, any>
+    export type AnyObject = Record<string, any>;
 
     /**
      * ONE microdata object properties can store one of these types:
@@ -64,7 +64,7 @@ declare module '@OneCoreTypes' {
      * @typedef {("string"|"boolean"|"number"|'regexp'|"object"|"Map"|"Set")} ValueTypeStrings
      */
     export type ValueTypeStrings =
-        'string'
+        | 'string'
         | 'boolean'
         | 'number'
         | 'regexp'
@@ -252,8 +252,11 @@ declare module '@OneCoreTypes' {
      *   AppUnversionedObjectTypes | AppVersionedObjectTypes
      * } OneObjectTypes
      */
-    export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes |
-        OneIdObjectTypes | OneIdObjectTypes;
+    export type OneObjectTypes =
+        | OneUnversionedObjectTypes
+        | OneVersionedObjectTypes
+        | OneIdObjectTypes
+        | OneIdObjectTypes;
 
     /**
      * There are two Access objects that are identical in structure and purpose except for in name:
@@ -1081,18 +1084,18 @@ declare module '@OneCoreTypes' {
     export interface RecipeRule {
         itemprop: string;
         makeHref?: boolean;
-        referenceTo?: Set<OneObjectTypeNames | '*'>;  // Reference or included ("imploded") objects
-        idReferenceTo?: Set<OneVersionedObjectTypeNames | '*'>;  // Reference to (virtual) ID
-                                                                 // objects
-        clobReference?: boolean;  // Reference to CLOB file
-        blobReference?: boolean;  // Reference to BLOB file
+        referenceTo?: Set<OneObjectTypeNames | '*'>; // Reference or included ("imploded") objects
+        idReferenceTo?: Set<OneVersionedObjectTypeNames | '*'>; // Reference to (virtual) ID
+        // objects
+        clobReference?: boolean; // Reference to CLOB file
+        blobReference?: boolean; // Reference to BLOB file
         isId?: boolean;
         list?: 'orderedByONE' | 'orderedByApp';
         // The next four are used inside the four Reference types
-        hashLink?: boolean;  // ONE object link (plain hash - reserved for Reference objects)
-        idLink?: boolean;    // ID object link (plain hash - reserved for Reference objects)
-        blobLink?: boolean;  // BLOB file link (plain hash)
-        clobLink?: boolean;  // CLOB file link (plain hash)
+        hashLink?: boolean; // ONE object link (plain hash - reserved for Reference objects)
+        idLink?: boolean; // ID object link (plain hash - reserved for Reference objects)
+        blobLink?: boolean; // BLOB file link (plain hash)
+        clobLink?: boolean; // CLOB file link (plain hash)
         valueType?: ValueTypeStrings;
         regexp?: RegExp;
         optional?: boolean;

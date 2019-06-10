@@ -34,7 +34,7 @@ const uint8ArrayToHex = (array: Uint8Array): string => {
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
  * input string
  */
-export async function createCryptoHash (s: string): Promise<SHA256Hash> {
+export async function createCryptoHash(s: string): Promise<SHA256Hash> {
     const encoder: TextEncoder = new TextEncoder();
 
     const hashBuffer: ArrayBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(s));
@@ -50,8 +50,6 @@ export async function createCryptoHash (s: string): Promise<SHA256Hash> {
  * @returns {string} A random string consisting of hexadecimal characters of the given length or 64
  * characters long
  */
-export function createRandomHexString (length: number = 80): string {
-    return uint8ArrayToHex(
-        window.crypto.getRandomValues(new Uint8Array(Math.floor(length / 2)))
-    );
+export function createRandomHexString(length: number = 80): string {
+    return uint8ArrayToHex(window.crypto.getRandomValues(new Uint8Array(Math.floor(length / 2))));
 }

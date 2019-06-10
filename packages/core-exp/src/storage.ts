@@ -181,9 +181,9 @@ export interface VersionMapEntry {
  * @global
  * @typedef {(UnversionedObjectResult|VersionedObjectResult)} AnyObjectCreation
  */
-export type AnyObjectCreation = UnversionedObjectResult<OneUnversionedObjectTypes> |
-    VersionedObjectResult<OneVersionedObjectTypes>;
-
+export type AnyObjectCreation =
+    | UnversionedObjectResult<OneUnversionedObjectTypes>
+    | VersionedObjectResult<OneVersionedObjectTypes>;
 
 // ===========================================================================================
 // Plans
@@ -406,7 +406,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  *     VersionMapUpdatePolicy
  */
 export type VersionMapUpdatePolicy = {
-    [type in OneVersionedObjectTypeNames | '*']?: VersionUpdatePolicyValues
+    [type in OneVersionedObjectTypeNames | '*']?: VersionUpdatePolicyValues;
 };
 
 /**
@@ -515,9 +515,13 @@ export interface WriteStorageApi {
     storeUTF8Clob: (str: string) => Promise<FileCreation>;
     createFileWriteStream: (encoding?: undefined | 'base64' | 'utf8') => SimpleWriteStream;
     storeNodeJSReadStream?: (readStream: NodeJS.ReadStream) => Promise<FileCreation>;
-    storeUnversionedObject: <T extends OneUnversionedObjectTypes> (obj: T) => Promise<UnversionedObjectResult<T>>;
-    storeVersionedObject: <T extends OneVersionedObjectTypes> (obj: T) => Promise<VersionedObjectResult<T>>;
-    storeObject: <T extends OneObjectTypes> (obj: T) => Promise<AnyObjectCreation>;
+    storeUnversionedObject: <T extends OneUnversionedObjectTypes>(
+        obj: T
+    ) => Promise<UnversionedObjectResult<T>>;
+    storeVersionedObject: <T extends OneVersionedObjectTypes>(
+        obj: T
+    ) => Promise<VersionedObjectResult<T>>;
+    storeObject: <T extends OneObjectTypes>(obj: T) => Promise<AnyObjectCreation>;
     createSingleObjectThroughPureSubPlan: (
         planOptions: PlanOptions,
         ...args: ReadonlyArray<any>
@@ -535,7 +539,9 @@ export interface WriteStorageApi {
         ...args: ReadonlyArray<any>
     ) => Promise<Array<VersionedObjectResult<any>>>;
     // TODO: Just a test
-    storeUnversionedObjects: <T extends OneUnversionedObjectTypes> (objs: ReadonlyArray<T>) => Promise<Array<UnversionedObjectResult<T>>>;
+    storeUnversionedObjects: <T extends OneUnversionedObjectTypes>(
+        objs: ReadonlyArray<T>
+    ) => Promise<Array<UnversionedObjectResult<T>>>;
 }
 
 import {
@@ -657,7 +663,7 @@ export {onVersionedObj} from './storage-versioned-objects';
  * @param {SHA256Hash} hash - Hash of a text file in storage
  * @returns {Promise<string>} The content of the text file with the given hash
  */
-export async function getTextFile (hash: SHA256Hash): Promise<string> {
+export async function getTextFile(hash: SHA256Hash): Promise<string> {
     const contents = await readUTF8TextFile(hash);
 
     if (contents.startsWith(MICRODATA_START)) {
@@ -680,7 +686,7 @@ export async function getTextFile (hash: SHA256Hash): Promise<string> {
  * @param {SHA256Hash} hash - Hash of a ONE object in storage
  * @returns {Promise<string>} The microdata of the ONE object with the given hash
  */
-export async function getObjectAsMicrodata (hash: SHA256Hash): Promise<string> {
+export async function getObjectAsMicrodata(hash: SHA256Hash): Promise<string> {
     const contents = await readUTF8TextFile(hash);
 
     if (contents.startsWith(MICRODATA_START)) {
@@ -918,7 +924,7 @@ export {getAllVersionMapEntries} from './version-map-query';
  * The promise is rejected with an Error object whose name is set to "FileNotFoundError" if the
  * object does not exist.
  */
-export async function listVersionsByIdObj (
+export async function listVersionsByIdObj(
     obj: Readonly<OneVersionedObjectTypes>
 ): Promise<VersionMapEntry[]> {
     const idHash = await calculateIdHashOfObj(obj);

@@ -45,7 +45,7 @@ import {concatArrays} from './util/function';
  * there most current version should be used.
  * @returns {Promise<undefined>}
  */
-export async function referenceObjectsHandler (
+export async function referenceObjectsHandler(
     obj: Readonly<OneObjectTypes>,
     writeResult: FileCreation,
     objIdHash?: SHA256Hash
@@ -81,15 +81,14 @@ export async function referenceObjectsHandler (
     //     Update the reverse map belonging to the referenced object by adding an entry
     //     that points back to the current object `obj`
 
-    const reverseIndexReferenceWriterPromises: Array<Promise<void>> =
-        allLinks.references.map(async (hash: SHA256Hash): Promise<void> => {
+    const reverseIndexReferenceWriterPromises: Array<Promise<void>> = allLinks.references.map(
+        async (hash: SHA256Hash): Promise<void> => {
             // A reverse map belongs to the referenced object. Reverse maps of versioned objects
             // are for all versions and their names are therefore based on the ID hash.
             const idHash = await getIdHash(hash);
 
-            const mapName = idHash === undefined ?
-                hash + '.H.to.' + obj.type :
-                idHash + '.I.to.' + obj.type;
+            const mapName =
+                idHash === undefined ? hash + '.H.to.' + obj.type : idHash + '.I.to.' + obj.type;
 
             // Ignore the returned FileCreationStatus value
             await createReverseMapOrAppendEntry(
@@ -102,10 +101,11 @@ export async function referenceObjectsHandler (
                 // #4: (Back) to ID hash, if the #3 referencing object is versioned
                 objIdHash
             );
-        });
+        }
+    );
 
-    const reverseIndexIdReferenceWriterPromises: Array<Promise<void>> =
-        allLinks.idReferences.map(async (hash: SHA256Hash): Promise<void> => {
+    const reverseIndexIdReferenceWriterPromises: Array<Promise<void>> = allLinks.idReferences.map(
+        async (hash: SHA256Hash): Promise<void> => {
             // A reverse map belongs to the referenced object. Reverse maps of versioned objects
             // are for all versions and their names are therefore based on the ID hash.
             const mapName = hash + '.I.to.' + obj.type;
@@ -121,23 +121,25 @@ export async function referenceObjectsHandler (
                 // #4: (Back) to ID hash, if the #3 referencing object is versioned
                 objIdHash
             );
-        });
+        }
+    );
 
-    const reverseIndexBlobReferenceWriterPromises: Array<Promise<void>> =
-        concatArrays(allLinks.blobs, allLinks.clobs)
-        .map(async hash => {
-            // Ignore the returned FileCreationStatus value
-            await createReverseMapOrAppendEntry(
-                // #1: Map name depends on the reference target
-                hash + '.H.to.' + obj.type,
-                // #2: (Back) from hash - target of the reference (normal or ID reference)
-                hash,
-                // #3: (Back) to hash - the new object that contains the reference
-                writeResult.hash,
-                // #4: (Back) to ID hash, if the #3 referencing object is versioned
-                objIdHash
-            );
-        });
+    const reverseIndexBlobReferenceWriterPromises: Array<Promise<void>> = concatArrays(
+        allLinks.blobs,
+        allLinks.clobs
+    ).map(async hash => {
+        // Ignore the returned FileCreationStatus value
+        await createReverseMapOrAppendEntry(
+            // #1: Map name depends on the reference target
+            hash + '.H.to.' + obj.type,
+            // #2: (Back) from hash - target of the reference (normal or ID reference)
+            hash,
+            // #3: (Back) to hash - the new object that contains the reference
+            writeResult.hash,
+            // #4: (Back) to ID hash, if the #3 referencing object is versioned
+            objIdHash
+        );
+    });
 
     // Synchronous process of cresting the promises deliberately kept out of this try/catch.
     // The "await" (some day) allows a complete async. stacktrace

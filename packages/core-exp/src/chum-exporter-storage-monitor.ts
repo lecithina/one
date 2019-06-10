@@ -77,10 +77,7 @@ import {
 } from '@OneCoreTypes';
 import {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {VersionedObjectResult} from './storage';
-import {
-    findForGroup as findAccessForGroup,
-    isAccessObjectForPerson
-} from './find-access-objects';
+import {findForGroup as findAccessForGroup, isAccessObjectForPerson} from './find-access-objects';
 import {
     createNeverFailAsyncErrorWrapper,
     NeverFailAsyncErrorWrappedFn,
@@ -107,7 +104,11 @@ const createOnNewGroupObjectFn = (
 ): Promise<void> => {
     MessageBus.send('log', 'onNewGroupObjectFn: ' + JSON.stringify(newGroupObjectData));
 
-    if (!newGroupObjectData.obj.personId.some((idRef: ReferenceToId) => idRef.idHash === personIdUsedByRemote)) {
+    if (
+        !newGroupObjectData.obj.personId.some(
+            (idRef: ReferenceToId) => idRef.idHash === personIdUsedByRemote
+        )
+    ) {
         return;
     }
 
@@ -178,29 +179,23 @@ const createOnNewAccessObjectFn = (
 const createIterateOverNewObjectVersionFn = (
     collector: HashesCollectorFn,
     idObjectsLatestOnly: boolean
-): GraphIteratorFn => async (
-    {hash, timestamp}: HashAndIdHashAndTimestamp
-): Promise<boolean> => {
+): GraphIteratorFn => async ({hash, timestamp}: HashAndIdHashAndTimestamp): Promise<boolean> => {
     // The "await" (some day) allows a complete async. stacktrace
-    return await iterateGraphFromObject(
-        hash,
-        collector,
-        {
-            // IMPORTANT - leave nodes first. This means that the remote importer that asks for
-            // a ONE object can be sure that it already received at least all the hashes of all
-            // dependencies, because the parent will come _after_all its direct and indirect
-            // children in the flat array of hashes of accessible objects. This means the remote
-            // importer can rely on either having the dependency (just retrieved or it already
-            // had it previously), or that there is an active transfer and an unfulfilled
-            // promise for the transfer to wait for. This is to ensure that the importer does
-            // not write an object until all dependencies have been saved: While we create a
-            // flat list and perform all transfers in parallel the partial sequentialization is
-            // implemented per received object on the side of the importer.
-            topDown: false,
-            idObjectsLatestOnly,
-            rootCreationTimestamp: timestamp
-        }
-    );
+    return await iterateGraphFromObject(hash, collector, {
+        // IMPORTANT - leave nodes first. This means that the remote importer that asks for
+        // a ONE object can be sure that it already received at least all the hashes of all
+        // dependencies, because the parent will come _after_all its direct and indirect
+        // children in the flat array of hashes of accessible objects. This means the remote
+        // importer can rely on either having the dependency (just retrieved or it already
+        // had it previously), or that there is an active transfer and an unfulfilled
+        // promise for the transfer to wait for. This is to ensure that the importer does
+        // not write an object until all dependencies have been saved: While we create a
+        // flat list and perform all transfers in parallel the partial sequentialization is
+        // implemented per received object on the side of the importer.
+        topDown: false,
+        idObjectsLatestOnly,
+        rootCreationTimestamp: timestamp
+    });
 };
 
 /**
@@ -238,17 +233,13 @@ const createOnNewVersionedObjectFn = (
 
     switch (newObjectData.obj.type) {
         case 'Group':
-            await onNewGroupObjFn(
-                newObjectData as VersionedObjectResult<Group>
-            );
+            await onNewGroupObjFn(newObjectData as VersionedObjectResult<Group>);
             break;
 
         case 'Access':
         case 'AccessMutable':
         case 'IdAccess':
-            await onNewAccessObjFn(
-                newObjectData as VersionedObjectResult<Access | IdAccess>
-            );
+            await onNewAccessObjFn(newObjectData as VersionedObjectResult<Access | IdAccess>);
             break;
 
         default: {
@@ -277,17 +268,15 @@ const createOnNewVersionedObjectFn = (
  * @param {boolean} options.idObjectsLatestOnly
  * @returns {function()} Returns a function that stops the storage monitoring
  */
-export function initStorageMonitor (
-    {
-        keepRunning,
-        onError,
-        personIdUsedByRemote,
-        hasIdLinkHash,
-        processAccessObjData,
-        onIteratorObject,
-        idObjectsLatestOnly
-    }: StorageMonitorOptions
-): () => void {
+export function initStorageMonitor({
+    keepRunning,
+    onError,
+    personIdUsedByRemote,
+    hasIdLinkHash,
+    processAccessObjData,
+    onIteratorObject,
+    idObjectsLatestOnly
+}: StorageMonitorOptions): () => void {
     if (!keepRunning) {
         // Nothing to do => nothing to undo
         return () => undefined;

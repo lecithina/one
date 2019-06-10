@@ -25,10 +25,7 @@ import {getDbInstance} from './storage-base';
  * @throws {TypeError} Throws a `TypeError` if no filename is given of the IndexedDB database
  * has not yet been initialized
  */
-export function deleteFile (
-    filename: string,
-    type: StorageDirTypes = 'objects'
-): Promise<void> {
+export function deleteFile(filename: string, type: StorageDirTypes = 'objects'): Promise<void> {
     return new Promise((resolve, reject): void => {
         // Errors created inside the promise because this could legitimately happen in production.
         // NOTE: throw synchronous errors (also prevents any further execution of the function),

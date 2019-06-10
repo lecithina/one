@@ -26,11 +26,7 @@
  *
  * ********************************************************************************************* */
 
-import {
-    OneObjectTypeNames,
-    RecipeRule,
-    ValueTypeStrings
-} from '@OneCoreTypes';
+import {OneObjectTypeNames, RecipeRule, ValueTypeStrings} from '@OneCoreTypes';
 import {unescapeFromHtml} from './microdata-to-object';
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
 
@@ -56,7 +52,7 @@ interface ValueAndPosition<T> {
  * @param {string} value
  * @returns {string}
  */
-function wrapStringValuesInQuotes (type: ValueTypeStrings = 'string', value: string): string {
+function wrapStringValuesInQuotes(type: ValueTypeStrings = 'string', value: string): string {
     const escapedValue = unescapeFromHtml(value).replace(/"/g, '\\"');
 
     // See object-recipes: string, boolean, number, object, and the latter is a string too since
@@ -83,7 +79,7 @@ function wrapStringValuesInQuotes (type: ValueTypeStrings = 'string', value: str
  * rule.valueType property, which if not present is assumed to be "string".
  * @throws {Error}
  */
-function parseValue (
+function parseValue(
     html: string,
     position: number,
     rule: RecipeRule
@@ -102,11 +98,7 @@ function parseValue (
 
     if (refType !== undefined) {
         // An included object.
-        const {value, position: newPosition} = parseObject(
-            html,
-            position,
-            rule.itemprop
-        );
+        const {value, position: newPosition} = parseObject(html, position, rule.itemprop);
 
         return {
             value,
@@ -139,9 +131,9 @@ function parseValue (
     // a) simple value <span itemprop="name">${value}</span>
     // b) reference value <a itemprop="hash" href="${hash}">${hash}</a>
     if (rule.makeHref) {
-        startStr = `<a itemprop="${rule.itemprop}" href="`;  // ..."> (64 + 2 characters)
+        startStr = `<a itemprop="${rule.itemprop}" href="`; // ..."> (64 + 2 characters)
         endStr = '</a>';
-        startStrLen = startStr.length + 66;  // + {hash}"> = 64 + 2
+        startStrLen = startStr.length + 66; // + {hash}"> = 64 + 2
     } else {
         startStr = `<span itemprop="${rule.itemprop}">`;
         startStrLen = startStr.length;
@@ -158,10 +150,10 @@ function parseValue (
     // Slice between the end of the opening tag and the beginning of the closing tag.
     // Example: <span itemprop="name">My Name</span> => returns "My Name"
     const valueStr = html.slice(
-        position + startStrLen,  // from
+        position + startStrLen, // from
         // Don't match the entire end-tag because this would miss errors in the HTML, just
         // look for the next "<" character that starts the next tag!
-        html.indexOf('<', position + startStrLen)  // to
+        html.indexOf('<', position + startStrLen) // to
     );
 
     if (!html.startsWith(endStr, position + startStrLen + valueStr.length)) {
@@ -188,7 +180,7 @@ function parseValue (
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  */
-function parseArray (
+function parseArray(
     html: string,
     position: number,
     rule: RecipeRule
@@ -210,9 +202,12 @@ function parseArray (
     return {
         // Intentional: Only when "optional===true" may a missing array value be returned as
         // "undefined", otherwise we always return an empty array.
-        value: values.length === 0 && rule.optional ?
-            undefined :
-            values.length > 0 ? '[' + values.join(',') + ']' : '[]',
+        value:
+            values.length === 0 && rule.optional
+                ? undefined
+                : values.length > 0
+                ? '[' + values.join(',') + ']'
+                : '[]',
         position: newPosition
     };
 }
@@ -227,7 +222,7 @@ function parseArray (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-function parseNestedData (
+function parseNestedData(
     html: string,
     rules: ReadonlyArray<RecipeRule>,
     position: number,
@@ -263,11 +258,12 @@ function parseNestedData (
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
-        ({value, position: newPosition} = actualRule.list === undefined ?
-            // Returns one value (string|number|boolean|Object)
-            parseValue(html, newPosition, actualRule) :
-            // Returns array of (string|number|boolean|Object)
-            parseArray(html, newPosition, actualRule));
+        ({value, position: newPosition} =
+            actualRule.list === undefined
+                ? // Returns one value (string|number|boolean|Object)
+                  parseValue(html, newPosition, actualRule)
+                : // Returns array of (string|number|boolean|Object)
+                  parseArray(html, newPosition, actualRule));
 
         if (value === undefined && actualRule.optional !== true) {
             throw new Error(
@@ -311,7 +307,7 @@ function parseNestedData (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-function parseData (
+function parseData(
     html: string,
     position: number,
     rules: ReadonlyArray<RecipeRule>
@@ -329,11 +325,12 @@ function parseData (
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
-        ({value, position: newPosition} = actualRule.list === undefined ?
-            // Returns one value (string|number|boolean|Object)
-            parseValue(html, newPosition, actualRule) :
-            // Returns array of (string|number|boolean|Object)
-            parseArray(html, newPosition, actualRule));
+        ({value, position: newPosition} =
+            actualRule.list === undefined
+                ? // Returns one value (string|number|boolean|Object)
+                  parseValue(html, newPosition, actualRule)
+                : // Returns array of (string|number|boolean|Object)
+                  parseArray(html, newPosition, actualRule));
 
         if (value === undefined && actualRule.optional !== true) {
             throw new Error(
@@ -377,7 +374,7 @@ function parseData (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-function parseObject (
+function parseObject(
     html: string,
     position: number,
     itemprop?: string
@@ -387,10 +384,8 @@ function parseObject (
     const startStr = `<span${
         // The outermost frame enclosing the ONE object does not have an "itemprop" attribute,
         // but an included object does have this attribute in its outer frame.
-        itemprop === undefined ?
-            '' :
-            ` itemprop="${itemprop}"`
-        } itemscope itemtype="http://refin.io/`;  // +'">'
+        itemprop === undefined ? '' : ` itemprop="${itemprop}"`
+    } itemscope itemtype="http://refin.io/`; // +'">'
 
     // Example: <span itemscope itemtype="http://refin.io/OneTest$Email">...inner html...</span>
     // returns {type:'OneTest$Email', html:[inner html]}
@@ -411,8 +406,8 @@ function parseObject (
     // Find the type string: between the end of startStr and "> completing the tag
     const type: OneObjectTypeNames = ensureRecipe(
         html.slice(
-            position + startStr.length,  // from
-            html.indexOf('">', position + startStr.length)  // to
+            position + startStr.length, // from
+            html.indexOf('">', position + startStr.length) // to
         )
     );
 
@@ -463,7 +458,7 @@ function parseObject (
  * @returns {string} Returns the JSON string version of the parsed microdata
  * @throws {(Error|TypeError)}
  */
-export function convertMicrodataToJSON (html: string): string {
+export function convertMicrodataToJSON(html: string): string {
     if (typeof html !== 'string') {
         throw new TypeError('Mandatory string parameter (HTML) missing');
     }

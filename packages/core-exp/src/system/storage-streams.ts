@@ -26,19 +26,16 @@ export const USE_BASE64 = undefined;
 
 // OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
 // depending on the value of "encoding"
-export function createFileReadStream (
+export function createFileReadStream(
     hash: SHA256Hash,
     encoding?: undefined
 ): SimpleReadStream<undefined>;
-export function createFileReadStream (
+export function createFileReadStream(
     hash: SHA256Hash,
     encoding: 'base64'
 ): SimpleReadStream<'base64'>;
-export function createFileReadStream (
-    hash: SHA256Hash,
-    encoding: 'utf8'
-): SimpleReadStream<'utf8'>;
-export function createFileReadStream (
+export function createFileReadStream(hash: SHA256Hash, encoding: 'utf8'): SimpleReadStream<'utf8'>;
+export function createFileReadStream(
     hash: SHA256Hash,
     encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream<undefined | 'base64' | 'utf8'>;
@@ -66,7 +63,7 @@ export function createFileReadStream (
  * file cannot be found
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  */
-export function createFileReadStream (hash: SHA256Hash, encoding?: any): SimpleReadStream<any> {
+export function createFileReadStream(hash: SHA256Hash, encoding?: any): SimpleReadStream<any> {
     throw new Error('dummy');
 }
 
@@ -81,7 +78,7 @@ export function createFileReadStream (hash: SHA256Hash, encoding?: any): SimpleR
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream (encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream {
+export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream {
     throw new Error('dummy');
 }
 

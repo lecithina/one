@@ -113,11 +113,11 @@ const BASE_TYPES = new Set(['string', 'number', 'boolean']);
  * @returns {string} Returns the string with "<", ">" and "&" characters replaced by their
  * respective HTML entities
  */
-export function escapeForHtml (value: string): string {
+export function escapeForHtml(value: string): string {
     return String(value)
-    .replace(/&/g, '&amp;')  // This must go first! We create new "&" characters next...
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+        .replace(/&/g, '&amp;') // This must go first! We create new "&" characters next...
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
 }
 
 /**
@@ -133,13 +133,11 @@ export function escapeForHtml (value: string): string {
  * array so that the SHA-256 hash of the microdata string representation always is the same
  * @returns {string} Returns a string created from the sorted (or not) array of strings
  */
-export function maybeSortAndCreateString (
-    array: string[],  // MUTATED
+export function maybeSortAndCreateString(
+    array: string[], // MUTATED
     sort: boolean = false
 ): string {
-    return sort ?
-        array.sort().join('') :
-        array.join('');
+    return sort ? array.sort().join('') : array.join('');
 }
 
 /**
@@ -149,14 +147,14 @@ export function maybeSortAndCreateString (
  * @param {OneObjectTypes[]} objects
  * @returns {TypeError}
  */
-function createError (
+function createError(
     refType: 'Reference' | 'ReferenceToId',
     type: OneObjectTypeNames,
     objects: ReadonlyArray<OneObjectTypes>
 ): TypeError {
     return new TypeError(
         `Expected "${refType}", got "${type}": ${stringify(objects)}\n` +
-        'If this is an IMPLODED OBJECT explode it first'
+            'If this is an IMPLODED OBJECT explode it first'
     );
 }
 
@@ -171,7 +169,7 @@ function createError (
  * @returns {string} microdata (HTML)
  * @throws {Error}
  */
-function convertIncludedObject (
+function convertIncludedObject(
     rule: Readonly<RecipeRule>,
     objects: ReadonlyArray<OneObjectTypes>
 ): string {
@@ -183,7 +181,6 @@ function convertIncludedObject (
         // different order each time it is called - on the same email. Since we can't rely on
         // the order within arrays given to us we just sort here.
         objects.map(obj => {
-
             // Test the type of imploded-representation objects replacing a "Reference"
             // object: Either it is the "Reference" object itself, or one of the types it
             // can point to.
@@ -217,7 +214,7 @@ function convertIncludedObject (
  * @param {ValueTypeStrings} [valueType='string']
  * @returns {boolean}
  */
-function isTypeCorrect (newVal: unknown, valueType: ValueTypeStrings = 'string'): boolean {
+function isTypeCorrect(newVal: unknown, valueType: ValueTypeStrings = 'string'): boolean {
     // This should work on anything since the value is stringified (using our sorted-stringified)
     if (valueType === 'object') {
         return true;
@@ -239,11 +236,7 @@ function isTypeCorrect (newVal: unknown, valueType: ValueTypeStrings = 'string')
     // for those types when we create our microdata string and put this value in there
     if (
         valueType === 'string' &&
-        (
-            BASE_TYPES.has(typeof newVal) ||
-            newVal === null ||
-            newVal === undefined
-        )
+        (BASE_TYPES.has(typeof newVal) || newVal === null || newVal === undefined)
     ) {
         return true;
     }
@@ -262,10 +255,7 @@ function isTypeCorrect (newVal: unknown, valueType: ValueTypeStrings = 'string')
  * @returns {string} microdata (HTML)
  * @throws {Error}
  */
-function convertBasicType (
-    rule: Readonly<RecipeRule>,
-    values: ReadonlyArray<any>
-): string {
+function convertBasicType(rule: Readonly<RecipeRule>, values: ReadonlyArray<any>): string {
     return maybeSortAndCreateString(
         values.map((val): string => {
             // After this check we don't need to look at the actual type of the value any more,
@@ -274,8 +264,9 @@ function convertBasicType (
             if (!isTypeCorrect(val, rule.valueType)) {
                 throw new TypeError(
                     `Value for itemprop "${rule.itemprop}" should be type "` +
-                    (rule.valueType ? rule.valueType : 'string') +
-                    '", Value: ' + stringify(val)
+                        (rule.valueType ? rule.valueType : 'string') +
+                        '", Value: ' +
+                        stringify(val)
                 );
             }
 
@@ -304,7 +295,8 @@ function convertBasicType (
                     default:
                         throw new TypeError(
                             `Unexpected object as value for itemprop "${rule.itemprop}": ` +
-                            '", Value: ' + stringify(newVal)
+                                '", Value: ' +
+                                stringify(newVal)
                         );
                 }
             }
@@ -322,23 +314,22 @@ function convertBasicType (
 
             if (
                 rule.regexp !== undefined &&
-                (
-                    // Skip RegExp test if the value is optional and undefined
-                    (newVal === undefined && rule.optional) ||
-                    !rule.regexp.test(newVal)
-                )
+                // Skip RegExp test if the value is optional and undefined
+                ((newVal === undefined && rule.optional) || !rule.regexp.test(newVal))
             ) {
                 throw new TypeError(
-                    `Property "${rule.itemprop}" value "${newVal}" does not match RegExp ${rule.regexp.toString()}`
+                    `Property "${
+                        rule.itemprop
+                    }" value "${newVal}" does not match RegExp ${rule.regexp.toString()}`
                 );
             }
 
             newVal = escapeForHtml(newVal);
 
             // Example: property "hash" in a Reference object should become a link
-            return rule.makeHref ?
-                `<a itemprop="${rule.itemprop}" href="${newVal}">${newVal}</a>` :
-                `<span itemprop="${rule.itemprop}">${newVal}</span>`;
+            return rule.makeHref
+                ? `<a itemprop="${rule.itemprop}" href="${newVal}">${newVal}</a>`
+                : `<span itemprop="${rule.itemprop}">${newVal}</span>`;
         }),
         rule.list !== ORDERED_BY.APP
     );
@@ -352,10 +343,7 @@ function convertBasicType (
  * @returns {string}
  * @throws {Error}
  */
-function convertValue (
-    rule: Readonly<RecipeRule>,
-    val: unknown
-): string {
+function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
     // If there is no value for a rule in the recipe then we simply leave out the output for that
     // rule - missing value on the input is reflected in the output. If this is an ID property a
     // missing value is an error.
@@ -364,7 +352,9 @@ function convertValue (
         if (rule.isId || rule.optional !== true) {
             throw new Error(
                 `Mandatory property "${rule.itemprop}" missing; Rule: ` +
-                stringify(rule) + ';\nValue: ' + stringify(val)
+                    stringify(rule) +
+                    ';\nValue: ' +
+                    stringify(val)
             );
         }
 
@@ -437,7 +427,7 @@ function convertValue (
  * @returns {string}
  * @throws {(Error|TypeError)}
  */
-function convertNestedObjects (
+function convertNestedObjects(
     objects: ReadonlyArray<Record<string, any>>,
     itemprop: string,
     rules: Readonly<RecipeRule[]>,
@@ -454,14 +444,12 @@ function convertNestedObjects (
                 // "itemprop", see object-recipes.js, to ensure we get the exact same sequence
                 // of rules, leading to the exact same sequence of microdata strings, leading to
                 // the same SHA256 hash for the same data.
-                rules.map(
-                    (rule: RecipeRule): string => convertValue(
-                        resolveRuleInheritance(rule),
-                        obj[rule.itemprop]
+                rules
+                    .map((rule: RecipeRule): string =>
+                        convertValue(resolveRuleInheritance(rule), obj[rule.itemprop])
                     )
-                )
-                .join('')
-                }</span>`;
+                    .join('')
+            }</span>`;
         }),
         sort
     );
@@ -497,7 +485,7 @@ function convertNestedObjects (
  * @returns {string}
  * @throws {(Error|TypeError)}
  */
-function convertObject (
+function convertObject(
     obj: OneObjectTypes | OneIdObjectTypes,
     itemprop: string,
     makeIdObject: boolean = false
@@ -508,9 +496,7 @@ function convertObject (
     // because we use the rules to parse the object instead of iterating over all existing
     // object properties all non-ID properties are simply ignored.
     const filterRulesIfIdObj = (rules: RecipeRule[]): RecipeRule[] =>
-        makeIdObject ?
-            rules.filter(rule => resolveRuleInheritance(rule).isId) :
-            rules;
+        makeIdObject ? rules.filter(rule => resolveRuleInheritance(rule).isId) : rules;
 
     const rules: RecipeRule[] = filterRulesIfIdObj(getRecipe(obj.type).rule);
 
@@ -521,7 +507,8 @@ function convertObject (
         throw new TypeError(`Cannot make ID object from unversioned obj. ${stringify(obj)}`);
     }
 
-    return '<span' +
+    return (
+        '<span' +
         // The outermost frame enclosing the ONE object does not have an "itemprop" attribute,
         // but an included object does have this attribute in its outer frame.
         (itemprop === '' ? '' : ` itemprop="${itemprop}"`) +
@@ -530,8 +517,9 @@ function convertObject (
         // versioned ONE object with only ID properties. The resulting SHA-256 hash now differs
         // from the one we get for that real object. This keeps ID objects (and hashes) "virtual".
         (makeIdObject ? ' ' + ID_OBJECT_ATTR : '') +
-        ' itemscope itemtype="http://refin.io/' + obj.type + '">' +
-
+        ' itemscope itemtype="http://refin.io/' +
+        obj.type +
+        '">' +
         // The string between the enclosing <span ....>...</span> tags with the actual data.
         // NOTE #1: Instead of iterating over the data we iterate (map) over the rules! This
         // means any properties present in the "data" object for which there is no rule is simply
@@ -539,15 +527,13 @@ function convertObject (
         // NOTE #2: Each Rule-set is sorted alphabetically by "itemprop", see object-recipes.js,
         // to ensure we get the exact same sequence of rules, leading to the exact same sequence
         // of microdata strings, leading to the same SHA256 hash for the same data.
-        rules.map(
-            (rule: RecipeRule): string => convertValue(
-                resolveRuleInheritance(rule),
-                obj[rule.itemprop as keyof typeof obj]
+        rules
+            .map((rule: RecipeRule): string =>
+                convertValue(resolveRuleInheritance(rule), obj[rule.itemprop as keyof typeof obj])
             )
-        )
-        .join('') +
-
-        '</span>';
+            .join('') +
+        '</span>'
+    );
 }
 
 /**
@@ -566,7 +552,7 @@ function convertObject (
  * @returns {string} Microdata representation of the object
  * @throws {(Error|TypeError)} Throws a `TypeError` if the mandatory object parameter is missing
  */
-export function convertObjToMicrodata (
+export function convertObjToMicrodata(
     obj: Readonly<OneObjectTypes | OneIdObjectTypes>,
     makeIdObject: boolean = false
 ): string {

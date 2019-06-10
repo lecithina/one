@@ -113,7 +113,7 @@ const STOP_ITERATOR_ERROR = 'StopIteratorError';
  * @static
  * @returns {StopIteratorError} Returns an error object with name property `StopIteratorError`
  */
-export function createStopIteratorError (): StopIteratorError {
+export function createStopIteratorError(): StopIteratorError {
     const e = new Error() as StopIteratorError;
     e.name = STOP_ITERATOR_ERROR;
     return e;
@@ -150,43 +150,43 @@ export function createStopIteratorError (): StopIteratorError {
  * and object creation timestamp. There is one hash for one ID hash if `idObjectsLatestOnly ===
  * true`, otherwise there may be many hashes for each ID hash.
  */
-async function getHashesForIdHashes (
+async function getHashesForIdHashes(
     idHashes: ReadonlyArray<SHA256Hash>,
     idObjectsLatestOnly: boolean = false
 ): Promise<HashAndIdHashAndTimestamp[]> {
-    return idObjectsLatestOnly ?
+    return idObjectsLatestOnly
+        ? // 1:1 mapping per ID Reference (only latest version is used)
+          Promise.all(
+              idHashes.map(
+                  async (idHash: SHA256Hash): Promise<HashAndIdHashAndTimestamp> => {
+                      const entry: VersionMapEntry = await getNthVersionMapEntry(idHash);
 
-        // 1:1 mapping per ID Reference (only latest version is used)
-        Promise.all(
-            idHashes.map(async (idHash: SHA256Hash): Promise<HashAndIdHashAndTimestamp> => {
-                const entry: VersionMapEntry = await getNthVersionMapEntry(idHash);
+                      return {
+                          hash: entry.hash,
+                          idHash,
+                          timestamp: entry.timestamp
+                      };
+                  }
+              )
+          )
+        : // 1:n mapping per ID Reference (all versions are used)
+          flat(
+              await Promise.all(
+                  idHashes.map(
+                      async (idHash: SHA256Hash): Promise<HashAndIdHashAndTimestamp[]> => {
+                          const entries: VersionMapEntry[] = await getAllVersionMapEntries(idHash);
 
-                return {
-                    hash: entry.hash,
-                    idHash,
-                    timestamp: entry.timestamp
-                };
-            })
-        )
-
-        :
-
-        // 1:n mapping per ID Reference (all versions are used)
-        flat(
-            (await Promise.all(
-                idHashes.map(async (idHash: SHA256Hash): Promise<HashAndIdHashAndTimestamp[]> => {
-                    const entries: VersionMapEntry[] = await getAllVersionMapEntries(
-                        idHash
-                    );
-
-                    return entries.map((entry: VersionMapEntry): HashAndIdHashAndTimestamp => ({
-                        hash: entry.hash,
-                        idHash,
-                        timestamp: entry.timestamp
-                    }));
-                })
-            ))
-        );
+                          return entries.map(
+                              (entry: VersionMapEntry): HashAndIdHashAndTimestamp => ({
+                                  hash: entry.hash,
+                                  idHash,
+                                  timestamp: entry.timestamp
+                              })
+                          );
+                      }
+                  )
+              )
+          );
 }
 
 /**
@@ -202,7 +202,7 @@ async function getHashesForIdHashes (
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
  * whose name property is `StopIteratorError`.
  */
-async function walk (
+async function walk(
     hash: SHA256Hash,
     path: ReadonlyArray<SHA256Hash>,
     cb: (param: IteratorCbParam) => void | Promise<void>,
@@ -272,13 +272,7 @@ async function walk (
     // we follow a single path to a single leaf node to the end before exploring the next path.
     for (const childHash of hashes) {
         // eslint-disable-next-line no-await-in-loop
-        await walk(
-            childHash,
-            newPath,
-            cb,
-            options,
-            seenHashes
-        );
+        await walk(childHash, newPath, cb, options, seenHashes);
     }
 
     // If the object has any ID links:
@@ -289,13 +283,7 @@ async function walk (
 
         // Sequentially - not in parallel
         // eslint-disable-next-line no-await-in-loop
-        await walk(
-            childHash,
-            newPath,
-            cb,
-            options,
-            seenHashes
-        );
+        await walk(childHash, newPath, cb, options, seenHashes);
     }
 
     // Parent after children (bottom up)
@@ -365,7 +353,7 @@ async function walk (
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
  * whose name property is `StopIteratorError`.
  */
-export async function iterateGraphFromObject (
+export async function iterateGraphFromObject(
     hash: SHA256Hash,
     cb: (param: IteratorCbParam) => void | Promise<void>,
     {
@@ -414,13 +402,10 @@ export async function iterateGraphFromObject (
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
  * whose name property is `StopIteratorError`.
  */
-export async function iterateGraphFromAllVersionsOfIdObject (
+export async function iterateGraphFromAllVersionsOfIdObject(
     idHash: SHA256Hash,
     cb: (param: IteratorCbParam) => void | Promise<void>,
-    {
-        idObjectsLatestOnly = false,
-        topDown = false
-    }: ObjectGraphIteratorOptions = {}
+    {idObjectsLatestOnly = false, topDown = false}: ObjectGraphIteratorOptions = {}
 ): Promise<boolean> {
     // The destructuring was only done to set defaults when anything is missing. If a timestamp
     // is provided we ignore it, we use the version map's object creation timestamp for each
@@ -453,13 +438,7 @@ export async function iterateGraphFromAllVersionsOfIdObject (
             options.rootCreationTimestamp = timestamp;
 
             // eslint-disable-next-line no-await-in-loop
-            await walk(
-                childHash,
-                [],
-                cb,
-                options,
-                seenHashes
-            );
+            await walk(childHash, [], cb, options, seenHashes);
         }
     } catch (err) {
         // If the callback function throws this particular error the iterator just stops, but

@@ -57,7 +57,7 @@ import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
  * @param {*} s
  * @returns {boolean}
  */
-function looksLikeHash (s: unknown): boolean {
+function looksLikeHash(s: unknown): boolean {
     return typeof s === 'string' && s.length === 64;
 }
 
@@ -74,7 +74,7 @@ function looksLikeHash (s: unknown): boolean {
  * @returns {undefined} Returns nothing
  * @throws {TypeError} Throws a `TypeError` if a parameter is missing or wrong
  */
-function checkHashParameters (
+function checkHashParameters(
     idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash
@@ -82,7 +82,7 @@ function checkHashParameters (
     if (!looksLikeHash(idHash) || !looksLikeHash(planHash) || !looksLikeHash(objectHash)) {
         throw new TypeError(
             'Required parameters should be hashes, ' +
-            `mapHash: ${idHash}, planHash: ${planHash}, objectHash: ${objectHash}`
+                `mapHash: ${idHash}, planHash: ${planHash}, objectHash: ${objectHash}`
         );
     }
 }
@@ -97,7 +97,7 @@ function checkHashParameters (
  * @returns {Promise<number|undefined>} Returns the timestamp for the version map entry or
  * `undefined` if no entry was added
  */
-async function serializedAppendEntry (
+async function serializedAppendEntry(
     idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash,
@@ -107,9 +107,8 @@ async function serializedAppendEntry (
     // To ensure every object has at least one entry for its creation in the version map
     // (otherwise we would not be able to find it using the ID object): Overwrite the version
     // map policy and set to ALWAYS if the object is new
-    const policy: VersionUpdatePolicyValues = status === CREATION_STATUS.NEW ?
-        VERSION_UPDATES.ALWAYS :
-        versionMapUpdatePolicy;
+    const policy: VersionUpdatePolicyValues =
+        status === CREATION_STATUS.NEW ? VERSION_UPDATES.ALWAYS : versionMapUpdatePolicy;
 
     // If we get here and VERSION_UPDATES.NONE is the policy we know that the object already
     // existed when it was attempted to be written, and therefore there is at least the entry of
@@ -151,7 +150,6 @@ async function serializedAppendEntry (
     // Note: Duplicate keys (Plan hashes) are okay! Even duplicate key/value entries.
 
     switch (policy) {
-
         case VERSION_UPDATES.NONE_IF_LATEST:
             // Which Plan created it does not matter, we only make sure this object(-hash) is the
             // last entry ("current version" for versions in time, not space).
@@ -181,7 +179,6 @@ async function serializedAppendEntry (
             }
 
             break;
-
     }
 
     await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
@@ -203,7 +200,7 @@ async function serializedAppendEntry (
  * no entry was added
  * @throws {TypeError} Throws a `TypeError` if any of the three required parameters are missing
  */
-export function createVersionMapOrAppendEntry (
+export function createVersionMapOrAppendEntry(
     idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash,
@@ -220,9 +217,7 @@ export function createVersionMapOrAppendEntry (
         // serialization to operations on one and the same map file.
         'Storage.write VersionMap ' + idHash,
         (): Promise<undefined | number> =>
-            serializedAppendEntry(
-                idHash, planHash, objectHash, status, versionMapUpdatePolicy
-            )
+            serializedAppendEntry(idHash, planHash, objectHash, status, versionMapUpdatePolicy)
     );
 }
 
@@ -233,7 +228,7 @@ export function createVersionMapOrAppendEntry (
  * @param {SHA256Hash} objectHash
  * @returns {Promise<boolean>}
  */
-async function serializedRemoveEntry (
+async function serializedRemoveEntry(
     idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash
@@ -279,7 +274,7 @@ async function serializedRemoveEntry (
  * @throws {Error} Throws an Error whose name is `FileNotFoundError` if the version map does not
  * exist
  */
-export function removeVersionMapEntry (
+export function removeVersionMapEntry(
     idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash

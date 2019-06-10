@@ -30,48 +30,51 @@ import {createCryptoHash} from './system/crypto-helpers';
  * @param {Plan} plan
  * @returns {Promise<SHA256Hash>} Hash under which a Plan object is stored
  */
-export function calculatePlanHash (plan: Plan): Promise<SHA256Hash> {
+export function calculatePlanHash(plan: Plan): Promise<SHA256Hash> {
     return createCryptoHash(
         /*eslint-disable indent*/ // @formatter:off
         '<span itemscope itemtype="http://refin.io/Plan">' +
-
             // INPUT PARAMETERS
-            '<span itemprop="parameters">' + plan.parameters + '</span>' +
-            (
-                plan.impureParam === undefined ?
-                    '' :
-                    '<span itemprop="impureParam">' + plan.impureParam + '</span>'
-            ) +
-            '<span itemprop="moduleName">' + plan.parameters + '</span>' +
-
+            '<span itemprop="parameters">' +
+            plan.parameters +
+            '</span>' +
+            (plan.impureParam === undefined
+                ? ''
+                : '<span itemprop="impureParam">' + plan.impureParam + '</span>') +
+            '<span itemprop="moduleName">' +
+            plan.parameters +
+            '</span>' +
             // Calculated from moduleName
-            (
-                plan.moduleHash === undefined ?
-                    '' :
-                    '<span itemprop="moduleHash" itemscope itemtype="http://refin.io/Reference">' +
-                        '<a itemprop="hash" href="' + plan.moduleHash.hash + '">' + plan.moduleHash.hash + '</a>' +
-                    '</span>'
-            ) +
-
+            (plan.moduleHash === undefined
+                ? ''
+                : '<span itemprop="moduleHash" itemscope itemtype="http://refin.io/Reference">' +
+                  '<a itemprop="hash" href="' +
+                  plan.moduleHash.hash +
+                  '">' +
+                  plan.moduleHash.hash +
+                  '</a>' +
+                  '</span>') +
             // Indirect input parameters derived from the module
-            (
-                plan.moduleDependency === undefined ?
-                    '' :
-                    plan.moduleDependency.map(({hash}: Reference) =>
-                        '<span itemprop="moduleDependency" itemscope itemtype="http://refin.io/Reference">' +
-                            '<a itemprop="hash" href="' + hash + '">' + hash + '</a>' +
-                        '</span>'
-                    ).join('')
-            ) +
-            (
-                plan.namedDependency === undefined ?
-                    '' :
-                    plan.namedDependency.map((dep: string) =>
-                        '<span itemprop="namedDependency">' + dep + '</span>'
-                    ).join('')
-            ) +
-
-        '</span>'
+            (plan.moduleDependency === undefined
+                ? ''
+                : plan.moduleDependency
+                      .map(
+                          ({hash}: Reference) =>
+                              '<span itemprop="moduleDependency" itemscope itemtype="http://refin.io/Reference">' +
+                              '<a itemprop="hash" href="' +
+                              hash +
+                              '">' +
+                              hash +
+                              '</a>' +
+                              '</span>'
+                      )
+                      .join('')) +
+            (plan.namedDependency === undefined
+                ? ''
+                : plan.namedDependency
+                      .map((dep: string) => '<span itemprop="namedDependency">' + dep + '</span>')
+                      .join('')) +
+            '</span>'
         /*eslint-enabled indent*/ // @formatter:on
     );
 }

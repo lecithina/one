@@ -47,7 +47,7 @@ let OWNER_ID: undefined | Person;
  * {@link INSTANCE|INSTANCE object} of the currently active instance, or `undefined` if the
  * instance has not been initialized yet
  */
-export function getInstanceName (): void | string {
+export function getInstanceName(): void | string {
     return INSTANCE === undefined ? INSTANCE : INSTANCE.name;
 }
 
@@ -65,8 +65,8 @@ export function getInstanceName (): void | string {
  * @param {InstanceOptions} options - An object with options properties
  * @returns {Promise<INSTANCE>} Returns the Instance object
  */
-export async function initInstance ({
-    type = 'InstanceOptions',  // eslint-disable-line @typescript-eslint/no-unused-vars
+export async function initInstance({
+    type = 'InstanceOptions', // eslint-disable-line @typescript-eslint/no-unused-vars
     email,
     instanceName,
     createIfMissing,
@@ -122,25 +122,22 @@ export async function initInstance ({
     if (INSTANCE === undefined) {
         // Destructuring assignment to "Instance". The Instance object is the first one in the
         // result array - that's how "instance-updater" behaves.
-        [{obj: INSTANCE}] = (
-            await createManyObjectsThroughPurePlan(
-                {
-                    module: '@one/instance-updater',
-                    versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
-                },
-                instanceName,
-                OWNER_ID
-            ) as [VersionedObjectResult<Instance>, undefined | VersionedObjectResult<Person>]
-        );
+        [{obj: INSTANCE}] = (await createManyObjectsThroughPurePlan(
+            {
+                module: '@one/instance-updater',
+                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
+            },
+            instanceName,
+            OWNER_ID
+        )) as [VersionedObjectResult<Instance>, undefined | VersionedObjectResult<Person>];
     }
 
     // Load all registered recipes so that the instance from here on understands ONE objects of
     // those types
     await Promise.all(
-        (INSTANCE.recipe || []).map(async (ref: Reference): Promise<void> =>
-            addRecipeToRuntime(
-                await getObjectWithType(ref.hash, 'Recipe')
-            )
+        (INSTANCE.recipe || []).map(
+            async (ref: Reference): Promise<void> =>
+                addRecipeToRuntime(await getObjectWithType(ref.hash, 'Recipe'))
         )
     );
 
@@ -209,7 +206,7 @@ export async function initInstance ({
  * @returns {ObjectCreation[]} Returns the result of creating the new Instance object
  * and the new Recipe objects
  */
-export async function registerRecipes (
+export async function registerRecipes(
     recipes: ReadonlyArray<Recipe>,
     WriteAPI?: WriteStorageApi
 ): Promise<Array<VersionedObjectResult<Instance | Recipe | Person>>> {
@@ -219,31 +216,27 @@ export async function registerRecipes (
 
     // Add the recipes (if any) to the runtime so that they are available in this runtime.
     // This will throw an error if there is a problem with a Recipe object.
-    recipes
-    .filter((recipe: Recipe) => !hasRecipe(recipe.name))
-    .forEach(addRecipeToRuntime);
+    recipes.filter((recipe: Recipe) => !hasRecipe(recipe.name)).forEach(addRecipeToRuntime);
 
     // If we are given a storage write API object from a running Plan we will use its Plan
     // function instead of the global one, so that the Plan executed to update the instance
     // appears as sub-Plan in the results of the calling Plan.
     // NOTE: We have no way to detect if this is run from a Plan, this requires that the
     // programmer provides this parameter. We have to believe what we are told.
-    const planFn = isObject(WriteAPI) ?
-        WriteAPI.createManyObjectsThroughPureSubPlan :
-        createManyObjectsThroughPurePlan;
+    const planFn = isObject(WriteAPI)
+        ? WriteAPI.createManyObjectsThroughPureSubPlan
+        : createManyObjectsThroughPurePlan;
 
     // The "await" (some day) allows a complete async. stacktrace
-    return (
-        await planFn(
-            {
-                module: '@one/instance-updater',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
-            },
-            INSTANCE.name,
-            OWNER_ID,
-            recipes
-        ) as Array<VersionedObjectResult<Instance | Recipe | Person>>
-    );
+    return (await planFn(
+        {
+            module: '@one/instance-updater',
+            versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
+        },
+        INSTANCE.name,
+        OWNER_ID,
+        recipes
+    )) as Array<VersionedObjectResult<Instance | Recipe | Person>>;
 }
 
 /**
@@ -253,13 +246,10 @@ export async function registerRecipes (
  * @static
  * @returns {undefined}
  */
-export function closeInstance (): void {
+export function closeInstance(): void {
     // Core recipes that must not be deleted are skipped (removeRecipeFromRuntime() returns
     // false), return values (boolean, indicating recipe removal/failure) are ignored
-    getKnownTypes()
-    .forEach(
-        (type: OneObjectTypeNames): boolean => removeRecipeFromRuntime(type)
-    );
+    getKnownTypes().forEach((type: OneObjectTypeNames): boolean => removeRecipeFromRuntime(type));
 
     INSTANCE = undefined;
 }

@@ -103,11 +103,8 @@ const STREAM_HIGH_WATER_MARK = 262144;
 const createReadStreamHandler = (
     ws: WebSocket,
     streams: Map<number, SimpleReadStream>
-): ReadStreamHandler => (
-    msg: MsgRequestObject,
-    stream: SimpleReadStream
-): void => {
-    function resumeWhenBufferDrained (): void {
+): ReadStreamHandler => (msg: MsgRequestObject, stream: SimpleReadStream): void => {
+    function resumeWhenBufferDrained(): void {
         if (ws.bufferedAmount < STREAM_LOW_WATER_MARK) {
             stream.resume();
         } else {
@@ -126,7 +123,7 @@ const createReadStreamHandler = (
     // message, because that is when the recipient creates the corresponding write stream
     let encodingSent = false;
 
-    function onStreamData (chunk: string | ArrayBuffer): void {
+    function onStreamData(chunk: string | ArrayBuffer): void {
         if (ws.bufferedAmount > STREAM_HIGH_WATER_MARK) {
             stream.pause();
             setTimeout(resumeWhenBufferDrained, PAUSED_STREAM_CHECK_INTERVAL);
@@ -138,10 +135,10 @@ const createReadStreamHandler = (
                     channel: 0,
                     responseId: msg.requestId,
                     chunk,
-                    encoding: encodingSent ?
-                        undefined :
-                        // "Overly clever code", comma expression, resolves with 2nd expression
-                        (encodingSent = true, stream.encoding)
+                    encoding: encodingSent
+                        ? undefined
+                        : // "Overly clever code", comma expression, resolves with 2nd expression
+                          ((encodingSent = true), stream.encoding)
                 })
             );
         } else {
@@ -173,7 +170,7 @@ const createReadStreamHandler = (
             stringifyResponseMsg({
                 channel: 0,
                 responseId: msg.requestId,
-                chunk: null,  // 1) This is a stream response, 2) The stream ends
+                chunk: null, // 1) This is a stream response, 2) The stream ends
                 error: 'Error while reading the file stream'
             })
         );
@@ -215,9 +212,7 @@ const createRequestMsgHandler = (
     getServiceById: FindServiceByChannelAndId,
     ws: WebSocket,
     streams: Map<number, SimpleReadStream>
-): WebsocketMessageRequestHandler => (
-    msg: MsgRequestObject
-): void => {
+): WebsocketMessageRequestHandler => (msg: MsgRequestObject): void => {
     // This reports an error on the remote instance in a stream the remote requested from us
     // and that we are in the process of sending. It means the remote has an error that
     // prevents it from handling our response and that we should stop the stream for the
@@ -250,56 +245,53 @@ const createRequestMsgHandler = (
 
     // Wrap in a promise to ensure that it always is a promise (NOOP if it already is one)
     // See http://www.ecma-international.org/ecma-262/6.0/#sec-promise.resolve
-    const result = Promise.resolve(
-        msg.args === undefined ?
-            fn() :
-            fn(...msg.args)
-    );
+    const result = Promise.resolve(msg.args === undefined ? fn() : fn(...msg.args));
 
     // This is an event handler: Errors must be handled right here, completely.
     result
-    .then((data: unknown): void => {
-        // We interpret this to mean that this is a SimpleReadStream
-        if (isSimpleReadStream(data)) {
-            const readStreamHandler = createReadStreamHandler(ws, streams);
+        .then((data: unknown): void => {
+            // We interpret this to mean that this is a SimpleReadStream
+            if (isSimpleReadStream(data)) {
+                const readStreamHandler = createReadStreamHandler(ws, streams);
 
-            readStreamHandler(msg, data);
-        } else if (data instanceof ArrayBuffer) {
-            // Is this necessary? Try to catch what could be(come) a common developer error
-            MessageBus.send(
-                'error',
-                'Found "ArrayBuffer": Binary data must be sent from a SimpleReadStream;' +
-                ' Request: ' + JSON.stringify(msg)
-            );
+                readStreamHandler(msg, data);
+            } else if (data instanceof ArrayBuffer) {
+                // Is this necessary? Try to catch what could be(come) a common developer error
+                MessageBus.send(
+                    'error',
+                    'Found "ArrayBuffer": Binary data must be sent from a SimpleReadStream;' +
+                        ' Request: ' +
+                        JSON.stringify(msg)
+                );
+                ws.send(
+                    stringifyResponseMsg({
+                        channel: 0,
+                        responseId: msg.requestId,
+                        error: 'INTERNAL ERROR: Binary data must be sent from a SimpleReadStream'
+                    })
+                );
+            } else {
+                ws.send(
+                    stringifyResponseMsg({
+                        channel: 0,
+                        responseId: msg.requestId,
+                        data
+                    })
+                );
+            }
+        })
+        .catch((err: Error): void => {
+            MessageBus.send('error', err);
+
             ws.send(
                 stringifyResponseMsg({
                     channel: 0,
                     responseId: msg.requestId,
-                    error: 'INTERNAL ERROR: Binary data must be sent from a SimpleReadStream'
+                    // We don't reveal any details to strangers
+                    error: 'ERROR'
                 })
             );
-        } else {
-            ws.send(
-                stringifyResponseMsg({
-                    channel: 0,
-                    responseId: msg.requestId,
-                    data
-                })
-            );
-        }
-    })
-    .catch((err: Error): void => {
-        MessageBus.send('error', err);
-
-        ws.send(
-            stringifyResponseMsg({
-                channel: 0,
-                responseId: msg.requestId,
-                // We don't reveal any details to strangers
-                error: 'ERROR'
-            })
-        );
-    });
+        });
 };
 
 /**
@@ -313,7 +305,7 @@ const createRequestMsgHandler = (
  * @returns {WebsocketMessageRequestHandler} Returns a {@link WebsocketMessageRequestHandler}
  * function
  */
-export function createRequestHandler (
+export function createRequestHandler(
     getServiceByChannelAndId: FindServiceByChannelAndId,
     ws: WebSocket
 ): WebsocketRequestHandler {
@@ -322,7 +314,7 @@ export function createRequestHandler (
     const streams: Map<number, SimpleReadStream> = new Map();
 
     /** See {@link WebsocketRequestHandler} */
-    function cancelReadStreams (): void {
+    function cancelReadStreams(): void {
         streams.forEach((stream: null | SimpleReadStream, requestId: number): void => {
             if (stream !== null) {
                 stream.cancel();
@@ -332,11 +324,7 @@ export function createRequestHandler (
     }
 
     return {
-        requestMsgHandler: createRequestMsgHandler(
-            getServiceByChannelAndId,
-            ws,
-            streams
-        ),
+        requestMsgHandler: createRequestMsgHandler(getServiceByChannelAndId, ws, streams),
         cancelReadStreams
     };
 }

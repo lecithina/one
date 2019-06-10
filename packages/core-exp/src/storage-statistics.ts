@@ -33,7 +33,7 @@ export interface StorageObjectsOverview {
  * @async
  * @returns {Promise<StorageObjectsOverview>}
  */
-export async function storageObjectsOverview (): Promise<StorageObjectsOverview> {
+export async function storageObjectsOverview(): Promise<StorageObjectsOverview> {
     const allHashes: SHA256Hash[] = await listAllObjectHashes();
 
     // This array is laid out "parallel" to allHashes, i.e. each element in this array corresponds
@@ -69,9 +69,7 @@ export async function storageObjectsOverview (): Promise<StorageObjectsOverview>
 
     // TODO They are in tmp storage
     const planEndObjectExists: boolean[] = await Promise.all(
-        planHashes.map(
-            (planHash: SHA256Hash): Promise<boolean> => exists(planHash, 'tmp')
-        )
+        planHashes.map((planHash: SHA256Hash): Promise<boolean> => exists(planHash, 'tmp'))
     );
 
     // Find all Plan hashes for which there is no Plan object TODO
@@ -83,7 +81,7 @@ export async function storageObjectsOverview (): Promise<StorageObjectsOverview>
 
             return arr;
         },
-        []  // Can be empty => needs initial value
+        [] // Can be empty => needs initial value
     );
 
     return {

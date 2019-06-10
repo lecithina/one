@@ -24,7 +24,6 @@ import * as InstanceUpdater from '../instance-updater';
 // import * as ChumSync from '../chum-sync';
 // import * as ModuleImporter from '../module-importer';
 
-
 /**
  * The node.js system-dependent loader function handles
  *
@@ -38,7 +37,7 @@ import * as InstanceUpdater from '../instance-updater';
  * @param {string} name - The module to be loaded from the file system
  * @returns {*} Return with the exports of the requested module
  */
-export function systemLoader (name: string): AnyObject | AnyFunction {
+export function systemLoader(name: string): AnyObject | AnyFunction {
     switch (name) {
         case './access.js':
             return Access;
@@ -51,11 +50,9 @@ export function systemLoader (name: string): AnyObject | AnyFunction {
 
         default: {
             // eslint-disable-next-line global-require
-            return require(
-                name.includes('/') ?
-                    join('..', name) :  // ONE module
-                    name  // node.js module
-            );
+            return require(name.includes('/')
+                ? join('..', name) // ONE module
+                : name); // node.js module
         }
     }
 }

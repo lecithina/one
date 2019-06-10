@@ -55,7 +55,7 @@ export interface TrackingPromiseObj<T> {
  * @property {*} [reason] - Should be an `Error` object as a *best practice*, but not mandatory
  * @property {('fulfilled'|'rejected')} status
  */
-export type AllSettled<T> = {value: T, status: 'fulfilled'} | {reason: unknown, status: 'rejected'};
+export type AllSettled<T> = {value: T; status: 'fulfilled'} | {reason: unknown; status: 'rejected'};
 
 /**
  * The possible string constant values of {@link AllSettled|`Promise.allSettled` results}.
@@ -90,7 +90,7 @@ const MessageBus: MessageBusObj = createMessageBus('util/promise');
  * "wait()" in a chain to pass through a value to the next promise function.
  * @returns {Promise<T>}
  */
-export function wait<T> (delay: number, passThroughArg?: T): Promise<T> {
+export function wait<T>(delay: number, passThroughArg?: T): Promise<T> {
     return new Promise((resolve): void => {
         // @ts-ignore - Pass-through params are okay
         setTimeout(resolve, delay, passThroughArg);
@@ -119,7 +119,7 @@ export function wait<T> (delay: number, passThroughArg?: T): Promise<T> {
  * @returns {Promise<T>} Returns the promise resulting from `Promise.race`-ing the received promise
  * against (or with) a timeout promise. Whichever of the two is fulfilled first wins.
  */
-export async function timeout<T> (
+export async function timeout<T>(
     delay: number = 0,
     promise: Promise<T>,
     txt: string = ''
@@ -187,7 +187,6 @@ export async function timeout<T> (
 //     });
 // }
 
-
 /**
  * Make sure the given functions are executed **sequentially**. It will work for any
  * function. The first function gets executed immediately, the rest is chained one by one and -
@@ -203,7 +202,7 @@ export async function timeout<T> (
  * .then(..) to the returned promise is guaranteed to execute only after everything in the chain
  * has been executed.
  */
-function serialize<T> (...functions: Array<(...args: any[]) => Promise<T>>): Promise<T> {
+function serialize<T>(...functions: Array<(...args: any[]) => Promise<T>>): Promise<T> {
     // Get and EXECUTE the first function to make it the start of the chain. If it does not return
     // a promise the returned value will be turned into one below.
     // No try/catch plus "await" here even though we expect this to be an async function: This
@@ -280,7 +279,7 @@ const promiseTypes: Map<string, Promise<any>> = new Map();
  * @returns {Promise<T>} Returns the last promise added to the chain. Anything attached via
  * .then(..) to the returned promise is guaranteed to execute only after the chain is completed.
  */
-export async function serializeWithType<T> (
+export async function serializeWithType<T>(
     type: string,
     ...functions: ReadonlyArray<(...args: any[]) => Promise<T>>
 ): Promise<T> {
@@ -319,20 +318,20 @@ export async function serializeWithType<T> (
  * @param {Array<Promise<T>>} promises - An array of Promise objects
  * @returns {Promise<AllSettled<T>>}
  */
-export function allSettled<T> (
-    promises: ReadonlyArray<Promise<T>>
-): Promise<Array<AllSettled<T>>> {
+export function allSettled<T>(promises: ReadonlyArray<Promise<T>>): Promise<Array<AllSettled<T>>> {
     return Promise.all(
-        promises.map(promise => promise.then(
-            (value: T) => ({
-                value,
-                status: AllSettledStatus.FULFILLED
-            }),
-            reason => ({
-                reason,
-                status: AllSettledStatus.REJECTED
-            })
-        ))
+        promises.map(promise =>
+            promise.then(
+                (value: T) => ({
+                    value,
+                    status: AllSettledStatus.FULFILLED
+                }),
+                reason => ({
+                    reason,
+                    status: AllSettledStatus.REJECTED
+                })
+            )
+        )
     );
 }
 
@@ -344,7 +343,7 @@ export function allSettled<T> (
  * @param {number} [retries=3] - How many times to retry
  * @returns {Promise<*>}
  */
-async function retryFn<T> (
+async function retryFn<T>(
     fn: (...args: any[]) => Promise<T>,
     delay: number,
     delayMultiplier: number,
@@ -379,7 +378,7 @@ async function retryFn<T> (
  * attempt
  * @returns {Promise<T>} Resolves with whatever the given function fn returns
  */
-export async function retry<T> (
+export async function retry<T>(
     fn: (...args: any[]) => Promise<T>,
     {
         // Defaults when an object is provided but not all properties
@@ -493,7 +492,7 @@ export async function retry<T> (
  * @returns {TrackingPromiseObj<T>} Returns an object with the tracking promise and its `resolve`
  * and `reject` methods
  */
-export function createTrackingPromise<T> (): TrackingPromiseObj<T> {
+export function createTrackingPromise<T>(): TrackingPromiseObj<T> {
     // The variables will immediately be assigned to just below when the newly created promise
     // synchronously executes the function it is given. Reminder: Promise creation itself is
     // synchronous - only the resolution and of course any asynchronous functions are

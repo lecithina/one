@@ -23,7 +23,7 @@ import * as WS from 'ws';
  * @param {string} url
  * @returns {WebSocket}
  */
-export function createWebSocket (url: string): WebSocket {
+export function createWebSocket(url: string): WebSocket {
     // @ts-ignore
     return new WS(url) as WebSocket;
 }

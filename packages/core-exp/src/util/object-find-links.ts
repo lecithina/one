@@ -76,7 +76,7 @@ const findLinksInIncludedOneObj = (
  * @param {LinkedObjectsList} linkLists - MUTATED (IN-OUT PARAMETER) for efficiency
  * @returns {undefined}
  */
-function iterateObjectUsingRecipe (
+function iterateObjectUsingRecipe(
     obj: Readonly<Record<string, any>>,
     rules: ReadonlyArray<RecipeRule>,
     linkLists: LinkedObjectsList
@@ -135,7 +135,7 @@ function iterateObjectUsingRecipe (
  * @param {LinkedObjectsList} linkLists - MUTATED (IN-OUT PARAMETER) for efficiency
  * @returns {LinkedObjectsList}
  */
-function findLinks2 (
+function findLinks2(
     obj: Readonly<OneObjectTypes>,
     linkLists: LinkedObjectsList
 ): LinkedObjectsList {
@@ -157,14 +157,11 @@ function findLinks2 (
  * @returns {LinkedObjectsList} An object pointing to arrays of SHA-256 hashes for all references,
  * ID references, and all CLOB and BLOB links found in the object
  */
-export function findLinkedHashesInObject (obj: Readonly<OneObjectTypes>): LinkedObjectsList {
-    return findLinks2(
-        obj,
-        {
-            references: [],
-            idReferences: [],
-            blobs: [],
-            clobs: []
-        }
-    );
+export function findLinkedHashesInObject(obj: Readonly<OneObjectTypes>): LinkedObjectsList {
+    return findLinks2(obj, {
+        references: [],
+        idReferences: [],
+        blobs: [],
+        clobs: []
+    });
 }

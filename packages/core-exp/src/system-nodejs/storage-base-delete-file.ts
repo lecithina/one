@@ -41,10 +41,7 @@ import {getStorageDirs} from './storage-base';
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`.
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-export function deleteFile (
-    filename: string,
-    type: StorageDirTypes = 'objects'
-): Promise<void> {
+export function deleteFile(filename: string, type: StorageDirTypes = 'objects'): Promise<void> {
     return new Promise((resolve, reject) => {
         // Thrown inside the promise because this could legitimately happen outside of development.
         if (filename === undefined) {

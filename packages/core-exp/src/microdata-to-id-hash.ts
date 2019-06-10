@@ -11,13 +11,7 @@
  * @module
  */
 
-import {
-    OneObjectTypeNames,
-    OneObjectTypes,
-    Recipe,
-    RecipeRule,
-    SHA256Hash
-} from '@OneCoreTypes';
+import {OneObjectTypeNames, OneObjectTypes, Recipe, RecipeRule, SHA256Hash} from '@OneCoreTypes';
 import {createCryptoHash} from './system/crypto-helpers';
 import {parseHeader, ParseContext} from './microdata-to-object';
 import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
@@ -72,7 +66,7 @@ const ITEMPROP_START = '<span itemprop="';
  * @returns {number} The position of the character just after the final ">" of the closing tag
  * @throws {Error} Throws an error if no closing tag could be found
  */
-function findEndTag (html: string, position: number): number {
+function findEndTag(html: string, position: number): number {
     // Our policy: Keep the function parameters immutable, even if it does not matter for simple
     // value parameters. One should be able to rely on the function parameters having the same
     // value anywhere in the function.
@@ -91,9 +85,7 @@ function findEndTag (html: string, position: number): number {
         newPos = html.indexOf('<', newPos) + 1;
 
         if (newPos === 0) {
-            throw new Error(
-                `Did not find end tag; Starting from position ${position} in ${html}`
-            );
+            throw new Error(`Did not find end tag; Starting from position ${position} in ${html}`);
         }
 
         // Opening or closing?
@@ -131,7 +123,7 @@ function findEndTag (html: string, position: number): number {
  * @returns {(undefined|string)} Returns the ONE object microdata string of the ID object or
  * `undefined` if the object is not a versioned object and no ID object can be built
  */
-export function extractIdObject<T extends OneObjectTypes> (
+export function extractIdObject<T extends OneObjectTypes>(
     microdata: string,
     expectedType: T['type'] | '*' | Array<T['type']> = '*'
 ): void | string {
@@ -204,9 +196,8 @@ export function extractIdObject<T extends OneObjectTypes> (
             // To get the very last character of the section we need the end tag for the last
             // <span> tag for the current itemprop, which if there is only one value is the same
             // as the first one.
-            lastTagStart = actualRule.list === undefined ?
-                firstTagStart :
-                microdata.lastIndexOf(matchStr);
+            lastTagStart =
+                actualRule.list === undefined ? firstTagStart : microdata.lastIndexOf(matchStr);
 
             // We have to advance the starting position past the "<" of the current <span ...> tag
             // because that is what findEndTag() searches for. How far we go (without going past
@@ -262,7 +253,7 @@ export function extractIdObject<T extends OneObjectTypes> (
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
  * hash if it is a versioned object.
  */
-export async function calculateIdHash<T extends OneObjectTypes> (
+export async function calculateIdHash<T extends OneObjectTypes>(
     hash: SHA256Hash,
     expectedType: T['type'] | '*' | Array<T['type']> = '*'
 ): Promise<undefined | SHA256Hash> {

@@ -27,7 +27,7 @@ import {isHash} from './util/type-checks';
  * @returns {Promise<boolean>} Returns `true` if the given Access object grants access to the
  * given Person ID, `false` otherwise
  */
-export async function isAccessObjectForPerson (
+export async function isAccessObjectForPerson(
     personIdHash: SHA256Hash,
     accessObj: Readonly<Access | IdAccess>
 ): Promise<boolean> {
@@ -58,19 +58,11 @@ export async function isAccessObjectForPerson (
  * @returns {Promise<HashAndIdHashAndTimestamp[]>} Array of `{hash, idHash, timestamp}`
  * objects
  */
-export async function findForGroup (
-    groupIdHash: SHA256Hash
-): Promise<HashAndIdHashAndTimestamp[]> {
+export async function findForGroup(groupIdHash: SHA256Hash): Promise<HashAndIdHashAndTimestamp[]> {
     return concatArrays(
-        (await getAllValuesLinkingMostCurrent(
-            groupIdHash + '.I.to.Access'
-        )),
-        (await getAllValuesLinkingMostCurrent(
-            groupIdHash + '.I.to.AccessMutable'
-        )),
-        (await getAllValuesLinkingMostCurrent(
-            groupIdHash + '.I.to.IdAccess'
-        ))
+        await getAllValuesLinkingMostCurrent(groupIdHash + '.I.to.Access'),
+        await getAllValuesLinkingMostCurrent(groupIdHash + '.I.to.AccessMutable'),
+        await getAllValuesLinkingMostCurrent(groupIdHash + '.I.to.IdAccess')
     );
 }
 
@@ -91,7 +83,7 @@ export async function findForGroup (
  * @returns {Promise<HashAndIdHashAndTimestamp[]>} Array of `{hash, idHash, timestamp}`
  * objects
  */
-export async function findForPerson (
+export async function findForPerson(
     personIdHash: SHA256Hash,
     createdAfter?: number
 ): Promise<HashAndIdHashAndTimestamp[]> {
@@ -114,8 +106,8 @@ export async function findForPerson (
     // There are as many reverse maps to check as there are (current) Group objects
     // referencing the Person ID.
     const accessHashesFromGroups: HashAndIdHashAndTimestamp[][] = await Promise.all(
-        groupHashes.map(
-            ({idHash: groupIdHash}: HashAndIdHashAndTimestamp) => findForGroup(groupIdHash)
+        groupHashes.map(({idHash: groupIdHash}: HashAndIdHashAndTimestamp) =>
+            findForGroup(groupIdHash)
         )
     );
 
@@ -126,20 +118,21 @@ export async function findForPerson (
     // objects that are the most recent version of their Access ID object may be used!
     const accessHashesForPerson: HashAndIdHashAndTimestamp[] = await Promise.all(
         concatArrays(
-            (await getAllValuesLinkingMostCurrent(
+            await getAllValuesLinkingMostCurrent(
                 // Reverse map naming is explained in reverse-map-updater.js
                 // "Access" points to an immutable graph (without ID hash links) so we can use
                 // the Access object's timestamp as upper limit creation date of the whole graph
-                personIdHash + '.I.to.Access', createdAfter
-            )),
-            (await getAllValuesLinkingMostCurrent(
+                personIdHash + '.I.to.Access',
+                createdAfter
+            ),
+            await getAllValuesLinkingMostCurrent(
                 // Reverse map naming is explained in reverse-map-updater.js
                 personIdHash + '.I.to.AccessMutable'
-            )),
-            (await getAllValuesLinkingMostCurrent(
+            ),
+            await getAllValuesLinkingMostCurrent(
                 // Reverse map naming is explained in reverse-map-updater.js
                 personIdHash + '.I.to.IdAccess'
-            ))
+            )
         )
     );
 

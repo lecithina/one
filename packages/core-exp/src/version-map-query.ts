@@ -55,10 +55,7 @@ const LINE_LENGTH = 147;
  * @returns {Promise<string>} Returns a promise resolving with the n-th entry (line) in the version
  * map. THERE ARE NO SANITY CHECKS: We expect this data loaded from storage to be correct.
  */
-async function getNthLine (
-    idHash: SHA256Hash,
-    index: number = -1
-): Promise<string> {
+async function getNthLine(idHash: SHA256Hash, index: number = -1): Promise<string> {
     // Our policy: Keep the function parameter immutable
     let newIndex = index;
 
@@ -77,7 +74,7 @@ async function getNthLine (
     }
 
     // NO CHECKS: We expect this data loaded from storage to be correct.
-    return mapData.substr((LINE_LENGTH * newIndex), LINE_LENGTH);
+    return mapData.substr(LINE_LENGTH * newIndex, LINE_LENGTH);
 }
 
 /**
@@ -92,10 +89,7 @@ async function getNthLine (
  * @returns {Promise<string>} Returns a promise resolving with the n-th entry (line) in the version
  * map. THERE ARE NO SANITY CHECKS: We expect this data loaded from storage to be correct.
  */
-function getNthLineSerialized (
-    idHash: SHA256Hash,
-    index: number = -1
-): Promise<string> {
+function getNthLineSerialized(idHash: SHA256Hash, index: number = -1): Promise<string> {
     return serializeWithType(
         'Storage.write VersionMap ' + idHash,
         (): Promise<string> => getNthLine(idHash, index)
@@ -115,7 +109,7 @@ function getNthLineSerialized (
  * @returns {Promise<SHA256Hash>} Returns a promise resolving with the SHA-256 object hash stored
  * for the given index
  */
-export async function getNthVersionMapHash (
+export async function getNthVersionMapHash(
     idHash: SHA256Hash,
     index: number = -1
 ): Promise<SHA256Hash> {
@@ -138,7 +132,7 @@ export async function getNthVersionMapHash (
  * version.
  * @returns {Promise<VersionMapEntry>} Returns a VersionMapEntry object
  */
-export async function getNthVersionMapEntry (
+export async function getNthVersionMapEntry(
     idHash: SHA256Hash,
     index: number = -1
 ): Promise<VersionMapEntry> {
@@ -160,20 +154,20 @@ export async function getNthVersionMapEntry (
  * @returns {Promise<VersionMapEntry[]>} Returns a promise resolving with an array
  * of {@link VersionMapEntry} objects
  */
-async function getAllEntriesFn (
-    idHash: SHA256Hash
-): Promise<VersionMapEntry[]> {
+async function getAllEntriesFn(idHash: SHA256Hash): Promise<VersionMapEntry[]> {
     const mapData = await readUTF8TextFile(idHash, 'version-maps');
 
     return mapData
-    .slice(0, -1)  // Remove the final newline character
-    .split('\n')
-    .map((line: string) => line.split(','))  // Exactly three items per line
-    .map(([timestamp, planHash, hash]): VersionMapEntry => ({
-        timestamp: +timestamp,
-        planHash: ensureHash(planHash),
-        hash: ensureHash(hash)
-    }));
+        .slice(0, -1) // Remove the final newline character
+        .split('\n')
+        .map((line: string) => line.split(',')) // Exactly three items per line
+        .map(
+            ([timestamp, planHash, hash]): VersionMapEntry => ({
+                timestamp: +timestamp,
+                planHash: ensureHash(planHash),
+                hash: ensureHash(hash)
+            })
+        );
 }
 
 /**
@@ -185,9 +179,7 @@ async function getAllEntriesFn (
  * @returns {Promise<VersionMapEntry[]>} Returns a promise resolving with an array
  * of {@link VersionMapEntry} objects
  */
-export function getAllVersionMapEntries (
-    idHash: SHA256Hash
-): Promise<VersionMapEntry[]> {
+export function getAllVersionMapEntries(idHash: SHA256Hash): Promise<VersionMapEntry[]> {
     return serializeWithType(
         'Storage.write VersionMap ' + idHash,
         (): Promise<VersionMapEntry[]> => getAllEntriesFn(idHash)

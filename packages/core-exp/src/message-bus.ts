@@ -100,7 +100,7 @@ const handlers: Map<string, Set<MessageHandlerCb>> = new Map();
  * @param {MessageHandlerCb} fn
  * @returns {undefined}
  */
-function on (type: string, fn: MessageHandlerCb): void {
+function on(type: string, fn: MessageHandlerCb): void {
     let handler: undefined | Set<MessageHandlerCb> = handlers.get(type);
 
     // If no listener has been registered for "type" - which may be "source:type" or just "type"
@@ -138,7 +138,7 @@ function on (type: string, fn: MessageHandlerCb): void {
  * @param {MessageHandlerCb} fn
  * @returns {undefined}
  */
-function once (type: string, fn: MessageHandlerCb): void {
+function once(type: string, fn: MessageHandlerCb): void {
     const g = (...messages: unknown[]): void => {
         remove(type, g);
         fn(type, ...messages);
@@ -155,7 +155,7 @@ function once (type: string, fn: MessageHandlerCb): void {
  * @param {MessageHandlerCb} fn
  * @returns {undefined}
  */
-function remove (type: string, fn: MessageHandlerCb): void {
+function remove(type: string, fn: MessageHandlerCb): void {
     const handler = handlers.get(type);
 
     if (handler instanceof Set) {
@@ -176,7 +176,7 @@ function remove (type: string, fn: MessageHandlerCb): void {
  * @param {...*} [messages]
  * @returns {undefined}
  */
-function send (src: string, type: string, ...messages: ReadonlyArray<unknown>): void {
+function send(src: string, type: string, ...messages: ReadonlyArray<unknown>): void {
     const callbacks: MessageHandlerCb[] = [];
 
     // Notify listeners that want to be notified of this event only if it comes from the
@@ -242,14 +242,14 @@ function send (src: string, type: string, ...messages: ReadonlyArray<unknown>): 
  * the returned MessageBus object's methods.
  * @returns {MessageBusObj} An API object that makes several functions available.
  */
-export function createMessageBus (moduleId: string): MessageBusObj {
+export function createMessageBus(moduleId: string): MessageBusObj {
     if (moduleId === undefined) {
         throw new TypeError('Required parameter "moduleId"" missing');
     }
 
-    const id = moduleId.endsWith('.js') ?
-        moduleId.slice(0, -3) :  // remove ".js" ending
-        moduleId;
+    const id = moduleId.endsWith('.js')
+        ? moduleId.slice(0, -3) // remove ".js" ending
+        : moduleId;
 
     // Return an API object to access this module's methods
     return {
@@ -280,7 +280,7 @@ const runningIdStore = new Map();
  * the returned MessageBus object's methods. Internally a counter is appended.
  * @returns {MessageBusObj}
  */
-export function createWithRunningId (moduleId: string): MessageBusObj {
+export function createWithRunningId(moduleId: string): MessageBusObj {
     if (moduleId === undefined) {
         throw new TypeError('Required parameter "moduleId"" missing');
     }
@@ -290,9 +290,9 @@ export function createWithRunningId (moduleId: string): MessageBusObj {
     // adding the counter.
 
     // The module name is used as base name
-    const name = moduleId.endsWith('.js') ?
-        moduleId.slice(0, -3) :  // remove ".js" ending
-        moduleId;
+    const name = moduleId.endsWith('.js')
+        ? moduleId.slice(0, -3) // remove ".js" ending
+        : moduleId;
 
     // To the base name we add a counter to get a unique per-instance ID string
     let counter = runningIdStore.get(name);
