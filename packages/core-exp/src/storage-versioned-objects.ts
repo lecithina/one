@@ -10,28 +10,34 @@
  * @module
  */
 
-import {OneObjectTypes, OneVersionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {
+    OneIdObjectTypes,
+    OneObjectTypes,
+    OneVersionedObjectInterfaces,
+    OneVersionedObjectTypes,
+    SHA256Hash
+} from '@OneCoreTypes';
+import {extractIdObject} from './microdata-to-id-hash';
+import {isVersionedObjectType} from './object-recipes';
+import {convertObjToMicrodata} from './object-to-microdata';
 import {
     FileCreation,
+    VersionedObjectResult,
     VersionMapEntry,
-    VersionUpdatePolicyValues,
-    VersionedObjectResult
+    VersionUpdatePolicyValues
 } from './storage';
-import {createCryptoHash} from './system/crypto-helpers';
-import {extractIdObject} from './microdata-to-id-hash';
-import {storeUTF8Clob} from './system/storage-base';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
-import {getObject, getObjectWithType} from './storage-unversioned-objects';
-import {referenceObjectsHandler} from './storage-references-handler';
-import {calculateIdHashOfObj} from './util/object';
-import {convertObjToMicrodata} from './object-to-microdata';
-import {isVersionedObjectType} from './object-recipes';
 import {setIdHash} from './storage-id-hash-cache';
+import {referenceObjectsHandler} from './storage-references-handler';
+import {getObject, getObjectWithType} from './storage-unversioned-objects';
+import {createCryptoHash} from './system/crypto-helpers';
+import {storeUTF8Clob} from './system/storage-base';
+import {clone} from './util/clone-object';
+import {createEventSource, EventSource, EventSourceConsumer} from './util/event-source';
+import {calculateIdHashOfObj} from './util/object';
 import {isObject} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
 import {createVersionMapOrAppendEntry} from './version-map-updater';
-import {clone} from './util/clone-object';
-import {createEventSource, EventSource, EventSourceConsumer} from './util/event-source';
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created
@@ -157,6 +163,21 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     return objCreationResult;
 }
 
+// OVERLOADED DEFINITIONS for this functions different parameter options
+export function getObjectByIdHash(
+    idHash: SHA256Hash
+): Promise<VersionedObjectResult<OneVersionedObjectTypes>>;
+export function getObjectByIdHash(
+    idHash: SHA256Hash,
+    type: '*',
+    index?: number
+): Promise<VersionedObjectResult<OneVersionedObjectTypes>>;
+export function getObjectByIdHash<K extends keyof OneVersionedObjectInterfaces>(
+    idHash: SHA256Hash,
+    type: K,
+    index?: number
+): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[K]>>;
+
 /**
  * Returns the latest version of the object specified by the ID hash or the version specified by
  * the optional planHash parameter, or a rejected promise if there is no such object.
@@ -176,14 +197,14 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-export async function getObjectByIdHash<T extends OneVersionedObjectTypes>(
+export async function getObjectByIdHash(
     idHash: SHA256Hash,
-    type: T['type'] | '*' = '*',
+    type: any = '*',
     index: number = -1
-): Promise<VersionedObjectResult<T>> {
+): Promise<VersionedObjectResult<OneVersionedObjectTypes>> {
     const {timestamp, hash}: VersionMapEntry = await getNthVersionMapEntry(idHash, index);
 
-    const obj: T = await getObjectWithType(hash, type);
+    const obj = await getObjectWithType(hash, type);
 
     return {
         obj,
@@ -193,6 +214,15 @@ export async function getObjectByIdHash<T extends OneVersionedObjectTypes>(
         timestamp
     };
 }
+
+export async function getObjectByIdObj<T extends OneVersionedObjectTypes>(
+    obj: T,
+    index?: number
+): Promise<VersionedObjectResult<T>>;
+export async function getObjectByIdObj<T extends OneIdObjectTypes>(
+    obj: T,
+    index?: number
+): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['type']]>>;
 
 /**
  * Frontend for getObjectByIdHash() that accepts an ID object and calculates its crypto hash
@@ -214,10 +244,7 @@ export async function getObjectByIdHash<T extends OneVersionedObjectTypes>(
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-export async function getObjectByIdObj<T extends OneVersionedObjectTypes, OneIdObjectTypes>(
-    obj: T,
-    index: number = -1
-): Promise<VersionedObjectResult<T>> {
+export async function getObjectByIdObj(obj: any, index: number = -1): Promise<any> {
     const idHash: SHA256Hash = await calculateIdHashOfObj(obj);
 
     // The "await" (some day) allows a complete async. stacktrace

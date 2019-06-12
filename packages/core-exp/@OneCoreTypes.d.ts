@@ -73,6 +73,16 @@ declare module '@OneCoreTypes' {
         | 'Set';
 
     /**
+     * Key/value map object where the keys are *all* valid ONE object type names, and the keys
+     * are the interface type definitions.
+     * @global
+     * @typedef {Object} OneObjectInterfaces
+     */
+    export type OneObjectInterfaces = OneUnversionedObjectInterfaces &
+        OneIdObjectInterfaces &
+        OneVersionedObjectInterfaces;
+
+    /**
      * A meta-type defined in `one.core/lib/type.d.ts` in module namespace `"types"` that can be
      * extended through TypeScript's
      * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*}

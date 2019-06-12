@@ -19,7 +19,12 @@ import {isVersionedObjectType} from './object-recipes';
 import {setIdHash} from './storage-id-hash-cache';
 import {clone} from './util/clone-object';
 import {createEventSource, EventSource, EventSourceConsumer} from './util/event-source';
-import {OneUnversionedObjectTypes, SHA256Hash, OneObjectTypes} from '@OneCoreTypes';
+import {
+    OneUnversionedObjectTypes,
+    SHA256Hash,
+    OneObjectTypes,
+    OneObjectInterfaces
+} from '@OneCoreTypes';
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created
@@ -110,6 +115,18 @@ export async function getObject(hash: SHA256Hash): Promise<OneObjectTypes> {
     return convertMicrodataToObject(microdata);
 }
 
+// OVERLOADED DEFINITIONS for this functions different parameter options
+export function getObjectWithType(hash: SHA256Hash): Promise<OneObjectTypes>;
+export function getObjectWithType(hash: SHA256Hash, type: '*'): Promise<OneObjectTypes>;
+export function getObjectWithType<K extends keyof OneObjectInterfaces>(
+    hash: SHA256Hash,
+    type: K
+): Promise<OneObjectInterfaces[K]>;
+export function getObjectWithType<K extends keyof OneObjectInterfaces>(
+    hash: SHA256Hash,
+    type: K[]
+): Promise<OneObjectInterfaces[K]>;
+
 /**
  * Same as {@link storage-unversioned-objects.module:ts.getObject|getObject}, but during loading
  * the microdata-to-object converter checks the type. This is especially useful when
@@ -129,10 +146,7 @@ export async function getObject(hash: SHA256Hash): Promise<OneObjectTypes> {
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-export async function getObjectWithType<T extends OneObjectTypes>(
-    hash: SHA256Hash,
-    type: T['type'] | '*' | Array<T['type']>
-): Promise<T> {
+export async function getObjectWithType(hash: SHA256Hash, type: any = '*'): Promise<any> {
     // Only the asynchronous function is inside the try block, microdata-to-object.js's
     // convertMicrodataToObject() is not because it is synchronous and if function throws it
     // already produces a full stack trace that we don't want to add anything to.

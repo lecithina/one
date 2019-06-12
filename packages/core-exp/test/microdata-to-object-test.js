@@ -2,9 +2,9 @@
 
 var _chai = require("chai");
 
-var _recipes = require("../lib/recipes");
-
 var _microdataToObject = require("../lib/microdata-to-object");
+
+var _recipes = require("../lib/recipes");
 
 var ObjectUtils = require("../lib/util/object");
 
@@ -158,7 +158,7 @@ describe('Microdata to Object conversion tests', () => {
     });
   });
   it('should convert "OneTest$TypeTest" microdata to object', () => {
-    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$TypeTest">', '<span itemprop="string">winfried</span>', '<span itemprop="string"></span>', '<span itemprop="boolean">true</span>', '<span itemprop="boolean">false</span>', '<span itemprop="number">123.123</span>', '<span itemprop="number">42</span>', '<span itemprop="number">1.2e+23</span>', '<span itemprop="number">0.01</span>', '<span itemprop="object">[{"array":[1,2,3],"bar":"foo","obj":{}},[1,2,3]]</span>', '<span itemprop="Map">[]</span>', '<span itemprop="Map">[["key1","value1"],["key2","value2"]]</span>', '<span itemprop="Set">[]</span>', '<span itemprop="Set">[1,2,3]</span>', '</span>'].join(''));
+    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$TypeTest">', '<span itemprop="string">winfried</span>', '<span itemprop="string"></span>', '<span itemprop="boolean">true</span>', '<span itemprop="boolean">false</span>', '<span itemprop="number">123.123</span>', '<span itemprop="number">42</span>', '<span itemprop="number">1.2e+23</span>', '<span itemprop="number">0.01</span>', '<span itemprop="object">[{"array":[1,2,3],"bar":"foo","obj":{}},[1,2,3]]</span>', '<span itemprop="Map">[]</span>', '<span itemprop="Map">[["key1","value1"],["key2","value2"]]</span>', '<span itemprop="Set">[]</span>', '<span itemprop="Set">[1,2,3]</span>', '</span>'].join(''), 'OneTest$TypeTest');
 
     if (!obj.Map || !obj.Set) {
       throw new Error('no Map, no Set');

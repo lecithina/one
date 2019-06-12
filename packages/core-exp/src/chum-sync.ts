@@ -213,7 +213,7 @@ export async function createObjects(
     };
 
     try {
-        const {obj: prevChumObj}: VersionedObjectResult<Chum> = await getObjectByIdObj(chumObj);
+        const {obj: prevChumObj} = await getObjectByIdObj(chumObj);
 
         // In case we don't get a synchronization and therefore no new highest timestamp
         chumObj.highestRemoteTimestamp = prevChumObj.highestRemoteTimestamp;

@@ -527,7 +527,7 @@ async function createObjectsWithPurePlan(
     let prevPlan;
 
     try {
-        prevPlan = await getObjectWithType<Plan>(planHash, 'Plan');
+        prevPlan = await getObjectWithType(planHash, 'Plan');
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;
