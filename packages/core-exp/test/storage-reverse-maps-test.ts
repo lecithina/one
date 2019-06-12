@@ -9,7 +9,7 @@ import * as ReverseMapQuery from '../lib/reverse-map-query';
 import * as Storage from '../lib/storage';
 import * as StorageBase from '../lib/system/storage-base';
 import {calculatePlanHash} from '../lib/plan-hash';
-import {Module, Person, Plan, Reference} from '@OneCoreTypes';
+import {Module, Person, Reference} from '@OneCoreTypes';
 import {AnyObjectCreation, VersionedObjectResult, WriteStorageApi} from '../lib/storage';
 import * as StorageTestInit from './_storage-helpers';
 
@@ -456,8 +456,9 @@ describe('Storage reverse map test', () => {
         // 8 Plan
         // =============================================================================
 
-        const actualPlanObj: Plan = convertMicrodataToObject(
-            await StorageBase.readUTF8TextFile(expectedPlanObjHash)
+        const actualPlanObj = convertMicrodataToObject(
+            await StorageBase.readUTF8TextFile(expectedPlanObjHash),
+            'Plan'
         );
 
         // SHA-256 variable - depends on startTime/endTime timestamps

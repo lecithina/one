@@ -1,11 +1,9 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 
 import {expect} from 'chai';
-
-import {OneTest$TypeTest} from '@OneCoreTypes';
+import {convertMicrodataToObject} from '../lib/microdata-to-object';
 
 import {ORDERED_BY} from '../lib/recipes';
-import {convertMicrodataToObject} from '../lib/microdata-to-object';
 import * as ObjectUtils from '../lib/util/object';
 
 import * as TestTypes from './_register-types';
@@ -432,7 +430,8 @@ describe('Microdata to Object conversion tests', () => {
     });
 
     it('should convert "OneTest$TypeTest" microdata to object', () => {
-        const obj: OneTest$TypeTest = convertMicrodataToObject([
+        const obj = convertMicrodataToObject(
+            [
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
                 '<span itemprop="string">winfried</span>',
@@ -450,7 +449,9 @@ describe('Microdata to Object conversion tests', () => {
                 '<span itemprop="Set">[1,2,3]</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
-        ].join(''));
+            ].join(''),
+            'OneTest$TypeTest'
+        );
 
         if (!obj.Map || !obj.Set) {
             throw new Error('no Map, no Set');

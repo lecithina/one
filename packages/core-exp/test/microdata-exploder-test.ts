@@ -380,8 +380,9 @@ describe('Microdata Exploder tests', () => {
 
         expectedPlanObjHash = await calculatePlanHash(expectedPlanObj);
 
-        const planObj: Plan = convertMicrodataToObject(
-            await StorageBase.readUTF8TextFile(expectedPlanObjHash)
+        const planObj = convertMicrodataToObject(
+            await StorageBase.readUTF8TextFile(expectedPlanObjHash),
+            'Plan'
         );
 
         if (!planObj.object || !planObj.clob || !planObj.blob) {
@@ -420,8 +421,9 @@ describe('Microdata Exploder tests', () => {
 
         expectedPlanObjHash = await calculatePlanHash(expectedPlanObj);
 
-        const planObj: Plan = convertMicrodataToObject(
-            await StorageBase.readUTF8TextFile(expectedPlanObjHash)
+        const planObj = convertMicrodataToObject(
+            await StorageBase.readUTF8TextFile(expectedPlanObjHash),
+            'Plan'
         );
 
         if (!planObj.object) {

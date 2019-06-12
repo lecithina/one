@@ -764,7 +764,7 @@ describe('Find accessible objects test', () => {
         // INCOMPLETE TEST, only the most obvious cases
 
         for (const {hash} of accessibleHashes1) {
-            const accessObj: Access = await Storage.getObjectWithType(
+            const accessObj = await Storage.getObjectWithType(
                 hash,
                 ['Access', 'AccessMutable']
             );

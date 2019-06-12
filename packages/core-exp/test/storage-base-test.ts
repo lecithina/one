@@ -90,7 +90,7 @@ describe('Storage base test', () => {
             instanceObjVersionMap[0].hash, 'Instance'
         );
 
-        const planObj = await getObjectWithType<Plan>(planHash, 'Plan');
+        const planObj = await getObjectWithType(planHash, 'Plan');
 
         const ownerTimestamp = ownerObjVersionMap[0].timestamp;
         const instanceTimestamp = instanceObjVersionMap[0].timestamp;
@@ -888,7 +888,7 @@ module.exports.createObjects = function (WriteStorage, name) {
             true       // deleteDb
         );
 
-        const instanceObj1: VersionedObjectResult<Instance> = await getObjectByIdObj(instanceObjInitial);
+        const instanceObj1 = await getObjectByIdObj(instanceObjInitial);
         expect(instanceObj1.obj.recipe.length).to.equal(0);
         expect(instanceObj1.obj.module.length).to.equal(0);
 
@@ -896,7 +896,7 @@ module.exports.createObjects = function (WriteStorage, name) {
         const r1 = await registerRecipes(TEST_RECIPES);
         expect(r1.length).to.equal(TEST_RECIPES.length + 1);
 
-        const instanceObj2: VersionedObjectResult<Instance> = await getObjectByIdObj(
+        const instanceObj2 = await getObjectByIdObj(
             instanceObjInitial
         );
         expect(instanceObj2.obj.recipe.length).to.equal(TEST_RECIPES.length);

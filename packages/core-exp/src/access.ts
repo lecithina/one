@@ -169,9 +169,7 @@ async function setAccessForOneObject(
 
     if (accessRequest.mode === SET_ACCESS_MODE.ADD) {
         try {
-            const {
-                obj: previousAccessObj
-            }: VersionedObjectResult<Access | IdAccess> = await getObjectByIdObj(accessObj);
+            const {obj: previousAccessObj} = await getObjectByIdObj(accessObj);
 
             accessObj.person.push(...previousAccessObj.person);
             accessObj.group.push(...previousAccessObj.group);

@@ -222,7 +222,7 @@ describe('Microdata Exploder tests', () => {
       namedDependency: ['@one/microdata-exploder', '@one/object-to-microdata']
     };
     expectedPlanObjHash = await (0, _planHash.calculatePlanHash)(expectedPlanObj);
-    const planObj = (0, _microdataToObject.convertMicrodataToObject)((await StorageBase.readUTF8TextFile(expectedPlanObjHash)));
+    const planObj = (0, _microdataToObject.convertMicrodataToObject)((await StorageBase.readUTF8TextFile(expectedPlanObjHash)), 'Plan');
 
     if (!planObj.object || !planObj.clob || !planObj.blob) {
       throw new Error('No object, clob or blob');
@@ -251,7 +251,7 @@ describe('Microdata Exploder tests', () => {
       namedDependency: ['@one/microdata-exploder', '@one/object-to-microdata']
     };
     expectedPlanObjHash = await (0, _planHash.calculatePlanHash)(expectedPlanObj);
-    const planObj = (0, _microdataToObject.convertMicrodataToObject)((await StorageBase.readUTF8TextFile(expectedPlanObjHash)));
+    const planObj = (0, _microdataToObject.convertMicrodataToObject)((await StorageBase.readUTF8TextFile(expectedPlanObjHash)), 'Plan');
 
     if (!planObj.object) {
       throw new Error('No object, clob or blob');

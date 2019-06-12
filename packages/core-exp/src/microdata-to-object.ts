@@ -191,7 +191,13 @@ export interface ParseContext {
     position: number;
 }
 
-import {AnyObject, OneObjectTypeNames, OneObjectTypes, RecipeRule} from '@OneCoreTypes';
+import {
+    AnyObject,
+    OneObjectInterfaces,
+    OneObjectTypeNames,
+    OneObjectTypes,
+    RecipeRule
+} from '@OneCoreTypes';
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {isHash, isString} from './util/type-checks';
 
@@ -814,6 +820,18 @@ export function parseObject(
     return parseObjectMain(type, CONTEXT);
 }
 
+// OVERLOADED DEFINITIONS for this functions different parameter options
+export function convertMicrodataToObject(html: string): OneObjectTypes;
+export function convertMicrodataToObject(html: string, expectedType: '*'): OneObjectTypes;
+export function convertMicrodataToObject<K extends keyof OneObjectInterfaces>(
+    html: string,
+    expectedType: K
+): OneObjectInterfaces[K];
+export function convertMicrodataToObject<K extends keyof OneObjectInterfaces>(
+    html: string,
+    expectedType: K[]
+): OneObjectInterfaces[K];
+
 /**
  * Convert the microdata representation of a ONE object to Javascript using the rules in
  * object-recipes.js. An exception is thrown if there is a problem during the conversion.
@@ -848,10 +866,7 @@ export function parseObject(
  * @returns {OneObjectTypes} Returns the Javascript object version of the parsed microdata
  * @throws {(Error|TypeError)}
  */
-export function convertMicrodataToObject<T extends OneObjectTypes>(
-    html: string,
-    expectedType: T['type'] | '*' | ReadonlyArray<T['type']> = '*'
-): T {
+export function convertMicrodataToObject(html: string, expectedType: any = '*'): OneObjectTypes {
     if (html === undefined) {
         throw new TypeError('Mandatory string parameter (HTML) missing');
     }
@@ -862,7 +877,9 @@ export function convertMicrodataToObject<T extends OneObjectTypes>(
     };
 
     const obj = parseObject(
-        new Set(Array.isArray(expectedType) ? expectedType : [expectedType]),
+        new Set(
+            Array.isArray(expectedType) ? expectedType : ([expectedType] as OneObjectTypeNames[])
+        ),
         CONTEXT
     );
 
@@ -874,5 +891,5 @@ export function convertMicrodataToObject<T extends OneObjectTypes>(
         throw new Error(`Failed to parse ${html.length - CONTEXT.position} characters`);
     }
 
-    return obj as T;
+    return obj;
 }
