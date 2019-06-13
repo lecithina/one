@@ -57,14 +57,6 @@
  * @module
  */
 
-import {SHA256Hash} from '@OneCoreTypes';
-import {ReverseMapEntry} from './reverse-map-updater';
-import {VersionMapEntry} from './storage';
-import {ArrayValueMap, createArrayValueMap} from './util/function';
-import {readUTF8TextFile} from './system/storage-base';
-import {getNthVersionMapEntry} from './version-map-query';
-import {ensureHash} from './util/type-checks';
-
 /**
  * A concrete version hash of a versioned object identified by an ID hash, and the timestamp of
  * version map entry creation for that concrete hash.
@@ -78,6 +70,13 @@ export interface HashAndIdHashAndTimestamp {
     idHash: SHA256Hash;
     timestamp: number;
 }
+
+import {SHA256Hash} from '@OneCoreTypes';
+import {ReverseMapEntry} from './reverse-map-updater';
+import {readUTF8TextFile} from './system/storage-base';
+import {createArrayValueMap} from './util/function';
+import {ensureHash} from './util/type-checks';
+import {getNthVersionMapEntry} from './version-map-query';
 
 /**
  * Reads the given reverse map and returns only the *values* as a flat array. It collects
@@ -129,7 +128,7 @@ export async function getAllValues(mapName: string): Promise<ReverseMapEntry[]> 
             .slice(0, -1) // Remove the final newline character
             .split('\n')
             // Exactly three hashes, 2nd can be '' for undefined
-            .map((line: string) => line.split(','))
+            .map(line => line.split(','))
             .map(([fromHash, toIdHash, toHash]) => ({
                 fromHash: ensureHash(fromHash),
                 toHash: ensureHash(toHash),
@@ -162,7 +161,7 @@ async function filterNonCurrentLinks(
     // hashes (versions) for the ID hash for which there are entries in the reverse map
     const idHashesMap: Map<SHA256Hash, Set<SHA256Hash>> = new Map();
 
-    values.forEach(({fromHash: ignore, toHash, toIdHash}: ReverseMapEntry) => {
+    values.forEach(({fromHash: ignore, toHash, toIdHash}) => {
         if (typeof toIdHash !== 'string') {
             throw new TypeError('This reverse map is not for a versioned object');
         }
@@ -188,10 +187,10 @@ async function filterNonCurrentLinks(
 
     // The raw result will be one entry per ID hash with empty (undefined) items whenever the
     // reverse links don't point to the latest version of the referencing versioned object
-    const rawResults: Array<void | HashAndIdHashAndTimestamp> = await Promise.all(
+    const rawResults = await Promise.all(
         Array.from(idHashesMap.keys()).map(
             async (idHash: SHA256Hash): Promise<void | HashAndIdHashAndTimestamp> => {
-                const {timestamp, hash}: VersionMapEntry = await getNthVersionMapEntry(idHash);
+                const {timestamp, hash} = await getNthVersionMapEntry(idHash);
 
                 if (typeof createdAfter !== 'number' || timestamp > createdAfter) {
                     const hashesSet = idHashesMap.get(idHash);
@@ -201,7 +200,7 @@ async function filterNonCurrentLinks(
                             hash,
                             idHash,
                             timestamp
-                        };
+                        } as HashAndIdHashAndTimestamp;
                     }
                 }
             }
@@ -247,7 +246,7 @@ export async function getAllValuesLinkingMostCurrent(
     mapName: string,
     createdAfter?: number
 ): Promise<HashAndIdHashAndTimestamp[]> {
-    const values: ReverseMapEntry[] = await getAllValues(mapName);
+    const values = await getAllValues(mapName);
 
     // The "await" (some day) allows a complete async. stacktrace
     return await filterNonCurrentLinks(values, createdAfter);
@@ -291,12 +290,12 @@ export async function getAllEntries(mapName: string): Promise<Map<SHA256Hash, Re
         throw err;
     }
 
-    const from1HashToNTargets: ArrayValueMap<SHA256Hash, ReverseMapEntry> = createArrayValueMap();
+    const from1HashToNTargets = createArrayValueMap<SHA256Hash, ReverseMapEntry>();
 
     mapData
         .slice(0, -1) // Remove the final newline character
         .split('\n')
-        .forEach((line: string) => {
+        .forEach(line => {
             // Exactly three hashes, 1st is the map key, 2nd + 3rd are the map value
             // The 2nd hash (ID hash) can be '' for undefined
             const [part1, part2, part3] = line.split(',');

@@ -6,8 +6,8 @@
  */
 
 import {SHA256Hash} from '@OneCoreTypes';
+import {createMessageBus} from './message-bus';
 import {WritersResults} from './plan';
-import {createMessageBus, MessageBusObj} from './message-bus';
 // import * as PromiseUtils from './promise';
 // import * as VersionMapQuery from './version-map-query';
 // import * as ReverseMapQuery from './reverse-map-query';
@@ -20,7 +20,7 @@ import {deleteFile} from './system/storage-base-delete-file';
 // import * as StorageReferencesHandler from './storage-references-handler';
 // import * as ObjectRecipes from './object-recipes');
 
-const MessageBus: MessageBusObj = createMessageBus('plan-rollback');
+const MessageBus = createMessageBus('plan-rollback');
 
 /**
  * For each meta ID object representing all possible actually and potentially existing versions

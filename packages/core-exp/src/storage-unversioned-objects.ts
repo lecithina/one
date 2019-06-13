@@ -10,21 +10,21 @@
  * @module
  */
 
-import {FileCreation, UnversionedObjectResult} from './storage';
-import {readUTF8TextFile, storeUTF8Clob} from './system/storage-base';
-import {referenceObjectsHandler} from './storage-references-handler';
-import {convertObjToMicrodata} from './object-to-microdata';
+import {
+    OneObjectInterfaces,
+    OneObjectTypes,
+    OneUnversionedObjectTypes,
+    SHA256Hash
+} from '@OneCoreTypes';
 import {convertMicrodataToObject} from './microdata-to-object';
 import {isVersionedObjectType} from './object-recipes';
+import {convertObjToMicrodata} from './object-to-microdata';
+import {UnversionedObjectResult} from './storage';
 import {setIdHash} from './storage-id-hash-cache';
+import {referenceObjectsHandler} from './storage-references-handler';
+import {readUTF8TextFile, storeUTF8Clob} from './system/storage-base';
 import {clone} from './util/clone-object';
-import {createEventSource, EventSource, EventSourceConsumer} from './util/event-source';
-import {
-    OneUnversionedObjectTypes,
-    SHA256Hash,
-    OneObjectTypes,
-    OneObjectInterfaces
-} from '@OneCoreTypes';
+import {createEventSource} from './util/event-source';
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created
@@ -35,17 +35,13 @@ import {
  * @private
  * @type {EventSource<UnversionedObjectResult>}
  */
-export const unversionedObjEvent: EventSource<
-    UnversionedObjectResult<OneUnversionedObjectTypes>
-> = createEventSource();
+export const unversionedObjEvent = createEventSource<UnversionedObjectResult>();
 
 /**
  * @static
  * @type {EventSourceConsumer<UnversionedObjectResult>}
  */
-export const onUnversionedObj: EventSourceConsumer<
-    UnversionedObjectResult<OneUnversionedObjectTypes>
-> = unversionedObjEvent.consumer;
+export const onUnversionedObj = unversionedObjEvent.consumer;
 
 /**
  * Converts the input object to microdata (string) and then calls storeUTF8Clob()
@@ -69,13 +65,13 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
     // Trading (mostly memory-) efficiency for correctness: Insurance against mutation. We
     // return the object in the result, and in that result the included object should match the
     // hash even if the original object is mutated by the caller.
-    const clonedObj: T = clone(obj);
+    const clonedObj = clone(obj);
 
     // We have an extra variable to keep this outside the try/catch below because this
     // synchronous method already produces a full stacktrace if/when it throws, and we don't
     // want to add anything in that case.
-    const objMicrodata: string = convertObjToMicrodata(clonedObj);
-    const objFileWriteResult: FileCreation = await storeUTF8Clob(objMicrodata);
+    const objMicrodata = convertObjToMicrodata(clonedObj);
+    const objFileWriteResult = await storeUTF8Clob(objMicrodata);
 
     // Optional, an optimization. Useful when the object written is referenced by another one
     // and the referenceObjectsHandler then attempts to find the ID hash because it does not
@@ -110,8 +106,7 @@ export async function getObject(hash: SHA256Hash): Promise<OneObjectTypes> {
     // Only the asynchronous function is inside the try block, convertObjToMicrodata() is
     // not because it is synchronous and if function throws it already produces a full stack
     // trace that we don't want to add anything to.
-    const microdata: string = await readUTF8TextFile(hash);
-
+    const microdata = await readUTF8TextFile(hash);
     return convertMicrodataToObject(microdata);
 }
 
@@ -150,7 +145,7 @@ export async function getObjectWithType(hash: SHA256Hash, type: any = '*'): Prom
     // Only the asynchronous function is inside the try block, microdata-to-object.js's
     // convertMicrodataToObject() is not because it is synchronous and if function throws it
     // already produces a full stack trace that we don't want to add anything to.
-    const microdata: string = await readUTF8TextFile(hash);
+    const microdata = await readUTF8TextFile(hash);
 
     // UNDOCUMENTED in the interface: "type" can also be '*' for any "type". This is a trick so
     // that this function can be called by getObjectByIdHash, where the "type" parameter is

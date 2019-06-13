@@ -43,7 +43,7 @@ async function run(): Promise<void> {
 
     const unfinished: SHA256Hash[] = result.unfinishedPlans;
 
-    let output: string = `
+    let output = `
 Total nr. of files: ${result.nrFiles}
 
 Nr. of objects by type:

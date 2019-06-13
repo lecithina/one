@@ -11,11 +11,11 @@
  * @module
  */
 
-import {OneObjectTypeNames, OneObjectTypes, Recipe, RecipeRule, SHA256Hash} from '@OneCoreTypes';
-import {createCryptoHash} from './system/crypto-helpers';
-import {parseHeader, ParseContext} from './microdata-to-object';
+import {OneObjectTypeNames, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {ParseContext, parseHeader} from './microdata-to-object';
 import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
 import {ID_OBJECT_ATTR} from './object-to-microdata';
+import {createCryptoHash} from './system/crypto-helpers';
 import {readUTF8TextFile} from './system/storage-base';
 
 const ITEMPROP_START = '<span itemprop="';
@@ -141,7 +141,7 @@ export function extractIdObject<T extends OneObjectTypes>(
         return;
     }
 
-    const recipe: Recipe = getRecipe(type);
+    const recipe = getRecipe(type);
 
     // Outer ONE object <span> tag with the type information. Make it ID-object microdata by
     // inserting the virtual (never found in storage) attribute used to make hashes of ID
@@ -157,7 +157,7 @@ export function extractIdObject<T extends OneObjectTypes>(
     const rulesLength = recipe.rule.length;
 
     for (let i = 0; i < rulesLength; i++) {
-        const actualRule: RecipeRule = resolveRuleInheritance(recipe.rule[i]);
+        const actualRule = resolveRuleInheritance(recipe.rule[i]);
 
         // ID rules _must_ be present and their order is determined by the order in the rules
         // array. That means we can count on the search to always work if the microdata is a

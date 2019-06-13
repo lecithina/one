@@ -24,21 +24,6 @@
  * @module
  */
 
-import {FindAccessibleObjectsFn} from './chum-exporter-find-objects';
-import {Person, SHA256Hash} from '@OneCoreTypes';
-import {createMessageBus, MessageBusObj} from './message-bus';
-import {SimpleReadStream} from './storage-base-common';
-import {VersionedObjectResult} from './storage';
-import {NeverFailAsyncErrorWrappedFn} from './util/function';
-import {MICRODATA_START, calculateIdHashOfObj} from './util/object';
-import {readUTF8TextFile} from './system/storage-base';
-import {createFileReadStream} from './system/storage-streams';
-import {getObjectByIdHash} from './storage-versioned-objects';
-import {ensureArrayOfSHA256Hash, ensureHash, isEncoding, isObject} from './util/type-checks';
-import {getNthVersionMapHash} from './version-map-query';
-
-const MessageBus: MessageBusObj = createMessageBus('chum-exporter-service-functions');
-
 // NOTE: ALL PARAMETERS ARE OF TYPE "unknown" - the data comes from the network and needs to be
 // checked!
 
@@ -48,6 +33,26 @@ export type SendRecipeFn = (type: unknown) => Promise<string>;
 export type SendBlobFn = (data: unknown, encoding?: unknown) => Promise<SimpleReadStream<any>>;
 export type SendObjectFn = (data: unknown) => Promise<string>;
 export type AcknowledgeFn = (data: unknown) => void;
+
+import {SHA256Hash} from '@OneCoreTypes';
+import {FindAccessibleObjectsFn} from './chum-exporter-find-objects';
+import {createMessageBus} from './message-bus';
+import {SimpleReadStream} from './storage-base-common';
+import {getObjectByIdHash} from './storage-versioned-objects';
+import {readUTF8TextFile} from './system/storage-base';
+import {createFileReadStream} from './system/storage-streams';
+import {NeverFailAsyncErrorWrappedFn} from './util/function';
+import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
+import {
+    ensureArrayOfSHA256Hash,
+    ensureHash,
+    isEncoding,
+    isNumber,
+    isObject
+} from './util/type-checks';
+import {getNthVersionMapHash} from './version-map-query';
+
+const MessageBus = createMessageBus('chum-exporter-service-functions');
 
 /**
  * This function handles the authentication request of the remote Chum importer instance. If it
@@ -61,38 +66,40 @@ export type AcknowledgeFn = (data: unknown) => void;
  * @returns {function(SHA256Hash,SHA256Hash):Promise<undefined>} Returns a function to handle
  * authentication of the remote Chum importer
  */
-export const createAuthenticateFn = (
+export function createAuthenticateFn(
     onAuthenticated: (personIdHash: SHA256Hash) => void
-): AuthenticateFn => async (
-    data: unknown, // expecting SHA256Hash (Person ID hash)
-    secret: unknown // expecting SHA256Hash (of a password string)
-): Promise<void> => {
-    // RECEIVES NETWORK DATA
-    // No need to check "passwordHash" because we compare it to the secret
-    const personIdHash: SHA256Hash = ensureHash(data);
+): AuthenticateFn {
+    return async (
+        data: unknown, // expecting SHA256Hash (Person ID hash)
+        secret: unknown // expecting SHA256Hash (of a password string)
+    ): Promise<void> => {
+        // RECEIVES NETWORK DATA
+        // No need to check "passwordHash" because we compare it to the secret
+        const personIdHash = ensureHash(data);
 
-    MessageBus.send('log', 'AUTHENTICATE: ' + personIdHash + ' with ' + String(secret));
+        MessageBus.send('log', 'AUTHENTICATE: ' + personIdHash + ' with ' + String(secret));
 
-    let storedPerson: VersionedObjectResult<Person>;
+        let storedPerson;
 
-    try {
-        storedPerson = await getObjectByIdHash(personIdHash, 'Person');
-    } catch (err) {
-        if (err.name === 'FileNotFoundError') {
+        try {
+            storedPerson = await getObjectByIdHash(personIdHash, 'Person');
+        } catch (err) {
+            if (err.name === 'FileNotFoundError') {
+                throw new Error('Cannot authenticate ' + personIdHash);
+            }
+
+            throw err;
+        }
+
+        if (secret !== storedPerson.obj.secret) {
             throw new Error('Cannot authenticate ' + personIdHash);
         }
 
-        throw err;
-    }
-
-    if (secret !== storedPerson.obj.secret) {
-        throw new Error('Cannot authenticate ' + personIdHash);
-    }
-
-    // The callback removes the authentication service and enables the services used for the
-    // actual synchronization
-    onAuthenticated(personIdHash);
-};
+        // The callback removes the authentication service and enables the services used for the
+        // actual synchronization
+        onAuthenticated(personIdHash);
+    };
+}
 
 // The default for AccessibleObjectsRequestOptions property "maxNotificationDelay" if the other
 // side does not specify one in their Chum request
@@ -115,52 +122,51 @@ const DEFAULT_MAX_NOTIFICATION_DELAY = 500;
  * Chum importer requests and accepts an {@link AccessibleObjectsRequestOptions} object as its
  * single argument (received over the network), which is type-checked before use.
  */
-export const createRunFindAccessibleObjectsFn = (
+export function createRunFindAccessibleObjectsFn(
     findAccessibleObjectsDETACHED: NeverFailAsyncErrorWrappedFn<FindAccessibleObjectsFn>,
     keepRunningLocalSetting: boolean
-): RunFindAccessibleObjectsFn => (options: unknown): void => {
-    MessageBus.send('log', 'FIND-ACCESSIBLE-OBJECTS: ' + JSON.stringify(options));
+): RunFindAccessibleObjectsFn {
+    return (options: unknown): void => {
+        MessageBus.send('log', 'FIND-ACCESSIBLE-OBJECTS: ' + JSON.stringify(options));
 
-    // RECEIVES NETWORK DATA
-    if (!isObject(options)) {
-        throw new TypeError('Bad request: expected options object');
-    }
+        // RECEIVES NETWORK DATA
+        if (!isObject(options)) {
+            throw new TypeError('Bad request: expected options object');
+        }
 
-    // For the options see documentation for type AccessibleObjectsRequestOptions (chum-base)
+        // For the options see documentation for type AccessibleObjectsRequestOptions (chum-base)
 
-    const createdAfter: number =
-        typeof options.createdAfter === 'number' ? options.createdAfter : 0;
+        const createdAfter = isNumber(options.createdAfter) ? options.createdAfter : 0;
 
-    const idObjectsLatestOnly: boolean =
-        typeof options.idObjectsLatestOnly === 'boolean' ? options.idObjectsLatestOnly : false;
+        const idObjectsLatestOnly =
+            typeof options.idObjectsLatestOnly === 'boolean' ? options.idObjectsLatestOnly : false;
 
-    const keepRunning: boolean =
-        typeof options.keepRunning === 'boolean' ? options.keepRunning : false;
+        const keepRunning = typeof options.keepRunning === 'boolean' ? options.keepRunning : false;
 
-    const maxNotificationDelay: number =
-        typeof options.maxNotificationDelay === 'number'
+        const maxNotificationDelay = isNumber(options.maxNotificationDelay)
             ? options.maxNotificationDelay
             : DEFAULT_MAX_NOTIFICATION_DELAY;
 
-    if (keepRunningLocalSetting !== keepRunning) {
-        throw new Error(
-            'Local and remote setting for "keepRunning" differ, ' +
-                `local: ${String(keepRunningLocalSetting)}/${String(keepRunning)}`
-        );
-    }
+        if (keepRunningLocalSetting !== keepRunning) {
+            throw new Error(
+                'Local and remote setting for "keepRunning" differ, ' +
+                    `local: ${String(keepRunningLocalSetting)}/${String(keepRunning)}`
+            );
+        }
 
-    // DECOUPLE and run independently after this function ends. This function is going to send
-    // "accessible objects" events to the remote instance.
-    setTimeout(
-        findAccessibleObjectsDETACHED,
-        0,
-        // @ts-ignore
-        createdAfter,
-        idObjectsLatestOnly,
-        keepRunning,
-        maxNotificationDelay
-    );
-};
+        // DECOUPLE and run independently after this function ends. This function is going to send
+        // "accessible objects" events to the remote instance.
+        setTimeout(
+            findAccessibleObjectsDETACHED,
+            0,
+            // @ts-ignore
+            createdAfter,
+            idObjectsLatestOnly,
+            keepRunning,
+            maxNotificationDelay
+        );
+    };
+}
 
 /**
  * This function returns a Recipe for objects transferred to another ONE instance via Chum-sync
@@ -173,30 +179,32 @@ export const createRunFindAccessibleObjectsFn = (
  * @returns {function(string):string} Returns a function that takes a ONE object type string
  * and returns a ONE Recipe object in microdata form
  */
-export const createSendRecipeFn = (
+export function createSendRecipeFn(
     logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void
-): SendRecipeFn => async (type: unknown): Promise<string> => {
-    MessageBus.send('log', 'SEND-RECIPE: ' + JSON.stringify(type));
+): SendRecipeFn {
+    return async (type: unknown): Promise<string> => {
+        MessageBus.send('log', 'SEND-RECIPE: ' + JSON.stringify(type));
 
-    // RECEIVES NETWORK DATA
-    if (typeof type !== 'string') {
-        throw new TypeError('Bad request: Invalid "type" parameter: ' + String(type));
-    }
+        // RECEIVES NETWORK DATA
+        if (typeof type !== 'string') {
+            throw new TypeError('Bad request: Invalid "type" parameter: ' + String(type));
+        }
 
-    // NO ACCESS CHECK: Policy decision - all recipes are accessible to a logged-in user
+        // NO ACCESS CHECK: Policy decision - all recipes are accessible to a logged-in user
 
-    const recipeIdHash: SHA256Hash = await calculateIdHashOfObj({
-        type: 'Recipe',
-        name: type
-    });
+        const recipeIdHash = await calculateIdHashOfObj({
+            type: 'Recipe',
+            name: type
+        });
 
-    const recipeHash: SHA256Hash = await getNthVersionMapHash(recipeIdHash);
-    const microdata: string = await readUTF8TextFile(recipeHash);
+        const recipeHash = await getNthVersionMapHash(recipeIdHash);
+        const microdata = await readUTF8TextFile(recipeHash);
 
-    logSentObject(recipeHash, recipeIdHash);
+        logSentObject(recipeHash, recipeIdHash);
 
-    return microdata;
-};
+        return microdata;
+    };
+}
 
 /**
  * This function may return *any* object, including ONE microdata objects, through a read
@@ -218,50 +226,52 @@ export const createSendRecipeFn = (
  * @returns {function(SHA256Hash,?('base64'|'utf8')):Promise<SimpleReadStream>} Returns an
  * asynchronous function that handles a Chum importer's request to send a BLOB as a stream
  */
-export const createSendBlobFn = (
+export function createSendBlobFn(
     logSentBlob: (hash: SHA256Hash) => void,
     getAccessibleHashStatus: (hash: SHA256Hash) => void | boolean,
     addToUnacknowledgedList: (hash: SHA256Hash) => void
-): SendBlobFn => async (data: unknown, encoding?: unknown): Promise<SimpleReadStream> => {
-    MessageBus.send('log', 'SEND-BLOB: ' + JSON.stringify(data));
+): SendBlobFn {
+    return async (data: unknown, encoding?: unknown): Promise<SimpleReadStream> => {
+        MessageBus.send('log', 'SEND-BLOB: ' + JSON.stringify(data));
 
-    // RECEIVES NETWORK DATA
-    const hash: SHA256Hash = ensureHash(data);
+        // RECEIVES NETWORK DATA
+        const hash = ensureHash(data);
 
-    // Requests for BLOBs: undefined (normal case) or base64 (React Native client)
-    // Requests for CLOBs and ONE objects: utf8
-    if (!isEncoding(encoding)) {
-        throw new TypeError(
-            'Bad request: Invalid "encoding" parameter: ' + JSON.stringify(encoding)
-        );
-    }
+        // Requests for BLOBs: undefined (normal case) or base64 (React Native client)
+        // Requests for CLOBs and ONE objects: utf8
+        if (!isEncoding(encoding)) {
+            throw new TypeError(
+                'Bad request: Invalid "encoding" parameter: ' + JSON.stringify(encoding)
+            );
+        }
 
-    const status: void | boolean = getAccessibleHashStatus(hash);
+        const status = getAccessibleHashStatus(hash);
 
-    // NOTE: The remote instance will not receive the concrete error message(s)
+        // NOTE: The remote instance will not receive the concrete error message(s)
 
-    if (status === undefined) {
-        throw new Error('Unauthorized, ' + hash);
-    }
+        if (status === undefined) {
+            throw new Error('Unauthorized, ' + hash);
+        }
 
-    if (status) {
-        throw new Error('This object was already sent previously, ' + hash);
-    }
+        if (status) {
+            throw new Error('This object was already sent previously, ' + hash);
+        }
 
-    const stream: SimpleReadStream = await createFileReadStream(hash, encoding);
+        const stream = await createFileReadStream(hash, encoding);
 
-    // This runs in parallel (no "await"): Ignore stream errors, we are only interested in the
-    // success event. Stream errors are handled in websocket-request-handler's
-    // readStreamHandler, which informs the recipient.
-    stream.promise
-        .catch(ignore => undefined)
-        .then(() => {
-            logSentBlob(hash);
-            addToUnacknowledgedList(hash);
-        });
+        // This runs in parallel (no "await"): Ignore stream errors, we are only interested in the
+        // success event. Stream errors are handled in websocket-request-handler's
+        // readStreamHandler, which informs the recipient.
+        stream.promise
+            .catch(ignore => undefined)
+            .then(() => {
+                logSentBlob(hash);
+                addToUnacknowledgedList(hash);
+            });
 
-    return stream;
-};
+        return stream;
+    };
+}
 
 /**
  * ONE microdata objects could be returned through a read stream using the sendBLOB method, or
@@ -282,40 +292,42 @@ export const createSendBlobFn = (
  * function that accepts a SHA-256 hash and returns a promise that resolves with the ONE object
  * microdata string of the ONE object identified by the given SHA-256 hash
  */
-export const createSendObjectFn = (
+export function createSendObjectFn(
     logSentObject: (hash: SHA256Hash) => void,
     getAccessibleHashStatus: (hash: SHA256Hash) => void | boolean,
     addToUnacknowledgedList: (hash: SHA256Hash) => void
-): SendObjectFn => async (data: unknown): Promise<string> => {
-    MessageBus.send('log', 'SEND-OBJECT: ' + JSON.stringify(data));
+): SendObjectFn {
+    return async (data: unknown): Promise<string> => {
+        MessageBus.send('log', 'SEND-OBJECT: ' + JSON.stringify(data));
 
-    // RECEIVES NETWORK DATA
-    const hash: SHA256Hash = ensureHash(data);
+        // RECEIVES NETWORK DATA
+        const hash = ensureHash(data);
 
-    const status: void | boolean = getAccessibleHashStatus(hash);
+        const status = getAccessibleHashStatus(hash);
 
-    // NOTE: The remote instance will not receive the concrete error message(s)
+        // NOTE: The remote instance will not receive the concrete error message(s)
 
-    if (status === undefined) {
-        throw new Error('Unauthorized, ' + hash);
-    }
+        if (status === undefined) {
+            throw new Error('Unauthorized, ' + hash);
+        }
 
-    if (status) {
-        throw new Error('This object was already sent previously, ' + hash);
-    }
+        if (status) {
+            throw new Error('This object was already sent previously, ' + hash);
+        }
 
-    const microdata: string = await readUTF8TextFile(hash);
+        const microdata = await readUTF8TextFile(hash);
 
-    if (!microdata.startsWith(MICRODATA_START)) {
-        throw new Error('Requested file is not a ONE microdata object');
-    }
+        if (!microdata.startsWith(MICRODATA_START)) {
+            throw new Error('Requested file is not a ONE microdata object');
+        }
 
-    logSentObject(hash);
+        logSentObject(hash);
 
-    addToUnacknowledgedList(hash);
+        addToUnacknowledgedList(hash);
 
-    return microdata;
-};
+        return microdata;
+    };
+}
 
 /**
  * Returns a function bound to instance methods that expects an array of SHA-256 hashes indicating
@@ -338,11 +350,13 @@ export const createSendObjectFn = (
  * @param {function(SHA256Hash[])} onAcknowledgeMsg
  * @returns {function(SHA256Hash[])} Returns a function that handles ACKNOWLEDGE requests
  */
-export const createAcknowledgeFn = (
+export function createAcknowledgeFn(
     onAcknowledgeMsg: (hashes: SHA256Hash[]) => void
-): AcknowledgeFn => (data: unknown): void => {
-    MessageBus.send('log', 'ACKNOWLEDGE: ' + JSON.stringify(data));
+): AcknowledgeFn {
+    return (data: unknown): void => {
+        MessageBus.send('log', 'ACKNOWLEDGE: ' + JSON.stringify(data));
 
-    // RECEIVES NETWORK DATA - check that it is an array of SHA256Hash
-    onAcknowledgeMsg(ensureArrayOfSHA256Hash(data));
-};
+        // RECEIVES NETWORK DATA - check that it is an array of SHA256Hash
+        onAcknowledgeMsg(ensureArrayOfSHA256Hash(data));
+    };
+}

@@ -11,19 +11,19 @@
  */
 
 import {Recipe, SHA256Hash} from '@OneCoreTypes';
-import {WriteStorageApi} from './storage';
-import {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {AccessibleObjectsEventData, MESSAGE_TYPES} from './chum-base';
 import {createRequestFunctions, ImporterRequestFunctions} from './chum-importer-request-functions';
 import {registerRecipes} from './instance';
-import {createNeverFailAsyncErrorWrapper} from './util/function';
-import {createMessageBus, MessageBusObj} from './message-bus';
-import {createTrackingPromise, serializeWithType, TrackingPromiseObj} from './util/promise';
-import {BINARY, UTF8, hasRecipe} from './object-recipes';
+import {createMessageBus} from './message-bus';
+import {BINARY, hasRecipe, UTF8} from './object-recipes';
+import {WriteStorageApi} from './storage';
 import {exists} from './system/storage-base';
+import {createNeverFailAsyncErrorWrapper} from './util/function';
+import {createTrackingPromise, serializeWithType} from './util/promise';
 import {ensureArrayOfSHA256Hash, isHash, isNumber, isObject, isString} from './util/type-checks';
-import {AccessibleObjectsEventData, AccessibleObjectsList, MESSAGE_TYPES} from './chum-base';
+import {WebsocketPromisifierAPI} from './websocket-promisifier';
 
-const MessageBus: MessageBusObj = createMessageBus('chum-importer');
+const MessageBus = createMessageBus('chum-importer');
 
 /**
  * @private
@@ -67,23 +67,23 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
  * @returns {function(AccessibleObjectsEventData):Promise<undefined>} Returns a function that
  * returns a promise that never rejects
  */
-const createProcessHashesFn = (
+function createProcessHashesFn(
     RequestFunctions: ImporterRequestFunctions,
     onTimestampReceived: (timestamp: number) => void,
     onObjectSaved: (hash: SHA256Hash) => void,
     onBlobSaved: (hash: SHA256Hash) => void,
     onNewRecipe: (recipe: Recipe) => void
-): ((data: unknown) => Promise<void>) => async (
-    data: unknown // AccessibleObjectsEventData
-): Promise<void> => {
-    const {list, timestamp}: AccessibleObjectsEventData = ensureAccessibleObjectsEventData(data);
+): (data: unknown) => Promise<void> {
+    return async (
+        data: unknown // AccessibleObjectsEventData
+    ): Promise<void> => {
+        const {list, timestamp} = ensureAccessibleObjectsEventData(data);
 
-    MessageBus.send('log', 'Process received hashes ' + JSON.stringify(data));
+        MessageBus.send('log', 'Process received hashes ' + JSON.stringify(data));
 
-    // Results not needed because they are logged a) into the Chum object, b) by the Plan
-    await Promise.all(
-        list.map(
-            async ([objHash, type, idRefDependencies]: AccessibleObjectsList): Promise<void> => {
+        // Results not needed because they are logged a) into the Chum object, b) by the Plan
+        await Promise.all(
+            list.map(async ([objHash, type, idRefDependencies]) => {
                 if (await exists(objHash)) {
                     return;
                 }
@@ -110,25 +110,23 @@ const createProcessHashesFn = (
                 // ensures null is only allowed when type is BINARY or UTF8
                 const {hash} = await RequestFunctions.getObject(objHash, idRefDependencies);
                 onObjectSaved(hash);
-            }
-        )
-    );
+            })
+        );
 
-    // We send an acknowledgement to increase the quality of the data in the remote instance's
-    // exporter section of its Chum object transfer log. With the importer's acknowledgement the
-    // exporter can be sure files that it sent were successfully imported by the recipient.
-    // The exporter knows if we requested the file. There is no need to differentiate between
-    // "we already have that file" and real transfers.
-    await RequestFunctions.sendAcknowledgement(
-        list.map(([hash]: AccessibleObjectsList): SHA256Hash => hash)
-    );
+        // We send an acknowledgement to increase the quality of the data in the remote instance's
+        // exporter section of its Chum object transfer log. With the importer's acknowledgement the
+        // exporter can be sure files that it sent were successfully imported by the recipient.
+        // The exporter knows if we requested the file. There is no need to differentiate between
+        // "we already have that file" and real transfers.
+        await RequestFunctions.sendAcknowledgement(list.map(([hash]) => hash));
 
-    if (isNumber(timestamp)) {
-        // There may still be new events when keepRunning===true, but the first one is received
-        // when the initial full synchronization is done.
-        onTimestampReceived(timestamp);
-    }
-};
+        if (isNumber(timestamp)) {
+            // There may still be new events when keepRunning===true, but the first one is received
+            // when the initial full synchronization is done.
+            onTimestampReceived(timestamp);
+        }
+    };
+}
 
 /**
  * Function that creates a ChumImporter instance.
@@ -141,7 +139,7 @@ const createProcessHashesFn = (
  *
  * @static
  * @async
- * @param {Object} options - An object with options
+ * @param {object} options - An object with options
  * @param {WriteStorageApi} options.WriteStorage
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
  * @param {function(SHA256Hash)} options.logSavedObject
@@ -188,7 +186,7 @@ export async function createChumImporter({
     //   #1: Loss of connection ends the importer (connection error state does not matter)
     //   #2: A full synchronization means there is nothing left to do - if keepRunning === false
     //   #3: Any (importer) error ends the importer
-    const importerTracker: TrackingPromiseObj<void> = createTrackingPromise();
+    const importerTracker = createTrackingPromise<void>();
 
     // The remote instance sends a timestamp when it is sure to have sent all hashes created
     // before that time, and when keepRunning is enabled it may send more over time. Here we
@@ -197,7 +195,7 @@ export async function createChumImporter({
 
     // End condition #2 - The very first timestamp is sent after all hashes required for a full
     // synchronization have been sent by the remote. There may be more if keepRunning is true.
-    const onTimestampReceived = (timestamp: number): void => {
+    function onTimestampReceived(timestamp: number): void {
         remoteTimestamp = timestamp;
 
         // The 2nd condition merely avoids the tiny overhead of calling resolve() more than
@@ -205,13 +203,13 @@ export async function createChumImporter({
         if (!keepRunning && remoteTimestamp > 0) {
             importerTracker.resolve();
         }
-    };
+    }
 
     // End condition #3
-    const onDecoupledProcessingError = (err: Error): void => {
+    function onDecoupledProcessingError(err: Error): void {
         // No logError() here because this happens at the end of this function
         importerTracker.reject(err);
-    };
+    }
 
     const RequestFunctions = createRequestFunctions(WriteStorage, WebsocketObj.send);
 
@@ -232,7 +230,8 @@ export async function createChumImporter({
     // instance in memory. We collect all recipes and only at the end register them with the
     // Instance object in storage.
     const newRecipes: Recipe[] = [];
-    const logNewRecipe = (newRecipe: Recipe): void => {
+
+    function logNewRecipe(newRecipe: Recipe): void {
         // Transfers are memoized, so we don't get duplicate network transfers, but we may still
         // get duplicate results here. It's probably not worth adding a separate Set() structure
         // with just the recipe.name strings for faster checks - duplicates can only occur
@@ -241,7 +240,7 @@ export async function createChumImporter({
         if (!newRecipes.some((recipe: Recipe): boolean => recipe.name === newRecipe.name)) {
             newRecipes.push(newRecipe);
         }
-    };
+    }
 
     // A second error wrapper function that prevents exceptions from being thrown. This is
     // for fully detached functions started by service functions, whose exceptions would
@@ -253,7 +252,7 @@ export async function createChumImporter({
     // the event handler to create it only once. Inside the event handler a new function would
     // be created each time. The function is run decoupled from the event handler (through
     // setTimeout(..., 0)).
-    const processHashesDETACHED: (data: unknown) => Promise<void> = detachedFnErrorWrapper(
+    const processHashesDETACHED = detachedFnErrorWrapper(
         createProcessHashesFn(
             RequestFunctions,
             onTimestampReceived,

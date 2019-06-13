@@ -11,12 +11,12 @@
  * @module
  */
 
+import {Instance, Module, Person, Recipe, Reference} from '@OneCoreTypes';
 import {VersionedObjectResult, WriteStorageApi} from './storage';
-import {Instance, Module, Person, Recipe, Reference, SHA256Hash} from '@OneCoreTypes';
 import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects';
 import {concatArrays} from './util/function';
-import {ensureRecipeObj} from './util/type-checks';
 import {calculateIdHashOfObj} from './util/object';
+import {ensureRecipeObj} from './util/type-checks';
 
 /**
  * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for
@@ -43,10 +43,10 @@ export async function createObjects(
     recipes: ReadonlyArray<Recipe> = [],
     modules: ReadonlyArray<Module> = []
 ): Promise<Array<VersionedObjectResult<Instance | Module | Recipe | Person>>> {
-    const ownerIdHash: SHA256Hash = await calculateIdHashOfObj(ownerId);
+    const ownerIdHash = await calculateIdHashOfObj(ownerId);
 
-    // Used only if the person object for the owner does not already exist
-    let personCreation: undefined | VersionedObjectResult<Person>;
+    // Gets a value only if the person object for the owner does not already exist
+    let personCreation;
 
     try {
         // This could be simplified to a version map query to save the seemingly useless loading
@@ -97,64 +97,52 @@ export async function createObjects(
 
     // Create caches used to remove duplicates, when newly added modules or recipes have already
     // been registered previously
-    const existingRecipeObjHashes: Set<SHA256Hash> = new Set(
-        newInstanceObj.recipe.map((ref: Reference): SHA256Hash => ref.hash)
-    );
-    const existingModuleObjHashes: Set<SHA256Hash> = new Set(
-        newInstanceObj.module.map((ref: Reference): SHA256Hash => ref.hash)
-    );
+    const existingRecipeObjHashes = new Set(newInstanceObj.recipe.map(ref => ref.hash));
+    const existingModuleObjHashes = new Set(newInstanceObj.module.map(ref => ref.hash));
 
-    const recipeCreation: Array<VersionedObjectResult<Recipe>> = await Promise.all(
-        recipes.map(
-            (recipe: Recipe): Promise<VersionedObjectResult<Recipe>> => {
-                // This will throw an error if a Recipe object is invalid
-                ensureRecipeObj(recipe);
-                return WriteStorage.storeVersionedObject(recipe);
-            }
-        )
+    const recipeCreation = await Promise.all(
+        recipes.map(recipe => {
+            // This will throw an error if a Recipe object is invalid
+            ensureRecipeObj(recipe);
+            return WriteStorage.storeVersionedObject(recipe);
+        })
     );
 
     const moduleCreation: Array<VersionedObjectResult<Module>> = await Promise.all(
-        modules.map(
-            (module: Module): Promise<VersionedObjectResult<Module>> => {
-                if (module.type !== 'Module') {
-                    throw new Error('Expected Array of Module objects: ' + JSON.stringify(modules));
-                }
-
-                return WriteStorage.storeVersionedObject(module);
+        modules.map(module => {
+            if (module.type !== 'Module') {
+                throw new Error('Expected Array of Module objects: ' + JSON.stringify(modules));
             }
-        )
+
+            return WriteStorage.storeVersionedObject(module);
+        })
     );
 
     newInstanceObj.recipe.push(
         ...recipeCreation
-            .filter(
-                (result: VersionedObjectResult<Recipe>) => !existingRecipeObjHashes.has(result.hash)
-            )
+            .filter(result => !existingRecipeObjHashes.has(result.hash))
             .map(
-                (result: VersionedObjectResult<Recipe>): Reference => ({
-                    type: 'Reference',
-                    hash: result.hash
-                })
+                result =>
+                    ({
+                        type: 'Reference',
+                        hash: result.hash
+                    } as Reference)
             )
     );
 
     newInstanceObj.module.push(
         ...moduleCreation
-            .filter(
-                (result: VersionedObjectResult<Module>) => !existingModuleObjHashes.has(result.hash)
-            )
+            .filter(result => !existingModuleObjHashes.has(result.hash))
             .map(
-                (result: VersionedObjectResult<Module>): Reference => ({
-                    type: 'Reference',
-                    hash: result.hash
-                })
+                result =>
+                    ({
+                        type: 'Reference',
+                        hash: result.hash
+                    } as Reference)
             )
     );
 
-    const instanceCreation: VersionedObjectResult<
-        Instance
-    > = await WriteStorage.storeVersionedObject(newInstanceObj);
+    const instanceCreation = await WriteStorage.storeVersionedObject(newInstanceObj);
 
     // Convention: The Instance object creation result should always be in first place to make it
     // easier for the caller to locate without a search

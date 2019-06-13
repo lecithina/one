@@ -72,10 +72,10 @@ export const AllSettledStatus = {
     REJECTED: 'rejected'
 } as const;
 
-import {createMessageBus, MessageBusObj} from '../message-bus';
+import {createMessageBus} from '../message-bus';
 import {isFunction, isObject} from './type-checks';
 
-const MessageBus: MessageBusObj = createMessageBus('util/promise');
+const MessageBus = createMessageBus('util/promise');
 
 /**
  * This function returns a promise that resolves after `delay` milliseconds. It resolves with
@@ -91,7 +91,7 @@ const MessageBus: MessageBusObj = createMessageBus('util/promise');
  * @returns {Promise<T>}
  */
 export function wait<T>(delay: number, passThroughArg?: T): Promise<T> {
-    return new Promise((resolve): void => {
+    return new Promise(resolve => {
         // @ts-ignore - Pass-through params are okay
         setTimeout(resolve, delay, passThroughArg);
     });
@@ -128,12 +128,10 @@ export async function timeout<T>(
         return promise;
     }
 
-    const errorMsg = `Timeout: ${txt}`;
-
     // The "await" (some day) allows a complete async. stacktrace
     return await Promise.race([
         promise,
-        wait(delay).then(() => Promise.reject(new Error(errorMsg)))
+        wait(delay).then(() => Promise.reject(new Error(`Timeout: ${txt}`)))
     ]);
 }
 
@@ -213,6 +211,8 @@ function serialize<T>(...functions: Array<(...args: any[]) => Promise<T>>): Prom
         throw new Error('Expected functions as parameters');
     }
 
+    // Types: At this point Promise<T>, but below we convert rejections to values, and
+    // rejections should always be Error (convention, the type is wrong if somebody
     let p: Promise<Error | T> = fn();
 
     // If the function did not produce a "thenable", convert its result to a promise. Checking for
@@ -245,7 +245,7 @@ function serialize<T>(...functions: Array<(...args: any[]) => Promise<T>>): Prom
         // See the comment above the same statement just above the while-loop for the same
         // statements.
         lastPromise = p;
-        p = p.catch((err: Error) => err);
+        p = p.catch(err => err);
     }
 
     return lastPromise;
@@ -322,7 +322,7 @@ export function allSettled<T>(promises: ReadonlyArray<Promise<T>>): Promise<Arra
     return Promise.all(
         promises.map(promise =>
             promise.then(
-                (value: T) => ({
+                value => ({
                     value,
                     status: AllSettledStatus.FULFILLED
                 }),
@@ -371,7 +371,7 @@ async function retryFn<T>(
  * @static
  * @async
  * @param {function(*):Promise<T>} fn - A function of type `(...args) => Promise<T>`
- * @param {Object} [options]
+ * @param {object} [options]
  * @param {number} [options.delay=600] - Delay between retries in milliseconds
  * @param {number} [options.retries=3] - How many times to retry
  * @param {number} [options.delayMultiplier=2] - The delay is multiplied by this number at each
@@ -499,13 +499,13 @@ export function createTrackingPromise<T>(): TrackingPromiseObj<T> {
     // asynchronous. If we were to wait for the resolution of the promise it would not happen in
     // this "tick" of the Javascript runtime even if the promise contained no asynchronous code,
     // but the promise function itself is run synchronously in the current tick!
-    let resolver: PromiseResolveCb<T>;
-    let rejecter: PromiseRejectCb;
+    let resolver;
+    let rejecter;
 
     // TRACKING PROMISE (passive)
     // Note that the promise is "bare metal", it does not have any code apart from what is
     // needed to export its internal resolve/reject callbacks.
-    const promise: Promise<T> = new Promise((resolve, reject): void => {
+    const promise = new Promise<T>((resolve, reject) => {
         resolver = resolve;
         rejecter = reject;
     });
@@ -517,10 +517,8 @@ export function createTrackingPromise<T>(): TrackingPromiseObj<T> {
 
     return {
         promise,
-        // We know that the PROMISE CREATION ABOVE IS SYNCHRONOUS!
-        // @ts-ignore
-        resolve: resolver,
-        // @ts-ignore
-        reject: rejecter
+        // Type casts: We know that the PROMISE CREATION ABOVE IS SYNCHRONOUS!
+        resolve: (resolver as unknown) as PromiseResolveCb<T>,
+        reject: (rejecter as unknown) as PromiseRejectCb
     };
 }

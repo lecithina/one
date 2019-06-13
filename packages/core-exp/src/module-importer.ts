@@ -32,9 +32,8 @@
  */
 
 import {Module} from '@OneCoreTypes';
-import {FileCreation, VersionedObjectResult, WriteStorageApi} from './storage';
-
 import {createMessageBus} from './message-bus';
+import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
 
 const MessageBus = createMessageBus('module-importer');
@@ -108,7 +107,7 @@ const REQUIRE_PLATFORM_REGEXP = new RegExp(/require\s*\(\s*["']([^"']+)["']\s*\)
 function extractRequires(jsModuleCode: string): string[] {
     const results: string[] = [];
 
-    let match: null | RegExpMatchArray;
+    let match;
 
     // noinspection AssignmentResultUsedJS
     while ((match = REQUIRE_PLATFORM_REGEXP.exec(jsModuleCode)) !== null) {
@@ -126,7 +125,7 @@ function extractRequires(jsModuleCode: string): string[] {
  * @static
  * @async
  * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
- * @param {Object} options - An object with options
+ * @param {object} options - An object with options
  * @param {string} options.moduleName - Name of the module (used by other modules and Plan creation
  * to import it). **It should create a namespace component path!**
  * @param {string} [options.version="1.0"] - Version of the module
@@ -148,7 +147,7 @@ export async function createObjects(
     // Note: We only use the hash. The status - "new" or "exists" - is of no consequence,
     // because if the file already exists we cannot conclude that the exact same ONE module
     // also exists....
-    const clobResult: FileCreation = await WriteStorage.storeUTF8Clob(code);
+    const clobResult = await WriteStorage.storeUTF8Clob(code);
 
     // ...Still, if the exact same code already exists, log it, for now.
     if (clobResult.status === CREATION_STATUS.EXISTS) {

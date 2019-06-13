@@ -11,26 +11,6 @@
  * @module
  */
 
-import {
-    AnyObject,
-    Recipe,
-    RecipeRule,
-    Reference,
-    ReferenceToBlob,
-    ReferenceToClob,
-    ReferenceToId,
-    SHA256Hash,
-    ValueTypeStrings
-} from '@OneCoreTypes';
-import {CORE_RECIPES, ORDERED_BY} from '../recipes';
-import {InteractivePlanApi} from '../plan';
-import {FileCreation} from '../storage';
-import {EventSource, EventSourceConsumer} from './event-source';
-import {findAllLinkedRules} from './recipe-find-linked-rules';
-import {CREATION_STATUS, SimpleReadStream} from '../storage-base-common';
-// Used to create debug messages because JSON.stringify shows Set and Map objects as empty objects
-import {stringify} from './sorted-stringify';
-
 /**
  * Type of values in a dynamically created Map of possible rule property names as keys and the
  * properties of those properties. This is used to check RecipeRule objects in Recipe objects if
@@ -45,6 +25,26 @@ interface CachedRuleProperties {
     valueType: ValueTypeStrings;
     optional: boolean;
 }
+
+import {
+    AnyObject,
+    Recipe,
+    RecipeRule,
+    Reference,
+    ReferenceToBlob,
+    ReferenceToClob,
+    ReferenceToId,
+    SHA256Hash,
+    ValueTypeStrings
+} from '@OneCoreTypes';
+import {InteractivePlanApi} from '../plan';
+import {CORE_RECIPES, ORDERED_BY} from '../recipes';
+import {FileCreation} from '../storage';
+import {CREATION_STATUS, SimpleReadStream} from '../storage-base-common';
+import {EventSource, EventSourceConsumer} from './event-source';
+import {findAllLinkedRules} from './recipe-find-linked-rules';
+// Used to create debug messages because JSON.stringify shows Set and Map objects as empty objects
+import {stringify} from './sorted-stringify';
 
 /**
  * A regular expression that can be used to verify that a given string looks like a
@@ -61,9 +61,7 @@ const CRYPTO_HASH_RE = /^[0-9a-f]{64}$/;
  * @private
  * @type {Set<string>}
  */
-const LIST_OPTIONS_VALUES: Set<typeof ORDERED_BY[keyof typeof ORDERED_BY]> = new Set(
-    Object.values(ORDERED_BY)
-);
+const LIST_OPTIONS_VALUES = new Set(Object.values(ORDERED_BY));
 
 /**
  * The Javascript types supported in ONE object values. These type strings are used in ONE object
@@ -95,7 +93,7 @@ const FILE_CREATION_STATUS_VALUES = new Set(Object.values(CREATION_STATUS));
  * comparing the two showed less than half the time for the for-loop option. Also, Object.keys
  * creates a temporary array.
  * @private
- * @param {Object} o
+ * @param {object} o
  * @returns {number}
  */
 function countProperties(o: AnyObject): number {
@@ -436,11 +434,11 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
     }
 
     return new Map(
-        recipeRulesRule.rule.map((o: RecipeRule): [string, CachedRuleProperties] => [
-            o.itemprop,
+        recipeRulesRule.rule.map(rule => [
+            rule.itemprop,
             {
-                valueType: o.valueType ? o.valueType : 'string',
-                optional: o.optional === true
+                valueType: rule.valueType ? rule.valueType : 'string',
+                optional: rule.optional === true
             }
         ])
     );

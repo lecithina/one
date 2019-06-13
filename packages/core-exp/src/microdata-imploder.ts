@@ -58,7 +58,6 @@ type MapFn = (
 ) => Promise<ImploderSectionWithMicrodata>;
 
 import {
-    OneObjectTypeNames,
     RecipeRule,
     Reference,
     ReferenceToBlob,
@@ -66,14 +65,14 @@ import {
     ReferenceToId,
     SHA256Hash
 } from '@OneCoreTypes';
-import {ORDERED_BY} from './recipes';
-import {readBlobAsBase64} from './storage-streams-common';
-import {ArrayValueMap, createArrayValueMap} from './util/function';
-import {parseHeader, parseInnerObject, ParseContext} from './microdata-to-object';
-import {MICRODATA_START} from './util/object';
+import {ParseContext, parseHeader, parseInnerObject} from './microdata-to-object';
 import {getRecipe} from './object-recipes';
 import {escapeForHtml, maybeSortAndCreateString} from './object-to-microdata';
+import {ORDERED_BY} from './recipes';
+import {readBlobAsBase64} from './storage-streams-common';
 import {readUTF8TextFile} from './system/storage-base';
+import {ArrayValueMap, createArrayValueMap} from './util/function';
+import {MICRODATA_START} from './util/object';
 import {isReferenceToId, isString} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
 
@@ -121,7 +120,7 @@ const SEARCH_STR_LENGTH = SEARCH_STR.length;
 export function findAllReferenceHashes(
     microdata: string
 ): ArrayValueMap<string, ImploderSectionWithReference> {
-    const returns: ArrayValueMap<string, ImploderSectionWithReference> = createArrayValueMap();
+    const returns = createArrayValueMap<string, ImploderSectionWithReference>();
 
     // Character search position within "microdata".
     let position = 0;
@@ -202,48 +201,50 @@ async function defaultReferenceToIdCallback(idHash: SHA256Hash): Promise<SHA256H
  * @param {function(SHA256Hash):SHA256Hash} idReferenceCallback
  * @returns {function(string,Reference):Promise<?string>}
  */
-const createGetFile = (
+function createGetFile(
     idReferenceCallback: (hash: SHA256Hash) => SHA256Hash | Promise<SHA256Hash>
-): GetFileFn => async (
-    itemprop: string,
-    reference: Reference | ReferenceToId | ReferenceToBlob | ReferenceToClob
-): Promise<string> => {
-    // If it is an ID reference one concrete version has to be chosen
-    const hash = isReferenceToId(reference)
-        ? await idReferenceCallback(reference.idHash)
-        : reference.hash;
+): GetFileFn {
+    return async (
+        itemprop: string,
+        reference: Reference | ReferenceToId | ReferenceToBlob | ReferenceToClob
+    ): Promise<string> => {
+        // If it is an ID reference one concrete version has to be chosen
+        const hash = isReferenceToId(reference)
+            ? await idReferenceCallback(reference.idHash)
+            : reference.hash;
 
-    if (reference.type === 'Reference' || reference.type === 'ReferenceToId') {
-        // Recursion: implode the included object itself before including it
-        const data = await implodeMicrodata(await readUTF8TextFile(hash), idReferenceCallback);
+        if (reference.type === 'Reference' || reference.type === 'ReferenceToId') {
+            // Recursion: implode the included object itself before including it
+            const data = await implodeMicrodata(await readUTF8TextFile(hash), idReferenceCallback);
 
-        // INJECT the "itemprop" and also attribute(s) with the Reference hash
-        // attribute of the property with the reference. This changes the opening tag of
-        // the included ONE object microdata from
-        //   <span itemscope itemType="http://refin.io/TYPE">...
-        // to
-        //   <span itemprop="ITEMPROP" data-hash="..." itemScope itemType="http://refin.io/TYPE">...
-        return (
-            `<span itemprop="${itemprop}" data-hash="${hash}"` +
-            (isReferenceToId(reference) ? ` data-id-hash="${reference.idHash}"` : '') +
-            data.substring(5)
-        );
-    } else if (reference.type === 'ReferenceToClob') {
-        return (
-            `<span itemprop="${itemprop}" data-hash="${hash}">` +
-            escapeForHtml(await readUTF8TextFile(hash)) +
-            '</span>'
-        );
-    } else if (reference.type === 'ReferenceToBlob') {
-        return (
-            `<span itemprop="${itemprop}" data-hash="${hash}">` +
-            (await readBlobAsBase64(reference.hash)) +
-            '</span>'
-        );
-    } else {
-        throw new Error('Impossible');
-    }
-};
+            // INJECT the "itemprop" and also attribute(s) with the Reference hash
+            // attribute of the property with the reference. This changes the opening tag of
+            // the included ONE object microdata from
+            //   <span itemscope itemType="http://refin.io/TYPE">...
+            // to
+            //   <span itemprop="ITEMPROP" data-hash="..." itemScope itemType="http://refin.io/TYPE">...
+            return (
+                `<span itemprop="${itemprop}" data-hash="${hash}"` +
+                (isReferenceToId(reference) ? ` data-id-hash="${reference.idHash}"` : '') +
+                data.substring(5)
+            );
+        } else if (reference.type === 'ReferenceToClob') {
+            return (
+                `<span itemprop="${itemprop}" data-hash="${hash}">` +
+                escapeForHtml(await readUTF8TextFile(hash)) +
+                '</span>'
+            );
+        } else if (reference.type === 'ReferenceToBlob') {
+            return (
+                `<span itemprop="${itemprop}" data-hash="${hash}">` +
+                (await readBlobAsBase64(reference.hash)) +
+                '</span>'
+            );
+        } else {
+            throw new Error('Impossible');
+        }
+    };
+}
 
 /**
  * Creates an asynchronous  function to map an included Reference object to the referenced object's
@@ -253,27 +254,29 @@ const createGetFile = (
  * @param {function(string,Reference):Promise<string>} getFile
  * @returns {function(string,ImploderSectionWithReference[]):ImploderSectionWithMicrodata}
  */
-const createMapFn = (objType: string, getFile: GetFileFn): MapFn => async (
-    itemprop: string,
-    values: ReadonlyArray<ImploderSectionWithReference>
-): Promise<ImploderSectionWithMicrodata> => {
-    const rule = getRecipe(objType).rule.find((r: RecipeRule) => r.itemprop === itemprop);
+function createMapFn(objType: string, getFile: GetFileFn): MapFn {
+    return async (
+        itemprop: string,
+        values: ReadonlyArray<ImploderSectionWithReference>
+    ): Promise<ImploderSectionWithMicrodata> => {
+        const rule = getRecipe(objType).rule.find((r: RecipeRule) => r.itemprop === itemprop);
 
-    if (rule === undefined) {
-        throw new Error(`No rule for "${itemprop}" found in recipe for "${objType}"`);
-    }
+        if (rule === undefined) {
+            throw new Error(`No rule for "${itemprop}" found in recipe for "${objType}"`);
+        }
 
-    return {
-        start: values[0].start,
-        end: values[values.length - 1].end,
-        microdata: maybeSortAndCreateString(
-            await Promise.all(
-                values.map((v: ImploderSectionWithReference) => getFile(itemprop, v.reference))
-            ),
-            rule.list !== ORDERED_BY.APP
-        )
+        return {
+            start: values[0].start,
+            end: values[values.length - 1].end,
+            microdata: maybeSortAndCreateString(
+                await Promise.all(
+                    values.map((v: ImploderSectionWithReference) => getFile(itemprop, v.reference))
+                ),
+                rule.list !== ORDERED_BY.APP
+            )
+        };
     };
-};
+}
 
 /**
  * Takes microdata and returns microdata: Receives a ONE microdata object with (crypto-hash)
@@ -297,11 +300,9 @@ async function implodeMicrodata(
 
     // Key: itemprop (string) of an included Reference object
     // Value: location of the Reference object
-    const refs: ArrayValueMap<string, ImploderSectionWithReference> = findAllReferenceHashes(
-        microdata
-    );
+    const refs = findAllReferenceHashes(microdata);
 
-    const type: OneObjectTypeNames = parseHeader(undefined, {
+    const type = parseHeader(undefined, {
         html: microdata,
         position: 0
     });
@@ -309,12 +310,12 @@ async function implodeMicrodata(
     const getFile = createGetFile(idReferenceCallback);
     const mapFn = createMapFn(type, getFile);
 
-    const loadedRefs: Map<string, ImploderSectionWithMicrodata> = await refs.mapAsync(mapFn);
+    const loadedRefs = await refs.mapAsync(mapFn);
 
     let imploadedMicrodata = '';
     let lastPosition = 0;
 
-    loadedRefs.forEach((o: ImploderSectionWithMicrodata): void => {
+    loadedRefs.forEach(o => {
         imploadedMicrodata += microdata.substring(lastPosition, o.start);
         imploadedMicrodata += o.microdata;
         lastPosition = o.end;

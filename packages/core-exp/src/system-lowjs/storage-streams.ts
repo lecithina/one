@@ -10,32 +10,23 @@
  * @module
  */
 
-import {createHash, Hash} from 'crypto';
-import {
-    createReadStream,
-    createWriteStream,
-    rename,
-    stat,
-    unlink,
-    ReadStream,
-    Stats,
-    WriteStream
-} from 'fs';
-import {join} from 'path';
-
 import {SHA256Hash} from '@OneCoreTypes';
+import {createHash} from 'crypto';
+import {createReadStream, createWriteStream, rename, stat, unlink} from 'fs';
+import {join} from 'path';
 import {FileCreation, FileCreationStatus} from '../storage';
-import {getStorageDirs} from './storage-base';
 import {
-    CREATION_STATUS,
     createTempFileName,
+    CREATION_STATUS,
     decorateAsFileNotFoundError,
     SimpleReadStream,
     SimpleWriteStream
 } from '../storage-base-common';
+import {createEventSource} from '../util/event-source';
+import {createTrackingPromise} from '../util/promise';
+import {isString} from '../util/type-checks';
+import {getStorageDirs} from './storage-base';
 import {deleteFile} from './storage-base-delete-file';
-import {createEventSource, EventSource} from '../util/event-source';
-import {createTrackingPromise, TrackingPromiseObj} from '../util/promise';
 
 /**
  * Platform feature detection: This flag can is queried by chum-importers sendGetBlobRequest
@@ -72,7 +63,7 @@ function moveFromTempToObjectSpace(oldName: string, newName: string): Promise<Fi
         // context is the fact that ONE stores files under the SHA-256 of their contents, so if
         // something already exists we conclude the exact same file already exists, and there
         // is therefore no point in keeping the old one around.
-        stat(newWithPath, (err, stats: Stats) => {
+        stat(newWithPath, (err, stats) => {
             if (err && err.code === 'ENOENT') {
                 // "No such file or directory" - perfect, go ahead.
                 rename(oldWithPath, newWithPath, renameErr => {
@@ -152,16 +143,14 @@ export function createFileReadStream(
     }
 
     // node.js default highWaterMark of 64 kb; autoClose default: true
-    const stream: ReadStream = createReadStream(join(getStorageDirs('objects'), hash), {encoding});
+    const stream = createReadStream(join(getStorageDirs('objects'), hash), {encoding});
 
-    // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker: TrackingPromiseObj<void> = createTrackingPromise();
-
-    const onDataEvents: EventSource<string | ArrayBuffer> = createEventSource();
+    const streamTracker = createTrackingPromise<void>();
+    const onDataEvents = createEventSource<string | ArrayBuffer>();
 
     // Stream starts in the next event loop iteration as soon as the first (and only) event
     // handler is subscribed
-    onDataEvents.onListenerChange = (_oldSize: number, newSize: number): void => {
+    onDataEvents.onListenerChange = (_oldSize: number, newSize: number) => {
         if (newSize !== 1) {
             stream.removeAllListeners('data');
             stream.pause();
@@ -207,11 +196,11 @@ export function createFileReadStream(
         }
     });
 
-    stream.on('close', (): void => {
+    stream.on('close', () => {
         streamTracker.reject(new Error('Stream canceled'));
     });
 
-    stream.on('end', (): void => {
+    stream.on('end', () => {
         streamTracker.resolve();
     });
 
@@ -252,14 +241,12 @@ export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'):
     // By definition ONE saves everything using the crypto-hash over the entire buffer (or
     // string) as identifier. Which crypto hash function is used does not matter as long as
     // it is consistent.
-    const cryptoHashObj: Hash = createHash('sha256');
+    const cryptoHashObj = createHash('sha256');
 
-    const stream: WriteStream = createWriteStream(join(getStorageDirs('tmp'), tmpFile), {encoding});
+    const stream = createWriteStream(join(getStorageDirs('tmp'), tmpFile), {encoding});
+    const streamTracker = createTrackingPromise<FileCreation>();
 
-    // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker: TrackingPromiseObj<FileCreation> = createTrackingPromise();
-
-    stream.once('error', (err: Error): void => {
+    stream.once('error', err => {
         // According to node.js 8.x API docs at
         // https://nodejs.org/dist/latest-v8.x/docs/api/stream.html#stream_event_error
         // > "The stream is not closed when the 'error' event is emitted."
@@ -274,15 +261,15 @@ export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'):
         // would be secondary to the one we are already dealing with
         deleteFile(tmpFile, 'tmp')
             .catch(ignore => undefined)
-            .then((): void => {
+            .then(() => {
                 streamTracker.reject(err);
             });
     });
 
-    const writeFn = (data: string | ArrayBuffer): void => {
+    function writeFn(data: string | ArrayBuffer): void {
         let buf: Buffer;
 
-        if (typeof data === 'string') {
+        if (isString(data)) {
             // This is a UTF-8 text file or a base64 encoded binary chunk
             if (encoding === undefined) {
                 cancelFn().catch(ignore => undefined);
@@ -313,9 +300,9 @@ export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'):
         cryptoHashObj.update(buf);
 
         stream.write(buf);
-    };
+    }
 
-    const cancelFn = (): Promise<void> => {
+    function cancelFn(): Promise<void> {
         // Different points of view: For 3rd party listeners on the stream promise follow-up
         // errors don't matter, for them the cancellation of the stream itself is the error.
         streamTracker.reject(new Error('Write stream was canceled'));
@@ -323,36 +310,36 @@ export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'):
         return new Promise((resolve, reject) => {
             // This 'error' handler only is for the end() command. streamPromiseHooks.reject()
             // already is called in the outer 'error' handler which remains active.
-            stream.once('error', (err: Error) => {
+            stream.once('error', err => {
                 reject(err);
             });
 
             // Orderly end: Just finish with whatever we got thus far and then remove the
             // temporary stream file
-            stream.end((): void => {
+            stream.end(() => {
                 deleteFile(tmpFile, 'tmp')
                     .then(() => resolve())
-                    .catch((err: Error) => {
+                    .catch(err => {
                         reject(err);
                     });
             });
         });
-    };
+    }
 
-    const endFn = (): Promise<FileCreation> => {
+    function endFn(): Promise<FileCreation> {
         return new Promise((resolve, reject) => {
             // This 'error' handler only is for the stream.end() command.
             // streamPromiseHooks.reject() already is called in the global 'error' handler which
             // remains active.
-            stream.once('error', (err: Error): void => {
+            stream.once('error', err => {
                 reject(err);
             });
 
-            stream.once('finish', (): void => {
+            stream.once('finish', () => {
                 const hash = cryptoHashObj.digest('hex') as SHA256Hash;
 
                 moveFromTempToObjectSpace(tmpFile, hash)
-                    .then((status: FileCreationStatus) => {
+                    .then(status => {
                         const result: FileCreation = {
                             hash,
                             status
@@ -364,7 +351,7 @@ export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'):
                         // Tell caller of end()
                         resolve(result);
                     })
-                    .catch((err: Error) => {
+                    .catch(err => {
                         streamTracker.reject(err);
                         reject(err);
                     });
@@ -372,7 +359,7 @@ export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'):
 
             stream.end();
         });
-    };
+    }
 
     return {
         write: writeFn,
@@ -402,12 +389,12 @@ export function storeNodeJSReadStream(readStream: NodeJS.ReadStream): Promise<Fi
         // Since we will only know the name for the blob to be stored after we have fully
         // received it and have its crypto hash we store the stream under a temporary name, to
         // be moved and renamed afterwards.
-        const writeStream: WriteStream = createWriteStream(join(getStorageDirs('tmp'), tmpFile));
+        const writeStream = createWriteStream(join(getStorageDirs('tmp'), tmpFile));
 
         // By definition ONE saves everything using the crypto-hash over the entire buffer (or
         // string) as identifier. Which crypto hash function is used does not matter as long as
         // it is consistent.
-        const cryptoHashObj: Hash = createHash('sha256');
+        const cryptoHashObj = createHash('sha256');
 
         // Each I/O operation can result in an error: the incoming stream, the write stream, and
         // at the end the renaming of the file we have just written.
@@ -423,7 +410,7 @@ export function storeNodeJSReadStream(readStream: NodeJS.ReadStream): Promise<Fi
             // synced by a background process. Wrapping the operation in PromiseUtils.retry()
             // helped.
             moveFromTempToObjectSpace(tmpFile, hash)
-                .then((status: FileCreationStatus) =>
+                .then(status =>
                     resolve({
                         hash,
                         status

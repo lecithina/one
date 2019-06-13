@@ -10,31 +10,24 @@
  * @module
  */
 
+import {Instance, InstanceOptions, Person, Recipe, Reference} from '@OneCoreTypes';
+import {createMessageBus} from './message-bus';
 import {
-    Instance,
-    InstanceOptions,
-    OneObjectTypeNames,
-    Person,
-    Recipe,
-    Reference
-} from '@OneCoreTypes';
-import {VersionedObjectResult, WriteStorageApi} from './storage';
-import {createMessageBus, MessageBusObj} from './message-bus';
-import {
+    addRecipeToRuntime,
     getKnownTypes,
     hasRecipe,
-    removeRecipeFromRuntime,
-    addRecipeToRuntime
+    removeRecipeFromRuntime
 } from './object-recipes';
-import {initStorage} from './system/storage-base';
+import {createManyObjectsThroughPurePlan} from './plan';
+import {VersionedObjectResult, WriteStorageApi} from './storage';
+import {VERSION_UPDATES} from './storage-base-common';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {getObjectByIdHash} from './storage-versioned-objects';
-import {VERSION_UPDATES} from './storage-base-common';
-import {createManyObjectsThroughPurePlan} from './plan';
+import {initStorage} from './system/storage-base';
 import {calculateIdHashOfObj} from './util/object';
 import {isObject} from './util/type-checks';
 
-const MessageBus: MessageBusObj = createMessageBus('instance');
+const MessageBus = createMessageBus('instance');
 
 // GLOBAL INSTANCE VARIABLES
 // Remember these Instance object properties representing the running instance.
@@ -216,7 +209,7 @@ export async function registerRecipes(
 
     // Add the recipes (if any) to the runtime so that they are available in this runtime.
     // This will throw an error if there is a problem with a Recipe object.
-    recipes.filter((recipe: Recipe) => !hasRecipe(recipe.name)).forEach(addRecipeToRuntime);
+    recipes.filter(recipe => !hasRecipe(recipe.name)).forEach(addRecipeToRuntime);
 
     // If we are given a storage write API object from a running Plan we will use its Plan
     // function instead of the global one, so that the Plan executed to update the instance
@@ -249,7 +242,7 @@ export async function registerRecipes(
 export function closeInstance(): void {
     // Core recipes that must not be deleted are skipped (removeRecipeFromRuntime() returns
     // false), return values (boolean, indicating recipe removal/failure) are ignored
-    getKnownTypes().forEach((type: OneObjectTypeNames): boolean => removeRecipeFromRuntime(type));
+    getKnownTypes().forEach(type => removeRecipeFromRuntime(type));
 
     INSTANCE = undefined;
 }

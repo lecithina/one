@@ -17,7 +17,7 @@ import {getObjTypeName, isFunction, isObject, isString, isSymbol} from './type-c
  * Internal JSON string build function for (pure) objects and for Error objects (common code
  * except for the way to find the object keys, Object.keys() vs. Reflect.ownKeys())
  * @private
- * @param {Object} obj
+ * @param {object} obj
  * @param {string[]} keys - MUTATED (sorted in place)
  * @param {Set<*>} seenObjects - Here it is never `null` because this function only is
  * called for objects, and when the thing to stringify is an object there always is a `Set` on
@@ -29,6 +29,7 @@ function buildObjString(
     keys: string[],
     seenObjects: Set<unknown>
 ): string {
+    // Leads to predictable insertion-order independent iteration sequence
     keys.sort();
 
     let jsonStr = '{';

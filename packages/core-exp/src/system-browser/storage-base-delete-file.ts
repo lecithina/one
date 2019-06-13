@@ -26,7 +26,7 @@ import {getDbInstance} from './storage-base';
  * has not yet been initialized
  */
 export function deleteFile(filename: string, type: StorageDirTypes = 'objects'): Promise<void> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         // Errors created inside the promise because this could legitimately happen in production.
         // NOTE: throw synchronous errors (also prevents any further execution of the function),
         // reject() is used for ASYNCHRONOUS errors.
@@ -34,20 +34,20 @@ export function deleteFile(filename: string, type: StorageDirTypes = 'objects'):
             throw new TypeError('No filename given');
         }
 
-        const transaction: IDBTransaction = getDbInstance().transaction(type, 'readwrite');
+        const transaction = getDbInstance().transaction(type, 'readwrite');
 
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data
         // but there is no guarantee it actually happened.
-        transaction.oncomplete = (): void => resolve();
+        transaction.oncomplete = () => resolve();
 
-        const objectStore: IDBObjectStore = transaction.objectStore(type);
+        const objectStore = transaction.objectStore(type);
 
         // According to https://stackoverflow.com/a/14636293/544779 there will be no error if
         // the key does not exist - which is what we want.
-        const request: IDBRequest = objectStore.delete(filename);
+        const request = objectStore.delete(filename);
 
-        request.onerror = (): void => reject(request.error);
+        request.onerror = () => reject(request.error);
 
         // Unused, because the delete is not final yet, only when the transaction is complete.
         // request.onsuccess = event => {};

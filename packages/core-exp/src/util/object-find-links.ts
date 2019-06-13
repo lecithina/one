@@ -9,9 +9,6 @@
  * @module
  */
 
-import {OneObjectTypes, Recipe, RecipeRule, SHA256Hash} from '@OneCoreTypes';
-import {getRecipe, resolveRuleInheritance} from '../object-recipes';
-
 /**
  * This type is for an object that lists the collected links of one or more ONE objects,
  * separated into ONE object references (versioned, unversioned or ID-references) and BLOB or
@@ -36,6 +33,9 @@ export interface LinkedObjectsList {
     clobs: SHA256Hash[];
 }
 
+import {OneObjectTypes, RecipeRule, SHA256Hash} from '@OneCoreTypes';
+import {getRecipe, resolveRuleInheritance} from '../object-recipes';
+
 /**
  * Belongs to export findLinkedHashesInObject()
  *
@@ -48,10 +48,10 @@ export interface LinkedObjectsList {
  * @param {LinkedObjectsList} linkLists - MUTATED (IN-OUT PARAMETER) for efficiency
  * @returns {undefined}
  */
-const findLinksInIncludedOneObj = (
+function findLinksInIncludedOneObj(
     subObj: Readonly<OneObjectTypes>,
     linkLists: LinkedObjectsList
-): void => {
+): void {
     if (subObj.type === 'ReferenceToId') {
         linkLists.idReferences.push(subObj.idHash);
     } else if (subObj.type === 'Reference') {
@@ -66,7 +66,7 @@ const findLinksInIncludedOneObj = (
         // "linkLists" passed through for efficiency.
         findLinks2(subObj, linkLists);
     }
-};
+}
 
 /**
  * Belongs to export findLinkedHashesInObject()
@@ -85,7 +85,7 @@ function iterateObjectUsingRecipe(
 
     // Only success is reported from within this loop, failure just falls through.
     for (let i = 0; i < rulesLength; i++) {
-        const actualRule: RecipeRule = resolveRuleInheritance(rules[i]);
+        const actualRule = resolveRuleInheritance(rules[i]);
 
         // If the expected property actually has a value in the given object:
         if (obj[actualRule.itemprop] !== undefined) {
@@ -115,12 +115,8 @@ function iterateObjectUsingRecipe(
                         linkLists
                     );
                 } else {
-                    // For the static type checker, which assumes mutability of the "rule" object
-                    // in conjunction with function calls
-                    const actualRules: RecipeRule[] = actualRule.rule;
-
                     for (const o of obj[actualRule.itemprop] as Record<string, any>[]) {
-                        iterateObjectUsingRecipe(o, actualRules, linkLists);
+                        iterateObjectUsingRecipe(o, actualRule.rule, linkLists);
                     }
                 }
             }
@@ -139,10 +135,8 @@ function findLinks2(
     obj: Readonly<OneObjectTypes>,
     linkLists: LinkedObjectsList
 ): LinkedObjectsList {
-    const recipe: Recipe = getRecipe(obj.type);
-
+    const recipe = getRecipe(obj.type);
     iterateObjectUsingRecipe(obj, recipe.rule, linkLists);
-
     return linkLists;
 }
 

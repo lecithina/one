@@ -58,10 +58,10 @@ import {MESSAGE_TYPES} from './chum-base';
 import {createOnAuthenticatedFn} from './chum-exporter-authenticator';
 import {createAuthenticateFn} from './chum-exporter-service-functions';
 import {createRethrowingAsyncErrorWrapper} from './util/function';
-import {createMessageBus, MessageBusObj} from './message-bus';
-import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
+import {createMessageBus} from './message-bus';
+import {createTrackingPromise} from './util/promise';
 
-const MessageBus: MessageBusObj = createMessageBus('chum-exporter');
+const MessageBus = createMessageBus('chum-exporter');
 
 /**
  * Function that creates a Chum exporter instance.
@@ -122,13 +122,13 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
 
     // Used to wait for the end condition of the exporter. All stop conditions for the importer
     // are realized through this promise.
-    const exporterTracker: TrackingPromiseObj<void> = createTrackingPromise();
+    const exporterTracker = createTrackingPromise<void>();
 
     WebsocketObj.promise.catch(ignore => undefined).then(() => exporterTracker.resolve());
 
     // Tracks the results of the authentication service function called by the remote instance.
     // The authentication either ends in failure or with an authenticated Person ID hash.
-    const authenticationTracker: TrackingPromiseObj<SHA256Hash> = createTrackingPromise();
+    const authenticationTracker = createTrackingPromise<SHA256Hash>();
 
     // End conditions #1 or #4 - Authentication errors are exporter errors
     authenticationTracker.promise.catch((err: Error): void => {
@@ -140,7 +140,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
     // graph iterator with a promise (fits better into our async/await based code than
     // callbacks). The function starts another decoupled function for sending "accessible
     // objects" events to the remote instance, its errors are reported here too.
-    const findObjectsTracker: TrackingPromiseObj<void> = createTrackingPromise();
+    const findObjectsTracker = createTrackingPromise<void>();
 
     // End condition #4 - The iterator errors are exporter errors
     findObjectsTracker.promise.catch((err: Error): void => {
@@ -156,7 +156,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         authenticationTracker.reject
     );
 
-    const onAuthenticated: (hash: SHA256Hash) => void = createOnAuthenticatedFn({
+    const onAuthenticated = createOnAuthenticatedFn({
         WebsocketObj,
         exporterTracker,
         authenticationTracker,
@@ -181,7 +181,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
     // Wait for the remote instance to authenticate a Person ID hash. This triggers the
     // onAuthenticated() callback which enables the services.
     try {
-        const remoteId: SHA256Hash = await authenticationTracker.promise;
+        const remoteId = await authenticationTracker.promise;
         exporterStats.remotePersonId = remoteId;
 
         // Reporting it adds it to the Chum object right away - an error of the exporter would

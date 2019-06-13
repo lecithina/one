@@ -84,8 +84,8 @@ export function getStorageDirs(type: StorageDirTypes): string {
  * @returns {Promise<undefined>}
  */
 function wipeFilesFromDir(dir: string): Promise<void> {
-    return new Promise((resolve, reject): void => {
-        readdir(dir, (err, files: string[]): void => {
+    return new Promise((resolve, reject) => {
+        readdir(dir, (err, files) => {
             if (err) {
                 return reject(err);
             }
@@ -100,7 +100,7 @@ function wipeFilesFromDir(dir: string): Promise<void> {
             // (successful or not). The promise will be rejected by the first error though,
             // while it won't be resolved until the last unlink() completes and not a single
             // error was encountered.
-            files.forEach((file: string): void => {
+            files.forEach(file => {
                 unlink(join(STORAGE_DIR.tmp, file), unlinkErr => {
                     counter -= 1;
 
@@ -121,7 +121,7 @@ function wipeFilesFromDir(dir: string): Promise<void> {
  * @returns {Promise<undefined>}
  */
 function mkDirs(...directories: string[]): Promise<void> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         let count = directories.length;
 
         for (const directory of directories) {
@@ -146,7 +146,7 @@ function mkDirs(...directories: string[]): Promise<void> {
  * @returns {Promise<boolean>}
  */
 function fileExists(file: string): Promise<boolean> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         access(file, constants.F_OK, err => {
             if (err && err.code === 'ENOENT') {
                 resolve(false);
@@ -247,14 +247,14 @@ export function readUTF8TextFile(
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise<string> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         // Thrown inside the promise because this could legitimately happen outside of development.
         if (filename === undefined) {
             throw new TypeError('No filename given');
         }
 
         // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
-        readFile(join(STORAGE_DIR[type], filename), 'utf8', (err, contents: string): void => {
+        readFile(join(STORAGE_DIR[type], filename), 'utf8', (err, contents) => {
             // Create a new error (with stacktrace - albeit a limited one), because these
             // node.js functions don't send one. Then copy (only) the error code to the new
             // error.
@@ -289,7 +289,7 @@ export function writeUTF8TextFile(
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise<FileCreationStatus> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         // Errors created inside the promise because this could legitimately happen in production.
         if (contents === undefined) {
             throw new TypeError('No contents given');
@@ -340,7 +340,7 @@ export function writeUTF8SystemMapFile(
     filename: string,
     type: 'version-maps' | 'reverse-maps'
 ): Promise<FileCreationStatus> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         // Errors created inside the promise because this could legitimately happen in production.
         if (contents === undefined) {
             throw new TypeError('No contents given');
@@ -392,7 +392,7 @@ export function appendUTF8SystemMapFile(
     filename: string,
     type: 'reverse-maps' | 'version-maps'
 ): Promise<FileCreationStatus> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         // Errors created inside the promise because this could legitimately happen in production.
         if (contents === undefined) {
             throw new TypeError('No contents given');
@@ -437,26 +437,28 @@ export function getNCharacters(
     position: number = 0,
     length: number = 100
 ): Promise<string> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         if (filename === undefined) {
             throw new TypeError('No filename given');
         }
 
-        const onRead = (fd: number): Parameters<typeof read>[5] => <TBuffer extends BinaryData>(
-            _err: null | NodeJS.ErrnoException,
-            _read: number,
-            buf: TBuffer
-        ): void => {
-            close(fd, err => {
-                if (err) {
-                    reject(err);
-                } else {
-                    resolve(buf.toString('utf8'));
-                }
-            });
-        };
+        function createOnRead(fd: number): Parameters<typeof read>[5] {
+            return <TBuffer extends BinaryData>(
+                _err: null | NodeJS.ErrnoException,
+                _read: number,
+                buf: TBuffer
+            ): void => {
+                close(fd, err => {
+                    if (err) {
+                        reject(err);
+                    } else {
+                        resolve(buf.toString('utf8'));
+                    }
+                });
+            };
+        }
 
-        const onOpen = (err: null | NodeJS.ErrnoException, fd: number): void => {
+        function onOpen(err: null | NodeJS.ErrnoException, fd: number): void {
             // Only one of "err" or "fd" is set
             if (err && err.code === 'EEXIST') {
                 reject(decorateAsFileNotFoundError(new Error(), filename, 'objects'));
@@ -469,10 +471,10 @@ export function getNCharacters(
                     0, // the offset in the buffer to start writing at
                     length, // an integer specifying the number of bytes to read.
                     position, // an integer specifying where to begin reading from in the file
-                    onRead(fd)
+                    createOnRead(fd)
                 );
             }
-        };
+        }
 
         open(join(STORAGE_DIR.objects, filename), 'r', onOpen);
     });
@@ -498,8 +500,8 @@ export function exists(filename: string, type: StorageDirTypes = 'objects'): Pro
  * @returns {Promise<string[]>}
  */
 export function listAllObjectHashes(): Promise<SHA256Hash[]> {
-    return new Promise((resolve, reject): void => {
-        readdir(STORAGE_DIR.objects, (err, files: string[]): void => {
+    return new Promise((resolve, reject) => {
+        readdir(STORAGE_DIR.objects, (err, files) => {
             if (err) {
                 reject(err);
             } else {
@@ -517,8 +519,8 @@ export function listAllObjectHashes(): Promise<SHA256Hash[]> {
  * @returns {Promise<string[]>}
  */
 export function listAllIdHashes(): Promise<SHA256Hash[]> {
-    return new Promise((resolve, reject): void => {
-        readdir(STORAGE_DIR['version-maps'], (err, files: string[]): void => {
+    return new Promise((resolve, reject) => {
+        readdir(STORAGE_DIR['version-maps'], (err, files) => {
             if (err) {
                 reject(err);
             } else {
@@ -536,8 +538,8 @@ export function listAllIdHashes(): Promise<SHA256Hash[]> {
  * @returns {Promise<string[]>}
  */
 export function listAllReverseMapNames(): Promise<string[]> {
-    return new Promise((resolve, reject): void => {
-        readdir(STORAGE_DIR['reverse-maps'], (err, files: string[]): void => {
+    return new Promise((resolve, reject) => {
+        readdir(STORAGE_DIR['reverse-maps'], (err, files) => {
             if (err) {
                 reject(err);
             } else {
@@ -558,7 +560,6 @@ export function listAllReverseMapNames(): Promise<string[]> {
  */
 export async function getFileType(hash: SHA256Hash): Promise<string | 'BINARY'> {
     const firstChars = await getNCharacters(hash);
-
     return getTypeFromMicrodata(firstChars);
 }
 
@@ -581,8 +582,8 @@ export async function storeUTF8Clob(str: string): Promise<FileCreation> {
     }
 
     // The name for the microdata object is the crypto-hash over its text representation
-    const hash: SHA256Hash = await createCryptoHash(str);
-    const status: FileCreationStatus = await writeUTF8TextFile(str, hash);
+    const hash = await createCryptoHash(str);
+    const status = await writeUTF8TextFile(str, hash);
 
     return {
         hash,

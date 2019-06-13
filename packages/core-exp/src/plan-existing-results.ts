@@ -10,22 +10,16 @@
  * @module
  */
 
-import {
-    ObjectCreationResult,
-    OneUnversionedObjectTypes,
-    OneVersionedObjectTypes,
-    Plan,
-    SHA256Hash
-} from '@OneCoreTypes';
+import {ObjectCreationResult, OneUnversionedObjectTypes, Plan, SHA256Hash} from '@OneCoreTypes';
+import {ensureVersionedObjectTypeName, isVersionedObjectType} from './object-recipes';
 import {PlanResult} from './plan';
 import {
     AnyObjectCreation,
     PlanOptions,
     UnversionedObjectResult,
-    VersionMapUpdatePolicy,
-    VersionedObjectResult
+    VersionedObjectResult,
+    VersionMapUpdatePolicy
 } from './storage';
-import {ensureVersionedObjectTypeName, isVersionedObjectType} from './object-recipes';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {getObject, unversionedObjEvent} from './storage-unversioned-objects';
 import {getVersionedObjectByHash, versionedObjEvent} from './storage-versioned-objects';
@@ -43,12 +37,12 @@ import {createVersionMapOrAppendEntry} from './version-map-updater';
  */
 async function createPreviousUnversionedObjectResult(
     previousResult: ObjectCreationResult
-): Promise<UnversionedObjectResult<OneUnversionedObjectTypes>> {
+): Promise<UnversionedObjectResult> {
     // Type cast: We presume without check that this is an unversioned object, because we got
     // the hash from the list of unversioned results in the Plan object
     const obj = (await getObject(previousResult.reference.hash)) as OneUnversionedObjectTypes;
 
-    const objCreationResult: UnversionedObjectResult<OneUnversionedObjectTypes> = {
+    const objCreationResult: UnversionedObjectResult = {
         obj,
         hash: previousResult.reference.hash,
         // DIFFERENT: The object (obviously) already exists this time around
@@ -80,7 +74,7 @@ async function createPreviousVersionedObjectCreation(
     previousResult: ObjectCreationResult,
     planHash: SHA256Hash,
     versionMapPolicy: VersionMapUpdatePolicy
-): Promise<VersionedObjectResult<OneVersionedObjectTypes>> {
+): Promise<VersionedObjectResult> {
     // For static type analysis, which assumes the "previousResult" object could be mutated by the
     // functions we call below, so the type refinement just below would be ignored.
     const prevIdHash = previousResult.idHash;
@@ -97,7 +91,7 @@ async function createPreviousVersionedObjectCreation(
 
     // Returning previous Plan results should still update the version map - depending on
     // the given version map policy (default is to always update it).
-    const timestamp: undefined | number = await createVersionMapOrAppendEntry(
+    const timestamp = await createVersionMapOrAppendEntry(
         prevIdHash,
         planHash,
         previousResult.reference.hash,
@@ -107,7 +101,7 @@ async function createPreviousVersionedObjectCreation(
             VERSION_UPDATES.ALWAYS
     );
 
-    const objCreationResult: VersionedObjectResult<OneVersionedObjectTypes> = {
+    const objCreationResult: VersionedObjectResult = {
         obj,
         hash: previousResult.reference.hash,
         idHash: prevIdHash,
@@ -152,16 +146,14 @@ export async function handleExistingPurePlan(
     }
 
     // The "await" statements enable the try/catch for these promises
-    const results: AnyObjectCreation[] = await Promise.all(
+    const results = await Promise.all(
         planObj.returns.map(
-            (objHash: SHA256Hash): Promise<AnyObjectCreation> => {
+            (objHash): Promise<AnyObjectCreation> => {
                 if (!Array.isArray(planObj.object)) {
                     throw new Error(`No object creation was recorded for plan ${planHash}`);
                 }
 
-                const previousResult = planObj.object.find(
-                    (r: ObjectCreationResult) => r.reference.hash === objHash
-                );
+                const previousResult = planObj.object.find(r => r.reference.hash === objHash);
 
                 if (previousResult) {
                     // Transform stored previous result into the appropriate format

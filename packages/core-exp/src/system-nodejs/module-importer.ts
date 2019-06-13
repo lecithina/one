@@ -10,12 +10,12 @@
  * @module
  */
 
+import {readdir as fsReaddir, readFile as fsReadFile} from 'fs';
 import {join} from 'path';
-import {readFile as fsReadFile, readdir as fsReaddir} from 'fs';
 import {promisify} from 'util';
 
-import {createSingleObjectThroughPurePlan} from '../plan';
 import {Module} from '@OneCoreTypes';
+import {createSingleObjectThroughPurePlan} from '../plan';
 import {VersionedObjectResult} from '../storage';
 
 const readFile = promisify(fsReadFile);
@@ -40,23 +40,21 @@ export async function importJsModulesFromFs(
     // The "await" enables the try/catch for "Promise.all()"
     return await Promise.all(
         files
-            .filter((filename: string): boolean => filename.endsWith('.js'))
-            .map(
-                async (filename: string): Promise<VersionedObjectResult<Module>> => {
-                    const code = await readFile(join(directory, filename), 'utf8');
+            .filter(filename => filename.endsWith('.js'))
+            .map(async filename => {
+                const code = await readFile(join(directory, filename), 'utf8');
 
-                    // Async. error stacktrace creation is handled by the outer function
-                    return createSingleObjectThroughPurePlan(
-                        {
-                            module: '@one/module-importer'
-                        },
-                        {
-                            moduleName: filename,
-                            version: '1.0',
-                            code
-                        }
-                    );
-                }
-            )
+                // Async. error stacktrace creation is handled by the outer function
+                return createSingleObjectThroughPurePlan(
+                    {
+                        module: '@one/module-importer'
+                    },
+                    {
+                        moduleName: filename,
+                        version: '1.0',
+                        code
+                    }
+                );
+            })
     );
 }

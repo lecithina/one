@@ -30,9 +30,9 @@
 
 import {SHA256Hash} from '@OneCoreTypes';
 import {VersionMapEntry} from './storage';
-import {ensureHash} from './util/type-checks';
 import {readUTF8TextFile} from './system/storage-base';
 import {serializeWithType} from './util/promise';
+import {ensureHash} from './util/type-checks';
 
 /**
  * Each entry is "timestamp,hash,hash\n" where the timestamp is a fixed-length 16 characters
@@ -90,10 +90,7 @@ async function getNthLine(idHash: SHA256Hash, index: number = -1): Promise<strin
  * map. THERE ARE NO SANITY CHECKS: We expect this data loaded from storage to be correct.
  */
 function getNthLineSerialized(idHash: SHA256Hash, index: number = -1): Promise<string> {
-    return serializeWithType(
-        'Storage.write VersionMap ' + idHash,
-        (): Promise<string> => getNthLine(idHash, index)
-    );
+    return serializeWithType('Storage.write VersionMap ' + idHash, () => getNthLine(idHash, index));
 }
 
 /**
@@ -160,14 +157,12 @@ async function getAllEntriesFn(idHash: SHA256Hash): Promise<VersionMapEntry[]> {
     return mapData
         .slice(0, -1) // Remove the final newline character
         .split('\n')
-        .map((line: string) => line.split(',')) // Exactly three items per line
-        .map(
-            ([timestamp, planHash, hash]): VersionMapEntry => ({
-                timestamp: +timestamp,
-                planHash: ensureHash(planHash),
-                hash: ensureHash(hash)
-            })
-        );
+        .map(line => line.split(',')) // Exactly three items per line
+        .map(([timestamp, planHash, hash]) => ({
+            timestamp: +timestamp,
+            planHash: ensureHash(planHash),
+            hash: ensureHash(hash)
+        }));
 }
 
 /**
@@ -180,8 +175,5 @@ async function getAllEntriesFn(idHash: SHA256Hash): Promise<VersionMapEntry[]> {
  * of {@link VersionMapEntry} objects
  */
 export function getAllVersionMapEntries(idHash: SHA256Hash): Promise<VersionMapEntry[]> {
-    return serializeWithType(
-        'Storage.write VersionMap ' + idHash,
-        (): Promise<VersionMapEntry[]> => getAllEntriesFn(idHash)
-    );
+    return serializeWithType('Storage.write VersionMap ' + idHash, () => getAllEntriesFn(idHash));
 }

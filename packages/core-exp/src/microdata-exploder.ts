@@ -77,10 +77,9 @@ import {
     ReferenceToId,
     SHA256Hash
 } from '@OneCoreTypes';
-import {SimpleWriteStream} from './storage-base-common';
-import {AnyObjectCreation, FileCreation, WriteStorageApi} from './storage';
 import {CONVERSION_FUNCTIONS, unescapeFromHtml} from './microdata-to-object';
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
+import {AnyObjectCreation, WriteStorageApi} from './storage';
 import {ensureHash, isHash, isString} from './util/type-checks';
 
 /**
@@ -108,12 +107,12 @@ async function parseInnerBlob(
     const start = position + BLOB_START_LENGTH + rule.itemprop.length;
     const end = html.indexOf('<', start);
 
-    const stream: SimpleWriteStream = WriteStorage.createFileWriteStream('base64');
+    const stream = WriteStorage.createFileWriteStream('base64');
 
     stream.write(html.slice(start, end));
     await stream.end();
 
-    const writeResult: FileCreation = await stream.promise;
+    const writeResult = await stream.promise;
 
     return {
         value: {
@@ -150,9 +149,7 @@ async function parseInnerClob(
     const start = position + BLOB_START_LENGTH + rule.itemprop.length;
     const end = html.indexOf('<', start);
 
-    const writeResult: FileCreation = await WriteStorage.storeUTF8Clob(
-        unescapeFromHtml(html.slice(start, end))
-    );
+    const writeResult = await WriteStorage.storeUTF8Clob(unescapeFromHtml(html.slice(start, end)));
 
     return {
         value: {
@@ -495,7 +492,7 @@ function parseHeaderType(
     position: number
 ): ValueAndPosition<OneObjectTypeNames> {
     // Find the type string: between the end of startStr and "> completing the tag
-    const type: OneObjectTypeNames = ensureRecipe(
+    const type = ensureRecipe(
         html.slice(
             position, // from
             html.indexOf('">', position) // to
@@ -619,15 +616,8 @@ function parseInnerHeader(
     // However, even if there originally was a ReferenceToId object, which only has an ID hash
     // but no hash, there will be a concrete hash for the (one) actual object inserted for the
     // ID reference.
-    const {value: hash, position: hashEnd}: ValueAndPosition<SHA256Hash> = parseHashAttribute(
-        html,
-        itempropEnd
-    );
-
-    const {
-        value: idHash,
-        position: idHashEnd
-    }: ValueAndPosition<undefined | SHA256Hash> = parseIdHashAttribute(html, hashEnd);
+    const {value: hash, position: hashEnd} = parseHashAttribute(html, itempropEnd);
+    const {value: idHash, position: idHashEnd} = parseIdHashAttribute(html, hashEnd);
 
     if (!html.startsWith(INNER_HEADER_TYPE_START, idHashEnd)) {
         throw new Error(
@@ -637,11 +627,7 @@ function parseInnerHeader(
 
     const typeStart = idHashEnd + INNER_HEADER_TYPE_START.length;
 
-    const {value: type, position: endPos}: ValueAndPosition<OneObjectTypeNames> = parseHeaderType(
-        html,
-        expectedType,
-        typeStart
-    );
+    const {value: type, position: endPos} = parseHeaderType(html, expectedType, typeStart);
 
     return {
         value: [type, hash, idHash],
@@ -760,7 +746,7 @@ async function parseInnerObject(
 
     // All inner objects are stored and then replaced by a reference object pointing to their
     // representation in storage.
-    const result: AnyObjectCreation = await WriteStorage.storeObject(obj);
+    const result = await WriteStorage.storeObject(obj);
 
     if (result.hash !== hash || result.idHash !== idHash) {
         throw new Error(
@@ -830,14 +816,11 @@ async function parseObject(
     html: string,
     expectedType: Set<OneObjectTypeNames | '*'>
 ): Promise<AnyObjectCreation> {
-    const {value: type, position: dataBegin}: ValueAndPosition<OneObjectTypeNames> = parseHeader(
-        html,
-        expectedType
-    );
+    const {value: type, position: dataBegin} = parseHeader(html, expectedType);
 
     // We get the data-object of the ONE object and the position in the HTML microdata string
     // immediately after the last character of the last data item.
-    const {value: obj, position: dataEnd}: ValueAndPosition<OneObjectTypes> = await parseData(
+    const {value: obj, position: dataEnd} = await parseData(
         WriteStorage,
         // "type" is sent so that it can be inserted right away to be at #1 position in the
         // "order" of properties (when iterating) defined by insertion order.

@@ -256,7 +256,7 @@ function stringToNumber(val: string): number {
  * @returns {RegExp}
  */
 function stringToRegexp(val: string): RegExp {
-    const flagsPosition: number = unescapeFromHtml(val).lastIndexOf('/');
+    const flagsPosition = unescapeFromHtml(val).lastIndexOf('/');
     return new RegExp(
         // Exclude the leading and trailing "/" slashes
         unescapeFromHtml(val).substring(1, flagsPosition),
@@ -400,15 +400,15 @@ export function parseValue(rule: RecipeRule, CONTEXT: ParseContext): unknown {
         rule.clobLink === true ||
         rule.blobLink === true;
 
-    const valueStart: number = CONTEXT.position + startStrLen;
+    const valueStart = CONTEXT.position + startStrLen;
 
     // Find the end tag (</a> or </span>), but only match the "<" because we might miss
     // errors in the HTML (an unescaped "<").
-    const valueEnd: number = CONTEXT.html.indexOf('<', valueStart);
+    const valueEnd = CONTEXT.html.indexOf('<', valueStart);
 
     // Slice between the end of the opening tag and the beginning of the closing tag.
     // Example: <span itemprop="name">My Name</span> => returns "My Name"
-    const valueStr: string = CONTEXT.html.slice(valueStart, valueEnd);
+    const valueStr = CONTEXT.html.slice(valueStart, valueEnd);
 
     if (isHashLink && !isHash(valueStr)) {
         throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${valueStr}"`);
@@ -422,7 +422,7 @@ export function parseValue(rule: RecipeRule, CONTEXT: ParseContext): unknown {
         );
     }
 
-    const value: unknown = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr);
+    const value = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr);
 
     // This _must_ be a string value or somebody managed to sneak an impossible recipe
     // by our Recipe type check. In type-check's ensureRecipeRule() we ensure that a RegExp
@@ -501,10 +501,10 @@ function parseNestedData(
     CONTEXT.position += startStr.length;
 
     // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
-    const rulesLength: number = rules.length;
+    const rulesLength = rules.length;
 
     for (let i = 0; i < rulesLength; i++) {
-        const actualRule: RecipeRule = resolveRuleInheritance(rules[i]);
+        const actualRule = resolveRuleInheritance(rules[i]);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
@@ -568,10 +568,10 @@ export function parseData(
     const obj: Record<string, any> = {type};
 
     // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
-    const rulesLength: number = rules.length;
+    const rulesLength = rules.length;
 
     for (let i = 0; i < rulesLength; i++) {
-        const actualRule: RecipeRule = resolveRuleInheritance(rules[i]);
+        const actualRule = resolveRuleInheritance(rules[i]);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
@@ -611,7 +611,7 @@ function parseHeaderMain(
     CONTEXT: ParseContext
 ): OneObjectTypeNames {
     // Find the type string: between the end of startStr and "> completing the tag
-    const type: OneObjectTypeNames = ensureRecipe(
+    const type = ensureRecipe(
         CONTEXT.html.slice(
             CONTEXT.position, // from
             CONTEXT.html.indexOf('">', CONTEXT.position) // to
@@ -657,7 +657,7 @@ function parseInnerHeader(
 
     // The type is the last word in the URL value of attribute "itemtype":
     // <span itemprop="..." itemscope itemtype="http://refin.io/[TYPE]">...</span>
-    const startStr: string = `<span itemprop="${itemprop}" itemscope itemtype="http://refin.io/`;
+    const startStr = `<span itemprop="${itemprop}" itemscope itemtype="http://refin.io/`;
 
     if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
         // ...but if we expect an included object (when "itemprop" exists in the outer
@@ -816,7 +816,7 @@ export function parseObject(
     expectedType: Set<OneObjectTypeNames | '*'>,
     CONTEXT: ParseContext
 ): OneObjectTypes {
-    const type: OneObjectTypeNames = parseHeader(expectedType, CONTEXT);
+    const type = parseHeader(expectedType, CONTEXT);
     return parseObjectMain(type, CONTEXT);
 }
 

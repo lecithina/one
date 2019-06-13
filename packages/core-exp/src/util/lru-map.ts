@@ -49,7 +49,7 @@ export function createLruMap<K, V>(maxSize: number): LruMapObj<K, V> {
 
     const collection: Map<K, V> = new Map();
 
-    const get = (key: K): void | V => {
+    function get(key: K): void | V {
         const entry: undefined | V = collection.get(key);
 
         if (entry !== undefined) {
@@ -58,9 +58,9 @@ export function createLruMap<K, V>(maxSize: number): LruMapObj<K, V> {
         }
 
         return entry;
-    };
+    }
 
-    const set = (key: K, value: V): void => {
+    function set(key: K, value: V): void {
         if (collection.has(key)) {
             // Refresh this entry. This also ensures that if the collection is full no other
             // entry is removed.
@@ -74,9 +74,11 @@ export function createLruMap<K, V>(maxSize: number): LruMapObj<K, V> {
         }
 
         collection.set(key, value);
-    };
+    }
 
-    const clear = (): void => collection.clear();
+    function clear(): void {
+        collection.clear();
+    }
 
     return {
         [Symbol.iterator](): IterableIterator<[K, V]> {

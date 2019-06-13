@@ -60,15 +60,14 @@
  */
 
 import {
-    AnyObject,
+    OneIdObjectTypes,
     OneObjectTypeNames,
     OneObjectTypes,
-    OneIdObjectTypes,
     RecipeRule,
     ValueTypeStrings
 } from '@OneCoreTypes';
-import {ORDERED_BY} from './recipes';
 import {getRecipe, resolveRuleInheritance} from './object-recipes';
+import {ORDERED_BY} from './recipes';
 import {stringify} from './util/sorted-stringify';
 import {getObjTypeName, isHash, isObject} from './util/type-checks';
 
@@ -251,13 +250,13 @@ function isTypeCorrect(newVal: unknown, valueType: ValueTypeStrings = 'string'):
  * @private
  * @param {RecipeRule} rule - A rule **with inheritance already resolved** (property
  * `inheritFromNamedRule`)
- * @param {Array<(string|number|Object)>} values
+ * @param {Array<(string|number|object)>} values
  * @returns {string} microdata (HTML)
  * @throws {Error}
  */
 function convertBasicType(rule: Readonly<RecipeRule>, values: ReadonlyArray<any>): string {
     return maybeSortAndCreateString(
-        values.map((val): string => {
+        values.map(val => {
             // After this check we don't need to look at the actual type of the value any more,
             // because we will already have established that they are of the type expected for
             // the given rule (the given itemprop)
@@ -339,7 +338,7 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: ReadonlyArray<any>
  * @private
  * @param {RecipeRule} rule - Link to the recipe to use (defined in this module above). The rule
  * is expected to **have inheritance already resolved** (property `inheritFromNamedRule`)
- * @param {Array<(string|number|Object|OneObjectTypes)>} val
+ * @param {Array<(string|number|object|OneObjectTypes)>} val
  * @returns {string}
  * @throws {Error}
  */
@@ -434,7 +433,7 @@ function convertNestedObjects(
     sort?: boolean
 ): string {
     return maybeSortAndCreateString(
-        objects.map((obj: AnyObject): string => {
+        objects.map(obj => {
             return `<span itemprop="${itemprop}">${
                 // The string between the enclosing <span ....>...</span> tags with the actual
                 // data.
@@ -445,9 +444,7 @@ function convertNestedObjects(
                 // of rules, leading to the exact same sequence of microdata strings, leading to
                 // the same SHA256 hash for the same data.
                 rules
-                    .map((rule: RecipeRule): string =>
-                        convertValue(resolveRuleInheritance(rule), obj[rule.itemprop])
-                    )
+                    .map(rule => convertValue(resolveRuleInheritance(rule), obj[rule.itemprop]))
                     .join('')
             }</span>`;
         }),
@@ -495,10 +492,11 @@ function convertObject(
     // way to creating an ID hash. By only using ID rules we can use the regular object and
     // because we use the rules to parse the object instead of iterating over all existing
     // object properties all non-ID properties are simply ignored.
-    const filterRulesIfIdObj = (rules: RecipeRule[]): RecipeRule[] =>
-        makeIdObject ? rules.filter(rule => resolveRuleInheritance(rule).isId) : rules;
+    function filterRulesIfIdObj(rules: RecipeRule[]): RecipeRule[] {
+        return makeIdObject ? rules.filter(rule => resolveRuleInheritance(rule).isId) : rules;
+    }
 
-    const rules: RecipeRule[] = filterRulesIfIdObj(getRecipe(obj.type).rule);
+    const rules = filterRulesIfIdObj(getRecipe(obj.type).rule);
 
     // This can happen if we are told to create an ID object but there are no ID rules because the
     // object type is for unversioned objects only. This is a developer error, i.e. it does not
@@ -528,7 +526,7 @@ function convertObject(
         // to ensure we get the exact same sequence of rules, leading to the exact same sequence
         // of microdata strings, leading to the same SHA256 hash for the same data.
         rules
-            .map((rule: RecipeRule): string =>
+            .map(rule =>
                 convertValue(resolveRuleInheritance(rule), obj[rule.itemprop as keyof typeof obj])
             )
             .join('') +

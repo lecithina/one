@@ -101,7 +101,7 @@ const handlers: Map<string, Set<MessageHandlerCb>> = new Map();
  * @returns {undefined}
  */
 function on(type: string, fn: MessageHandlerCb): void {
-    let handler: undefined | Set<MessageHandlerCb> = handlers.get(type);
+    let handler = handlers.get(type);
 
     // If no listener has been registered for "type" - which may be "source:type" or just "type"
     // - initialize the Map first. Note that this separates event subscriptions for the same
@@ -139,10 +139,10 @@ function on(type: string, fn: MessageHandlerCb): void {
  * @returns {undefined}
  */
 function once(type: string, fn: MessageHandlerCb): void {
-    const g = (...messages: unknown[]): void => {
+    function g(...messages: unknown[]): void {
         remove(type, g);
         fn(type, ...messages);
-    };
+    }
 
     on(type, g);
 }
@@ -216,6 +216,7 @@ function send(src: string, type: string, ...messages: ReadonlyArray<unknown>): v
  * @param {...*} [args] Arguments to add to the request
  * @returns {Promise<*>}
  */
+
 /*
  function request (type: string): Promise<any> {
  // Request types should end in "-request", but I won't add code to check it. Handlers
@@ -265,7 +266,7 @@ export function createMessageBus(moduleId: string): MessageBusObj {
 // Create a per-module hash storage for a counter that is increased for each new MessageBus
 // object generated for a given module. This is used to create unique ID strings for modules
 // which can have more than one instance using the message bus.
-const runningIdStore = new Map();
+const runningIdStore: Map<string, number> = new Map();
 
 /**
  * Frontend to the {@link message-bus.module:ts.createMessageBus|createMessageBus} function which

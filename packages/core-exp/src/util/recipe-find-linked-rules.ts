@@ -9,8 +9,6 @@
  * @module
  */
 
-import {RecipeRule} from '@OneCoreTypes';
-
 /**
  * @private
  * @typedef {Object}
@@ -21,6 +19,8 @@ interface NamesAndLinks {
     names: Map<string, RecipeRule>;
     links: Set<RecipeRule>;
 }
+
+import {RecipeRule} from '@OneCoreTypes';
 
 /**
  * This function does two separate things while recursively iterating over the (possibly nested)
@@ -83,7 +83,7 @@ function findAllNamesAndLinks(
  * b) if there is no rule of the name given in a link
  */
 export function findAllLinkedRules(rules: ReadonlyArray<RecipeRule>): Map<RecipeRule, RecipeRule> {
-    const {names, links}: NamesAndLinks = findAllNamesAndLinks(rules);
+    const {names, links} = findAllNamesAndLinks(rules);
 
     const namedLinks: Map<RecipeRule, RecipeRule> = new Map();
 

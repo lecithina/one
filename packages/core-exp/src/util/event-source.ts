@@ -77,8 +77,6 @@
  * @module
  */
 
-import {isFunction} from './type-checks';
-
 /**
  * Event handler callback functions
  * @global
@@ -127,6 +125,8 @@ export interface EventSource<T> {
     onListenerChange: null | ((oldCount: number, newCount: number, cb: EventHandlerCb<T>) => void);
     dispatch: (param: T) => void;
 }
+
+import {isFunction} from './type-checks';
 
 /**
  * Creates an {@link EventSource} with an {@link EventSourceConsumer} object with public methods

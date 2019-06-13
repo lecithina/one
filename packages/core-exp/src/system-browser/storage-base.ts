@@ -74,16 +74,16 @@
  */
 
 import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
-import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
-import {createCryptoHash} from './crypto-helpers';
-import {getTypeFromMicrodata} from '../util/object';
 import {convertObjToMicrodata} from '../object-to-microdata';
+import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
 import {
     CREATION_STATUS,
     decorateAsFileNotFoundError,
     StorageDirTypes
 } from '../storage-base-common';
-import {isHash} from '../util/type-checks';
+import {getTypeFromMicrodata} from '../util/object';
+import {isHash, isString} from '../util/type-checks';
+import {createCryptoHash} from './crypto-helpers';
 
 let database: null | IDBDatabase = null;
 
@@ -108,9 +108,9 @@ export function getDbInstance(): IDBDatabase {
  * @returns {Promise<undefined>}
  */
 function wipeStorageFn(): Promise<void> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         for (const type of STORAGE_TYPES) {
-            const transaction: IDBTransaction = getDbInstance().transaction(type, 'readwrite');
+            const transaction = getDbInstance().transaction(type, 'readwrite');
 
             // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
             // may not be on the disk yet. At this point the browser told the OS to write the data
@@ -118,17 +118,17 @@ function wipeStorageFn(): Promise<void> {
             transaction.oncomplete = () => resolve();
             transaction.onerror = () => reject(transaction.error);
 
-            const objectStore: IDBObjectStore = transaction.objectStore(type);
-            const getAllKeysRequest: IDBRequest = objectStore.getAllKeys();
+            const objectStore = transaction.objectStore(type);
+            const getAllKeysRequest = objectStore.getAllKeys();
 
             getAllKeysRequest.onerror = () => reject(getAllKeysRequest.error);
 
             // For a read task we can resolve from the request's success handler, no need to wait
             // for the transaction's "oncomplete" handler.
-            getAllKeysRequest.onsuccess = (): void => {
+            getAllKeysRequest.onsuccess = () => {
                 for (const file of getAllKeysRequest.result) {
-                    const deleteRequest: IDBRequest = objectStore.delete(file);
-                    deleteRequest.onerror = (): void => reject(deleteRequest.error);
+                    const deleteRequest = objectStore.delete(file);
+                    deleteRequest.onerror = () => reject(deleteRequest.error);
                 }
             };
         }
@@ -151,7 +151,7 @@ export function initStorage(
     wipeStorage: boolean = false,
     name: string = 'OneDB'
 ): Promise<void> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         if (!isHash(instanceIdHash)) {
             throw new TypeError('The first parameter is not a hash');
         }
@@ -162,18 +162,18 @@ export function initStorage(
             database.close();
         }
 
-        const request: IDBOpenDBRequest = window.indexedDB.open(name, 1);
+        const request = window.indexedDB.open(name, 1);
 
-        request.onerror = (): void => reject(request.error);
+        request.onerror = () => reject(request.error);
 
-        request.onblocked = (): void =>
+        request.onblocked = () =>
             reject(new Error(`Upgrade of database "${name}" blocked by open connections`));
 
         // Create the ObjectStores. If the event handler exits successfully, the success-handler
         // of the "open database" request will then be triggered.
         // See https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB
         // Section "Creating or updating the version of the database"
-        request.onupgradeneeded = (_event: IDBVersionChangeEvent): void => {
+        request.onupgradeneeded = (_event: IDBVersionChangeEvent) => {
             const db: IDBDatabase = request.result;
 
             // See https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/onerror
@@ -202,7 +202,7 @@ export function initStorage(
             }
         };
 
-        request.onsuccess = (): void => {
+        request.onsuccess = () => {
             database = request.result;
 
             if (wipeStorage) {
@@ -230,31 +230,31 @@ export function readUTF8TextFile(
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise<string> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         if (filename === undefined) {
             // NOTE: throw synchronous errors (also prevents any further execution of the
             // function), reject() is used for ASYNCHRONOUS errors.
             throw new TypeError('No filename given');
         }
 
-        const transaction: IDBTransaction = getDbInstance().transaction(type);
+        const transaction = getDbInstance().transaction(type);
 
-        transaction.onerror = (): void => reject(transaction.error);
+        transaction.onerror = () => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(type);
-        const request: IDBRequest = objectStore.get(filename);
+        const objectStore = transaction.objectStore(type);
+        const request = objectStore.get(filename);
 
-        request.onerror = (): void => reject(request.error);
+        request.onerror = () => reject(request.error);
 
         // If "filename" does not exist:
         // See https://www.w3.org/TR/IndexedDB-2/#dom-idbobjectstore-get
         //   "This method produces the same result if a record with the given key doesn't exist
         //    as when a record exists, but has undefined as value."
         // We should not have any "undefined" values for any key in the database.
-        request.onsuccess = (): void => {
+        request.onsuccess = () => {
             if (request.result === undefined) {
                 reject(decorateAsFileNotFoundError(new Error(), filename, type));
-            } else if (typeof request.result === 'string') {
+            } else if (isString(request.result)) {
                 // For a read task we can resolve from the request's success handler, no need to
                 // wait for the transaction's "oncomplete" handler.
                 resolve(request.result);
@@ -285,7 +285,7 @@ export function writeUTF8TextFile(
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise<FileCreationStatus> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         if (contents === undefined) {
             throw new TypeError('No contents given');
         }
@@ -297,27 +297,27 @@ export function writeUTF8TextFile(
             throw new TypeError('No filename given');
         }
 
-        const transaction: IDBTransaction = getDbInstance().transaction(type, 'readwrite');
+        const transaction = getDbInstance().transaction(type, 'readwrite');
 
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data
         // but there is no guarantee it actually happened.
-        transaction.oncomplete = (): void => resolve(CREATION_STATUS.NEW);
+        transaction.oncomplete = () => resolve(CREATION_STATUS.NEW);
 
-        transaction.onerror = (): void => reject(transaction.error);
+        transaction.onerror = () => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(type);
+        const objectStore = transaction.objectStore(type);
 
         // From (green box just ABOVE) https://w3c.github.io/IndexedDB/#dom-idbobjectstore-put
         //   "If put() is used, any existing record with the key will be replaced. If add() is
         //    used, and if a record with the key already exists the request will fail, with
         //    request’s error set to a "ConstraintError" DOMException.
         //    If successful, request’s result will be the record's key."
-        const request: IDBRequest = objectStore.add(contents, filename);
+        const request = objectStore.add(contents, filename);
 
         // We report success from "oncomplete" of the transaction, but we can report failure
         // from the request event.
-        request.onerror = (event: Event): void => {
+        request.onerror = event => {
             if ((request.error as DOMException).name === 'ConstraintError') {
                 // Key already exists in the object store.
                 event.preventDefault();
@@ -357,7 +357,7 @@ export function writeUTF8SystemMapFile(
     filename: string,
     type: 'version-maps' | 'reverse-maps'
 ): Promise<FileCreationStatus> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         // Errors created inside the promise because this could legitimately happen in production.
         if (contents === undefined) {
             throw new TypeError('No contents given');
@@ -373,27 +373,27 @@ export function writeUTF8SystemMapFile(
             );
         }
 
-        const transaction: IDBTransaction = getDbInstance().transaction(type, 'readwrite');
+        const transaction = getDbInstance().transaction(type, 'readwrite');
 
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data
         // but there is no guarantee it actually happened.
-        transaction.oncomplete = (): void => resolve(CREATION_STATUS.NEW);
+        transaction.oncomplete = () => resolve(CREATION_STATUS.NEW);
 
-        transaction.onerror = (): void => reject(transaction.error);
+        transaction.onerror = () => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(type);
+        const objectStore = transaction.objectStore(type);
 
         // From (green box just ABOVE) https://w3c.github.io/IndexedDB/#dom-idbobjectstore-put
         //   "If put() is used, any existing record with the key will be replaced. If add() is
         //    used, and if a record with the key already exists the request will fail, with
         //    request’s error set to a "ConstraintError" DOMException.
         //    If successful, request’s result will be the record's key."
-        const request: IDBRequest = objectStore.put(contents, filename);
+        const request = objectStore.put(contents, filename);
 
         // We report success from "oncomplete" of the transaction, but we can report failure
         // from the request event.
-        request.onerror = (_event: Event): void => {
+        request.onerror = _event => {
             reject(request.error);
         };
 
@@ -421,7 +421,7 @@ export function appendUTF8SystemMapFile(
     filename: string,
     type: 'reverse-maps' | 'version-maps'
 ): Promise<FileCreationStatus> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         if (contents === undefined) {
             throw new TypeError('No contents given');
         }
@@ -437,16 +437,16 @@ export function appendUTF8SystemMapFile(
         }
 
         // Transaction for a read followed by a write operation
-        const transaction: IDBTransaction = getDbInstance().transaction(type, 'readwrite');
+        const transaction = getDbInstance().transaction(type, 'readwrite');
 
-        transaction.onerror = (): void => reject(transaction.error);
+        transaction.onerror = () => reject(transaction.error);
 
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data
         // but there is no guarantee it actually happened.
-        transaction.oncomplete = (): void => resolve(CREATION_STATUS.NEW);
+        transaction.oncomplete = () => resolve(CREATION_STATUS.NEW);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(type);
+        const objectStore = transaction.objectStore(type);
 
         // If "filename" does not exist:
         // See https://www.w3.org/TR/IndexedDB-2/#dom-idbobjectstore-get
@@ -454,11 +454,11 @@ export function appendUTF8SystemMapFile(
         //    as when a record exists, but has undefined as value."
         // We don't save "undefined" as object contents so for us undefined as result always
         // means "file not found".
-        const readRequest: IDBRequest = objectStore.get(filename);
+        const readRequest = objectStore.get(filename);
 
-        readRequest.onerror = (): void => reject(readRequest.error);
+        readRequest.onerror = () => reject(readRequest.error);
 
-        readRequest.onsuccess = (): void => {
+        readRequest.onsuccess = () => {
             // If the object does not exist (result === undefined) silently create it.
             // See https://developer.mozilla.org/en-US/docs/Web/API/IDBObjectStore/put
             //  "The put() method of the IDBObjectStore interface updates a given record in a
@@ -467,7 +467,7 @@ export function appendUTF8SystemMapFile(
                 (readRequest.result === undefined ? '' : readRequest.result) + contents,
                 filename
             );
-            writeRequest.onerror = (_event: Event): void => reject(writeRequest.error);
+            writeRequest.onerror = _event => reject(writeRequest.error);
             // writeRequest.onsuccess is unused because success is reported from the transaction
         };
     });
@@ -509,23 +509,23 @@ export async function getNCharacters(
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
 export function exists(filename: string, type: StorageDirTypes = 'objects'): Promise<boolean> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         if (filename === undefined) {
             throw new TypeError('No filename given');
         }
 
-        const transaction: IDBTransaction = getDbInstance().transaction(type);
+        const transaction = getDbInstance().transaction(type);
 
-        transaction.onerror = (): void => reject(transaction.error);
+        transaction.onerror = () => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(type);
-        const request: IDBRequest = objectStore.count(filename);
+        const objectStore = transaction.objectStore(type);
+        const request = objectStore.count(filename);
 
-        request.onerror = (): void => reject(request.error);
+        request.onerror = () => reject(request.error);
 
         // For a read task we can resolve from the request's success handler, no need to wait
         // for the transaction's "oncomplete" handler.
-        request.onsuccess = (): void => resolve(request.result !== 0);
+        request.onsuccess = () => resolve(request.result !== 0);
     });
 }
 
@@ -535,19 +535,19 @@ export function exists(filename: string, type: StorageDirTypes = 'objects'): Pro
  * in storage.
  */
 export function listAllObjectHashes(): Promise<SHA256Hash[]> {
-    return new Promise((resolve, reject): void => {
-        const transaction: IDBTransaction = getDbInstance().transaction('objects');
+    return new Promise((resolve, reject) => {
+        const transaction = getDbInstance().transaction('objects');
 
-        transaction.onerror = (): void => reject(transaction.error);
+        transaction.onerror = () => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore('objects');
-        const request: IDBRequest = objectStore.getAllKeys();
+        const objectStore = transaction.objectStore('objects');
+        const request = objectStore.getAllKeys();
 
-        request.onerror = (): void => reject(request.error);
+        request.onerror = () => reject(request.error);
 
         // For a read task we can resolve from the request's success handler, no need to wait
         // for the transaction's "oncomplete" handler.
-        request.onsuccess = (): void => resolve(request.result);
+        request.onsuccess = () => resolve(request.result as SHA256Hash[]);
     });
 }
 
@@ -557,19 +557,19 @@ export function listAllObjectHashes(): Promise<SHA256Hash[]> {
  * in storage.
  */
 export function listAllIdHashes(): Promise<SHA256Hash[]> {
-    return new Promise((resolve, reject): void => {
-        const transaction: IDBTransaction = getDbInstance().transaction('version-maps');
+    return new Promise((resolve, reject) => {
+        const transaction = getDbInstance().transaction('version-maps');
 
-        transaction.onerror = (): void => reject(transaction.error);
+        transaction.onerror = () => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore('version-maps');
-        const request: IDBRequest = objectStore.getAllKeys();
+        const objectStore = transaction.objectStore('version-maps');
+        const request = objectStore.getAllKeys();
 
-        request.onerror = (): void => reject(request.error);
+        request.onerror = () => reject(request.error);
 
         // For a read task we can resolve from the request's success handler, no need to wait
         // for the transaction's "oncomplete" handler.
-        request.onsuccess = (): void => resolve(request.result);
+        request.onsuccess = () => resolve(request.result as SHA256Hash[]);
     });
 }
 
@@ -579,19 +579,19 @@ export function listAllIdHashes(): Promise<SHA256Hash[]> {
  * in storage.
  */
 export function listAllReverseMapNames(): Promise<string[]> {
-    return new Promise((resolve, reject): void => {
-        const transaction: IDBTransaction = getDbInstance().transaction('reverse-maps');
+    return new Promise((resolve, reject) => {
+        const transaction = getDbInstance().transaction('reverse-maps');
 
-        transaction.onerror = (): void => reject(transaction.error);
+        transaction.onerror = () => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore('reverse-maps');
-        const request: IDBRequest = objectStore.getAllKeys();
+        const objectStore = transaction.objectStore('reverse-maps');
+        const request = objectStore.getAllKeys();
 
-        request.onerror = (): void => reject(request.error);
+        request.onerror = () => reject(request.error);
 
         // For a read task we can resolve from the request's success handler, no need to wait
         // for the transaction's "oncomplete" handler.
-        request.onsuccess = (): void => resolve(request.result);
+        request.onsuccess = () => resolve(request.result as string[]);
     });
 }
 
@@ -606,7 +606,6 @@ export function listAllReverseMapNames(): Promise<string[]> {
  */
 export async function getFileType(hash: SHA256Hash): Promise<string | 'BINARY'> {
     const firstChars = await getNCharacters(hash);
-
     return getTypeFromMicrodata(firstChars);
 }
 
@@ -629,8 +628,8 @@ export async function storeUTF8Clob(str: string): Promise<FileCreation> {
     }
 
     // The name for the microdata object is the crypto-hash over its text representation
-    const hash: SHA256Hash = await createCryptoHash(str);
-    const status: FileCreationStatus = await writeUTF8TextFile(str, hash);
+    const hash = await createCryptoHash(str);
+    const status = await writeUTF8TextFile(str, hash);
 
     return {
         hash,
@@ -655,20 +654,20 @@ type StoreObjTriple<T extends OneUnversionedObjectTypes> = [T, string, SHA256Has
  * @returns {Promise<UnversionedObjectResult>}
  */
 function storeObjs<T extends OneUnversionedObjectTypes>(
-    data: Array<[T, string, SHA256Hash]>
+    data: StoreObjTriple<T>[]
 ): Promise<Array<UnversionedObjectResult<T>>> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         const results: UnversionedObjectResult<T>[] = [];
-        const transaction: IDBTransaction = getDbInstance().transaction('objects', 'readwrite');
-        const objectStore: IDBObjectStore = transaction.objectStore('objects');
+        const transaction = getDbInstance().transaction('objects', 'readwrite');
+        const objectStore = transaction.objectStore('objects');
 
-        transaction.oncomplete = (): void => resolve(results);
-        transaction.onerror = (): void => reject(transaction.error);
+        transaction.oncomplete = () => resolve(results);
+        transaction.onerror = () => reject(transaction.error);
 
-        data.forEach(([obj, microdata, hash]: StoreObjTriple<T>, index: number) => {
-            const request: IDBRequest = objectStore.add(microdata, hash);
+        data.forEach(([obj, microdata, hash], index) => {
+            const request = objectStore.add(microdata, hash);
 
-            request.onerror = (event: Event): void => {
+            request.onerror = event => {
                 if ((request.error as DOMException).name === 'ConstraintError') {
                     event.preventDefault();
                     event.stopPropagation();
@@ -711,13 +710,11 @@ export async function storeUnversionedObjects<T extends OneUnversionedObjectType
 ): Promise<Array<UnversionedObjectResult<T>>> {
     return storeObjs(
         await Promise.all(
-            objs.map(
-                async (obj: T): Promise<StoreObjTriple<T>> => {
-                    const microdata = convertObjToMicrodata(obj);
-
-                    return [obj, microdata, await createCryptoHash(microdata)];
-                }
-            )
+            objs.map(async obj => {
+                const microdata = convertObjToMicrodata(obj);
+                const hash = await createCryptoHash(microdata);
+                return [obj, microdata, hash] as StoreObjTriple<T>;
+            })
         )
     );
 }

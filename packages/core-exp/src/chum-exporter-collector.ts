@@ -10,8 +10,6 @@
  * @module
  */
 
-import {OneObjectTypeNamesAndBinaryAndUTF8} from '@OneCoreTypes';
-
 /**
  * Type of function in {@link HashesCollectionApi} to add hashes to the collection
  * @typedef {Function} AddHashToCollection
@@ -56,14 +54,14 @@ export interface HashesCollectionApi {
  */
 type AccessibleObjectsEventFn = (data: AccessibleObjectsEventData) => Promise<void>;
 
-import {SHA256Hash} from '@OneCoreTypes';
-import {IteratorCbParam} from './object-graph-iterator';
-import {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects';
-import {WebsocketPromisifierAPI} from './websocket-promisifier';
-import {throttleWithFixedDelay, ThrottledFunction} from './util/function';
-import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
-import {BINARY, UTF8} from './object-recipes';
+import {OneObjectTypeNamesAndBinaryAndUTF8, SHA256Hash} from '@OneCoreTypes';
 import {AccessibleObjectsEventData, AccessibleObjectsList, MESSAGE_TYPES} from './chum-base';
+import {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects';
+import {IteratorCbParam} from './object-graph-iterator';
+import {BINARY, UTF8} from './object-recipes';
+import {ThrottledFunction, throttleWithFixedDelay} from './util/function';
+import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
+import {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 /**
  * This number is used to bind the speed at which the exporter generates accessible hashes to
@@ -91,33 +89,35 @@ const RESUME_THRESHOLD = 50;
  * @returns {function(AccessibleObjectsList[],boolean=):Promise<undefined>} Returns a function
  * that sends an ACCESSIBLE_OBJECTS_EVENT message
  */
-const createSendAccessibleObjectsEventFn = (
+function createSendAccessibleObjectsEventFn(
     wsSend: (type: number, ...args: ReadonlyArray<unknown>) => Promise<unknown>,
     activeSendPromises: Set<Promise<unknown>>
-): AccessibleObjectsEventFn => async (data: AccessibleObjectsEventData): Promise<void> => {
-    // "timestamp" needs to be sent in any case, but no data and also no "timestamp" does not
-    if (data.timestamp === undefined && data.list.length === 0) {
-        return Promise.resolve();
-    }
+): AccessibleObjectsEventFn {
+    return async (data: AccessibleObjectsEventData): Promise<void> => {
+        // "timestamp" needs to be sent in any case, but no data and also no "timestamp" does not
+        if (data.timestamp === undefined && data.list.length === 0) {
+            return Promise.resolve();
+        }
 
-    const responsePromise: Promise<unknown> = wsSend(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT, data);
+        const responsePromise = wsSend(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT, data);
 
-    activeSendPromises.add(responsePromise);
+        activeSendPromises.add(responsePromise);
 
-    let response: unknown;
+        let response;
 
-    try {
-        response = await responsePromise;
-    } finally {
-        activeSendPromises.delete(responsePromise);
-    }
+        try {
+            response = await responsePromise;
+        } finally {
+            activeSendPromises.delete(responsePromise);
+        }
 
-    // It may seem excessive to check "nothing", but if we get something else this is worth
-    // reporting - there should not be any value.
-    if (response !== undefined) {
-        throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
-    }
-};
+        // It may seem excessive to check "nothing", but if we get something else this is worth
+        // reporting - there should not be any value.
+        if (response !== undefined) {
+            throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
+        }
+    };
+}
 
 /**
  * Creates a function that returns a promise that resolves when the number of entries in the Map
@@ -133,10 +133,10 @@ const createSendAccessibleObjectsEventFn = (
  * @returns {WaitForRemoteToCatchUpFn} Returns a function that returns a promise that fulfills
  * when the net number of accessible hashes falls below a threshold value
  */
-const createWaitForRemoteToCatchUpFn = (
+function createWaitForRemoteToCatchUpFn(
     subscribeToOnAcknowledgeMsg: (fn: (a: number, b: number) => void) => void,
     waitPromises: Array<TrackingPromiseObj<void>>
-): WaitForRemoteToCatchUpFn => {
+): WaitForRemoteToCatchUpFn {
     let lastAccessibleObjectsSize = 0;
     // let lastUnacknowledgedSize: number = 0;
 
@@ -147,7 +147,7 @@ const createWaitForRemoteToCatchUpFn = (
     // these hashes. We don't want to let the list grow too large (the iterator keeps adding to it),
     // so we let the iterator resume only when the number of hashes in this list falls below a
     // threshold.
-    const onAck = (accessibleObjectsSize: number, _unacknowledgedSize: number): void => {
+    function onAck(accessibleObjectsSize: number, _unacknowledgedSize: number): void {
         lastAccessibleObjectsSize = accessibleObjectsSize;
         // lastUnacknowledgedSize = unacknowledgedSize;
 
@@ -157,7 +157,7 @@ const createWaitForRemoteToCatchUpFn = (
                 waitPromises.pop().resolve();
             }
         }
-    };
+    }
 
     // We are informed about ACKNOWLEDGE messages received by chum-exporter-service-functions,
     // used by the remote instance's importer to acknowledge hashes it received via "accessible
@@ -177,7 +177,7 @@ const createWaitForRemoteToCatchUpFn = (
         waitPromises.push(p);
         return p.promise;
     };
-};
+}
 
 /**
  * Creates an environment that manages the collection of hashes collected a) by the object graph
@@ -232,7 +232,7 @@ export function createChumExporterCollector(
      */
     function sendNow(timestamp?: number): Promise<void> {
         // Clone and then empty the array
-        const copy: AccessibleObjectsList[] = Array.from(collectedHashes);
+        const copy = Array.from(collectedHashes);
         collectedHashes.length = 0;
 
         // If sendNow() is called from the throttled function wrapper this is a NOOP (the timer

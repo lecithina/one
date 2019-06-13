@@ -10,9 +10,8 @@
  * @module
  */
 
-import {OneObjectTypes, OneVersionedObjectTypes} from '@OneCoreTypes';
+import {OneObjectTypes} from '@OneCoreTypes';
 import {AnyObjectCreation, WriteStorageApi} from './storage';
-import {isObject, isString} from './util/type-checks';
 
 /**
  * This function merely saves its argument object(s) (which should be one or more ONE objects).
@@ -53,7 +52,7 @@ import {isObject, isString} from './util/type-checks';
  */
 export async function createObjects(
     WriteStorage: WriteStorageApi,
-    ...objects: ReadonlyArray<OneVersionedObjectTypes>
+    ...objects: ReadonlyArray<OneObjectTypes>
 ): Promise<AnyObjectCreation[]> {
     if (objects.length === 1 && Array.isArray(objects[0])) {
         // This happens when this is called with an array argument without spreading it. Instead
@@ -69,15 +68,5 @@ export async function createObjects(
     }
 
     // The "await" (some day) allows a complete async. stacktrace
-    return await Promise.all(
-        objects.map(
-            (o: OneObjectTypes): Promise<AnyObjectCreation> => {
-                if (!isObject(o) || !isString(o.type)) {
-                    throw new Error('Not a ONE object: ' + JSON.stringify(o));
-                }
-
-                return WriteStorage.storeObject(o);
-            }
-        )
-    );
+    return await Promise.all(objects.map(obj => WriteStorage.storeObject(obj)));
 }
