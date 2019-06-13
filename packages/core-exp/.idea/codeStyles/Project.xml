@@ -12,7 +12,6 @@
       <option name="FORCE_QUOTE_STYlE" value="true" />
       <option name="ENFORCE_TRAILING_COMMA" value="Remove" />
       <option name="VAR_DECLARATION_WRAP" value="5" />
-      <option name="INDENT_CHAINED_CALLS" value="false" />
       <option name="USE_CHAINED_CALLS_GROUP_INDENTS" value="true" />
       <option name="SPACES_WITHIN_OBJECT_TYPE_BRACES" value="false" />
       <option name="IMPORT_SORT_MODULE_NAME" value="true" />
@@ -26,7 +25,6 @@
       <option name="FORCE_QUOTE_STYlE" value="true" />
       <option name="ENFORCE_TRAILING_COMMA" value="Remove" />
       <option name="VAR_DECLARATION_WRAP" value="5" />
-      <option name="INDENT_CHAINED_CALLS" value="false" />
       <option name="USE_CHAINED_CALLS_GROUP_INDENTS" value="true" />
       <option name="SPACES_WITHIN_OBJECT_TYPE_BRACES" value="false" />
       <option name="IMPORT_SORT_MODULE_NAME" value="true" />
