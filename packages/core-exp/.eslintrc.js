@@ -61,6 +61,7 @@ module.exports = {
         '@typescript-eslint/indent': 'off',
         '@typescript-eslint/no-explicit-any': 'off',
         '@typescript-eslint/no-namespace': 'error',
+        '@typescript-eslint/no-object-literal-type-assertion': 'off',
         '@typescript-eslint/no-require-imports': 'off',
         '@typescript-eslint/no-unused-vars': [
             'warn',
@@ -117,6 +118,7 @@ module.exports = {
         'eqeqeq': 'error',
         // Enforce “for” loop update clause moving the counter in the right direction
         'for-direction': 'error',
+        'func-style': ['error', 'declaration'],
         'function-paren-newline': ['off'],
         'generator-star-spacing': ['error', {'before': false, 'after': true}],
         // Disallow require() outside of the top-level module scope
