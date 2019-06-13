@@ -18,15 +18,15 @@
 type PersonAndGroupIdRefs = [ReferenceToId[], ReferenceToId[]];
 
 import {Access, IdAccess, ReferenceToId, SHA256Hash} from '@OneCoreTypes';
-import {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage';
 import {
     createStopIteratorError,
     iterateGraphFromObject,
     IteratorCbParam
 } from './object-graph-iterator';
+import {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage';
+import {SET_ACCESS_MODE} from './storage-base-common';
 import {getObjectByIdObj} from './storage-versioned-objects';
 import {ensureReferenceObject, ensureReferenceToIdect, isReferenceToId} from './util/type-checks';
-import {SET_ACCESS_MODE} from './storage-base-common';
 
 /**
  * @private

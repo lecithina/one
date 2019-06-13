@@ -264,7 +264,7 @@ function onConnection(ws: WebSocket): void {
 /**
  * Start the communication server
  * @static
- * @param {Object} [options]
+ * @param {object} [options]
  * @param {string} options.host
  * @param {number} options.port
  * @param {boolean} [options.silent= false]

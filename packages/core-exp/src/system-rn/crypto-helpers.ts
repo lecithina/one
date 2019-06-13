@@ -10,9 +10,9 @@
  * @module
  */
 
+import {SHA256Hash} from '@OneCoreTypes';
 // @ts-ignore
 import {sha256} from 'react-native-sha256';
-import {SHA256Hash} from '@OneCoreTypes';
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The

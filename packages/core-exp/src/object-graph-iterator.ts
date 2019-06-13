@@ -92,11 +92,10 @@ export interface StopIteratorError extends Error {
 }
 
 import {OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
-import {VersionMapEntry} from './storage';
 import {HashAndIdHashAndTimestamp} from './reverse-map-query';
+import {getObject} from './storage-unversioned-objects';
 import {flat} from './util/function';
 import {findLinkedHashesInObject, LinkedObjectsList} from './util/object-find-links';
-import {getObject} from './storage-unversioned-objects';
 import {getAllVersionMapEntries, getNthVersionMapEntry} from './version-map-query';
 
 /**
@@ -157,34 +156,26 @@ async function getHashesForIdHashes(
     return idObjectsLatestOnly
         ? // 1:1 mapping per ID Reference (only latest version is used)
           Promise.all(
-              idHashes.map(
-                  async (idHash: SHA256Hash): Promise<HashAndIdHashAndTimestamp> => {
-                      const entry: VersionMapEntry = await getNthVersionMapEntry(idHash);
-
-                      return {
-                          hash: entry.hash,
-                          idHash,
-                          timestamp: entry.timestamp
-                      };
-                  }
-              )
+              idHashes.map(async idHash => {
+                  const entry = await getNthVersionMapEntry(idHash);
+                  return {
+                      hash: entry.hash,
+                      idHash,
+                      timestamp: entry.timestamp
+                  };
+              })
           )
         : // 1:n mapping per ID Reference (all versions are used)
           flat(
               await Promise.all(
-                  idHashes.map(
-                      async (idHash: SHA256Hash): Promise<HashAndIdHashAndTimestamp[]> => {
-                          const entries: VersionMapEntry[] = await getAllVersionMapEntries(idHash);
-
-                          return entries.map(
-                              (entry: VersionMapEntry): HashAndIdHashAndTimestamp => ({
-                                  hash: entry.hash,
-                                  idHash,
-                                  timestamp: entry.timestamp
-                              })
-                          );
-                      }
-                  )
+                  idHashes.map(async idHash => {
+                      const entries = await getAllVersionMapEntries(idHash);
+                      return entries.map(entry => ({
+                          hash: entry.hash,
+                          idHash,
+                          timestamp: entry.timestamp
+                      }));
+                  })
               )
           );
 }
@@ -239,17 +230,17 @@ async function walk(
     // Create a copy: Don't mutate input params unless necessary
     // TODO Cannot use the much simpler spread syntax because of issue on "Moddable" platform
     //  https://github.com/Moddable-OpenSource/moddable/issues/140
-    const newPath: SHA256Hash[] = Array.from(path);
+    const newPath = Array.from(path);
     newPath.push(hash);
 
-    const obj: OneObjectTypes = await getObject(hash);
-    const links: LinkedObjectsList = findLinkedHashesInObject(obj);
-    const hashes: SHA256Hash[] = Array.from(links.references);
+    const obj = await getObject(hash);
+    const links = findLinkedHashesInObject(obj);
+    const hashes = Array.from(links.references);
 
     // ID links need to be resolved into concrete object links before we begin and not just
     // when we iterate over those objects, because the `topDown` callback wants
     // to pass this information on.
-    const hashesForIdReferences: HashAndIdHashAndTimestamp[] = await getHashesForIdHashes(
+    const hashesForIdReferences = await getHashesForIdHashes(
         links.idReferences,
         idObjectsLatestOnly
     );
@@ -420,10 +411,7 @@ export async function iterateGraphFromAllVersionsOfIdObject(
     const seenHashes: Set<SHA256Hash> = new Set();
 
     try {
-        const hashesForIdReferences: HashAndIdHashAndTimestamp[] = await getHashesForIdHashes(
-            [idHash],
-            idObjectsLatestOnly
-        );
+        const hashesForIdReferences = await getHashesForIdHashes([idHash], idObjectsLatestOnly);
 
         // IMPORTANT (actually - not sure of it is, we just do it this way: Sequentially -
         // not in parallel, that's why we don't use Promise.all() combined with .map().

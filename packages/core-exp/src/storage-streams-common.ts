@@ -22,7 +22,7 @@ import {createFileReadStream} from './system/storage-streams';
 export function concatenateUint8Arrays(buffers: ArrayBuffer[]): ArrayBuffer {
     let totalLength = 0;
 
-    for (let arr of buffers) {
+    for (const arr of buffers) {
         totalLength += arr.byteLength;
     }
 
@@ -30,7 +30,7 @@ export function concatenateUint8Arrays(buffers: ArrayBuffer[]): ArrayBuffer {
 
     let offset = 0;
 
-    for (let arr of buffers) {
+    for (const arr of buffers) {
         result.set(new Uint8Array(arr), offset);
         offset += arr.byteLength;
     }

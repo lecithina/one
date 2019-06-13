@@ -10,23 +10,22 @@
  * @module
  */
 
+import {SHA256Hash} from '@OneCoreTypes';
 import {
     fromByteArray as fromByteArrayToBase64,
     toByteArray as toByteArrayFromBase64
 } from 'base64-js';
-
-import {SHA256Hash} from '@OneCoreTypes';
 import {FileCreation, FileCreationStatus} from '../storage';
-import {getDbInstance, writeUTF8TextFile} from './storage-base';
 import {
     decorateAsFileNotFoundError,
     SimpleReadStream,
     SimpleWriteStream
 } from '../storage-base-common';
-import {createCryptoHash} from './crypto-helpers';
 import {createEventSource, EventSource} from '../util/event-source';
 import {createTrackingPromise, TrackingPromiseObj} from '../util/promise';
 import {isString} from '../util/type-checks';
+import {createCryptoHash} from './crypto-helpers';
+import {getDbInstance, writeUTF8TextFile} from './storage-base';
 
 const BLOB_STORAGE_TYPE = 'objects';
 
@@ -36,11 +35,11 @@ const BLOB_STORAGE_TYPE = 'objects';
  * @returns {Promise<SHA256Hash>}
  */
 async function createSHA256ofArrayBuffer(buf: ArrayBuffer): Promise<SHA256Hash> {
-    const hashBuffer: ArrayBuffer = await crypto.subtle.digest('SHA-256', buf);
-    const hashArray: Uint8Array = new Uint8Array(hashBuffer);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', buf);
+    const hashArray = new Uint8Array(hashBuffer);
 
     return hashArray.reduce(
-        (prev: string, curr: number): string => prev + ('0' + curr.toString(16)).slice(-2),
+        (prev, curr) => prev + ('0' + curr.toString(16)).slice(-2),
         ''
     ) as SHA256Hash;
 }
@@ -64,21 +63,21 @@ async function createSHA256ofArrayBuffer(buf: ArrayBuffer): Promise<SHA256Hash> 
  */
 function readStringOrBuffer(filename: string): Promise<string | ArrayBuffer> {
     return new Promise((resolve, reject): void => {
-        const transaction: IDBTransaction = getDbInstance().transaction(BLOB_STORAGE_TYPE);
+        const transaction = getDbInstance().transaction(BLOB_STORAGE_TYPE);
 
-        transaction.onerror = (): void => reject(transaction.error);
+        transaction.onerror = () => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(BLOB_STORAGE_TYPE);
-        const request: IDBRequest = objectStore.get(filename);
+        const objectStore = transaction.objectStore(BLOB_STORAGE_TYPE);
+        const request = objectStore.get(filename);
 
-        request.onerror = (): void => reject(request.error);
+        request.onerror = () => reject(request.error);
 
         // If "filename" does not exist:
         // See https://www.w3.org/TR/IndexedDB-2/#dom-idbobjectstore-get
         //   "This method produces the same result if a record with the given key doesn't exist
         //    as when a record exists, but has undefined as value."
         // We should not have any "undefined" values for any key in the database.
-        request.onsuccess = (): void => {
+        request.onsuccess = () => {
             if (request.result === undefined) {
                 reject(decorateAsFileNotFoundError(new Error(), filename, BLOB_STORAGE_TYPE));
             } else {
@@ -197,13 +196,12 @@ export function createFileReadStream(
         throw new TypeError('No filename given');
     }
 
-    const streamTracker: TrackingPromiseObj<void> = createTrackingPromise();
-
-    const onDataEvents: EventSource<string | ArrayBuffer> = createEventSource();
+    const streamTracker = createTrackingPromise<void>();
+    const onDataEvents = createEventSource<string | ArrayBuffer>();
 
     // Stream starts in the next event loop iteration as soon as the first (and only) event
     // handler is subscribed.
-    onDataEvents.onListenerChange = (_oldSize: number, newSize: number): void => {
+    onDataEvents.onListenerChange = (_oldSize: number, newSize: number) => {
         // This platform with its single-chunk-emit does not need to stop the stream when the
         // handler is removed. Disallowing more than one handler is  especially necessary for
         // this implementation, because each time a handler is subscribed all current
@@ -268,7 +266,7 @@ function concatenateBuffersAndClearArray(buffers: ArrayBuffer[]): ArrayBuffer {
  */
 export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream {
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker: TrackingPromiseObj<FileCreation> = createTrackingPromise();
+    const streamTracker = createTrackingPromise<FileCreation>();
 
     // Since we have no underlying system stream object we have to keep track of the stream's
     // state right here on this level
@@ -276,7 +274,7 @@ export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'):
 
     const chunks: Array<string | ArrayBuffer> = [];
 
-    const writeFn = (data: string | ArrayBuffer): void => {
+    function writeFn(data: string | ArrayBuffer): void {
         if (streamEnded) {
             const err = new Error('Stream already ended');
             streamTracker.reject(err);
@@ -290,7 +288,7 @@ export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'):
                 );
             }
 
-            if (typeof data === 'string') {
+            if (isString(data)) {
                 // This is a UTF-8 text file or a base64 encoded binary chunk
                 if (encoding === undefined) {
                     streamEnded = true;
@@ -324,15 +322,15 @@ export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'):
             streamTracker.reject(err);
             throw err;
         }
-    };
+    }
 
-    const cancelFn = (): Promise<void> => {
+    function cancelFn(): Promise<void> {
         streamTracker.reject(new Error('Write stream was canceled'));
         streamEnded = true;
         return Promise.resolve();
-    };
+    }
 
-    const endFn = async (): Promise<FileCreation> => {
+    async function endFn(): Promise<FileCreation> {
         if (streamEnded) {
             const err = new Error('Stream already ended');
             streamTracker.reject(err);
@@ -346,12 +344,12 @@ export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'):
             throw err;
         }
 
-        let hash: SHA256Hash;
-        let status: FileCreationStatus;
+        let hash: undefined | SHA256Hash;
+        let status: undefined | FileCreationStatus;
 
         try {
-            let totalUTF8File: null | string;
-            let totalBinaryFile: null | ArrayBuffer;
+            let totalUTF8File: undefined | null | string;
+            let totalBinaryFile: undefined | null | ArrayBuffer;
 
             // ALLOW GC TO RECLAIM SPACE
             // "chunks" as well as the respective variable holding the concatenated file is cleared
@@ -396,7 +394,7 @@ export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'):
         streamTracker.resolve(result);
 
         return result;
-    };
+    }
 
     return {
         write: writeFn,

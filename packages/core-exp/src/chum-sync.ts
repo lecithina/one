@@ -98,15 +98,15 @@ export interface ChumSyncOptions {
     idObjectsLatestOnly?: boolean;
 }
 
-import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {Chum, Reference, ReferenceToBlob, SHA256Hash, WebsocketStatistics} from '@OneCoreTypes';
+import {createChumExporter} from './chum-exporter';
 import {createChumImporter} from './chum-importer';
-import {createChumExporter, ExporterStats} from './chum-exporter';
-import {createMessageBus, MessageBusObj} from './message-bus';
+import {createMessageBus} from './message-bus';
+import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {getObjectByIdObj} from './storage-versioned-objects';
-import {createWebsocketPromisifier, WebsocketPromisifierAPI} from './websocket-promisifier';
+import {createWebsocketPromisifier} from './websocket-promisifier';
 
-const MessageBus: MessageBusObj = createMessageBus('chum-sync');
+const MessageBus = createMessageBus('chum-sync');
 
 /**
  * Creates a function that lets importer and exporter and their submodules log received and sent
@@ -118,14 +118,14 @@ const MessageBus: MessageBusObj = createMessageBus('chum-sync');
  * @param {Reference[]} objects
  * @returns {function(SHA256Hash)}
  */
-const createLogSentObjectFn = (objects: Reference[]): ((hash: SHA256Hash) => void) => (
-    hash: SHA256Hash
-): void => {
-    objects.push({
-        type: 'Reference',
-        hash
-    });
-};
+function createLogSentObjectFn(objects: Reference[]): (hash: SHA256Hash) => void {
+    return (hash: SHA256Hash): void => {
+        objects.push({
+            type: 'Reference',
+            hash
+        });
+    };
+}
 
 /**
  * Creates a function that lets importer and exporter and their submodules log received and sent
@@ -134,14 +134,14 @@ const createLogSentObjectFn = (objects: Reference[]): ((hash: SHA256Hash) => voi
  * @param {ReferenceToBlob[]} blobs
  * @returns {function(SHA256Hash)}
  */
-const createLogSentBlobFn = (blobs: ReferenceToBlob[]): ((hash: SHA256Hash) => void) => (
-    hash: SHA256Hash
-): void => {
-    blobs.push({
-        type: 'ReferenceToBlob',
-        hash
-    });
-};
+function createLogSentBlobFn(blobs: ReferenceToBlob[]): (hash: SHA256Hash) => void {
+    return (hash: SHA256Hash): void => {
+        blobs.push({
+            type: 'ReferenceToBlob',
+            hash
+        });
+    };
+}
 
 /**
  * @private
@@ -223,7 +223,7 @@ export async function createObjects(
         }
     }
 
-    const websocketObj: WebsocketPromisifierAPI = createWebsocketPromisifier(WriteStorage);
+    const websocketObj = createWebsocketPromisifier(WriteStorage);
 
     // TRICK: Allows exports from inside this module during its runtime to allow limited
     // interaction of the caller with this Plan-module. ONE object creating modules called
@@ -245,7 +245,7 @@ export async function createObjects(
     // If any stored data was already exchanged letting the entire Chum object creation fail is
     // counterproductive since we would lose the log of the exchange entirely. That is why
     // errors are logged and the Chum object creation is allowed to go ahead in that case.
-    const logError = (err: Error): void => {
+    function logError(err: Error): void {
         if (chumEnded) {
             // _Somebody_ should notice this asynchronously thrown uncaught error. This can only
             // mean there is a code logic error.
@@ -253,19 +253,19 @@ export async function createObjects(
         }
 
         chumObj.errors.push(err);
-    };
+    }
 
     // Result of the authentication service. The reason we want to get this right away instead
     // of letting the exporter return it at the end is in case of an error in the exporter
     // between now and then we already have that piece of data.
-    const logRemotePersonIdHash = (idHash: SHA256Hash): void => {
+    function logRemotePersonIdHash(idHash: SHA256Hash): void {
         chumObj.person[1] = idHash;
-    };
+    }
 
     // NO WAITING, just promise creation. This makes the authentication service available.
     // THIS NEEDS TO HAPPEN BEFORE WE CONNECT to guarantee that the authentication service is
     // available already without even the slightest delay.
-    const exporterPromise: Promise<ExporterStats> = createChumExporter({
+    const exporterPromise = createChumExporter({
         WebsocketObj: websocketObj,
         logRemotePersonIdHash,
         logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
@@ -285,7 +285,7 @@ export async function createObjects(
         throw err;
     }
 
-    const importerPromise: Promise<number> = createChumImporter({
+    const importerPromise = createChumImporter({
         WriteStorage,
         WebsocketObj: websocketObj,
         logSavedObject: createLogSentObjectFn(chumObj.AtoBObjects),

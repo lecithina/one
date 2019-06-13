@@ -39,15 +39,15 @@
  * @module
  */
 
-import {FileCreationStatus, VersionUpdatePolicyValues} from './storage';
 import {SHA256Hash} from '@OneCoreTypes';
-import {serializeWithType} from './util/promise';
+import {FileCreationStatus, VersionUpdatePolicyValues} from './storage';
+import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {
     appendUTF8SystemMapFile,
     readUTF8TextFile,
     writeUTF8SystemMapFile
 } from './system/storage-base';
-import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
+import {serializeWithType} from './util/promise';
 
 /**
  * Non-regex version of module type-checks' "isHash" function in a misguided attempt to save a
@@ -107,8 +107,7 @@ async function serializedAppendEntry(
     // To ensure every object has at least one entry for its creation in the version map
     // (otherwise we would not be able to find it using the ID object): Overwrite the version
     // map policy and set to ALWAYS if the object is new
-    const policy: VersionUpdatePolicyValues =
-        status === CREATION_STATUS.NEW ? VERSION_UPDATES.ALWAYS : versionMapUpdatePolicy;
+    const policy = status === CREATION_STATUS.NEW ? VERSION_UPDATES.ALWAYS : versionMapUpdatePolicy;
 
     // If we get here and VERSION_UPDATES.NONE is the policy we know that the object already
     // existed when it was attempted to be written, and therefore there is at least the entry of
@@ -216,8 +215,7 @@ export function createVersionMapOrAppendEntry(
         // the other, then one writes the new file, then the other. We can also limit
         // serialization to operations on one and the same map file.
         'Storage.write VersionMap ' + idHash,
-        (): Promise<undefined | number> =>
-            serializedAppendEntry(idHash, planHash, objectHash, status, versionMapUpdatePolicy)
+        () => serializedAppendEntry(idHash, planHash, objectHash, status, versionMapUpdatePolicy)
     );
 }
 
@@ -288,6 +286,6 @@ export function removeVersionMapEntry(
         // the other, then one writes the new file, then the other. We can also limit
         // serialization to operations on one and the same map file.
         'Storage.write VersionMap ' + idHash,
-        (): Promise<boolean> => serializedRemoveEntry(idHash, planHash, objectHash)
+        () => serializedRemoveEntry(idHash, planHash, objectHash)
     );
 }

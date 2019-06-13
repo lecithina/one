@@ -20,12 +20,12 @@
  */
 
 import {OneObjectTypeNames, OneVersionedObjectTypeNames, Recipe, RecipeRule} from '@OneCoreTypes';
+import {createMessageBus} from './message-bus';
 import {CORE_RECIPES} from './recipes';
-import {createMessageBus, MessageBusObj} from './message-bus';
 import {findAllLinkedRules} from './util/recipe-find-linked-rules';
 import {ensureRecipeObj} from './util/type-checks';
 
-const MessageBus: MessageBusObj = createMessageBus('object-recipes');
+const MessageBus = createMessageBus('object-recipes');
 
 /**
  * In addition to ONE object type names declared in recipes we have one type with the meaning of
@@ -240,7 +240,7 @@ export function getRecipe(type: string): Recipe {
  */
 export function addRecipeToRuntime(uncheckedRecipe: Readonly<Recipe>): void {
     // Throws a TypeError if it is not a valid Recipe object
-    const recipe: Recipe = ensureRecipeObj(uncheckedRecipe);
+    const recipe = ensureRecipeObj(uncheckedRecipe);
 
     // We could ignore this because it has no immediate effect, but code that avoids it usually
     // is noticeable better - cleaner, more logical, easier to maintain.
@@ -250,11 +250,11 @@ export function addRecipeToRuntime(uncheckedRecipe: Readonly<Recipe>): void {
 
     // "isId:true" is only allowed in top level rules, so we don't have to recurse into nested
     // object rules and only have to examine the top level in this loop.
-    if (recipe.rule.some((rule: RecipeRule): boolean => rule.isId === true)) {
+    if (recipe.rule.some(rule => rule.isId === true)) {
         versioneObjects.add(recipe.name);
     }
 
-    const links: Map<RecipeRule, RecipeRule> = findAllLinkedRules(recipe.rule);
+    const links = findAllLinkedRules(recipe.rule);
 
     for (const [target, source] of links) {
         namedRulesMap.set(target, Object.assign(

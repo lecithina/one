@@ -11,11 +11,9 @@
  * @module
  */
 
-import {StorageDirTypes} from '../storage-base-common';
-
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
-
+import {StorageDirTypes} from '../storage-base-common';
 import {getStorageDirs} from './storage-base';
 
 const {exists: fileExists, unlink} = RNFetchBlob.fs;
@@ -43,7 +41,7 @@ export async function deleteFile(
         throw new TypeError('No filename given');
     }
 
-    const file: string = getStorageDirs(type) + '/' + filename;
+    const file = getStorageDirs(type) + '/' + filename;
 
     try {
         // The "await" (some day) allows a complete async. stacktrace

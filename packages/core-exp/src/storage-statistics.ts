@@ -11,9 +11,6 @@
  * @module
  */
 
-import {SHA256Hash} from '@OneCoreTypes';
-import {exists, getFileType, listAllObjectHashes} from './system/storage-base';
-
 /**
  * @typedef {Object<OneObjectTypeNames, number>} StorageObjectsOverview
  * @property {number} nrFiles
@@ -25,6 +22,9 @@ export interface StorageObjectsOverview {
     typeCounts: Record<string | 'BINARY', number>;
 }
 
+import {SHA256Hash} from '@OneCoreTypes';
+import {exists, getFileType, listAllObjectHashes} from './system/storage-base';
+
 /**
  * TODO Look in tmp storage now
  * Checks the entire storage for aborted Plans (Plan object exists but no Plan object). If a
@@ -34,20 +34,20 @@ export interface StorageObjectsOverview {
  * @returns {Promise<StorageObjectsOverview>}
  */
 export async function storageObjectsOverview(): Promise<StorageObjectsOverview> {
-    const allHashes: SHA256Hash[] = await listAllObjectHashes();
+    const allHashes = await listAllObjectHashes();
 
     // This array is laid out "parallel" to allHashes, i.e. each element in this array corresponds
     // to the element in allHashes.
-    const types: string[] = await Promise.all(
+    const types = await Promise.all(
         // We assume it's okay to start a huge amount of I/O requests in parallel, that the
         // OS is going to make sense of it. If it's not okay just wrap getFileType in
         // PromiseUtils.serializeWithType('getFileType', () => getFileType(hash))
-        allHashes.map((hash: SHA256Hash): Promise<string> => getFileType(hash))
+        allHashes.map(hash => getFileType(hash))
     );
 
     // The key (string) is a ONE object type name or 'BINARY'
-    const typeCounts: Record<string, number> = types.reduce(
-        (counts: Record<string, number>, type: string) => {
+    const typeCounts = types.reduce(
+        (counts, type) => {
             if (counts[type]) {
                 counts[type] += 1;
             } else {
@@ -56,32 +56,31 @@ export async function storageObjectsOverview(): Promise<StorageObjectsOverview> 
 
             return counts;
         },
-        {}
+        {} as Record<string, number>
     );
 
     // COMBINE INFORMATION FROM "allHashes" AND "types":
     // Find all hashes that are Plan objects (Error values from unknown types can simply be ignored)
-    const planHashes: SHA256Hash[] = allHashes.filter(
+    const planHashes = allHashes.filter(
         // Array "types" was created 1:1 from "allHashes", i.e. we can simply use the current
         // index to see the type for "hash" in that array.
-        (_hash: SHA256Hash, index: number) => types[index] === 'Plan'
+        (_hash, index) => types[index] === 'Plan'
     );
 
-    // TODO They are in tmp storage
-    const planEndObjectExists: boolean[] = await Promise.all(
-        planHashes.map((planHash: SHA256Hash): Promise<boolean> => exists(planHash, 'tmp'))
+    const planEndObjectExists = await Promise.all(
+        planHashes.map(planHash => exists(planHash, 'tmp'))
     );
 
     // Find all Plan hashes for which there is no Plan object TODO
-    const unfinishedPlans: SHA256Hash[] = planEndObjectExists.reduce(
-        (arr: SHA256Hash[], current: boolean, index: number) => {
+    const unfinishedPlans = planEndObjectExists.reduce(
+        (arr, current, index) => {
             if (!current) {
                 arr.push(planHashes[index]);
             }
 
             return arr;
         },
-        [] // Can be empty => needs initial value
+        [] as SHA256Hash[] // Can be empty => needs initial value
     );
 
     return {

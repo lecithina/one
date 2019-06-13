@@ -38,9 +38,7 @@ export interface StorageMonitorOptions {
  * @param {VersionedObjectResult}
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
  */
-export type ProcessNewObjFn = (
-    newObjResult: Readonly<VersionedObjectResult<OneVersionedObjectTypes>>
-) => Promise<void>;
+export type ProcessNewObjFn = (newObjResult: Readonly<VersionedObjectResult>) => Promise<void>;
 
 /**
  * @private
@@ -62,62 +60,21 @@ export type ProcessNewAccessObjFn = (
     newObjResult: Readonly<VersionedObjectResult<Access | IdAccess>>
 ) => Promise<void>;
 
+import {Access, Group, IdAccess, SHA256Hash} from '@OneCoreTypes';
 import {
     GraphIteratorFn,
     HashesCollectorFn,
     ProcessAccessObjsDataFn
 } from './chum-exporter-find-objects';
-import {
-    Access,
-    Group,
-    IdAccess,
-    OneVersionedObjectTypes,
-    ReferenceToId,
-    SHA256Hash
-} from '@OneCoreTypes';
+import {findForGroup as findAccessForGroup, isAccessObjectForPerson} from './find-access-objects';
+import {createMessageBus} from './message-bus';
+import {iterateGraphFromObject} from './object-graph-iterator';
 import {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {VersionedObjectResult} from './storage';
-import {findForGroup as findAccessForGroup, isAccessObjectForPerson} from './find-access-objects';
-import {
-    createNeverFailAsyncErrorWrapper,
-    NeverFailAsyncErrorWrappedFn,
-    NeverFailAsyncErrorWrapper
-} from './util/function';
-import {createMessageBus, MessageBusObj} from './message-bus';
-import {iterateGraphFromObject} from './object-graph-iterator';
 import {onVersionedObj} from './storage-versioned-objects';
+import {createNeverFailAsyncErrorWrapper} from './util/function';
 
-const MessageBus: MessageBusObj = createMessageBus('chum-exporter-find-objects');
-
-/**
- * @private
- * @param {SHA256Hash} personIdUsedByRemote
- * @param {ProcessAccessObjsDataFn} processAccessObjData
- * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
- * updates
- */
-const createOnNewGroupObjectFn = (
-    personIdUsedByRemote: SHA256Hash,
-    processAccessObjData: ProcessAccessObjsDataFn
-): ProcessNewGroupObjFn => async (
-    newGroupObjectData: Readonly<VersionedObjectResult<Group>>
-): Promise<void> => {
-    MessageBus.send('log', 'onNewGroupObjectFn: ' + JSON.stringify(newGroupObjectData));
-
-    if (
-        !newGroupObjectData.obj.personId.some(
-            (idRef: ReferenceToId) => idRef.idHash === personIdUsedByRemote
-        )
-    ) {
-        return;
-    }
-
-    const accessObjectData: HashAndIdHashAndTimestamp[] = await findAccessForGroup(
-        newGroupObjectData.idHash
-    );
-
-    await processAccessObjData(accessObjectData);
-};
+const MessageBus = createMessageBus('chum-exporter-find-objects');
 
 /**
  * @private
@@ -126,35 +83,63 @@ const createOnNewGroupObjectFn = (
  * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
  * updates
  */
-const createOnNewAccessObjectFn = (
+function createOnNewGroupObjectFn(
     personIdUsedByRemote: SHA256Hash,
     processAccessObjData: ProcessAccessObjsDataFn
-): ProcessNewAccessObjFn => async (
-    newAccessObjectData: Readonly<VersionedObjectResult<Access | IdAccess>>
-): Promise<void> => {
-    const isForPerson: boolean = await isAccessObjectForPerson(
-        personIdUsedByRemote,
-        newAccessObjectData.obj
-    );
+): ProcessNewGroupObjFn {
+    return async (newGroupObjectData: Readonly<VersionedObjectResult<Group>>): Promise<void> => {
+        MessageBus.send('log', 'onNewGroupObjectFn: ' + JSON.stringify(newGroupObjectData));
 
-    if (!isForPerson) {
-        return;
-    }
-
-    MessageBus.send(
-        'log',
-        'onNewAccessObjectFn (for logged-in person ID): ' + JSON.stringify(newAccessObjectData)
-    );
-
-    await processAccessObjData([
-        {
-            hash: newAccessObjectData.hash,
-            idHash: newAccessObjectData.idHash,
-            // We know, but TS doesn't, that there always is a timestamp for new versioned objects
-            timestamp: newAccessObjectData.timestamp as number
+        if (!newGroupObjectData.obj.personId.some(idRef => idRef.idHash === personIdUsedByRemote)) {
+            return;
         }
-    ]);
-};
+
+        const accessObjectData: HashAndIdHashAndTimestamp[] = await findAccessForGroup(
+            newGroupObjectData.idHash
+        );
+
+        await processAccessObjData(accessObjectData);
+    };
+}
+
+/**
+ * @private
+ * @param {SHA256Hash} personIdUsedByRemote
+ * @param {ProcessAccessObjsDataFn} processAccessObjData
+ * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
+ * updates
+ */
+function createOnNewAccessObjectFn(
+    personIdUsedByRemote: SHA256Hash,
+    processAccessObjData: ProcessAccessObjsDataFn
+): ProcessNewAccessObjFn {
+    return async (
+        newAccessObjectData: Readonly<VersionedObjectResult<Access | IdAccess>>
+    ): Promise<void> => {
+        const isForPerson = await isAccessObjectForPerson(
+            personIdUsedByRemote,
+            newAccessObjectData.obj
+        );
+
+        if (!isForPerson) {
+            return;
+        }
+
+        MessageBus.send(
+            'log',
+            'onNewAccessObjectFn (for logged-in person ID): ' + JSON.stringify(newAccessObjectData)
+        );
+
+        await processAccessObjData([
+            {
+                hash: newAccessObjectData.hash,
+                idHash: newAccessObjectData.idHash,
+                // Type cast: Never undefined for new *versioned* objects
+                timestamp: newAccessObjectData.timestamp as number
+            }
+        ]);
+    };
+}
 
 /**
  * This function is similar to `createIterateOverAccessibleGraphFn()` in the parent module of the
@@ -176,27 +161,29 @@ const createOnNewAccessObjectFn = (
  * iteration completed, i.e. all objects in the graph were visited. It resolves with `false` if
  * the iterator was stopped by the callback using a `StopIteratorError`.
  */
-const createIterateOverNewObjectVersionFn = (
+function createIterateOverNewObjectVersionFn(
     collector: HashesCollectorFn,
     idObjectsLatestOnly: boolean
-): GraphIteratorFn => async ({hash, timestamp}: HashAndIdHashAndTimestamp): Promise<boolean> => {
-    // The "await" (some day) allows a complete async. stacktrace
-    return await iterateGraphFromObject(hash, collector, {
-        // IMPORTANT - leave nodes first. This means that the remote importer that asks for
-        // a ONE object can be sure that it already received at least all the hashes of all
-        // dependencies, because the parent will come _after_all its direct and indirect
-        // children in the flat array of hashes of accessible objects. This means the remote
-        // importer can rely on either having the dependency (just retrieved or it already
-        // had it previously), or that there is an active transfer and an unfulfilled
-        // promise for the transfer to wait for. This is to ensure that the importer does
-        // not write an object until all dependencies have been saved: While we create a
-        // flat list and perform all transfers in parallel the partial sequentialization is
-        // implemented per received object on the side of the importer.
-        topDown: false,
-        idObjectsLatestOnly,
-        rootCreationTimestamp: timestamp
-    });
-};
+): GraphIteratorFn {
+    return async ({hash, timestamp}: HashAndIdHashAndTimestamp): Promise<boolean> => {
+        // The "await" (some day) allows a complete async. stacktrace
+        return await iterateGraphFromObject(hash, collector, {
+            // IMPORTANT - leave nodes first. This means that the remote importer that asks for
+            // a ONE object can be sure that it already received at least all the hashes of all
+            // dependencies, because the parent will come _after_all its direct and indirect
+            // children in the flat array of hashes of accessible objects. This means the remote
+            // importer can rely on either having the dependency (just retrieved or it already
+            // had it previously), or that there is an active transfer and an unfulfilled
+            // promise for the transfer to wait for. This is to ensure that the importer does
+            // not write an object until all dependencies have been saved: While we create a
+            // flat list and perform all transfers in parallel the partial sequentialization is
+            // implemented per received object on the side of the importer.
+            topDown: false,
+            idObjectsLatestOnly,
+            rootCreationTimestamp: timestamp
+        });
+    };
+}
 
 /**
  * @private
@@ -209,51 +196,51 @@ const createIterateOverNewObjectVersionFn = (
  * @returns {function(VersionMapUpdateInfo):Promise<boolean>} Returns a function used to
  * subscribe to version map updates
  */
-const createOnNewVersionedObjectFn = (
+function createOnNewVersionedObjectFn(
     onNewGroupObjFn: ProcessNewGroupObjFn,
     onNewAccessObjFn: ProcessNewAccessObjFn,
     iterateOverAccessibleGraph: GraphIteratorFn,
     hasIdLinkHash: (hash: SHA256Hash) => boolean,
     createdAfter: number = Date.now() - 1
-): ProcessNewObjFn => async (
-    newObjectData: Readonly<VersionedObjectResult<OneVersionedObjectTypes>>
-): Promise<void> => {
-    MessageBus.send('log', 'onNewObjectFn: ' + JSON.stringify(newObjectData));
+): ProcessNewObjFn {
+    return async (newObjectData: Readonly<VersionedObjectResult>): Promise<void> => {
+        MessageBus.send('log', 'onNewObjectFn: ' + JSON.stringify(newObjectData));
 
-    // Regardless of whether this is a Group, Access or new version of an ID-hash linked
-    // versioned object of an object graph to which the remote has access, if the object already
-    // existed before the storage-monitor was started, *and* if the version map did not change
-    // (e.g. making an existing object the current version again, if it was not), then there is
-    // no need to do anything.
-    // NOTE: An undefined timestamp implies an existing object. The version map will *always*
-    // be updated, and a timestamp of that action returned, for new objects.
-    if (newObjectData.timestamp === undefined || newObjectData.timestamp < createdAfter) {
-        return;
-    }
-
-    switch (newObjectData.obj.type) {
-        case 'Group':
-            await onNewGroupObjFn(newObjectData as VersionedObjectResult<Group>);
-            break;
-
-        case 'Access':
-        case 'AccessMutable':
-        case 'IdAccess':
-            await onNewAccessObjFn(newObjectData as VersionedObjectResult<Access | IdAccess>);
-            break;
-
-        default: {
-            if (hasIdLinkHash(newObjectData.idHash)) {
-                await iterateOverAccessibleGraph({
-                    hash: newObjectData.hash,
-                    idHash: newObjectData.idHash,
-                    timestamp: newObjectData.timestamp
-                });
-            }
-            break;
+        // Regardless of whether this is a Group, Access or new version of an ID-hash linked
+        // versioned object of an object graph to which the remote has access, if the object already
+        // existed before the storage-monitor was started, *and* if the version map did not change
+        // (e.g. making an existing object the current version again, if it was not), then there is
+        // no need to do anything.
+        // NOTE: An undefined timestamp implies an existing object. The version map will *always*
+        // be updated, and a timestamp of that action returned, for new objects.
+        if (newObjectData.timestamp === undefined || newObjectData.timestamp < createdAfter) {
+            return;
         }
-    }
-};
+
+        switch (newObjectData.obj.type) {
+            case 'Group':
+                await onNewGroupObjFn(newObjectData as VersionedObjectResult<Group>);
+                break;
+
+            case 'Access':
+            case 'AccessMutable':
+            case 'IdAccess':
+                await onNewAccessObjFn(newObjectData as VersionedObjectResult<Access | IdAccess>);
+                break;
+
+            default: {
+                if (hasIdLinkHash(newObjectData.idHash)) {
+                    await iterateOverAccessibleGraph({
+                        hash: newObjectData.hash,
+                        idHash: newObjectData.idHash,
+                        timestamp: newObjectData.timestamp
+                    });
+                }
+                break;
+            }
+        }
+    };
+}
 
 /**
  * @static
@@ -282,19 +269,10 @@ export function initStorageMonitor({
         return () => undefined;
     }
 
-    const errorWrapper: NeverFailAsyncErrorWrapper = createNeverFailAsyncErrorWrapper(onError);
-
-    const onNewGroupObject: ProcessNewGroupObjFn = createOnNewGroupObjectFn(
-        personIdUsedByRemote,
-        processAccessObjData
-    );
-
-    const onNewAccessObject: ProcessNewAccessObjFn = createOnNewAccessObjectFn(
-        personIdUsedByRemote,
-        processAccessObjData
-    );
-
-    const iterateOverAccessibleGraph: GraphIteratorFn = createIterateOverNewObjectVersionFn(
+    const errorWrapper = createNeverFailAsyncErrorWrapper(onError);
+    const onNewGroupObject = createOnNewGroupObjectFn(personIdUsedByRemote, processAccessObjData);
+    const onNewAccessObject = createOnNewAccessObjectFn(personIdUsedByRemote, processAccessObjData);
+    const iterateOverAccessibleGraph = createIterateOverNewObjectVersionFn(
         onIteratorObject,
         idObjectsLatestOnly
     );
@@ -308,7 +286,7 @@ export function initStorageMonitor({
     // hashes collection mixed with those coming from the iterator(s).
     // These functions must not throw an error or reject their promise since that would end up
     // in the wrong context and not in this one right here, hence the wrapper.
-    const onNewObjectCb: NeverFailAsyncErrorWrappedFn<ProcessNewObjFn> = errorWrapper(
+    const onNewObjectCb = errorWrapper(
         createOnNewVersionedObjectFn(
             onNewGroupObject,
             onNewAccessObject,
@@ -321,7 +299,7 @@ export function initStorageMonitor({
     // new entry is a new "accessible object" which needs to be sent to the remote instance
     onVersionedObj.addListener(onNewObjectCb);
 
-    return (): void => {
+    return () => {
         onVersionedObj.removeListener(onNewObjectCb);
     };
 }

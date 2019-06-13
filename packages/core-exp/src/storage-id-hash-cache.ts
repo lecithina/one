@@ -37,8 +37,8 @@
  */
 
 import {SHA256Hash} from '@OneCoreTypes';
-import {createLruMap, LruMapObj} from './util/lru-map';
 import {calculateIdHash} from './microdata-to-id-hash';
+import {createLruMap, LruMapObj} from './util/lru-map';
 
 const ID_HASH_CACHE_MAX_SIZE = 500;
 
@@ -82,14 +82,14 @@ export function setIdHash(hash: SHA256Hash, idHash: null | SHA256Hash): void {
  * hash if it is a versioned object.
  */
 export async function getIdHash(hash: SHA256Hash): Promise<undefined | SHA256Hash> {
-    const cachedIdHash: void | null | SHA256Hash = idHashCache.get(hash);
+    const cachedIdHash = idHashCache.get(hash);
 
     if (cachedIdHash !== undefined) {
         // null is the cached value for unversioned object hashes
         return cachedIdHash === null ? undefined : cachedIdHash;
     }
 
-    const idHash: undefined | SHA256Hash = await calculateIdHash(hash);
+    const idHash = await calculateIdHash(hash);
 
     idHashCache.set(hash, idHash === undefined ? null : idHash);
 

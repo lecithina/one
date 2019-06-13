@@ -12,7 +12,6 @@
 
 import {
     OneIdObjectTypes,
-    OneObjectTypes,
     OneVersionedObjectInterfaces,
     OneVersionedObjectTypes,
     SHA256Hash
@@ -20,12 +19,7 @@ import {
 import {extractIdObject} from './microdata-to-id-hash';
 import {isVersionedObjectType} from './object-recipes';
 import {convertObjToMicrodata} from './object-to-microdata';
-import {
-    FileCreation,
-    VersionedObjectResult,
-    VersionMapEntry,
-    VersionUpdatePolicyValues
-} from './storage';
+import {VersionedObjectResult, VersionUpdatePolicyValues} from './storage';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {setIdHash} from './storage-id-hash-cache';
 import {referenceObjectsHandler} from './storage-references-handler';
@@ -33,7 +27,7 @@ import {getObject, getObjectWithType} from './storage-unversioned-objects';
 import {createCryptoHash} from './system/crypto-helpers';
 import {storeUTF8Clob} from './system/storage-base';
 import {clone} from './util/clone-object';
-import {createEventSource, EventSource, EventSourceConsumer} from './util/event-source';
+import {createEventSource} from './util/event-source';
 import {calculateIdHashOfObj} from './util/object';
 import {isObject} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
@@ -48,16 +42,13 @@ import {createVersionMapOrAppendEntry} from './version-map-updater';
  * @private
  * @type {EventSource<VersionedObjectResult>}
  */
-export const versionedObjEvent: EventSource<
-    VersionedObjectResult<OneVersionedObjectTypes>
-> = createEventSource();
+export const versionedObjEvent = createEventSource<VersionedObjectResult>();
 
 /**
  * @static
  * @type {EventSourceConsumer<VersionedObjectResult>}
  */
-export const onVersionedObj: EventSourceConsumer<VersionedObjectResult<OneVersionedObjectTypes>> =
-    versionedObjEvent.consumer;
+export const onVersionedObj = versionedObjEvent.consumer;
 
 /**
  * Object writing policy:
@@ -109,7 +100,7 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     }
 
     // Trading (mostly memory-) efficiency for correctness: Insurance against mutation
-    const clonedObj: T = clone(obj);
+    const clonedObj = clone(obj);
 
     // We have an extra variable to keep this outside the try/catch below because this
     // synchronous method already produces a full stacktrace if/when it throws, and we don't
@@ -118,7 +109,7 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 
     // This is the ID hash of the object, not the hash of the object. The version map that
     // stores the hashes of all versions of this object is stored using this hash as map name.
-    const objId: SHA256Hash = await createCryptoHash(
+    const objId = await createCryptoHash(
         // This is a string: We know we have a versioned object so we will not get undefined
         extractIdObject(objMicrodata) as string
     );
@@ -129,7 +120,7 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     // adding a useless I/O call when we get the exact same information when we try to write to
     // it anyway. We don't tell storeUTF8Clob() to ignore EEXIST errors because when an object
     // already exists we don't want to update the version map, but we simply do nothing.
-    const objFileWriteResult: FileCreation = await storeUTF8Clob(objMicrodata);
+    const objFileWriteResult = await storeUTF8Clob(objMicrodata);
 
     // Optional, an optimization. If we don't put it into the cache and it is queried it would
     // have to be loaded from storage and calculated. We assume that there is a significant
@@ -164,14 +155,12 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 }
 
 // OVERLOADED DEFINITIONS for this functions different parameter options
-export function getObjectByIdHash(
-    idHash: SHA256Hash
-): Promise<VersionedObjectResult<OneVersionedObjectTypes>>;
+export function getObjectByIdHash(idHash: SHA256Hash): Promise<VersionedObjectResult>;
 export function getObjectByIdHash(
     idHash: SHA256Hash,
     type: '*',
     index?: number
-): Promise<VersionedObjectResult<OneVersionedObjectTypes>>;
+): Promise<VersionedObjectResult>;
 export function getObjectByIdHash<K extends keyof OneVersionedObjectInterfaces>(
     idHash: SHA256Hash,
     type: K,
@@ -201,9 +190,12 @@ export async function getObjectByIdHash(
     idHash: SHA256Hash,
     type: any = '*',
     index: number = -1
-): Promise<VersionedObjectResult<OneVersionedObjectTypes>> {
-    const {timestamp, hash}: VersionMapEntry = await getNthVersionMapEntry(idHash, index);
+): Promise<VersionedObjectResult> {
+    const {timestamp, hash} = await getNthVersionMapEntry(idHash, index);
 
+    // When checking the type TypeScript says obj is "any", but it really does find the right
+    // type when this function is actually called, using the overloaded definitions for this
+    // function.
     const obj = await getObjectWithType(hash, type);
 
     return {
@@ -245,8 +237,7 @@ export async function getObjectByIdObj<T extends OneIdObjectTypes>(
  * is of the wrong type.
  */
 export async function getObjectByIdObj(obj: any, index: number = -1): Promise<any> {
-    const idHash: SHA256Hash = await calculateIdHashOfObj(obj);
-
+    const idHash = await calculateIdHashOfObj(obj);
     // The "await" (some day) allows a complete async. stacktrace
     return await getObjectByIdHash(idHash, obj.type, index);
 }
@@ -267,7 +258,7 @@ export async function getObjectByIdObj(obj: any, index: number = -1): Promise<an
  * an Error whose name property is set to "FileNotFoundError" if the object does not exist.
  */
 export async function getVersionedObjectByHash(hash: SHA256Hash): Promise<OneVersionedObjectTypes> {
-    const obj: OneObjectTypes = await getObject(hash);
+    const obj = await getObject(hash);
 
     if (isVersionedObjectType(obj.type)) {
         return obj as OneVersionedObjectTypes;

@@ -10,8 +10,8 @@
  * @module
  */
 
-import {createHash, randomBytes} from 'crypto';
 import {SHA256Hash} from '@OneCoreTypes';
+import {createHash, randomBytes} from 'crypto';
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The

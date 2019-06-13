@@ -45,7 +45,7 @@ export function calculateHashOfObj(
     makeIdObject: boolean = false
 ): Promise<SHA256Hash> {
     // This function will do the TypeError throwing for us if the object is not a valid ONE object
-    const microdata: string = convertObjToMicrodata(obj, makeIdObject);
+    const microdata = convertObjToMicrodata(obj, makeIdObject);
     return createCryptoHash(microdata);
 }
 
@@ -83,7 +83,7 @@ export function getTypeFromMicrodata(microdata: string): string | 'BINARY' {
 
     // Extracts the TYPE string from the opening span tag:
     // <span itemscope itemtype="http://refin.io/TYPE">
-    const type: string = microdata.slice(
+    const type = microdata.slice(
         MICRODATA_START.length, // from
         microdata.indexOf('">', MICRODATA_START.length) // to
     );
@@ -113,12 +113,12 @@ const BASIC_TYPES = new Set(['boolean', 'number', 'string', 'symbol']);
  * values of the respective property of the original object, as a real-time and read-only copy
  * of the object.
  * @static
- * @param {Object} obj - An object whose top-level enumerable properties will be made available
+ * @param {object} obj - An object whose top-level enumerable properties will be made available
  * through a new read-only object
  * @param {boolean} [includeMutableReferences=false] - Only the basic types `number`, `boolean` and
  * `string` can be tracked read-only, because objects are reference values. By default we leave
  * them out of the tracking object because we cannot guarantee the read-only status.
- * @returns {Object} A read-only object whose top-level properties track the values of the
+ * @returns {object} A read-only object whose top-level properties track the values of the
  * top-level properties of the given object
  */
 export function createReadonlyTrackingObj<T extends any>(
@@ -127,23 +127,26 @@ export function createReadonlyTrackingObj<T extends any>(
 ): Readonly<T> {
     return Object.create(
         Object.prototype,
-        Object.keys(obj).reduce((conf: AnyObject, key: string) => {
-            conf[key] = {
-                enumerable: true,
-                configurable: false,
-                get: () => {
-                    if (BASIC_TYPES.has(typeof obj[key]) || includeMutableReferences) {
-                        return obj[key];
+        Object.keys(obj).reduce(
+            (conf, key) => {
+                conf[key] = {
+                    enumerable: true,
+                    configurable: false,
+                    get: () => {
+                        if (BASIC_TYPES.has(typeof obj[key]) || includeMutableReferences) {
+                            return obj[key];
+                        }
+
+                        throw new Error(`Access to "${key}" denied: Reference to a mutable object`);
+                    },
+                    set: () => {
+                        throw new Error(`Write access to "${key}" denied`);
                     }
+                };
 
-                    throw new Error(`Access to "${key}" denied: Reference to a mutable object`);
-                },
-                set: () => {
-                    throw new Error(`Write access to "${key}" denied`);
-                }
-            };
-
-            return conf;
-        }, {})
+                return conf;
+            },
+            {} as AnyObject
+        )
     );
 }

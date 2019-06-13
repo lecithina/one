@@ -17,12 +17,9 @@ import {SHA256Hash} from '@OneCoreTypes';
  * @param {Uint8Array} array
  * @returns {string}
  */
-const uint8ArrayToHex = (array: Uint8Array): string => {
-    return array.reduce(
-        (prev: string, curr: number): string => prev + ('0' + curr.toString(16)).slice(-2),
-        ''
-    );
-};
+function uint8ArrayToHex(array: Uint8Array): string {
+    return array.reduce((prev, curr) => prev + ('0' + curr.toString(16)).slice(-2), '');
+}
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
@@ -35,11 +32,9 @@ const uint8ArrayToHex = (array: Uint8Array): string => {
  * input string
  */
 export async function createCryptoHash(s: string): Promise<SHA256Hash> {
-    const encoder: TextEncoder = new TextEncoder();
-
-    const hashBuffer: ArrayBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(s));
-    const hashArray: Uint8Array = new Uint8Array(hashBuffer);
-
+    const encoder = new TextEncoder();
+    const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(s));
+    const hashArray = new Uint8Array(hashBuffer);
     return uint8ArrayToHex(hashArray) as SHA256Hash;
 }
 

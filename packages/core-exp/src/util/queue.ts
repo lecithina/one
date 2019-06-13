@@ -93,7 +93,7 @@ export function createSimpleQueue<T>(): SimpleQueue<T> {
     let count = 0;
 
     // Add at the head
-    const enqueue = (data: T): void => {
+    function enqueue(data: T): void {
         const newItem: QueueItem<T> = {
             next: null,
             data
@@ -108,17 +108,19 @@ export function createSimpleQueue<T>(): SimpleQueue<T> {
         }
 
         count += 1;
-    };
+    }
 
-    const enqueueN = (data: ReadonlyArray<T>): void => data.forEach(enqueue);
+    function enqueueN(data: ReadonlyArray<T>): void {
+        data.forEach(enqueue);
+    }
 
     // Remove from the tail
-    const dequeue = (): T => {
+    function dequeue(): T {
         if (last === null) {
             throw new Error('Queue is empty');
         }
 
-        const data: T = last.data;
+        const data = last.data;
 
         if (first === last) {
             first = null;
@@ -131,22 +133,22 @@ export function createSimpleQueue<T>(): SimpleQueue<T> {
         count -= 1;
 
         return data;
-    };
+    }
 
     // Return n queue items at once, the oldest queue entry at array index 0
-    const dequeueN = (n: number): T[] => {
+    function dequeueN(n: number): T[] {
         if (n > count) {
             throw new Error('Queue does not have enough elements');
         }
 
         return new Array(n).fill(null).map(ignore => dequeue());
-    };
+    }
 
-    const clear = (): void => {
+    function clear(): void {
         first = null;
         last = null;
         count = 0;
-    };
+    }
 
     return {
         enqueue,

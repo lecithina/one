@@ -22,19 +22,18 @@
  * platform-independent.
  */
 
+import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
-
-import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
 import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
-import {createCryptoHash} from './crypto-helpers';
-import {getTypeFromMicrodata} from '../util/object';
 import {
     CREATION_STATUS,
     decorateAsFileNotFoundError,
     StorageDirTypes
 } from '../storage-base-common';
+import {getTypeFromMicrodata} from '../util/object';
 import {isHash} from '../util/type-checks';
+import {createCryptoHash} from './crypto-helpers';
 
 const {
     exists: fileExists,
@@ -87,7 +86,7 @@ async function mkDirs(...directories: string[]): Promise<void> {
     // We don't just return the promise because this is a syntactically cheap way to return
     // the promised (no pun intended) undefined (void) for success
     await Promise.all(
-        directories.map(async (directory: string) => {
+        directories.map(async directory => {
             // try/catch instead of using normal promise.catch(err => ...) because it creates
             // the better stack trace in case of failure, plus overall Javascript development
             // seems to go in a direction where the original promise syntax will be used less
@@ -112,9 +111,9 @@ async function mkDirs(...directories: string[]): Promise<void> {
  */
 async function wipeStorageFn(...directories: string[]): Promise<void> {
     await Promise.all(
-        directories.map(async (directory: string) => {
+        directories.map(async directory => {
             const files: string[] = await ls(directory);
-            await Promise.all(files.map((file: string) => unlink(directory + '/' + file)));
+            await Promise.all(files.map(file => unlink(directory + '/' + file)));
         })
     );
 }
@@ -355,8 +354,7 @@ export async function getNCharacters(
     position: number = 0,
     length: number = 100
 ): Promise<string> {
-    const value: string = await readUTF8TextFile(filename);
-
+    const value = await readUTF8TextFile(filename);
     return value.substr(position, length);
 }
 
@@ -420,8 +418,7 @@ export async function listAllReverseMapNames(): Promise<string[]> {
  * if the given string does not look like ONE object microdata
  */
 export async function getFileType(hash: SHA256Hash): Promise<string | 'BINARY'> {
-    const firstChars: string = await getNCharacters(hash);
-
+    const firstChars = await getNCharacters(hash);
     return getTypeFromMicrodata(firstChars);
 }
 
@@ -444,9 +441,8 @@ export async function storeUTF8Clob(str: string): Promise<FileCreation> {
     }
 
     // The name for the microdata object is the crypto-hash over its text representation
-    const hash: SHA256Hash = await createCryptoHash(str);
-
-    const status: FileCreationStatus = await writeUTF8TextFile(str, hash);
+    const hash = await createCryptoHash(str);
+    const status = await writeUTF8TextFile(str, hash);
 
     return {
         hash,

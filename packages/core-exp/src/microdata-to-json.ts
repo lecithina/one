@@ -26,7 +26,7 @@
  *
  * ********************************************************************************************* */
 
-import {OneObjectTypeNames, RecipeRule, ValueTypeStrings} from '@OneCoreTypes';
+import {RecipeRule, ValueTypeStrings} from '@OneCoreTypes';
 import {unescapeFromHtml} from './microdata-to-object';
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
 
@@ -254,7 +254,7 @@ function parseNestedData(
     const rulesLength = rules.length;
 
     for (let i = 0; i < rulesLength; i++) {
-        const actualRule: RecipeRule = resolveRuleInheritance(rules[i]);
+        const actualRule = resolveRuleInheritance(rules[i]);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
@@ -321,7 +321,7 @@ function parseData(
 
     // An old-fashioned loop to reduce overhead.
     for (const rule of rules) {
-        const actualRule: RecipeRule = resolveRuleInheritance(rule);
+        const actualRule = resolveRuleInheritance(rule);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
@@ -404,7 +404,7 @@ function parseObject(
     }
 
     // Find the type string: between the end of startStr and "> completing the tag
-    const type: OneObjectTypeNames = ensureRecipe(
+    const type = ensureRecipe(
         html.slice(
             position + startStr.length, // from
             html.indexOf('">', position + startStr.length) // to
@@ -413,7 +413,7 @@ function parseObject(
 
     // We get the data-object of the ONE object and the position in the HTML microdata string
     // immediately after the last character of the last data item.
-    const {value: dataJSON, position: newPosition}: ValueAndPosition<string> = parseData(
+    const {value: dataJSON, position: newPosition} = parseData(
         html,
         // New position: Immediately after the end of the outer span tag which contains the data
         // span tags.

@@ -66,12 +66,12 @@ export interface ReverseMapEntry {
 
 import {SHA256Hash} from '@OneCoreTypes';
 import {FileCreationStatus} from './storage';
+import {CREATION_STATUS} from './storage-base-common';
 import {
     appendUTF8SystemMapFile,
     readUTF8TextFile,
     writeUTF8SystemMapFile
 } from './system/storage-base';
-import {CREATION_STATUS} from './storage-base-common';
 import {serializeWithType} from './util/promise';
 
 /**
@@ -93,7 +93,7 @@ async function serializedAppendEntry(
     toHash: SHA256Hash,
     toIdHash: SHA256Hash | '' = ''
 ): Promise<FileCreationStatus> {
-    const newEntry: string = fromHash + ',' + toIdHash + ',' + toHash + '\n';
+    const newEntry = fromHash + ',' + toIdHash + ',' + toHash + '\n';
 
     let mapContents = '';
 
@@ -154,8 +154,7 @@ export function createReverseMapOrAppendEntry(
         // other, then one writes the new file, then the other. We can also limit serialization
         // to operations on one and the same map file.
         'Storage.write ReverseMap ' + mapName,
-        (): Promise<FileCreationStatus> =>
-            serializedAppendEntry(mapName, fromHash, toHash, toIdHash)
+        () => serializedAppendEntry(mapName, fromHash, toHash, toIdHash)
     );
 }
 
@@ -168,8 +167,8 @@ export function createReverseMapOrAppendEntry(
  * @returns {Promise<boolean>}
  */
 async function serializedRemoveEntry(mapName: string, toHash: SHA256Hash): Promise<boolean> {
-    const mapContents: string = await readUTF8TextFile(mapName, 'reverse-maps');
-    const newMapContents: string = mapContents.replace(
+    const mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
+    const newMapContents = mapContents.replace(
         // Match any SHA-256 hash + ',' separator plus optional ID hash plus the given "to" hash,
         // plus line separator \n "global" flag: If there is more than one entry it means the
         // same (versioned) object has "Reference" objects pointing to different versions of the
@@ -215,6 +214,6 @@ export function removeReverseMapEntry(mapName: string, toHash: SHA256Hash): Prom
         // other, then one writes the new file, then the other. We can also limit serialization to
         // operations on one and the same map file.
         'Storage.write ReverseMap ' + mapName,
-        (): Promise<boolean> => serializedRemoveEntry(mapName, toHash)
+        () => serializedRemoveEntry(mapName, toHash)
     );
 }

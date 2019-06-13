@@ -11,24 +11,24 @@
  */
 
 import {SHA256Hash} from '@OneCoreTypes';
+// @ts-ignore
+import {default as RNFetchBlob} from 'react-native-fetch-blob';
 import {FileCreation} from '../storage';
-import {getStorageDirs} from './storage-base';
 import {
-    CREATION_STATUS,
     createTempFileName,
+    CREATION_STATUS,
     decorateAsFileNotFoundError,
     SimpleReadStream,
     SimpleWriteStream
 } from '../storage-base-common';
-// @ts-ignore
-import {default as RNFetchBlob} from 'react-native-fetch-blob';
-import {createEventSource, EventSource} from '../util/event-source';
-import {createTrackingPromise, TrackingPromiseObj} from '../util/promise';
+import {createEventSource} from '../util/event-source';
+import {createTrackingPromise} from '../util/promise';
+import {getStorageDirs} from './storage-base';
 
 const {exists: fileExists, hash: createHash, mv, readStream, writeStream, unlink} = RNFetchBlob.fs;
 
 // import {createMessageBus} from '../message-bus'
-// const MessageBus: MessageBusObj = createMessageBus('react-native/storage-streams');
+// const MessageBus = createMessageBus('react-native/storage-streams');
 
 /**
  * Platform feature detection: This flag can is queried by chum-importers sendGetBlobRequest
@@ -91,7 +91,7 @@ export function createFileReadStream(
     }
 
     // The function throws an error if it gets no or a wrong encoding
-    const stream = readStream(
+    const stream: any = readStream(
         getStorageDirs('objects') + '/' + hash,
         encoding,
         // Fixed reading rate formula: BufferSize * (1000 / milliseconds)
@@ -101,10 +101,8 @@ export function createFileReadStream(
         10 // Read chunk size data every ... milliseconds
     );
 
-    // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker: TrackingPromiseObj<void> = createTrackingPromise();
-
-    const onDataEvents: EventSource<string | ArrayBuffer> = createEventSource();
+    const streamTracker = createTrackingPromise<void>();
+    const onDataEvents = createEventSource<string | ArrayBuffer>();
 
     // Stream starts in the next event loop iteration as soon as the first (and only) event
     // handler is subscribed
@@ -182,7 +180,7 @@ export function createFileWriteStream(
     const stream: typeof RNFetchBlob = writeStream(getStorageDirs('tmp') + '/' + tmpFile, encoding);
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker: TrackingPromiseObj<FileCreation> = createTrackingPromise();
+    const streamTracker = createTrackingPromise<FileCreation>();
 
     // This function may look a little strange - but that is because the platform-independent
     // behavior choice for the write method, based on node.js write stream behavior, was that

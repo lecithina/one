@@ -13,14 +13,6 @@
  * @module
  */
 
-import {Module, SHA256Hash} from '@OneCoreTypes';
-import {createMessageBus, MessageBusObj} from './message-bus';
-import {readUTF8TextFile} from './system/storage-base';
-import {getObjectByIdObj} from './storage-versioned-objects';
-import {serializeWithType} from './util/promise';
-import {systemLoader} from './system/module-loader';
-import {translateRealToVirtualPath} from './module-importer';
-
 /**
  * This is the return value of the
  * {@link module-loader.module:ts.load|module-loader modules's load function}.
@@ -61,7 +53,15 @@ interface ModuleCreationObj {
     exports: Record<string, any>;
 }
 
-const MessageBus: MessageBusObj = createMessageBus('module-loader');
+import {Module, SHA256Hash} from '@OneCoreTypes';
+import {createMessageBus} from './message-bus';
+import {translateRealToVirtualPath} from './module-importer';
+import {getObjectByIdObj} from './storage-versioned-objects';
+import {systemLoader} from './system/module-loader';
+import {readUTF8TextFile} from './system/storage-base';
+import {serializeWithType} from './util/promise';
+
+const MessageBus = createMessageBus('module-loader');
 
 /**
  * Modules registered here may or may not have been loaded and/or initialized. All we have for
@@ -207,7 +207,7 @@ async function loadScript(
 
     // This MUST remain one promise - the scriptLoaderCache needs to be set right away, not
     // after an asynchronous "await"!
-    const loaderPromise: Promise<ModuleCreationObj> = loadAndCompile(moduleCodeHash, moduleName);
+    const loaderPromise = loadAndCompile(moduleCodeHash, moduleName);
 
     scriptLoaderCache.set(moduleCodeHash, loaderPromise);
 
@@ -224,27 +224,24 @@ async function loadScript(
  * @returns {Promise<ModuleCreationObj>}
  */
 async function loadModuleFromOneStorage(name: string): Promise<LoadModule> {
-    // {Module, SHA256Hash}
-    const {
-        obj: moduleObj,
-        hash: moduleHash
-    }: {obj: Module; hash: SHA256Hash} = await getObjectByIdObj({type: 'Module', name});
+    const {obj: moduleObj, hash: moduleHash} = await getObjectByIdObj({
+        type: 'Module',
+        name
+    } as Module);
 
     // Before running the module to set its exports we need to make sure all its
     // dependencies are loaded, and we also need to collect the exact versions
     // (crypto-hashes) of the dependencies.
     // Recursion: All dependencies on other modules are listed in the Module object.
-    const dependencies: LoadModule[] = await Promise.all(
-        (moduleObj.requires || []).map((dep: string) => loadModule(dep))
-    );
+    const dependencies = await Promise.all((moduleObj.requires || []).map(dep => loadModule(dep)));
 
     // Collect names and/or hashes of modules the current module depends on. Merge the
     // results, they are all requirements and we just need all the hashes in a single
     // flat array. Modules for which we have a hash are not also included in the list of
     // named dependencies.
 
-    const moduleDependencies: SHA256Hash[] = dependencies.reduce(
-        (accumulator: SHA256Hash[], currentDep: LoadModule): SHA256Hash[] => {
+    const moduleDependencies = dependencies.reduce(
+        (accumulator, currentDep) => {
             if (currentDep.hash !== undefined && !accumulator.includes(currentDep.hash)) {
                 accumulator.push(currentDep.hash);
             }
@@ -257,11 +254,11 @@ async function loadModuleFromOneStorage(name: string): Promise<LoadModule> {
 
             return accumulator;
         },
-        [] // Can be empty => needs initial value
+        [] as SHA256Hash[] // Can be empty => needs initial value
     );
 
-    const namedDependencies: string[] = dependencies.reduce(
-        (accumulator: string[], currentDep: LoadModule): string[] => {
+    const namedDependencies = dependencies.reduce(
+        (accumulator, currentDep) => {
             // If there is a hash don't include the "@module/..." name since the
             // hash is the much more concrete piece of data for the same module.
             if (currentDep.hash === undefined && !accumulator.includes(currentDep.name)) {
@@ -276,7 +273,7 @@ async function loadModuleFromOneStorage(name: string): Promise<LoadModule> {
 
             return accumulator;
         },
-        [] // Can be empty => needs initial value
+        [] as string[] // Can be empty => needs initial value
     );
 
     // This check is for the type system and must not be placed before any other asynchronously

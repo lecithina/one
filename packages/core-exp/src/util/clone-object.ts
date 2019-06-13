@@ -18,25 +18,26 @@ import {isObject} from './type-checks';
 /**
  * The inner clone function.
  * @private
- * @param {Object} obj
- * @param {Map<any, any>} seenObjects
- * @returns {Object} Returns a new object which is a clone of the given object's enumerable
+ * @param {object} obj
+ * @param {Map<any, object>} seenObjects
+ * @returns {object} Returns a new object which is a clone of the given object's enumerable
  * properties
  */
-function cloneFunc<O extends any>(obj: O, seenObjects: Map<any, any>): O {
+function cloneFunc<O extends any>(obj: O, seenObjects: Map<any, O>): O {
     if (!isObject(obj)) {
         return obj;
     }
 
     // Don't create a new object, instead simple use the one we created when we first
     // encountered the original object. Stops recursion when encountering a cycle.
-    const o: undefined | O = seenObjects.get(obj);
+    const o = seenObjects.get(obj);
 
     if (o !== undefined) {
+        // Just to say this explicitly: We need to return the new copy, not "obj"
         return o;
     }
 
-    let objectClone: O;
+    let objectClone;
 
     // Since we got past the recursion stopping "if" statements above we must have an object.
     const Constructor = obj.constructor;
@@ -117,8 +118,8 @@ function cloneFunc<O extends any>(obj: O, seenObjects: Map<any, any>): O {
  * {@link https://stackoverflow.com/q/728360/544779|SO: How do I correctly clone a JavaScript object?}
  *
  * @static
- * @param {Object} objectToBeCloned - The object to be cloned is not changed by this function
- * @returns {Object} Returns a new object which is a clone of the given object's enumerable
+ * @param {object} objectToBeCloned - The object to be cloned is not changed by this function
+ * @returns {object} Returns a new object which is a clone of the given object's enumerable
  * properties
  */
 export function clone<O extends any>(objectToBeCloned: O): O {

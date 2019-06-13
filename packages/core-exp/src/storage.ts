@@ -97,7 +97,9 @@ export interface FileCreation {
  * @property {FileCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created.
  */
-export interface UnversionedObjectResult<T extends OneUnversionedObjectTypes> {
+export interface UnversionedObjectResult<
+    T extends OneUnversionedObjectTypes = OneUnversionedObjectTypes
+> {
     readonly obj: T;
     hash: SHA256Hash;
     idHash?: void;
@@ -131,7 +133,9 @@ export interface UnversionedObjectResult<T extends OneUnversionedObjectTypes> {
  * @property {FileCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created or if a new version was added.
  */
-export interface VersionedObjectResult<T extends OneVersionedObjectTypes> {
+export interface VersionedObjectResult<
+    T extends OneVersionedObjectTypes = OneVersionedObjectTypes
+> {
     readonly obj: T;
     hash: SHA256Hash;
     idHash: SHA256Hash;
@@ -181,9 +185,7 @@ export interface VersionMapEntry {
  * @global
  * @typedef {(UnversionedObjectResult|VersionedObjectResult)} AnyObjectCreation
  */
-export type AnyObjectCreation =
-    | UnversionedObjectResult<OneUnversionedObjectTypes>
-    | VersionedObjectResult<OneVersionedObjectTypes>;
+export type AnyObjectCreation = UnversionedObjectResult | VersionedObjectResult;
 
 // ===========================================================================================
 // Plans
@@ -553,7 +555,6 @@ import {
     ReferenceToId,
     SHA256Hash
 } from '@OneCoreTypes';
-import {MICRODATA_START, calculateIdHashOfObj} from './util/object';
 import {
     CREATION_STATUS,
     SET_ACCESS_MODE,
@@ -561,6 +562,7 @@ import {
     VERSION_UPDATES
 } from './storage-base-common';
 import {readUTF8TextFile} from './system/storage-base';
+import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
 import {getAllVersionMapEntries} from './version-map-query';
 
 // ===========================================================================================

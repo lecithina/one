@@ -30,11 +30,11 @@
 
 import {AnyObject} from '@OneCoreTypes';
 import {getInstanceName} from './instance';
-import {createMessageBus, MessageBusObj} from './message-bus';
+import {createMessageBus} from './message-bus';
 import {uniqueArrayFromArray} from './util/function';
 import {getObjTypeName, isObject, isString} from './util/type-checks';
 
-const MessageBus: MessageBusObj = createMessageBus('logger');
+const MessageBus = createMessageBus('logger');
 
 const isBrowser = typeof window !== 'undefined' && getObjTypeName(window) === 'Window';
 
@@ -119,7 +119,7 @@ let printInstanceName = false;
 // Create logging functions with the id of the module that is going to use them
 // already pre-filled, and ANSI color codes as well.
 LOG_LEVELS.forEach(level => {
-    Log[level] = (id: string, ...messages: string[]): void => {
+    Log[level] = (id, ...messages) => {
         const instanceName = getInstanceName() || 'n/a';
         const name = printInstanceName ? '[' + instanceName + '] ' : '';
 
@@ -143,7 +143,7 @@ function log(type: string, src: string, messages: ReadonlyArray<unknown>): void 
     Log[level](
         src,
         messages
-            .map((msg: unknown) => {
+            .map(msg => {
                 if (isObject(msg)) {
                     // Use "duck typing" because "msg instanceof Error" would fail across execution
                     // contexts (frames, windows, node's vm.runInNewContext, etc.)
@@ -166,7 +166,7 @@ function log(type: string, src: string, messages: ReadonlyArray<unknown>): void 
                     // function.
                     const seenObjects: Set<AnyObject> = new Set();
 
-                    return JSON.stringify(msg, (_key: string, value: unknown): unknown => {
+                    return JSON.stringify(msg, (_key, value) => {
                         if (isObject(value)) {
                             if (seenObjects.has(value)) {
                                 return '[~CIRCLE-OR-DUPLICATE]';
@@ -193,7 +193,7 @@ function log(type: string, src: string, messages: ReadonlyArray<unknown>): void 
  * This function attaches the log functions for message bus message types "debug", "log",
  * "alert" and "error" to the message bus. The function take an option object parameter.
  * @static
- * @param {Object} options
+ * @param {object} options
  * @param {boolean} [options.includeInstanceName=false] - If set to true the console output is
  * going to include the name of the instance
  * @param {boolean} [options.types=['error','alert','log','debug']] - Which message types to

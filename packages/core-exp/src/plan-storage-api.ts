@@ -31,8 +31,8 @@ import {
     OneVersionedObjectTypes,
     SHA256Hash
 } from '@OneCoreTypes';
+import {isVersionedObjectType} from './object-recipes';
 import {PlanResult, PlanWritersPromises} from './plan';
-import {SimpleWriteStream} from './storage-base-common';
 import {
     AnyObjectCreation,
     FileCreation,
@@ -42,14 +42,14 @@ import {
     VersionMapUpdatePolicy,
     WriteStorageApi
 } from './storage';
-import {isVersionedObjectType} from './object-recipes';
+import {SimpleWriteStream} from './storage-base-common';
+import {storeUnversionedObject as internalStoreUnversionedObjectFn} from './storage-unversioned-objects';
+import {storeVersionedObject as internalStoreVersionedObjectFn} from './storage-versioned-objects';
 import {
     storeUnversionedObjects as internalStoreUnversionedObjectsFn,
     storeUTF8Clob
 } from './system/storage-base';
 import {createFileWriteStream, storeNodeJSReadStream} from './system/storage-streams';
-import {storeUnversionedObject as internalStoreUnversionedObjectFn} from './storage-unversioned-objects';
-import {storeVersionedObject as internalStoreVersionedObjectFn} from './storage-versioned-objects';
 import {isFunction} from './util/type-checks';
 
 /**
@@ -140,13 +140,13 @@ export function createPlanStorageAPI(
         return await writerPromise;
     }
 
-    const createSingleObjectFn = (
+    function createSingleObjectFn(
         pure: boolean
-    ): ((opt: PlanOptions, ...args: ReadonlyArray<any>) => Promise<any>) =>
-        async function(planOptions: PlanOptions, ...args: ReadonlyArray<any>): Promise<any> {
+    ): (opt: PlanOptions, ...args: ReadonlyArray<any>) => Promise<any> {
+        return async (planOptions: PlanOptions, ...args: ReadonlyArray<any>): Promise<any> => {
             checkPlanParams(planOptions);
 
-            const plan: Promise<PlanResult> = pure
+            const plan = pure
                 ? createObjectsWithPurePlan(planOptions, args)
                 : createObjectsWithImpurePlan(planOptions, args);
 
@@ -163,14 +163,15 @@ export function createPlanStorageAPI(
                 `Plan module ${planOptions.module} returned ${nrResults} objects instead of 1`
             );
         };
+    }
 
-    const createManyObjectsFn = (
+    function createManyObjectsFn(
         pure: boolean
-    ): ((opt: PlanOptions, ...args: ReadonlyArray<any>) => Promise<any[]>) =>
-        async function(planOptions: PlanOptions, ...args: ReadonlyArray<any>): Promise<any[]> {
+    ): (opt: PlanOptions, ...args: ReadonlyArray<any>) => Promise<any[]> {
+        return async (planOptions: PlanOptions, ...args: ReadonlyArray<any>): Promise<any[]> => {
             checkPlanParams(planOptions);
 
-            const plan: Promise<PlanResult> = pure
+            const plan = pure
                 ? createObjectsWithPurePlan(planOptions, args)
                 : createObjectsWithImpurePlan(planOptions, args);
 
@@ -180,6 +181,7 @@ export function createPlanStorageAPI(
 
             return planResult.results;
         };
+    }
 
     const api: WriteStorageApi = {
         storeUTF8Clob: async function(str: string): Promise<FileCreation> {

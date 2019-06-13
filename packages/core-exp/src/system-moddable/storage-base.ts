@@ -21,18 +21,17 @@
  * platform-independent.
  */
 
+import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
 // @ts-ignore
 import {File, Iterator} from 'file';
-
-import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
 import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
-import {createCryptoHash} from './crypto-helpers';
 import {
     CREATION_STATUS,
     decorateAsFileNotFoundError,
     StorageDirTypes
 } from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
+import {createCryptoHash} from './crypto-helpers';
 
 let STORAGE_BASE = '/spiffs/';
 
@@ -118,14 +117,14 @@ export function readUTF8TextFile(
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise<string> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         // Thrown inside the promise because this could legitimately happen outside of development.
         if (filename === undefined) {
             throw new TypeError('No filename given');
         }
 
         let file;
-        let contents: string;
+        let contents;
 
         try {
             file = new File(STORAGE_BASE + type.charAt(0) + filename);
@@ -166,7 +165,7 @@ export function writeUTF8TextFile(
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise<FileCreationStatus> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         // Errors created inside the promise because this could legitimately happen in production.
         if (contents === undefined) {
             throw new TypeError('No contents given');
@@ -176,7 +175,7 @@ export function writeUTF8TextFile(
             throw new TypeError('No filename given');
         }
 
-        const path: string = STORAGE_BASE + type.charAt(0) + filename;
+        const path = STORAGE_BASE + type.charAt(0) + filename;
 
         if (File.exists(path)) {
             return resolve(CREATION_STATUS.EXISTS);
@@ -223,7 +222,7 @@ export function writeUTF8SystemMapFile(
     filename: string,
     type: 'version-maps' | 'reverse-maps'
 ): Promise<FileCreationStatus> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         // Errors created inside the promise because this could legitimately happen in production.
         if (contents === undefined) {
             throw new TypeError('No contents given');
@@ -239,7 +238,7 @@ export function writeUTF8SystemMapFile(
             );
         }
 
-        const path: string = STORAGE_BASE + type.charAt(0) + filename;
+        const path = STORAGE_BASE + type.charAt(0) + filename;
 
         let file;
 
@@ -282,7 +281,7 @@ export function appendUTF8SystemMapFile(
     filename: string,
     type: 'reverse-maps' | 'version-maps'
 ): Promise<FileCreationStatus> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         // Errors created inside the promise because this could legitimately happen in production.
         if (contents === undefined) {
             throw new TypeError('No contents given');
@@ -298,7 +297,7 @@ export function appendUTF8SystemMapFile(
             );
         }
 
-        const path: string = STORAGE_BASE + type.charAt(0) + filename;
+        const path = STORAGE_BASE + type.charAt(0) + filename;
 
         let file;
 
@@ -342,13 +341,13 @@ export function getNCharacters(
     position: number = 0,
     length: number = 100
 ): Promise<string> {
-    return new Promise((resolve, reject): void => {
+    return new Promise((resolve, reject) => {
         if (filename === undefined) {
             throw new TypeError('No filename given');
         }
 
         let file;
-        let contents: string;
+        let contents;
 
         try {
             file = new File(STORAGE_BASE + 'o' + filename);
@@ -393,7 +392,7 @@ export async function exists( // eslint-disable-line require-await
  * @returns {Promise<string[]>}
  */
 export function listAllObjectHashes(): Promise<SHA256Hash[]> {
-    return new Promise((resolve, _reject): void => {
+    return new Promise((resolve, _reject) => {
         resolve(readdir() as SHA256Hash[]);
     });
 }
@@ -403,7 +402,7 @@ export function listAllObjectHashes(): Promise<SHA256Hash[]> {
  * @returns {Promise<string[]>}
  */
 export function listAllIdHashes(): Promise<SHA256Hash[]> {
-    return new Promise((resolve, _reject): void => {
+    return new Promise((resolve, _reject) => {
         resolve(readdir('v') as SHA256Hash[]);
     });
 }
@@ -413,7 +412,7 @@ export function listAllIdHashes(): Promise<SHA256Hash[]> {
  * @returns {Promise<string[]>}
  */
 export function listAllReverseMapNames(): Promise<string[]> {
-    return new Promise((resolve, _reject): void => {
+    return new Promise((resolve, _reject) => {
         resolve(readdir('r'));
     });
 }
@@ -428,8 +427,7 @@ export function listAllReverseMapNames(): Promise<string[]> {
  * if the given string does not look like ONE object microdata
  */
 export async function getFileType(hash: SHA256Hash): Promise<string | 'BINARY'> {
-    const firstChars: string = await getNCharacters(hash);
-
+    const firstChars = await getNCharacters(hash);
     return getTypeFromMicrodata(firstChars);
 }
 
@@ -452,8 +450,8 @@ export async function storeUTF8Clob(str: string): Promise<FileCreation> {
     }
 
     // The name for the microdata object is the crypto-hash over its text representation
-    const hash: SHA256Hash = await createCryptoHash(str);
-    const status: FileCreationStatus = await writeUTF8TextFile(str, hash);
+    const hash = await createCryptoHash(str);
+    const status = await writeUTF8TextFile(str, hash);
 
     return {
         hash,
