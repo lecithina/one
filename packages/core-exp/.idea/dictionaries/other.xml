@@ -74,6 +74,7 @@
       <w>struct</w>
       <w>thenable</w>
       <w>timeline</w>
+      <w>transpilation</w>
       <w>truthy</w>
       <w>tuples</w>
       <w>uidnext</w>
