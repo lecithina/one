@@ -1,6 +1,14 @@
 /* eslint-disable no-console, arrow-parens, no-await-in-loop, @typescript-eslint/no-var-requires */
 
-import {Instance, Person, Plan, Recipe, SHA256Hash} from '@OneCoreTypes';
+import {
+    Instance,
+    Person,
+    Plan,
+    Recipe,
+    SHA256Hash,
+    OneTest$KeyValueMap,
+    OneTest$Email
+} from '@OneCoreTypes';
 
 import {expect} from 'chai';
 
@@ -11,11 +19,11 @@ import * as ObjectRecipes from '../lib/object-recipes';
 import {convertObjToMicrodata} from '../lib/object-to-microdata';
 import {calculatePlanHash} from '../lib/plan-hash';
 import {
-    AnyObjectCreation,
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughPurePlan,
     CREATION_STATUS,
     getObject,
+    getObjectByIdHash,
     getObjectByIdObj,
     getObjectWithType,
     listVersionsByIdObj,
@@ -191,7 +199,9 @@ describe('Storage base test', () => {
      */
     async function objectCreationModule(
         WriteStorage: WriteStorageApi
-    ): Promise<Array<AnyObjectCreation>> {
+    ): Promise<
+        [UnversionedObjectResult<OneTest$KeyValueMap>, VersionedObjectResult<OneTest$Email>]
+    > {
         const blobStream = WriteStorage.createFileWriteStream();
 
         blobStream.promise.catch((err: any) => console.log(err));
@@ -263,8 +273,9 @@ describe('Storage base test', () => {
         return Promise.all([unversionedResult, versionedResult]);
     }
 
-    it('should store various objects', async () => {
-        // CREATE TEST MODULE
+    async function createTestObjects(): Promise<
+        [UnversionedObjectResult<OneTest$KeyValueMap>, VersionedObjectResult<OneTest$Email>]
+    > {
         const moduleCode =
             '"use strict;"\n' +
             'module.exports.createObjects = ' +
@@ -276,20 +287,20 @@ describe('Storage base test', () => {
         );
         expect(codeCreationResult.obj.type).to.equal('Module');
         expect(codeCreationResult.obj.name).to.equal('@module/CreateVariousObjects');
-        expect(codeCreationResult.obj.requires).to.deep.equal([]);
-        expect(codeCreationResult.obj.code).to.deep.equal({
+        expect(codeCreationResult.obj.requires || []).to.deep.equal([]);
+        expect(codeCreationResult.obj.code || []).to.deep.equal({
             type: 'ReferenceToClob',
             hash: await CryptoHelpers.createCryptoHash(moduleCode)
         });
 
-        // EXECUTE TEST MODULE
-        const planResults: Array<AnyObjectCreation> = await createManyObjectsThroughPurePlan({
+        return (await createManyObjectsThroughPurePlan({
             module: '@module/CreateVariousObjects',
             versionMapPolicy: {'*': VERSION_UPDATES.NONE}
-        });
+        })) as [UnversionedObjectResult<OneTest$KeyValueMap>, VersionedObjectResult<OneTest$Email>];
+    }
 
-        // console.log(planResults);
-
+    it('should store various objects', async () => {
+        const planResults = await createTestObjects();
         expect(planResults.length).to.equal(2);
     });
 
@@ -428,6 +439,23 @@ describe('Storage base test', () => {
     // ======================================================================================
     // VERSIONED TESTS
     // ======================================================================================
+
+    it('should load versioned object by ID object', async () => {
+        const [, emailCreationResult] = await createTestObjects();
+
+        const email = await getObjectByIdObj({
+            type: 'OneTest$Email',
+            messageID: 'dummy-123.123@dummy.com'
+        });
+
+        expect(email.obj).to.deep.equal(emailCreationResult.obj);
+    });
+
+    it('should load versioned object by ID hash', async () => {
+        const [, emailCreationResult] = await createTestObjects();
+        const email = await getObjectByIdHash(emailCreationResult.idHash, 'OneTest$Email');
+        expect(email.obj).to.deep.equal(emailCreationResult.obj);
+    });
 
     it('should FAIL to load non-existing versioned object', async () => {
         try {

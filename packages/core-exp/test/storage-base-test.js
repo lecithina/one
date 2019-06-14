@@ -187,22 +187,26 @@ describe('Storage base test', () => {
     return Promise.all([unversionedResult, versionedResult]);
   }
 
-  it('should store various objects', async () => {
+  async function createTestObjects() {
     const moduleCode = '"use strict;"\n' + 'module.exports.createObjects = ' + (await objectCreationModule.toString());
     const codeCreationResult = await StorageTestInit.createCodeModule('CreateVariousObjects', moduleCode);
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/CreateVariousObjects');
-    (0, _chai.expect)(codeCreationResult.obj.requires).to.deep.equal([]);
-    (0, _chai.expect)(codeCreationResult.obj.code).to.deep.equal({
+    (0, _chai.expect)(codeCreationResult.obj.requires || []).to.deep.equal([]);
+    (0, _chai.expect)(codeCreationResult.obj.code || []).to.deep.equal({
       type: 'ReferenceToClob',
       hash: await CryptoHelpers.createCryptoHash(moduleCode)
     });
-    const planResults = await (0, _storage.createManyObjectsThroughPurePlan)({
+    return await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@module/CreateVariousObjects',
       versionMapPolicy: {
         '*': _storage.VERSION_UPDATES.NONE
       }
     });
+  }
+
+  it('should store various objects', async () => {
+    const planResults = await createTestObjects();
     (0, _chai.expect)(planResults.length).to.equal(2);
   });
   it('should FAIL to store a versioned object unversioned', async () => {
@@ -300,6 +304,19 @@ describe('Storage base test', () => {
     })))).to.deep.equal({
       isFileNotFoundError: true
     });
+  });
+  it('should load versioned object by ID object', async () => {
+    const [, emailCreationResult] = await createTestObjects();
+    const email = await (0, _storage.getObjectByIdObj)({
+      type: 'OneTest$Email',
+      messageID: 'dummy-123.123@dummy.com'
+    });
+    (0, _chai.expect)(email.obj).to.deep.equal(emailCreationResult.obj);
+  });
+  it('should load versioned object by ID hash', async () => {
+    const [, emailCreationResult] = await createTestObjects();
+    const email = await (0, _storage.getObjectByIdHash)(emailCreationResult.idHash, 'OneTest$Email');
+    (0, _chai.expect)(email.obj).to.deep.equal(emailCreationResult.obj);
   });
   it('should FAIL to load non-existing versioned object', async () => {
     try {
