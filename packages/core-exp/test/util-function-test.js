@@ -208,7 +208,6 @@ describe('Function helpers tests', () => {
       error = err;
     }
 
-    ;
     const {
       throttled
     } = (0, _function.throttleWithFixedDelay)(testFn, DELAY, onError);
