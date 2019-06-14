@@ -1,6 +1,7 @@
 {
     "compilerOptions": {
         "noEmit": false,
+        "alwaysStrict": true,
         "outDir": "lib",
         "isolatedModules": false,
         "moduleResolution": "node",
@@ -12,7 +13,7 @@
         "esModuleInterop": true,
         "lib": ["esnext", "dom"],
         "module": "es2015",
-        "target": "ESNext",
+        "target": "esnext",
         "strict": true,
         "newLine": "LF",
         "allowJs": false,
