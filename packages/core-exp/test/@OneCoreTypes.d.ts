@@ -1,5 +1,5 @@
+/* eslint-disable @typescript-eslint/class-name-casing */
 declare module '@OneCoreTypes' {
-
     export interface OneUnversionedObjectInterfaces {
         OneTest$KeyValueMap: OneTest$KeyValueMap;
         OneTest$NestedKeyValueMap: OneTest$NestedKeyValueMap;
@@ -35,7 +35,7 @@ declare module '@OneCoreTypes' {
         name: string;
         keyJsType?: string;
         valueJsType?: string;
-        item: Array<{key: string, value: any[]}>
+        item: Array<{key: string; value: any[]}>;
     }
 
     export interface OneTest$NestedKeyValueMap {
@@ -94,9 +94,9 @@ declare module '@OneCoreTypes' {
     export interface OneTest$VersionedReferenceTest {
         type: 'OneTest$VersionedReferenceTest';
         name: string;
-        versionedRef?: Array<{type: 'Reference', hash: string}>;
-        unversionedRef?: Array<{type: 'Reference', hash: string}>;
-        idRef?: Array<{type: 'ReferenceToId', idHash: string}>;
+        versionedRef?: Array<{type: 'Reference'; hash: string}>;
+        unversionedRef?: Array<{type: 'Reference'; hash: string}>;
+        idRef?: Array<{type: 'ReferenceToId'; idHash: string}>;
         clob?: string[];
         blob?: string[];
     }
@@ -104,12 +104,12 @@ declare module '@OneCoreTypes' {
     export interface OneTest$Matryoschka {
         type: 'OneTest$Matryoschka';
         name?: string;
-        child?: Array<{type: 'Reference', hash: string} | OneTest$Matryoschka>;
+        child?: Array<{type: 'Reference'; hash: string} | OneTest$Matryoschka>;
     }
 
     export interface OneTest$IdPropIsReference {
         type: 'OneTest$IdPropIsReference';
-        id1: Array<{type: 'Reference', hash: string} | {type: 'Person', email: string}>;
+        id1: Array<{type: 'Reference'; hash: string} | {type: 'Person'; email: string}>;
         /*
         id2: Array<{inner: {type: 'Reference', hash: string} | {type: 'Person', email: string}}>;
          */
@@ -130,13 +130,12 @@ declare module '@OneCoreTypes' {
     export interface OneTest$ClobAttachment {
         type: 'OneTest$ClobAttachment';
         dataType: string;
-        data: {type: 'ReferenceToClob', hash: string};
+        data: {type: 'ReferenceToClob'; hash: string};
     }
 
     export interface OneTest$BlobAttachment {
         type: 'OneTest$BlobAttachment';
         dataType: string;
-        data: {type: 'ReferenceToBlob', hash: string};
+        data: {type: 'ReferenceToBlob'; hash: string};
     }
-
 }

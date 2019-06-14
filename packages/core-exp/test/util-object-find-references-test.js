@@ -6,11 +6,11 @@ var sinon = require("sinon");
 
 var _microdataToObject = require("../lib/microdata-to-object");
 
+var StorageUnversionedObjects = require("../lib/storage-unversioned-objects");
+
 var CryptoHelpers = require("../lib/system/crypto-helpers");
 
 var ObjectFindReferences = require("../lib/util/object-find-links");
-
-var StorageUnversionedObjects = require("../lib/storage-unversioned-objects");
 
 var _typeChecks = require("../lib/util/type-checks");
 

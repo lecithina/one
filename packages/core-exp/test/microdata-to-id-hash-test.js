@@ -2,13 +2,13 @@
 
 var _chai = require("chai");
 
-var CryptoHelpers = require("../lib/system/crypto-helpers");
-
 var MicrodataToIdHash = require("../lib/microdata-to-id-hash");
 
-var ObjectUtils = require("../lib/util/object");
+var _storage = require("../lib/storage");
 
-var Storage = require("../lib/storage");
+var CryptoHelpers = require("../lib/system/crypto-helpers");
+
+var ObjectUtils = require("../lib/util/object");
 
 var StorageTestInit = require("./_storage-helpers");
 
@@ -92,10 +92,10 @@ describe('Microdata to ID-hash tests', () => {
       type: 'ReferenceToClob',
       hash: await CryptoHelpers.createCryptoHash(moduleCode)
     });
-    testObjs = await Storage.createManyObjectsThroughPurePlan({
+    testObjs = await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@module/TestObjsCreation',
       versionMapPolicy: {
-        '*': Storage.VERSION_UPDATES.NONE
+        '*': _storage.VERSION_UPDATES.NONE
       }
     });
   });

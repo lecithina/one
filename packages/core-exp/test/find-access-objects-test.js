@@ -2,8 +2,6 @@
 
 var _chai = require("chai");
 
-var Storage = require("../lib/storage");
-
 var CryptoHelpers = require("../lib/system/crypto-helpers");
 
 var ObjectUtils = require("../lib/util/object");
@@ -11,6 +9,8 @@ var ObjectUtils = require("../lib/util/object");
 var FindAccessObjects = require("../lib/find-access-objects");
 
 var TypeChecks = require("../lib/util/type-checks");
+
+var _storage = require("../lib/storage");
 
 var StorageTestInit = require("./_storage-helpers");
 
@@ -164,16 +164,16 @@ describe('Find accessible objects test', () => {
       email3Hash = await ObjectUtils.calculateHashOfObj(email3);
       email3IdHash = await ObjectUtils.calculateIdHashOfObj(email3);
       unversionedObjHash = await ObjectUtils.calculateHashOfObj(unversionedObj);
-      await Storage.createManyObjectsThroughPurePlan({
+      await (0, _storage.createManyObjectsThroughPurePlan)({
         module: '@one/identity',
         versionMapPolicy: {
-          '*': Storage.VERSION_UPDATES.NONE
+          '*': _storage.VERSION_UPDATES.NONE
         }
       }, person1, person2, person3, email1, email2, email3, unversionedObj);
-      const refObjResult = await Storage.createSingleObjectThroughPurePlan({
+      const refObjResult = await (0, _storage.createSingleObjectThroughPurePlan)({
         module: '@one/identity',
         versionMapPolicy: {
-          '*': Storage.VERSION_UPDATES.NONE
+          '*': _storage.VERSION_UPDATES.NONE
         }
       }, {
         type: 'OneTest$ReferenceTest',
@@ -217,10 +217,10 @@ describe('Find accessible objects test', () => {
     (0, _chai.expect)(accessibleHashes2).to.deep.equal([]);
   });
   it('should create access rights', async () => {
-    const accessResult = await Storage.createManyObjectsThroughPurePlan({
+    const accessResult = await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@one/access',
       versionMapPolicy: {
-        '*': Storage.VERSION_UPDATES.NONE_IF_LATEST
+        '*': _storage.VERSION_UPDATES.NONE_IF_LATEST
       }
     }, [{
       object: {
@@ -234,7 +234,7 @@ describe('Find accessible objects test', () => {
         type: 'ReferenceToId',
         idHash: person2IdHash
       }],
-      mode: Storage.SET_ACCESS_MODE.REPLACE
+      mode: _storage.SET_ACCESS_MODE.REPLACE
     }, {
       object: {
         type: 'Reference',
@@ -244,7 +244,7 @@ describe('Find accessible objects test', () => {
         type: 'ReferenceToId',
         idHash: person1IdHash
       }],
-      mode: Storage.SET_ACCESS_MODE.REPLACE
+      mode: _storage.SET_ACCESS_MODE.REPLACE
     }, {
       object: {
         type: 'Reference',
@@ -254,7 +254,7 @@ describe('Find accessible objects test', () => {
         type: 'ReferenceToId',
         idHash: person2IdHash
       }],
-      mode: Storage.SET_ACCESS_MODE.REPLACE
+      mode: _storage.SET_ACCESS_MODE.REPLACE
     }, {
       object: {
         type: 'Reference',
@@ -264,7 +264,7 @@ describe('Find accessible objects test', () => {
         type: 'ReferenceToId',
         idHash: person1IdHash
       }],
-      mode: Storage.SET_ACCESS_MODE.REPLACE
+      mode: _storage.SET_ACCESS_MODE.REPLACE
     }, {
       object: {
         type: 'Reference',
@@ -274,7 +274,7 @@ describe('Find accessible objects test', () => {
         type: 'ReferenceToId',
         idHash: person2IdHash
       }],
-      mode: Storage.SET_ACCESS_MODE.REPLACE
+      mode: _storage.SET_ACCESS_MODE.REPLACE
     }]);
     (0, _chai.expect)(accessResult.length).to.equal(5);
     (0, _chai.expect)(accessResult[0].obj).to.deep.equal({
@@ -435,10 +435,10 @@ describe('Find accessible objects test', () => {
         idHash: person2IdHash
       }]
     };
-    const groupResult = await Storage.createSingleObjectThroughPurePlan({
+    const groupResult = await (0, _storage.createSingleObjectThroughPurePlan)({
       module: '@one/identity',
       versionMapPolicy: {
-        '*': Storage.VERSION_UPDATES.NONE_IF_LATEST
+        '*': _storage.VERSION_UPDATES.NONE_IF_LATEST
       }
     }, group);
     (0, _chai.expect)(typeof groupResult.timestamp).to.equal('number');
@@ -449,10 +449,10 @@ describe('Find accessible objects test', () => {
       status: 'new',
       timestamp: groupResult.timestamp
     });
-    const accessResult = await Storage.createSingleObjectThroughPurePlan({
+    const accessResult = await (0, _storage.createSingleObjectThroughPurePlan)({
       module: '@one/access',
       versionMapPolicy: {
-        '*': Storage.VERSION_UPDATES.NONE_IF_LATEST
+        '*': _storage.VERSION_UPDATES.NONE_IF_LATEST
       }
     }, [{
       object: {
@@ -467,7 +467,7 @@ describe('Find accessible objects test', () => {
         type: 'ReferenceToId',
         idHash: groupResult.idHash
       }],
-      mode: Storage.SET_ACCESS_MODE.REPLACE
+      mode: _storage.SET_ACCESS_MODE.REPLACE
     }]);
     const expectedAccessObj = {
       type: 'AccessMutable',
@@ -560,7 +560,7 @@ describe('Find accessible objects test', () => {
       const {
         hash
       } = _ref;
-      const accessObj = await Storage.getObjectWithType(hash, ['Access', 'AccessMutable']);
+      const accessObj = await (0, _storage.getObjectWithType)(hash, ['Access', 'AccessMutable']);
       (0, _chai.expect)((await FindAccessObjects.isAccessObjectForPerson(person1IdHash, accessObj))).to.be.true;
     }
 
@@ -568,7 +568,7 @@ describe('Find accessible objects test', () => {
       const {
         hash
       } = _ref2;
-      const accessObj = await Storage.getObjectWithType(hash, ['Access', 'AccessMutable']);
+      const accessObj = await (0, _storage.getObjectWithType)(hash, ['Access', 'AccessMutable']);
       (0, _chai.expect)((await FindAccessObjects.isAccessObjectForPerson(person2IdHash, accessObj))).to.be.true;
     }
 
@@ -576,7 +576,7 @@ describe('Find accessible objects test', () => {
       const {
         hash
       } = _ref3;
-      const accessObj = await Storage.getObjectWithType(hash, ['Access', 'AccessMutable']);
+      const accessObj = await (0, _storage.getObjectWithType)(hash, ['Access', 'AccessMutable']);
       (0, _chai.expect)((await FindAccessObjects.isAccessObjectForPerson(person3IdHash, accessObj))).to.be.false;
     }
   });

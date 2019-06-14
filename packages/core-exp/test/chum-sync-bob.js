@@ -1,25 +1,29 @@
 "use strict";
 
-var ObjectUtils = require("../lib/util/object");
-
 var _messageBus = require("../lib/message-bus");
+
+var _moduleLoader = require("../lib/module-loader");
 
 var _storage = require("../lib/storage");
 
-var StorageHelpers = require("./_storage-helpers");
+var _object = require("../lib/util/object");
 
-var TypeChecks = require("../lib/util/type-checks");
+var _typeChecks = require("../lib/util/type-checks");
 
 var _chumSyncCommon = require("./_chum-sync-common");
 
-var ModuleLoader = require("../lib/module-loader");
+var StorageHelpers = require("./_storage-helpers");
 
 const MessageBus = (0, _messageBus.createMessageBus)('test:chum-sync-bob');
 let Conf;
 let waitedForInit = false;
 
 function send(obj) {
-  return process.send(JSON.stringify(obj, _chumSyncCommon.errObjConverter));
+  if (!(0, _typeChecks.isFunction)(process.send)) {
+    throw new Error('process.send is not defined');
+  }
+
+  process.send(JSON.stringify(obj, _chumSyncCommon.errObjConverter));
 }
 
 async function init() {
@@ -48,7 +52,7 @@ async function emptyChum() {
     chumName: 'MochaTest',
     localInstanceName: Conf.bob.instance.name,
     remoteInstanceName: Conf.alice.instance.name,
-    personIdForAuthAtRemote: await ObjectUtils.calculateIdHashOfObj(Conf.bob.person),
+    personIdForAuthAtRemote: await (0, _object.calculateIdHashOfObj)(Conf.bob.person),
     secretForAuthAtRemote: Conf.bob.person.secret,
     getStopFunction: ignore => undefined,
     keepRunning: false
@@ -74,7 +78,7 @@ async function onGoingChum() {
     chumName: 'MochaTest',
     localInstanceName: Conf.bob.instance.name,
     remoteInstanceName: Conf.alice.instance.name,
-    personIdForAuthAtRemote: await ObjectUtils.calculateIdHashOfObj(Conf.bob.person),
+    personIdForAuthAtRemote: await (0, _object.calculateIdHashOfObj)(Conf.bob.person),
     secretForAuthAtRemote: Conf.bob.person.secret,
     getStopFunction: ignore => undefined,
     keepRunning: true,
@@ -94,7 +98,7 @@ process.on('message', msg => {
             id: msg.id
           })).catch(err => {
             MessageBus.send('error', err);
-            send({
+            return send({
               id: msg.id,
               error: err
             });
@@ -109,7 +113,7 @@ process.on('message', msg => {
             data: result
           })).catch(err => {
             MessageBus.send('error', err);
-            send({
+            return send({
               id: msg.id,
               error: err
             });
@@ -124,7 +128,7 @@ process.on('message', msg => {
             data: result
           })).catch(err => {
             MessageBus.send('error', err);
-            send({
+            return send({
               id: msg.id,
               error: err
             });
@@ -135,12 +139,12 @@ process.on('message', msg => {
       case _chumSyncCommon.FUNCTION.checkExistence:
         {
           MessageBus.send('log', 'Running "checkExistence"');
-          (0, _chumSyncCommon.checkExistence)(TypeChecks.ensureHash(msg.data)).then(result => send({
+          (0, _chumSyncCommon.checkExistence)((0, _typeChecks.ensureHash)(msg.data)).then(result => send({
             id: msg.id,
             data: result
           })).catch(err => {
             MessageBus.send('error', err);
-            send({
+            return send({
               id: msg.id,
               error: err
             });
@@ -156,7 +160,7 @@ process.on('message', msg => {
             data: result
           })).catch(err => {
             MessageBus.send('error', err);
-            send({
+            return send({
               id: msg.id,
               error: err
             });
@@ -172,7 +176,7 @@ process.on('message', msg => {
             data: result
           })).catch(err => {
             MessageBus.send('error', err);
-            send({
+            return send({
               id: msg.id,
               error: err
             });
@@ -187,20 +191,11 @@ process.on('message', msg => {
             data: result
           })).catch(err => {
             MessageBus.send('error', err);
-            send({
+            return send({
               id: msg.id,
               error: err
             });
           });
-          break;
-        }
-
-      case _chumSyncCommon.FUNCTION.performanceInfo:
-        {
-          if (!TypeChecks.isNumber(msg.data)) {
-            return MessageBus.send('error', new Error('msg.data is not a number'));
-          }
-
           break;
         }
 
@@ -210,9 +205,9 @@ process.on('message', msg => {
             moduleName,
             fnName
           } = msg.data;
-          ModuleLoader.load(moduleName).then(() => {
-            const module = ModuleLoader.requireModule(moduleName);
-            send({
+          (0, _moduleLoader.load)(moduleName).then(() => {
+            const module = (0, _moduleLoader.requireModule)(moduleName);
+            return send({
               id: msg.id,
               data: module.hasOwnProperty(fnName)
             });

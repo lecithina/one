@@ -22,15 +22,17 @@ describe('Promise helpers tests', () => {
     // });
 
     it('should timeout a promise that takes too long to produce a result', async () => {
-        const makeDelayedResolvingPromise = () =>
-            new Promise(resolve => {
+        function makeDelayedResolvingPromise(): Promise<42> {
+            return new Promise(resolve => {
                 setTimeout(() => resolve(42), 5);
             });
+        }
 
-        const makeDelayedRejectingPromise = () =>
-            new Promise((_resolve, reject) => {
+        function makeDelayedRejectingPromise(): Promise<void> {
+            return new Promise((_resolve, reject) => {
                 setTimeout(() => reject(new Error('Aborted')), 5);
             });
+        }
 
         let result;
 
@@ -122,7 +124,9 @@ describe('Promise helpers tests', () => {
     });
 
     it('should retry and reject a rejecting promise-returning function', async () => {
-        const fn = () => Promise.reject(new Error());
+        function fn(): Promise<void> {
+            return Promise.reject(new Error());
+        }
 
         return expect(
             (await PromiseUtils.retry(fn, {delay: 10, retries: 3, delayMultiplier: 1}).catch(
@@ -134,10 +138,10 @@ describe('Promise helpers tests', () => {
     it('should retry and finally resolve a promise-returning function', async () => {
         let count = 0;
 
-        const fn = () => {
+        function fn(): Promise<42> {
             // noinspection IncrementDecrementResultUsedJS
             return count++ === 3 ? Promise.resolve(42) : Promise.reject(Error('foo'));
-        };
+        }
 
         return expect(
             await PromiseUtils.retry(fn, {delay: 10, retries: 3, delayMultiplier: 1})

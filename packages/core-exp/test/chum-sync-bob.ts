@@ -1,14 +1,16 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
-import * as ObjectUtils from '../lib/util/object';
+import {AnyObject, Chum} from '@OneCoreTypes';
 import {createMessageBus} from '../lib/message-bus';
+import {load, requireModule} from '../lib/module-loader';
 import {
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughImpurePlan,
-    VERSION_UPDATES
+    VERSION_UPDATES,
+    VersionedObjectResult
 } from '../lib/storage';
-import * as StorageHelpers from './_storage-helpers';
-import * as TypeChecks from '../lib/util/type-checks';
+import {calculateIdHashOfObj} from '../lib/util/object';
+import {ensureHash, isFunction} from '../lib/util/type-checks';
 
 import {
     checkExistence,
@@ -18,12 +20,10 @@ import {
     getConfiguration,
     grantAccess
 } from './_chum-sync-common';
+import * as StorageHelpers from './_storage-helpers';
 
 // import {start} from '../lib/logger';
 // start({includeInstanceName: true, types: ['error']});
-
-import * as ModuleLoader from '../lib/module-loader';
-import {AnyObject} from '@OneCoreTypes';
 
 const MessageBus = createMessageBus('test:chum-sync-bob');
 
@@ -34,14 +34,18 @@ let waitedForInit = false;
  * @param {ProcessComResponse} obj
  * @returns {boolean}
  */
-function send(obj: AnyObject) {
-    return (<any>process).send(JSON.stringify(obj, errObjConverter));
+function send(obj: AnyObject): void {
+    if (!isFunction(process.send)) {
+        throw new Error('process.send is not defined');
+    }
+
+    process.send(JSON.stringify(obj, errObjConverter));
 }
 
 /**
  * @returns {Promise<void>}
  */
-async function init() {
+async function init(): Promise<void> {
     MessageBus.send('log', 'init');
 
     Conf = await getConfiguration();
@@ -66,7 +70,7 @@ async function init() {
 /**
  * @returns {Promise<VersionedObjectResult<Chum>>}
  */
-async function emptyChum() {
+async function emptyChum(): Promise<void> {
     MessageBus.send('log', 'Running "emptyChum"');
 
     if (!waitedForInit) {
@@ -80,7 +84,7 @@ async function emptyChum() {
         chumName: 'MochaTest',
         localInstanceName: Conf.bob.instance.name,
         remoteInstanceName: Conf.alice.instance.name,
-        personIdForAuthAtRemote: await ObjectUtils.calculateIdHashOfObj(Conf.bob.person),
+        personIdForAuthAtRemote: await calculateIdHashOfObj(Conf.bob.person),
         secretForAuthAtRemote: Conf.bob.person.secret,
         getStopFunction: (ignore: any) => undefined,
         keepRunning: false
@@ -101,7 +105,7 @@ async function emptyChum() {
 /**
  * @returns {Promise<VersionedObjectResult<Chum>>}
  */
-async function onGoingChum() {
+async function onGoingChum(): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send('log', 'Running "onGoingChum"');
 
     return createSingleObjectThroughImpurePlan(
@@ -112,7 +116,7 @@ async function onGoingChum() {
             chumName: 'MochaTest',
             localInstanceName: Conf.bob.instance.name,
             remoteInstanceName: Conf.alice.instance.name,
-            personIdForAuthAtRemote: await ObjectUtils.calculateIdHashOfObj(Conf.bob.person),
+            personIdForAuthAtRemote: await calculateIdHashOfObj(Conf.bob.person),
             secretForAuthAtRemote: Conf.bob.person.secret,
             getStopFunction: (ignore: any) => undefined,
             keepRunning: true,
@@ -133,7 +137,7 @@ process.on('message', msg => {
                     .then(() => send({id: msg.id}))
                     .catch(err => {
                         MessageBus.send('error', err);
-                        send({id: msg.id, error: err});
+                        return send({id: msg.id, error: err});
                     });
                 break;
             }
@@ -143,7 +147,7 @@ process.on('message', msg => {
                     .then(result => send({id: msg.id, data: result}))
                     .catch((err: any) => {
                         MessageBus.send('error', err);
-                        send({id: msg.id, error: err});
+                        return send({id: msg.id, error: err});
                     });
                 break;
             }
@@ -153,7 +157,7 @@ process.on('message', msg => {
                     .then(result => send({id: msg.id, data: result}))
                     .catch(err => {
                         MessageBus.send('error', err);
-                        send({id: msg.id, error: err});
+                        return send({id: msg.id, error: err});
                     });
                 break;
             }
@@ -161,11 +165,11 @@ process.on('message', msg => {
             case FUNCTION.checkExistence: {
                 MessageBus.send('log', 'Running "checkExistence"');
 
-                checkExistence(TypeChecks.ensureHash(msg.data))
+                checkExistence(ensureHash(msg.data))
                     .then(result => send({id: msg.id, data: result}))
                     .catch(err => {
                         MessageBus.send('error', err);
-                        send({id: msg.id, error: err});
+                        return send({id: msg.id, error: err});
                     });
                 break;
             }
@@ -177,7 +181,7 @@ process.on('message', msg => {
                     .then(result => send({id: msg.id, data: result}))
                     .catch(err => {
                         MessageBus.send('error', err);
-                        send({id: msg.id, error: err});
+                        return send({id: msg.id, error: err});
                     });
                 break;
             }
@@ -189,7 +193,7 @@ process.on('message', msg => {
                     .then(result => send({id: msg.id, data: result}))
                     .catch(err => {
                         MessageBus.send('error', err);
-                        send({id: msg.id, error: err});
+                        return send({id: msg.id, error: err});
                     });
                 break;
             }
@@ -199,25 +203,18 @@ process.on('message', msg => {
                     .then(result => send({id: msg.id, data: result}))
                     .catch(err => {
                         MessageBus.send('error', err);
-                        send({id: msg.id, error: err});
+                        return send({id: msg.id, error: err});
                     });
-                break;
-            }
-
-            case FUNCTION.performanceInfo: {
-                if (!TypeChecks.isNumber(msg.data)) {
-                    return MessageBus.send('error', new Error('msg.data is not a number'));
-                }
                 break;
             }
 
             case FUNCTION.moduleTest: {
                 const {moduleName, fnName} = msg.data;
 
-                ModuleLoader.load(moduleName).then(() => {
-                    const module = ModuleLoader.requireModule(moduleName) as AnyObject;
+                load(moduleName).then(() => {
+                    const module = requireModule(moduleName) as AnyObject;
                     // module[fnName]('blob');
-                    send({id: msg.id, data: module.hasOwnProperty(fnName)});
+                    return send({id: msg.id, data: module.hasOwnProperty(fnName)});
                 });
                 break;
             }

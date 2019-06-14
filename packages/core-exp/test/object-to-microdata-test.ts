@@ -3,19 +3,19 @@
 import {SHA256Hash} from '@OneCoreTypes';
 
 import {expect} from 'chai';
-
-import {ORDERED_BY} from '../lib/recipes';
 import {convertObjToMicrodata} from '../lib/object-to-microdata';
 
-import * as TestTypes from './_register-types';
+import {ORDERED_BY} from '../lib/recipes';
+
+import {addTestTypes} from './_register-types';
 
 describe('Object to Microdata conversion tests', () => {
     before(() => {
-        TestTypes.addTestTypes();
+        addTestTypes();
     });
 
     it('should convert JS "OneTest$Email" object to microdata', () => {
-        const microdata/*: string*/ = convertObjToMicrodata({
+        const microdata /*: string*/ = convertObjToMicrodata({
             type: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com',
             // "from" is an array. TEST: Is the value automatically converted to an array?
@@ -61,94 +61,87 @@ describe('Object to Microdata conversion tests', () => {
             ]
         });
 
-        expect(microdata).to.equal([
-            /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://refin.io/OneTest$Email">',
+        expect(microdata).to.equal(
+            [
+                /*eslint-disable indent*/ // @formatter:off
+                '<span itemscope itemtype="http://refin.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
                 '<span itemprop="from" itemscope itemtype="http://refin.io/ReferenceToId">',
-                    '<a itemprop="idHash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
-                        'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
+                '<a itemprop="idHash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                    'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</a>',
                 '</span>',
                 '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
-                    '<a itemprop="idHash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
-                        '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
+                '<a itemprop="idHash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                    '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</a>',
                 '</span>',
                 '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
-                    '<a itemprop="idHash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
-                        'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
+                '<a itemprop="idHash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
+                    'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
                     '</a>',
                 '</span>',
                 '<span itemprop="date">1438418318001</span>',
                 '<span itemprop="subject">Zwei Anhänge</span>',
                 '<span itemprop="html" itemscope itemtype="http://refin.io/ReferenceToClob">',
-                    '<a itemprop="hash" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' +
-                        '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' +
+                '<a itemprop="hash" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' +
+                    '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' +
                     '</a>',
                 '</span>',
                 '<span itemprop="text" itemscope itemtype="http://refin.io/ReferenceToBlob">',
-                    '<a itemprop="hash" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
-                        '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
+                '<a itemprop="hash" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
+                    '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
                     '</a>',
                 '</span>',
                 '<span itemprop="attachment" itemscope itemtype="http://refin.io/ReferenceToBlob">',
-                    '<a itemprop="hash" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' +
-                        '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' +
+                '<a itemprop="hash" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' +
+                    '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' +
                     '</a>',
                 '</span>',
                 '<span itemprop="attachment" itemscope itemtype="http://refin.io/ReferenceToBlob">',
-                    '<a itemprop="hash" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' +
-                        'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' +
+                '<a itemprop="hash" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' +
+                    'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' +
                     '</a>',
                 '</span>',
                 '<span itemprop="rawEmail" itemscope itemtype="http://refin.io/ReferenceToBlob">',
-                    '<a itemprop="hash" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' +
-                        '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' +
+                '<a itemprop="hash" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' +
+                    '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' +
                     '</a>',
                 '</span>',
-            '</span>'
-            /*eslint-enabled indent*/ // @formatter:on
-        ].join(''));
+                '</span>'
+                /*eslint-enabled indent*/ // @formatter:on
+            ].join('')
+        );
 
         // Make sure that the microdata does not include the property used to identify ID objects
         expect(microdata).to.not.contain('data-id-object="true"');
     });
 
     it('should convert "Person" object to microdata', () => {
-        const microdata/*: string*/ = convertObjToMicrodata({
+        const microdata /*: string*/ = convertObjToMicrodata({
             type: 'Person',
             email: 'winfried@mail.com'
         });
 
-        expect(microdata).to.equal([
-            /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://refin.io/Person">',
+        expect(microdata).to.equal(
+            [
+                /*eslint-disable indent*/ // @formatter:off
+                '<span itemscope itemtype="http://refin.io/Person">',
                 '<span itemprop="email">winfried@mail.com</span>',
-            '</span>'
-            /*eslint-enabled indent*/ // @formatter:on
-        ].join(''));
+                '</span>'
+                /*eslint-enabled indent*/ // @formatter:on
+            ].join('')
+        );
     });
 
     it('should convert "OneTest$TypeTest" object (with array to json) to microdata', () => {
-        const microdata/*: string*/ = convertObjToMicrodata({
+        const microdata /*: string*/ = convertObjToMicrodata({
             type: 'OneTest$TypeTest',
             string: ['winfried \'win\'fried\' "winfried""', ''],
-            boolean: [
-                true,
-                false
-            ],
-            number: [
-                123.123, 42, 1.2e23, 0.01
-            ],
-            Map: [
-                new Map(),
-                new Map([['key1', 'value1'], ['key2', 'value2']])
-            ],
-            Set: [
-                new Set(),
-                new Set([1, 2, 3])
-            ],
+            boolean: [true, false],
+            number: [123.123, 42, 1.2e23, 0.01],
+            Map: [new Map(), new Map([['key1', 'value1'], ['key2', 'value2']])],
+            Set: [new Set(), new Set([1, 2, 3])],
             // OBJECT IS AN ARRAY test
             // Always stored as single value even if "list" was set (which checks forbid)
             object: [
@@ -163,9 +156,10 @@ describe('Object to Microdata conversion tests', () => {
             ]
         });
 
-        expect(microdata).to.equal([
-            /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
+        expect(microdata).to.equal(
+            [
+                /*eslint-disable indent*/ // @formatter:off
+                '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
                 '<span itemprop="string">winfried \'win\'fried\' "winfried""</span>',
                 '<span itemprop="string"></span>',
                 '<span itemprop="boolean">true</span>',
@@ -176,23 +170,24 @@ describe('Object to Microdata conversion tests', () => {
                 '<span itemprop="number">0.01</span>',
                 '<span itemprop="object">',
                 '[',
-                    '{',
-                        '"array":[],',
-                        '"bar":"foo",',
-                        '"map":[["key1","value1"],["key2","value2"]],',
-                        '"set":[1,2,3]',
-                    '},',
-                    '[1,2,3],',
-                    '42',
+                '{',
+                '"array":[],',
+                '"bar":"foo",',
+                '"map":[["key1","value1"],["key2","value2"]],',
+                '"set":[1,2,3]',
+                '},',
+                '[1,2,3],',
+                '42',
                 ']',
                 '</span>',
                 '<span itemprop="Map">[]</span>',
                 '<span itemprop="Map">[["key1","value1"],["key2","value2"]]</span>',
                 '<span itemprop="Set">[]</span>',
                 '<span itemprop="Set">[1,2,3]</span>',
-            '</span>'
-            /*eslint-enabled indent*/ // @formatter:on
-        ].join(''));
+                '</span>'
+                /*eslint-enabled indent*/ // @formatter:on
+            ].join('')
+        );
     });
 
     /*
@@ -202,7 +197,7 @@ describe('Object to Microdata conversion tests', () => {
      */
 
     it('should convert "OneTest$TypeTest" (with nested array to json) to microdata', () => {
-        const microdata/*: string*/ = convertObjToMicrodata({
+        const microdata /*: string*/ = convertObjToMicrodata({
             type: 'OneTest$TypeTest',
             // OBJECT IS A NESTED ARRAY test
             object: [
@@ -217,26 +212,26 @@ describe('Object to Microdata conversion tests', () => {
             ]
         });
 
-        expect(microdata).to.equal([
-            /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
+        expect(microdata).to.equal(
+            [
+                /*eslint-disable indent*/ // @formatter:off
+                '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
                 '<span itemprop="object">',
-                '[[' +
-                    '{',
-                        '"array":[],',
-                        '"bar":"foo",',
-                        '"map":[["key1","value1"],["key2","value2"]],',
-                        '"set":[1,2,3]',
-                    '}' +
-                ']]',
+                '[[{',
+                '"array":[],',
+                '"bar":"foo",',
+                '"map":[["key1","value1"],["key2","value2"]],',
+                '"set":[1,2,3]',
+                '}]]',
                 '</span>',
-            '</span>'
-            /*eslint-enabled indent*/ // @formatter:on
-        ].join(''));
+                '</span>'
+                /*eslint-enabled indent*/ // @formatter:on
+            ].join('')
+        );
     });
 
     it('should convert "OneTest$TypeTest" (with object to json) to microdata', () => {
-        const microdata/*: string*/ = convertObjToMicrodata({
+        const microdata /*: string*/ = convertObjToMicrodata({
             type: 'OneTest$TypeTest',
             // OBJECT IS AN OBJECT test
             object: {
@@ -247,58 +242,65 @@ describe('Object to Microdata conversion tests', () => {
             }
         });
 
-        expect(microdata).to.equal([
-            /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
+        expect(microdata).to.equal(
+            [
+                /*eslint-disable indent*/ // @formatter:off
+                '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
                 '<span itemprop="object">',
                 '{',
-                    '"array":[],',
-                    '"bar":"foo",',
-                    '"map":[["key1","value1"],["key2","value2"]],',
-                    '"set":[1,2,3]',
+                '"array":[],',
+                '"bar":"foo",',
+                '"map":[["key1","value1"],["key2","value2"]],',
+                '"set":[1,2,3]',
                 '}',
                 '</span>',
-            '</span>'
-            /*eslint-enabled indent*/ // @formatter:on
-        ].join(''));
+                '</span>'
+                /*eslint-enabled indent*/ // @formatter:on
+            ].join('')
+        );
     });
 
     it('should convert "OneTest$Email" ID-object to microdata', () => {
-        const microdata = convertObjToMicrodata({
-            type: 'OneTest$Email',
-            messageID: 'dummy-123.123@dummy.com'
-        }, true); // "true" is the parameter "makeIdObject"
+        const microdata = convertObjToMicrodata(
+            {
+                type: 'OneTest$Email',
+                messageID: 'dummy-123.123@dummy.com'
+            },
+            true
+        ); // "true" is the parameter "makeIdObject"
 
-        expect(microdata).to.equal([
-            /*eslint-disable indent*/ // @formatter:off
-            '<span data-id-object="true" itemscope itemtype="http://refin.io/OneTest$Email">',
+        expect(microdata).to.equal(
+            [
+                /*eslint-disable indent*/ // @formatter:off
+                '<span data-id-object="true" itemscope itemtype="http://refin.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-            '</span>'
-            /*eslint-enabled indent*/ // @formatter:on
-        ].join(''));
+                '</span>'
+                /*eslint-enabled indent*/ // @formatter:on
+            ].join('')
+        );
     });
 
     it('should FAIL to convert "OneTest$Email" object with invalid hash string', () => {
         const badHash = 'XXXX9a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184';
 
-        const microdataFn = (
-            referenceHash: SHA256Hash,
-            _idHash?: SHA256Hash
-        ) => () => convertObjToMicrodata({
-            type: 'OneTest$Email',
-            messageID: 'dummy-123.123@dummy.com',
-            from: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: referenceHash
-                }
-            ]
-        });
+        function createMicrodataFn(referenceHash: SHA256Hash, _idHash?: SHA256Hash): () => string {
+            return () =>
+                convertObjToMicrodata({
+                    type: 'OneTest$Email',
+                    messageID: 'dummy-123.123@dummy.com',
+                    from: [
+                        {
+                            type: 'ReferenceToId',
+                            idHash: referenceHash
+                        }
+                    ]
+                });
+        }
 
-        expect(microdataFn(badHash as SHA256Hash)).to.throw(
+        expect(createMicrodataFn(badHash as SHA256Hash)).to.throw(
             TypeError,
             'Property "idHash" is not a valid hash: ' +
-            '"XXXX9a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184"'
+                '"XXXX9a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184"'
         );
     });
 
@@ -311,7 +313,7 @@ describe('Object to Microdata conversion tests', () => {
             type: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com',
             // @ts-ignore
-            FAKE: 'ignore me',  // no rule for this property
+            FAKE: 'ignore me', // no rule for this property
             from: [
                 {
                     type: 'ReferenceToId',
@@ -354,113 +356,121 @@ describe('Object to Microdata conversion tests', () => {
             ]
         });
 
-        expect(microdata).to.equal([
-            /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://refin.io/OneTest$Email">',
+        expect(microdata).to.equal(
+            [
+                /*eslint-disable indent*/ // @formatter:off
+                '<span itemscope itemtype="http://refin.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
                 '<span itemprop="from" itemscope itemtype="http://refin.io/ReferenceToId">',
-                    '<a itemprop="idHash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
-                        'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
+                '<a itemprop="idHash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                    'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</a>',
                 '</span>',
                 '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
-                    '<a itemprop="idHash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
-                        '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
+                '<a itemprop="idHash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                    '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</a>',
                 '</span>',
                 '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
-                    '<a itemprop="idHash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
-                        'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
+                '<a itemprop="idHash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
+                    'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
                     '</a>',
                 '</span>',
                 '<span itemprop="date">1438418318000</span>',
                 '<span itemprop="subject">Zwei Anhänge</span>',
                 '<span itemprop="html" itemscope itemtype="http://refin.io/ReferenceToClob">',
-                    '<a itemprop="hash" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' +
-                        '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' +
+                '<a itemprop="hash" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' +
+                    '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' +
                     '</a>',
                 '</span>',
                 '<span itemprop="text" itemscope itemtype="http://refin.io/ReferenceToBlob">',
-                    '<a itemprop="hash" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
-                        '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
+                '<a itemprop="hash" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
+                    '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
                     '</a>',
                 '</span>',
                 '<span itemprop="attachment" itemscope itemtype="http://refin.io/ReferenceToBlob">',
-                    '<a itemprop="hash" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' +
-                        '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' +
+                '<a itemprop="hash" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' +
+                    '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' +
                     '</a>',
                 '</span>',
                 '<span itemprop="attachment" itemscope itemtype="http://refin.io/ReferenceToBlob">',
-                    '<a itemprop="hash" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' +
-                        'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' +
+                '<a itemprop="hash" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' +
+                    'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' +
                     '</a>',
                 '</span>',
                 '<span itemprop="rawEmail" itemscope itemtype="http://refin.io/ReferenceToBlob">',
-                    '<a itemprop="hash" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' +
-                        '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' +
+                '<a itemprop="hash" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' +
+                    '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' +
                     '</a>',
                 '</span>',
-            '</span>'
-            /*eslint-enabled indent*/ // @formatter:on
-        ].join(''));
+                '</span>'
+                /*eslint-enabled indent*/ // @formatter:on
+            ].join('')
+        );
 
         // Make sure that the microdata does not include the property used to identify ID objects
         expect(microdata).to.not.contain('data-id-object="true"');
     });
 
     it('should FAIL to convert invalid object with wrong included type to microdata', () => {
-        const microdataFn = () => convertObjToMicrodata({
-            type: 'OneTest$KeyValueMap',
-            name: 'foo bar',
-            keyJsType: 'string',
-            valueJsType: 'string',
-            item: [
-                {
-                    // Wrong type: The rule for "OneTest$KeyValueMap" says this must be a nested
-                    // object (no "type", just an object that belongs to the KeyValueMap type).
-                    // @ts-ignore
-                    type: 'Person',
-                    email: 'me@there.com'
-                }
-            ]
-        });
+        function microdataFn(): string {
+            return convertObjToMicrodata({
+                type: 'OneTest$KeyValueMap',
+                name: 'foo bar',
+                keyJsType: 'string',
+                valueJsType: 'string',
+                item: [
+                    {
+                        // Wrong type: The rule for "OneTest$KeyValueMap" says this must be a nested
+                        // object (no "type", just an object that belongs to the KeyValueMap type).
+                        // @ts-ignore
+                        type: 'Person',
+                        email: 'me@there.com'
+                    }
+                ]
+            });
+        }
 
         expect(microdataFn).to.throw(Error, 'Mandatory property "key" missing; Rule:');
     });
 
     it('should FAIL to convert invalid object with unexpected included type to microdata', () => {
-        // @ts-ignore
-        const microdataFn = () => convertObjToMicrodata({
-            type: 'OneTest$KeyValueMap',
-            // This should be a string, not an included object
-            name: {type: 'Person', email: 'mh@foo.com'},
-            item: []
-        });
+        function microdataFn(): string {
+            // @ts-ignore- deliberately wrong object
+            return convertObjToMicrodata({
+                type: 'OneTest$KeyValueMap',
+                // This should be a string, not an included object
+                name: {type: 'Person', email: 'mh@foo.com'},
+                item: []
+            });
+        }
 
         expect(microdataFn).to.throw(Error, 'Value for itemprop "name" should be type "string"');
     });
 
     it('should not convert imploded object', () => {
-        // @ts-ignore - Deliberately wrong
-        const microdataFn = () => convertObjToMicrodata({
-            type: 'Access',
-            object: {
-                type: 'OneTest$Email',
-                messageID: '3Mai1',
-                subject: 'Betreff',
-                rawEmail: {
-                    type: 'ReferenceToBlob',
-                    hash: '5232653ef54ef4e32e45232653ef54ef4e32e45232653ef54ef4e32e4523265c'
-                }
-            },
-            person: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: '3426326432132432ffed3426326432132432ffed3426326432132432ffed2222'
-                }
-            ],
-            group: []
-        });
+        function microdataFn(): string {
+            // @ts-ignore- deliberately wrong object
+            return convertObjToMicrodata({
+                type: 'Access',
+                object: {
+                    type: 'OneTest$Email',
+                    messageID: '3Mai1',
+                    subject: 'Betreff',
+                    rawEmail: {
+                        type: 'ReferenceToBlob',
+                        hash: '5232653ef54ef4e32e45232653ef54ef4e32e45232653ef54ef4e32e4523265c'
+                    }
+                },
+                person: [
+                    {
+                        type: 'ReferenceToId',
+                        idHash: '3426326432132432ffed3426326432132432ffed3426326432132432ffed2222'
+                    }
+                ],
+                group: []
+            });
+        }
 
         expect(microdataFn).to.throw(TypeError, 'Expected "Reference", got "OneTest$Email"');
     });
@@ -471,7 +481,7 @@ describe('Object to Microdata conversion tests', () => {
     //         accessIsGrantedTo: {
     //             type: 'OneTest$Email',
     //             messageID: '3Mai1',
-    //             subject: 'Betreff',
+    //             subject: 'Subject',
     //             rawEmail: {
     //                 type: 'ReferenceToId',  // Correct would be "ReferenceToBlob"
     //                 hash: '3426326432132432ffed3426326432132432ffed3426326432132432ffed2222'
@@ -483,57 +493,56 @@ describe('Object to Microdata conversion tests', () => {
     // });
 
     it('should FAIL to convert to ID object if the object is not versioned', () => {
-        const microdataFn = () => convertObjToMicrodata(
-            {
-                type: 'OneTest$KeyValueMap',
-                name: 'Person => OneTest$Email',
-                item: [
-                    {
-                        key: '0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
-                        value: [
-                            '3336d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
-                            '3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
-                            '4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
-                        ]
-                    }
-                ]
-            },
-            true
-        );
+        function microdataFn(): string {
+            return convertObjToMicrodata(
+                {
+                    type: 'OneTest$KeyValueMap',
+                    name: 'Person => OneTest$Email',
+                    item: [
+                        {
+                            key: '0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                            value: [
+                                '3336d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                                '3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                                '4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+                            ]
+                        }
+                    ]
+                },
+                true
+            );
+        }
 
         expect(microdataFn).to.throw(TypeError, 'Cannot make ID object from unversioned obj.');
     });
 
     it('should FAIL to convert object with a missing ID property to microdata', () => {
-        // @ts-ignore - Deliberately wrong
-        const microdataFn = () => convertObjToMicrodata({
-            type: 'Person',
-            // ID property "email" is missing
-            name: 'Some Name'
-        });
+        function microdataFn(): string {
+            // @ts-ignore- deliberately wrong object
+            return convertObjToMicrodata({
+                type: 'Person',
+                // ID property "email" is missing
+                name: 'Some Name'
+            });
+        }
 
         expect(microdataFn).to.throw(Error, 'Mandatory property "email" missing');
     });
 
-    it(
-        'should FAIL to convert object with an array on a single-value-property to microdata',
-        () => {
-            const microdataFn = () => convertObjToMicrodata({
+    it('should FAIL to convert object with an array on a single-value-property to microdata', () => {
+        function microdataFn(): string {
+            return convertObjToMicrodata({
                 type: 'Person',
                 email: 'foo@test.com',
-                name: [
-                    'Some Name',
-                    'Some Other Name'
-                ]
+                name: ['Some Name', 'Some Other Name']
             });
-
-            expect(microdataFn).to.throw(
-                Error,
-                'Property "name" should not be array; Rule:' +
-                ' {"itemprop":"name","optional":true}'
-            );
         }
-    );
+
+        expect(microdataFn).to.throw(
+            Error,
+            'Property "name" should not be array; Rule: {"itemprop":"name","optional":true}'
+        );
+    });
 
     it('should convert (a recursive) key-value map object to key-value map microdata', () => {
         const microdata = convertObjToMicrodata({
@@ -574,38 +583,40 @@ describe('Object to Microdata conversion tests', () => {
             ]
         });
 
-        expect(microdata).to.equal([
-            /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
+        expect(microdata).to.equal(
+            [
+                /*eslint-disable indent*/ // @formatter:off
+                '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Person =&gt; OneTest$Email</span>',
                 '<span itemprop="keyJsType">string</span>',
                 '<span itemprop="valueJsType">string</span>',
                 '<span itemprop="item">',
-                    '<span itemprop="key">0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                    '<span itemprop="value">2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                    '<span itemprop="value">3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                    '<span itemprop="value">3226d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                    '<span itemprop="value">3336d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                    '<span itemprop="value">3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                    '<span itemprop="value">3996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                    '<span itemprop="value">4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="key">0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="value">2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="value">3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="value">3226d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="value">3336d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="value">3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="value">3996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="value">4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                 '</span>',
                 '<span itemprop="item">',
-                    '<span itemprop="key">4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                    '<span itemprop="value">1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                    '<span itemprop="value">55996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                    '<span itemprop="value">6996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                    '<span itemprop="value">7996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="key">4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="value">1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="value">55996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="value">6996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="value">7996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                 '</span>',
                 '<span itemprop="item">',
-                    '<span itemprop="key">5556d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                    '<span itemprop="value">25996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                    '<span itemprop="value">2696d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                    '<span itemprop="value">2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="key">5556d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="value">25996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="value">2696d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="value">2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                 '</span>',
-            '</span>'
-            /*eslint-enabled indent*/ // @formatter:on
-        ].join(''));
+                '</span>'
+                /*eslint-enabled indent*/ // @formatter:on
+            ].join('')
+        );
     });
 
     it('should convert Recipe object to microdata', () => {
@@ -649,37 +660,39 @@ describe('Object to Microdata conversion tests', () => {
             ]
         });
 
-        expect(microdata).to.equal([
-            /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://refin.io/Recipe">',
+        expect(microdata).to.equal(
+            [
+                /*eslint-disable indent*/ // @formatter:off
+                '<span itemscope itemtype="http://refin.io/Recipe">',
                 '<span itemprop="name">Demo</span>',
                 '<span itemprop="rule">',
-                    '<span itemprop="itemprop">prop1</span>',
+                '<span itemprop="itemprop">prop1</span>',
                 '</span>',
                 '<span itemprop="rule">',
-                    '<span itemprop="itemprop">prop2</span>',
-                    '<span itemprop="makeHref">true</span>',
-                    '<span itemprop="isId">true</span>',
+                '<span itemprop="itemprop">prop2</span>',
+                '<span itemprop="makeHref">true</span>',
+                '<span itemprop="isId">true</span>',
                 '</span>',
                 '<span itemprop="rule">',
-                    '<span itemprop="itemprop">prop3</span>',
-                    '<span itemprop="list">' + ORDERED_BY.APP + '</span>',
+                '<span itemprop="itemprop">prop3</span>',
+                '<span itemprop="list">' + ORDERED_BY.APP + '</span>',
                 '</span>',
                 '<span itemprop="rule">',
-                    '<span itemprop="itemprop">prop4</span>',
-                    '<span itemprop="valueType">Map</span>',
+                '<span itemprop="itemprop">prop4</span>',
+                '<span itemprop="valueType">Map</span>',
                 '</span>',
                 '<span itemprop="rule">',
-                    '<span itemprop="itemprop">prop5</span>',
-                    '<span itemprop="referenceTo">["OneTest$Email","OneTest$Mailbox"]</span>',
+                '<span itemprop="itemprop">prop5</span>',
+                '<span itemprop="referenceTo">["OneTest$Email","OneTest$Mailbox"]</span>',
                 '</span>',
                 '<span itemprop="rule">',
-                    '<span itemprop="itemprop">prop6</span>',
-                    '<span itemprop="blobLink">true</span>',
+                '<span itemprop="itemprop">prop6</span>',
+                '<span itemprop="blobLink">true</span>',
                 '</span>',
-            '</span>'
-            /*eslint-enabled indent*/ // @formatter:on
-        ].join(''));
+                '</span>'
+                /*eslint-enabled indent*/ // @formatter:on
+            ].join('')
+        );
     });
 
     it('should convert nested key-value map object to key-value map microdata', () => {
@@ -702,32 +715,34 @@ describe('Object to Microdata conversion tests', () => {
             ]
         });
 
-        expect(microdata).to.equal([
-            /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
+        expect(microdata).to.equal(
+            [
+                /*eslint-disable indent*/ // @formatter:off
+                '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
                 '<span itemprop="item">',
-                    '<span itemprop="key">key1</span>',
-                    '<span itemprop="value">v1-1</span>',
-                    '<span itemprop="value">v1-2</span>',
-                    '<span itemprop="value">v1-3</span>',
-                    '<span itemprop="value">v1-4</span>',
-                    '<span itemprop="value">v1-5</span>',
+                '<span itemprop="key">key1</span>',
+                '<span itemprop="value">v1-1</span>',
+                '<span itemprop="value">v1-2</span>',
+                '<span itemprop="value">v1-3</span>',
+                '<span itemprop="value">v1-4</span>',
+                '<span itemprop="value">v1-5</span>',
                 '</span>',
                 '<span itemprop="item">',
-                    '<span itemprop="key">key2</span>',
-                    '<span itemprop="value">v2-1</span>',
-                    '<span itemprop="value">v2-2</span>',
-                    '<span itemprop="value">v2-3</span>',
+                '<span itemprop="key">key2</span>',
+                '<span itemprop="value">v2-1</span>',
+                '<span itemprop="value">v2-2</span>',
+                '<span itemprop="value">v2-3</span>',
                 '</span>',
                 '<span itemprop="item">',
-                    '<span itemprop="key">key3</span>',
-                    '<span itemprop="value">v3-1</span>',
-                    '<span itemprop="value">v3-2</span>',
+                '<span itemprop="key">key3</span>',
+                '<span itemprop="value">v3-1</span>',
+                '<span itemprop="value">v3-2</span>',
                 '</span>',
-            '</span>'
-            /*eslint-enabled indent*/ // @formatter:on
-        ].join(''));
+                '</span>'
+                /*eslint-enabled indent*/ // @formatter:on
+            ].join('')
+        );
 
         const microdata2 = convertObjToMicrodata({
             type: 'OneTest$KeyValueMap',
@@ -735,40 +750,47 @@ describe('Object to Microdata conversion tests', () => {
             item: []
         });
 
-        expect(microdata2).to.equal([
-            /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
+        expect(microdata2).to.equal(
+            [
+                /*eslint-disable indent*/ // @formatter:off
+                '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
-            '</span>'
-            /*eslint-enabled indent*/ // @formatter:on
-        ].join(''));
+                '</span>'
+                /*eslint-enabled indent*/ // @formatter:on
+            ].join('')
+        );
     });
 
     it('should convert object with RegExp-checked string value', () => {
-        const microdata/*: string*/ = convertObjToMicrodata({
+        const microdata /*: string*/ = convertObjToMicrodata({
             type: 'OneTest$TypeTest',
             string: ['winfried', '', 'WINFRied']
         });
 
-        expect(microdata).to.equal([
-            /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
+        expect(microdata).to.equal(
+            [
+                /*eslint-disable indent*/ // @formatter:off
+                '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
                 '<span itemprop="string">winfried</span>',
                 '<span itemprop="string"></span>',
                 '<span itemprop="string">WINFRied</span>',
-            '</span>'
-            /*eslint-enabled indent*/ // @formatter:on
-        ].join(''));
+                '</span>'
+                /*eslint-enabled indent*/ // @formatter:on
+            ].join('')
+        );
     });
 
     it('should NOT convert object with irregular RegExp-checked string value', () => {
         const improperValue = '1$äöü&%§$&%%-&';
-        const convertFn = () => convertObjToMicrodata({
-            type: 'OneTest$TypeTest',
-            string: ['winfried', improperValue]
-        });
 
-        expect(convertFn).to.throw(
+        function microdataFn(): string {
+            return convertObjToMicrodata({
+                type: 'OneTest$TypeTest',
+                string: ['winfried', improperValue]
+            });
+        }
+
+        expect(microdataFn).to.throw(
             TypeError,
             `Property "string" value "${improperValue}" does not match RegExp /^[\\w"'\\s]*$/`
         );

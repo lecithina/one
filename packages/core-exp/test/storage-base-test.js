@@ -2,31 +2,31 @@
 
 var _chai = require("chai");
 
-var CryptoHelpers = require("../lib/system/crypto-helpers");
-
 var _instance = require("../lib/instance");
 
-var ObjectUtils = require("../lib/util/object");
+var _logger = require("../lib/logger");
 
 var ObjectRecipes = require("../lib/object-recipes");
 
 var _objectToMicrodata = require("../lib/object-to-microdata");
 
-var PromiseUtils = require("../lib/util/promise");
-
-var StorageBase = require("../lib/system/storage-base");
-
-var _versionMapQuery = require("../lib/version-map-query");
-
 var _planHash = require("../lib/plan-hash");
 
 var _storage = require("../lib/storage");
 
-var StorageTestInit = require("./_storage-helpers");
+var CryptoHelpers = require("../lib/system/crypto-helpers");
+
+var StorageBase = require("../lib/system/storage-base");
+
+var ObjectUtils = require("../lib/util/object");
+
+var PromiseUtils = require("../lib/util/promise");
+
+var _versionMapQuery = require("../lib/version-map-query");
 
 var _registerTypes = require("./_register-types");
 
-var _logger = require("../lib/logger");
+var StorageTestInit = require("./_storage-helpers");
 
 (0, _logger.start)({
   types: ['error']
@@ -206,10 +206,12 @@ describe('Storage base test', () => {
     (0, _chai.expect)(planResults.length).to.equal(2);
   });
   it('should FAIL to store a versioned object unversioned', async () => {
-    const objectCreationFAILModule = WriteStorage => WriteStorage.storeUnversionedObject({
-      type: 'Person',
-      email: 'winfried@mail.com'
-    });
+    function objectCreationFAILModule(WriteStorage) {
+      return WriteStorage.storeUnversionedObject({
+        type: 'Person',
+        email: 'winfried@mail.com'
+      });
+    }
 
     const moduleCode = '"use strict;"\n' + 'module.exports.createObjects = ' + (await objectCreationFAILModule.toString());
     const codeCreationResult = await StorageTestInit.createCodeModule('FAILtoCreateVersionedObject', moduleCode);
@@ -234,16 +236,18 @@ describe('Storage base test', () => {
     }
   });
   it('should FAIL to store an unversioned object versioned', async () => {
-    const objectCreationFAILModule = WriteStorage => WriteStorage.storeVersionedObject({
-      type: 'OneTest$KeyValueMap',
-      name: 'test 1 Obj',
-      keyJsType: 'number',
-      valueJsType: 'string',
-      item: [{
-        key: 42,
-        value: ['The answer to everything']
-      }]
-    });
+    function objectCreationFAILModule(WriteStorage) {
+      return WriteStorage.storeVersionedObject({
+        type: 'OneTest$KeyValueMap',
+        name: 'test 1 Obj',
+        keyJsType: 'number',
+        valueJsType: 'string',
+        item: [{
+          key: 42,
+          value: ['The answer to everything']
+        }]
+      });
+    }
 
     const moduleCode = '"use strict;"\n' + 'module.exports.createObjects = ' + (await objectCreationFAILModule.toString());
     const codeCreationResult = await StorageTestInit.createCodeModule('FAILtoCreateUnversionedObject', moduleCode);
@@ -408,7 +412,6 @@ describe('Storage base test', () => {
       hash
     } = versions.shift() || {};
     (0, _chai.expect)(versions.reduce((_prev, {
-      timestamp,
       planHash: planHash2,
       hash: hash2
     }) => planHash2 === planHash && hash2 === hash, true)).to.be.true;
@@ -676,7 +679,7 @@ module.exports.createObjects = function (WriteStorage, name) {
       type: 'ReferenceToClob',
       hash: await CryptoHelpers.createCryptoHash(moduleCodeForPerfTestSingle)
     });
-    const start = Date.now();
+    const startTime = Date.now();
     console.log('Start one-by-one unversioned obj. creation... (this may take a while)');
     await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@module/CreateUnversionedSingleTest',
@@ -684,7 +687,7 @@ module.exports.createObjects = function (WriteStorage, name) {
         '*': _storage.VERSION_UPDATES.NONE
       }
     });
-    console.log('Done, duration ' + String((Date.now() - start) / 1000) + 's');
+    console.log('Done, duration ' + String((Date.now() - startTime) / 1000) + 's');
   });
 
   const moduleCodeForPerfTestBulk = '"use strict;"\nmodule.exports.createObjects = ' + function (WriteStorage) {
@@ -710,7 +713,7 @@ module.exports.createObjects = function (WriteStorage, name) {
       type: 'ReferenceToClob',
       hash: await CryptoHelpers.createCryptoHash(moduleCodeForPerfTestBulk)
     });
-    const start = Date.now();
+    const startTime = Date.now();
     console.log('Start bulk unversioned obj. creation... (this may take a while)');
     await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@module/CreateUnversionedBulkTest',
@@ -718,7 +721,7 @@ module.exports.createObjects = function (WriteStorage, name) {
         '*': _storage.VERSION_UPDATES.NONE
       }
     });
-    console.log('Done, duration ' + String((Date.now() - start) / 1000) + 's');
+    console.log('Done, duration ' + String((Date.now() - startTime) / 1000) + 's');
   });
   after(() => StorageTestInit.deleteTestDB());
 });

@@ -2,17 +2,17 @@
 
 var _chai = require("chai");
 
-var _recipes = require("../lib/recipes");
+var _microdataToObject = require("../lib/microdata-to-object");
 
 var _objectToMicrodata = require("../lib/object-to-microdata");
 
-var _microdataToObject = require("../lib/microdata-to-object");
+var _recipes = require("../lib/recipes");
 
-var _registerTypes = require("./_register-types");
+var _sortedStringify = require("../lib/util/sorted-stringify");
 
 var _typeChecks = require("../lib/util/type-checks");
 
-var _sortedStringify = require("../lib/util/sorted-stringify");
+var _registerTypes = require("./_register-types");
 
 describe('Object Recipes tests', () => {
   it('should type-check the core recipes', () => {

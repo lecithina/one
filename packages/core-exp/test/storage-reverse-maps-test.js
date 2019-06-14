@@ -2,37 +2,39 @@
 
 var _chai = require("chai");
 
-var CryptoHelpers = require("../lib/system/crypto-helpers");
-
-var ObjectRecipes = require("../lib/object-recipes");
+var _logger = require("../lib/logger");
 
 var _microdataToObject = require("../lib/microdata-to-object");
 
-var ReverseMapQuery = require("../lib/reverse-map-query");
-
-var Storage = require("../lib/storage");
-
-var StorageBase = require("../lib/system/storage-base");
+var ObjectRecipes = require("../lib/object-recipes");
 
 var _planHash = require("../lib/plan-hash");
 
-var StorageTestInit = require("./_storage-helpers");
+var ReverseMapQuery = require("../lib/reverse-map-query");
 
-var _logger = require("../lib/logger");
+var _storage = require("../lib/storage");
+
+var CryptoHelpers = require("../lib/system/crypto-helpers");
+
+var StorageBase = require("../lib/system/storage-base");
+
+var StorageTestInit = require("./_storage-helpers");
 
 (0, _logger.start)({
   types: ['error']
 });
 
-const createRefObj = o => ({
-  type: 'Reference',
-  hash: o.hash
-});
+function createRefObj(o) {
+  return {
+    type: 'Reference',
+    hash: o.hash
+  };
+}
 
 const identity = {
   module: '@one/identity',
   versionMapPolicy: {
-    Person: Storage.VERSION_UPDATES.NONE
+    Person: _storage.VERSION_UPDATES.NONE
   }
 };
 
@@ -149,10 +151,10 @@ describe('Storage reverse map test', () => {
     const filesBeforePlan = new Set((await StorageBase.listAllObjectHashes()));
     const versionMapFilesBeforePlan = new Set((await StorageBase.listAllIdHashes()));
     const reverseMapFilesBeforePlan = new Set((await StorageBase.listAllReverseMapNames()));
-    const [kvMap,, refParent] = await Storage.createManyObjectsThroughPurePlan({
+    const [kvMap,, refParent] = await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@module/ReferenceTestPlan',
       versionMapPolicy: {
-        '*': Storage.VERSION_UPDATES.NONE
+        '*': _storage.VERSION_UPDATES.NONE
       }
     });
     const filesAfterPlan = await (async () => {
@@ -304,7 +306,7 @@ describe('Storage reverse map test', () => {
   });
   it('should read entries of reverse maps linking most current version"', async () => {
     const versionedTypes = new Set(ObjectRecipes.getKnownTypes().filter(t => ObjectRecipes.isVersionedObjectType(t)));
-    const [person1, person2, person3] = await Storage.createManyObjectsThroughPurePlan(identity, {
+    const [person1, person2, person3] = await (0, _storage.createManyObjectsThroughPurePlan)(identity, {
       type: 'Person',
       email: 'Asomeone@somewhere.org'
     }, {
@@ -314,7 +316,7 @@ describe('Storage reverse map test', () => {
       type: 'Person',
       email: 'Cyetanother@somewhereelse.com'
     });
-    await Storage.createManyObjectsThroughPurePlan(identity, {
+    await (0, _storage.createManyObjectsThroughPurePlan)(identity, {
       type: 'OneTest$VersionedReferenceTest',
       name: 'Test',
       versionedRef: [createRefObj(person1), createRefObj(person2), createRefObj(person3)]

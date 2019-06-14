@@ -6,13 +6,17 @@ var PromiseUtils = require("../lib/util/promise");
 
 describe('Promise helpers tests', () => {
   it('should timeout a promise that takes too long to produce a result', async () => {
-    const makeDelayedResolvingPromise = () => new Promise(resolve => {
-      setTimeout(() => resolve(42), 5);
-    });
+    function makeDelayedResolvingPromise() {
+      return new Promise(resolve => {
+        setTimeout(() => resolve(42), 5);
+      });
+    }
 
-    const makeDelayedRejectingPromise = () => new Promise((_resolve, reject) => {
-      setTimeout(() => reject(new Error('Aborted')), 5);
-    });
+    function makeDelayedRejectingPromise() {
+      return new Promise((_resolve, reject) => {
+        setTimeout(() => reject(new Error('Aborted')), 5);
+      });
+    }
 
     let result;
     result = await PromiseUtils.timeout(undefined, makeDelayedResolvingPromise());
@@ -77,7 +81,9 @@ describe('Promise helpers tests', () => {
     }]);
   });
   it('should retry and reject a rejecting promise-returning function', async () => {
-    const fn = () => Promise.reject(new Error());
+    function fn() {
+      return Promise.reject(new Error());
+    }
 
     return (0, _chai.expect)((await PromiseUtils.retry(fn, {
       delay: 10,
@@ -88,10 +94,11 @@ describe('Promise helpers tests', () => {
   it('should retry and finally resolve a promise-returning function', async () => {
     let count = 0;
 
-    const fn = () => {
+    function fn() {
       return count++ === 3 ? Promise.resolve(42) : Promise.reject(Error('foo'));
-    };
+    }
 
+    ;
     return (0, _chai.expect)((await PromiseUtils.retry(fn, {
       delay: 10,
       retries: 3,

@@ -1,15 +1,15 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-import {expect} from 'chai';
-import * as sinon from 'sinon';
+import {AnyFunction, AnyObject, OneTest$ImapAccount, SHA256Hash} from '@OneCoreTypes';
 
-import {convertObjToMicrodata} from '../lib/object-to-microdata';
+import {expect} from 'chai';
+
+import * as sinon from 'sinon';
 import {convertMicrodataToObject} from '../lib/microdata-to-object';
+import {convertObjToMicrodata} from '../lib/object-to-microdata';
+import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects';
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectUtils from '../lib/util/object';
-import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects';
-import {AnyObject, SHA256Hash} from '@OneCoreTypes';
-import {OneTest$ImapAccount} from '@OneCoreTypes';
 
 import * as TestTypes from './_register-types';
 
@@ -27,51 +27,45 @@ const obj: OneTest$ImapAccount = {
 } as const;
 
 const testMicrodata = [
-    /*eslint-disable indent*/ // @formatter:off
-        '<span itemscope itemtype="http://refin.io/OneTest$Email">',
-            '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-            '<span itemprop="from" itemscope itemtype="http://refin.io/ReferenceToId">',
-                '<span itemprop="idHash">' +
-                    '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
-                '</span>',
-            '</span>',
-            '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
-                '<span itemprop="idHash">' +
-                    '4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
-                '</span>',
-            '</span>',
-            '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
-                '<span itemprop="idHash">' +
-                    '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
-                '</span>',
-            '</span>',
-            '<span itemprop="date">Sat Apr 01 1910 10:38:38 GMT+0200 (Mitteleuropäische Sommerzeit)</span>',
-            '<span itemprop="subject">UNIQUE SUBJECT MAKES THIS FILE UNIQUE f6932c2374dcae897b03e3702d71dde1ba2465bce592dba4083219b9aabbd320</span>',
-            '<span itemprop="html">7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4</span>',
-            '<span itemprop="text">0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-            '<span itemprop="attachment">7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71</span>',
-            '<span itemprop="attachment">d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965</span>',
-            '<span itemprop="rawEmail">59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95</span>',
-        '</span>'
-        /*eslint-enabled indent*/ // @formatter:on
+    '<span itemscope itemtype="http://refin.io/OneTest$Email">',
+    '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
+    '<span itemprop="from" itemscope itemtype="http://refin.io/ReferenceToId">',
+    '<span itemprop="idHash">' +
+        '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
+        '</span>',
+    '</span>',
+    '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
+    '<span itemprop="idHash">' +
+        '4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
+        '</span>',
+    '</span>',
+    '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
+    '<span itemprop="idHash">' +
+        '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
+        '</span>',
+    '</span>',
+    '<span itemprop="date">Sat Apr 01 1910 10:38:38 GMT+0200 (Mitteleuropäische Sommerzeit)</span>',
+    '<span itemprop="subject">UNIQUE SUBJECT MAKES THIS FILE UNIQUE f6932c2374dcae897b03e3702d71dde1ba2465bce592dba4083219b9aabbd320</span>',
+    '<span itemprop="html">7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4</span>',
+    '<span itemprop="text">0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+    '<span itemprop="attachment">7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71</span>',
+    '<span itemprop="attachment">d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965</span>',
+    '<span itemprop="rawEmail">59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95</span>',
+    '</span>'
 ].join('');
 
 let testMicrodataHash: SHA256Hash;
 
 const personMicrodata = [
-    /*eslint-disable indent*/ // @formatter:off
-        '<span itemscope itemtype="http://refin.io/Person">',
-            '<span itemprop="email">winfried@mail.com</span>',
-        '</span>'
-        /*eslint-enabled indent*/ // @formatter:on
+    '<span itemscope itemtype="http://refin.io/Person">',
+    '<span itemprop="email">winfried@mail.com</span>',
+    '</span>'
 ].join('');
 
 const personIdMicrodata = [
-    /*eslint-disable indent*/ // @formatter:off
     '<span data-id-object="true" itemscope itemtype="http://refin.io/Person">',
-        '<span itemprop="email">winfried@mail.com</span>',
+    '<span itemprop="email">winfried@mail.com</span>',
     '</span>'
-    /*eslint-enabled indent*/ // @formatter:on
 ].join('');
 
 let personIdHash: SHA256Hash;
@@ -82,10 +76,8 @@ describe('Object helpers tests', () => {
     // occur anywhere else and is therefore unique to this test.
     before(async () => {
         sinon
-        .stub(StorageUnversionedObjects, 'getObject')
-        .callsFake(
-            hash => Promise.resolve(convertMicrodataToObject(files[hash]))
-        );
+            .stub(StorageUnversionedObjects, 'getObject')
+            .callsFake(hash => Promise.resolve(convertMicrodataToObject(files[hash])));
 
         TestTypes.addTestTypes();
 
@@ -99,27 +91,24 @@ describe('Object helpers tests', () => {
         files[personHash] = personMicrodata;
 
         // Calculated manually using https://www.xorbin.com/tools/sha256-hash-calculator
-        expect(testMicrodataHash)
-        .to.equal('a3fd4c124670303aa6facf9e883d2a0abfee70bc96fb4044ac72991d47511900');
-        expect(personIdHash)
-        .to.equal('b013e4f69fca15a3409ded3936eef8e6af1c4c2010b92a5d1eda21af830f9000');
+        expect(testMicrodataHash).to.equal(
+            'a3fd4c124670303aa6facf9e883d2a0abfee70bc96fb4044ac72991d47511900'
+        );
+        expect(personIdHash).to.equal(
+            'b013e4f69fca15a3409ded3936eef8e6af1c4c2010b92a5d1eda21af830f9000'
+        );
     });
 
-    it(
-        'calculateIdHashOfObj should create ID obj. different from one with only ID properties',
-        async () => {
-            expect(await ObjectUtils.calculateIdHashOfObj(obj)).to.not.equal(
-                await ObjectUtils.calculateHashOfObj(obj)
-            );
-        }
-    );
+    it('calculateIdHashOfObj should create ID obj. different from one with only ID properties', async () => {
+        expect(await ObjectUtils.calculateIdHashOfObj(obj)).to.not.equal(
+            await ObjectUtils.calculateHashOfObj(obj)
+        );
+    });
 
     it('calculateObjIdHash should create object ID', async () => {
         expect(await ObjectUtils.calculateIdHashOfObj(obj)).to.equal(
             // ID hash
-            await CryptoHelpers.createCryptoHash(
-                convertObjToMicrodata(obj, true)
-            )
+            await CryptoHelpers.createCryptoHash(convertObjToMicrodata(obj, true))
         );
     });
 
@@ -173,11 +162,15 @@ describe('Object helpers tests', () => {
 
         const trackingObj: AnyObject = ObjectUtils.createReadonlyTrackingObj(o);
 
-        const readFn = (key: string) => () => trackingObj[key];
+        function readFn(key: string): AnyFunction {
+            return () => trackingObj[key];
+        }
 
-        const writeFn = (key: string) => () => {
-            trackingObj[key] = 'other';
-        };
+        function writeFn(key: string): AnyFunction {
+            return () => {
+                trackingObj[key] = 'other';
+            };
+        }
 
         // Access to all primitive type properties only
         expect(trackingObj.a).to.equal(1);
@@ -219,7 +212,7 @@ describe('Object helpers tests', () => {
         o.c = false;
         o.s = Symbol.for('luck');
         // @ts-ignore
-        trackingObjWithReferences.d.newProp = 1;  // Mutate the referenced object - no protection
+        trackingObjWithReferences.d.newProp = 1; // Mutate the referenced object - no protection
         expect(trackingObjWithReferences).to.deep.equal(o);
     });
 

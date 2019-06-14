@@ -2,17 +2,17 @@
 
 var _chai = require("chai");
 
-var CryptoHelpers = require("../lib/system/crypto-helpers");
-
-var ObjectUtils = require("../lib/util/object");
-
-var Storage = require("../lib/storage");
+var _logger = require("../lib/logger");
 
 var _objectGraphIterator = require("../lib/object-graph-iterator");
 
-var StorageTestInit = require("./_storage-helpers");
+var _storage = require("../lib/storage");
 
-var _logger = require("../lib/logger");
+var _cryptoHelpers = require("../lib/system/crypto-helpers");
+
+var ObjectUtils = require("../lib/util/object");
+
+var _storageHelpers = require("./_storage-helpers");
 
 (0, _logger.start)({
   types: ['error']
@@ -186,28 +186,30 @@ describe('Object graph iterator test', () => {
   const testObjsByName = new Map();
   const testObjsByHash = new Map();
 
-  const getHash = (name, idx = 0) => {
+  function getHash(name, idx = 0) {
     const objects = testObjsByName.get(name);
     return Array.isArray(objects) ? objects[idx].hash : null;
-  };
+  }
 
-  const getName = hash => testObjsByHash.get(hash);
+  function getName(hash) {
+    return testObjsByHash.get(hash);
+  }
 
-  before(() => StorageTestInit.init());
+  before(() => (0, _storageHelpers.init)());
   it('Should create test object graph', async () => {
-    const moduleCode = '"use strict;"\n' + 'const {clone} = require(\'@one/util/clone-object.js\');\n' + 'const ObjectUtils = require(\'@one/util/object.js\');\n' + 'module.exports.createObjects = ' + (await createTestObjects.toString());
-    const result = await StorageTestInit.createCodeModule('CreateTestObjects', moduleCode);
+    const moduleCode = '"use strict;"\n' + "const {clone} = require('@one/util/clone-object.js');\n" + "const ObjectUtils = require('@one/util/object.js');\n" + 'module.exports.createObjects = ' + (await createTestObjects.toString());
+    const result = await (0, _storageHelpers.createCodeModule)('CreateTestObjects', moduleCode);
     (0, _chai.expect)(result.obj.type).to.equal('Module');
     (0, _chai.expect)(result.obj.name).to.equal('@module/CreateTestObjects');
     (0, _chai.expect)(result.obj.requires).to.deep.equal(['@one/util/clone-object.js', '@one/util/object.js']);
     (0, _chai.expect)(result.obj.code).to.deep.equal({
       type: 'ReferenceToClob',
-      hash: await CryptoHelpers.createCryptoHash(moduleCode)
+      hash: await (0, _cryptoHelpers.createCryptoHash)(moduleCode)
     });
-    const planResults = await Storage.createManyObjectsThroughPurePlan({
+    const planResults = await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@module/CreateTestObjects',
       versionMapPolicy: {
-        '*': Storage.VERSION_UPDATES.NONE
+        '*': _storage.VERSION_UPDATES.NONE
       }
     });
     (0, _chai.expect)(planResults.length).to.equal(21);
@@ -232,11 +234,10 @@ describe('Object graph iterator test', () => {
       type: 'OneTest$VersionedReferenceTest',
       name: 'root'
     });
-    const rootHash = await Storage.getHashByIdHash(rootIdHash);
+    const rootHash = await (0, _storage.getHashByIdHash)(rootIdHash);
     const seqBottomUp = [];
     const status1 = await (0, _objectGraphIterator.iterateGraphFromObject)(rootHash, ({
       hash,
-      obj,
       links,
       path,
       hashesForIdReferences
@@ -254,7 +255,6 @@ describe('Object graph iterator test', () => {
     const seqTopDown = [];
     const status2 = await (0, _objectGraphIterator.iterateGraphFromObject)(rootHash, ({
       hash,
-      obj,
       path,
       hashesForIdReferences
     }) => {
@@ -275,11 +275,10 @@ describe('Object graph iterator test', () => {
       name: 'root'
     };
     const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
-    const rootHash = await Storage.getHashByIdHash(rootIdHash);
+    const rootHash = await (0, _storage.getHashByIdHash)(rootIdHash);
     const seqBottomUp = [];
     const status1 = await (0, _objectGraphIterator.iterateGraphFromObject)(rootHash, ({
       hash,
-      obj,
       path
     }) => {
       seqBottomUp.push([hash, path.map(h => getName(h))]);
@@ -291,7 +290,6 @@ describe('Object graph iterator test', () => {
     const seqTopDown = [];
     const status2 = await (0, _objectGraphIterator.iterateGraphFromObject)(rootHash, ({
       hash,
-      obj,
       path
     }) => {
       seqTopDown.push([hash, path.map(h => getName(h))]);
@@ -311,15 +309,13 @@ describe('Object graph iterator test', () => {
       name: 'root'
     };
     const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
-    const rootHash = await Storage.getHashByIdHash(rootIdHash);
+    const rootHash = await (0, _storage.getHashByIdHash)(rootIdHash);
     const seqBottomUp = [];
     let status;
 
     try {
       let count = 0;
       status = await (0, _objectGraphIterator.iterateGraphFromObject)(rootHash, ({
-        hash,
-        obj,
         path
       }) => {
         if (count === 10) {
@@ -348,15 +344,13 @@ describe('Object graph iterator test', () => {
       name: 'root'
     };
     const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
-    const rootHash = await Storage.getHashByIdHash(rootIdHash);
+    const rootHash = await (0, _storage.getHashByIdHash)(rootIdHash);
     const seqBottomUp = [];
     let status;
 
     try {
       let count = 0;
       status = await (0, _objectGraphIterator.iterateGraphFromObject)(rootHash, ({
-        hash,
-        obj,
         path
       }) => {
         if (count === 10) {
@@ -379,5 +373,5 @@ describe('Object graph iterator test', () => {
     (0, _chai.expect)(seqBottomUp.length).to.equal(10);
     (0, _chai.expect)(seqBottomUp).to.deep.equal([['root', 'o1', 'o11', 'o111'], ['root', 'o1', 'o11'], ['root', 'o1', 'o12'], ['root', 'o1'], ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'], ['root', 'o2', 'o21', 'o211', 'o2111'], ['root', 'o2', 'o21', 'o211'], ['root', 'o2', 'o21'], ['root', 'o2', 'o22'], ['root', 'o2', 'o23']]);
   });
-  after(() => StorageTestInit.deleteTestDB());
+  after(() => (0, _storageHelpers.deleteTestDB)());
 });

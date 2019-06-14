@@ -81,22 +81,30 @@ describe('Microdata to JSON conversion tests', () => {
     }));
   });
   it.skip('should FAIL to convert imploded microdata with incorrect reference type', () => {
-    const jsonFn = () => MicrodataToJSON.convertMicrodataToJSON(['<span itemscope itemtype="http://refin.io/Grant">', '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">', '<span itemprop="messageID">3Mai1</span>', '<span itemprop="subject">Betreff</span>', '</span>', '</span>'].join(''));
+    function jsonFn() {
+      return MicrodataToJSON.convertMicrodataToJSON(['<span itemscope itemtype="http://refin.io/Grant">', '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">', '<span itemprop="messageID">3Mai1</span>', '<span itemprop="subject">Betreff</span>', '</span>', '</span>'].join(''));
+    }
 
     (0, _chai.expect)(jsonFn).to.throw(Error, 'Type "Grant" not found in recipes');
   });
   it('should FAIL to convert microdata of type "UNKNOWN" to a JS object', () => {
-    const jsonFn = () => MicrodataToJSON.convertMicrodataToJSON(['<span itemscope itemtype="http://refin.io/UNKNOWN">', '<span itemprop="email">winfried@mail.com</span>', '</span>'].join(''));
+    function jsonFn() {
+      return MicrodataToJSON.convertMicrodataToJSON(['<span itemscope itemtype="http://refin.io/UNKNOWN">', '<span itemprop="email">winfried@mail.com</span>', '</span>'].join(''));
+    }
 
     (0, _chai.expect)(jsonFn).to.throw(Error, 'Type "UNKNOWN" not found in recipes');
   });
   it('should FAIL to convert broken HTML in a microdata "OneTest$Email" object to a JS object', () => {
-    const jsonFn = () => MicrodataToJSON.convertMicrodataToJSON(['<span itemscope itemtype="http://refin.io/OneTest$Email"', '<span itemprop="messageID">dummy-123.123@dummy.com</span>', '<span itemprop="from" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '</span>', '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '</span>', '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' + 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' + '</a>', '</span>', '<span itemprop="date">1438418318000</span>', '<span itemprop="subject">Zwei Anhänge</span>', '</span>'].join(''));
+    function jsonFn() {
+      return MicrodataToJSON.convertMicrodataToJSON(['<span itemscope itemtype="http://refin.io/OneTest$Email"', '<span itemprop="messageID">dummy-123.123@dummy.com</span>', '<span itemprop="from" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '</span>', '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '</span>', '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' + 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' + '</a>', '</span>', '<span itemprop="date">1438418318000</span>', '<span itemprop="subject">Zwei Anhänge</span>', '</span>'].join(''));
+    }
 
     (0, _chai.expect)(jsonFn).to.throw(Error, 'Type "OneTest$Email"<span itemprop="messageID" not found in recipes');
   });
   it('should FAIL to convert a microdata "OneTest$Email" object with an unknown tag to a JS object', () => {
-    const jsonFn = () => MicrodataToJSON.convertMicrodataToJSON(['<span itemscope itemtype="http://refin.io/OneTest$Email">', '<span itemprop="messageID">dummy-123.123@dummy.com</span>', '<span itemprop="fake">UNKNOWN TAG</span>', '<span itemprop="from" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '</span>', '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '</span>', '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' + 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' + '</a>', '</span>', '<span itemprop="date">1438418318000</span>', '<span itemprop="subject">Zwei Anhänge</span>', '</span>'].join(''));
+    function jsonFn() {
+      return MicrodataToJSON.convertMicrodataToJSON(['<span itemscope itemtype="http://refin.io/OneTest$Email">', '<span itemprop="messageID">dummy-123.123@dummy.com</span>', '<span itemprop="fake">UNKNOWN TAG</span>', '<span itemprop="from" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '</span>', '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '</span>', '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' + 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' + '</a>', '</span>', '<span itemprop="date">1438418318000</span>', '<span itemprop="subject">Zwei Anhänge</span>', '</span>'].join(''));
+    }
 
     (0, _chai.expect)(jsonFn).to.throw(Error, 'Expected end-tag </span> not found (position: 114)');
   });

@@ -3,13 +3,13 @@
 import {expect} from 'chai';
 
 import {
+    concatArrays,
     createNeverFailAsyncErrorWrapper,
     createRethrowingAsyncErrorWrapper,
     flat,
-    uniqueArrayFromArray,
-    concatArrays,
     memoize,
-    throttleWithFixedDelay
+    throttleWithFixedDelay,
+    uniqueArrayFromArray
 } from '../lib/util/function.js';
 
 import {wait} from '../lib/util/promise';
@@ -17,13 +17,42 @@ import {wait} from '../lib/util/promise';
 // Overwrite the storage method so that the test does not actually store anything.
 describe('Function helpers tests', () => {
     it('Should flatten arrays (depth=1)', () => {
-        expect(
-            flat([1, 2, 3, [1, 2, 3, 4, 5], 6, 7, [1, 2, 3], 8, 9])
-        ).to.deep.equal([1, 2, 3, 1, 2, 3, 4, 5, 6, 7, 1, 2, 3, 8, 9]);
+        expect(flat([1, 2, 3, [1, 2, 3, 4, 5], 6, 7, [1, 2, 3], 8, 9])).to.deep.equal([
+            1,
+            2,
+            3,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            1,
+            2,
+            3,
+            8,
+            9
+        ]);
 
-        expect(
-            flat([1, 2, 3, [1, 2, 3, 4, 5, [1, 2, 3]], 6, 7, [1, 2, 3], 8, 9])
-        ).to.deep.equal([1, 2, 3, 1, 2, 3, 4, 5, [1, 2, 3], 6, 7, 1, 2, 3, 8, 9]);
+        expect(flat([1, 2, 3, [1, 2, 3, 4, 5, [1, 2, 3]], 6, 7, [1, 2, 3], 8, 9])).to.deep.equal([
+            1,
+            2,
+            3,
+            1,
+            2,
+            3,
+            4,
+            5,
+            [1, 2, 3],
+            6,
+            7,
+            1,
+            2,
+            3,
+            8,
+            9
+        ]);
 
         expect(
             flat([123, [1, 2, 5, [1, [1, 2, 3], 2, 3]], 6, 7, [1, 2, 3], 8, 9], 10)
@@ -44,7 +73,7 @@ describe('Function helpers tests', () => {
 
                 if (r < N[m] / 10) {
                     const n = Math.round(Math.random() * 20);
-                    arr[i] = (new Array(n)).fill(Math.random() * N[m]);
+                    arr[i] = new Array(n).fill(Math.random() * N[m]);
                     lengths[m] += n - 1;
                 } else {
                     arr[i] = r;
@@ -70,22 +99,22 @@ describe('Function helpers tests', () => {
         expect(
             concatArrays([1, 2, 88], [3], [1, 2, 3, 4, 5, 6, 88, 7, 1, 2], [3, 8, 9, 88])
         ).to.deep.equal([1, 2, 88, 3, 1, 2, 3, 4, 5, 6, 88, 7, 1, 2, 3, 8, 9, 88]);
-        expect(
-            concatArrays([1, 2, 88], [], [3], [])
-        ).to.deep.equal([1, 2, 88, 3]);
-        expect(
-            concatArrays([1, 2, 88], undefined, [3, undefined])
-        ).to.deep.equal([1, 2, 88, 3, undefined]);
-        expect(
-            concatArrays([1, 2, 88], 42, 42, [3])
-        ).to.deep.equal([1, 2, 88, 42, 42, 3]);
+        expect(concatArrays([1, 2, 88], [], [3], [])).to.deep.equal([1, 2, 88, 3]);
+        expect(concatArrays([1, 2, 88], undefined, [3, undefined])).to.deep.equal([
+            1,
+            2,
+            88,
+            3,
+            undefined
+        ]);
+        expect(concatArrays([1, 2, 88], 42, 42, [3])).to.deep.equal([1, 2, 88, 42, 42, 3]);
     });
 
     /**
      * @param {number} n
      * @returns {Promise<number>}
      */
-    function func (n: number): Promise<number> {
+    function func(n: number): Promise<number> {
         if (n < 10) {
             return Promise.resolve(n);
         } else if (n < 20) {
@@ -97,28 +126,33 @@ describe('Function helpers tests', () => {
 
     it('Should create an async. error wrapper function that rethrows', async () => {
         let error: any = null;
-        const onError = (err: any) => {
-            error = err;
-        };
 
-        const errorWrapper/*: NeverFailAsyncErrorWrapper*/ = createRethrowingAsyncErrorWrapper(onError);
-        const wrappedFunc/*: NeverFailAsyncErrorWrappedFn<typeof func>*/ = errorWrapper(func);
+        function onError(err: any): void {
+            error = err;
+        }
+
+        const errorWrapper /*: NeverFailAsyncErrorWrapper*/ = createRethrowingAsyncErrorWrapper(
+            onError
+        );
+        const wrappedFunc /*: NeverFailAsyncErrorWrappedFn<typeof func>*/ = errorWrapper(func);
 
         expect(await wrappedFunc(5)).to.equal(5);
         expect(error).to.be.null;
 
-        const r1 = await wrappedFunc(15).catch(err =>
-            ({isError: err instanceof TypeError, msg: err.message})
-        );
+        const r1 = await wrappedFunc(15).catch(err => ({
+            isError: err instanceof TypeError,
+            msg: err.message
+        }));
         expect(r1).to.deep.equal({isError: true, msg: 'I am a failed promise!'});
         expect(error).to.be.instanceof(TypeError);
         expect(error.message).to.equal('I am a failed promise!');
 
         error = null;
 
-        const r2 = await wrappedFunc(25).catch(err =>
-            ({isError: err instanceof TypeError, msg: err.message})
-        );
+        const r2 = await wrappedFunc(25).catch(err => ({
+            isError: err instanceof TypeError,
+            msg: err.message
+        }));
         expect(r2).to.deep.equal({isError: true, msg: 'Boo!'});
         expect(error).to.be.instanceof(TypeError);
         expect(error.message).to.equal('Boo!');
@@ -126,12 +160,15 @@ describe('Function helpers tests', () => {
 
     it('Should create an async. error wrapper function that never throws', async () => {
         let error: any = null;
-        const onError = (err: any) => {
-            error = err;
-        };
 
-        const errorWrapper/*: NeverFailAsyncErrorWrapper*/ = createNeverFailAsyncErrorWrapper(onError);
-        const wrappedFunc/*: NeverFailAsyncErrorWrappedFn<typeof func>*/ = errorWrapper(func);
+        function onError(err: any): void {
+            error = err;
+        }
+
+        const errorWrapper /*: NeverFailAsyncErrorWrapper*/ = createNeverFailAsyncErrorWrapper(
+            onError
+        );
+        const wrappedFunc /*: NeverFailAsyncErrorWrappedFn<typeof func>*/ = errorWrapper(func);
 
         expect(await wrappedFunc(5)).to.be.undefined;
         expect(error).to.be.null;
@@ -150,11 +187,16 @@ describe('Function helpers tests', () => {
     });
 
     it('Should memoize a function', () => {
-        const randomFunc = (_id: any) => Math.round(Math.random() * 1000);
-        const getTime = () => Date.now();
+        function randomFunc(_id: any): number {
+            return Math.round(Math.random() * 1000);
+        }
 
-        const memoizedRandomFunc/*: typeof randomFunc*/ = memoize(randomFunc);
-        const memoizedGetTimeFunc/*: typeof getTime*/ = memoize(getTime);
+        function getTime(): number {
+            return Date.now();
+        }
+
+        const memoizedRandomFunc /*: typeof randomFunc*/ = memoize(randomFunc);
+        const memoizedGetTimeFunc /*: typeof getTime*/ = memoize(getTime);
 
         const firstRunVal = memoizedRandomFunc(1);
         const firstRunTime = memoizedGetTimeFunc();
@@ -167,25 +209,22 @@ describe('Function helpers tests', () => {
         expect(memoizedRandomFunc(2)).to.not.equal(firstRunVal);
     });
 
-    it('Should throttle a function', async function () {
+    it('Should throttle a function', async function() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(4000);
 
         const executionTimes: number[] = [];
         let timeOfLastExecution = Date.now();
 
-        const testFn = () => {
+        function testFn(): void {
             const previousExecutionTime = timeOfLastExecution;
             timeOfLastExecution = Date.now();
             executionTimes.push(timeOfLastExecution - previousExecutionTime);
-        };
+        }
 
         const DELAY = 50;
 
-        const {throttled}/*: ThrottledFunction*/ = throttleWithFixedDelay(
-            testFn,
-            DELAY
-        );
+        const {throttled} /*: ThrottledFunction*/ = throttleWithFixedDelay(testFn, DELAY);
 
         for (let i = 0; i < 200; i++) {
             await wait(1);
@@ -197,24 +236,19 @@ describe('Function helpers tests', () => {
 
         // It can take significantly longer, timeouts are not very reliable. I've seen actual
         // delays of 90ms with a setTimeout delay of 50ms.
-        executionTimes.forEach(
-            time => expect(time).to.be.within(DELAY - 5, DELAY + 50)
-        );
+        executionTimes.forEach(time => expect(time).to.be.within(DELAY - 5, DELAY + 50));
     });
 
     it('Should cancel a scheduled but not yet run throttled function', async () => {
         let testFnRan = false;
 
-        const testFn = () => {
+        function testFn(): void {
             testFnRan = true;
-        };
+        }
 
         const DELAY = 50;
 
-        const {cancel, throttled}/*: ThrottledFunction*/ = throttleWithFixedDelay(
-            testFn,
-            DELAY
-        );
+        const {cancel, throttled} /*: ThrottledFunction*/ = throttleWithFixedDelay(testFn, DELAY);
 
         throttled();
 
@@ -230,20 +264,17 @@ describe('Function helpers tests', () => {
     it('Should throttle a function that throws', async () => {
         const DELAY = 5;
 
-        const testFn = () => {
+        function testFn(): void {
             throw new Error('An error');
-        };
+        }
 
         let error: any = null;
-        const onError = (err: any) => {
-            error = err;
-        };
 
-        const {throttled}/*: ThrottledFunction*/ = throttleWithFixedDelay(
-            testFn,
-            DELAY,
-            onError
-        );
+        function onError(err: any): void {
+            error = err;
+        }
+
+        const {throttled} = throttleWithFixedDelay(testFn, DELAY, onError);
 
         throttled();
 
@@ -259,23 +290,20 @@ describe('Function helpers tests', () => {
         const DELAY = 5;
 
         // eslint-disable-next-line require-await
-        const testFn = async () => {
+        async function testFn(): Promise<void> {
             throw new Error('An asynchronous error');
-        };
+        }
 
         let error: any = null;
-        const onError = (err: any) => {
+
+        function onError(err: any): void {
             error = err;
-        };
+        }
 
         /**
          * @type {ThrottledFunction}
          */
-        const {throttled} = throttleWithFixedDelay(
-            testFn,
-            DELAY,
-            onError
-        );
+        const {throttled} = throttleWithFixedDelay(testFn, DELAY, onError);
 
         throttled();
 

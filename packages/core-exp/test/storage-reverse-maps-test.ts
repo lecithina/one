@@ -1,39 +1,47 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
-import {expect} from 'chai';
-
-import * as CryptoHelpers from '../lib/system/crypto-helpers';
-import * as ObjectRecipes from '../lib/object-recipes';
-import {convertMicrodataToObject} from '../lib/microdata-to-object';
-import * as ReverseMapQuery from '../lib/reverse-map-query';
-import * as Storage from '../lib/storage';
-import * as StorageBase from '../lib/system/storage-base';
-import {calculatePlanHash} from '../lib/plan-hash';
 import {Module, Person, Reference} from '@OneCoreTypes';
-import {AnyObjectCreation, VersionedObjectResult, WriteStorageApi} from '../lib/storage';
-import * as StorageTestInit from './_storage-helpers';
+
+import {expect} from 'chai';
 
 // Load the logger module - it will listen on the MessageBus and log certain events
 import {start} from '../lib/logger';
+import {convertMicrodataToObject} from '../lib/microdata-to-object';
+import * as ObjectRecipes from '../lib/object-recipes';
+import {calculatePlanHash} from '../lib/plan-hash';
+import * as ReverseMapQuery from '../lib/reverse-map-query';
+import {
+    createManyObjectsThroughPurePlan,
+    AnyObjectCreation,
+    VERSION_UPDATES,
+    VersionedObjectResult,
+    WriteStorageApi
+} from '../lib/storage';
+
+import * as CryptoHelpers from '../lib/system/crypto-helpers';
+import * as StorageBase from '../lib/system/storage-base';
+import * as StorageTestInit from './_storage-helpers';
 
 start({types: ['error']});
 
-const createRefObj = (o: AnyObjectCreation): Reference => ({
-    type: 'Reference',
-    hash: o.hash
-});
+function createRefObj(o: AnyObjectCreation): Reference {
+    return {
+        type: 'Reference',
+        hash: o.hash
+    };
+}
 
 // Shortcut to call the identity Plan module
 const identity = {
     module: '@one/identity',
-    versionMapPolicy: {Person: Storage.VERSION_UPDATES.NONE}
+    versionMapPolicy: {Person: VERSION_UPDATES.NONE}
 };
 
 /**
  * @param {WriteStorageApi} WriteStorage
  * @returns {Promise<void>}
  */
-async function fn(WriteStorage: WriteStorageApi) {
+async function fn(WriteStorage: WriteStorageApi): Promise<AnyObjectCreation[]> {
     const kvMap = await WriteStorage.storeUnversionedObject({
         type: 'OneTest$KeyValueMap',
         name: 'Demo Map',
@@ -193,9 +201,9 @@ describe('Storage reverse map test', () => {
         // - 2 reverse maps OneTest$KeyValueMap, Person => OneTest$ReferenceTest
         // - 2 reverse maps OneTest$KeyValueMap, Person => Plan
         // - 1 Plan object (final version in object storage)
-        const [kvMap /* person*/, , refParent] = await Storage.createManyObjectsThroughPurePlan({
+        const [kvMap /* person*/, , refParent] = await createManyObjectsThroughPurePlan({
             module: '@module/ReferenceTestPlan',
-            versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+            versionMapPolicy: {'*': VERSION_UPDATES.NONE}
         });
 
         // Find the difference
@@ -288,7 +296,8 @@ describe('Storage reverse map test', () => {
             '<span itemprop="value">value 3</span>' +
             '</span>' +
             '</span>'; // @formatter:on
-        /*eslint-enabled indent*/ const expectedKeyValueMapObjHash = await CryptoHelpers.createCryptoHash(
+        /*eslint-enabled indent*/
+        const expectedKeyValueMapObjHash = await CryptoHelpers.createCryptoHash(
             expectedKeyValueMapObj
         );
 
@@ -305,9 +314,8 @@ describe('Storage reverse map test', () => {
             '<span itemprop="email">reference-test@plan.com</span>' +
             '<span itemprop="name">Mr. Reference Test</span>' +
             '</span>'; // @formatter:on
-        /*eslint-enabled indent*/ const expectedPersonObjHash = await CryptoHelpers.createCryptoHash(
-            expectedPersonObj
-        );
+        /*eslint-enabled indent*/
+        const expectedPersonObjHash = await CryptoHelpers.createCryptoHash(expectedPersonObj);
 
         expect(actualObjects.get(expectedPersonObjHash)).to.equal(expectedPersonObj);
 
@@ -385,7 +393,8 @@ describe('Storage reverse map test', () => {
             '</a>' +
             '</span>' +
             '</span>'; // @formatter:on
-        /*eslint-enabled indent*/ const expectedReferenceTestObjHash = await CryptoHelpers.createCryptoHash(
+        /*eslint-enabled indent*/
+        const expectedReferenceTestObjHash = await CryptoHelpers.createCryptoHash(
             expectedReferenceTestObj
         );
 
@@ -560,9 +569,8 @@ describe('Storage reverse map test', () => {
             refParent.hash +
             '</span>' +
             '</span>'; // @formatter:on
-        /*eslint-enabled indent*/ expect(actualObjects.get(expectedPlanObjHash)).to.equal(
-            expectedPlanObj
-        );
+        /*eslint-enabled indent*/
+        expect(actualObjects.get(expectedPlanObjHash)).to.equal(expectedPlanObj);
 
         actualObjects.delete(expectedPlanObjHash);
 
@@ -741,14 +749,14 @@ describe('Storage reverse map test', () => {
             ObjectRecipes.getKnownTypes().filter(t => ObjectRecipes.isVersionedObjectType(t))
         );
 
-        const [person1, person2, person3] = await Storage.createManyObjectsThroughPurePlan(
+        const [person1, person2, person3] = await createManyObjectsThroughPurePlan(
             identity,
             {type: 'Person', email: 'Asomeone@somewhere.org'},
             {type: 'Person', email: 'Bsomeother@someother.com'},
             {type: 'Person', email: 'Cyetanother@somewhereelse.com'}
         );
 
-        await Storage.createManyObjectsThroughPurePlan(identity, {
+        await createManyObjectsThroughPurePlan(identity, {
             type: 'OneTest$VersionedReferenceTest',
             name: 'Test',
             versionedRef: [createRefObj(person1), createRefObj(person2), createRefObj(person3)]

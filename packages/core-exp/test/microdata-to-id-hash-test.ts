@@ -1,29 +1,31 @@
 /* eslint-disable no-await-in-loop, @typescript-eslint/no-var-requires */
 
 import {expect} from 'chai';
+import * as MicrodataToIdHash from '../lib/microdata-to-id-hash';
+import {createManyObjectsThroughPurePlan, VERSION_UPDATES, WriteStorageApi} from '../lib/storage';
 
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
-import * as MicrodataToIdHash from '../lib/microdata-to-id-hash';
 import * as ObjectUtils from '../lib/util/object';
-import * as Storage from '../lib/storage';
-import {WriteStorageApi} from '../lib/storage';
 
 import * as StorageTestInit from './_storage-helpers';
 
 /**
- * @param {Object} WriteStorage
+ * @param {object} WriteStorage
  * @returns {Promise<Array<*>>}
  */
-async function fn (WriteStorage: WriteStorageApi) {
-    const p1 = await WriteStorage.storeVersionedObject(
-        {type: 'Person', email: 'Asomeone@somewhere.org'}
-    );
-    const p2 = await WriteStorage.storeVersionedObject(
-        {type: 'Person', email: 'Bsomeother@someother.com'}
-    );
-    const p3 = await WriteStorage.storeVersionedObject(
-        {type: 'Person', email: 'Cyetanother@somewhereelse.com'}
-    );
+async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
+    const p1 = await WriteStorage.storeVersionedObject({
+        type: 'Person',
+        email: 'Asomeone@somewhere.org'
+    });
+    const p2 = await WriteStorage.storeVersionedObject({
+        type: 'Person',
+        email: 'Bsomeother@someother.com'
+    });
+    const p3 = await WriteStorage.storeVersionedObject({
+        type: 'Person',
+        email: 'Cyetanother@somewhereelse.com'
+    });
 
     const v1 = await WriteStorage.storeVersionedObject({
         type: 'OneTest$Email',
@@ -68,24 +70,23 @@ async function fn (WriteStorage: WriteStorageApi) {
     });
 
     const r1 = await WriteStorage.storeVersionedObject({
-            type: 'OneTest$VersionedReferenceTest',
-            name: 'Test',
-            versionedRef: [
-                {
-                    type: 'Reference',
-                    hash: p1.hash
-                },
-                {
-                    type: 'Reference',
-                    hash: p2.hash
-                },
-                {
-                    type: 'Reference',
-                    hash: p3.hash
-                }
-            ]
-        }
-    );
+        type: 'OneTest$VersionedReferenceTest',
+        name: 'Test',
+        versionedRef: [
+            {
+                type: 'Reference',
+                hash: p1.hash
+            },
+            {
+                type: 'Reference',
+                hash: p2.hash
+            },
+            {
+                type: 'Reference',
+                hash: p3.hash
+            }
+        ]
+    });
 
     // THE LAST OBJECT is an unversioned object (causes error, the test relies on this position)
     const u1 = await WriteStorage.storeUnversionedObject({
@@ -106,7 +107,8 @@ describe('Microdata to ID-hash tests', () => {
             module.exports.createObjects = ${fn.toString()}`;
 
         const codeCreationResult = await StorageTestInit.createCodeModule(
-            'TestObjsCreation', moduleCode
+            'TestObjsCreation',
+            moduleCode
         );
 
         expect(codeCreationResult.obj.type).to.equal('Module');
@@ -118,32 +120,27 @@ describe('Microdata to ID-hash tests', () => {
             hash: await CryptoHelpers.createCryptoHash(moduleCode)
         });
 
-        testObjs = await Storage.createManyObjectsThroughPurePlan(
-            {
-                module: '@module/TestObjsCreation',
-                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
-            }
-        );
+        testObjs = await createManyObjectsThroughPurePlan({
+            module: '@module/TestObjsCreation',
+            versionMapPolicy: {'*': VERSION_UPDATES.NONE}
+        });
     });
 
-    it(
-        'should convert object microdata to ID representation and calculate the ID hash',
-        async () => {
-            const idHashOrig = [];
-            const idHashToTest = [];
+    it('should convert object microdata to ID representation and calculate the ID hash', async () => {
+        const idHashOrig = [];
+        const idHashToTest = [];
 
-            for (let i = 0; i < testObjs.length - 1; i++) {
-                // This does not use the microdata-to-id-hash module, but converts to ID-microdata
-                // directly from the Javascript object
-                idHashOrig[i] = await ObjectUtils.calculateIdHashOfObj(testObjs[i].obj);
+        for (let i = 0; i < testObjs.length - 1; i++) {
+            // This does not use the microdata-to-id-hash module, but converts to ID-microdata
+            // directly from the Javascript object
+            idHashOrig[i] = await ObjectUtils.calculateIdHashOfObj(testObjs[i].obj);
 
-                // These are the hashes from the tested module
-                idHashToTest[i] = await MicrodataToIdHash.calculateIdHash(testObjs[i].hash);
-            }
-
-            expect(idHashToTest).to.deep.equal(idHashOrig);
+            // These are the hashes from the tested module
+            idHashToTest[i] = await MicrodataToIdHash.calculateIdHash(testObjs[i].hash);
         }
-    );
+
+        expect(idHashToTest).to.deep.equal(idHashOrig);
+    });
 
     it('should return undefined for unversioned objects', async () => {
         const idHash1 = await MicrodataToIdHash.calculateIdHash(testObjs[testObjs.length - 1].hash);
@@ -155,20 +152,20 @@ describe('Microdata to ID-hash tests', () => {
         const imploded = [
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/OneTest$IdPropIsReference">',
-                // 1st ID property: must be ReferenceToId
-                '<span itemprop="id1" itemscope itemtype="http://refin.io/Person">',
-                    '<span itemprop="email">Asomeone@somewhere.org</span>',
-                '</span>',
-                // 2nd ID property: okay
-                '<span itemprop="id2">',
-                    '<span itemprop="inner" itemscope itemtype="http://refin.io/Reference">',
-                        '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">',
-                            'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
-                        '</a>',
-                    '</span>',
-                '</span>',
-                '<span itemprop="data">Random data</span>',
-                '<span itemprop="data">More random data</span>',
+            // 1st ID property: must be ReferenceToId
+            '<span itemprop="id1" itemscope itemtype="http://refin.io/Person">',
+            '<span itemprop="email">Asomeone@somewhere.org</span>',
+            '</span>',
+            // 2nd ID property: okay
+            '<span itemprop="id2">',
+            '<span itemprop="inner" itemscope itemtype="http://refin.io/Reference">',
+            '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">',
+            'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
+            '</a>',
+            '</span>',
+            '</span>',
+            '<span itemprop="data">Random data</span>',
+            '<span itemprop="data">More random data</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
         ].join('');
@@ -188,20 +185,20 @@ describe('Microdata to ID-hash tests', () => {
         const imploded = [
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/OneTest$IdPropIsReference">',
-                // 1st ID property: okay
-                '<span itemprop="id1" itemscope itemtype="http://refin.io/Reference">',
-                    '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">',
-                        'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
-                    '</a>',
-                '</span>',
-                // 2nd ID property: nested inner property must be ReferenceToId
-                '<span itemprop="id2">',
-                    '<span itemprop="inner" itemscope itemtype="http://refin.io/Person">',
-                        '<span itemprop="email">Asomeone@somewhere.org</span>',
-                    '</span>',
-                '</span>',
-                '<span itemprop="data">Random data</span>',
-                '<span itemprop="data">More random data</span>',
+            // 1st ID property: okay
+            '<span itemprop="id1" itemscope itemtype="http://refin.io/Reference">',
+            '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">',
+            'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
+            '</a>',
+            '</span>',
+            // 2nd ID property: nested inner property must be ReferenceToId
+            '<span itemprop="id2">',
+            '<span itemprop="inner" itemscope itemtype="http://refin.io/Person">',
+            '<span itemprop="email">Asomeone@somewhere.org</span>',
+            '</span>',
+            '</span>',
+            '<span itemprop="data">Random data</span>',
+            '<span itemprop="data">More random data</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
         ].join('');

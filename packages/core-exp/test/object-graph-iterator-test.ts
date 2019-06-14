@@ -1,20 +1,26 @@
-/* eslint-disable no-console, no-await-in-loop, arrow-parens, @typescript-eslint/no-var-requires */
+/* eslint-disable no-console, no-await-in-loop, arrow-parens, @typescript-eslint/no-var-requires,quotes */
 
-import {expect}  from 'chai';
-
-import * as CryptoHelpers from '../lib/system/crypto-helpers';
-import * as ObjectUtils from '../lib/util/object';
-import * as Storage from '../lib/storage';
-import {iterateGraphFromObject} from '../lib/object-graph-iterator';
 import {OneTest$VersionedReferenceTest, SHA256Hash} from '@OneCoreTypes';
-import {IteratorCbParam} from '../lib/object-graph-iterator';
-import {WriteStorageApi} from '../lib/storage';
 
-import * as StorageTestInit from './_storage-helpers';
+import {expect} from 'chai';
+
 import {start} from '../lib/logger';
+import {iterateGraphFromObject} from '../lib/object-graph-iterator';
+import {
+    createManyObjectsThroughPurePlan,
+    getHashByIdHash,
+    VERSION_UPDATES,
+    WriteStorageApi
+} from '../lib/storage';
+import {createCryptoHash} from '../lib/system/crypto-helpers';
+// "util/object must be an "all as object" import for the createTestObjects() function to be able
+// to access the functions
+import * as ObjectUtils from '../lib/util/object';
+import {AnyObjectCreation} from '../src/storage';
+
+import {createCodeModule, deleteTestDB, init} from './_storage-helpers';
 
 start({types: ['error']});
-
 
 // "clone" MUST NOT BE IMPORTED:
 // The transpilation of this .ts test file would change the name in the createTestObjects()
@@ -86,10 +92,10 @@ declare function clone<O extends Record<string, any>>(objectToBeCloned: O): O;
  *   o3111 => o311[0], o311[1]
  *   o3112 => o311[0], o311[1]
  *   o3113-semiOrphan => o311[0]
- * @param {Object} WriteStorage
+ * @param {object} WriteStorage
  * @returns {Promise<*>}
  */
-async function createTestObjects (WriteStorage: WriteStorageApi) {
+async function createTestObjects(WriteStorage: WriteStorageApi): Promise<AnyObjectCreation[]> {
     // TEMPLATE
     const o: OneTest$VersionedReferenceTest = {
         type: 'OneTest$VersionedReferenceTest',
@@ -141,7 +147,6 @@ async function createTestObjects (WriteStorage: WriteStorageApi) {
             hash: await ObjectUtils.calculateHashOfObj(o12)
         }
     ];
-
 
     // o2
 
@@ -236,7 +241,6 @@ async function createTestObjects (WriteStorage: WriteStorageApi) {
         }
     ];
 
-
     // o3
 
     const o3111: OneTest$VersionedReferenceTest = clone(o);
@@ -244,7 +248,6 @@ async function createTestObjects (WriteStorage: WriteStorageApi) {
 
     const o3112: OneTest$VersionedReferenceTest = clone(o);
     o3112.name = 'o3112';
-
 
     // EXTRA: This will be connected to the graph only by an old version of node o311
     const o3113SemiOrphan: OneTest$VersionedReferenceTest = clone(o);
@@ -312,7 +315,6 @@ async function createTestObjects (WriteStorage: WriteStorageApi) {
         }
     ];
 
-
     // ROOT
 
     const root: OneTest$VersionedReferenceTest = clone(o);
@@ -360,53 +362,52 @@ async function createTestObjects (WriteStorage: WriteStorageApi) {
 
     // SERIALIZED TO GUARANTEE FIXED SEQUENCE (for version map entries specifically)
     for (const oo of objs) {
-        results.push(
-            await WriteStorage.storeVersionedObject(oo)
-        );
+        results.push(await WriteStorage.storeVersionedObject(oo));
     }
 
     return results;
 }
 
 describe('Object graph iterator test', () => {
-    const testObjsByName: Map<string, Array<{hash:SHA256Hash, idHash?:SHA256Hash}>> = new Map();
+    const testObjsByName: Map<string, Array<{hash: SHA256Hash; idHash?: SHA256Hash}>> = new Map();
     const testObjsByHash: Map<SHA256Hash, string> = new Map();
 
-    const getHash = (name: string, idx: number = 0): null | SHA256Hash => {
+    function getHash(name: string, idx: number = 0): null | SHA256Hash {
         const objects = testObjsByName.get(name);
         return Array.isArray(objects) ? objects[idx].hash : null;
-    };
+    }
 
-    const getName = (hash: SHA256Hash): string => testObjsByHash.get(hash) as string;
+    function getName(hash: SHA256Hash): string {
+        return testObjsByHash.get(hash) as string;
+    }
 
     // eslint-disable-next-line no-console
-    before(() => StorageTestInit.init());
+    before(() => init());
 
     it('Should create test object graph', async () => {
-        const moduleCode = '"use strict;"\n' +
-            'const {clone} = require(\'@one/util/clone-object.js\');\n' +
-            'const ObjectUtils = require(\'@one/util/object.js\');\n' +
+        const moduleCode =
+            '"use strict;"\n' +
+            "const {clone} = require('@one/util/clone-object.js');\n" +
+            "const ObjectUtils = require('@one/util/object.js');\n" +
             'module.exports.createObjects = ' +
-            await createTestObjects.toString();
+            (await createTestObjects.toString());
 
-        const result = await StorageTestInit.createCodeModule(
-            'CreateTestObjects', moduleCode
-        );
+        const result = await createCodeModule('CreateTestObjects', moduleCode);
         expect(result.obj.type).to.equal('Module');
         expect(result.obj.name).to.equal('@module/CreateTestObjects');
-        expect(result.obj.requires).to.deep
-        .equal(['@one/util/clone-object.js', '@one/util/object.js']);
+        expect(result.obj.requires).to.deep.equal([
+            '@one/util/clone-object.js',
+            '@one/util/object.js'
+        ]);
         expect(result.obj.code).to.deep.equal({
             type: 'ReferenceToClob',
-            hash: await CryptoHelpers.createCryptoHash(moduleCode)
+            hash: await createCryptoHash(moduleCode)
         });
 
-        const planResults = await Storage.createManyObjectsThroughPurePlan(
-            {
-                module: '@module/CreateTestObjects',
-                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
-            }
-        );
+        const planResults = await createManyObjectsThroughPurePlan({
+            module: '@module/CreateTestObjects',
+            versionMapPolicy: {'*': VERSION_UPDATES.NONE}
+        });
 
         expect(planResults.length).to.equal(21);
 
@@ -433,26 +434,20 @@ describe('Object graph iterator test', () => {
             type: 'OneTest$VersionedReferenceTest',
             name: 'root'
         });
-        const rootHash = await Storage.getHashByIdHash(rootIdHash);
+        const rootHash = await getHashByIdHash(rootIdHash);
 
         const seqBottomUp: Array<[SHA256Hash, Array<undefined | string>, SHA256Hash[]]> = [];
 
         const status1 = await iterateGraphFromObject(
             rootHash,
-            ({hash, obj, links, path, hashesForIdReferences}: IteratorCbParam) => {
-                seqBottomUp.push([
-                    hash,
-                    path.map(h => getName(h)),
-                    hashesForIdReferences
-                ]);
+            ({hash, links, path, hashesForIdReferences}) => {
+                seqBottomUp.push([hash, path.map(h => getName(h)), hashesForIdReferences]);
 
                 // Test that all dependencies - excl. ID reference dependencies - have already
                 // been seen. We can make no such guarantee for ID references since they may
                 // create loops back to a higher level object.
                 for (const h of links.references) {
-                    expect(
-                        seqBottomUp.findIndex(item => item[0] === h)
-                    ).to.be.above(-1);
+                    expect(seqBottomUp.findIndex(item => item[0] === h)).to.be.above(-1);
                 }
             },
             {
@@ -467,12 +462,8 @@ describe('Object graph iterator test', () => {
 
         const status2 = await iterateGraphFromObject(
             rootHash,
-            ({hash, obj, path, hashesForIdReferences}: IteratorCbParam) => {
-                seqTopDown.push([
-                    hash,
-                    path.map(h => getName(h)),
-                    hashesForIdReferences
-                ]);
+            ({hash, path, hashesForIdReferences}) => {
+                seqTopDown.push([hash, path.map(h => getName(h)), hashesForIdReferences]);
             },
             {
                 topDown: true,
@@ -552,120 +543,111 @@ describe('Object graph iterator test', () => {
         ]);
     });
 
-    it(
-        'Should ignore duplicates and use only the latest version of versioned objects',
-        async () => {
-            const idObj: OneTest$VersionedReferenceTest = {
-                type: 'OneTest$VersionedReferenceTest',
-                name: 'root'
-            };
-            const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
-            const rootHash = await Storage.getHashByIdHash(rootIdHash);
+    it('Should ignore duplicates and use only the latest version of versioned objects', async () => {
+        const idObj: OneTest$VersionedReferenceTest = {
+            type: 'OneTest$VersionedReferenceTest',
+            name: 'root'
+        };
+        const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
+        const rootHash = await getHashByIdHash(rootIdHash);
 
-            const seqBottomUp: Array<[SHA256Hash, Array<undefined | string>]> = [];
+        const seqBottomUp: Array<[SHA256Hash, Array<undefined | string>]> = [];
 
-            const status1 = await iterateGraphFromObject(
-                rootHash,
-                ({hash, obj, path}: IteratorCbParam) => {
-                    seqBottomUp.push([
-                        hash,
-                        path.map(h => getName(h))
-                    ]);
-                },
-                {
-                    topDown: false,
-                    idObjectsLatestOnly: true
-                }
-            );
+        const status1 = await iterateGraphFromObject(
+            rootHash,
+            ({hash, path}) => {
+                seqBottomUp.push([hash, path.map(h => getName(h))]);
+            },
+            {
+                topDown: false,
+                idObjectsLatestOnly: true
+            }
+        );
 
-            expect(status1).to.be.true;
+        expect(status1).to.be.true;
 
-            const seqTopDown: Array<[SHA256Hash, Array<undefined | string>]> = [];
+        const seqTopDown: Array<[SHA256Hash, Array<undefined | string>]> = [];
 
-            const status2 = await iterateGraphFromObject(
-                rootHash,
-                ({hash, obj, path}: IteratorCbParam) => {
-                    seqTopDown.push([
-                        hash,
-                        path.map(h => getName(h))
-                    ]);
-                },
-                {
-                    topDown: true,
-                    idObjectsLatestOnly: true
-                }
-            );
+        const status2 = await iterateGraphFromObject(
+            rootHash,
+            ({hash, path}) => {
+                seqTopDown.push([hash, path.map(h => getName(h))]);
+            },
+            {
+                topDown: true,
+                idObjectsLatestOnly: true
+            }
+        );
 
-            expect(status2).to.be.true;
+        expect(status2).to.be.true;
 
-            // Missing from the 21 total: the first version of "0311" and "o3113-semiOrphan" only
-            // linked from that version
+        // Missing from the 21 total: the first version of "0311" and "o3113-semiOrphan" only
+        // linked from that version
 
-            // console.log(
-            //     seqBottomUp.map(
-            //         ([hash, path, hashesForIdRefs]) =>
-            //             '[getHash(\'' + path[path.length - 1] + '\'), [' +
-            //             path.map(s => `'${String(s)}'`).join(', ') +
-            //             ']]'
-            //     ).join(',\n')
-            // );
+        // console.log(
+        //     seqBottomUp.map(
+        //         ([hash, path, hashesForIdRefs]) =>
+        //             '[getHash(\'' + path[path.length - 1] + '\'), [' +
+        //             path.map(s => `'${String(s)}'`).join(', ') +
+        //             ']]'
+        //     ).join(',\n')
+        // );
 
-            expect(seqBottomUp.length).to.equal(19);
-            expect(seqBottomUp).to.deep.equal([
-                [getHash('o111'), ['root', 'o1', 'o11', 'o111']],
-                [getHash('o11'), ['root', 'o1', 'o11']],
-                [getHash('o12'), ['root', 'o1', 'o12']],
-                [getHash('o1'), ['root', 'o1']],
-                [getHash('o21111'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111']],
-                [getHash('o2111'), ['root', 'o2', 'o21', 'o211', 'o2111']],
-                [getHash('o211'), ['root', 'o2', 'o21', 'o211']],
-                [getHash('o21'), ['root', 'o2', 'o21']],
-                [getHash('o22'), ['root', 'o2', 'o22']],
-                [getHash('o23'), ['root', 'o2', 'o23']],
-                [getHash('o24'), ['root', 'o2', 'o24']],
-                [getHash('o2'), ['root', 'o2']],
-                [getHash('o312'), ['root', 'o3', 'o31', 'o312']],
-                [getHash('o3111'), ['root', 'o3', 'o31', 'o311', 'o3111']],
-                [getHash('o3112'), ['root', 'o3', 'o31', 'o311', 'o3112']],
-                [getHash('o311', 1), ['root', 'o3', 'o31', 'o311']],
-                [getHash('o31'), ['root', 'o3', 'o31']],
-                [getHash('o3'), ['root', 'o3']],
-                [getHash('root'), ['root']]
-            ]);
+        expect(seqBottomUp.length).to.equal(19);
+        expect(seqBottomUp).to.deep.equal([
+            [getHash('o111'), ['root', 'o1', 'o11', 'o111']],
+            [getHash('o11'), ['root', 'o1', 'o11']],
+            [getHash('o12'), ['root', 'o1', 'o12']],
+            [getHash('o1'), ['root', 'o1']],
+            [getHash('o21111'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111']],
+            [getHash('o2111'), ['root', 'o2', 'o21', 'o211', 'o2111']],
+            [getHash('o211'), ['root', 'o2', 'o21', 'o211']],
+            [getHash('o21'), ['root', 'o2', 'o21']],
+            [getHash('o22'), ['root', 'o2', 'o22']],
+            [getHash('o23'), ['root', 'o2', 'o23']],
+            [getHash('o24'), ['root', 'o2', 'o24']],
+            [getHash('o2'), ['root', 'o2']],
+            [getHash('o312'), ['root', 'o3', 'o31', 'o312']],
+            [getHash('o3111'), ['root', 'o3', 'o31', 'o311', 'o3111']],
+            [getHash('o3112'), ['root', 'o3', 'o31', 'o311', 'o3112']],
+            [getHash('o311', 1), ['root', 'o3', 'o31', 'o311']],
+            [getHash('o31'), ['root', 'o3', 'o31']],
+            [getHash('o3'), ['root', 'o3']],
+            [getHash('root'), ['root']]
+        ]);
 
-            // console.log(
-            //     seqTopDown.map(
-            //         ([hash, path, hashesForIdRefs]) =>
-            //             '[getHash(\'' + path[path.length - 1] + '\'), [' +
-            //             path.map(s => `'${String(s)}'`).join(', ') +
-            //             ']]'
-            //     ).join(',\n')
-            // );
+        // console.log(
+        //     seqTopDown.map(
+        //         ([hash, path, hashesForIdRefs]) =>
+        //             '[getHash(\'' + path[path.length - 1] + '\'), [' +
+        //             path.map(s => `'${String(s)}'`).join(', ') +
+        //             ']]'
+        //     ).join(',\n')
+        // );
 
-            expect(seqTopDown.length).to.equal(19);
-            expect(seqTopDown).to.deep.equal([
-                [getHash('root'), ['root']],
-                [getHash('o1'), ['root', 'o1']],
-                [getHash('o11'), ['root', 'o1', 'o11']],
-                [getHash('o111'), ['root', 'o1', 'o11', 'o111']],
-                [getHash('o12'), ['root', 'o1', 'o12']],
-                [getHash('o2'), ['root', 'o2']],
-                [getHash('o21'), ['root', 'o2', 'o21']],
-                [getHash('o211'), ['root', 'o2', 'o21', 'o211']],
-                [getHash('o2111'), ['root', 'o2', 'o21', 'o211', 'o2111']],
-                [getHash('o21111'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111']],
-                [getHash('o22'), ['root', 'o2', 'o22']],
-                [getHash('o23'), ['root', 'o2', 'o23']],
-                [getHash('o24'), ['root', 'o2', 'o24']],
-                [getHash('o3'), ['root', 'o3']],
-                [getHash('o31'), ['root', 'o3', 'o31']],
-                [getHash('o312'), ['root', 'o3', 'o31', 'o312']],
-                [getHash('o311', 1), ['root', 'o3', 'o31', 'o311']],
-                [getHash('o3111'), ['root', 'o3', 'o31', 'o311', 'o3111']],
-                [getHash('o3112'), ['root', 'o3', 'o31', 'o311', 'o3112']]
-            ]);
-        }
-    );
+        expect(seqTopDown.length).to.equal(19);
+        expect(seqTopDown).to.deep.equal([
+            [getHash('root'), ['root']],
+            [getHash('o1'), ['root', 'o1']],
+            [getHash('o11'), ['root', 'o1', 'o11']],
+            [getHash('o111'), ['root', 'o1', 'o11', 'o111']],
+            [getHash('o12'), ['root', 'o1', 'o12']],
+            [getHash('o2'), ['root', 'o2']],
+            [getHash('o21'), ['root', 'o2', 'o21']],
+            [getHash('o211'), ['root', 'o2', 'o21', 'o211']],
+            [getHash('o2111'), ['root', 'o2', 'o21', 'o211', 'o2111']],
+            [getHash('o21111'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111']],
+            [getHash('o22'), ['root', 'o2', 'o22']],
+            [getHash('o23'), ['root', 'o2', 'o23']],
+            [getHash('o24'), ['root', 'o2', 'o24']],
+            [getHash('o3'), ['root', 'o3']],
+            [getHash('o31'), ['root', 'o3', 'o31']],
+            [getHash('o312'), ['root', 'o3', 'o31', 'o312']],
+            [getHash('o311', 1), ['root', 'o3', 'o31', 'o311']],
+            [getHash('o3111'), ['root', 'o3', 'o31', 'o311', 'o3111']],
+            [getHash('o3112'), ['root', 'o3', 'o31', 'o311', 'o3112']]
+        ]);
+    });
 
     it('Should stop iteration with rejection when the callback function throws', async () => {
         const idObj: OneTest$VersionedReferenceTest = {
@@ -673,7 +655,7 @@ describe('Object graph iterator test', () => {
             name: 'root'
         };
         const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
-        const rootHash = await Storage.getHashByIdHash(rootIdHash);
+        const rootHash = await getHashByIdHash(rootIdHash);
 
         const seqBottomUp: Array<Array<undefined | string>> = [];
         let status;
@@ -682,7 +664,7 @@ describe('Object graph iterator test', () => {
             let count = 0;
             status = await iterateGraphFromObject(
                 rootHash,
-                ({hash, obj, path}: IteratorCbParam) => {
+                ({path}) => {
                     if (count === 10) {
                         throw new Error('Stop after 10 iterations');
                     }
@@ -725,65 +707,62 @@ describe('Object graph iterator test', () => {
         ]);
     });
 
-    it(
-        'Should stop iteration without rejection using special Error name in callback',
-        async () => {
-            const idObj: OneTest$VersionedReferenceTest = {
-                type: 'OneTest$VersionedReferenceTest',
-                name: 'root'
-            };
-            const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
-            const rootHash = await Storage.getHashByIdHash(rootIdHash);
+    it('Should stop iteration without rejection using special Error name in callback', async () => {
+        const idObj: OneTest$VersionedReferenceTest = {
+            type: 'OneTest$VersionedReferenceTest',
+            name: 'root'
+        };
+        const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
+        const rootHash = await getHashByIdHash(rootIdHash);
 
-            const seqBottomUp: Array<Array<undefined | string>> = [];
-            let status;
+        const seqBottomUp: Array<Array<undefined | string>> = [];
+        let status;
 
-            try {
-                let count = 0;
-                status = await iterateGraphFromObject(
-                    rootHash,
-                    ({hash, obj, path}: IteratorCbParam) => {
-                        if (count === 10) {
-                            const err = new Error();
-                            err.name = 'StopIteratorError';
-                            throw err;
-                        }
-
-                        seqBottomUp.push(path.map(h => getName(h)));
-                        count += 1;
-                    },
-                    {
-                        topDown: false,
-                        idObjectsLatestOnly: true
+        try {
+            let count = 0;
+            status = await iterateGraphFromObject(
+                rootHash,
+                ({path}) => {
+                    if (count === 10) {
+                        const err = new Error();
+                        err.name = 'StopIteratorError';
+                        throw err;
                     }
-                );
-            } catch (err) {
-                expect(true, err).to.equal(false);
-            }
 
-            expect(status).to.be.false;
-
-            // console.log(
-            //     seqBottomUp.map(
-            //         path => '[' + path.map(s => `'${String(s)}'`).join(', ') + ']'
-            //     ).join(',\n')
-            // );
-
-            expect(seqBottomUp.length).to.equal(10);
-            expect(seqBottomUp).to.deep.equal([
-                ['root', 'o1', 'o11', 'o111'],
-                ['root', 'o1', 'o11'],
-                ['root', 'o1', 'o12'],
-                ['root', 'o1'],
-                ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'],
-                ['root', 'o2', 'o21', 'o211', 'o2111'],
-                ['root', 'o2', 'o21', 'o211'],
-                ['root', 'o2', 'o21'],
-                ['root', 'o2', 'o22'],
-                ['root', 'o2', 'o23']
-            ]);
+                    seqBottomUp.push(path.map(h => getName(h)));
+                    count += 1;
+                },
+                {
+                    topDown: false,
+                    idObjectsLatestOnly: true
+                }
+            );
+        } catch (err) {
+            expect(true, err).to.equal(false);
         }
-    );
 
-    after(() => StorageTestInit.deleteTestDB());
+        expect(status).to.be.false;
+
+        // console.log(
+        //     seqBottomUp.map(
+        //         path => '[' + path.map(s => `'${String(s)}'`).join(', ') + ']'
+        //     ).join(',\n')
+        // );
+
+        expect(seqBottomUp.length).to.equal(10);
+        expect(seqBottomUp).to.deep.equal([
+            ['root', 'o1', 'o11', 'o111'],
+            ['root', 'o1', 'o11'],
+            ['root', 'o1', 'o12'],
+            ['root', 'o1'],
+            ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'],
+            ['root', 'o2', 'o21', 'o211', 'o2111'],
+            ['root', 'o2', 'o21', 'o211'],
+            ['root', 'o2', 'o21'],
+            ['root', 'o2', 'o22'],
+            ['root', 'o2', 'o23']
+        ]);
+    });
+
+    after(() => deleteTestDB());
 });

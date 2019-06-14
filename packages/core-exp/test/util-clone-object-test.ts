@@ -1,9 +1,10 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 
+import {AnyObject} from '@OneCoreTypes';
+
 import {expect} from 'chai';
 
 import {clone} from '../lib/util/clone-object';
-import {AnyObject} from '@OneCoreTypes';
 import {uniqueArrayFromArray} from '../lib/util/function';
 import {isString} from '../lib/util/type-checks';
 
@@ -95,15 +96,16 @@ describe('Object deep clone tests', () => {
      * Use case: Replacer function for JSON.stringify: Create a new object from the Error object
      * with normal properties.
      * @param {*} value
-     * @returns {Object}
+     * @returns {object}
      */
-    function errObjConverter (value: any) {
+    function errObjConverter(value: any): any {
         if (value instanceof Error) {
             return uniqueArrayFromArray([
-                'name', 'message', 'stack',
+                'name',
+                'message',
+                'stack',
                 ...Reflect.ownKeys(value).filter(isString)
-            ])
-            .reduce((obj: AnyObject, key: string) => {
+            ]).reduce((obj: AnyObject, key: string) => {
                 // @ts-ignore
                 obj[key] = value[key];
                 return obj;
