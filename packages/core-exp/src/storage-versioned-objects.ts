@@ -210,7 +210,7 @@ export async function getObjectByIdHash(
 export async function getObjectByIdObj<T extends OneVersionedObjectTypes>(
     obj: T,
     index?: number
-): Promise<VersionedObjectResult<T>>;
+): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['type']]>>;
 export async function getObjectByIdObj<T extends OneIdObjectTypes>(
     obj: T,
     index?: number
@@ -236,7 +236,10 @@ export async function getObjectByIdObj<T extends OneIdObjectTypes>(
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-export async function getObjectByIdObj(obj: any, index: number = -1): Promise<any> {
+export async function getObjectByIdObj<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
+    obj: T,
+    index: number = -1
+): Promise<VersionedObjectResult> {
     const idHash = await calculateIdHashOfObj(obj);
     // The "await" (some day) allows a complete async. stacktrace
     return await getObjectByIdHash(idHash, obj.type, index);
