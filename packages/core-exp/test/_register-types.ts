@@ -472,22 +472,19 @@ export const RECIPES: ReadonlyArray<Recipe> = [
     }
 ];
 
-export const VERSIONED_OBJECTS: string[] = RECIPES.reduce(
-    (arr: string[], recipe: Recipe) => {
-        if (recipe.rule.some(rule => rule.isId === true)) {
-            arr.push(recipe.name);
-        }
+export const VERSIONED_OBJECTS: string[] = RECIPES.reduce((arr: string[], recipe: Recipe) => {
+    if (recipe.rule.some(rule => rule.isId === true)) {
+        arr.push(recipe.name);
+    }
 
-        return arr;
-    },
-    []
-);
+    return arr;
+}, []);
 
 /**
  * @returns {void}
  */
-export function addTestTypes () {
-    RECIPES.forEach(/** @param {Recipe} recipe*/ recipe => {
+export function addTestTypes(): void {
+    RECIPES.forEach(recipe => {
         if (!hasRecipe(recipe.name)) {
             addRecipeToRuntime(recipe);
         }

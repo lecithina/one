@@ -62,7 +62,9 @@ describe('Queue tests', () => {
     (0, _chai.expect)(q.size()).to.equal(0);
     (0, _chai.expect)(q.isEmpty()).to.equal(true);
 
-    const removeFn = () => q.dequeue();
+    function removeFn() {
+      q.dequeue();
+    }
 
     (0, _chai.expect)(removeFn).to.throw(Error, 'Queue is empty');
     q.enqueue(42);
@@ -93,7 +95,9 @@ describe('Queue tests', () => {
     (0, _chai.expect)(q.size()).to.equal(3);
     (0, _chai.expect)(q.isEmpty()).to.equal(false);
 
-    const removeNFn = () => q.dequeueN(5);
+    function removeNFn() {
+      q.dequeueN(5);
+    }
 
     (0, _chai.expect)(removeNFn).to.throw(Error, 'Queue does not have enough elements');
     (0, _chai.expect)(q.dequeueN(3)).to.deep.equal(['foo', {

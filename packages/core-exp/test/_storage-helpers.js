@@ -10,11 +10,11 @@ exports.deleteTestDB = void 0;
 
 var _instance = require("../lib/instance");
 
-var _storageBase = require("../lib/system/storage-base");
+var _storage = require("../lib/storage");
+
+var StorageBase = require("../lib/system/storage-base");
 
 var _promise = require("../lib/util/promise");
-
-var _storage = require("../lib/storage");
 
 var TestTypes = require("./_register-types");
 
@@ -50,7 +50,7 @@ const deleteTestDB = isBrowser ? (dbKey = defaultDbName) => {
 
   const path = require(nodeModules.shift());
 
-  const deleteFile = (dir, file) => {
+  function deleteFile(dir, file) {
     return new Promise((resolve, reject) => {
       const filePath = path.join(dir, file);
       fs.lstat(filePath, (err, stats) => {
@@ -71,9 +71,9 @@ const deleteTestDB = isBrowser ? (dbKey = defaultDbName) => {
         }
       });
     });
-  };
+  }
 
-  const deleteDirectory = dir => {
+  function deleteDirectory(dir) {
     return new Promise((resolve, reject) => {
       fs.readdir(dir, (err, files) => {
         if (err && err.code === 'ENOENT') {
@@ -93,13 +93,13 @@ const deleteTestDB = isBrowser ? (dbKey = defaultDbName) => {
         }).catch(reject);
       });
     });
-  };
+  }
 
   const dir = path.join('test', folder);
   (0, _instance.closeInstance)();
   return (0, _promise.retry)(() => deleteDirectory(dir).catch(err => {
     if (err.code !== 'ENOENT') {
-      return Promise.reject(err);
+      throw err;
     }
   }), {
     delay: 250
@@ -141,7 +141,7 @@ async function init(email = 'test@test.com', instanceName = 'test', dbKey = defa
 }
 
 async function getAllFileHashesOfType(type) {
-  const hashes = await (0, _storageBase.listAllObjectHashes)();
-  const types = await Promise.all(hashes.map(_storageBase.getFileType));
+  const hashes = await StorageBase.listAllObjectHashes();
+  const types = await Promise.all(hashes.map(StorageBase.getFileType));
   return hashes.filter((_hash, index) => types[index] === type);
 }

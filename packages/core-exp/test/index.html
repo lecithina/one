@@ -141,7 +141,7 @@
             for (let i = 0; i < len; i++) {
                 const $line = document.createElement('tr');
                 $tdata = document.createElement('td');
-                $tdata.innerHTML = i;
+                $tdata.innerHTML = String(i);
                 $line.appendChild($tdata);
 
                 for (let j = 0; j < numCols; j++) {

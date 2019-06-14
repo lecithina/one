@@ -4,15 +4,15 @@ var _chai = require("chai");
 
 var sinon = require("sinon");
 
+var _microdataToObject = require("../lib/microdata-to-object");
+
 var _objectToMicrodata = require("../lib/object-to-microdata");
 
-var _microdataToObject = require("../lib/microdata-to-object");
+var StorageUnversionedObjects = require("../lib/storage-unversioned-objects");
 
 var CryptoHelpers = require("../lib/system/crypto-helpers");
 
 var ObjectUtils = require("../lib/util/object");
-
-var StorageUnversionedObjects = require("../lib/storage-unversioned-objects");
 
 var TestTypes = require("./_register-types");
 
@@ -101,11 +101,15 @@ describe('Object helpers tests', () => {
     };
     const trackingObj = ObjectUtils.createReadonlyTrackingObj(o);
 
-    const readFn = key => () => trackingObj[key];
+    function readFn(key) {
+      return () => trackingObj[key];
+    }
 
-    const writeFn = key => () => {
-      trackingObj[key] = 'other';
-    };
+    function writeFn(key) {
+      return () => {
+        trackingObj[key] = 'other';
+      };
+    }
 
     (0, _chai.expect)(trackingObj.a).to.equal(1);
     (0, _chai.expect)(trackingObj.b).to.equal(true);

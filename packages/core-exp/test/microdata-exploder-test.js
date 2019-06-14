@@ -2,17 +2,19 @@
 
 var _chai = require("chai");
 
-var CryptoHelpers = require("../lib/system/crypto-helpers");
+var _logger = require("../lib/logger");
 
 var MicrodataExploder = require("../lib/microdata-exploder");
-
-var Storage = require("../lib/storage");
 
 var _microdataToObject = require("../lib/microdata-to-object");
 
 var _objectToMicrodata = require("../lib/object-to-microdata");
 
 var _planHash = require("../lib/plan-hash");
+
+var _storage = require("../lib/storage");
+
+var CryptoHelpers = require("../lib/system/crypto-helpers");
 
 var StorageBase = require("../lib/system/storage-base");
 
@@ -22,22 +24,22 @@ var _sortedStringify = require("../lib/util/sorted-stringify");
 
 var StorageTestInit = require("./_storage-helpers");
 
-var _logger = require("../lib/logger");
-
 (0, _logger.start)({
   includeInstanceName: true,
   types: ['error']
 });
 
-const createRefObj = o => ({
-  type: 'Reference',
-  hash: o.hash
-});
+function createRefObj(o) {
+  return {
+    type: 'Reference',
+    hash: o.hash
+  };
+}
 
 const identity = {
   module: '@one/identity',
   versionMapPolicy: {
-    'Person': Storage.VERSION_UPDATES.NONE
+    Person: _storage.VERSION_UPDATES.NONE
   }
 };
 
@@ -154,22 +156,33 @@ function explode(WriteStorage, microdata) {
   return MicrodataExploder.explode(WriteStorage, microdata);
 }
 
-const createNaschaImploded = (tascha, sascha, wascha, mascha) => '<span itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Nascha</span>' + '<span itemprop="child" data-hash="' + tascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Tascha</span>' + '<span itemprop="child" data-hash="' + sascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Sascha</span>' + '<span itemprop="child" data-hash="' + wascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Wascha</span>' + '</span>' + '<span itemprop="child" data-hash="' + mascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Mascha</span>' + '</span>' + '</span>' + '</span>' + '</span>';
+function createNaschaImploded(tascha, sascha, wascha, mascha) {
+  return '<span itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Nascha</span>' + '<span itemprop="child" data-hash="' + tascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Tascha</span>' + '<span itemprop="child" data-hash="' + sascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Sascha</span>' + '<span itemprop="child" data-hash="' + wascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Wascha</span>' + '</span>' + '<span itemprop="child" data-hash="' + mascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Mascha</span>' + '</span>' + '</span>' + '</span>' + '</span>';
+}
 
 describe('Microdata Exploder tests', () => {
   let person1, person2, person3, email, emailImploded, nascha, mascha, wascha, sascha, tascha, codeCreationResult, expectedPlanObjHash;
   before(async () => {
     await StorageTestInit.init();
     await StorageTestInit.createCodeModule('ExploderTestFileCreation', moduleCodeForExploderTestFileCreation);
-    [person1, person2, person3, email] = await Storage.createManyObjectsThroughPurePlan({
+    [person1, person2, person3, email] = await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@module/ExploderTestFileCreation',
       versionMapPolicy: {
-        '*': Storage.VERSION_UPDATES.NONE
+        '*': _storage.VERSION_UPDATES.NONE
       }
     });
+
+    if (email.obj.attachment === undefined) {
+      throw new Error('no attachment');
+    }
+
+    if (email.obj.html === undefined) {
+      throw new Error('no html');
+    }
+
     const [idx1, idx2] = email.obj.attachment[0].hash < email.obj.attachment[1].hash ? [0, 1] : [1, 0];
-    emailImploded = '<span itemscope itemtype="http://refin.io/OneTest$Email">' + '<span itemprop="messageID">dummy-123.123@dummy.com</span>' + '<span itemprop="from" data-hash="' + person1.hash + '" data-id-hash="' + person1.idHash + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Asomeone@somewhere.org</span>' + '</span>' + '<span itemprop="to" data-hash="' + person2.hash + '" data-id-hash="' + person2.idHash + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Bsomeother@someother.com</span>' + '</span>' + '<span itemprop="to" data-hash="' + person3.hash + '" data-id-hash="' + person3.idHash + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Cyetanother@somewhereelse.com</span>' + '</span>' + '<span itemprop="date">1438418318011</span>' + '<span itemprop="subject">' + 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' + '</span>' + '<span itemprop="html" data-hash="' + email.obj.html.hash + '">' + (0, _objectToMicrodata.escapeForHtml)((await Storage.readUTF8TextFile(email.obj.html.hash))) + '</span>' + '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx1].hash + '">' + (await readBlobAsBase64(email.obj.attachment[idx1].hash)) + '</span>' + '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx2].hash + '">' + (await readBlobAsBase64(email.obj.attachment[idx2].hash)) + '</span>' + '</span>';
-    [mascha, wascha] = await Storage.createManyObjectsThroughPurePlan(identity, {
+    emailImploded = '<span itemscope itemtype="http://refin.io/OneTest$Email">' + '<span itemprop="messageID">dummy-123.123@dummy.com</span>' + '<span itemprop="from" data-hash="' + person1.hash + '" data-id-hash="' + person1.idHash + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Asomeone@somewhere.org</span>' + '</span>' + '<span itemprop="to" data-hash="' + person2.hash + '" data-id-hash="' + person2.idHash + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Bsomeother@someother.com</span>' + '</span>' + '<span itemprop="to" data-hash="' + person3.hash + '" data-id-hash="' + person3.idHash + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Cyetanother@somewhereelse.com</span>' + '</span>' + '<span itemprop="date">1438418318011</span>' + '<span itemprop="subject">' + 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' + '</span>' + '<span itemprop="html" data-hash="' + email.obj.html.hash + '">' + (0, _objectToMicrodata.escapeForHtml)((await (0, _storage.readUTF8TextFile)(email.obj.html.hash))) + '</span>' + '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx1].hash + '">' + (await readBlobAsBase64(email.obj.attachment[idx1].hash)) + '</span>' + '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx2].hash + '">' + (await readBlobAsBase64(email.obj.attachment[idx2].hash)) + '</span>' + '</span>';
+    [mascha, wascha] = await (0, _storage.createManyObjectsThroughPurePlan)(identity, {
       type: 'OneTest$Matryoschka',
       name: 'Mascha',
       child: []
@@ -178,22 +191,22 @@ describe('Microdata Exploder tests', () => {
       name: 'Wascha',
       child: []
     });
-    [sascha] = await Storage.createManyObjectsThroughPurePlan(identity, {
+    [sascha] = await (0, _storage.createManyObjectsThroughPurePlan)(identity, {
       type: 'OneTest$Matryoschka',
       name: 'Sascha',
       child: [createRefObj(mascha), createRefObj(wascha)]
     });
-    [tascha] = await Storage.createManyObjectsThroughPurePlan(identity, {
+    [tascha] = await (0, _storage.createManyObjectsThroughPurePlan)(identity, {
       type: 'OneTest$Matryoschka',
       name: 'Tascha',
       child: [createRefObj(sascha)]
     });
-    [nascha] = await Storage.createManyObjectsThroughPurePlan(identity, {
+    [nascha] = await (0, _storage.createManyObjectsThroughPurePlan)(identity, {
       type: 'OneTest$Matryoschka',
       name: 'Nascha',
       child: [createRefObj(tascha)]
     });
-    const moduleCode = '"use strict;"\n' + 'const MicrodataExploder = require(\'@one/microdata-exploder.js\');\n' + 'const ObjectToMicrodata = require(\'@one/object-to-microdata.js\');;\n' + 'module.exports.createObjects = ' + (await explode.toString());
+    const moduleCode = '"use strict;"\n' + "const MicrodataExploder = require('@one/microdata-exploder.js');\n" + "const ObjectToMicrodata = require('@one/object-to-microdata.js');;\n" + 'module.exports.createObjects = ' + (await explode.toString());
     codeCreationResult = await StorageTestInit.createCodeModule('ExplodeObj', moduleCode);
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/ExplodeObj');
@@ -204,10 +217,10 @@ describe('Microdata Exploder tests', () => {
     });
   });
   it('should explode a OneTest$Email microdata ONE object', async () => {
-    const planResults = await Storage.createSingleObjectThroughPurePlan({
+    const planResults = await (0, _storage.createSingleObjectThroughPurePlan)({
       module: '@module/ExplodeObj',
       versionMapPolicy: {
-        '*': Storage.VERSION_UPDATES.NONE
+        '*': _storage.VERSION_UPDATES.NONE
       }
     }, emailImploded);
     (0, _chai.expect)(planResults.obj).to.deep.equal(email.obj);
@@ -233,10 +246,10 @@ describe('Microdata Exploder tests', () => {
     (0, _chai.expect)(planObj.blob.length).to.equal(2);
   });
   it('should explode an object AND recurse to to save included objects', async () => {
-    const planResults = await Storage.createSingleObjectThroughPurePlan({
+    const planResults = await (0, _storage.createSingleObjectThroughPurePlan)({
       module: '@module/ExplodeObj',
       versionMapPolicy: {
-        '*': Storage.VERSION_UPDATES.NONE
+        '*': _storage.VERSION_UPDATES.NONE
       }
     }, createNaschaImploded(tascha, sascha, wascha, mascha));
     (0, _chai.expect)(planResults.obj).to.deep.equal(nascha.obj);

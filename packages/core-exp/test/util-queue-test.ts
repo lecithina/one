@@ -81,7 +81,10 @@ describe('Queue tests', () => {
         expect(q.isEmpty()).to.equal(true);
 
         // Remove from empty
-        const removeFn = () => q.dequeue();
+        function removeFn(): void {
+            q.dequeue();
+        }
+
         expect(removeFn).to.throw(Error, 'Queue is empty');
 
         // setup for dequeueN
@@ -103,7 +106,10 @@ describe('Queue tests', () => {
         expect(q.isEmpty()).to.equal(false);
 
         // Remove more than there are
-        const removeNFn = () => q.dequeueN(5);
+        function removeNFn(): void {
+            q.dequeueN(5);
+        }
+
         expect(removeNFn).to.throw(Error, 'Queue does not have enough elements');
 
         expect(q.dequeueN(3)).to.deep.equal(['foo', {foo: 'bar'}, {bar: 'foo'}]);

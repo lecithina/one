@@ -1,49 +1,53 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
-import {expect} from 'chai';
-
-import * as MicrodataImploder from '../lib/microdata-imploder';
-import {convertObjToMicrodata, escapeForHtml} from '../lib/object-to-microdata';
-import * as Storage from '../lib/storage';
-import {createFileReadStream} from '../lib/system/storage-streams';
 import {
-    OneVersionedObjectTypes, Person,
+    OneTest$Email,
+    OneTest$Matryoschka,
+    OneTest$NestedReferenceTest,
+    OneVersionedObjectTypes,
+    Person,
     Reference,
     ReferenceToId,
     SHA256Hash
 } from '@OneCoreTypes';
+import {expect} from 'chai';
+import {start} from '../lib/logger.js';
+
+import * as MicrodataImploder from '../lib/microdata-imploder';
+import {convertObjToMicrodata, escapeForHtml} from '../lib/object-to-microdata';
 import {
+    createManyObjectsThroughPurePlan,
+    getObjectAsMicrodata,
+    readUTF8TextFile,
     AnyObjectCreation,
     UnversionedObjectResult,
+    VERSION_UPDATES,
     VersionedObjectResult,
     WriteStorageApi
 } from '../lib/storage';
-import {
-    OneTest$Email,
-    OneTest$Matryoschka,
-    OneTest$NestedReferenceTest
-} from '@OneCoreTypes';
+import {createFileReadStream} from '../lib/system/storage-streams';
 import * as StorageTestInit from './_storage-helpers';
-import {start} from '../lib/logger.js';
 
 start({includeInstanceName: true, types: ['error']});
 
-const createRefObj = (o: AnyObjectCreation): Reference => ({
-    type: 'Reference',
-    hash: o.hash
-});
+function createRefObj(o: AnyObjectCreation): Reference {
+    return {
+        type: 'Reference',
+        hash: o.hash
+    };
+}
 
-const createIdRefObj = (
-    o: VersionedObjectResult<OneVersionedObjectTypes>
-): ReferenceToId => ({
-    type: 'ReferenceToId',
-    idHash: o.idHash
-});
+function createIdRefObj(o: VersionedObjectResult<OneVersionedObjectTypes>): ReferenceToId {
+    return {
+        type: 'ReferenceToId',
+        idHash: o.idHash
+    };
+}
 
 // Shortcut to call the identity Plan module
 const identity = {
     module: '@one/identity',
-    versionMapPolicy: {'Person': Storage.VERSION_UPDATES.NONE}
+    versionMapPolicy: {Person: VERSION_UPDATES.NONE}
 };
 
 /**
@@ -52,14 +56,14 @@ const identity = {
  * @param {SHA256Hash} hash
  * @returns {Promise<string>}
  */
-function readBlobAsBase64 (hash: SHA256Hash): Promise<string> {
+function readBlobAsBase64(hash: SHA256Hash): Promise<string> {
     return new Promise((resolve, reject) => {
         const stream = createFileReadStream(hash, 'base64');
 
         let data = '';
 
         stream.onData.addListener(chunk => {
-            data += chunk;  // We know it is a string
+            data += chunk; // We know it is a string
         });
 
         stream.promise.catch(err => reject(err));
@@ -67,12 +71,14 @@ function readBlobAsBase64 (hash: SHA256Hash): Promise<string> {
     });
 }
 
-const moduleCodeForImploderTestFileCreation = `
+const moduleCodeForImploderTestFileCreation =
+    `
 'use strict;'
 
-module.exports.createObjects = ` + (
-    async function (WriteStorage: WriteStorageApi) {
-        const clobResult = await WriteStorage.storeUTF8Clob(`
+module.exports.createObjects = ` +
+    async function(WriteStorage: WriteStorageApi) {
+        const clobResult = await WriteStorage.storeUTF8Clob(
+            `
 <h2>5.3 Somatosensory Neurons have Receptive Fields</h2>h2>
 
 <p>Each subcortical somatosensory neuron responds to modality-specific stimuli applied to a specific
@@ -92,7 +98,8 @@ accuracy in locating the point of stimulus contact or movement, smaller cutaneou
 are required. For fine motor control, as in playing the piano or speaking, small proprioceptive
 receptive fields are required.</p>
 
-`.repeat(4));
+`.repeat(4)
+        );
 
         const blob1Stream = WriteStorage.createFileWriteStream();
         blob1Stream.promise.catch(err => console.log(err));
@@ -156,7 +163,8 @@ receptive fields are required.</p>
                     }
                 ],
                 date: 1438418318011,
-                subject: 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
+                subject:
+                    'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
                 html: {
                     type: 'ReferenceToClob',
                     hash: clobResult.hash
@@ -175,8 +183,7 @@ receptive fields are required.</p>
         );
 
         return objCreationResults;
-    }
-).toString();
+    }.toString();
 
 // Overwrite the storage method so that the test does not actually store anything.
 describe('Microdata Imploder tests', () => {
@@ -234,19 +241,19 @@ describe('Microdata Imploder tests', () => {
             await StorageTestInit.init();
 
             await StorageTestInit.createCodeModule(
-                'ImploderTestFileCreation', moduleCodeForImploderTestFileCreation
+                'ImploderTestFileCreation',
+                moduleCodeForImploderTestFileCreation
             );
 
-            [person1, person2, person3, email] = await Storage.createManyObjectsThroughPurePlan(
-                {
-                    module: '@module/ImploderTestFileCreation',
-                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
-                }
-            );
+            [person1, person2, person3, email] = await createManyObjectsThroughPurePlan({
+                module: '@module/ImploderTestFileCreation',
+                versionMapPolicy: {'*': VERSION_UPDATES.NONE}
+            });
 
-            [mascha, wascha] = await Storage.createManyObjectsThroughPurePlan(
+            [mascha, wascha] = await createManyObjectsThroughPurePlan(
                 identity,
-                maschaObj, waschaObj
+                maschaObj,
+                waschaObj
             );
 
             const saschaObj = {
@@ -254,78 +261,84 @@ describe('Microdata Imploder tests', () => {
                 name: 'Sascha',
                 child: [createRefObj(mascha), createRefObj(wascha)]
             };
-            [sascha] = await Storage.createManyObjectsThroughPurePlan(identity, saschaObj);
+            [sascha] = await createManyObjectsThroughPurePlan(identity, saschaObj);
 
             const taschaObj = {
                 type: 'OneTest$Matryoschka',
                 name: 'Tascha',
                 child: [createRefObj(sascha)]
             };
-            [tascha] = await Storage.createManyObjectsThroughPurePlan(identity, taschaObj);
+            [tascha] = await createManyObjectsThroughPurePlan(identity, taschaObj);
 
-            [nascha] = await Storage.createManyObjectsThroughPurePlan(
-                identity,
-                {type: 'OneTest$Matryoschka', name: 'Nascha', child: [createRefObj(tascha)]}
-            );
+            [nascha] = await createManyObjectsThroughPurePlan(identity, {
+                type: 'OneTest$Matryoschka',
+                name: 'Nascha',
+                child: [createRefObj(tascha)]
+            });
 
-            [nestedTestObj] = await Storage.createManyObjectsThroughPurePlan(
-                identity,
-                {
-                    type: 'OneTest$NestedReferenceTest',
-                    name: 'Top Level',
-                    reference: [
-                        createRefObj(person1), createRefObj(person2), createRefObj(person3)
-                    ],
-                    preorderedReferenceItem: [
-                        {
-                            // SUB-TEST: Same name as a property in the parent layer
-                            name: 'Preordered nested Reference 1',
-                            nestedReference1: [
-                                createRefObj(person1), createRefObj(person2), createRefObj(person3)
-                            ]
-                        },
-                        {
-                            name: 'Preordered nested Reference 2',
-                            nestedReference1: [
-                                createRefObj(person3), createRefObj(person2), createRefObj(person1)
-                            ]
-                        }
-                    ],
-                    unorderedReferenceItem: [
-                        {
-                            name: 'Unordered nested Reference 1',
-                            nestedReference2: [
-                                createRefObj(person1), createRefObj(person2), createRefObj(person3)
-                            ]
-                        },
-                        {
-                            name: 'Unordered nested Reference 2',
-                            nestedReference2: [
-                                createRefObj(person3), createRefObj(person2), createRefObj(person1)
-                            ]
-                        }
-                    ]
-                }
-            );
-
+            [nestedTestObj] = await createManyObjectsThroughPurePlan(identity, {
+                type: 'OneTest$NestedReferenceTest',
+                name: 'Top Level',
+                reference: [createRefObj(person1), createRefObj(person2), createRefObj(person3)],
+                preorderedReferenceItem: [
+                    {
+                        // SUB-TEST: Same name as a property in the parent layer
+                        name: 'Preordered nested Reference 1',
+                        nestedReference1: [
+                            createRefObj(person1),
+                            createRefObj(person2),
+                            createRefObj(person3)
+                        ]
+                    },
+                    {
+                        name: 'Preordered nested Reference 2',
+                        nestedReference1: [
+                            createRefObj(person3),
+                            createRefObj(person2),
+                            createRefObj(person1)
+                        ]
+                    }
+                ],
+                unorderedReferenceItem: [
+                    {
+                        name: 'Unordered nested Reference 1',
+                        nestedReference2: [
+                            createRefObj(person1),
+                            createRefObj(person2),
+                            createRefObj(person3)
+                        ]
+                    },
+                    {
+                        name: 'Unordered nested Reference 2',
+                        nestedReference2: [
+                            createRefObj(person3),
+                            createRefObj(person2),
+                            createRefObj(person1)
+                        ]
+                    }
+                ]
+            });
         } catch (err) {
             console.log('Error during test initialization\n', err);
         }
     });
 
     it('should find all Reference objects in a nested ONE object', async () => {
-        const microdata1 = await Storage.getObjectAsMicrodata(email.hash);
+        const microdata1 = await getObjectAsMicrodata(email.hash);
         const ref1 = MicrodataImploder.findAllReferenceHashes(microdata1);
+
+        if (email.obj.attachment === undefined) {
+            throw new Error('no attachment');
+        }
+
+        if (email.obj.html === undefined) {
+            throw new Error('no html');
+        }
 
         // expect(typeof o.start).to.equal('number');
         // expect(typeof o.end).to.equal('number');
         expect([...ref1.mapObj]).to.deep.equal([
-            [
-                'from',
-                [
-                    {start: 114, end: 355, reference: createIdRefObj(person1)}
-                ]
-            ],
+            ['from', [{start: 114, end: 355, reference: createIdRefObj(person1)}]],
             [
                 'to',
                 [
@@ -341,7 +354,6 @@ describe('Microdata Imploder tests', () => {
                         end: 1224,
                         reference: {
                             type: 'ReferenceToClob',
-                            // @ts-ignore - html is not undefined
                             hash: email.obj.html.hash
                         }
                     }
@@ -355,10 +367,10 @@ describe('Microdata Imploder tests', () => {
                         end: 1471,
                         reference: {
                             type: 'ReferenceToBlob',
-                            // @ts-ignore - attachment is not undefined
-                            hash: email.obj.attachment[0].hash < email.obj.attachment[1].hash ?
-                                // @ts-ignore - attachment is not undefined
-                                email.obj.attachment[0].hash : email.obj.attachment[1].hash
+                            hash:
+                                email.obj.attachment[0].hash < email.obj.attachment[1].hash
+                                    ? email.obj.attachment[0].hash
+                                    : email.obj.attachment[1].hash
                         }
                     },
                     {
@@ -366,17 +378,17 @@ describe('Microdata Imploder tests', () => {
                         end: 1718,
                         reference: {
                             type: 'ReferenceToBlob',
-                            // @ts-ignore - attachment is not undefined
-                            hash: email.obj.attachment[0].hash > email.obj.attachment[1].hash ?
-                                // @ts-ignore - attachment is not undefined
-                                email.obj.attachment[0].hash : email.obj.attachment[1].hash
+                            hash:
+                                email.obj.attachment[0].hash > email.obj.attachment[1].hash
+                                    ? email.obj.attachment[0].hash
+                                    : email.obj.attachment[1].hash
                         }
                     }
                 ]
             ]
         ]);
 
-        const microdata2 = await Storage.getObjectAsMicrodata(nestedTestObj.hash);
+        const microdata2 = await getObjectAsMicrodata(nestedTestObj.hash);
         const ref2 = MicrodataImploder.findAllReferenceHashes(microdata2);
 
         expect([...ref2.mapObj]).to.deep.equal([
@@ -430,9 +442,16 @@ describe('Microdata Imploder tests', () => {
     // });
 
     it('should implode an OneTest$Email microdata ONE object', async () => {
-        // @ts-ignore - attachment is not undefined
-        const [idx1, idx2] = email.obj.attachment[0].hash < email.obj.attachment[1].hash ?
-            [0, 1] : [1, 0];
+        if (email.obj.attachment === undefined) {
+            throw new Error('no attachment');
+        }
+
+        if (email.obj.html === undefined) {
+            throw new Error('no html');
+        }
+
+        const [idx1, idx2] =
+            email.obj.attachment[0].hash < email.obj.attachment[1].hash ? [0, 1] : [1, 0];
 
         const result = await MicrodataImploder.implode(email.hash);
 
@@ -440,70 +459,89 @@ describe('Microdata Imploder tests', () => {
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/OneTest$Email">' +
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
-                '<span itemprop="from" data-hash="' + person1.hash + '" data-id-hash="' + person1.idHash + '" itemscope itemtype="http://refin.io/Person">' +
-                    '<span itemprop="email">Asomeone@somewhere.org</span>' +
+                '<span itemprop="from" data-hash="' +
+                person1.hash +
+                '" data-id-hash="' +
+                person1.idHash +
+                '" itemscope itemtype="http://refin.io/Person">' +
+                '<span itemprop="email">Asomeone@somewhere.org</span>' +
                 '</span>' +
-                '<span itemprop="to" data-hash="' + person2.hash + '" data-id-hash="' + person2.idHash + '" itemscope itemtype="http://refin.io/Person">' +
-                    '<span itemprop="email">Bsomeother@someother.com</span>' +
+                '<span itemprop="to" data-hash="' +
+                person2.hash +
+                '" data-id-hash="' +
+                person2.idHash +
+                '" itemscope itemtype="http://refin.io/Person">' +
+                '<span itemprop="email">Bsomeother@someother.com</span>' +
                 '</span>' +
-                '<span itemprop="to" data-hash="' + person3.hash + '" data-id-hash="' + person3.idHash + '" itemscope itemtype="http://refin.io/Person">' +
-                    '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
+                '<span itemprop="to" data-hash="' +
+                person3.hash +
+                '" data-id-hash="' +
+                person3.idHash +
+                '" itemscope itemtype="http://refin.io/Person">' +
+                '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
                 '</span>' +
                 '<span itemprop="date">1438418318011</span>' +
                 '<span itemprop="subject">' +
-                    'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' +
+                'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' +
                 '</span>' +
-                // @ts-ignore - html is not undefined
-                '<span itemprop="html" data-hash="' + email.obj.html.hash + '">' +
-                    // @ts-ignore - html is not undefined
-                    escapeForHtml(await Storage.readUTF8TextFile(email.obj.html.hash)) +
+                '<span itemprop="html" data-hash="' +
+                email.obj.html.hash +
+                '">' +
+                escapeForHtml(await readUTF8TextFile(email.obj.html.hash)) +
                 '</span>' +
-                // @ts-ignore - attachment is not undefined
-                '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx1].hash + '">' +
-                    // @ts-ignore - attachment is not undefined
-                    await readBlobAsBase64(email.obj.attachment[idx1].hash) +
+                '<span itemprop="attachment" data-hash="' +
+                email.obj.attachment[idx1].hash +
+                '">' +
+                (await readBlobAsBase64(email.obj.attachment[idx1].hash)) +
                 '</span>' +
-                // @ts-ignore - attachment is not undefined
-                '<span itemprop="attachment" data-hash="' + email.obj.attachment[idx2].hash + '">' +
-                    // @ts-ignore - attachment is not undefined
-                    await readBlobAsBase64(email.obj.attachment[idx2].hash) +
+                '<span itemprop="attachment" data-hash="' +
+                email.obj.attachment[idx2].hash +
+                '">' +
+                (await readBlobAsBase64(email.obj.attachment[idx2].hash)) +
                 '</span>' +
-            '</span>'
+                '</span>'
             /*eslint-enabled indent*/ // @formatter:on
         );
     });
 
-    it(
-        'should implode an object AND recurse to include an object referenced by an included object',
-        async () => {
-            expect(await MicrodataImploder.implode(nascha.hash))
-            .to.equal(
-                /*eslint-disable indent*/ // @formatter:off
-                '<span itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
-                    '<span itemprop="name">Nascha</span>' +
-                    '<span itemprop="child" data-hash="' + tascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
-                        '<span itemprop="name">Tascha</span>' +
-                        '<span itemprop="child" data-hash="' + sascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
-                            '<span itemprop="name">Sascha</span>' +
-                            [
-                            '<span itemprop="child" data-hash="' + mascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
-                                '<span itemprop="name">Mascha</span>' +
-                            '</span>',
-                            '<span itemprop="child" data-hash="' + wascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
-                                '<span itemprop="name">Wascha</span>' +
-                            '</span>'
-                            ].sort().join('') +
-                        '</span>' +
-                    '</span>' +
+    it('should implode an object AND recurse to include an object referenced by an included object', async () => {
+        expect(await MicrodataImploder.implode(nascha.hash)).to.equal(
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+                '<span itemprop="name">Nascha</span>' +
+                '<span itemprop="child" data-hash="' +
+                tascha.hash +
+                '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+                '<span itemprop="name">Tascha</span>' +
+                '<span itemprop="child" data-hash="' +
+                sascha.hash +
+                '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+                '<span itemprop="name">Sascha</span>' +
+                [
+                    '<span itemprop="child" data-hash="' +
+                        mascha.hash +
+                        '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+                        '<span itemprop="name">Mascha</span>' +
+                        '</span>',
+                    '<span itemprop="child" data-hash="' +
+                        wascha.hash +
+                        '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+                        '<span itemprop="name">Wascha</span>' +
+                        '</span>'
+                ]
+                    .sort()
+                    .join('') +
+                '</span>' +
+                '</span>' +
                 '</span>'
-                /*eslint-enabled indent*/ // @formatter:on
-            );
-        }
-    );
+            /*eslint-enabled indent*/ // @formatter:on
+        );
+    });
 
     it('should handle an object with nothing to implode', async () => {
-        expect(await MicrodataImploder.implode(person1.hash))
-        .to.equal(convertObjToMicrodata(person1.obj));
+        expect(await MicrodataImploder.implode(person1.hash)).to.equal(
+            convertObjToMicrodata(person1.obj)
+        );
     });
 
     it('should return FileNotFound error if the given hash does not exist', async () => {
@@ -516,7 +554,7 @@ describe('Microdata Imploder tests', () => {
             expect(err.name).to.equal('FileNotFoundError');
             expect(err.message).to.equal(
                 'File not found: ' +
-                '000000000000000000000000000000000fffffffffffffffffffffffffffffff [objects]'
+                    '000000000000000000000000000000000fffffffffffffffffffffffffffffff [objects]'
             );
         }
     });

@@ -25,9 +25,9 @@ describe('Sorted-stringify tests', () => {
     json = (0, _sortedStringify.stringify)('"Have fun!"');
     (0, _chai.expect)(json).to.equal('"\\"Have fun!\\""');
     (0, _chai.expect)(JSON.parse(json)).to.equal('"Have fun!"');
-    json = (0, _sortedStringify.stringify)('\'\'');
+    json = (0, _sortedStringify.stringify)("''");
     (0, _chai.expect)(json).to.equal('"\'\'"');
-    (0, _chai.expect)(JSON.parse(json)).to.equal('\'\'');
+    (0, _chai.expect)(JSON.parse(json)).to.equal("''");
     json = (0, _sortedStringify.stringify)('"$%&/()\\\\\\');
     (0, _chai.expect)(json).to.equal('"\\"$%&/()\\\\\\\\\\\\"');
     (0, _chai.expect)(JSON.parse(json)).to.equal('"$%&/()\\\\\\');
@@ -63,9 +63,9 @@ describe('Sorted-stringify tests', () => {
   it('Should stringify objects', () => {
     let json;
     const o1 = {
-      'prop': true,
-      'foo': 'bar',
-      'other': 42
+      prop: true,
+      foo: 'bar',
+      other: 42
     };
     json = (0, _sortedStringify.stringify)(o1);
     (0, _chai.expect)(json).to.equal('{"foo":"bar","other":42,"prop":true}');
@@ -87,7 +87,7 @@ describe('Sorted-stringify tests', () => {
           xnum: 42,
           obj: {
             num: 42,
-            'foo': 'bar'
+            foo: 'bar'
           }
         },
         aaa: 1
@@ -100,7 +100,7 @@ describe('Sorted-stringify tests', () => {
   });
   it('Should ignore undefined properties', () => {
     const json = (0, _sortedStringify.stringify)({
-      'ignoreMe': undefined
+      ignoreMe: undefined
     });
     (0, _chai.expect)(json).to.equal('{}');
     (0, _chai.expect)(JSON.parse(json)).to.deep.equal({});
@@ -150,11 +150,13 @@ describe('Sorted-stringify tests', () => {
     (0, _chai.expect)(oParsed).to.deep.equal(oParsed);
   });
   it('Should stringify Error objects', () => {
-    const makeError = () => {
+    function makeError() {
       throw new TypeError('FOO');
-    };
+    }
 
-    const nestError = () => makeError();
+    function nestError() {
+      makeError();
+    }
 
     let errorObj, json;
 
@@ -191,7 +193,7 @@ describe('Sorted-stringify tests', () => {
     const m = new Map();
     m.set(1, 42);
     m.set({
-      'foo': 'bar'
+      foo: 'bar'
     }, 'object');
     m.set(true, false);
     const json = (0, _sortedStringify.stringify)(m);
@@ -200,7 +202,7 @@ describe('Sorted-stringify tests', () => {
   });
   it('Should stringify Set objects', () => {
     const o = {
-      'foo': 'bar'
+      foo: 'bar'
     };
     const s = new Set(['foo', 42, 1, o, 42, 1, o, [1, 2, 3]]);
     const json = (0, _sortedStringify.stringify)(s);
@@ -209,7 +211,7 @@ describe('Sorted-stringify tests', () => {
   });
   it('Should use toJSON method of objects', () => {
     const obj = {
-      'foo': 'bar',
+      foo: 'bar',
       toJSON: () => 'Foo Bar Object'
     };
     (0, _chai.expect)((0, _sortedStringify.stringify)(obj)).to.equal(JSON.stringify(obj));

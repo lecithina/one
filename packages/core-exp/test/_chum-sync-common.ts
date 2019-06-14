@@ -20,7 +20,6 @@ export const FUNCTION = {
     checkExistence: 'check existence',
     createObj: 'create object',
     onGoingChum: 'forever Chum',
-    performanceInfo: 'performanceInfo',
     moduleTest: 'modulTest'
 } as const;
 
@@ -29,9 +28,9 @@ export const FUNCTION = {
  * with normal properties
  * @param {string} _key
  * @param {*} value
- * @returns {Object}
+ * @returns {object}
  */
-export function errObjConverter(_key: string, value: any) {
+export function errObjConverter(_key: string, value: any): AnyObject {
     if (value instanceof Error) {
         return [
             ...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(value).filter(isString)])
@@ -92,9 +91,9 @@ export async function createObj(object: OneObjectTypes): Promise<AnyObjectCreati
 }
 
 /**
- * @returns {Promise<Object>}
+ * @returns {Promise<object>}
  */
-export async function getConfiguration() {
+export async function getConfiguration(): Promise<AnyObject> {
     return {
         testConnection: {
             host: '127.0.0.1',

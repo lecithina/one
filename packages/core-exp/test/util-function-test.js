@@ -59,9 +59,9 @@ describe('Function helpers tests', () => {
   it('Should create an async. error wrapper function that rethrows', async () => {
     let error = null;
 
-    const onError = err => {
+    function onError(err) {
       error = err;
-    };
+    }
 
     const errorWrapper = (0, _function.createRethrowingAsyncErrorWrapper)(onError);
     const wrappedFunc = errorWrapper(func);
@@ -92,9 +92,9 @@ describe('Function helpers tests', () => {
   it('Should create an async. error wrapper function that never throws', async () => {
     let error = null;
 
-    const onError = err => {
+    function onError(err) {
       error = err;
-    };
+    }
 
     const errorWrapper = (0, _function.createNeverFailAsyncErrorWrapper)(onError);
     const wrappedFunc = errorWrapper(func);
@@ -111,9 +111,13 @@ describe('Function helpers tests', () => {
     (0, _chai.expect)(error.message).to.equal('Boo!');
   });
   it('Should memoize a function', () => {
-    const randomFunc = _id => Math.round(Math.random() * 1000);
+    function randomFunc(_id) {
+      return Math.round(Math.random() * 1000);
+    }
 
-    const getTime = () => Date.now();
+    function getTime() {
+      return Date.now();
+    }
 
     const memoizedRandomFunc = (0, _function.memoize)(randomFunc);
     const memoizedGetTimeFunc = (0, _function.memoize)(getTime);
@@ -132,11 +136,11 @@ describe('Function helpers tests', () => {
     const executionTimes = [];
     let timeOfLastExecution = Date.now();
 
-    const testFn = () => {
+    function testFn() {
       const previousExecutionTime = timeOfLastExecution;
       timeOfLastExecution = Date.now();
       executionTimes.push(timeOfLastExecution - previousExecutionTime);
-    };
+    }
 
     const DELAY = 50;
     const {
@@ -154,9 +158,9 @@ describe('Function helpers tests', () => {
   it('Should cancel a scheduled but not yet run throttled function', async () => {
     let testFnRan = false;
 
-    const testFn = () => {
+    function testFn() {
       testFnRan = true;
-    };
+    }
 
     const DELAY = 50;
     const {
@@ -172,15 +176,15 @@ describe('Function helpers tests', () => {
   it('Should throttle a function that throws', async () => {
     const DELAY = 5;
 
-    const testFn = () => {
+    function testFn() {
       throw new Error('An error');
-    };
+    }
 
     let error = null;
 
-    const onError = err => {
+    function onError(err) {
       error = err;
-    };
+    }
 
     const {
       throttled
@@ -194,16 +198,17 @@ describe('Function helpers tests', () => {
   it('Should throttle an asynchronous function whose promise is rejected', async () => {
     const DELAY = 5;
 
-    const testFn = async () => {
+    async function testFn() {
       throw new Error('An asynchronous error');
-    };
+    }
 
     let error = null;
 
-    const onError = err => {
+    function onError(err) {
       error = err;
-    };
+    }
 
+    ;
     const {
       throttled
     } = (0, _function.throttleWithFixedDelay)(testFn, DELAY, onError);
