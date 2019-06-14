@@ -24,7 +24,6 @@ const FUNCTION = {
   checkExistence: 'check existence',
   createObj: 'create object',
   onGoingChum: 'forever Chum',
-  performanceInfo: 'performanceInfo',
   moduleTest: 'modulTest'
 };
 exports.FUNCTION = FUNCTION;

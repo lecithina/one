@@ -98,7 +98,6 @@ describe('Promise helpers tests', () => {
       return count++ === 3 ? Promise.resolve(42) : Promise.reject(Error('foo'));
     }
 
-    ;
     return (0, _chai.expect)((await PromiseUtils.retry(fn, {
       delay: 10,
       retries: 3,
