@@ -92,7 +92,6 @@ const MessageBus = createMessageBus('util/promise');
  */
 export function wait<T>(delay: number, passThroughArg?: T): Promise<T> {
     return new Promise(resolve => {
-        // @ts-ignore - Pass-through params are okay
         setTimeout(resolve, delay, passThroughArg);
     });
 }
