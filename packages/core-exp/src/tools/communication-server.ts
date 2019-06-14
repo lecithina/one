@@ -294,9 +294,8 @@ export function start({
  * @returns {undefined}
  */
 export function stop(): void {
-    log('Closed WebSocket server');
-
     if (wss !== undefined) {
+        log('Closed WebSocket server');
         wss.close();
         wss = undefined;
     }
