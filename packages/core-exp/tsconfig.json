@@ -1,10 +1,12 @@
 {
     "compilerOptions": {
         "noEmit": true,
+        "alwaysStrict": true,
         "outDir": "lib",
         "isolatedModules": false,
         "moduleResolution": "node",
         "sourceMap": false,
+        "emitDeclarationOnly": false,
         "declaration": false,
         "declarationMap": false,
         "downlevelIteration": true,
