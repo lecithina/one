@@ -11,7 +11,7 @@
  * @module
  */
 
-import {OneObjectTypeNames, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
 import {ParseContext, parseHeader} from './microdata-to-object';
 import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
 import {ID_OBJECT_ATTR} from './object-to-microdata';
@@ -132,7 +132,7 @@ export function extractIdObject<T extends OneObjectTypes>(
         position: 0
     };
     // This throws an error if there is no valid ONE microdata header (the rest is ignored)
-    const type: OneObjectTypeNames = parseHeader(
+    const type = parseHeader(
         new Set(Array.isArray(expectedType) ? expectedType : [expectedType]),
         parseContext
     );
