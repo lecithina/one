@@ -253,7 +253,7 @@ module.exports = {
             {'blankLine': 'always', 'prev': '*', 'next': ['export', 'cjs-export']},
             {'blankLine': 'always', 'prev': ['export', 'cjs-export'], 'next': '*'},
             {'blankLine': 'any', 'prev': ['export', 'cjs-export'], 'next': ['export', 'cjs-export']},
-            {'blankLine': 'always', 'prev': '*', 'next': ['while', 'switch', 'for']},
+            {'blankLine': 'always', 'prev': '*', 'next': ['while', 'switch', 'for', 'if', 'try']},
             {'blankLine': 'always', 'prev': '*', 'next': ['block', 'block-like']},
             {'blankLine': 'any', 'prev': 'case', 'next': ['block', 'block-like']},
             {'blankLine': 'always', 'prev': ['block', 'block-like'], 'next': 'return'},
