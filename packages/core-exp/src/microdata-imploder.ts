@@ -157,6 +157,7 @@ export function findAllReferenceHashes(
             html: microdata,
             position: itempropBegin - 15 // '<span itemprop='.length
         };
+
         const obj = parseInnerObject(REFERENCE, itemprop, parseContext);
 
         if (obj === undefined) {
@@ -172,7 +173,7 @@ export function findAllReferenceHashes(
         returns.add(itemprop, {
             start: itempropBegin - 15,
             end: position,
-            reference: obj as Reference | ReferenceToId
+            reference: obj
         });
     }
 
