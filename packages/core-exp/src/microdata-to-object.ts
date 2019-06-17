@@ -558,11 +558,11 @@ function parseNestedData(
  * @returns {undefined}
  * @throws {Error}
  */
-export function parseData(
-    type: OneObjectTypeNames,
+export function parseData<K extends keyof OneObjectInterfaces>(
+    type: K,
     rules: ReadonlyArray<RecipeRule>,
     CONTEXT: ParseContext
-): OneObjectTypes {
+): OneObjectInterfaces[K] {
     // The ONE object to add the parsed data to, pre-filled with the "type" property.
     // Type cast because this still needs to be filled with data properties
     const obj: Record<string, any> = {type};
@@ -593,7 +593,7 @@ export function parseData(
         }
     }
 
-    return obj as OneObjectTypes;
+    return obj as OneObjectInterfaces[K];
 }
 
 /**
@@ -606,17 +606,17 @@ export function parseData(
  * @returns {undefined}
  * @throws {Error}
  */
-function parseHeaderMain(
-    expectedType: undefined | Set<OneObjectTypeNames | '*'>,
+function parseHeaderMain<K extends keyof OneObjectInterfaces>(
+    expectedType: undefined | Set<K | '*'>,
     CONTEXT: ParseContext
-): OneObjectTypeNames {
+): K {
     // Find the type string: between the end of startStr and "> completing the tag
     const type = ensureRecipe(
         CONTEXT.html.slice(
             CONTEXT.position, // from
             CONTEXT.html.indexOf('">', CONTEXT.position) // to
         )
-    );
+    ) as K;
 
     // Type check:
     // 1) For included sub-objects always using the Set from rule.referenceTo
@@ -646,11 +646,11 @@ function parseHeaderMain(
  * @returns {undefined}
  * @throws {Error}
  */
-function parseInnerHeader(
-    expectedType: undefined | Set<OneObjectTypeNames | '*'>,
+function parseInnerHeader<K extends keyof OneObjectInterfaces>(
+    expectedType: undefined | Set<K | '*'>,
     itemprop: string,
     CONTEXT: ParseContext
-): void | OneObjectTypeNames {
+): void | K {
     if (itemprop === undefined) {
         throw new TypeError('Parameter "itemprop" is undefined');
     }
@@ -728,7 +728,10 @@ export function parseHeader(
  * @returns {undefined}
  * @throws {Error}
  */
-function parseObjectMain(type: OneObjectTypeNames, CONTEXT: ParseContext): OneObjectTypes {
+function parseObjectMain<K extends keyof OneObjectInterfaces>(
+    type: K,
+    CONTEXT: ParseContext
+): OneObjectInterfaces[K] {
     // We get the data-object of the ONE object and the position in the HTML microdata string
     // immediately after the last character of the last data item.
     const obj = parseData(
@@ -772,11 +775,11 @@ function parseObjectMain(type: OneObjectTypeNames, CONTEXT: ParseContext): OneOb
  * @param {ParseContext} CONTEXT
  * @returns {undefined}
  */
-export function parseInnerObject(
-    expectedType: Set<OneObjectTypeNames | '*'>,
+export function parseInnerObject<K extends keyof OneObjectInterfaces>(
+    expectedType: Set<K | '*'>,
     itemprop: string,
     CONTEXT: ParseContext
-): void | OneObjectTypes {
+): void | OneObjectInterfaces[K] {
     const type = parseInnerHeader(expectedType, itemprop, CONTEXT);
 
     if (type !== undefined) {
