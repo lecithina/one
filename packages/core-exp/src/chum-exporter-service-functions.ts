@@ -37,6 +37,7 @@ export type AcknowledgeFn = (data: unknown) => void;
 import {SHA256Hash} from '@OneCoreTypes';
 import {FindAccessibleObjectsFn} from './chum-exporter-find-objects';
 import {createMessageBus} from './message-bus';
+import {ensureValidTypeName} from './object-recipes';
 import {SimpleReadStream} from './storage-base-common';
 import {getObjectByIdHash} from './storage-versioned-objects';
 import {readUTF8TextFile} from './system/storage-base';
@@ -192,9 +193,17 @@ export function createSendRecipeFn(
 
         // NO ACCESS CHECK: Policy decision - all recipes are accessible to a logged-in user
 
+        // RESTRICT TO LOADED RECIPES (ensureValidTypeName): Policy decision - while it would be
+        // no problem at all to not have that check we think a client asking for a recipe that
+        // is not in our runtime, but maybe on disk, means there is something weird going on
+        // somewhere. If the recipe is available in storage, shouldn't it have been loaded into
+        // the current instance too? How would the remote client be told about the recipe if it
+        // is not part of the current instance? Therefore this check is meant to enforce, or
+        // hint at, a clean and logical application that does not do weird things.
+
         const recipeIdHash = await calculateIdHashOfObj({
             type: 'Recipe',
-            name: type
+            name: ensureValidTypeName(type)
         });
 
         const recipeHash = await getNthVersionMapHash(recipeIdHash);

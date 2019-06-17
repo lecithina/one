@@ -39,7 +39,7 @@ let email3Hash;
 let email3IdHash;
 const unversionedObj = {
   type: 'Recipe',
-  name: 'Demo',
+  name: 'OneTest$TestUnversioned',
   rule: [{
     itemprop: 'demo'
   }]

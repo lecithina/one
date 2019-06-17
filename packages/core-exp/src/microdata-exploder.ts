@@ -78,7 +78,7 @@ import {
     SHA256Hash
 } from '@OneCoreTypes';
 import {CONVERSION_FUNCTIONS, unescapeFromHtml} from './microdata-to-object';
-import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
+import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {AnyObjectCreation, WriteStorageApi} from './storage';
 import {ensureHash, isHash, isString} from './util/type-checks';
 
@@ -492,7 +492,7 @@ function parseHeaderType(
     position: number
 ): ValueAndPosition<OneObjectTypeNames> {
     // Find the type string: between the end of startStr and "> completing the tag
-    const type = ensureRecipe(
+    const type = ensureValidTypeName(
         html.slice(
             position, // from
             html.indexOf('">', position) // to

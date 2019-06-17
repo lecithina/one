@@ -622,7 +622,7 @@ describe('Object to Microdata conversion tests', () => {
     it('should convert Recipe object to microdata', () => {
         const microdata = convertObjToMicrodata({
             type: 'Recipe',
-            name: 'Demo',
+            name: 'OneTest$TestUnversioned',
             rule: [
                 // itemprop: string,
                 // makeHref: boolean,
@@ -664,7 +664,7 @@ describe('Object to Microdata conversion tests', () => {
             [
                 /*eslint-disable indent*/ // @formatter:off
                 '<span itemscope itemtype="http://refin.io/Recipe">',
-                '<span itemprop="name">Demo</span>',
+                '<span itemprop="name">OneTest$TestUnversioned</span>',
                 '<span itemprop="rule">',
                 '<span itemprop="itemprop">prop1</span>',
                 '</span>',

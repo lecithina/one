@@ -54,7 +54,7 @@ let email3IdHash: SHA256Hash;
 
 const unversionedObj: Recipe = {
     type: 'Recipe',
-    name: 'Demo',
+    name: 'OneTest$TestUnversioned',
     rule: [
         {
             itemprop: 'demo'

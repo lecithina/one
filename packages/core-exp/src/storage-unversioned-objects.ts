@@ -12,6 +12,7 @@
 
 import {
     OneObjectInterfaces,
+    OneObjectTypeNames,
     OneObjectTypes,
     OneUnversionedObjectTypes,
     SHA256Hash
@@ -113,11 +114,11 @@ export async function getObject(hash: SHA256Hash): Promise<OneObjectTypes> {
 // OVERLOADED DEFINITIONS for this functions different parameter options
 export function getObjectWithType(hash: SHA256Hash): Promise<OneObjectTypes>;
 export function getObjectWithType(hash: SHA256Hash, type: '*'): Promise<OneObjectTypes>;
-export function getObjectWithType<K extends keyof OneObjectInterfaces>(
+export function getObjectWithType<K extends OneObjectTypeNames>(
     hash: SHA256Hash,
     type: K
 ): Promise<OneObjectInterfaces[K]>;
-export function getObjectWithType<K extends keyof OneObjectInterfaces>(
+export function getObjectWithType<K extends OneObjectTypeNames>(
     hash: SHA256Hash,
     type: K[]
 ): Promise<OneObjectInterfaces[K]>;

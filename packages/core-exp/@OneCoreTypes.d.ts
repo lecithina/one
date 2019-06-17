@@ -231,7 +231,7 @@ declare module '@OneCoreTypes' {
      *   AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames
      * } OneObjectTypeNames
      */
-    export type OneObjectTypeNames = OneUnversionedObjectTypeNames | OneVersionedObjectTypeNames;
+    export type OneObjectTypeNames = keyof OneObjectInterfaces;
 
     /**
      * Static strings: One of {@link OneObjectTypeNames} or "`BINARY`" for binary (BLOB) files that
@@ -986,7 +986,7 @@ declare module '@OneCoreTypes' {
      */
     export interface Recipe {
         type: 'Recipe';
-        name: string;
+        name: OneObjectTypeNames;
         rule: RecipeRule[];
     }
 
