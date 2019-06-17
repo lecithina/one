@@ -28,7 +28,7 @@
 
 import {RecipeRule, ValueTypeStrings} from '@OneCoreTypes';
 import {unescapeFromHtml} from './microdata-to-object';
-import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
+import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 
 /**
  * This type is used in the ONE microdata parsing modules. It is used to return the value that a
@@ -404,7 +404,7 @@ function parseObject(
     }
 
     // Find the type string: between the end of startStr and "> completing the tag
-    const type = ensureRecipe(
+    const type = ensureValidTypeName(
         html.slice(
             position + startStr.length, // from
             html.indexOf('">', position + startStr.length) // to

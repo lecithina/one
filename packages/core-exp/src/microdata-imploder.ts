@@ -58,6 +58,7 @@ type MapFn = (
 ) => Promise<ImploderSectionWithMicrodata>;
 
 import {
+    OneObjectTypeNames,
     RecipeRule,
     Reference,
     ReferenceToBlob,
@@ -255,7 +256,7 @@ function createGetFile(
  * @param {function(string,Reference):Promise<string>} getFile
  * @returns {function(string,ImploderSectionWithReference[]):ImploderSectionWithMicrodata}
  */
-function createMapFn(objType: string, getFile: GetFileFn): MapFn {
+function createMapFn(objType: OneObjectTypeNames, getFile: GetFileFn): MapFn {
     return async (
         itemprop: string,
         values: ReadonlyArray<ImploderSectionWithReference>

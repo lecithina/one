@@ -13,6 +13,7 @@
 import {
     OneIdObjectTypes,
     OneVersionedObjectInterfaces,
+    OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
     SHA256Hash
 } from '@OneCoreTypes';
@@ -161,7 +162,7 @@ export function getObjectByIdHash(
     type: '*',
     index?: number
 ): Promise<VersionedObjectResult>;
-export function getObjectByIdHash<K extends keyof OneVersionedObjectInterfaces>(
+export function getObjectByIdHash<K extends OneVersionedObjectTypeNames>(
     idHash: SHA256Hash,
     type: K,
     index?: number

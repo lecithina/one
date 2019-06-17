@@ -198,7 +198,7 @@ import {
     OneObjectTypes,
     RecipeRule
 } from '@OneCoreTypes';
-import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
+import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {isHash, isString} from './util/type-checks';
 
 /**
@@ -558,7 +558,7 @@ function parseNestedData(
  * @returns {undefined}
  * @throws {Error}
  */
-export function parseData<K extends keyof OneObjectInterfaces>(
+export function parseData<K extends OneObjectTypeNames>(
     type: K,
     rules: ReadonlyArray<RecipeRule>,
     CONTEXT: ParseContext
@@ -606,23 +606,23 @@ export function parseData<K extends keyof OneObjectInterfaces>(
  * @returns {undefined}
  * @throws {Error}
  */
-function parseHeaderMain<K extends keyof OneObjectInterfaces>(
+function parseHeaderMain<K extends OneObjectTypeNames>(
     expectedType: undefined | Set<K | '*'>,
     CONTEXT: ParseContext
 ): K {
     // Find the type string: between the end of startStr and "> completing the tag
-    const type = ensureRecipe(
+    const type = ensureValidTypeName(
         CONTEXT.html.slice(
             CONTEXT.position, // from
             CONTEXT.html.indexOf('">', CONTEXT.position) // to
         )
-    ) as K;
+    );
 
     // Type check:
     // 1) For included sub-objects always using the Set from rule.referenceTo
     // 2) For top-level objects only when the caller of the module-export convert function
     //    included a type string
-    if (expectedType && !(expectedType.has(type) || expectedType.has('*'))) {
+    if (expectedType && !(expectedType.has(type as any) || expectedType.has('*'))) {
         throw new TypeError(
             `Expected type ${Array.from(expectedType).toString()}, got ${type};\nMicrodata: ${
                 CONTEXT.html
@@ -632,7 +632,7 @@ function parseHeaderMain<K extends keyof OneObjectInterfaces>(
 
     CONTEXT.position += type.length + 2; // ">
 
-    return type;
+    return type as K;
 }
 
 /**
@@ -646,7 +646,7 @@ function parseHeaderMain<K extends keyof OneObjectInterfaces>(
  * @returns {undefined}
  * @throws {Error}
  */
-function parseInnerHeader<K extends keyof OneObjectInterfaces>(
+function parseInnerHeader<K extends OneObjectTypeNames>(
     expectedType: undefined | Set<K | '*'>,
     itemprop: string,
     CONTEXT: ParseContext
@@ -696,7 +696,8 @@ function parseInnerHeader<K extends keyof OneObjectInterfaces>(
  * set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {ParseContext} CONTEXT
  * @returns {undefined}
- * @throws {Error}
+ * @throws {Error} Throws errors if the HTML could not be parsed, and also if the parsed type
+ * string is not a known ONE object type name
  */
 export function parseHeader(
     expectedType: undefined | Set<OneObjectTypeNames | '*'>,
@@ -728,7 +729,7 @@ export function parseHeader(
  * @returns {undefined}
  * @throws {Error}
  */
-function parseObjectMain<K extends keyof OneObjectInterfaces>(
+function parseObjectMain<K extends OneObjectTypeNames>(
     type: K,
     CONTEXT: ParseContext
 ): OneObjectInterfaces[K] {
@@ -775,7 +776,7 @@ function parseObjectMain<K extends keyof OneObjectInterfaces>(
  * @param {ParseContext} CONTEXT
  * @returns {undefined}
  */
-export function parseInnerObject<K extends keyof OneObjectInterfaces>(
+export function parseInnerObject<K extends OneObjectTypeNames>(
     expectedType: Set<K | '*'>,
     itemprop: string,
     CONTEXT: ParseContext
@@ -826,11 +827,11 @@ export function parseObject(
 // OVERLOADED DEFINITIONS for this functions different parameter options
 export function convertMicrodataToObject(html: string): OneObjectTypes;
 export function convertMicrodataToObject(html: string, expectedType: '*'): OneObjectTypes;
-export function convertMicrodataToObject<K extends keyof OneObjectInterfaces>(
+export function convertMicrodataToObject<K extends OneObjectTypeNames>(
     html: string,
     expectedType: K
 ): OneObjectInterfaces[K];
-export function convertMicrodataToObject<K extends keyof OneObjectInterfaces>(
+export function convertMicrodataToObject<K extends OneObjectTypeNames>(
     html: string,
     expectedType: K[]
 ): OneObjectInterfaces[K];

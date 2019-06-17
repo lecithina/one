@@ -82,7 +82,7 @@ const namedRulesMap: Map<RecipeRule, RecipeRule> = new Map();
  * @private
  * @type {Set<string>}
  */
-const coreTypes: Set<string> = new Set();
+const coreTypes: Set<OneObjectTypeNames> = new Set();
 
 /**
  * This Set contains the "type" strings of all recipes that have at least one ID property, which
@@ -117,9 +117,12 @@ export function hasRecipe(type: string): boolean {
  * type that we have a recipe consisting of an array of rules for.
  * @throws {Error} Throws an error if the given type string is not a recipe we know about
  */
-export function ensureRecipe(type: string): OneObjectTypeNames {
+export function ensureValidTypeName<K extends OneObjectTypeNames>(type: K | string): K {
+    // The reason to use a generic type parameter is that if the type is valid the returned
+    // string will be tagged as being of that concrete object name. Otherwise it would be tagged
+    // as "one of all of the valid names", if we just used OneObjectTypeNames as return type.
     if (recipes.has(type)) {
-        return type as OneObjectTypeNames;
+        return type as K;
     }
 
     throw new Error(`Type "${type}" not found in recipes`);
@@ -165,7 +168,7 @@ export function ensureRecipe(type: string): OneObjectTypeNames {
  * @returns {Recipe} returns a Recipe object describing the ONE object type
  * @throws {TypeError} If the given type is unknown
  */
-export function getRecipe(type: string): Recipe {
+export function getRecipe(type: OneObjectTypeNames): Recipe {
     const recipe = recipes.get(type);
 
     // If we have a recipe for such a type we accept it. We check the string against RECIPES as
@@ -277,7 +280,7 @@ export function addRecipeToRuntime(uncheckedRecipe: Readonly<Recipe>): void {
  * @returns {boolean} Returns true if the recipe existed and has been removed, or false if the
  * recipe does not exist or if it is a core type that must not be removed.
  */
-export function removeRecipeFromRuntime(type: string): boolean {
+export function removeRecipeFromRuntime(type: OneObjectTypeNames): boolean {
     if (coreTypes.has(type)) {
         return false;
     }
@@ -324,9 +327,11 @@ export function isVersionedObjectType(type: string): boolean {
  * {@link OneVersionedObjectTypeNames}
  * @throws {TypeError} If the given type is unknown
  */
-export function ensureVersionedObjectTypeName(type: string): OneVersionedObjectTypeNames {
+export function ensureVersionedObjectTypeName<K extends OneVersionedObjectTypeNames>(
+    type: K | string
+): K {
     if (versioneObjects.has(type)) {
-        return type as OneVersionedObjectTypeNames;
+        return type as K;
     }
 
     throw new TypeError(`Type "${type}" is not a versioned object type`);
