@@ -104,6 +104,7 @@ import {createChumImporter} from './chum-importer';
 import {createMessageBus} from './message-bus';
 import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {getObjectByIdObj} from './storage-versioned-objects';
+import {isFunction} from './util/type-checks';
 import {createWebsocketPromisifier} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('chum-sync');
@@ -186,7 +187,7 @@ export async function createObjects(
         idObjectsLatestOnly = false
     }: ChumSyncOptions
 ): Promise<VersionedObjectResult<Chum>> {
-    if (keepRunning && typeof getStopFunction !== 'function') {
+    if (keepRunning && !isFunction(getStopFunction)) {
         throw new Error('Missing parameter getStopFunction (required when keepRunning=true)');
     }
 
@@ -230,11 +231,11 @@ export async function createObjects(
     // through a Plan usually only take parameters and then return their result.
     // This allows the caller of this module to control one of its stop conditions (when
     // keepRunning=true) and read-only access to continuously updated statistics.
-    if (typeof getStopFunction === 'function') {
+    if (isFunction(getStopFunction)) {
         getStopFunction(websocketObj.close);
     }
 
-    if (typeof getStatisticsObj === 'function') {
+    if (isFunction(getStatisticsObj)) {
         getStatisticsObj(websocketObj.stats);
     }
 

@@ -60,6 +60,7 @@ import {getObjectByIdObj} from './storage-versioned-objects';
 import {systemLoader} from './system/module-loader';
 import {readUTF8TextFile} from './system/storage-base';
 import {serializeWithType} from './util/promise';
+import {isString} from './util/type-checks';
 
 const MessageBus = createMessageBus('module-loader');
 
@@ -383,7 +384,7 @@ async function loadModule(pathAndName: string): Promise<LoadModule> {
  * and its hash if it was a versioned ONE module.
  */
 export async function load(name: string): Promise<LoadModule> {
-    if (typeof name !== 'string') {
+    if (!isString(name)) {
         throw new TypeError('Mandatory parameter "name" must be a string');
     }
 

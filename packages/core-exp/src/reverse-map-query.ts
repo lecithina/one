@@ -75,7 +75,7 @@ import {SHA256Hash} from '@OneCoreTypes';
 import {ReverseMapEntry} from './reverse-map-updater';
 import {readUTF8TextFile} from './system/storage-base';
 import {createArrayValueMap} from './util/function';
-import {ensureHash} from './util/type-checks';
+import {ensureHash, isNumber, isString} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
 
 /**
@@ -162,7 +162,7 @@ async function filterNonCurrentLinks(
     const idHashesMap: Map<SHA256Hash, Set<SHA256Hash>> = new Map();
 
     values.forEach(({fromHash: ignore, toHash, toIdHash}) => {
-        if (typeof toIdHash !== 'string') {
+        if (!isString(toIdHash)) {
             throw new TypeError('This reverse map is not for a versioned object');
         }
 
@@ -192,7 +192,7 @@ async function filterNonCurrentLinks(
             async (idHash: SHA256Hash): Promise<void | HashAndIdHashAndTimestamp> => {
                 const {timestamp, hash} = await getNthVersionMapEntry(idHash);
 
-                if (typeof createdAfter !== 'number' || timestamp > createdAfter) {
+                if (!isNumber(createdAfter) || timestamp > createdAfter) {
                     const hashesSet = idHashesMap.get(idHash);
 
                     if (hashesSet instanceof Set && hashesSet.has(hash)) {

@@ -46,7 +46,7 @@ type ReadStreamHandler = (msg: MsgRequestObject, stream: SimpleReadStream) => vo
 
 import {createMessageBus} from './message-bus';
 import {SimpleReadStream} from './storage-base-common';
-import {isSimpleReadStream, isString} from './util/type-checks';
+import {isFunction, isSimpleReadStream, isString} from './util/type-checks';
 import {
     FindServiceByChannelAndId,
     MsgRequestObject,
@@ -237,7 +237,7 @@ function createRequestMsgHandler(
 
         const fn = getServiceById(msg.channel, msg.type);
 
-        if (typeof fn !== 'function') {
+        if (!isFunction(fn)) {
             return ws.send(
                 stringifyResponseMsg({
                     channel: 0,

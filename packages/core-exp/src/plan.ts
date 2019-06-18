@@ -80,7 +80,6 @@ import {
     Reference,
     SHA256Hash
 } from '@OneCoreTypes';
-// import {createMessageBus} from './message-bus';
 import {load as loadModule, requireModule} from './module-loader';
 import {hasRecipe} from './object-recipes';
 import {convertObjToMicrodata} from './object-to-microdata';
@@ -95,8 +94,9 @@ import {writeUTF8TextFile} from './system/storage-base';
 import {deleteFile} from './system/storage-base-delete-file';
 import {allSettled, AllSettledStatus, timeout} from './util/promise';
 import {stringify} from './util/sorted-stringify';
-import {isFunction, isObject} from './util/type-checks';
+import {isFunction, isObject, isString} from './util/type-checks';
 
+// import {createMessageBus} from './message-bus';
 // const MessageBus = createMessageBus('plan');
 
 /**
@@ -344,8 +344,8 @@ async function createNewPlanResult(
         result =>
             isObject(result) &&
             isObject(result.obj) &&
-            typeof result.hash === 'string' &&
-            typeof result.status === 'string'
+            isString(result.hash) &&
+            isString(result.status)
     );
 
     if (!everyResultIsOkay) {
@@ -626,8 +626,8 @@ function checkPlanParams(planOptions: PlanOptions): void {
         result =>
             isObject(result) &&
             isObject(result.obj) &&
-            typeof result.hash === 'string' &&
-            typeof result.status === 'string'
+            isString(result.hash) &&
+            isString(result.status)
     );
 
     if (!everyResultIsOkay) {
@@ -763,7 +763,7 @@ function checkPlanParams(planOptions: PlanOptions): void {
     // buildInitialPlanObj.
     const moduleExports = requireModule(planOptions.module);
 
-    if (typeof moduleExports.createApiObject !== 'function') {
+    if (!isFunction(moduleExports.createApiObject)) {
         throw new Error(`Module ${planOptions.module} has no createApiObject() function`);
     }
 

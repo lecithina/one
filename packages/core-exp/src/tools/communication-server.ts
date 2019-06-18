@@ -223,7 +223,7 @@ function onConnection(ws: WebSocket): void {
 
         clearInterval(interval);
 
-        if (typeof groupName === 'string') {
+        if (isString(groupName)) {
             const currentMembers: undefined | Set<WebSocket> = Groups.get(groupName);
 
             if (!currentMembers) {
@@ -246,7 +246,7 @@ function onConnection(ws: WebSocket): void {
 
         // log(message);
 
-        if (typeof groupName === 'string') {
+        if (isString(groupName)) {
             broadcastMessageToGroup(groupName, message, ws);
         } else {
             groupName = registerNewClient(ws, message);
