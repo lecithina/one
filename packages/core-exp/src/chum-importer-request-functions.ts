@@ -65,7 +65,7 @@ import {USE_BASE64} from './system/storage-streams';
 import {concatArrays} from './util/function';
 import {findLinkedHashesInObject} from './util/object-find-links';
 import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
-import {isFileCreationResult} from './util/type-checks';
+import {isFileCreationResult, isString} from './util/type-checks';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 /**
@@ -243,7 +243,7 @@ export function createRequestFunctions(
     async function sendGetRecipeRequest(type: string): Promise<VersionedObjectResult<Recipe>> {
         const microdata = await wsSend(MESSAGE_TYPES.RECIPE, type);
 
-        if (typeof microdata !== 'string') {
+        if (!isString(microdata)) {
             throw new TypeError(
                 'Expected ONE Recipe object microdata string, got ' + typeof microdata
             );
@@ -286,7 +286,7 @@ export function createRequestFunctions(
     ): Promise<AnyObjectCreation> {
         const microdata = await wsSend(MESSAGE_TYPES.GET_OBJECT, hash);
 
-        if (typeof microdata !== 'string') {
+        if (!isString(microdata)) {
             throw new TypeError('Expected ONE object microdata string, got ' + typeof microdata);
         }
 

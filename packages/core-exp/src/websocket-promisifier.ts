@@ -156,7 +156,7 @@ import {WriteStorageApi} from './storage';
 import {createWebSocket} from './system/websocket';
 import {createReadonlyTrackingObj} from './util/object';
 import {createTrackingPromise, PromiseRejectCb, PromiseResolveCb} from './util/promise';
-import {isFunction, isNumber, isObject, isSymbol} from './util/type-checks';
+import {isFunction, isNumber, isObject, isSymbol, isString} from './util/type-checks';
 import {createRequestHandler, WebsocketRequestHandler} from './websocket-request-handler';
 import {createResponseHandler, WebsocketResponseHandler} from './websocket-response-handler';
 
@@ -728,7 +728,7 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
                         // they are sent from a Buffer (we use base64 strings for binary file
                         // transfer due to limitations of the React Native platform)
                         binaryResponseMsgHandler(data);
-                    } else if (typeof data === 'string') {
+                    } else if (isString(data)) {
                         statistics.received += data.length;
 
                         // These messages can be responses to requests we sent, or requests sent

@@ -519,7 +519,7 @@ export function throttleWithFixedDelay(
                 // Works for both synchronous or asynchronous functions
                 await fn();
             } catch (err) {
-                if (typeof onError === 'function') {
+                if (isFunction(onError)) {
                     onError(err);
                 } else {
                     err.message = 'UNHANDLED EXCEPTION: No onError callback\n' + err.message;

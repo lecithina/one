@@ -24,6 +24,7 @@ import {
 } from '../storage-base-common';
 import {createEventSource, EventSource} from '../util/event-source';
 import {createTrackingPromise, TrackingPromiseObj} from '../util/promise';
+import {isString} from '../util/type-checks';
 import {getStorageDirs} from './storage-base';
 import {deleteFile} from './storage-base-delete-file';
 
@@ -270,7 +271,7 @@ export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'):
     function writeFn(data: string | ArrayBuffer): void {
         let buf: Buffer;
 
-        if (typeof data === 'string') {
+        if (isString(data)) {
             // This is a UTF-8 text file or a base64 encoded binary chunk
             if (encoding === undefined) {
                 cancelFn().catch(ignore => undefined);

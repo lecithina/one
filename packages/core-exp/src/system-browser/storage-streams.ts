@@ -107,7 +107,7 @@ async function emitFileInSingleChunk(
     try {
         const chunk = await readStringOrBuffer(hash);
 
-        if (typeof chunk === 'string') {
+        if (isString(chunk)) {
             // This is a text file: it is saved inside IndexedDB as string. By convention we
             // require (UTF-8) text files to always be streamed with "utf8" encoding to
             // accommodate the various quirks of the platforms and to save on conversions

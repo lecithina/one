@@ -11,6 +11,8 @@
  * @module
  */
 
+import {isNumber} from './type-checks';
+
 /**
  * Implementation of an LRU collection with a given maximum size. Internally it uses a `Map`
  * object and uses the fact that that object's iterator uses insertion order. Each time a key is
@@ -41,7 +43,7 @@ export interface LruMapObj<K, V> {
  * @returns {LruMapObj} Returns an LRU-Map object
  */
 export function createLruMap<K, V>(maxSize: number): LruMapObj<K, V> {
-    if (typeof maxSize !== 'number' || maxSize < 2) {
+    if (!isNumber(maxSize) || maxSize < 2) {
         throw new TypeError(
             `maxSize parameter ${maxSize} (${typeof maxSize}) is too small or not a number`
         );

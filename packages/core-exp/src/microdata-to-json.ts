@@ -26,10 +26,6 @@
  *
  * ********************************************************************************************* */
 
-import {RecipeRule, ValueTypeStrings} from '@OneCoreTypes';
-import {unescapeFromHtml} from './microdata-to-object';
-import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
-
 /**
  * This type is used in the ONE microdata parsing modules. It is used to return the value that a
  * particular parser sub-function successfully parsed (if any) and up to what position in the
@@ -43,6 +39,11 @@ interface ValueAndPosition<T> {
     readonly value: T;
     readonly position: number;
 }
+
+import {RecipeRule, ValueTypeStrings} from '@OneCoreTypes';
+import {unescapeFromHtml} from './microdata-to-object';
+import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
+import {isString} from './util/type-checks';
 
 /**
  * To convert the strings we got from the microdata format to JSON format we need to wrap actual
@@ -459,7 +460,7 @@ function parseObject(
  * @throws {(Error|TypeError)}
  */
 export function convertMicrodataToJSON(html: string): string {
-    if (typeof html !== 'string') {
+    if (!isString(html)) {
         throw new TypeError('Mandatory string parameter (HTML) missing');
     }
 

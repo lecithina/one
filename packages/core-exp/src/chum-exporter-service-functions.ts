@@ -49,7 +49,8 @@ import {
     ensureHash,
     isEncoding,
     isNumber,
-    isObject
+    isObject,
+    isString
 } from './util/type-checks';
 import {getNthVersionMapHash} from './version-map-query';
 
@@ -187,7 +188,7 @@ export function createSendRecipeFn(
         MessageBus.send('log', 'SEND-RECIPE: ' + JSON.stringify(type));
 
         // RECEIVES NETWORK DATA
-        if (typeof type !== 'string') {
+        if (!isString(type)) {
             throw new TypeError('Bad request: Invalid "type" parameter: ' + String(type));
         }
 
