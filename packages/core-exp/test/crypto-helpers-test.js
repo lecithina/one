@@ -25,6 +25,9 @@ describe('Crypto-helpers tests', () => {
   it('should create random hexaddecimal strings of the desired length', async () => {
     (0, _chai.expect)((await CryptoHelpers.createRandomString(32)).length).to.equal(32);
     (0, _chai.expect)((await CryptoHelpers.createRandomString(481)).length).to.equal(481);
+    (0, _chai.expect)((await CryptoHelpers.createRandomSHA256Hash()).length).to.equal(64);
+    (0, _chai.expect)(TypeChecks.isHash((await CryptoHelpers.createRandomSHA256Hash()))).to.be.true;
+    (0, _chai.expect)(TypeChecks.ensureHash((await CryptoHelpers.createRandomSHA256Hash()))).to.exist;
     (0, _chai.expect)((await CryptoHelpers.createRandomString(32))).to.not.equal((await CryptoHelpers.createRandomString(32)));
     (0, _chai.expect)((await CryptoHelpers.createRandomString(332))).to.not.equal((await CryptoHelpers.createRandomString(332)));
   });
