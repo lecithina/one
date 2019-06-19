@@ -1497,6 +1497,11 @@ external-editor@^3.0.3:
     iconv-lite "^0.4.24"
     tmp "^0.0.33"
 
+fast-base64-decode@^1.0.0:
+  version "1.0.0"
+  resolved "https://registry.yarnpkg.com/fast-base64-decode/-/fast-base64-decode-1.0.0.tgz#b434a0dd7d92b12b43f26819300d2dafb83ee418"
+  integrity sha512-qwaScUgUGBYeDNRnbc/KyllVU88Jk1pRHPStuF/lO7B0/RTRLj7U0lkdTAutlBblY08rwZDff6tNU9cjv6j//Q==
+
 fast-deep-equal@^2.0.1:
   version "2.0.1"
   resolved "https://registry.yarnpkg.com/fast-deep-equal/-/fast-deep-equal-2.0.1.tgz#7b05218ddf9667bf7f370bf7fdb2cb15fdd0aa49"
@@ -2359,6 +2364,13 @@ punycode@^2.1.0:
   dependencies:
     base-64 "0.1.0"
     glob "7.0.6"
+
+react-native-get-random-values@*:
+  version "1.1.0"
+  resolved "https://registry.yarnpkg.com/react-native-get-random-values/-/react-native-get-random-values-1.1.0.tgz#4222983dc0b0b0fd6729828bc0593432af5f7e15"
+  integrity sha512-/a9Uoh4bxLiQzxrAfoB1oDcDpSg7XaPfccOIGCJzWcYk3g2NQXU2pFT/9NbNJYLNdVtkZOB+EMMLdrZGywUnRg==
+  dependencies:
+    fast-base64-decode "^1.0.0"
 
 "react-native-sha256@github:lll000111/react-native-sha256":
   version "1.2.3"
