@@ -64,11 +64,6 @@ const unversionedObj: Recipe = {
 
 let unversionedObjHash: SHA256Hash;
 
-const clobHash1 = CryptoHelpers.createRandomHexString(64);
-const clobHash2 = CryptoHelpers.createRandomHexString(64);
-const blobHash1 = CryptoHelpers.createRandomHexString(64);
-const blobHash2 = CryptoHelpers.createRandomHexString(64);
-
 let refObjHash: SHA256Hash;
 let person1Hash: SHA256Hash;
 let person1IdHash: SHA256Hash;
@@ -76,10 +71,19 @@ let person2Hash: SHA256Hash;
 let person2IdHash: SHA256Hash;
 let person3Hash: SHA256Hash;
 let person3IdHash: SHA256Hash;
+let clobHash1: SHA256Hash;
+let clobHash2: SHA256Hash;
+let blobHash1: SHA256Hash;
+let blobHash2: SHA256Hash;
 
 describe('Find accessible objects test', () => {
     before(async () => {
         try {
+            clobHash1 = await CryptoHelpers.createRandomSHA256Hash();
+            clobHash2 = await CryptoHelpers.createRandomSHA256Hash();
+            blobHash1 = await CryptoHelpers.createRandomSHA256Hash();
+            blobHash2 = await CryptoHelpers.createRandomSHA256Hash();
+
             await StorageTestInit.init();
 
             email1 = {

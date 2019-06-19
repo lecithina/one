@@ -10,8 +10,8 @@
  * @module
  */
 
-import {createHash} from 'crypto';
 import {SHA256Hash} from '@OneCoreTypes';
+import {createHash, randomBytes} from 'crypto';
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
@@ -29,21 +29,71 @@ export function createCryptoHash(s: string): Promise<SHA256Hash> {
 }
 
 /**
- * Helper function that creates a random string consisting of hexadecimal characters.
+ * Helper function that creates a *secure* random string characters.
+ *
+ * It uses crypto-functions of the respective platform to create a *secure* random string.
+ *
+ * node.js: crypto.randomBytes()
+ * low.js: crypto.randomBytes() (low.js implementation)
+ * moddable: NOT SECURE: There is no native method so we use Math.random()
+ * browser: crypto.getRandomValues()
+ * rn: package LinusU/react-native-get-random-values, i.e.
+ *     - iOS: secrandomcopybytes()
+ *       https://developer.apple.com/documentation/security/1399291-secrandomcopybytes
+ *     - Android: class SecureRandom
+ *       https://developer.android.com/reference/java/security/SecureRandom
+ *
+ * Different platforms set different limits for our implementation, which, for portability, we
+ * enforce on all platforms:
+ *
+ * - Maximum string length of 65,536 characters
+ * - Returns a promise because on node.js the (preferred way to call the native) method is
+ *   asynchronous
+ *
  * @static
- * @param {number} [length=80] - Length must be an even number
- * @returns {string} A random string consisting of hexadecimal characters of the given length or 80
- * characters long
+ * @param {number} [length=64] - Desired length of the random string. The maximum allowed is
+ * 65,536 (platform limit in browsers, enforced on all our platforms for portability).
+ * @param {boolean} [hex=false] - If true the random string will only contain characters
+ * `0123456789abcdef` (hexadecimal, lowercase). If false the string will contain characters from
+ * the set `0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-`
+ * @returns {Promise<string>} A random string
  */
-export function createRandomHexString(length: number = 80): string {
-    // HACK: quick and not all that dirty random string creation that works anywhere.
-    // We don't have any requirements for security, we don't use these for encryption, so no
-    // need to use a great source of randomness. All we want is a quick random string.
-    let rnd = '';
+export function createRandomString(length: number = 64, hex: boolean = false): Promise<string> {
+    return new Promise((resolve, reject) => {
+        // The size limitation exists on some of the supported platforms, so we enfroce it on all.
+        if (length > 65536) {
+            return reject(new Error(`Maximum length is 65,536, but we got ${length}`));
+        }
 
-    while (rnd.length < length) {
-        rnd += Math.floor(Math.random() * Number.MAX_SAFE_INTEGER).toString(16);
-    }
+        randomBytes(length, (err, buf) => {
+            if (err) {
+                return reject(err);
+            }
 
-    return rnd.substr(0, length);
+            // Chars needs to contain 2^n elements with n <= 8 to get an even distribution
+            // of characters.
+            // THESE ARE 64 CHARACTERS ("magic number" constant used as index below)
+            // THE FIRST 16 ARE HEX CHARACTERS
+            const CHARS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-';
+
+            // For a hexadecimal string all we have to do is to only use the first 16 characters.
+            const n = hex ? 16 : 64;
+
+            for (const [i, v] of buf.entries()) {
+                buf[i] = CHARS.charCodeAt(v % n);
+            }
+
+            resolve(buf.toString('utf8'));
+        });
+    });
+}
+
+/**
+ * This function is a frontend for `createRandomString`to correctly type-annotate the special case
+ * when a random hex string of exactly 64 characters is created: The result will then be a
+ * SHA-256 hash.
+ * @returns {Promise<SHA256Hash>}
+ */
+export function createRandomSHA256Hash(): Promise<SHA256Hash> {
+    return createRandomString(64, true) as Promise<SHA256Hash>;
 }

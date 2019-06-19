@@ -22,9 +22,10 @@ describe('Crypto-helpers tests', () => {
     (0, _chai.expect)(TypeChecks.isHash(testHash.substr(1))).to.equal(false);
     (0, _chai.expect)(TypeChecks.isHash('testHash'.toUpperCase())).to.equal(false);
   });
-  it('should create random hexaddecimal strings of the desired length', () => {
-    (0, _chai.expect)(TypeChecks.isHash(CryptoHelpers.createRandomHexString(64))).to.equal(true);
-    (0, _chai.expect)(CryptoHelpers.createRandomHexString(32).length).to.equal(32);
-    (0, _chai.expect)(CryptoHelpers.createRandomHexString(32)).to.not.equal(CryptoHelpers.createRandomHexString(32));
+  it('should create random hexaddecimal strings of the desired length', async () => {
+    (0, _chai.expect)((await CryptoHelpers.createRandomString(32)).length).to.equal(32);
+    (0, _chai.expect)((await CryptoHelpers.createRandomString(481)).length).to.equal(481);
+    (0, _chai.expect)((await CryptoHelpers.createRandomString(32))).to.not.equal((await CryptoHelpers.createRandomString(32)));
+    (0, _chai.expect)((await CryptoHelpers.createRandomString(332))).to.not.equal((await CryptoHelpers.createRandomString(332)));
   });
 });
