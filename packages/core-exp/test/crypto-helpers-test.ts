@@ -75,6 +75,9 @@ describe('Crypto-helpers tests', () => {
     it('should create random hexaddecimal strings of the desired length', async () => {
         expect((await CryptoHelpers.createRandomString(32)).length).to.equal(32);
         expect((await CryptoHelpers.createRandomString(481)).length).to.equal(481);
+        expect((await CryptoHelpers.createRandomSHA256Hash()).length).to.equal(64);
+        expect(TypeChecks.isHash(await CryptoHelpers.createRandomSHA256Hash())).to.be.true;
+        expect(TypeChecks.ensureHash(await CryptoHelpers.createRandomSHA256Hash())).to.exist;
         expect(await CryptoHelpers.createRandomString(32)).to.not.equal(
             await CryptoHelpers.createRandomString(32)
         );
