@@ -1,6 +1,6 @@
 {
   "name": "one.core",
-  "version": "0.1.117",
+  "version": "0.1.118",
   "private": true,
   "author": "Michael Hasenstein <hasenstein@yahoo.com> (https://refinio.net/)",
   "license": "SEE LICENSE IN LICENSE.md",
@@ -33,8 +33,8 @@
     "babel-preset-minify": "*",
     "base64-js": "*",
     "js-sha256": "*",
-    "react-native-get-random-values": "*",
     "react-native-fetch-blob": "github:lll000111/react-native-fetch-blob#0.10.9",
+    "react-native-get-random-values": "*",
     "react-native-sha256": "github:lll000111/react-native-sha256",
     "systemjs": "^0.21.5",
     "typescript": "*",
