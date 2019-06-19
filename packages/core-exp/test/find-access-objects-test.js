@@ -45,10 +45,6 @@ const unversionedObj = {
   }]
 };
 let unversionedObjHash;
-const clobHash1 = CryptoHelpers.createRandomHexString(64);
-const clobHash2 = CryptoHelpers.createRandomHexString(64);
-const blobHash1 = CryptoHelpers.createRandomHexString(64);
-const blobHash2 = CryptoHelpers.createRandomHexString(64);
 let refObjHash;
 let person1Hash;
 let person1IdHash;
@@ -56,9 +52,17 @@ let person2Hash;
 let person2IdHash;
 let person3Hash;
 let person3IdHash;
+let clobHash1;
+let clobHash2;
+let blobHash1;
+let blobHash2;
 describe('Find accessible objects test', () => {
   before(async () => {
     try {
+      clobHash1 = await CryptoHelpers.createRandomSHA256Hash();
+      clobHash2 = await CryptoHelpers.createRandomSHA256Hash();
+      blobHash1 = await CryptoHelpers.createRandomSHA256Hash();
+      blobHash2 = await CryptoHelpers.createRandomSHA256Hash();
       await StorageTestInit.init();
       email1 = {
         type: 'OneTest$Email',

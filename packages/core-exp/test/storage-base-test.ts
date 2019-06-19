@@ -771,12 +771,12 @@ describe('Storage base test', () => {
     const moduleCodeForRandomPersonObj = `
 'use strict;'
 
-const createRandomHexString = require('@one/system/crypto-helpers.js').createRandomHexString;
+const createRandomString = require('@one/system/crypto-helpers.js').createRandomString;
 
 module.exports.createObjects = function (WriteStorage, name) {
     return WriteStorage.storeVersionedObject({
         type: 'Person',
-        email: createRandomHexString(15) + '@' + createRandomHexString(15) + '.com',
+        email: createRandomString(15) + '@' + createRandomString(15) + '.com',
         name
     });
 };
