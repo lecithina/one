@@ -80,13 +80,6 @@ describe('Microdata to JSON conversion tests', () => {
       group: []
     }));
   });
-  it.skip('should FAIL to convert imploded microdata with incorrect reference type', () => {
-    function jsonFn() {
-      return MicrodataToJSON.convertMicrodataToJSON(['<span itemscope itemtype="http://refin.io/Grant">', '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">', '<span itemprop="messageID">3Mai1</span>', '<span itemprop="subject">Betreff</span>', '</span>', '</span>'].join(''));
-    }
-
-    (0, _chai.expect)(jsonFn).to.throw(Error, 'Type "Grant" not found in recipes');
-  });
   it('should FAIL to convert microdata of type "UNKNOWN" to a JS object', () => {
     function jsonFn() {
       return MicrodataToJSON.convertMicrodataToJSON(['<span itemscope itemtype="http://refin.io/UNKNOWN">', '<span itemprop="email">winfried@mail.com</span>', '</span>'].join(''));
