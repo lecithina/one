@@ -184,27 +184,33 @@ export function createPlanStorageAPI(
     }
 
     const api: WriteStorageApi = {
-        storeUTF8Clob: async function(str: string): Promise<FileCreation> {
+        storeUTF8Clob: function(str: string): Promise<FileCreation> {
             const writerPromise = storeUTF8Clob(str);
-
             writers.clobs.push(writerPromise);
-
-            // The "await" (some day) allows a complete async. stacktrace
-            return await writerPromise;
+            return writerPromise;
         },
-        createFileWriteStream: function(
-            encoding?: undefined | 'base64' | 'utf8'
-        ): SimpleWriteStream {
-            const stream = createFileWriteStream(encoding);
-
+        storeArrayBufferAsBlob: function(arrayBuffer: ArrayBuffer): Promise<FileCreation> {
+            const stream = createFileWriteStream();
             writers.blobs.push(stream.promise);
-
+            stream.write(arrayBuffer);
+            return stream.end();
+        },
+        storeBase64StringAsBlob: function(base64Str: string): Promise<FileCreation> {
+            const stream = createFileWriteStream('base64');
+            writers.blobs.push(stream.promise);
+            stream.write(base64Str);
+            return stream.end();
+        },
+        createFileWriteStream: function<E extends undefined | 'base64' | 'utf8' = undefined>(
+            encoding?: E
+        ): SimpleWriteStream<E> {
+            const stream = createFileWriteStream(encoding);
+            writers.blobs.push(stream.promise);
             return stream;
         },
         storeNodeJSReadStream: isFunction(storeNodeJSReadStream)
             ? function(readStream: NodeJS.ReadStream): Promise<FileCreation> {
-                  // @ts-ignore - TS ignores the type refinement
-                  const stream = storeNodeJSReadStream(readStream);
+                  const stream = ((storeNodeJSReadStream as unknown) as Function)(readStream);
                   writers.blobs.push(stream);
                   return stream;
               }

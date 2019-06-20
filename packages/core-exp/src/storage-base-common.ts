@@ -20,9 +20,15 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
 
 /**
  * `SystemReadStream` objects are created by factory function
- * {@link system/storage-streams.module:ts.createFileReadStream|system/storage-streams.createFileReadStream}. It provides a platform independent interface to streams: filesystem streams on node.js,
+ * {@link system/storage-streams.module:ts.createFileReadStream|system/storage-streams.createFileReadStream}.
+ *
+ * This type has a generic parameter for the encoding setting: `undefined` | 'utf8' | 'base64'.
+ * Depending on the encoding the `ondData` function yields `string` or `ArrayBuffer` data.
+ *
+ * It provides a platform independent interface to streams: filesystem streams on node.js,
  * {@link https://github.com/wkh237/react-native-fetch-blob|RNFetchBlob} on React Native, and a
  * custom minimal implementation on browsers.
+ *
  * The event system is modeled after the one found for IndexedDB and for WebSockets, among
  * others: You simply assign a function to the appropriately named property on the
  * `SimpleReadStream` object.
@@ -55,7 +61,12 @@ export interface SimpleReadStream<
 
 /**
  * `SimpleWriteStream` objects are created by factory function
- * {@link system/storage-streams.module:ts.createFileWriteStream|storage-streams.createFileWriteStream}. It provides a platform independent interface to streams: filesystem streams on node.js,
+ * {@link system/storage-streams.module:ts.createFileWriteStream|storage-streams.createFileWriteStream}.
+ *
+ * This type has a generic parameter for the encoding setting: `undefined` | 'utf8' | 'base64'.
+ * Depending on the encoding the `write` function expects (only) `string` or `ArrayBuffer` data.
+ *
+ * It provides a platform independent interface to streams: filesystem streams on node.js,
  * {@link https://github.com/wkh237/react-native-fetch-blob|RNFetchBlob} on React Native, and a
  * custom minimal implementation on browsers.
  *
@@ -96,15 +107,26 @@ export interface SimpleReadStream<
  *
  * @global
  * @typedef {Object} SimpleWriteStream
- * @property {function((string|ArrayBuffer))} write - `(data: string | ArrayBuffer) => void`
+ * @property {function((string|ArrayBuffer))} write - `(data: string | ArrayBuffer) => void` -
+ * If the write stream was created without an encoding the parameter must be an ArrayBuffer. If
+ * it was created with an encoding there must be a string, either UTF-8 or a Base64 encoded binary,
+ * depending on the encoding.
  * @property {function():Promise<undefined>} cancel - Cancel stream and remove temporary file(s)
  * @property {function():Promise<FileCreation>} end - Finish the stream, return final result
  * @property {Promise<FileCreation>} promise - A
  * {@link util/promise.module:ts.createTrackingPromise|tracking promise}
  * for 3rd parties to get the result when the stream ends (stream completed or error)
  */
-export interface SimpleWriteStream {
-    write: (data: string | ArrayBuffer) => void;
+export interface SimpleWriteStream<
+    E extends undefined | 'base64' | 'utf8' = undefined | 'base64' | 'utf8'
+> {
+    write: (
+        data: E extends undefined | 'base64' | 'utf8'
+            ? string | ArrayBuffer
+            : E extends undefined
+            ? ArrayBuffer
+            : string
+    ) => void;
     cancel: () => Promise<void>;
     end: () => Promise<FileCreation>;
     promise: Promise<FileCreation>;

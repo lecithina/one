@@ -15,7 +15,7 @@ import {
     fromByteArray as fromByteArrayToBase64,
     toByteArray as toByteArrayFromBase64
 } from 'base64-js';
-import {FileCreation, FileCreationStatus} from '../storage';
+import {concatenateUint8Arrays, FileCreation, FileCreationStatus} from '../storage';
 import {
     decorateAsFileNotFoundError,
     SimpleReadStream,
@@ -226,33 +226,6 @@ export function createFileReadStream(
 }
 
 /**
- * @private
- * @param {ArrayBuffer[]} buffers - MUTATED: The array is emptied to allow garbage collection
- * (if the runtime wants to), so that the contents does not occupy RAM twice when all is done
- * @returns {ArrayBuffer}
- */
-function concatenateBuffersAndClearArray(buffers: ArrayBuffer[]): ArrayBuffer {
-    let totalLength = 0;
-
-    for (const buf of buffers) {
-        totalLength += buf.byteLength;
-    }
-
-    const newBuffer = new Uint8Array(totalLength);
-    let offset = 0;
-
-    let buf: undefined | ArrayBuffer;
-
-    // noinspection AssignmentResultUsedJS
-    while ((buf = buffers.shift()) !== undefined) {
-        newBuffer.set(new Uint8Array(buf), offset);
-        offset += buf.byteLength;
-    }
-
-    return newBuffer.buffer;
-}
-
-/**
  * This method should not be called directly except for through the Plan, which wraps it to
  * intercept the result (error or success) to put it into the Plan object logging the Plan's
  * file-creating actions.
@@ -264,7 +237,9 @@ function concatenateBuffersAndClearArray(buffers: ArrayBuffer[]): ArrayBuffer {
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream {
+export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = undefined>(
+    encoding?: E
+): SimpleWriteStream<E> {
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker = createTrackingPromise<FileCreation>();
 
@@ -366,7 +341,7 @@ export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'):
             } else {
                 // "chunks" array is deliberately emptied in the process of concatenating the
                 // buffers!
-                totalBinaryFile = concatenateBuffersAndClearArray(chunks as ArrayBuffer[]);
+                totalBinaryFile = concatenateUint8Arrays(chunks as ArrayBuffer[]);
 
                 hash = await createSHA256ofArrayBuffer(totalBinaryFile);
 
