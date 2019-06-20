@@ -134,14 +134,12 @@ describe('Microdata to Object conversion tests', () => {
         function fn(): OneObjectTypes {
             return convertMicrodataToObject(
                 [
-                    /*eslint-disable indent*/ // @formatter:off
                     '<span itemscope itemtype="http://refin.io/Access">',
                     '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">',
                     '<span itemprop="messageID">3Mai1</span>',
                     '<span itemprop="subject">Betreff</span>',
                     '</span>',
                     '</span>'
-                    /*eslint-enabled indent*/ // @formatter:on
                 ].join('')
             );
         }
@@ -216,7 +214,6 @@ describe('Microdata to Object conversion tests', () => {
         function objFn(): OneObjectTypes {
             return convertMicrodataToObject(
                 [
-                    /*eslint-disable indent*/ // @formatter:off
                     '<span itemscope itemtype="http://refin.io/Access">',
                     '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">',
                     '<a itemprop="id" href="3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
@@ -224,7 +221,6 @@ describe('Microdata to Object conversion tests', () => {
                         '</a>',
                     '</span>',
                     '</span>'
-                    /*eslint-enabled indent*/ // @formatter:on
                 ].join('')
             );
         }
@@ -236,11 +232,9 @@ describe('Microdata to Object conversion tests', () => {
         function objFn(): OneObjectTypes {
             return convertMicrodataToObject(
                 [
-                    /*eslint-disable indent*/ // @formatter:off
                     '<span itemscope itemtype="http://refin.io/UNKNOWN">',
                     '<span itemprop="email">winfried@mail.com</span>',
                     '</span>'
-                    /*eslint-enabled indent*/ // @formatter:on
                 ].join('')
             );
         }
@@ -252,7 +246,6 @@ describe('Microdata to Object conversion tests', () => {
         function objFn(): OneObjectTypes {
             return convertMicrodataToObject(
                 [
-                    /*eslint-disable indent*/ // @formatter:off
                     '<span itemscope itemtype="http://refin.io/OneTest$ImapAccount">',
                     '<span itemprop="email">winfried@mail.com</span>',
                     '<span itemprop="host">www.mail.com</span>',
@@ -261,7 +254,6 @@ describe('Microdata to Object conversion tests', () => {
                     '<span itemprop="port">42</span>',
                     '<span itemprop="tlsOptions">{not a valid json string}</span>',
                     '</span>'
-                    /*eslint-enabled indent*/ // @formatter:on
                 ].join('')
             );
         }
