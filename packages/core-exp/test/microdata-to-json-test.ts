@@ -181,26 +181,6 @@ describe('Microdata to JSON conversion tests', () => {
         );
     });
 
-    // TODO invalid test
-    it.skip('should FAIL to convert imploded microdata with incorrect reference type', () => {
-        function jsonFn(): string {
-            return MicrodataToJSON.convertMicrodataToJSON(
-                [
-                    /*eslint-disable indent*/ // @formatter:off
-                    '<span itemscope itemtype="http://refin.io/Grant">',
-                    '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">',
-                    '<span itemprop="messageID">3Mai1</span>',
-                    '<span itemprop="subject">Betreff</span>',
-                    '</span>',
-                    '</span>'
-                    /*eslint-enabled indent*/ // @formatter:on
-                ].join('')
-            );
-        }
-
-        expect(jsonFn).to.throw(Error, 'Type "Grant" not found in recipes');
-    });
-
     it('should FAIL to convert microdata of type "UNKNOWN" to a JS object', () => {
         function jsonFn(): string {
             return MicrodataToJSON.convertMicrodataToJSON(
