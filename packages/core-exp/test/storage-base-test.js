@@ -31,6 +31,24 @@ var StorageTestInit = require("./_storage-helpers");
 (0, _logger.start)({
   types: ['error']
 });
+
+function areArrayBuffersEqual(buf1, buf2) {
+  if (buf1.byteLength !== buf2.byteLength) {
+    return false;
+  }
+
+  const dv1 = new Int8Array(buf1);
+  const dv2 = new Int8Array(buf2);
+
+  for (let i = 0; i !== buf1.byteLength; i++) {
+    if (dv1[i] !== dv2[i]) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 describe('Storage base test', () => {
   before(() => StorageTestInit.init());
   it('should create 2x4 FIRST-RUN bootstrap files', async () => {
@@ -130,7 +148,7 @@ describe('Storage base test', () => {
     (0, _chai.expect)(types.sort()).to.deep.equal(['Instance', 'Person', 'Plan']);
   });
 
-  async function objectCreationModule(WriteStorage) {
+  async function objectCreationModule(WriteStorage, readBlobAsBase64PassedIn) {
     const blobStream = WriteStorage.createFileWriteStream();
     blobStream.promise.catch(err => console.log(err));
 
@@ -145,6 +163,27 @@ describe('Storage base test', () => {
     }
 
     const blobResult = await blobStream.end();
+    const uint8Array2 = new Uint8Array(4096);
+
+    for (let j = 0; j < uint8Array2.byteLength; j++) {
+      uint8Array2[j] = j % 256;
+    }
+
+    const blobResult2 = await WriteStorage.storeArrayBufferAsBlob(uint8Array2);
+    const blob2AsBase64Result = await WriteStorage.storeBase64StringAsBlob((await readBlobAsBase64PassedIn(blobResult2.hash)));
+    const referencesResult = await WriteStorage.storeUnversionedObject({
+      type: 'OneTest$ReferenceTest',
+      blob: [{
+        type: 'ReferenceToBlob',
+        hash: blobResult.hash
+      }, {
+        type: 'ReferenceToBlob',
+        hash: blobResult2.hash
+      }, {
+        type: 'ReferenceToBlob',
+        hash: blob2AsBase64Result.hash
+      }]
+    });
     const unversionedResult = await WriteStorage.storeUnversionedObject({
       type: 'OneTest$KeyValueMap',
       name: 'test 1 Obj',
@@ -184,7 +223,7 @@ describe('Storage base test', () => {
         hash: blobResult.hash
       }]
     });
-    return Promise.all([unversionedResult, versionedResult]);
+    return Promise.all([unversionedResult, versionedResult, referencesResult]);
   }
 
   async function createTestObjects() {
@@ -202,12 +241,24 @@ describe('Storage base test', () => {
       versionMapPolicy: {
         '*': _storage.VERSION_UPDATES.NONE
       }
-    });
+    }, _storage.readBlobAsBase64);
   }
 
   it('should store various objects', async () => {
     const planResults = await createTestObjects();
-    (0, _chai.expect)(planResults.length).to.equal(2);
+    (0, _chai.expect)(planResults.length).to.equal(3);
+    const [,, refTest] = planResults;
+    const [bStream, bBuffer, bBase64] = refTest.obj.blob;
+    const bStreamReadAsBuffer = await (0, _storage.readBlobAsArrayBuffer)(bStream.hash);
+    (0, _chai.expect)(bStreamReadAsBuffer.byteLength).to.equal(16 * 64 * 1002);
+    const origArrBuffer = new Uint8Array(4096);
+
+    for (let j = 0; j < origArrBuffer.byteLength; j++) {
+      origArrBuffer[j] = j % 256;
+    }
+
+    (0, _chai.expect)(areArrayBuffersEqual(origArrBuffer.buffer, (await (0, _storage.readBlobAsArrayBuffer)(bBuffer.hash)))).to.be.true;
+    (0, _chai.expect)(areArrayBuffersEqual(origArrBuffer.buffer, (await (0, _storage.readBlobAsArrayBuffer)(bBase64.hash)))).to.be.true;
   });
   it('should FAIL to store a versioned object unversioned', async () => {
     function objectCreationFAILModule(WriteStorage) {

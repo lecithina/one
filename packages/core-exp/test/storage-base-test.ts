@@ -7,7 +7,9 @@ import {
     Recipe,
     SHA256Hash,
     OneTest$KeyValueMap,
-    OneTest$Email
+    OneTest$Email,
+    OneTest$ReferenceTest,
+    ReferenceToBlob
 } from '@OneCoreTypes';
 
 import {expect} from 'chai';
@@ -27,11 +29,13 @@ import {
     getObjectByIdObj,
     getObjectWithType,
     listVersionsByIdObj,
-    UnversionedObjectResult,
+    readBlobAsArrayBuffer,
+    readBlobAsBase64,
     VERSION_UPDATES,
     VersionedObjectResult,
     VersionMapEntry,
-    WriteStorageApi
+    WriteStorageApi,
+    UnversionedObjectResult
 } from '../lib/storage';
 
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
@@ -44,6 +48,29 @@ import {RECIPES as TEST_RECIPES} from './_register-types';
 import * as StorageTestInit from './_storage-helpers';
 
 start({types: ['error']});
+
+/**
+ * Helper function to compare two ArrayBuffers
+ * @param {ArrayBuffer} buf1
+ * @param {ArrayBuffer} buf2
+ * @returns {boolean}
+ */
+function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
+    if (buf1.byteLength !== buf2.byteLength) {
+        return false;
+    }
+
+    const dv1 = new Int8Array(buf1);
+    const dv2 = new Int8Array(buf2);
+
+    for (let i = 0; i !== buf1.byteLength; i++) {
+        if (dv1[i] !== dv2[i]) {
+            return false;
+        }
+    }
+
+    return true;
+}
 
 describe('Storage base test', () => {
     before(() => StorageTestInit.init());
@@ -195,17 +222,26 @@ describe('Storage base test', () => {
      * if we wanted to allow it to be called to do nothing but explode an object. The Plan should
      * encapsulate ALL code though, including the code that lead to the object.
      * @param {object} WriteStorage
+     * @param {Function} readBlobAsBase64PassedIn - Needs to be passed in because this becomes a
+     * toString()-ified eval()-ed ONE module without the outer scope available here
      * @returns {Promise<Array<object>>}
      */
     async function objectCreationModule(
-        WriteStorage: WriteStorageApi
+        WriteStorage: WriteStorageApi,
+        readBlobAsBase64PassedIn: typeof readBlobAsBase64
     ): Promise<
-        [UnversionedObjectResult<OneTest$KeyValueMap>, VersionedObjectResult<OneTest$Email>]
+        [
+            UnversionedObjectResult<OneTest$KeyValueMap>,
+            VersionedObjectResult<OneTest$Email>,
+            UnversionedObjectResult<OneTest$ReferenceTest>
+        ]
     > {
+        // BLOB AS STREAM
         const blobStream = WriteStorage.createFileWriteStream();
 
         blobStream.promise.catch((err: any) => console.log(err));
 
+        // LENGTH IS CHECKED SO MUST BE THIS: 16*64*1002
         for (let i = 0; i < 16; i++) {
             const uint8Array = new Uint8Array(64 * 1002); // ca. 1 MB - but not exactly
 
@@ -217,6 +253,38 @@ describe('Storage base test', () => {
         }
 
         const blobResult = await blobStream.end();
+
+        // BLOB AS ArrayBuffer
+        const uint8Array2 = new Uint8Array(4096);
+
+        for (let j = 0; j < uint8Array2.byteLength; j++) {
+            uint8Array2[j] = j % 256;
+        }
+
+        const blobResult2 = await WriteStorage.storeArrayBufferAsBlob(uint8Array2);
+
+        // BLOB AS Base64
+        const blob2AsBase64Result = await WriteStorage.storeBase64StringAsBlob(
+            await readBlobAsBase64PassedIn(blobResult2.hash)
+        );
+
+        const referencesResult = await WriteStorage.storeUnversionedObject({
+            type: 'OneTest$ReferenceTest',
+            blob: [
+                {
+                    type: 'ReferenceToBlob',
+                    hash: blobResult.hash // stream
+                },
+                {
+                    type: 'ReferenceToBlob',
+                    hash: blobResult2.hash // ArrayBuffer
+                },
+                {
+                    type: 'ReferenceToBlob',
+                    hash: blob2AsBase64Result.hash // Base64
+                }
+            ]
+        });
 
         const unversionedResult = await WriteStorage.storeUnversionedObject({
             type: 'OneTest$KeyValueMap',
@@ -270,11 +338,15 @@ describe('Storage base test', () => {
             ]
         });
 
-        return Promise.all([unversionedResult, versionedResult]);
+        return Promise.all([unversionedResult, versionedResult, referencesResult]);
     }
 
     async function createTestObjects(): Promise<
-        [UnversionedObjectResult<OneTest$KeyValueMap>, VersionedObjectResult<OneTest$Email>]
+        [
+            UnversionedObjectResult<OneTest$KeyValueMap>,
+            VersionedObjectResult<OneTest$Email>,
+            UnversionedObjectResult<OneTest$ReferenceTest>
+        ]
     > {
         const moduleCode =
             '"use strict;"\n' +
@@ -293,15 +365,45 @@ describe('Storage base test', () => {
             hash: await CryptoHelpers.createCryptoHash(moduleCode)
         });
 
-        return (await createManyObjectsThroughPurePlan({
-            module: '@module/CreateVariousObjects',
-            versionMapPolicy: {'*': VERSION_UPDATES.NONE}
-        })) as [UnversionedObjectResult<OneTest$KeyValueMap>, VersionedObjectResult<OneTest$Email>];
+        return (await createManyObjectsThroughPurePlan(
+            {
+                module: '@module/CreateVariousObjects',
+                versionMapPolicy: {'*': VERSION_UPDATES.NONE}
+            },
+            readBlobAsBase64
+        )) as [
+            UnversionedObjectResult<OneTest$KeyValueMap>,
+            VersionedObjectResult<OneTest$Email>,
+            UnversionedObjectResult<OneTest$ReferenceTest>
+        ];
     }
 
     it('should store various objects', async () => {
         const planResults = await createTestObjects();
-        expect(planResults.length).to.equal(2);
+        expect(planResults.length).to.equal(3);
+
+        // CHECK THE BLOBS (only)
+        const [, , refTest] = planResults;
+        const [bStream, bBuffer, bBase64] = refTest.obj.blob as ReferenceToBlob[];
+
+        // The stream was created using random numbers so we only check the length
+        const bStreamReadAsBuffer = await readBlobAsArrayBuffer(bStream.hash);
+        expect(bStreamReadAsBuffer.byteLength).to.equal(16 * 64 * 1002);
+
+        // MUST BE THE SAME AS THE ArrayBuffer CREATED BY THE TESTED MODULE
+        const origArrBuffer = new Uint8Array(4096);
+
+        for (let j = 0; j < origArrBuffer.byteLength; j++) {
+            origArrBuffer[j] = j % 256;
+        }
+
+        expect(
+            areArrayBuffersEqual(origArrBuffer.buffer, await readBlobAsArrayBuffer(bBuffer.hash))
+        ).to.be.true;
+
+        expect(
+            areArrayBuffersEqual(origArrBuffer.buffer, await readBlobAsArrayBuffer(bBase64.hash))
+        ).to.be.true;
     });
 
     it('should FAIL to store a versioned object unversioned', async () => {
