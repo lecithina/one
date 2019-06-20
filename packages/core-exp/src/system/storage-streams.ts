@@ -78,7 +78,9 @@ export function createFileReadStream(hash: SHA256Hash, encoding?: any): SimpleRe
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream {
+export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = undefined>(
+    encoding?: E
+): SimpleWriteStream<E> {
     throw new Error('dummy');
 }
 

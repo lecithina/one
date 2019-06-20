@@ -494,6 +494,8 @@ export interface SetAccessParam {
  * @global
  * @typedef {Object} WriteStorageApi
  * @property {Function} storeUTF8Clob - `(str:string) => Promise<FileCreation>`
+ * @property {Function} storeArrayBufferAsBlob - `(aBuf:ArrayBuffer) => Promise<FileCreation>`
+ * @property {Function} storeBase64AsBlob - `(base64Str: string) => Promise<FileCreation>`
  * @property {Function} createFileWriteStream - `(encoding?:'base64'|'utf8') => SimpleWriteStream`
  * @property {Function} storeNodeJSReadStream - `(NodeJsReadStream) => Promise<FileCreation>`
  *   **AVAILABLE ONLY ON NODE.JS**
@@ -515,7 +517,11 @@ export interface SetAccessParam {
  */
 export interface WriteStorageApi {
     storeUTF8Clob: (str: string) => Promise<FileCreation>;
-    createFileWriteStream: (encoding?: undefined | 'base64' | 'utf8') => SimpleWriteStream;
+    storeArrayBufferAsBlob: (aBuf: ArrayBuffer) => Promise<FileCreation>;
+    storeBase64StringAsBlob: (base64Str: string) => Promise<FileCreation>;
+    createFileWriteStream: <E extends undefined | 'base64' | 'utf8' = undefined>(
+        encoding?: E
+    ) => SimpleWriteStream<E>;
     storeNodeJSReadStream?: (readStream: NodeJS.ReadStream) => Promise<FileCreation>;
     storeUnversionedObject: <T extends OneUnversionedObjectTypes>(
         obj: T

@@ -40,6 +40,8 @@ export function concatenateUint8Arrays(buffers: ArrayBuffer[]): ArrayBuffer {
 
 /**
  * Reads a binary file in object storage in its entirety and returns it as `ArrayBuffer`.
+ * There is an equivalent write function `storeArrayBufferAsBlob` on {@link WriteStorageApi}
+ * objects.
  * @static
  * @param {SHA256Hash} hash
  * @returns {Promise<ArrayBuffer>} Returns an `ArrayBuffer`
@@ -60,6 +62,8 @@ export async function readBlobAsArrayBuffer(hash: SHA256Hash): Promise<ArrayBuff
 
 /**
  * Reads a binary file in object storage in its entirety and returns it as Base64 encoded string.
+ * There is an equivalent write function `storeBase64StringAsBlob` on {@link WriteStorageApi}
+ * objects.
  * @static
  * @param {SHA256Hash} hash
  * @returns {Promise<string>} Returns a Base64 encoded string

@@ -234,7 +234,9 @@ export function createFileReadStream(
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream {
+export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = undefined>(
+    encoding?: E
+): SimpleWriteStream<E> {
     // Generate a random name for the temporary file by creating a random number sequence of
     // bytes and converting it to a hex string (string length will be twice the number of
     // bytes).

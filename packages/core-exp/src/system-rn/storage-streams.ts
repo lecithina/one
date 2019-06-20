@@ -166,9 +166,13 @@ export function createFileReadStream(
  * across the Javascript-Android/iOS native bridge.
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream(
-    encoding?: undefined | 'base64' | 'utf8' // This platform has no true binary streams
-): SimpleWriteStream {
+export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = undefined>(
+    encoding?: E
+): SimpleWriteStream<E> {
+    if (encoding === undefined) {
+        throw new Error('encoding is undefined: ReactNative platform has no binary streams');
+    }
+
     // Generate a random name for the temporary file by creating a random number sequence of
     // bytes and converting it to a hex string (string length will be twice the number of
     // bytes).
