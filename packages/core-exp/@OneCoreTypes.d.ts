@@ -250,7 +250,7 @@ declare module '@OneCoreTypes' {
      *     Access | Chum | Group | IdAccess | Instance | InstanceOptions | Module |
      *     Person | Recipe |
      *     AllYourVersionedTypes
-     * } OneVersionedObject
+     * } OneVersionedObjectTypes
      */
     export type OneVersionedObjectTypes = OneVersionedObjectInterfaces[keyof OneVersionedObjectInterfaces];
 
