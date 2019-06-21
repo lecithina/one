@@ -77,7 +77,8 @@ export function calculateHashOfObj(
  * @static
  * @async
  * @param {OneObjectTypes} obj - A ONE object in Javascript object format (if it was microdata
- * format one could calculate the hash directly)
+ * format one could calculate the hash directly). If `makeIdObject` is `true` the given object
+ * can also be of type {@link OneIdObjectTypes}.
  * @param {boolean} [makeIdObject] - If set to true only rules marked as ID-object rules are
  * used, so the resulting microdata can be used to calculate an ID hash.
  * @returns {Promise&lt;SHA256Hash>} Returns a promise that resolves with the SHA-256 hash
@@ -98,7 +99,8 @@ export function calculateHashOfObj(
  * crypto-hash of that string.
  * @static
  * @async
- * @param {OneVersionedObjectTypes} obj - A versioned ONE object
+ * @param {(OneVersionedObjectTypes|OneIdObjectTypes)} obj - A versioned ONE object or an ID
+ * object for such an object
  * @returns {Promise&lt;SHA256Hash>} ID hash of the given versioned ONE object
  */
 export function calculateIdHashOfObj(
