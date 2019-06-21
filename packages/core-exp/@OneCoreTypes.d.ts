@@ -73,14 +73,21 @@ declare module '@OneCoreTypes' {
         | 'Set';
 
     /**
-     * Key/value map object where the keys are *all* valid ONE object type names, and the keys
-     * are the interface type definitions.
+     * Defined in one.core's `@OneCoreTypes.d.ts` file, this is theresult of merging the
+     * declarations of {@link OneUnversionedObjectInterfaces}, {@link OneVersionedObjectInterfaces}.
+     *
+     * This is a key/value map object where the keys are *all* valid ONE object type names, and the
+     * values are the interface type (i.e. ONE object) definitions.
+     *
+     * ID object interface definitions are not included in this map because except for in rare
+     * places ID object types are not to be permitted even when the respective versioned object
+     * types are, becuase the ID object types may miss properties that are not ID properties but
+     * still non-optional. ID objects are only used to calculate ID hashes and never written,
+     * nor should they be used for processing.
      * @global
      * @typedef {Object} OneObjectInterfaces
      */
-    export type OneObjectInterfaces = OneUnversionedObjectInterfaces &
-        OneIdObjectInterfaces &
-        OneVersionedObjectInterfaces;
+    export type OneObjectInterfaces = OneUnversionedObjectInterfaces & OneVersionedObjectInterfaces;
 
     /**
      * A meta-type defined in `one.core/@OneCoreTypes.d.ts` in module namespace `"@OneCoreTypes"`
@@ -88,12 +95,21 @@ declare module '@OneCoreTypes' {
      * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*}
      * feature to include ONE object definitions defined through recipes of the application.
      *
+     * In order to add your own project's unversioned ONE object types create s imilar .d.ts
+     * file, declare a module namespace `@OneCoreTypes` and export an interface declaration for
+     * `OneUnversionedObjectInterfaces` just as in the one.core file. If you tell `tsc`
+     * (TypeScript server) via your `tsconfig.json` to include both one.core's and your own
+     * definition files it will merge the declarations into one.
+     *
      * To extend this structure have a look at file `one.core/@OneCoreTypes.d.ts` and do what was
      * one there to add ONE object types defined for the one.core tests for your own application
      * types.
      *
-     * Interface `OneUnversionedObjectInterfaces` contains the names and TS interface types of
+     * This interface contains the names (as keys) and TypeScript interface types (as values) of
      * all unversioned objects.
+     *
+     * **Important:** The string keys for each entry must be exactly the ONE object type name as
+     * used in the "`name`" property of the recipe for that type.
      * @global
      * @typedef {Object} OneUnversionedObjectInterfaces
      * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
@@ -114,12 +130,34 @@ declare module '@OneCoreTypes' {
      * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*}
      * feature to include ONE object definitions defined through recipes of the application.
      *
-     * To extend this structure have a look at file `one.core/@OneCoreTypes.d.ts` and do what was
-     * one there to add ONE object types defined for the one.core tests for your own application
-     * types.
+     * In order to add your own project's ID ONE object types create s imilar .d.ts file,
+     * declare a module namespace `@OneCoreTypes` and export an interface declaration for
+     * `OneIdObjectInterfaces` just as in the one.core file. If you tell `tsc` (TypeScript
+     * server) via your `tsconfig.json` to include both one.core's and your own definition files
+     * it will merge the declarations into one.
      *
-     * Interface `OneIdObjectInterfaces` contains the names and TS interface types of all ID
-     * objects (basis for their respective versioned object types).
+     * This interface contains the names (as keys) and TypeScript interface types (as values) of
+     * all ID objects. Unless you need to refer to the ID object types by name it probably is
+     * best to use TypeScript's built-in `Pick<T, K>` helper to pick the ID object properties
+     * from the full versioned object types. Usually only the latter will have named interfaces.
+     * If necessary, in .ts code files you can always refer to ID object interfaces using
+     * `OneIdObjectInterfaces[TypeId]`, where `TypeId` is the appropriate string key. For key
+     * names one.core follows the rule to take the name of the versioned object type and append
+     * "Id", for example.
+     *
+     * **Note** that ID object interfaces are special and must be used explicitly, they are not
+     * part in any of the unions or merged definitions of ONE object types.
+     * Except for in rare places ID object types are not to be permitted even when the
+     * respective versioned object types are, becuase the ID object types may miss properties
+     * that are not ID properties but still non-optional. ID objects are only used to calculate
+     * ID hashes and never written, nor should they be used for processing.
+     *
+     * That is why the name (key) you choose for the ID object type may be arbitrary, it is not
+     * used as type name. Only the values are used, i.e. the ID object declarations.
+     *
+     * This key/value interface still is necessary, the declarations cannot just be written
+     * directly to `OneIdObjectTypes`: Declaration merging of ID object types declared for the
+     * application requires this key/value structure.
      * @global
      * @typedef {Object} OneIdObjectInterfaces
      * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
@@ -144,12 +182,17 @@ declare module '@OneCoreTypes' {
      * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*}
      * feature to include ONE object definitions defined through recipes of the application.
      *
-     * To extend this structure have a look at file `one.core/@OneCoreTypes.d.ts` and do what was
-     * one there to add ONE object types defined for the one.core tests for your own application
-     * types.
+     * In order to add your own project's versioned ONE object types create s imilar .d.ts
+     * file, declare a module namespace `@OneCoreTypes` and export an interface declaration for
+     * `OneVersionedObjectInterfaces` just as in the one.core file. If you tell `tsc`
+     * (TypeScript server) via your `tsconfig.json` to include both one.core's and your own
+     * definition files it will merge the declarations into one.
      *
-     * Interface `OneVersionedObjectInterfaces` contains the names and TS interface types of all
-     * versioned objects.
+     * This interface contains the names (as keys) and TypeScript interface types (as values) of
+     * all versioned objects.
+     *
+     * **Important:** The string keys for each entry must be exactly the ONE object type name as
+     * used in the "`name`" property of the recipe for that type.
      * @global
      * @typedef {Object} OneVersionedObjectInterfaces
      * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
@@ -170,68 +213,66 @@ declare module '@OneCoreTypes' {
     }
 
     /**
-     * A list of all string constants for all ONE object types for which we have a recipe.
-     * The "type" property strings, not the types.
+     * This union is obtained by extracting all keys from {@link OneUnversionedObjectInterfaces}.
      * @global
      * @typedef {
-     *   "Plan" | "Reference" | "ReferenceToBlob" | "ReferenceToClob" | "ReferenceToId"
+     *   "Plan" | "Reference" | "ReferenceToBlob" | "ReferenceToClob" | "ReferenceToId" |
+     *   AllYourUnversionedTypeNames
      * } OneUnversionedObjectTypeNames
      */
     export type OneUnversionedObjectTypeNames = keyof OneUnversionedObjectInterfaces;
 
     /**
-     * The list only includes core ONE object types since this documentation is only for ONE core.
-     * Applications add their own additional types.
+     * This union is obtained by extracting all values from {@link OneUnversionedObjectInterfaces}.
      * @global
      * @typedef {
-     *   Plan | Reference | ReferenceToId | ReferenceToBlob | ReferenceToClob |
-     *   VersionMapObj
+     *   Plan | Reference | ReferenceToId | ReferenceToBlob | ReferenceToClob | VersionMapObj |
+     *   AllYourUnversionedTypes
      * } OneUnversionedObjectTypes
      */
     export type OneUnversionedObjectTypes = OneUnversionedObjectInterfaces[keyof OneUnversionedObjectInterfaces];
 
     /**
-     * A list of all string constants for all *versioned* ONE object types.
-     * The "type" property strings, not the types.
+     * This union is obtained by extracting all keys from {@link OneVersionedObjectInterfaces}.
      * @global
      * @typedef {
      *     "Access" | "AccessMutable" | "Chum" | "Group" | "Instance" | "InstanceOptions" |
-     *     "Module" |
-     *     "Person" | "Recipe"
+     *     "Module" | "Person" | "Recipe" |
+     *     AllYourVersionedTypeNames
      * } OneVersionedObjectTypeNames
      */
     export type OneVersionedObjectTypeNames = keyof OneVersionedObjectInterfaces;
 
     /**
-     * The list only includes core ONE object types since this documentation is only for ONE core.
-     * Applications add their own additional types.
+     * This union is obtained by extracting all values from {@link OneVersionedObjectInterfaces}.
      * @global
      * @typedef {
      *     Access | Chum | Group | IdAccess | Instance | InstanceOptions | Module |
-     *     Person | Recipe
+     *     Person | Recipe |
+     *     AllYourVersionedTypes
      * } OneVersionedObject
      */
     export type OneVersionedObjectTypes = OneVersionedObjectInterfaces[keyof OneVersionedObjectInterfaces];
 
     /**
-     * The list only includes core ONE object types since this documentation is only for ONE core.
-     * Applications add their own additional types.
+     * This union is obtained by extracting all values from {@link OneIdObjectInterfaces}.
      * @global
      * @typedef {
      *   AccessId | ChumId | GroupId | InstanceId | InstanceOptionsId | ModuleId | PersonId |
-     *   RecipeId
+     *   RecipeId |
+     *   AllYourIdObjectTypes
      * } OneIdObjectTypes
      */
     export type OneIdObjectTypes = OneIdObjectInterfaces[keyof OneIdObjectInterfaces];
 
     /**
+     * The union of all "`name`" property values of all {@link Recipe}s used by one.core and the
+     * appliction. The type is created as union of {@link OneUnversionedObjectTypeNames} and
+     * {@link OneVersionedObjectTypeNames}.
      * @global
-     * @typedef {
-     *   OneUnversionedObjectTypeNames | OneVersionedObjectTypeNames |
-     *   AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames
-     * } OneObjectTypeNames
+     * @typedef {OneUnversionedObjectTypeNames | OneVersionedObjectTypeNames} OneObjectTypeNames
      */
-    export type OneObjectTypeNames = keyof OneObjectInterfaces;
+    export type OneObjectTypeNames = OneUnversionedObjectTypeNames | OneVersionedObjectTypeNames;
 
     /**
      * Static strings: One of {@link OneObjectTypeNames} or "`BINARY`" for binary (BLOB) files that
@@ -256,17 +297,13 @@ declare module '@OneCoreTypes' {
     export type OneObjectTypeNamesAndBinaryAndUTF8 = OneObjectTypeNames | 'BINARY' | 'UTF8';
 
     /**
+     * The union of all interfaces of ONE object types used by one.core and the appliction. The
+     * type is created as union of {@link OneUnversionedObjectTypes} and
+     * {@link OneVersionedObjectTypes}.
      * @global
-     * @typedef {
-     *   OneUnversionedObjectTypes | OneVersionedObjectTypes |
-     *   AppUnversionedObjectTypes | AppVersionedObjectTypes
-     * } OneObjectTypes
+     * @typedef {OneUnversionedObjectTypes | OneVersionedObjectTypes} OneObjectTypes
      */
-    export type OneObjectTypes =
-        | OneUnversionedObjectTypes
-        | OneVersionedObjectTypes
-        | OneIdObjectTypes
-        | OneIdObjectTypes;
+    export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes;
 
     /**
      * There are two Access objects that are identical in structure and purpose except for in name:
