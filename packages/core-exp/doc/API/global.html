@@ -102,6 +102,273 @@
 
         
                 
+<h4 class="name" id="Access">Access</h4>
+
+
+
+
+<div class="description">
+    <p>There are two Access objects that are identical in structure and purpose except for in name:
+'Access' points to immutable graphs, 'AccessMutable' points to mutable graphs that contain at
+least one ID object link.</p>
+<p>Since ID object links point to <em>all</em> versions of an object instead of a concrete one it is
+possible to add new versions even after the access was granted.</p>
+<h3 id="example">Example</h3>
+<p>Javascript representation:</p>
+<pre class="prettyprint source lang-javascript"><code>const obj = {
+    type: 'Access',
+    object: {
+        type: 'Reference',
+        hash: hash
+    },
+    grant: [
+        {
+            type: 'Reference',
+            hash: grantHash
+        },
+        {
+            type: 'Reference',
+            hash: grantHash
+        }
+    ]
+};
+</code></pre>
+<p>HTML microdata representation:</p>
+<pre class="prettyprint source lang-html"><code>&lt;span itemprop=&quot;item&quot; itemscope itemtype=&quot;http://refin.io/Access&quot;>
+  &lt;span itemprop=&quot;object&quot; itemscope itemtype=&quot;http://refin.io/Reference&quot;>
+    &lt;a itemprop=&quot;hash&quot; href=&quot;${hash}&quot;>${hash}&lt;/a>
+  &lt;/span>
+  &lt;span itemprop=&quot;grant&quot; itemscope itemtype=&quot;http://refin.io/Reference&quot;>
+    &lt;a itemprop=&quot;hash&quot; href=&quot;${grantHash}&quot;>${grantHash}&lt;/a>
+  &lt;/span>
+  &lt;span itemprop=&quot;grant&quot; itemscope itemtype=&quot;http://refin.io/Reference&quot;>
+    &lt;a itemprop=&quot;hash&quot; href=&quot;${grantHash}&quot;>${grantHash}&lt;/a>
+  &lt;/span>
+&lt;/span>
+</code></pre>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'Access'</span>
+|
+
+<span class="param-type">'AccessMutable'</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Fixed string 'Access' or 'AccessMutable'
+depending on if the directed graph of ONE objects it points to contains any ID object links.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>object</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#Reference">Reference</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>A versioned or unversioned object link to a concrete
+versioned or unversioned object that the access rights are being set for.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>person</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#ReferenceToId">ReferenceToId</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>An array of ID references to Person  objects. The
+right is granted to <em>all</em> versions of a referenced Person ID object.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>group</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#ReferenceToId">ReferenceToId</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>An array of ID references to Group objects. <em>Only
+the latest version</em> of a group is granted access!</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line275">line 275</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
 <h4 class="name" id="AccessibleObjectsRequestOptions">AccessibleObjectsRequestOptions</h4>
 
 
@@ -997,6 +1264,490 @@ available through the returned promise.</p></td>
 
             
                 
+<h4 class="name" id="Chum">Chum</h4>
+
+
+
+
+<div class="description">
+    <p>An Chum object defines a filter for exchanging data with other instances.
+Initially it only filters by persons.</p>
+<h3 id="example">Example</h3>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Chum&quot;>
+  &lt;span itemprop=&quot;name&quot;>ThisChumsName&lt;/span>
+  &lt;span itemprop=&quot;instance&quot;>${name1}&lt;/span>
+  &lt;span itemprop=&quot;instance&quot;>${name2}&lt;/span>
+  &lt;span itemprop=&quot;person&quot;>${hash1}&lt;/span>
+  &lt;span itemprop=&quot;person&quot;>${hash2}&lt;/span>
+  &lt;span itemprop=&quot;highestRemoteTimestamp&quot;>${timestamp1}&lt;/span>
+  ...
+&lt;/span>
+</code></pre>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'Chum'</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Fixed string 'Chum'</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>name</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>instance</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;string></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>A pair of instance names</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>person</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>A pair of Person ID hashes. The first one is the one the
+local instance (owner of the Chum object) used for authentication to the remote instance,
+the
+second one is the one the remote instance used to do the same for the local instance.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>highestRemoteTimestamp</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>A numeric timestamp specifying a date-time on the
+remote system. We can be sure to have all objects accessible to us created or made
+accessible
+to us before that time. NOTE: If older objects are made accessible to us it will be through
+an object created at a later time. Since this cutoff date-time specifies the root node of an
+accessible directed graph, which by necessity (hash links!) has to be created after all
+others, we get older objects linked from such a root node in any case. This timestamp is
+only
+used to filter root nodes.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>AtoBObjects</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#Reference">Reference</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Record of all transfers from A to B</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>AtoBOther</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;(<a href="global.html#ReferenceToBlob">ReferenceToBlob</a>|<a href="global.html#ReferenceToClob">ReferenceToClob</a>)></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Record of all transfers from
+A to B</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>BtoAObjects</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#Reference">Reference</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Record of all transfers from B to A</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>BtoAOther</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;(<a href="global.html#ReferenceToBlob">ReferenceToBlob</a>|<a href="global.html#ReferenceToClob">ReferenceToClob</a>)></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Record of all transfers from
+B to A</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>errors</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;Error></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Record of exceptions encountered while running</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>unacknowledged</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Set.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>List of hashes of files sent for which we did
+not receive an acknowledgement that it was successfully stored by the importer.
+<strong>NOTE:</strong> These hashes don't cause any reverse map entries to be created - this field is
+somewhat optional and &quot;FYI&quot;. The main fields are the other transfers-recording fields.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>statistics</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">WebsocketStatistics</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Data about the exchange such as bytes
+sent/received</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line384">line 384</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
 <h4 class="name" id="EventSource">EventSource</h4>
 
 
@@ -1388,7 +2139,7 @@ handler function, unless the given function is not subscribed, in which case an 
             <td class="type">
             
                 
-<span class="param-type">SHA256Hash</span>
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
 
 
             
@@ -1741,6 +2492,204 @@ formatted message. They are constructed by taking any Javascript <code>Error</co
 
             
                 
+<h4 class="name" id="Group">Group</h4>
+
+
+
+
+<div class="description">
+    <p><a href="global.html#Access">Access</a> objects link to <code>Group</code> objects to grant access rights.</p>
+<h3 id="example">Example</h3>
+<p>Javascript representation:</p>
+<pre class="prettyprint source lang-javascript"><code>const obj = {
+    type: 'Group',
+    name: name,
+    personId: [
+        {
+            type: 'ReferenceToId',
+            idHash: Person1-idHash
+        },
+        {
+            type: 'ReferenceToId',
+            idHash: Person2-idHash
+        }
+    ]
+};
+</code></pre>
+<p>HTML microdata representation:</p>
+<pre class="prettyprint source lang-html"><code>&lt;span itemprop=&quot;item&quot; itemscope itemtype=&quot;http://refin.io/Group&quot;>
+  &lt;span itemprop=&quot;name&quot;>${name}&lt;/span>
+  &lt;span itemprop=&quot;personId&quot; itemscope itemtype=&quot;http://refin.io/ReferenceToId&quot;>
+    &lt;span itemprop=&quot;idHash&quot;>${Person1-idHash}&lt;/span>
+  &lt;/span>
+  &lt;span itemprop=&quot;personId&quot; itemscope itemtype=&quot;http://refin.io/ReferenceToId&quot;>
+    &lt;span itemprop=&quot;idHash&quot;>${Person2-idHash}&lt;/span>
+  &lt;/span>
+&lt;/span>
+</code></pre>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'Group'</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Fixed string 'Group'</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>name</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>personId</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#ReferenceToId">ReferenceToId</a>></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line448">line 448</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
 <h4 class="name" id="HashAndIdHash">HashAndIdHash</h4>
 
 
@@ -1799,7 +2748,7 @@ several places where functions return or require such data.</p>
             <td class="type">
             
                 
-<span class="param-type">SHA256Hash</span>
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
 
 
             
@@ -1822,7 +2771,7 @@ several places where functions return or require such data.</p>
             <td class="type">
             
                 
-<span class="param-type">SHA256Hash</span>
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
 
 
             
@@ -1872,6 +2821,828 @@ several places where functions return or require such data.</p>
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
         <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line146">line 146</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="IdAccess">IdAccess</h4>
+
+
+
+
+<div class="description">
+    <p>Same as <a href="global.html#Access">Access object</a> but instead of a reference to a concrete object it
+has a reference to an ID object of a versioned object and grants access to all current <em>and
+future</em> versions of the object.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'IdAccess'</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Fixed string 'IdAccess' (which is mutable, since the ID reference
+also points to any future versions of the object)
+depending on if the directed graph of ONE objects it points to contains any ID object links.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>id</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#ReferenceToId">ReferenceToId</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>A reference to all versions of an ID object that the access
+rights are being set for.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>person</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#ReferenceToId">ReferenceToId</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>An array of ID references to Person  objects. The
+right is granted to <em>all</em> versions of a referenced Person ID object.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>group</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#ReferenceToId">ReferenceToId</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>An array of ID references to Group objects. <em>Only
+the latest version</em> of a group is granted access!</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line340">line 340</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="Instance">Instance</h4>
+
+
+
+
+<div class="description">
+    <p>An Instance object describes one instance of the app. Multiple instances can co-exist on
+one, and even in the same disk space. Both instances would share the same directory and
+much of their respective data.</p>
+<h3 id="example">Example</h3>
+<p>Javascript representation:</p>
+<pre class="prettyprint source lang-javascript"><code>const obj = {
+    type: 'Instance',
+    name: 'InstanceName',
+    ownerId: {
+        type: 'ReferenceToId',
+        idHash: personIdHash
+    },
+    module: [
+        {
+            type: 'Reference',
+            hash: moduleHash
+        }
+    ]
+};
+</code></pre>
+<p>HTML microdata representation:</p>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Instance&quot;>
+  &lt;span itemscope=&quot;name&quot;>InstanceName&lt;/span>
+  &lt;span itemprop=&quot;ownerId&quot; itemscope itemtype=&quot;http://refin.io/ReferenceToId&quot;>
+    &lt;span itemprop=&quot;idHash&quot;>${personIdHash}&lt;/span>
+  &lt;/span>
+  &lt;span itemprop=&quot;module&quot; itemscope itemtype=&quot;http://refin.io/Reference&quot;>
+    &lt;a itemprop=&quot;hash&quot; href=&quot;${moduleHash}&quot;>${module1-hash}&lt;/a>
+  &lt;/span>
+&lt;/span>
+</code></pre>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'Instance'</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>name</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>The name of the instance chosen by the user</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>ownerId</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#ReferenceToId">ReferenceToId</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>An ID reference to all versions of a Person object</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>recipe</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#Reference">Reference</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>A list of ONE object recipes</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>module</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#Reference">Reference</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>A list of code modules</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line498">line 498</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="InstanceOptions">InstanceOptions</h4>
+
+
+
+
+<div class="description">
+    <p>An InstanceOptions object describes the parameters available to initialize a one instance.
+This can be used to share and reconfigure instances.</p>
+<h3 id="example">Example</h3>
+<p>Javascript representation:</p>
+<pre class="prettyprint source lang-javascript"><code>const obj = {
+    type: 'InstanceOptions',
+    email: 'example@refinio.net',
+    instanceName: 'fireTablet',
+    createIfMissing: true,
+    directory: 'ONE'
+};
+</code></pre>
+<p>HTML microdata representation:</p>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/InstanceOptions&quot;>
+  &lt;span itemprop=&quot;email&quot;>example@refinio.net&lt;/span>
+  &lt;span itemprop=&quot;instanceName&quot;>fireTablet&lt;/span>
+  &lt;span itemprop=&quot;createIfMissing&quot;>true&lt;/span>
+  &lt;span itemprop=&quot;directory&quot;>ONE&lt;/span>
+&lt;/span>
+</code></pre>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'InstanceOptions'</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>email</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>The email address of the user owning this ONE application
+instance</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>instanceName</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>A name given to the instance by the user</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>createIfMissing</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>If <code>true</code> and the instance does not yet exist
+it is created, including all directories. If <code>false</code> and the instance does not exist the
+promise is rejected with an error.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>wipeStorage</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>If <code>true</code> <strong>all files in storage will be deleted</strong> when
+the instance is initialized. All files means <em>every single file</em>. Storage is wiped clean.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>directory</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>For filesystem based storage (node.js) the directory
+where this ONE instances can store and read its objects. On browsers the name of the
+IndexedDB database, if this is not set a default of &quot;OneDB&quot; is used. This option is
+unused on mobile
+(react-native).</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line553">line 553</a>
     </li></ul></dd>
     
 
@@ -1953,7 +3724,7 @@ using this type list only those links that had to be transferred from the remote
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;SHA256Hash></span>
+<span class="param-type">Array.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
 
 
             
@@ -1963,7 +3734,8 @@ using this type list only those links that had to be transferred from the remote
 
             
 
-            <td class="description last"><p>Array of Reference objects</p></td>
+            <td class="description last"><p>Array of SHA-256 hashes collected from <a href="global.html#Reference">Reference</a>
+objects</p></td>
         </tr>
 
     
@@ -1976,7 +3748,7 @@ using this type list only those links that had to be transferred from the remote
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;SHA256Hash></span>
+<span class="param-type">Array.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
 
 
             
@@ -1986,7 +3758,8 @@ using this type list only those links that had to be transferred from the remote
 
             
 
-            <td class="description last"><p>Array of Reference objects</p></td>
+            <td class="description last"><p>Array of SHA-256 hashes collected from
+<a href="global.html#ReferenceToId">ReferenceToId</a> objects</p></td>
         </tr>
 
     
@@ -1999,7 +3772,7 @@ using this type list only those links that had to be transferred from the remote
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;SHA256Hash></span>
+<span class="param-type">Array.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
 
 
             
@@ -2009,7 +3782,8 @@ using this type list only those links that had to be transferred from the remote
 
             
 
-            <td class="description last"><p>Array of SHA-256 hashes of binary files</p></td>
+            <td class="description last"><p>Array of SHA-256 hashes of binary files collected from
+<a href="global.html#ReferenceToBlob">ReferenceToBlob</a> objects</p></td>
         </tr>
 
     
@@ -2022,7 +3796,7 @@ using this type list only those links that had to be transferred from the remote
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;SHA256Hash></span>
+<span class="param-type">Array.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
 
 
             
@@ -2032,7 +3806,8 @@ using this type list only those links that had to be transferred from the remote
 
             
 
-            <td class="description last"><p>Array of SHA-256 hashes of UTF-8 text files</p></td>
+            <td class="description last"><p>Array of SHA-256 hashes of UTF-8 text files collected from
+<a href="global.html#ReferenceToClob">ReferenceToClob</a> objects</p></td>
         </tr>
 
     
@@ -2513,6 +4288,315 @@ of that type would expect.</p></td>
 
             
                 
+<h4 class="name" id="Module">Module</h4>
+
+
+
+
+<div class="description">
+    <h3 id="example">Example</h3>
+<p>Javascript representation:</p>
+<pre class="prettyprint source lang-javascript"><code>const obj = {
+    type: 'Module',
+    name: '@module/imap-mailbox-handler',
+    version: '1.0',
+    requires: [
+        '@module/imap-promisifier.js',
+        '@one/message-bus.js',
+        '@one/storage.js'
+    ],
+    code: clobHash
+};
+</code></pre>
+<p>HTML microdata representation:</p>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Module&quot;>
+  &lt;span itemprop=&quot;name&quot;>@module/imap-mailbox-handler&lt;/span>
+  &lt;span itemprop=&quot;version&quot;>1.0&lt;/span>
+  &lt;span itemprop=&quot;requires&quot;>@module/imap-promisifier.js&lt;/span>
+  &lt;span itemprop=&quot;requires&quot;>lib/message-bus.js&lt;/span>
+  &lt;span itemprop=&quot;requires&quot;>lib/storage.js&lt;/span>
+  &lt;span itemprop=&quot;code&quot;>${CLOB-hash}&lt;/span>
+&lt;/span>
+</code></pre>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'Module'</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>name</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>The name that will be used by other modules to request this module</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>provides</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;string></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>requires</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;string></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>The modules called from this module, extracted from
+require() or import calls from its code</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>version</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>An optional version string</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>code</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Link to a UTF-8 CLOB with the Javascript code for this module</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line607">line 607</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
 
     
 
@@ -2776,6 +4860,1257 @@ that takes a function and wraps it</p>
 
             
                 
+<h4 class="name" id="OneIdObjectInterfaces">OneIdObjectInterfaces</h4>
+
+
+
+
+<div class="description">
+    <p>A meta-type defined in <code>one.core/lib/type.d.ts</code> in module namespace <code>&quot;types&quot;</code> that can be
+extended through TypeScript's
+<a href="https://www.typescriptlang.org/docs/handbook/declaration-merging.html"><em>declaration merging</em></a>
+feature to include ONE object definitions defined through recipes of the application.</p>
+<p>To extend this structure have a look at file <code>one.core/test/types.d.ts</code> and do what was
+one there to add ONE object types defined for the one.core tests for your own application
+types.</p>
+<p>Interface <code>OneIdObjectInterfaces</code> contains the names and TS interface types of all ID
+objects (basis for their respective versioned object types).</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type-name</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">ONE-object-interface-type</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Use the same string literal as used for
+the &quot;type&quot; property in your ONE object(s) as key and the TypeScript interface definition
+name as the value</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line115">line 115</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="OneIdObjectTypes">OneIdObjectTypes</h4>
+
+
+
+
+<div class="description">
+    <p>The list only includes core ONE object types since this documentation is only for ONE core.
+Applications add their own additional types.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">AccessId</span>
+|
+
+<span class="param-type">ChumId</span>
+|
+
+<span class="param-type">GroupId</span>
+|
+
+<span class="param-type">InstanceId</span>
+|
+
+<span class="param-type">InstanceOptionsId</span>
+|
+
+<span class="param-type">ModuleId</span>
+|
+
+<span class="param-type">PersonId</span>
+|
+
+<span class="param-type">RecipeId</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line220">line 220</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="OneObjectInterfaces">OneObjectInterfaces</h4>
+
+
+
+
+<div class="description">
+    <p>Key/value map object where the keys are <em>all</em> valid ONE object type names, and the keys
+are the interface type definitions.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line79">line 79</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="OneObjectTypeNames">OneObjectTypeNames</h4>
+
+
+
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type"><a href="global.html#OneUnversionedObjectTypeNames">OneUnversionedObjectTypeNames</a></span>
+|
+
+<span class="param-type"><a href="global.html#OneVersionedObjectTypeNames">OneVersionedObjectTypeNames</a></span>
+|
+
+<span class="param-type">AppUnversionedObjectTypeNames</span>
+|
+
+<span class="param-type">AppVersionedObjectTypeNames</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line231">line 231</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="OneObjectTypeNamesAndBinary">OneObjectTypeNamesAndBinary</h4>
+
+
+
+
+<div class="description">
+    <p>Static strings: One of <a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a> or &quot;<code>BINARY</code>&quot; for binary (BLOB) files that
+are not ONE objects (which are UTF-8 too). The storage function <code>getFileType</code> uses this type,
+while Chums use {@OneObjectTypeNamesAndBinaryAndUTF8} because they don't check the filesystem
+but get their type information from object recipes, which have a different marker for BLOBS
+and (UTF8) CLOBs.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type"><a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a></span>
+|
+
+<span class="param-type">'BINARY'</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line240">line 240</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="OneObjectTypeNamesAndBinaryAndUTF8">OneObjectTypeNamesAndBinaryAndUTF8</h4>
+
+
+
+
+<div class="description">
+    <p>Static strings: One of <a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a> or &quot;<code>BINARY</code>&quot; or &quot;<code>UTF8</code>&quot; for binary (BLOB)
+or UTF-8 (CLOB) files that are not ONE objects (which are UTF-8 too). &quot;UTF8&quot; is used by chum
+exporter and importer respectively for <code>clobReference</code> links. The storage function
+<code>getFileType</code> only recognizes ONE objects and &quot;BINARY&quot;, it does not check if a binary file is
+&quot;UTF8&quot;.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type"><a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a></span>
+|
+
+<span class="param-type">'BINARY'</span>
+|
+
+<span class="param-type">'UTF8'</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line251">line 251</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="OneObjectTypes">OneObjectTypes</h4>
+
+
+
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type"><a href="global.html#OneUnversionedObjectTypes">OneUnversionedObjectTypes</a></span>
+|
+
+<span class="param-type">OneVersionedObjectTypes</span>
+|
+
+<span class="param-type">AppUnversionedObjectTypes</span>
+|
+
+<span class="param-type">AppVersionedObjectTypes</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line262">line 262</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="OneUnversionedObjectInterfaces">OneUnversionedObjectInterfaces</h4>
+
+
+
+
+<div class="description">
+    <p>A meta-type defined in <code>one.core/lib/type.d.ts</code> in module namespace <code>&quot;types&quot;</code> that can be
+extended through TypeScript's
+<a href="https://www.typescriptlang.org/docs/handbook/declaration-merging.html"><em>declaration merging</em></a>
+feature to include ONE object definitions defined through recipes of the application.</p>
+<p>To extend this structure have a look at file <code>one.core/test/types.d.ts</code> and do what was
+one there to add ONE object types defined for the one.core tests for your own application
+types.</p>
+<p>Interface <code>OneUnversionedObjectInterfaces</code> contains the names and TS interface types of
+all unversioned objects.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type-name</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">ONE-object-interface-type</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Use the same string literal as used for
+the &quot;type&quot; property in your ONE object(s) as key and the TypeScript interface definition
+name as the value</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line89">line 89</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="OneUnversionedObjectTypeNames">OneUnversionedObjectTypeNames</h4>
+
+
+
+
+<div class="description">
+    <p>A list of all string constants for all ONE object types for which we have a recipe.
+The &quot;type&quot; property strings, not the types.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">"Plan"</span>
+|
+
+<span class="param-type">"Reference"</span>
+|
+
+<span class="param-type">"ReferenceToBlob"</span>
+|
+
+<span class="param-type">"ReferenceToClob"</span>
+|
+
+<span class="param-type">"ReferenceToId"</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line176">line 176</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="OneUnversionedObjectTypes">OneUnversionedObjectTypes</h4>
+
+
+
+
+<div class="description">
+    <p>The list only includes core ONE object types since this documentation is only for ONE core.
+Applications add their own additional types.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type"><a href="global.html#Plan">Plan</a></span>
+|
+
+<span class="param-type"><a href="global.html#Reference">Reference</a></span>
+|
+
+<span class="param-type"><a href="global.html#ReferenceToId">ReferenceToId</a></span>
+|
+
+<span class="param-type"><a href="global.html#ReferenceToBlob">ReferenceToBlob</a></span>
+|
+
+<span class="param-type"><a href="global.html#ReferenceToClob">ReferenceToClob</a></span>
+|
+
+<span class="param-type">VersionMapObj</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line186">line 186</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="OneVersionedObject">OneVersionedObject</h4>
+
+
+
+
+<div class="description">
+    <p>The list only includes core ONE object types since this documentation is only for ONE core.
+Applications add their own additional types.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type"><a href="global.html#Access">Access</a></span>
+|
+
+<span class="param-type"><a href="global.html#Chum">Chum</a></span>
+|
+
+<span class="param-type"><a href="global.html#Group">Group</a></span>
+|
+
+<span class="param-type"><a href="global.html#IdAccess">IdAccess</a></span>
+|
+
+<span class="param-type"><a href="global.html#Instance">Instance</a></span>
+|
+
+<span class="param-type"><a href="global.html#InstanceOptions">InstanceOptions</a></span>
+|
+
+<span class="param-type"><a href="global.html#Module">Module</a></span>
+|
+
+<span class="param-type"><a href="global.html#Person">Person</a></span>
+|
+
+<span class="param-type"><a href="global.html#Recipe">Recipe</a></span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line209">line 209</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="OneVersionedObjectInterfaces">OneVersionedObjectInterfaces</h4>
+
+
+
+
+<div class="description">
+    <p>A meta-type defined in <code>one.core/lib/type.d.ts</code> in module namespace <code>&quot;types&quot;</code> that can be
+extended through TypeScript's
+<a href="https://www.typescriptlang.org/docs/handbook/declaration-merging.html"><em>declaration merging</em></a>
+feature to include ONE object definitions defined through recipes of the application.</p>
+<p>To extend this structure have a look at file <code>one.core/test/types.d.ts</code> and do what was
+one there to add ONE object types defined for the one.core tests for your own application
+types.</p>
+<p>Interface <code>OneVersionedObjectInterfaces</code> contains the names and TS interface types of all
+versioned objects.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type-name</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">ONE-object-interface-type</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Use the same string literal as used for
+the &quot;type&quot; property in your ONE object(s) as key and the TypeScript interface definition
+name as the value</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line145">line 145</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="OneVersionedObjectTypeNames">OneVersionedObjectTypeNames</h4>
+
+
+
+
+<div class="description">
+    <p>A list of all string constants for all <em>versioned</em> ONE object types.
+The &quot;type&quot; property strings, not the types.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">"Access"</span>
+|
+
+<span class="param-type">"AccessMutable"</span>
+|
+
+<span class="param-type">"Chum"</span>
+|
+
+<span class="param-type">"Group"</span>
+|
+
+<span class="param-type">"Instance"</span>
+|
+
+<span class="param-type">"InstanceOptions"</span>
+|
+
+<span class="param-type">"Module"</span>
+|
+
+<span class="param-type">"Person"</span>
+|
+
+<span class="param-type">"Recipe"</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line197">line 197</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
 <h4 class="name" id="ParseContext">ParseContext</h4>
 
 
@@ -2922,6 +6257,1092 @@ parsing got so far</p></td>
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
         <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line162">line 162</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="Person">Person</h4>
+
+
+
+
+<div class="description">
+    <h3 id="example">Example</h3>
+<p>Javascript representation:</p>
+<pre class="prettyprint source lang-javascript"><code>const obj = {
+    type: 'Person',
+    email: 'members@gmx.net',
+    name: 'GMX Member'
+};
+</code></pre>
+<p>HTML microdata representation:</p>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Person&quot;>
+  &lt;span itemprop=&quot;email&quot;>members@gmx.net&lt;/span>
+  &lt;span itemprop=&quot;name&quot;>GMX Member&lt;/span>
+&lt;/span>
+</code></pre>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'Person'</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>email</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>ID property: All Person objects with the same email address are
+versions of the same Person object</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>name</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>secret</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>SHA-256 hash of a password</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line657">line 657</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="Plan">Plan</h4>
+
+
+
+
+<div class="description">
+    <p>Plan is an <em>unversioned</em> object.</p>
+<p>When a Plan starts it is written into temporary storage. When the Plan is finished the now
+complete Plan object is written into regular object storage, using the hash of the initial
+Plan object. This way Plan objects can be found only knowing the initial starting conditions
+of a Plan, without having to know the outcome and results.</p>
+<h3 id="example">Example</h3>
+<p>Javascript representation of a temporary initial Plan object written to temporary storage
+before a Plan is started:</p>
+<pre class="prettyprint source lang-javascript"><code>const obj = {
+    type: 'Plan',
+    parameters: ['214bc57....585644c949233e'],
+    moduleName: '@module/email-blob-parser',
+    moduleHash: {
+        type: 'Reference',
+        hash: hash
+    },
+    namedDependency: ['@one/system/storage-streams.js', 'mailparser'],
+};
+</code></pre>
+<p>HTML microdata representation:</p>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Plan&quot;>
+  &lt;span itemprop=&quot;parameters&quot;>[&quot;214bc57....585644c949233e&quot;]&lt;/span>
+  &lt;span itemprop=&quot;moduleName&quot;>@module/email-blob-parser&lt;/span>
+  &lt;span itemprop=&quot;moduleHash&quot; itemscope itemtype=&quot;http://refin.io/Reference&quot;>
+    &lt;a itemprop=&quot;hash&quot; href=&quot;${hash}&quot;>${hash}&lt;/a>
+  &lt;/span>
+  &lt;span itemprop=&quot;namedDependency&quot;>lib/system/storage-streams.js&lt;/span>
+  &lt;span itemprop=&quot;namedDependency&quot;>mailparser&lt;/span>
+&lt;/span>
+</code></pre>
+<p>If there is a Plan in temporary storage the Plan either is still being executed, or it did
+not finish. If there is a Plan object in regular object storage it contains links to the
+objects previously created by the Plan.</p>
+<h3 id="example-2">Example</h3>
+<p>Example for a final Plan object in regular object storage, written after a Plan was
+completed:</p>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Plan&quot;>
+  &lt;span itemprop=&quot;parameters&quot;>[&quot;214bc57....585644c949233e&quot;]&lt;/span>
+  &lt;span itemprop=&quot;moduleName&quot;>@module/email-blob-parser&lt;/span>
+  &lt;span itemprop=&quot;moduleHash&quot; itemscope itemtype=&quot;http://refin.io/Reference&quot;>
+    &lt;a itemprop=&quot;hash&quot; href=&quot;${hash}&quot;>${hash}&lt;/a>
+  &lt;/span>
+  &lt;span itemprop=&quot;namedDependency&quot;>lib/system/storage-streams.js&lt;/span>
+  &lt;span itemprop=&quot;namedDependency&quot;>mailparser&lt;/span>
+  &lt;span itemprop=&quot;startTime&quot;>1498556726286&lt;/span>
+  &lt;span itemprop=&quot;endTime&quot;>1498556726932&lt;/span>
+  &lt;span itemprop=&quot;objectVersioned&quot;>
+    &lt;span itemprop=&quot;object&quot; itemscope itemtype=&quot;http://refin.io/Reference&quot;>
+      &lt;a itemprop=&quot;hash&quot; href=&quot;${hash}&quot;>${hash}&lt;/a>
+    &lt;/span>
+    &lt;span itemprop=&quot;objType&quot;>OneTest$Email&lt;/span>
+    &lt;span itemprop=&quot;status&quot;>new&lt;/span>
+    &lt;span itemprop=&quot;timestamp&quot;>1521709477991&lt;/span>
+  &lt;/span>
+  &lt;span itemprop=&quot;objectVersioned&quot;>
+    &lt;span itemprop=&quot;object&quot; itemscope itemtype=&quot;http://refin.io/Reference&quot;>
+      &lt;a itemprop=&quot;hash&quot; href=&quot;${hash}&quot;>${hash}&lt;/a>
+    &lt;/span>
+    &lt;span itemprop=&quot;objType&quot;>Person&lt;/span>
+    &lt;span itemprop=&quot;status&quot;>exists&lt;/span>
+    &lt;span itemprop=&quot;timestamp&quot;>1521709477991&lt;/span>
+  &lt;/span>
+  &lt;span itemprop=&quot;objectVersioned&quot;>
+    &lt;span itemprop=&quot;object&quot; itemscope itemtype=&quot;http://refin.io/Reference&quot;>
+      &lt;a itemprop=&quot;hash&quot; href=&quot;${hash}&quot;>${hash}&lt;/a>
+    &lt;span itemprop=&quot;timestamp&quot;>1521709477991&lt;/span>
+    &lt;/span>
+    &lt;span itemprop=&quot;objType&quot;>Person&lt;/span>
+    &lt;span itemprop=&quot;status&quot;>exists&lt;/span>
+  &lt;/span>
+  &lt;span itemprop=&quot;clob&quot;>
+    &lt;span itemprop=&quot;hash&quot;>${hash}&lt;/span>
+    &lt;span itemprop=&quot;status&quot;>new&lt;/span>
+  &lt;/span>
+  &lt;span itemprop=&quot;clob&quot;>
+    &lt;span itemprop=&quot;hash&quot;>${hash}&lt;/span>
+    &lt;span itemprop=&quot;status&quot;>new&lt;/span>
+  &lt;/span>
+  &lt;span itemprop=&quot;returns&quot;>${hash}&lt;/span>
+&lt;/span>
+</code></pre>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'Plan'</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>parameters</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>The (deterministic) JSON-stringified parameters the Plan was
+called with</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>impureParam</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Functions run as <em>impure Plans</em> use external state that is
+only available after the function has been started, because it is obtained from an
+external source. Pure Plans on the other hand are idempotent and always create the exact
+same result
+(i.e. objects) when called with the exact same parameters. Since we cannot represent the at
+Plan object creation still unknown external state we add this <em>dummy property</em>, which
+is a timestamp combined with a random number as string. The random part serves two purposes:
+For one, the timestamp only has millisecond resolution and it is plausible that there could
+be calls to the same Plan within the same millisecond. Second, timestamps may not be
+completely accurate all the time. If time is adjusted it is possible to end up with the same
+timestamp again. Inclusion of this property into the Plan object leads to the creation of
+a different Plan object and subsequent execution of the Plan module's code for the exact
+same
+Plan module and parameters. Pure Plans, where this parameter remains undefined, instead
+return an already existing result if the same Plan is called again.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>moduleName</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>The name of the module the Plan was called to execute</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>moduleHash</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#Reference">Reference</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Points to the Module object representing the code. This
+is only set if the requested module is a versioned ONE module loaded from ONE storage.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>moduleDependency</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#Reference">Reference</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Module dependencies loaded from
+<a href="global.html#Module">Module</a> objects in ONE storage found by recursing into the modules loaded by
+the Plan module</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>namedDependency</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;string></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Module dependencies not loaded from ONE storage,
+such as node.js or <code>npm</code> modules. We only have their name but no hash.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>startTime</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Timestamp in milliseconds taken when the Plan was started,
+just before writing the Plan object</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>endTime</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Timestamp in milliseconds taken when the Plan was finished,
+just before writing the final Plan object (<em>Only present finished Plans</em>)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>child</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Array of hashes pointing to Plan objects of sub-Plans of
+this Plan. (<em>Only present finished Plans</em>)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>object</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Array of objects pointing to all objects created by this Plan.
+(<em>Only present finished Plans</em>)</p>
+                <h6>Properties</h6>
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>reference</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#Reference">Reference</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Instead of the actual object as in
+<a href="global.html#VersionedObjectResult">VersionedObjectResult</a> here we have a versioned object reference with the hash
+and the ID hash.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Since we don't have the actual object as in
+<a href="global.html#VersionedObjectResult">VersionedObjectResult</a> object where the type is available on the <code>type</code> property the
+ONE object type name of the created object is stored in this property.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>status</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#FileCreationStatus">FileCreationStatus</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>The object is completely new (no previous
+version either), a new version was created, or the exact same version already existed.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>idHash</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>The ID hash if it is a versioned object.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>timestamp</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Timestamp of the version map entry, if this is data
+for a versioned object</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+            </td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>blob</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;BlobCreationResult></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Array of hashes pointing to all BLOB files
+created by this Plan. <strong>Note:</strong> The order may be randomly determined by the asynchronous
+object creation. (<em>Only present finished Plans</em>)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>clob</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;ClobCreationResult></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Array of hashes pointing to all CLOB (UTF-8)
+text files created by this Plan. <strong>Note:</strong> The order may be randomly determined by the
+asynchronous object creation. (<em>Only present finished Plans</em>)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>errors</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;Error></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>(<em>Only present finished Plans</em>)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>returns</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Array of hashes of those objects actually returned by the
+Plan module's object creation function. (<em>Only present finished Plans</em>)
+<strong>Note:</strong> If this array is ordered or random because of the asynchronous nature of object
+creation (if nothing else is, at least the writes are) depends on the module's code. WE
+ASSUME IT IS ORDERED (i.e. we will keep the order we get from the module).</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line693">line 693</a>
     </li></ul></dd>
     
 
@@ -3129,6 +7550,1696 @@ type. Make sure you read and understand <a href="global.html#VersionMapUpdatePol
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
         <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line414">line 414</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="Recipe">Recipe</h4>
+
+
+
+
+<div class="description">
+    <p>The array of rules determines the properties of the ONE object and their order (in the
+written microdata representation).</p>
+<h3 id="example">Example</h3>
+<p>Javascript representation:</p>
+<pre class="prettyprint source lang-javascript"><code>const obj = {
+    type: 'Recipe',
+    name: ONE-object-type-name,
+    version: 1,
+    rule: [
+        {
+            itemprop: property1-name
+            isId: true
+            valueType: 'number'
+        },
+        {
+            itemprop: property2-name,
+            regexp: /^[\w]*+$/
+        },
+        {
+            itemprop: property3-name
+            valueType: 'Map'
+        },
+        {
+            itemprop: property4-name
+            referenceTo: new Set(['*'])
+        }
+    ]
+};
+</code></pre>
+<p>HTML microdata representation:</p>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Recipe&quot;>
+  &lt;span itemprop=&quot;name&quot;>${ONE-object-type-name}&lt;/span>
+  &lt;span itemprop=&quot;rule&quot;>
+    &lt;span itemprop=&quot;itemprop&quot;>${property1-name}&lt;/span>
+    &lt;span itemprop=&quot;isId&quot;>true&lt;/span>
+    &lt;span itemprop=&quot;valueType&quot;>number&lt;/span>
+  &lt;/span>
+  &lt;span itemprop=&quot;rule&quot;>
+    &lt;span itemprop=&quot;itemprop&quot;>${property2-name}&lt;/span>
+  &lt;/span>
+  &lt;span itemprop=&quot;rule&quot;>
+    &lt;span itemprop=&quot;itemprop&quot;>${property3-name}&lt;/span>
+    &lt;span itemprop=&quot;valueType&quot;>Map&lt;/span>
+  &lt;/span>
+  &lt;span itemprop=&quot;rule&quot;>
+    &lt;span itemprop=&quot;itemprop&quot;>${property4-name}&lt;/span>
+    &lt;span itemprop=&quot;referenceTo&quot;>['*']&lt;/span>
+  &lt;/span>
+&lt;/span>
+</code></pre>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'Recipe'</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>name</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The type-string constant identifying this ONE object type</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>rule</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#RecipeRule">RecipeRule</a>></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Array of rules</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line927">line 927</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="RecipeRule">RecipeRule</h4>
+
+
+
+
+<div class="description">
+    <p>This object is part of <a href="global.html#Recipe">Recipe</a> but has an extra type because the rule objects  appear
+on their own in parts of the code, where those rules are given to functions to process parts
+of ONE objects.</p>
+<p>NOTE: If this type is updated don't forget to also update function <code>ensureRecipeRule()</code> in
+&lt;PROJECT_HOME&gt;/src/type-checks.js</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>itemprop</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>Create a microdata span tag with attribute &quot;itemprop&quot;.
+Equivalent to the &quot;key&quot; in a Javascript object literal. The equivalent of the &quot;value&quot;
+is, again similar to a JS object, either another object (recursion: see &quot;referenceTo&quot;
+below) or an actual value (string).</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>makeHref</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>If this is true, which it should be only for Reference
+links, the microdata will show this property as HTML A link tag instead of as a span,
+pointing to the value.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>referenceTo</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Set.&lt;<a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>Include another recipe as a sub-item.
+Create microdata span tag for complex data with attributes itemscope and
+itemtype=&quot;http://refin.io/{THIS TYPE}&quot;. The actual values are placed in inner span tags
+with an itemprop attribute. This is a list of acceptable types to include. The
+&quot;itemprop&quot; either is a &quot;Reference&quot; object, or in imploded microdata those objects
+themselves are included. If the list includes the type string '*' the meaning is &quot;any
+type&quot;.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>idReferenceTo</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Set.&lt;<a href="global.html#OneVersionedObjectTypeNames">OneVersionedObjectTypeNames</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>Same as <code>referenceTo</code> but the
+reference points to an ID hash.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>clobReference</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>Same as <code>referenceTo</code> but the reference points to a
+CLOB (UTF-8) hash. It also is just a boolean value.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>blobReference</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>Same as <code>referenceTo</code> but the reference points to a
+BLOB hash. It also is just a boolean value.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>isId</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    false
+                
+                </td>
+            
+
+            <td class="description last"><p>Whether this is an ID field for this type. If not present
+&quot;false&quot; is assumed.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>list</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'orderedByONE'</span>
+|
+
+<span class="param-type">'orderedByApp'</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>If missing the rule describes a single
+value. If set the rule describes a list of items represented by an Array object in
+Javascript. See <code>object-recipes.LIST_OPTIONS</code>
+for details.
+<strong>NOTE:</strong> Use the exported <code>ORDERED_BY</code> object from the <code>core-types</code> module and not
+static strings, because the actual values could change!</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>hashLink</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>If true the value or values are SHA-256 hashes pointing to
+a concrete ONE object in storage. <strong>Only the built-in &quot;Reference[...]&quot; object types are
+allowed to have such a property.</strong></p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>idLink</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>If true the value or values are SHA-256 ID(!) hashes pointing
+to all versions of a versioned One object. <strong>Only the built-in &quot;Reference&quot; object type
+is allowed to have such a property.</strong></p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>blobLink</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>If true this property is a hash that points to a BLOB file</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>clobLink</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>If true this property is a hash that points to a UTF-8 CLOB
+file</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>valueType</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#ValueTypeStrings">ValueTypeStrings</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>The Javascript type of this property: After
+reading microdata everything is a &quot;string&quot;. Setting this to &quot;boolean&quot;, &quot;number&quot;, &quot;object&quot;
+(for JSON), &quot;Map&quot; or &quot;Set&quot; lets the Microdata =&gt; (JS) Object converter know that it has to
+convert the strings to these types. The default is &quot;string&quot;, because everything already is a
+string anyway when stored as HTML microdata.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>regexp</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">RegExp</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>When the property type is <code>string</code> (default), this optional
+parameter allows to specify a regular expression to check the string against. The check will
+be performed when storing a ONE object in Javascript object format, specifically, when the
+object is converted to microdata. This includes objects transferred via Chum exchanges with
+other ONE instances, where each received object is converted and checked against its recipe.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>optional</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>If undefined <code>false</code> is assumed, if set to <code>true</code> the
+property may be left out.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>rule</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#RecipeRule">RecipeRule</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>An array of <a href="global.html#RecipeRule">RecipeRule</a> rules for a nested data
+property. It works just like including a full ONE object on a <code>referenceTo</code> enabled property
+but without using an actual ONE object, only the data.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>name</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>Optional name for this rule. This can be used for recursion, by
+linking to a named rule. This can be done by linking to a named parent rule from within a
+nested object array of rules.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>inheritFromNamedRule</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>Optional link to a named rule. The current rule
+<em>inherits</em> all properties of the linked rule and can override them or add to them with its
+own properties.
+<strong>Note: It is only possible to link to rules in the same recipe.</strong> Forward-links to rules at
+higher positions in the rules array are allowed. Linked rules can be used to define
+recursive
+nested structures. <strong>Note:</strong> We only support single inheritance (one level). It is not
+possible to have both &quot;<code>name</code>&quot; and &quot;<code>inheritFromNamedRule</code>&quot; in the same rule because a rule
+that inherits may not be inherited from by another rule.</p>
+<h3 id="example">Example</h3>
+<p>Javascript representation:</p>
+<pre class="prettyprint source lang-javascript"><code>const obj = {
+    itemprop: propertyValue,
+    isId: true,
+    list: 'array',
+    valueType: 'number'
+};
+</code></pre>
+<p>HTML microdata representation:</p>
+<pre class="prettyprint source lang-html"><code>// Part of a &quot;Recipe&quot; object: Array of RecipeRule in property &quot;rule&quot;
+...
+  &lt;span itemprop=&quot;rule&quot;>
+    &lt;span itemprop=&quot;itemprop&quot;>${propertyValue}&lt;/span>
+    &lt;span itemprop=&quot;isId&quot;>true&lt;/span>
+    &lt;span itemprop=&quot;list&quot;>orderedByONE&lt;/span>
+    &lt;span itemprop=&quot;valueType&quot;>number&lt;/span>
+  &lt;/span>
+...
+</code></pre></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line997">line 997</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="Reference">Reference</h4>
+
+
+
+
+<div class="description">
+    <p><strong>Note:</strong></p>
+<p>Links to objects <strong>must</strong> be done using the &quot;Reference&quot; object type (and one of the types all
+representing this object for the different kinds of links).</p>
+<p>Applications should never store a hash in a normal string property. While it is of course
+possible ONE cannot recognize that the respective property is holding a link.</p>
+<h3 id="example">Example</h3>
+<p>Javascript representation:</p>
+<pre class="prettyprint source lang-javascript"><code>const obj = {
+    type: 'Reference',
+    hash: hash
+};
+</code></pre>
+<p>HTML microdata representation:</p>
+<p>Reference to an unversioned or a concrete version of a versioned object:</p>
+<pre class="prettyprint source lang-html"><code>&lt;span itemprop=&quot;...&quot; itemscope itemtype=&quot;http://refin.io/Reference&quot;>
+  &lt;a itemprop=&quot;hash&quot; href=&quot;${hash}&quot;>${hash}&lt;/a>
+&lt;/span>
+</code></pre>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'Reference'</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>hash</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The hash of the unversioned object being referenced</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1123">line 1123</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="ReferenceToBlob">ReferenceToBlob</h4>
+
+
+
+
+<div class="description">
+    <p><strong>Note:</strong></p>
+<p>Links to objects <strong>must</strong> be done using the &quot;Reference&quot; object type (and one of the types all
+representing this object for the different kinds of links).</p>
+<p>Applications should never store a hash in a normal string property. While it is of course
+possible ONE cannot recognize that the respective property is holding a link.</p>
+<h3 id="example">Example</h3>
+<p>Javascript representation:</p>
+<pre class="prettyprint source lang-javascript"><code>const obj = {
+    type: 'ReferenceToBlob',
+    hash: hash
+};
+</code></pre>
+<p>HTML microdata representation:</p>
+<p>Reference to a binary BLOB file:</p>
+<pre class="prettyprint source lang-html"><code>&lt;span itemprop=&quot;...&quot; itemscope itemtype=&quot;http://refin.io/ReferenceToBlob&quot;>
+  &lt;a itemprop=&quot;hash&quot; href=&quot;${hash}&quot;>${hash}&lt;/a>
+&lt;/span>
+</code></pre>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'ReferenceToBlob'</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>hash</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The hash of the BLOB file being referenced</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1207">line 1207</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="ReferenceToClob">ReferenceToClob</h4>
+
+
+
+
+<div class="description">
+    <p><strong>Note:</strong></p>
+<p>Links to objects <strong>must</strong> be done using the &quot;Reference&quot; object type (and one of the types all
+representing this object for the different kinds of links).</p>
+<p>Applications should never store a hash in a normal string property. While it is of course
+possible ONE cannot recognize that the respective property is holding a link.</p>
+<h3 id="example">Example</h3>
+<p>Javascript representation:</p>
+<pre class="prettyprint source lang-javascript"><code>const obj = {
+    type: 'ReferenceToClob',
+    hash: hash
+};
+</code></pre>
+<p>HTML microdata representation:</p>
+<p>Reference to a UTF-8 encoded CLOB file:</p>
+<pre class="prettyprint source lang-html"><code>&lt;span itemprop=&quot;...&quot; itemscope itemtype=&quot;http://refin.io/ReferenceToClob&quot;>
+  &lt;a itemprop=&quot;hash&quot; href=&quot;${hash}&quot;>${hash}&lt;/a>
+&lt;/span>
+</code></pre>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'ReferenceToClob'</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>hash</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The hash of the UTF-8 CLOB file being referenced</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1245">line 1245</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="ReferenceToId">ReferenceToId</h4>
+
+
+
+
+<div class="description">
+    <p>An ID reference is a ONE Reference object that only has an &quot;idHash&quot; property pointing to the
+version map (and thereby to all versions) of a versioned ONE object.</p>
+<p><strong>Note:</strong></p>
+<p>Links to objects <strong>must</strong> be done using the &quot;Reference&quot; object type (and one of the types
+all
+representing this object for the different kinds of links).</p>
+<p>Applications should never store a hash in a normal string property. While it is of course
+possible ONE cannot recognize that the respective property is holding a link.</p>
+<h3 id="example">Example</h3>
+<p>Javascript representation:</p>
+<pre class="prettyprint source lang-javascript"><code>const obj = {
+    type: 'ReferenceToId',
+    idHash: idHash
+};
+</code></pre>
+<p>HTML microdata representation:</p>
+<p>Reference to an ID object:</p>
+<pre class="prettyprint source lang-html"><code>&lt;span itemprop=&quot;...&quot; itemscope itemtype=&quot;http://refin.io/ReferenceToId&quot;>
+  &lt;a itemprop=&quot;idHash&quot; href=&quot;${idHash}&quot;>${idHash}&lt;/span>
+&lt;/span>
+</code></pre>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'ReferenceToId'</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>idHash</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The ID hash representing all versions of the referenced
+object. The
+VersionMap is stored under this hash and ReverseMaps for all versions of
+this
+object are stored under a hash dependent on the ID hash.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1161">line 1161</a>
     </li></ul></dd>
     
 
@@ -3473,7 +9584,7 @@ hash of that object.</p>
             <td class="type">
             
                 
-<span class="param-type">SHA256Hash</span>
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
 
 
             
@@ -3502,7 +9613,7 @@ hash of that object.</p>
             <td class="type">
             
                 
-<span class="param-type">SHA256Hash</span>
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
 
 
             
@@ -3531,7 +9642,7 @@ hash of that object.</p>
             <td class="type">
             
                 
-<span class="param-type">SHA256Hash</span>
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
 
 
             
@@ -3606,6 +9717,78 @@ hash of that object.</p>
 
             
                 
+<h4 class="name" id="SHA256Hash">SHA256Hash</h4>
+
+
+
+
+<div class="description">
+    <p>(Simulated) opaque type name alias for strings that are SHA-256 hashes.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">string</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line17">line 17</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
 <h4 class="name" id="SetAccessMode">SetAccessMode</h4>
 
 
@@ -3613,7 +9796,7 @@ hash of that object.</p>
 
 <div class="description">
     <p>An <code>enum</code> to be used when calling the <a href="access.module_ts.html">access.module:ts</a> <code>access</code> Plan module to set
-access rights and create IdAccess or Access[Mutable] ONE objects.</p>
+access rights and create <a href="global.html#IdAccess">IdAccess</a> or <a href="global.html#Access">Access[Mutable]</a> ONE objects.</p>
 </div>
 
 
@@ -3742,7 +9925,7 @@ Plan module.</p>
             <td class="type">
             
                 
-<span class="param-type">Reference</span>
+<span class="param-type"><a href="global.html#Reference">Reference</a></span>
 
 
             
@@ -3774,7 +9957,7 @@ access rights are set</p></td>
             <td class="type">
             
                 
-<span class="param-type">ReferenceToId</span>
+<span class="param-type"><a href="global.html#ReferenceToId">ReferenceToId</a></span>
 
 
             
@@ -3843,7 +10026,7 @@ Access object or not.</p></td>
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;ReferenceToId></span>
+<span class="param-type">Array.&lt;<a href="global.html#ReferenceToId">ReferenceToId</a>></span>
 
 
             
@@ -3874,7 +10057,7 @@ in space (Person) vs. versions in time (Group) access.</p></td>
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;ReferenceToId></span>
+<span class="param-type">Array.&lt;<a href="global.html#ReferenceToId">ReferenceToId</a>></span>
 
 
             
@@ -4802,7 +10985,7 @@ other error causes the iterator promise to reject with that error.</p>
             <td class="type">
             
                 
-<span class="param-type">SHA256Hash</span>
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
 
 
             
@@ -5342,7 +11525,7 @@ read operations of objects directly return the object.</p>
             <td class="type">
             
                 
-<span class="param-type">OneObjectTypes</span>
+<span class="param-type"><a href="global.html#OneObjectTypes">OneObjectTypes</a></span>
 
 
             
@@ -5376,7 +11559,7 @@ chain also needs access to the object and not just the result of storing it.</p>
             <td class="type">
             
                 
-<span class="param-type">SHA256Hash</span>
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
 
 
             
@@ -5463,6 +11646,109 @@ already existed or if it had to be created.</p></td>
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
         <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line85">line 85</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="ValueTypeStrings">ValueTypeStrings</h4>
+
+
+
+
+<div class="description">
+    <p>ONE microdata object properties can store one of these types:</p>
+<ul>
+<li>string  (default)</li>
+<li>boolean</li>
+<li>number</li>
+<li>regexp (A regular Expression object)</li>
+<li>object (includes arrays)</li>
+<li>Map (Javascript Map object)</li>
+<li>Set (Javascript Set object)</li>
+</ul>
+<p>Conversion from and to the types is performed upon writing and reading ONE microdata objects:</p>
+<p>When reading microdata and creating a Javascript object representation of the ONE object
+the strings will be converted to these types if the respective rule for the item has type
+information. By default everything remains a string.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">"string"</span>
+|
+
+<span class="param-type">"boolean"</span>
+|
+
+<span class="param-type">"number"</span>
+|
+
+<span class="param-type">'regexp'</span>
+|
+
+<span class="param-type">"object"</span>
+|
+
+<span class="param-type">"Map"</span>
+|
+
+<span class="param-type">"Set"</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line50">line 50</a>
     </li></ul></dd>
     
 
@@ -5568,7 +11854,7 @@ position in the version map with 0 denoting the very first object version.</p>
             <td class="type">
             
                 
-<span class="param-type">SHA256Hash</span>
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
 
 
             
@@ -5591,7 +11877,7 @@ position in the version map with 0 denoting the very first object version.</p>
             <td class="type">
             
                 
-<span class="param-type">SHA256Hash</span>
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
 
 
             
@@ -5701,7 +11987,7 @@ changed, moved or even removed.</p>
 <p>Plans started using the <a href="global.html#WriteStorageApi">WriteStorageApi</a> object's methods
 <code>createSingleObjectThroughSubPlan</code> and <code>createManyObjectsThroughSubPlan</code> given to the
 <code>createObjects</code> function of a module executed through a Plan are sub-Plans under the current
-Plan and listed in the current Plan's final `` object's <code>child</code> array
+Plan and listed in the current Plan's final <a href="global.html#Plan">``</a> object's <code>child</code> array
 property. This option is not applied to sub-Plans executed within this Plan. They get their
 options from their own Plan invocations.</p>
 <h2 id="versions-in-time-or-in-space">Versions in Time or in Space</h2>
@@ -5846,7 +12132,7 @@ const planResults = Storage.createManyObjectsThroughImpurePlan(
     <ul>
         <li>
             
-<span class="param-type">Object.&lt;(OneVersionedObjectTypeNames|'*'), <a href="global.html#VersionUpdatePolicyValues">VersionUpdatePolicyValues</a>></span>
+<span class="param-type">Object.&lt;(<a href="global.html#OneVersionedObjectTypeNames">OneVersionedObjectTypeNames</a>|'*'), <a href="global.html#VersionUpdatePolicyValues">VersionUpdatePolicyValues</a>></span>
 
 
         </li>
@@ -6090,7 +12376,7 @@ set for ONE objects representable as Javascript objects.</p></td>
             <td class="type">
             
                 
-<span class="param-type">SHA256Hash</span>
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
 
 
             
@@ -6120,7 +12406,7 @@ and also the filename.</p></td>
             <td class="type">
             
                 
-<span class="param-type">SHA256Hash</span>
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
 
 
             

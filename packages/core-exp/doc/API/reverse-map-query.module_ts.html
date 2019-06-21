@@ -426,8 +426,8 @@ objects. It then checks if any of the concrete version hashes for each ID hash i
 current version of that object. It returns only those concrete object hashes for which this
 is the case.</p>
 <p>The original use case for this function is checking access rights: Both
-Access and Group objects are versioned, and both only
-grant access through the latest version. If a Person once was member of a
+<a href="global.html#Access">Access</a> and <a href="global.html#Group">Group</a> objects are versioned, and both only
+grant access through the latest version. If a <a href="global.html#Person">Person</a> once was member of a
 group but is not a member in the latest version of the group they should not get access.
 Similar for Access objects which revoke a previously granted right.</p>
 </div>
@@ -526,7 +526,7 @@ for unversioned object type reverse maps.</p>
     
 
     
-    <h4 class="name" id=".getAllEntries"><span class="type-signature">(async, static) </span>getAllEntries<span class="signature">(mapName)</span><span class="type-signature"> &rarr; {Promise.&lt;Map.&lt;SHA256Hash, Array.&lt;<a href="global.html#ReverseMapEntry">ReverseMapEntry</a>>>>}</span></h4>
+    <h4 class="name" id=".getAllEntries"><span class="type-signature">(async, static) </span>getAllEntries<span class="signature">(mapName)</span><span class="type-signature"> &rarr; {Promise.&lt;Map.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>, Array.&lt;<a href="global.html#ReverseMapEntry">ReverseMapEntry</a>>>>}</span></h4>
     
 
     
@@ -672,7 +672,7 @@ objects.</p>
 
 
     <p>Type: 
-<span class="param-type">Promise.&lt;Map.&lt;SHA256Hash, Array.&lt;<a href="global.html#ReverseMapEntry">ReverseMapEntry</a>>>></span>
+<span class="param-type">Promise.&lt;Map.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>, Array.&lt;<a href="global.html#ReverseMapEntry">ReverseMapEntry</a>>>></span>
 
 </p>
 
@@ -751,7 +751,7 @@ version map entry creation for that concrete hash.</p>
             <td class="type">
             
                 
-<span class="param-type">SHA256Hash</span>
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
 
 
             
@@ -774,7 +774,7 @@ version map entry creation for that concrete hash.</p>
             <td class="type">
             
                 
-<span class="param-type">SHA256Hash</span>
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
 
 
             
