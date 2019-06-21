@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -53,26 +51,6 @@
  * sides to provide cross-client communication.
  * @module
  */
-
-/**
- * The numbers are without network overhead. The number of sent requests always includes the
- * connect request, so after communication finished both parties will have sent one more request
- * than they themselves received, since the connect request is to the communication server!
- * @typedef {Object} WebsocketStatistics
- * @property {number} sent Total number of application bytes sent thus far
- * @property {number} received Total number of application bytes received thus far
- * @property {number} requestsSentTotal Total number of requests made thus far
- * @property {number} requestsReceivedTotal Total number of requests received thus far
- * @property {number} requestsReceivedInvalid Total number of requests received that had to be
- * ignored because they were either unparsable (invalid JSON) or otherwise unusable
- */
-export interface WebsocketStatistics {
-    sent: number;
-    received: number;
-    requestsSentTotal: number;
-    requestsReceivedTotal: number;
-    requestsReceivedInvalid: number;
-}
 
 /**
  * The API assumes that all communication goes through a communication server that forwards
@@ -150,17 +128,6 @@ export interface MsgResponseObject {
 }
 
 /**
- * @private
- * @param {*} thing
- * @returns {boolean}
- */
-function isMsgResponseObject (thing: unknown): thing is MsgResponseObject {
-    return isObject(thing) &amp;&amp;
-        isNumber(thing.channel) &amp;&amp;
-        isNumber(thing.responseId);
-}
-
-/**
  * @typedef {Object} MsgRequestObject
  * @property {number} channel Mandatory, default channel after the initial connect has id 0
  * @property {number} requestId Request property The ID is increased by 1 for each new request
@@ -188,18 +155,6 @@ export interface MsgRequestObject {
 }
 
 /**
- * @private
- * @param {*} thing
- * @returns {boolean}
- */
-function isMsgRequestObject (thing: unknown): thing is MsgRequestObject {
-    return isObject(thing) &amp;&amp;
-        isNumber(thing.channel) &amp;&amp;
-        isNumber(thing.requestId) &amp;&amp;
-        isNumber(thing.type);
-}
-
-/**
  * A `WebsocketError` is a type of `Error` with a fixed name property string value and an
  * additional numeric `code` WebsocketError. The code makes it easier to write code reacting to
  * different error variants. They are constructed by taking any Javascript `Error` object, usually
@@ -223,22 +178,40 @@ export type WebsocketError = Error &amp; {
  */
 export type FindServiceByChannelAndId = (channel: number, id: number) => void | AnyFunction;
 
-import {AnyFunction} from 'types';
+import {AnyFunction, WebsocketStatistics} from '@OneCoreTypes';
+import {createMessageBus} from './message-bus';
 import {WriteStorageApi} from './storage';
-import {createMessageBus, MessageBusObj} from './message-bus';
+import {createWebSocket} from './system/websocket';
 import {createReadonlyTrackingObj} from './util/object';
-import {
-    createTrackingPromise,
-    PromiseRejectCb,
-    PromiseResolveCb,
-    TrackingPromiseObj
-} from './util/promise';
+import {createTrackingPromise, PromiseRejectCb, PromiseResolveCb} from './util/promise';
+import {isFunction, isNumber, isObject, isSymbol, isString} from './util/type-checks';
 import {createRequestHandler, WebsocketRequestHandler} from './websocket-request-handler';
 import {createResponseHandler, WebsocketResponseHandler} from './websocket-response-handler';
-import {createWebSocket} from './system/websocket';
-import {isFunction, isNumber, isObject, isSymbol} from './util/type-checks';
 
-const MessageBus: MessageBusObj = createMessageBus('websocket-promisifier');
+const MessageBus = createMessageBus('websocket-promisifier');
+
+/**
+ * @private
+ * @param {*} thing
+ * @returns {boolean}
+ */
+function isMsgResponseObject(thing: unknown): thing is MsgResponseObject {
+    return isObject(thing) &amp;&amp; isNumber(thing.channel) &amp;&amp; isNumber(thing.responseId);
+}
+
+/**
+ * @private
+ * @param {*} thing
+ * @returns {boolean}
+ */
+function isMsgRequestObject(thing: unknown): thing is MsgRequestObject {
+    return (
+        isObject(thing) &amp;&amp;
+        isNumber(thing.channel) &amp;&amp;
+        isNumber(thing.requestId) &amp;&amp;
+        isNumber(thing.type)
+    );
+}
 
 /**
  * WebSocket CloseEvent codes used by
@@ -301,10 +274,7 @@ const UNDEFINED_STR = '$__undefined$';
  * @returns {WebsocketError} Returns the error object received as input after modifying it to be
  * a `WebsocketError`
  */
-function decorateAsWebsocketError (
-    err: Error,
-    code: number = CLOSE_CODES.ERROR
-): WebsocketError {
+function decorateAsWebsocketError(err: Error, code: number = CLOSE_CODES.ERROR): WebsocketError {
     const e = err as WebsocketError;
     e.name = 'WebsocketError';
     e.code = code;
@@ -341,7 +311,7 @@ function decorateAsWebsocketError (
  * in which case a replacement string is returned
  * @throws {TypeError} Throws a `TypeError` if a value is of an unsupported type
  */
-function encodeUnstringifiableValues&lt;T extends unknown> (
+function encodeUnstringifiableValues&lt;T extends unknown>(
     key: string,
     value: T
 ): T | typeof UNDEFINED_STR {
@@ -352,13 +322,14 @@ function encodeUnstringifiableValues&lt;T extends unknown> (
     }
 
     if (
-        isSymbol(value) || isFunction(value) ||
-        value === Infinity || value === -Infinity || Number.isNaN(value as any)
+        isSymbol(value) ||
+        isFunction(value) ||
+        value === Infinity ||
+        value === -Infinity ||
+        Number.isNaN(value as any)
     ) {
         const val = isFunction(value) ? '[function]' : String(value);
-        throw new TypeError(
-            `Key "${key}" value ${val} ("${typeof value}") is not allowed`
-        );
+        throw new TypeError(`Key "${key}" value ${val} ("${typeof value}") is not allowed`);
     }
 
     return value;
@@ -376,7 +347,7 @@ function encodeUnstringifiableValues&lt;T extends unknown> (
  * @param {*} value
  * @returns {*} Returns the decoded value or if no decoding was necessary the value itself
  */
-function decodeUnstringifiableValues&lt;T extends unknown> (_key: string, value: T): undefined | T {
+function decodeUnstringifiableValues&lt;T extends unknown>(_key: string, value: T): undefined | T {
     if (value === UNDEFINED_STR) {
         return undefined;
     }
@@ -415,48 +386,49 @@ const stringifyRequestMsg: (
  * @param {WebsocketStatistics} statistics
  * @returns {WebsocketMessageResponseHandler} Returns a {@link JsonMessageHandlerFn} function
  */
-const createJsonMessageHandler = (
+function createJsonMessageHandler(
     requestHandler: WebsocketRequestHandler['requestMsgHandler'],
     responseHandler: WebsocketResponseHandler['jsonResponseMsgHandler'],
     statistics: WebsocketStatistics
-): (json: string) => void => (
-    json: string
-): void => {
-    // In the error cases below there is no way to find which request may have lead to the
-    // response, so we can only make a note, but we cannot find a specific request whose promise
-    // we could reject as failed. Such an error always is an error of the connection as a whole.
+): (json: string) => void {
+    return (json: string): void => {
+        // In the error cases below there is no way to find which request may have lead to the
+        // response, so we can only make a note, but we cannot find a specific request whose promise
+        // we could reject as failed. Such an error always is an error of the connection as a whole.
 
-    // UNKNOWN NETWORK DATA
-    let msg;
+        // UNKNOWN NETWORK DATA
+        let msg;
 
-    // POLICY DECISION: Ignore erroneous or unparsable messages
+        // POLICY DECISION: Ignore erroneous or unparsable messages
 
-    try {
-        msg = JSON.parse(json, decodeUnstringifiableValues);
-    } catch (ignored) {
-        statistics.requestsReceivedInvalid += 1;
-        return MessageBus.send('alert', 'Received unparsable message: ' + json);
-    }
+        try {
+            msg = JSON.parse(json, decodeUnstringifiableValues);
+        } catch (ignored) {
+            statistics.requestsReceivedInvalid += 1;
+            return MessageBus.send('alert', 'Received unparsable message: ' + json);
+        }
 
-    if (!isObject(msg)) {
-        statistics.requestsReceivedInvalid += 1;
-        return MessageBus.send('alert', 'Received message is invalid:' + json);
-    }
+        if (!isObject(msg)) {
+            statistics.requestsReceivedInvalid += 1;
+            return MessageBus.send('alert', 'Received message is invalid:' + json);
+        }
 
-    // Asynchronous - but no use "await"-ing the result because there is nobody there waiting for
-    // it apart from the communication partner that sent the request (in a different environment)
-    if (isMsgRequestObject(msg)) {
-        // Requests to us, and client-side stream error notifications
-        statistics.requestsReceivedTotal += 1;
-        requestHandler(msg);
-    } else if (isMsgResponseObject(msg)) {
-        // Responses to requests we sent (incl. to the communication server)
-        responseHandler(msg);
-    } else {
-        statistics.requestsReceivedInvalid += 1;
-        MessageBus.send('alert', 'Received message is invalid:' + json);
-    }
-};
+        // Asynchronous - but no use "await"-ing the result because there is nobody there waiting
+        // for it apart from the communication partner that sent the request (in a different
+        // environment)
+        if (isMsgRequestObject(msg)) {
+            // Requests to us, and client-side stream error notifications
+            statistics.requestsReceivedTotal += 1;
+            requestHandler(msg);
+        } else if (isMsgResponseObject(msg)) {
+            // Responses to requests we sent (incl. to the communication server)
+            responseHandler(msg);
+        } else {
+            statistics.requestsReceivedInvalid += 1;
+            MessageBus.send('alert', 'Received message is invalid:' + json);
+        }
+    };
+}
 
 /**
  * The function requires a {@link WriteStorageApi} object provided to object-creating functions
@@ -466,9 +438,7 @@ const createJsonMessageHandler = (
  * available to modules called through a Plan.
  * @returns {WebsocketPromisifierAPI} Returns a {@link WebsocketPromisifierAPI} object
  */
-export function createWebsocketPromisifier (
-    WriteStorage: WriteStorageApi
-): WebsocketPromisifierAPI {
+export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): WebsocketPromisifierAPI {
     // Writing to storage is only allowed if we got a WriteStorageApi object as a storage write
     // interface from a Plan-module.
     if (!isObject(WriteStorage)) {
@@ -479,10 +449,7 @@ export function createWebsocketPromisifier (
     const services: Map&lt;number, Map&lt;number, AnyFunction>> = new Map();
 
     // 1. Internal use to find a service
-    const getService: FindServiceByChannelAndId = (
-        channel: number,
-        id: number
-    ): void | AnyFunction => {
+    function getService(channel: number, id: number): void | AnyFunction {
         const channelServices = services.get(channel);
 
         if (channelServices === undefined) {
@@ -490,10 +457,10 @@ export function createWebsocketPromisifier (
         }
 
         return channelServices.get(id);
-    };
+    }
 
     // 2. Exported for external use to control services
-    const addService = (channel: number, id: number, fn: AnyFunction): void => {
+    function addService(channel: number, id: number, fn: AnyFunction): void {
         let channelServices = services.get(channel);
 
         if (channelServices === undefined) {
@@ -502,9 +469,9 @@ export function createWebsocketPromisifier (
         }
 
         channelServices.set(id, fn);
-    };
+    }
 
-    const removeService = (channel: number, id: number): void => {
+    function removeService(channel: number, id: number): void {
         const channelServices = services.get(channel);
 
         if (channelServices === undefined) {
@@ -512,9 +479,9 @@ export function createWebsocketPromisifier (
         }
 
         channelServices.delete(id);
-    };
+    }
 
-    const clearServices = (channel: number): void => {
+    function clearServices(channel: number): void {
         const channelServices = services.get(channel);
 
         if (channelServices === undefined) {
@@ -522,7 +489,7 @@ export function createWebsocketPromisifier (
         }
 
         channelServices.clear();
-    };
+    }
 
     // For progress reports to the code using the websocket (reported once per second). The
     // number of sent bytes is obtained by intercepting calls to ws.send(), the number of
@@ -542,10 +509,10 @@ export function createWebsocketPromisifier (
     };
 
     // Provided to the caller through the API
-    const pubStats: Readonly&lt;WebsocketStatistics> = createReadonlyTrackingObj(statistics);
+    const pubStats = createReadonlyTrackingObj&lt;WebsocketStatistics>(statistics);
 
     // The promise created here is for the entire websocket connection.
-    const wsTracker: TrackingPromiseObj&lt;WebsocketStatistics> = createTrackingPromise();
+    const wsTracker = createTrackingPromise&lt;WebsocketStatistics>();
 
     // Created upon connect()
     let ws: WebSocket;
@@ -558,8 +525,8 @@ export function createWebsocketPromisifier (
     // an error or because it is shut down, so that we don't leave promises hanging.
     const requests: Map&lt;number, [PromiseResolveCb&lt;any>, PromiseRejectCb]> = new Map();
 
-    function sendFn (type: number, ...args: ReadonlyArray&lt;unknown>): Promise&lt;unknown> {
-        return new Promise((resolve, reject): void => {
+    function sendFn(type: number, ...args: ReadonlyArray&lt;unknown>): Promise&lt;unknown> {
+        return new Promise((resolve, reject) => {
             if (ws === undefined) {
                 return reject(
                     decorateAsWebsocketError(
@@ -569,9 +536,7 @@ export function createWebsocketPromisifier (
             }
 
             if (ws.readyState !== ws.OPEN) {
-                return reject(
-                    decorateAsWebsocketError(new Error('Connection is not open'))
-                );
+                return reject(decorateAsWebsocketError(new Error('Connection is not open')));
             }
 
             if (!isNumber(type) || type &lt;= 0) {
@@ -606,7 +571,7 @@ export function createWebsocketPromisifier (
         });
     }
 
-    function closeFn (): void {
+    function closeFn(): void {
         if (ws === undefined) {
             throw decorateAsWebsocketError(
                 new Error('Websocket has not been created yet (undefined)')
@@ -625,12 +590,12 @@ export function createWebsocketPromisifier (
      * time it is rejected. Default is 2 minutes (2 * 60 seconds * 1,000)
      * @returns {Promise&lt;any>}
      */
-    function connectFn (
+    function connectFn(
         commServerUrl: string,
         commServerGroupName: string,
         timeout: number = 120000
     ): Promise&lt;void> {
-        return new Promise((resolve, reject): void => {
+        return new Promise((resolve, reject) => {
             MessageBus.send(
                 'log',
                 'Connect to ' + commServerUrl + ', group: ' + commServerGroupName
@@ -644,35 +609,29 @@ export function createWebsocketPromisifier (
 
             statistics.requestsSentTotal += 1;
 
-            const timeoutId = setTimeout(
-                () => {
-                    ws.close(CLOSE_CODES.CONNECT_TIMEOUT, 'Connection timeout');
+            const timeoutId = setTimeout(() => {
+                ws.close(CLOSE_CODES.CONNECT_TIMEOUT, 'Connection timeout');
 
-                    return reject(
-                        decorateAsWebsocketError(
-                            new Error('Connection timeout'),
-                            CLOSE_CODES.CONNECT_TIMEOUT
-                        )
-                    );
-                },
-                timeout
-            );
+                return reject(
+                    decorateAsWebsocketError(
+                        new Error('Connection timeout'),
+                        CLOSE_CODES.CONNECT_TIMEOUT
+                    )
+                );
+            }, timeout);
 
-            const wrappedResolve: PromiseResolveCb&lt;void> = (): void => {
+            function wrappedResolve(): void {
                 clearTimeout(timeoutId);
                 resolve();
-            };
+            }
 
-            const wrappedReject: PromiseRejectCb = (err: Error): void => {
+            function wrappedReject(err: Error): void {
                 clearTimeout(timeoutId);
                 reject(err);
-            };
+            }
 
             ws.send = (data: string | ArrayBuffer) => {
-                statistics.sent += data instanceof ArrayBuffer ?
-                    data.byteLength :
-                    data.length;
-
+                statistics.sent += data instanceof ArrayBuffer ? data.byteLength : data.length;
                 return sendOrig(data);
             };
 
@@ -695,7 +654,7 @@ export function createWebsocketPromisifier (
             ws.binaryType = 'arraybuffer';
 
             // Connected to the communication server but not yet to another ONE instance
-            ws.onopen = (): void => {
+            ws.onopen = () => {
                 // Same as the send() API object method - except that we don't create a new promise
                 // because we use the existing one that creates this entire lexical scope, and we
                 // resolve with the API object and not with something returned from the
@@ -708,7 +667,7 @@ export function createWebsocketPromisifier (
                     stringifyRequestMsg({
                         channel: 0,
                         requestId: connectRequestId,
-                        type: 0,  // Reserved type number for the initial registration request
+                        type: 0, // Reserved type number for the initial registration request
                         args: [commServerGroupName]
                     })
                 );
@@ -719,9 +678,7 @@ export function createWebsocketPromisifier (
             // The error leads to the closing of the connection, so the wsTracker promise will be
             // rejected
             ws.onerror = (_ev: Event): void => {
-                wrappedReject(
-                    decorateAsWebsocketError(new Error('Unspecified error'))
-                );
+                wrappedReject(decorateAsWebsocketError(new Error('Unspecified error')));
 
                 // Promise-rejection of the FUNCTION PROMISE (not the websocket promise!) is a
                 // pointless NOOP after the "onopen" event, of course. This is meaningful only for
@@ -739,17 +696,14 @@ export function createWebsocketPromisifier (
                 jsonResponseMsgHandler,
                 // Helper: Cancel all open write file streams for unfinished requests for files
                 cancelWriteStreams
-            }: WebsocketResponseHandler = createResponseHandler(WriteStorage, requests, ws);
+            } = createResponseHandler(WriteStorage, requests, ws);
 
-            const {
-                requestMsgHandler,
-                cancelReadStreams
-            }: WebsocketRequestHandler = createRequestHandler(getService, ws);
+            const {requestMsgHandler, cancelReadStreams} = createRequestHandler(getService, ws);
 
             // The message handler function creation has to happen outside the "onmessage" event
             // handler using them. We don't want to create a new handler function each time an
             // event occurs.
-            const handleJsonMsg: (json: string) => void = createJsonMessageHandler(
+            const handleJsonMsg = createJsonMessageHandler(
                 requestMsgHandler,
                 jsonResponseMsgHandler,
                 statistics
@@ -757,7 +711,7 @@ export function createWebsocketPromisifier (
 
             // https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent
             // Not usually set: ev.code (number), ev.reason (string)
-            ws.onclose = (ev: CloseEvent): void => {
+            ws.onclose = (ev: CloseEvent) => {
                 const error = decorateAsWebsocketError(
                     new Error(ev.reason || 'Unknown reason'),
                     ev.code
@@ -765,12 +719,7 @@ export function createWebsocketPromisifier (
 
                 // This always is a rejected promise regardless of websocket close code since we
                 // don't have the result that was requested
-                requests.forEach(
-                    (
-                        [_resolveFn, rejectFn]: [PromiseResolveCb&lt;any>, PromiseRejectCb],
-                        _requestId: number
-                    ): void => rejectFn(error)
-                );
+                requests.forEach(([_resolveFn, rejectFn], _requestId) => rejectFn(error));
 
                 // The initial connect request should not be the cause of a "Request pending
                 // upon close" error message (added below). This request will already have been
@@ -796,7 +745,7 @@ export function createWebsocketPromisifier (
                 }
             };
 
-            ws.onmessage = (ev: MessageEvent): void => {
+            ws.onmessage = (ev: MessageEvent) => {
                 try {
                     const data = ev.data;
 
@@ -807,7 +756,7 @@ export function createWebsocketPromisifier (
                         // they are sent from a Buffer (we use base64 strings for binary file
                         // transfer due to limitations of the React Native platform)
                         binaryResponseMsgHandler(data);
-                    } else if (typeof data === 'string') {
+                    } else if (isString(data)) {
                         statistics.received += data.length;
 
                         // These messages can be responses to requests we sent, or requests sent

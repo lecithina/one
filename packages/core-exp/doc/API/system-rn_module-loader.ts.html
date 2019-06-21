@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>JSDoc: Source: system-react-native/module-loader.ts</title>
+    <title>JSDoc: Source: system-rn/module-loader.ts</title>
 
     <script src="scripts/prettify/prettify.js"> </script>
     <script src="scripts/prettify/lang-css.js"> </script>
@@ -17,7 +17,7 @@
 
 <div id="main">
 
-    <h1 class="page-title">Source: system-react-native/module-loader.ts</h1>
+    <h1 class="page-title">Source: system-rn/module-loader.ts</h1>
 
     
 
@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @author Maximilian Wisgickl &lt;wisgicklma@gmail.com>
  * @copyright REFINIO GmbH 2017
@@ -46,7 +44,7 @@
  * @param {string} name - The module to be loaded from the file system
  * @returns {*} Return with the exports of the requested module
  */
-export function systemLoader (name: string): Record&lt;string, any> {
+export function systemLoader(name: string): Record&lt;string, any> {
     // In react-native it is not possible to implement a dynamic require based on how the
     // packaging in react-native works.
     // That is why it's needed to statically require the ONE core modules.

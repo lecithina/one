@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -47,7 +45,7 @@ import {
     OneIdObjectTypes,
     OneVersionedObjectTypes,
     SHA256Hash
-} from 'types';
+} from '@OneCoreTypes';
 import {createCryptoHash} from '../system/crypto-helpers';
 import {BINARY} from '../object-recipes';
 import {convertObjToMicrodata} from '../object-to-microdata';
@@ -70,12 +68,12 @@ export const MICRODATA_START = '&lt;span itemscope itemtype="http://refin.io/';
  * used, so the resulting microdata can be used to calculate an ID hash.
  * @returns {Promise&lt;SHA256Hash>} Returns a promise that resolves with the SHA-256 hash
  */
-export function calculateHashOfObj (
+export function calculateHashOfObj(
     obj: Readonly&lt;OneObjectTypes>,
     makeIdObject: boolean = false
 ): Promise&lt;SHA256Hash> {
     // This function will do the TypeError throwing for us if the object is not a valid ONE object
-    const microdata: string = convertObjToMicrodata(obj, makeIdObject);
+    const microdata = convertObjToMicrodata(obj, makeIdObject);
     return createCryptoHash(microdata);
 }
 
@@ -89,7 +87,7 @@ export function calculateHashOfObj (
  * @param {OneVersionedObjectTypes} obj - A versioned ONE object
  * @returns {Promise&lt;SHA256Hash>} ID hash of the given versioned ONE object
  */
-export function calculateIdHashOfObj (
+export function calculateIdHashOfObj(
     obj: OneVersionedObjectTypes | OneIdObjectTypes
 ): Promise&lt;SHA256Hash> {
     return calculateHashOfObj(obj, true);
@@ -106,16 +104,16 @@ export function calculateIdHashOfObj (
  * @returns {(string|'BINARY')} The type string of the given microdata object, or 'BINARY' if the
  * given string does not look like ONE object microdata
  */
-export function getTypeFromMicrodata (microdata: string): string | 'BINARY' {
+export function getTypeFromMicrodata(microdata: string): string | 'BINARY' {
     if (!microdata.startsWith(MICRODATA_START)) {
         return BINARY;
     }
 
     // Extracts the TYPE string from the opening span tag:
     // &lt;span itemscope itemtype="http://refin.io/TYPE">
-    const type: string = microdata.slice(
-        MICRODATA_START.length,  // from
-        microdata.indexOf('">', MICRODATA_START.length)  // to
+    const type = microdata.slice(
+        MICRODATA_START.length, // from
+        microdata.indexOf('">', MICRODATA_START.length) // to
     );
 
     if (type === '') {
@@ -143,22 +141,22 @@ const BASIC_TYPES = new Set(['boolean', 'number', 'string', 'symbol']);
  * values of the respective property of the original object, as a real-time and read-only copy
  * of the object.
  * @static
- * @param {Object} obj - An object whose top-level enumerable properties will be made available
+ * @param {object} obj - An object whose top-level enumerable properties will be made available
  * through a new read-only object
  * @param {boolean} [includeMutableReferences=false] - Only the basic types `number`, `boolean` and
  * `string` can be tracked read-only, because objects are reference values. By default we leave
  * them out of the tracking object because we cannot guarantee the read-only status.
- * @returns {Object} A read-only object whose top-level properties track the values of the
+ * @returns {object} A read-only object whose top-level properties track the values of the
  * top-level properties of the given object
  */
-export function createReadonlyTrackingObj&lt;T extends AnyObject> (
+export function createReadonlyTrackingObj&lt;T extends any>(
     obj: Readonly&lt;T>,
     includeMutableReferences: boolean = false
 ): Readonly&lt;T> {
     return Object.create(
         Object.prototype,
         Object.keys(obj).reduce(
-            (conf: AnyObject, key: string) => {
+            (conf, key) => {
                 conf[key] = {
                     enumerable: true,
                     configurable: false,
@@ -176,7 +174,7 @@ export function createReadonlyTrackingObj&lt;T extends AnyObject> (
 
                 return conf;
             },
-            {}
+            {} as AnyObject
         )
     );
 }

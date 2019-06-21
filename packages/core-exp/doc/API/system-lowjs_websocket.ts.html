@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Maximilian Wisgickl &lt;wisgicklma@gmail.com>
  * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -53,7 +51,7 @@ import * as WS from 'ws';
  * @param {string} url
  * @returns {WebSocket}
  */
-export function createWebSocket (url: string): WebSocket {
+export function createWebSocket(url: string): WebSocket {
     // @ts-ignore
     return new WS(url) as WebSocket;
 }

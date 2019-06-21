@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -40,7 +38,7 @@
  * @module
  */
 
-import {Access, IdAccess, ReferenceToId, SHA256Hash} from 'types';
+import {Access, IdAccess, ReferenceToId, SHA256Hash} from '@OneCoreTypes';
 import {concatArrays, flat} from './util/function';
 import {getAllValuesLinkingMostCurrent, HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {isHash} from './util/type-checks';
@@ -57,7 +55,7 @@ import {isHash} from './util/type-checks';
  * @returns {Promise&lt;boolean>} Returns `true` if the given Access object grants access to the
  * given Person ID, `false` otherwise
  */
-export async function isAccessObjectForPerson (
+export async function isAccessObjectForPerson(
     personIdHash: SHA256Hash,
     accessObj: Readonly&lt;Access | IdAccess>
 ): Promise&lt;boolean> {
@@ -88,19 +86,11 @@ export async function isAccessObjectForPerson (
  * @returns {Promise&lt;HashAndIdHashAndTimestamp[]>} Array of `{hash, idHash, timestamp}`
  * objects
  */
-export async function findForGroup (
-    groupIdHash: SHA256Hash
-): Promise&lt;HashAndIdHashAndTimestamp[]> {
+export async function findForGroup(groupIdHash: SHA256Hash): Promise&lt;HashAndIdHashAndTimestamp[]> {
     return concatArrays(
-        (await getAllValuesLinkingMostCurrent(
-            groupIdHash + '.I.to.Access'
-        )),
-        (await getAllValuesLinkingMostCurrent(
-            groupIdHash + '.I.to.AccessMutable'
-        )),
-        (await getAllValuesLinkingMostCurrent(
-            groupIdHash + '.I.to.IdAccess'
-        ))
+        await getAllValuesLinkingMostCurrent(groupIdHash + '.I.to.Access'),
+        await getAllValuesLinkingMostCurrent(groupIdHash + '.I.to.AccessMutable'),
+        await getAllValuesLinkingMostCurrent(groupIdHash + '.I.to.IdAccess')
     );
 }
 
@@ -121,7 +111,7 @@ export async function findForGroup (
  * @returns {Promise&lt;HashAndIdHashAndTimestamp[]>} Array of `{hash, idHash, timestamp}`
  * objects
  */
-export async function findForPerson (
+export async function findForPerson(
     personIdHash: SHA256Hash,
     createdAfter?: number
 ): Promise&lt;HashAndIdHashAndTimestamp[]> {
@@ -136,17 +126,13 @@ export async function findForPerson (
     // Group objects are versioned ONE objects, and only the most current version grants any
     // rights. Previous versions only record history. Look for groups that include the
     // person, include those groups in the Access obj. search.
-    const groupHashes: HashAndIdHashAndTimestamp[] = await getAllValuesLinkingMostCurrent(
-        personIdHash + '.I.to.Group'
-    );
+    const groupHashes = await getAllValuesLinkingMostCurrent(personIdHash + '.I.to.Group');
 
     // Hashes from Access objects referencing Group objects that reference the Person ID.
     // There are as many reverse maps to check as there are (current) Group objects
     // referencing the Person ID.
-    const accessHashesFromGroups: HashAndIdHashAndTimestamp[][] = await Promise.all(
-        groupHashes.map(
-            ({idHash: groupIdHash}: HashAndIdHashAndTimestamp) => findForGroup(groupIdHash)
-        )
+    const accessHashesFromGroups = await Promise.all(
+        groupHashes.map(({idHash: groupIdHash}) => findForGroup(groupIdHash))
     );
 
     // ACCESS OBJECT HASHES GRANTING ACCESS TO THE PERSON
@@ -154,22 +140,23 @@ export async function findForPerson (
     // Hashes from Access objects referencing the Person ID object directly. There is only
     // one reverse map to check, the one for the Person ID. Only (reverse) links to Access
     // objects that are the most recent version of their Access ID object may be used!
-    const accessHashesForPerson: HashAndIdHashAndTimestamp[] = await Promise.all(
+    const accessHashesForPerson = await Promise.all(
         concatArrays(
-            (await getAllValuesLinkingMostCurrent(
+            await getAllValuesLinkingMostCurrent(
                 // Reverse map naming is explained in reverse-map-updater.js
                 // "Access" points to an immutable graph (without ID hash links) so we can use
                 // the Access object's timestamp as upper limit creation date of the whole graph
-                personIdHash + '.I.to.Access', createdAfter
-            )),
-            (await getAllValuesLinkingMostCurrent(
+                personIdHash + '.I.to.Access',
+                createdAfter
+            ),
+            await getAllValuesLinkingMostCurrent(
                 // Reverse map naming is explained in reverse-map-updater.js
                 personIdHash + '.I.to.AccessMutable'
-            )),
-            (await getAllValuesLinkingMostCurrent(
+            ),
+            await getAllValuesLinkingMostCurrent(
                 // Reverse map naming is explained in reverse-map-updater.js
                 personIdHash + '.I.to.IdAccess'
-            ))
+            )
         )
     );
 

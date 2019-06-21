@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -40,7 +38,7 @@
  * @module
  */
 
-import {AnyFunction, AnyObject} from 'types';
+import {AnyFunction, AnyObject} from '@OneCoreTypes';
 
 // DUMMY IMPORTS for dynamically loaded core ONE Plan modules. They are imported here so that
 // the dependency tree finding build process finds and includes them in its output.
@@ -65,7 +63,7 @@ import * as InstanceUpdater from '../instance-updater';
  * @param {string} name - The module to be loaded from the file system
  * @returns {*} Return with the exports of the requested module
  */
-export function systemLoader (name: string): AnyObject | AnyFunction {
+export function systemLoader(name: string): AnyObject | AnyFunction {
     switch (name) {
         case './access.js':
             return Access;

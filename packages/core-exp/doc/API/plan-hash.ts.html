@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2019
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -42,7 +40,7 @@
  * @module
  */
 
-import {Plan, Reference, SHA256Hash} from 'types';
+import {Plan, SHA256Hash} from '@OneCoreTypes';
 import {createCryptoHash} from './system/crypto-helpers';
 
 /**
@@ -60,49 +58,38 @@ import {createCryptoHash} from './system/crypto-helpers';
  * @param {Plan} plan
  * @returns {Promise&lt;SHA256Hash>} Hash under which a Plan object is stored
  */
-export function calculatePlanHash (plan: Plan): Promise&lt;SHA256Hash> {
+export function calculatePlanHash(plan: Plan): Promise&lt;SHA256Hash> {
     return createCryptoHash(
-        /*eslint-disable indent*/ // @formatter:off
         '&lt;span itemscope itemtype="http://refin.io/Plan">' +
-
             // INPUT PARAMETERS
-            '&lt;span itemprop="parameters">' + plan.parameters + '&lt;/span>' +
-            (
-                plan.impureParam === undefined ?
-                    '' :
-                    '&lt;span itemprop="impureParam">' + plan.impureParam + '&lt;/span>'
-            ) +
-            '&lt;span itemprop="moduleName">' + plan.parameters + '&lt;/span>' +
-
+            `&lt;span itemprop="parameters">${plan.parameters}&lt;/span>` +
+            (plan.impureParam === undefined
+                ? ''
+                : `&lt;span itemprop="impureParam">${plan.impureParam}&lt;/span>`) +
+            `&lt;span itemprop="moduleName">${plan.parameters}&lt;/span>` +
             // Calculated from moduleName
-            (
-                plan.moduleHash === undefined ?
-                    '' :
-                    '&lt;span itemprop="moduleHash" itemscope itemtype="http://refin.io/Reference">' +
-                        '&lt;a itemprop="hash" href="' + plan.moduleHash.hash + '">' + plan.moduleHash.hash + '&lt;/a>' +
-                    '&lt;/span>'
-            ) +
-
+            (plan.moduleHash === undefined
+                ? ''
+                : '&lt;span itemprop="moduleHash" itemscope itemtype="http://refin.io/Reference">' +
+                  `&lt;a itemprop="hash" href="${plan.moduleHash.hash}">${plan.moduleHash.hash}&lt;/a>` +
+                  '&lt;/span>') +
             // Indirect input parameters derived from the module
-            (
-                plan.moduleDependency === undefined ?
-                    '' :
-                    plan.moduleDependency.map(({hash}: Reference) =>
-                        '&lt;span itemprop="moduleDependency" itemscope itemtype="http://refin.io/Reference">' +
-                            '&lt;a itemprop="hash" href="' + hash + '">' + hash + '&lt;/a>' +
-                        '&lt;/span>'
-                    ).join('')
-            ) +
-            (
-                plan.namedDependency === undefined ?
-                    '' :
-                    plan.namedDependency.map((dep: string) =>
-                        '&lt;span itemprop="namedDependency">' + dep + '&lt;/span>'
-                    ).join('')
-            ) +
-
-        '&lt;/span>'
-        /*eslint-enabled indent*/ // @formatter:on
+            (plan.moduleDependency === undefined
+                ? ''
+                : plan.moduleDependency
+                      .map(
+                          ({hash}) =>
+                              '&lt;span itemprop="moduleDependency" itemscope itemtype="http://refin.io/Reference">' +
+                              `&lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>` +
+                              '&lt;/span>'
+                      )
+                      .join('')) +
+            (plan.namedDependency === undefined
+                ? ''
+                : plan.namedDependency
+                      .map(dep => `&lt;span itemprop="namedDependency">${dep}&lt;/span>`)
+                      .join('')) +
+            '&lt;/span>'
     );
 }
 </code></pre>

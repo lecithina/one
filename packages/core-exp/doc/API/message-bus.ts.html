@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -130,8 +128,8 @@ const handlers: Map&lt;string, Set&lt;MessageHandlerCb>> = new Map();
  * @param {MessageHandlerCb} fn
  * @returns {undefined}
  */
-function on (type: string, fn: MessageHandlerCb): void {
-    let handler: undefined | Set&lt;MessageHandlerCb> = handlers.get(type);
+function on(type: string, fn: MessageHandlerCb): void {
+    let handler = handlers.get(type);
 
     // If no listener has been registered for "type" - which may be "source:type" or just "type"
     // - initialize the Map first. Note that this separates event subscriptions for the same
@@ -168,11 +166,11 @@ function on (type: string, fn: MessageHandlerCb): void {
  * @param {MessageHandlerCb} fn
  * @returns {undefined}
  */
-function once (type: string, fn: MessageHandlerCb): void {
-    const g = (...messages: unknown[]): void => {
+function once(type: string, fn: MessageHandlerCb): void {
+    function g(...messages: unknown[]): void {
         remove(type, g);
         fn(type, ...messages);
-    };
+    }
 
     on(type, g);
 }
@@ -185,7 +183,7 @@ function once (type: string, fn: MessageHandlerCb): void {
  * @param {MessageHandlerCb} fn
  * @returns {undefined}
  */
-function remove (type: string, fn: MessageHandlerCb): void {
+function remove(type: string, fn: MessageHandlerCb): void {
     const handler = handlers.get(type);
 
     if (handler instanceof Set) {
@@ -206,7 +204,7 @@ function remove (type: string, fn: MessageHandlerCb): void {
  * @param {...*} [messages]
  * @returns {undefined}
  */
-function send (src: string, type: string, ...messages: ReadonlyArray&lt;unknown>): void {
+function send(src: string, type: string, ...messages: ReadonlyArray&lt;unknown>): void {
     const callbacks: MessageHandlerCb[] = [];
 
     // Notify listeners that want to be notified of this event only if it comes from the
@@ -246,6 +244,7 @@ function send (src: string, type: string, ...messages: ReadonlyArray&lt;unknown>
  * @param {...*} [args] Arguments to add to the request
  * @returns {Promise&lt;*>}
  */
+
 /*
  function request (type: string): Promise&lt;any> {
  // Request types should end in "-request", but I won't add code to check it. Handlers
@@ -272,14 +271,14 @@ function send (src: string, type: string, ...messages: ReadonlyArray&lt;unknown>
  * the returned MessageBus object's methods.
  * @returns {MessageBusObj} An API object that makes several functions available.
  */
-export function createMessageBus (moduleId: string): MessageBusObj {
+export function createMessageBus(moduleId: string): MessageBusObj {
     if (moduleId === undefined) {
         throw new TypeError('Required parameter "moduleId"" missing');
     }
 
-    const id = moduleId.endsWith('.js') ?
-        moduleId.slice(0, -3) :  // remove ".js" ending
-        moduleId;
+    const id = moduleId.endsWith('.js')
+        ? moduleId.slice(0, -3) // remove ".js" ending
+        : moduleId;
 
     // Return an API object to access this module's methods
     return {
@@ -295,7 +294,7 @@ export function createMessageBus (moduleId: string): MessageBusObj {
 // Create a per-module hash storage for a counter that is increased for each new MessageBus
 // object generated for a given module. This is used to create unique ID strings for modules
 // which can have more than one instance using the message bus.
-const runningIdStore = new Map();
+const runningIdStore: Map&lt;string, number> = new Map();
 
 /**
  * Frontend to the {@link message-bus.module:ts.createMessageBus|createMessageBus} function which
@@ -310,7 +309,7 @@ const runningIdStore = new Map();
  * the returned MessageBus object's methods. Internally a counter is appended.
  * @returns {MessageBusObj}
  */
-export function createWithRunningId (moduleId: string): MessageBusObj {
+export function createWithRunningId(moduleId: string): MessageBusObj {
     if (moduleId === undefined) {
         throw new TypeError('Required parameter "moduleId"" missing');
     }
@@ -320,9 +319,9 @@ export function createWithRunningId (moduleId: string): MessageBusObj {
     // adding the counter.
 
     // The module name is used as base name
-    const name = moduleId.endsWith('.js') ?
-        moduleId.slice(0, -3) :  // remove ".js" ending
-        moduleId;
+    const name = moduleId.endsWith('.js')
+        ? moduleId.slice(0, -3) // remove ".js" ending
+        : moduleId;
 
     // To the base name we add a counter to get a unique per-instance ID string
     let counter = runningIdStore.get(name);

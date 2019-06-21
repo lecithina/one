@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -221,8 +219,14 @@ export interface ParseContext {
     position: number;
 }
 
-import {AnyObject, OneObjectTypeNames, OneObjectTypes, RecipeRule} from 'types';
-import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes';
+import {
+    AnyObject,
+    OneObjectInterfaces,
+    OneObjectTypeNames,
+    OneObjectTypes,
+    RecipeRule
+} from '@OneCoreTypes';
+import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {isHash, isString} from './util/type-checks';
 
 /**
@@ -234,11 +238,11 @@ import {isHash, isString} from './util/type-checks';
  * @param {string} html - A string that needs to be HTML-escaped
  * @returns {string} Returns the HTML-escaped string
  */
-export function unescapeFromHtml (html: string): string {
+export function unescapeFromHtml(html: string): string {
     return String(html)
-    .replace(/&amp;gt;/g, '>')
-    .replace(/&amp;lt;/g, '&lt;')
-    .replace(/&amp;amp;/g, '&amp;');
+        .replace(/&amp;gt;/g, '>')
+        .replace(/&amp;lt;/g, '&lt;')
+        .replace(/&amp;amp;/g, '&amp;');
 }
 
 /**
@@ -246,7 +250,7 @@ export function unescapeFromHtml (html: string): string {
  * @param {string} val
  * @returns {string}
  */
-function stringToString (val: string): string {
+function stringToString(val: string): string {
     return unescapeFromHtml(val);
 }
 
@@ -255,7 +259,7 @@ function stringToString (val: string): string {
  * @param {string} val
  * @returns {boolean}
  */
-function stringToBoolean (val: string): boolean {
+function stringToBoolean(val: string): boolean {
     return unescapeFromHtml(val) === 'true';
 }
 
@@ -268,7 +272,7 @@ function stringToBoolean (val: string): boolean {
  * @param {string} val
  * @returns {number}
  */
-function stringToNumber (val: string): number {
+function stringToNumber(val: string): number {
     return Number(unescapeFromHtml(val));
 }
 
@@ -279,8 +283,8 @@ function stringToNumber (val: string): number {
  * @param {string} val
  * @returns {RegExp}
  */
-function stringToRegexp (val: string): RegExp {
-    const flagsPosition: number = unescapeFromHtml(val).lastIndexOf('/');
+function stringToRegexp(val: string): RegExp {
+    const flagsPosition = unescapeFromHtml(val).lastIndexOf('/');
     return new RegExp(
         // Exclude the leading and trailing "/" slashes
         unescapeFromHtml(val).substring(1, flagsPosition),
@@ -297,7 +301,7 @@ function stringToRegexp (val: string): RegExp {
  * @param {string} val
  * @returns {*} The returned value is the value encoded in the JSON string
  */
-function stringToObject (val: string): unknown {
+function stringToObject(val: string): unknown {
     return JSON.parse(unescapeFromHtml(val));
 }
 
@@ -306,7 +310,7 @@ function stringToObject (val: string): unknown {
  * @param {string} val
  * @returns {Map&lt;*>}
  */
-function stringToMap (val: string): Map&lt;any, any> {
+function stringToMap(val: string): Map&lt;any, any> {
     return new Map(JSON.parse(unescapeFromHtml(val)));
 }
 
@@ -315,7 +319,7 @@ function stringToMap (val: string): Map&lt;any, any> {
  * @param {string} val
  * @returns {Set&lt;*>}
  */
-function stringToSet (val: string): Set&lt;any> {
+function stringToSet(val: string): Set&lt;any> {
     return new Set(JSON.parse(unescapeFromHtml(val)));
 }
 
@@ -370,10 +374,7 @@ export const CONVERSION_FUNCTIONS = {
  * rule.valueType property, which if not present is assumed to be "string".
  * @throws {Error}
  */
-export function parseValue (
-    rule: RecipeRule,
-    CONTEXT: ParseContext
-): unknown {
+export function parseValue(rule: RecipeRule, CONTEXT: ParseContext): unknown {
     // When/if needed - not yet, apparently (replaces "rule" in the code)
     // const actualRule: RecipeRule = resolveRuleInheritance(rule);
 
@@ -407,9 +408,9 @@ export function parseValue (
     // a) simple value &lt;span itemprop="name">${value}&lt;/span>
     // b) reference value &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
     if (rule.makeHref) {
-        startStr = `&lt;a itemprop="${rule.itemprop}" href="`;  // ..."> (64 + 2 characters)
+        startStr = `&lt;a itemprop="${rule.itemprop}" href="`; // ..."> (64 + 2 characters)
         endStr = '&lt;/a>';
-        startStrLen = startStr.length + 66;  // + {hash}"> = 64 + 2
+        startStrLen = startStr.length + 66; // + {hash}"> = 64 + 2
     } else {
         startStr = `&lt;span itemprop="${rule.itemprop}">`;
         endStr = '&lt;/span>';
@@ -427,15 +428,15 @@ export function parseValue (
         rule.clobLink === true ||
         rule.blobLink === true;
 
-    const valueStart: number = CONTEXT.position + startStrLen;
+    const valueStart = CONTEXT.position + startStrLen;
 
     // Find the end tag (&lt;/a> or &lt;/span>), but only match the "&lt;" because we might miss
     // errors in the HTML (an unescaped "&lt;").
-    const valueEnd: number = CONTEXT.html.indexOf('&lt;', valueStart);
+    const valueEnd = CONTEXT.html.indexOf('&lt;', valueStart);
 
     // Slice between the end of the opening tag and the beginning of the closing tag.
     // Example: &lt;span itemprop="name">My Name&lt;/span> => returns "My Name"
-    const valueStr: string = CONTEXT.html.slice(valueStart, valueEnd);
+    const valueStr = CONTEXT.html.slice(valueStart, valueEnd);
 
     if (isHashLink &amp;&amp; !isHash(valueStr)) {
         throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${valueStr}"`);
@@ -444,26 +445,24 @@ export function parseValue (
     if (!CONTEXT.html.startsWith(endStr, CONTEXT.position + startStrLen + valueStr.length)) {
         // This function does not throw an exception if it cannot find anything at all, but
         // if it finds the start string then it is clear there must be the appropriate end tag.
-        throw new Error(`Expected end tag ${endStr} not found at ${CONTEXT.position + startStrLen}`);
+        throw new Error(
+            `Expected end tag ${endStr} not found at ${CONTEXT.position + startStrLen}`
+        );
     }
 
-    const value: unknown = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr);
+    const value = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr);
 
     // This _must_ be a string value or somebody managed to sneak an impossible recipe
     // by our Recipe type check. In type-check's ensureRecipeRule() we ensure that a RegExp
     // can only be set for string properties, but we still check if it is a string because the
     // static type checker does not understand that larger context. Plus, extra safety.
     if (
-        rule.regexp !== undefined &amp;&amp; isString(value) &amp;&amp;
-        (
-            // Skip RegExp test if the value is optional and undefined
-            (value === undefined &amp;&amp; rule.optional) ||
-            !rule.regexp.test(value)
-        )
+        rule.regexp !== undefined &amp;&amp;
+        isString(value) &amp;&amp;
+        // Skip RegExp test if the value is optional and undefined
+        ((value === undefined &amp;&amp; rule.optional) || !rule.regexp.test(value))
     ) {
-        throw new TypeError(
-            `Value "${value}" does not match RegExp ${rule.regexp.toString()}`
-        );
+        throw new TypeError(`Value "${value}" does not match RegExp ${rule.regexp.toString()}`);
     }
 
     CONTEXT.position += startStrLen + valueStr.length + endStr.length;
@@ -482,10 +481,7 @@ export function parseValue (
  * @returns {undefined} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  */
-export function parseArrayOfValues (
-    rule: RecipeRule,
-    CONTEXT: ParseContext
-): void | unknown[] {
+export function parseArrayOfValues(rule: RecipeRule, CONTEXT: ParseContext): void | unknown[] {
     const values = [];
 
     let value;
@@ -498,9 +494,7 @@ export function parseArrayOfValues (
         }
     } while (value !== undefined);
 
-    return values.length === 0 &amp;&amp; rule.optional ?
-        undefined :
-        values;
+    return values.length === 0 &amp;&amp; rule.optional ? undefined : values;
 }
 
 /**
@@ -512,7 +506,7 @@ export function parseArrayOfValues (
  * @returns {undefined}
  * @throws {Error}
  */
-function parseNestedData (
+function parseNestedData(
     rules: ReadonlyArray&lt;RecipeRule>,
     itemprop: string,
     CONTEXT: ParseContext
@@ -530,23 +524,24 @@ function parseNestedData (
     }
 
     // The nested object to add the parsed data to
-    const obj: Record&lt;string, unknown> = {};
+    const obj: Record&lt;string, any> = {};
 
     CONTEXT.position += startStr.length;
 
     // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
-    const rulesLength: number = rules.length;
+    const rulesLength = rules.length;
 
     for (let i = 0; i &lt; rulesLength; i++) {
-        const actualRule: RecipeRule = resolveRuleInheritance(rules[i]);
+        const actualRule = resolveRuleInheritance(rules[i]);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
-        const value = actualRule.list === undefined ?
-            // Returns one value (string|number|boolean|Object)
-            parseValue(actualRule, CONTEXT) :
-            // Returns array of (string|number|boolean|Object)
-            parseArrayOfValues(actualRule, CONTEXT);
+        const value =
+            actualRule.list === undefined
+                ? // Returns one value (string|number|boolean|Object)
+                  parseValue(actualRule, CONTEXT)
+                : // Returns array of (string|number|boolean|Object)
+                  parseArrayOfValues(actualRule, CONTEXT);
 
         if (value === undefined &amp;&amp; actualRule.optional !== true) {
             throw new Error(
@@ -591,28 +586,29 @@ function parseNestedData (
  * @returns {undefined}
  * @throws {Error}
  */
-export function parseData (
-    type: OneObjectTypeNames,
+export function parseData&lt;K extends OneObjectTypeNames>(
+    type: K,
     rules: ReadonlyArray&lt;RecipeRule>,
     CONTEXT: ParseContext
-): OneObjectTypes {
+): OneObjectInterfaces[K] {
     // The ONE object to add the parsed data to, pre-filled with the "type" property.
     // Type cast because this still needs to be filled with data properties
-    const obj: Record&lt;string, unknown> = {type};
+    const obj: Record&lt;string, any> = {type};
 
     // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
-    const rulesLength: number = rules.length;
+    const rulesLength = rules.length;
 
     for (let i = 0; i &lt; rulesLength; i++) {
-        const actualRule: RecipeRule = resolveRuleInheritance(rules[i]);
+        const actualRule = resolveRuleInheritance(rules[i]);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
-        const value = actualRule.list === undefined ?
-            // Returns one value (string|number|boolean|Object)
-            parseValue(actualRule, CONTEXT) :
-            // Returns array of (string|number|boolean|Object)
-            parseArrayOfValues(actualRule, CONTEXT);
+        const value =
+            actualRule.list === undefined
+                ? // Returns one value (string|number|boolean|Object)
+                  parseValue(actualRule, CONTEXT)
+                : // Returns array of (string|number|boolean|Object)
+                  parseArrayOfValues(actualRule, CONTEXT);
 
         if (value === undefined &amp;&amp; actualRule.optional !== true) {
             throw new Error(
@@ -625,7 +621,7 @@ export function parseData (
         }
     }
 
-    return obj as OneObjectTypes;
+    return obj as OneObjectInterfaces[K];
 }
 
 /**
@@ -638,15 +634,15 @@ export function parseData (
  * @returns {undefined}
  * @throws {Error}
  */
-function parseHeaderMain (
-    expectedType: undefined | Set&lt;OneObjectTypeNames | '*'>,
+function parseHeaderMain&lt;K extends OneObjectTypeNames>(
+    expectedType: undefined | Set&lt;K | '*'>,
     CONTEXT: ParseContext
-): OneObjectTypeNames {
+): K {
     // Find the type string: between the end of startStr and "> completing the tag
-    const type: OneObjectTypeNames = ensureRecipe(
+    const type = ensureValidTypeName(
         CONTEXT.html.slice(
-            CONTEXT.position,  // from
-            CONTEXT.html.indexOf('">', CONTEXT.position)  // to
+            CONTEXT.position, // from
+            CONTEXT.html.indexOf('">', CONTEXT.position) // to
         )
     );
 
@@ -654,16 +650,17 @@ function parseHeaderMain (
     // 1) For included sub-objects always using the Set from rule.referenceTo
     // 2) For top-level objects only when the caller of the module-export convert function
     //    included a type string
-    if (expectedType &amp;&amp; !(expectedType.has(type) || expectedType.has('*'))) {
+    if (expectedType &amp;&amp; !(expectedType.has(type as any) || expectedType.has('*'))) {
         throw new TypeError(
-            `Expected type ${Array.from(expectedType)
-            .toString()}, got ${type};\nMicrodata: ${CONTEXT.html}`
+            `Expected type ${Array.from(expectedType).toString()}, got ${type};\nMicrodata: ${
+                CONTEXT.html
+            }`
         );
     }
 
-    CONTEXT.position += type.length + 2;  // ">
+    CONTEXT.position += type.length + 2; // ">
 
-    return type;
+    return type as K;
 }
 
 /**
@@ -677,18 +674,18 @@ function parseHeaderMain (
  * @returns {undefined}
  * @throws {Error}
  */
-function parseInnerHeader (
-    expectedType: undefined | Set&lt;OneObjectTypeNames | '*'>,
+function parseInnerHeader&lt;K extends OneObjectTypeNames>(
+    expectedType: undefined | Set&lt;K | '*'>,
     itemprop: string,
     CONTEXT: ParseContext
-): void | OneObjectTypeNames {
+): void | K {
     if (itemprop === undefined) {
         throw new TypeError('Parameter "itemprop" is undefined');
     }
 
     // The type is the last word in the URL value of attribute "itemtype":
     // &lt;span itemprop="..." itemscope itemtype="http://refin.io/[TYPE]">...&lt;/span>
-    const startStr: string = `&lt;span itemprop="${itemprop}" itemscope itemtype="http://refin.io/`;
+    const startStr = `&lt;span itemprop="${itemprop}" itemscope itemtype="http://refin.io/`;
 
     if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
         // ...but if we expect an included object (when "itemprop" exists in the outer
@@ -727,15 +724,16 @@ function parseInnerHeader (
  * set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {ParseContext} CONTEXT
  * @returns {undefined}
- * @throws {Error}
+ * @throws {Error} Throws errors if the HTML could not be parsed, and also if the parsed type
+ * string is not a known ONE object type name
  */
-export function parseHeader (
+export function parseHeader(
     expectedType: undefined | Set&lt;OneObjectTypeNames | '*'>,
     CONTEXT: ParseContext
 ): OneObjectTypeNames {
     // The type is the last word in the URL value of attribute "itemtype":
     // &lt;span itemscope itemtype="http://refin.io/[TYPE]">...&lt;/span>
-    const startStr = '&lt;span itemscope itemtype="http://refin.io/';  // +'">'
+    const startStr = '&lt;span itemscope itemtype="http://refin.io/'; // +'">'
 
     if (!CONTEXT.html.startsWith(startStr, 0)) {
         // This is the outermost span tag, no excuses...
@@ -759,10 +757,10 @@ export function parseHeader (
  * @returns {undefined}
  * @throws {Error}
  */
-function parseObjectMain (
-    type: OneObjectTypeNames,
+function parseObjectMain&lt;K extends OneObjectTypeNames>(
+    type: K,
     CONTEXT: ParseContext
-): OneObjectTypes {
+): OneObjectInterfaces[K] {
     // We get the data-object of the ONE object and the position in the HTML microdata string
     // immediately after the last character of the last data item.
     const obj = parseData(
@@ -806,11 +804,11 @@ function parseObjectMain (
  * @param {ParseContext} CONTEXT
  * @returns {undefined}
  */
-export function parseInnerObject (
-    expectedType: Set&lt;OneObjectTypeNames | '*'>,
+export function parseInnerObject&lt;K extends OneObjectTypeNames>(
+    expectedType: Set&lt;K | '*'>,
     itemprop: string,
     CONTEXT: ParseContext
-): void | OneObjectTypes {
+): void | OneObjectInterfaces[K] {
     const type = parseInnerHeader(expectedType, itemprop, CONTEXT);
 
     if (type !== undefined) {
@@ -846,13 +844,25 @@ export function parseInnerObject (
  * @returns {undefined}
  * @throws {Error}
  */
-export function parseObject (
+export function parseObject(
     expectedType: Set&lt;OneObjectTypeNames | '*'>,
     CONTEXT: ParseContext
 ): OneObjectTypes {
-    const type: OneObjectTypeNames = parseHeader(expectedType, CONTEXT);
+    const type = parseHeader(expectedType, CONTEXT);
     return parseObjectMain(type, CONTEXT);
 }
+
+// OVERLOADED DEFINITIONS for this functions different parameter options
+export function convertMicrodataToObject(html: string): OneObjectTypes;
+export function convertMicrodataToObject(html: string, expectedType: '*'): OneObjectTypes;
+export function convertMicrodataToObject&lt;K extends OneObjectTypeNames>(
+    html: string,
+    expectedType: K
+): OneObjectInterfaces[K];
+export function convertMicrodataToObject&lt;K extends OneObjectTypeNames>(
+    html: string,
+    expectedType: K[]
+): OneObjectInterfaces[K];
 
 /**
  * Convert the microdata representation of a ONE object to Javascript using the rules in
@@ -888,10 +898,7 @@ export function parseObject (
  * @returns {OneObjectTypes} Returns the Javascript object version of the parsed microdata
  * @throws {(Error|TypeError)}
  */
-export function convertMicrodataToObject&lt;T extends OneObjectTypes> (
-    html: string,
-    expectedType: T['type'] | '*' | ReadonlyArray&lt;T['type']> = '*'
-): T {
+export function convertMicrodataToObject(html: string, expectedType: any = '*'): OneObjectTypes {
     if (html === undefined) {
         throw new TypeError('Mandatory string parameter (HTML) missing');
     }
@@ -902,7 +909,9 @@ export function convertMicrodataToObject&lt;T extends OneObjectTypes> (
     };
 
     const obj = parseObject(
-        new Set(Array.isArray(expectedType) ? expectedType : [expectedType]),
+        new Set(
+            Array.isArray(expectedType) ? expectedType : ([expectedType] as OneObjectTypeNames[])
+        ),
         CONTEXT
     );
 
@@ -914,7 +923,7 @@ export function convertMicrodataToObject&lt;T extends OneObjectTypes> (
         throw new Error(`Failed to parse ${html.length - CONTEXT.position} characters`);
     }
 
-    return obj as T;
+    return obj;
 }
 </code></pre>
         </article>

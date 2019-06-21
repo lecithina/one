@@ -72,7 +72,7 @@ cyclic imports (type imports don't count, they don't exist any more at runtime).
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line10">line 10</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line8">line 8</a>
     </li></ul></dd>
     
 
@@ -111,7 +111,7 @@ cyclic imports (type imports don't count, they don't exist any more at runtime).
 
 
 <div class="description">
-    <p>The allowed values for <a href="global.html#RecipeRule">RecipeRule</a>'s property <code>list</code> for list properties (i.e. more
+    <p>The allowed values for RecipeRule's property <code>list</code> for list properties (i.e. more
 than one value for the given <code>itemprop</code>). Leave the property undefined if the value is not a
 list but a single value.</p>
 <p>Background/reason: The same elements but a different order will produce a different SHA-256
@@ -254,7 +254,7 @@ representation that is different, which leads to a different SHA-256 hash.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1359">line 1359</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line19">line 19</a>
     </li></ul></dd>
     
 
@@ -272,7 +272,7 @@ representation that is different, which leads to a different SHA-256 hash.</p>
 
         
             
-<h4 class="name" id=".CORE_RECIPES"><span class="type-signature">(static, constant) </span>CORE_RECIPES<span class="type-signature"> :Array.&lt;<a href="global.html#Recipe">Recipe</a>></span></h4>
+<h4 class="name" id=".CORE_RECIPES"><span class="type-signature">(static, constant) </span>CORE_RECIPES<span class="type-signature"> :Array.&lt;Recipe></span></h4>
 
 
 
@@ -280,12 +280,8 @@ representation that is different, which leads to a different SHA-256 hash.</p>
 <div class="description">
     <p>Declare the private ONE storage for RECIPES. They describe how objects are built and are used
 to create the Javascript, JSON and the microdata representations of ONE objects.</p>
-<p>NOTE #1: THE EXAMPLES ARE <strong>WITH</strong> NEWLINES AND INDENTATION FOR READABILITY. The actual
-output will not have spaces or newlines!</p>
-<p>NOTE #2: We use &quot;string&quot; instead of &quot;OneObjectTypeNames&quot; as the type for the key throughout
-the code because we found issues with using the much more concrete union type. For example,
-checking if a string we get from a random source (such as storage) is a known type already
-leads to (type-related) trouble.</p>
+<p>Note: The examples for each ONE object type recipe are <strong>with newlines and indentation</strong> for
+readability. The actual output will not have spaces or newlines!</p>
 </div>
 
 
@@ -294,7 +290,7 @@ leads to (type-related) trouble.</p>
     <ul>
         <li>
             
-<span class="param-type">Array.&lt;<a href="global.html#Recipe">Recipe</a>></span>
+<span class="param-type">Array.&lt;Recipe></span>
 
 
         </li>
@@ -333,7 +329,7 @@ leads to (type-related) trouble.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1388">line 1388</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line48">line 48</a>
     </li></ul></dd>
     
 

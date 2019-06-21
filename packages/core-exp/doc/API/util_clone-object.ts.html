@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -43,7 +41,71 @@
  * @module
  */
 
-import {isObject, isString} from './type-checks';
+import {isObject} from './type-checks';
+
+/**
+ * The inner clone function.
+ * @private
+ * @param {object} obj
+ * @param {Map&lt;any, object>} seenObjects
+ * @returns {object} Returns a new object which is a clone of the given object's enumerable
+ * properties
+ */
+function cloneFunc&lt;O extends any>(obj: O, seenObjects: Map&lt;any, O>): O {
+    if (!isObject(obj)) {
+        return obj;
+    }
+
+    // Don't create a new object, instead simple use the one we created when we first
+    // encountered the original object. Stops recursion when encountering a cycle.
+    const o = seenObjects.get(obj);
+
+    if (o !== undefined) {
+        // Just to say this explicitly: We need to return the new copy, not "obj"
+        return o;
+    }
+
+    let objectClone;
+
+    // Since we got past the recursion stopping "if" statements above we must have an object.
+    const Constructor = obj.constructor;
+
+    switch (Constructor) {
+        // Implement other special objects here.
+        case Array:
+            // We cannot simply do Array.from(obj) because we need to look at each item in
+            // the array in case it is an object, for deep cloning
+            objectClone = new Constructor(obj.length);
+            break;
+
+        case Date:
+            objectClone = new Constructor(obj.getTime());
+            break;
+
+        // Add any objects that can be cloned using "new Constructor" on themselves. This
+        // only produces SHALLOW COPIES of Map and Set objects!
+        case Map:
+        case Set:
+        case RegExp:
+            objectClone = new Constructor(obj);
+            break;
+
+        default:
+            // Object
+            objectClone = new Constructor();
+            break;
+    }
+
+    // For cycle detection: When we detect one, recreate it in the new object by using the
+    // object previously created as clone for the given original.
+    seenObjects.set(obj, objectClone);
+
+    for (const prop of Reflect.ownKeys((obj as unknown) as object)) {
+        objectClone[prop] = isObject(obj[prop]) ? cloneFunc(obj[prop], seenObjects) : obj[prop];
+    }
+
+    return objectClone;
+}
 
 /**
  * Method for deep-cloning a Javascript object
@@ -84,77 +146,15 @@ import {isObject, isString} from './type-checks';
  * {@link https://stackoverflow.com/q/728360/544779|SO: How do I correctly clone a JavaScript object?}
  *
  * @static
- * @param {Object} objectToBeCloned - The object to be cloned is not changed by this function
- * @returns {Object} Returns a new object which is a clone of the given object's enumerable
+ * @param {object} objectToBeCloned - The object to be cloned is not changed by this function
+ * @returns {object} Returns a new object which is a clone of the given object's enumerable
  * properties
  */
-export function clone&lt;O extends Record&lt;string, any>> (objectToBeCloned: O): O {
-    // Cycle detection: map of objects already seen -> first clone, to avoid creating another
-    // clone.
-    const seenObjects: Map&lt;any, any> = new Map();
-
-    const cloneFunc = &lt;T extends Record&lt;string, any>> (obj: T): T => {
-        if (!isObject(obj)) {
-            return obj;
-        }
-
-        // Don't create a new object, instead simple use the one we created when we first
-        // encountered the original object. Stops recursion when encountering a cycle.
-        const o: undefined | T = seenObjects.get(obj);
-
-        if (o !== undefined) {
-            return o;
-        }
-
-        let objectClone: T;
-
-        // Since we got past the recursion stopping "if" statements above we must have an object.
-        const Constructor = obj.constructor;
-
-        switch (Constructor) {
-
-            // Implement other special objects here.
-            case Array:
-                // We cannot simply do Array.from(obj) because we need to look at each item in
-                // the array in case it is an object, for deep cloning
-                // @ts-ignore
-                objectClone = new Constructor(obj.length);
-                break;
-
-            case Date:
-                // @ts-ignore
-                objectClone = new Constructor(obj.getTime());
-                break;
-
-            // Add any objects that can be cloned using "new Constructor" on themselves. This
-            // only produces SHALLOW COPIES of Map and Set objects!
-            case Map:
-            case Set:
-            case RegExp:
-                // @ts-ignore
-                objectClone = new Constructor(obj);
-                break;
-
-            default:
-                // Object
-                // @ts-ignore
-                objectClone = new Constructor();
-                break;
-
-        }
-
-        // For cycle detection: When we detect one, recreate it in the new object by using the
-        // object previously created as clone for the given original.
-        seenObjects.set(obj, objectClone);
-
-        for (const prop of Reflect.ownKeys(obj).filter(isString)) {
-            objectClone[prop] = isObject(obj[prop]) ? cloneFunc(obj[prop]) : obj[prop];
-        }
-
-        return objectClone;
-    };
-
-    return cloneFunc(objectToBeCloned);
+export function clone&lt;O extends any>(objectToBeCloned: O): O {
+    // 2nd param for cycle detection: map of objects already seen -> first clone, to avoid creating
+    // another clone. Creating - and hiding! - this Map is the reason why we have an inner and
+    // this outer clone function.
+    return cloneFunc(objectToBeCloned, new Map());
 }
 </code></pre>
         </article>

@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -38,8 +36,6 @@
 /**
  * @module
  */
-
-import {RecipeRule} from 'types';
 
 /**
  * @private
@@ -51,6 +47,8 @@ interface NamesAndLinks {
     names: Map&lt;string, RecipeRule>;
     links: Set&lt;RecipeRule>;
 }
+
+import {RecipeRule} from '@OneCoreTypes';
 
 /**
  * This function does two separate things while recursively iterating over the (possibly nested)
@@ -67,7 +65,7 @@ interface NamesAndLinks {
  * @param {Set&lt;RecipeRule>} [links=new Set()] - All rules that inherit from another rule
  * @returns {NamesAndLinks}
  */
-function findAllNamesAndLinks (
+function findAllNamesAndLinks(
     rules: ReadonlyArray&lt;RecipeRule>,
     names: Map&lt;string, RecipeRule> = new Map(),
     links: Set&lt;RecipeRule> = new Set()
@@ -112,10 +110,8 @@ function findAllNamesAndLinks (
  * @throws {TypeError} Throws a TypeError a) if there are multiple rules using the same name, or
  * b) if there is no rule of the name given in a link
  */
-export function findAllLinkedRules (
-    rules: ReadonlyArray&lt;RecipeRule>
-): Map&lt;RecipeRule, RecipeRule> {
-    const {names, links}: NamesAndLinks = findAllNamesAndLinks(rules);
+export function findAllLinkedRules(rules: ReadonlyArray&lt;RecipeRule>): Map&lt;RecipeRule, RecipeRule> {
+    const {names, links} = findAllNamesAndLinks(rules);
 
     const namedLinks: Map&lt;RecipeRule, RecipeRule> = new Map();
 

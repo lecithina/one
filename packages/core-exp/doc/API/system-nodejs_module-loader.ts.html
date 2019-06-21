@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -40,7 +38,7 @@
  * @module
  */
 
-import {AnyFunction, AnyObject} from 'types';
+import {AnyFunction, AnyObject} from '@OneCoreTypes';
 
 import {join} from 'path';
 
@@ -58,13 +56,11 @@ import {join} from 'path';
  * @param {string} name - The module to be loaded from the file system
  * @returns {*} Return with the exports of the requested module
  */
-export function systemLoader (name: string): AnyObject | AnyFunction {
+export function systemLoader(name: string): AnyObject | AnyFunction {
     // eslint-disable-next-line global-require
-    return require(
-        name.includes('/') ?
-            join('..', name) :  // ONE module
-            name  // node.js module
-    );
+    return require(name.includes('/')
+        ? join('..', name) // ONE module
+        : name); // node.js module
 }
 </code></pre>
         </article>

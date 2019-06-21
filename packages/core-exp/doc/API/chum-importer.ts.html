@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -40,20 +38,20 @@
  * @module
  */
 
-import {Recipe, SHA256Hash} from 'types';
-import {WriteStorageApi} from './storage';
-import {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {Recipe, SHA256Hash} from '@OneCoreTypes';
+import {AccessibleObjectsEventData, MESSAGE_TYPES} from './chum-base';
 import {createRequestFunctions, ImporterRequestFunctions} from './chum-importer-request-functions';
 import {registerRecipes} from './instance';
-import {createNeverFailAsyncErrorWrapper} from './util/function';
-import {createMessageBus, MessageBusObj} from './message-bus';
-import {createTrackingPromise, serializeWithType, TrackingPromiseObj} from './util/promise';
-import {BINARY, UTF8, hasRecipe} from './object-recipes';
+import {createMessageBus} from './message-bus';
+import {BINARY, hasRecipe, UTF8} from './object-recipes';
+import {WriteStorageApi} from './storage';
 import {exists} from './system/storage-base';
+import {createNeverFailAsyncErrorWrapper} from './util/function';
+import {createTrackingPromise, serializeWithType} from './util/promise';
 import {ensureArrayOfSHA256Hash, isHash, isNumber, isObject, isString} from './util/type-checks';
-import {AccessibleObjectsEventData, AccessibleObjectsList, MESSAGE_TYPES} from './chum-base';
+import {WebsocketPromisifierAPI} from './websocket-promisifier';
 
-const MessageBus: MessageBusObj = createMessageBus('chum-importer');
+const MessageBus = createMessageBus('chum-importer');
 
 /**
  * @private
@@ -62,24 +60,23 @@ const MessageBus: MessageBusObj = createMessageBus('chum-importer');
  * {@link AccessibleObjectsEventData} and after ensuring the data has the correct structure
  * @throws {TypeError}
  */
-function ensureAccessibleObjectsEventData (data: unknown): AccessibleObjectsEventData {
+function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEventData {
     if (
         isObject(data) &amp;&amp;
         (data.timestamp === undefined || isNumber(data.timestamp)) &amp;&amp;
         Array.isArray(data.list) &amp;&amp;
-        data.list.every((item: unknown): boolean =>
-            Array.isArray(item) &amp;&amp;
-            item.length === 3 &amp;&amp;
-            isHash(item[0]) &amp;&amp;
-            isString(item[1]) &amp;&amp;
-            (
-                (item[1] === BINARY &amp;&amp; item[2] === null) ||
-                (item[1] === UTF8 &amp;&amp; item[2] === null) ||
-                Array.isArray(ensureArrayOfSHA256Hash(item[2]))
-            )
+        data.list.every(
+            (item: unknown): boolean =>
+                Array.isArray(item) &amp;&amp;
+                item.length === 3 &amp;&amp;
+                isHash(item[0]) &amp;&amp;
+                isString(item[1]) &amp;&amp;
+                ((item[1] === BINARY &amp;&amp; item[2] === null) ||
+                    (item[1] === UTF8 &amp;&amp; item[2] === null) ||
+                    Array.isArray(ensureArrayOfSHA256Hash(item[2])))
         )
     ) {
-        return data as AccessibleObjectsEventData;
+        return (data as unknown) as AccessibleObjectsEventData;
     }
 
     throw new TypeError('Bad request: Invalid data: ' + JSON.stringify(data));
@@ -98,23 +95,23 @@ function ensureAccessibleObjectsEventData (data: unknown): AccessibleObjectsEven
  * @returns {function(AccessibleObjectsEventData):Promise&lt;undefined>} Returns a function that
  * returns a promise that never rejects
  */
-const createProcessHashesFn = (
+function createProcessHashesFn(
     RequestFunctions: ImporterRequestFunctions,
     onTimestampReceived: (timestamp: number) => void,
     onObjectSaved: (hash: SHA256Hash) => void,
     onBlobSaved: (hash: SHA256Hash) => void,
     onNewRecipe: (recipe: Recipe) => void
-): (data: unknown) => Promise&lt;void> => async (
-    data: unknown  // AccessibleObjectsEventData
-): Promise&lt;void> => {
-    const {list, timestamp}: AccessibleObjectsEventData = ensureAccessibleObjectsEventData(data);
+): (data: unknown) => Promise&lt;void> {
+    return async (
+        data: unknown // AccessibleObjectsEventData
+    ): Promise&lt;void> => {
+        const {list, timestamp} = ensureAccessibleObjectsEventData(data);
 
-    MessageBus.send('log', 'Process received hashes ' + JSON.stringify(data));
+        MessageBus.send('log', 'Process received hashes ' + JSON.stringify(data));
 
-    // Results not needed because they are logged a) into the Chum object, b) by the Plan
-    await Promise.all(
-        list.map(
-            async ([objHash, type, idRefDependencies]: AccessibleObjectsList): Promise&lt;void> => {
+        // Results not needed because they are logged a) into the Chum object, b) by the Plan
+        await Promise.all(
+            list.map(async ([objHash, type, idRefDependencies]) => {
                 if (await exists(objHash)) {
                     return;
                 }
@@ -141,25 +138,23 @@ const createProcessHashesFn = (
                 // ensures null is only allowed when type is BINARY or UTF8
                 const {hash} = await RequestFunctions.getObject(objHash, idRefDependencies);
                 onObjectSaved(hash);
-            }
-        )
-    );
+            })
+        );
 
-    // We send an acknowledgement to increase the quality of the data in the remote instance's
-    // exporter section of its Chum object transfer log. With the importer's acknowledgement the
-    // exporter can be sure files that it sent were successfully imported by the recipient.
-    // The exporter knows if we requested the file. There is no need to differentiate between
-    // "we already have that file" and real transfers.
-    await RequestFunctions.sendAcknowledgement(
-        list.map(([hash]: AccessibleObjectsList): SHA256Hash => hash)
-    );
+        // We send an acknowledgement to increase the quality of the data in the remote instance's
+        // exporter section of its Chum object transfer log. With the importer's acknowledgement the
+        // exporter can be sure files that it sent were successfully imported by the recipient.
+        // The exporter knows if we requested the file. There is no need to differentiate between
+        // "we already have that file" and real transfers.
+        await RequestFunctions.sendAcknowledgement(list.map(([hash]) => hash));
 
-    if (isNumber(timestamp)) {
-        // There may still be new events when keepRunning===true, but the first one is received
-        // when the initial full synchronization is done.
-        onTimestampReceived(timestamp);
-    }
-};
+        if (isNumber(timestamp)) {
+            // There may still be new events when keepRunning===true, but the first one is received
+            // when the initial full synchronization is done.
+            onTimestampReceived(timestamp);
+        }
+    };
+}
 
 /**
  * Function that creates a ChumImporter instance.
@@ -172,7 +167,7 @@ const createProcessHashesFn = (
  *
  * @static
  * @async
- * @param {Object} options - An object with options
+ * @param {object} options - An object with options
  * @param {WriteStorageApi} options.WriteStorage
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
  * @param {function(SHA256Hash)} options.logSavedObject
@@ -187,7 +182,7 @@ const createProcessHashesFn = (
  * @returns {Promise&lt;number>} Returns the time on the remote instance as milliseconds since
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
-export async function createChumImporter ({
+export async function createChumImporter({
     WriteStorage,
     WebsocketObj,
     logSavedObject,
@@ -219,7 +214,7 @@ export async function createChumImporter ({
     //   #1: Loss of connection ends the importer (connection error state does not matter)
     //   #2: A full synchronization means there is nothing left to do - if keepRunning === false
     //   #3: Any (importer) error ends the importer
-    const importerTracker: TrackingPromiseObj&lt;void> = createTrackingPromise();
+    const importerTracker = createTrackingPromise&lt;void>();
 
     // The remote instance sends a timestamp when it is sure to have sent all hashes created
     // before that time, and when keepRunning is enabled it may send more over time. Here we
@@ -228,7 +223,7 @@ export async function createChumImporter ({
 
     // End condition #2 - The very first timestamp is sent after all hashes required for a full
     // synchronization have been sent by the remote. There may be more if keepRunning is true.
-    const onTimestampReceived = (timestamp: number): void => {
+    function onTimestampReceived(timestamp: number): void {
         remoteTimestamp = timestamp;
 
         // The 2nd condition merely avoids the tiny overhead of calling resolve() more than
@@ -236,13 +231,13 @@ export async function createChumImporter ({
         if (!keepRunning &amp;&amp; remoteTimestamp > 0) {
             importerTracker.resolve();
         }
-    };
+    }
 
     // End condition #3
-    const onDecoupledProcessingError = (err: Error): void => {
+    function onDecoupledProcessingError(err: Error): void {
         // No logError() here because this happens at the end of this function
         importerTracker.reject(err);
-    };
+    }
 
     const RequestFunctions = createRequestFunctions(WriteStorage, WebsocketObj.send);
 
@@ -253,7 +248,8 @@ export async function createChumImporter ({
 
     // This throws an error if authentication fails (we don't get an exact reason)
     await RequestFunctions.sendAuthenticationRequest(
-        personIdForAuthAtRemote, secretForAuthAtRemote
+        personIdForAuthAtRemote,
+        secretForAuthAtRemote
     );
 
     MessageBus.send('log', 'DONE: Authenticate as ' + personIdForAuthAtRemote);
@@ -262,7 +258,8 @@ export async function createChumImporter ({
     // instance in memory. We collect all recipes and only at the end register them with the
     // Instance object in storage.
     const newRecipes: Recipe[] = [];
-    const logNewRecipe = (newRecipe: Recipe): void => {
+
+    function logNewRecipe(newRecipe: Recipe): void {
         // Transfers are memoized, so we don't get duplicate network transfers, but we may still
         // get duplicate results here. It's probably not worth adding a separate Set() structure
         // with just the recipe.name strings for faster checks - duplicates can only occur
@@ -271,21 +268,19 @@ export async function createChumImporter ({
         if (!newRecipes.some((recipe: Recipe): boolean => recipe.name === newRecipe.name)) {
             newRecipes.push(newRecipe);
         }
-    };
+    }
 
     // A second error wrapper function that prevents exceptions from being thrown. This is
     // for fully detached functions started by service functions, whose exceptions would
     // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
-    const detachedFnErrorWrapper = createNeverFailAsyncErrorWrapper(
-        onDecoupledProcessingError
-    );
+    const detachedFnErrorWrapper = createNeverFailAsyncErrorWrapper(onDecoupledProcessingError);
 
     // Create the function that does the actual work of requesting hashes obtained from
     // "accessible objects" events sent by the remote instance's exporter. We create it here for
     // the event handler to create it only once. Inside the event handler a new function would
     // be created each time. The function is run decoupled from the event handler (through
     // setTimeout(..., 0)).
-    const processHashesDETACHED: (data: unknown) => Promise&lt;void> = detachedFnErrorWrapper(
+    const processHashesDETACHED = detachedFnErrorWrapper(
         createProcessHashesFn(
             RequestFunctions,
             onTimestampReceived,
@@ -295,27 +290,23 @@ export async function createChumImporter ({
         )
     );
 
-    WebsocketObj.addService(
-        0,
-        MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
-        (data: unknown): void => {
-            // NETWORK DATA: Needs to be checked before use
-            // DECOUPLE the actual processing so that the event handler returns right away. This
-            // creates a response websocket message to the event-sending remote instance,
-            // resolving its event promise. Our processing should be decoupled from the event.
-            setTimeout(
-                serializeWithType,
-                0,
-                // Using a fixed string serializes across all connections, if there is more
-                // than one. That's probably desirable depending on the impact of system and
-                // network load. For per-connection parallelism we need to add a
-                // per-connection string.
-                // @ts-ignore
-                'ACCESSIBLE_OBJECTS_EVENT',
-                (): Promise&lt;void> => processHashesDETACHED(data)
-            );
-        }
-    );
+    WebsocketObj.addService(0, MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT, (data: unknown): void => {
+        // NETWORK DATA: Needs to be checked before use
+        // DECOUPLE the actual processing so that the event handler returns right away. This
+        // creates a response websocket message to the event-sending remote instance,
+        // resolving its event promise. Our processing should be decoupled from the event.
+        setTimeout(
+            serializeWithType,
+            0,
+            // Using a fixed string serializes across all connections, if there is more
+            // than one. That's probably desirable depending on the impact of system and
+            // network load. For per-connection parallelism we need to add a
+            // per-connection string.
+            // @ts-ignore
+            'ACCESSIBLE_OBJECTS_EVENT',
+            (): Promise&lt;void> => processHashesDETACHED(data)
+        );
+    });
 
     // Everything above is setup - the next line actually starts the importer. Tell the remote
     // instance's exporter to start sending us "accessible objects" events.
