@@ -21,10 +21,14 @@
  * using this type list only those links that had to be transferred from the remote instance.
  * @global
  * @typedef {Object} LinkedObjectsList
- * @property {SHA256Hash[]} references - Array of Reference objects
- * @property {SHA256Hash[]} idReferences - Array of Reference objects
- * @property {SHA256Hash[]} blobs - Array of SHA-256 hashes of binary files
- * @property {SHA256Hash[]} clobs - Array of SHA-256 hashes of UTF-8 text files
+ * @property {SHA256Hash[]} references - Array of SHA-256 hashes collected from {@link Reference}
+ * objects
+ * @property {SHA256Hash[]} idReferences - Array of SHA-256 hashes collected from
+ * {@link ReferenceToId} objects
+ * @property {SHA256Hash[]} blobs - Array of SHA-256 hashes of binary files collected from
+ * {@link ReferenceToBlob} objects
+ * @property {SHA256Hash[]} clobs - Array of SHA-256 hashes of UTF-8 text files collected from
+ * {@link ReferenceToClob} objects
  */
 export interface LinkedObjectsList {
     references: SHA256Hash[];
