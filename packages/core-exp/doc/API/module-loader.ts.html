@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -42,14 +40,6 @@
  * @private
  * @module
  */
-
-import {Module, SHA256Hash} from 'types';
-import {createMessageBus, MessageBusObj} from './message-bus';
-import {readUTF8TextFile} from './system/storage-base';
-import {getObjectByIdObj} from './storage-versioned-objects';
-import {serializeWithType} from './util/promise';
-import {systemLoader} from './system/module-loader';
-import {translateRealToVirtualPath} from './module-importer';
 
 /**
  * This is the return value of the
@@ -73,7 +63,7 @@ import {translateRealToVirtualPath} from './module-importer';
 export interface LoadModule {
     name: string;
     exports: unknown;
-    hash?: SHA256Hash;    // the concrete Module (and with it the code CLOB code file) for the name
+    hash?: SHA256Hash; // the concrete Module (and with it the code CLOB code file) for the name
     moduleDependencies: SHA256Hash[];
     namedDependencies: string[];
 }
@@ -88,10 +78,19 @@ export interface LoadModule {
  */
 interface ModuleCreationObj {
     id: string;
-    exports: Record&lt;string, unknown>;
+    exports: Record&lt;string, any>;
 }
 
-const MessageBus: MessageBusObj = createMessageBus('module-loader');
+import {Module, SHA256Hash} from '@OneCoreTypes';
+import {createMessageBus} from './message-bus';
+import {translateRealToVirtualPath} from './module-importer';
+import {getObjectByIdObj} from './storage-versioned-objects';
+import {systemLoader} from './system/module-loader';
+import {readUTF8TextFile} from './system/storage-base';
+import {serializeWithType} from './util/promise';
+import {isString} from './util/type-checks';
+
+const MessageBus = createMessageBus('module-loader');
 
 /**
  * Modules registered here may or may not have been loaded and/or initialized. All we have for
@@ -138,7 +137,7 @@ const loadedModulesCache: Map&lt;string, LoadModule> = new Map();
  * CommonJs require() statements
  * @returns {*} The export(s) of the module
  */
-export function requireModule (name: string): unknown {
+export function requireModule(name: string): unknown {
     const translatedPath = translateRealToVirtualPath(name);
 
     // We used the js-ending-stripped version of the name when filling the cache so we do the
@@ -164,7 +163,7 @@ export function requireModule (name: string): unknown {
  * @param {string} moduleName
  * @returns {Promise&lt;ModuleCreationObj>}
  */
-async function loadAndCompile (
+async function loadAndCompile(
     moduleCodeHash: SHA256Hash,
     moduleName: string
 ): Promise&lt;ModuleCreationObj> {
@@ -224,7 +223,7 @@ async function loadAndCompile (
  * @param {string} moduleName
  * @returns {Promise&lt;ModuleCreationObj>} Returns a promise that resolves with the Module object
  */
-async function loadScript (
+async function loadScript(
     moduleCodeHash: SHA256Hash,
     moduleName: string
 ): Promise&lt;ModuleCreationObj> {
@@ -237,7 +236,7 @@ async function loadScript (
 
     // This MUST remain one promise - the scriptLoaderCache needs to be set right away, not
     // after an asynchronous "await"!
-    const loaderPromise: Promise&lt;ModuleCreationObj> = loadAndCompile(moduleCodeHash, moduleName);
+    const loaderPromise = loadAndCompile(moduleCodeHash, moduleName);
 
     scriptLoaderCache.set(moduleCodeHash, loaderPromise);
 
@@ -253,30 +252,25 @@ async function loadScript (
  * @param {string} name
  * @returns {Promise&lt;ModuleCreationObj>}
  */
-async function loadModuleFromOneStorage (name: string): Promise&lt;LoadModule> {
-    // {Module, SHA256Hash}
-    const {obj: moduleObj, hash: moduleHash}: {obj: Module; hash: SHA256Hash} = await getObjectByIdObj(
-        {type: 'Module', name}
-    );
+async function loadModuleFromOneStorage(name: string): Promise&lt;LoadModule> {
+    const {obj: moduleObj, hash: moduleHash} = await getObjectByIdObj({
+        type: 'Module',
+        name
+    } as Module);
 
     // Before running the module to set its exports we need to make sure all its
     // dependencies are loaded, and we also need to collect the exact versions
     // (crypto-hashes) of the dependencies.
     // Recursion: All dependencies on other modules are listed in the Module object.
-    const dependencies: LoadModule[] = await Promise.all(
-        (moduleObj.requires || []).map((dep: string) => loadModule(dep))
-    );
+    const dependencies = await Promise.all((moduleObj.requires || []).map(dep => loadModule(dep)));
 
     // Collect names and/or hashes of modules the current module depends on. Merge the
     // results, they are all requirements and we just need all the hashes in a single
     // flat array. Modules for which we have a hash are not also included in the list of
     // named dependencies.
 
-    const moduleDependencies: SHA256Hash[] = dependencies.reduce(
-        (
-            accumulator: SHA256Hash[],
-            currentDep: LoadModule
-        ): SHA256Hash[] => {
+    const moduleDependencies = dependencies.reduce(
+        (accumulator, currentDep) => {
             if (currentDep.hash !== undefined &amp;&amp; !accumulator.includes(currentDep.hash)) {
                 accumulator.push(currentDep.hash);
             }
@@ -289,14 +283,11 @@ async function loadModuleFromOneStorage (name: string): Promise&lt;LoadModule> {
 
             return accumulator;
         },
-        []  // Can be empty => needs initial value
+        [] as SHA256Hash[] // Can be empty => needs initial value
     );
 
-    const namedDependencies: string[] = dependencies.reduce(
-        (
-            accumulator: string[],
-            currentDep: LoadModule
-        ): string[] => {
+    const namedDependencies = dependencies.reduce(
+        (accumulator, currentDep) => {
             // If there is a hash don't include the "@module/..." name since the
             // hash is the much more concrete piece of data for the same module.
             if (currentDep.hash === undefined &amp;&amp; !accumulator.includes(currentDep.name)) {
@@ -311,7 +302,7 @@ async function loadModuleFromOneStorage (name: string): Promise&lt;LoadModule> {
 
             return accumulator;
         },
-        []  // Can be empty => needs initial value
+        [] as string[] // Can be empty => needs initial value
     );
 
     // This check is for the type system and must not be placed before any other asynchronously
@@ -351,7 +342,7 @@ async function loadModuleFromOneStorage (name: string): Promise&lt;LoadModule> {
  * modules and hashes of the ONE Module objects that were loaded lead by the main module itself,
  * and its hash if it was a versioned ONE module.
  */
-async function loadModule (pathAndName: string): Promise&lt;LoadModule> {
+async function loadModule(pathAndName: string): Promise&lt;LoadModule> {
     const pathAndNameWithoutJsEnding = pathAndName.replace(/\.js$/, '');
 
     const cached = loadedModulesCache.get(pathAndNameWithoutJsEnding);
@@ -369,17 +360,17 @@ async function loadModule (pathAndName: string): Promise&lt;LoadModule> {
     const baseName = path.pop();
 
     switch (path[0]) {
-
         case '@one':
             moduleExports = await systemLoader(
                 // The leading './' is needed to prevent single words like "identity", which on
                 // node.js at least would not find './identity.js'.
                 './' +
-                // 'system' for platform-dependent modules, or 'util', 'storage', etc.
-                (path[1] === undefined ? '' : path[1] + '/') +
-                // Platforms like the browser, which may have to download a module via HTTP, may
-                // not find the module without the ".js" ending
-                baseName + '.js'
+                    // 'system' for platform-dependent modules, or 'util', 'storage', etc.
+                    (path[1] === undefined ? '' : path[1] + '/') +
+                    // Platforms like the browser, which may have to download a module via HTTP, may
+                    // not find the module without the ".js" ending
+                    baseName +
+                    '.js'
             );
             break;
 
@@ -390,7 +381,6 @@ async function loadModule (pathAndName: string): Promise&lt;LoadModule> {
         default:
             moduleExports = await systemLoader(pathAndName);
             break;
-
     }
 
     if (result === undefined) {
@@ -421,8 +411,8 @@ async function loadModule (pathAndName: string): Promise&lt;LoadModule> {
  * modules and hashes of the ONE Module objects that were loaded lead by the main module itself,
  * and its hash if it was a versioned ONE module.
  */
-export async function load (name: string): Promise&lt;LoadModule> {
-    if (typeof name !== 'string') {
+export async function load(name: string): Promise&lt;LoadModule> {
+    if (!isString(name)) {
         throw new TypeError('Mandatory parameter "name" must be a string');
     }
 

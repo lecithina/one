@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -61,14 +59,9 @@
  * @module
  */
 
-import {Module} from 'types';
-import {
-    FileCreation,
-    VersionedObjectResult,
-    WriteStorageApi
-} from './storage';
-
+import {Module} from '@OneCoreTypes';
 import {createMessageBus} from './message-bus';
+import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
 
 const MessageBus = createMessageBus('module-importer');
@@ -91,7 +84,7 @@ const MessageBus = createMessageBus('module-importer');
  * @param {string} name
  * @returns {string} Returns the translated path.
  */
-export function translateRealToVirtualPath (name: string): string {
+export function translateRealToVirtualPath(name: string): string {
     if (name.startsWith('one.core/lib/')) {
         // 'one.core/lib/...' is used to import core ONE files into an app that has ONE in
         // node_modules/one/. We don't use that path component, we only deal with our own relative
@@ -139,10 +132,10 @@ const REQUIRE_PLATFORM_REGEXP = new RegExp(/require\s*\(\s*["']([^"']+)["']\s*\)
  * @returns {string[]} Returns an array of strings with names of modules imported by
  * this module
  */
-function extractRequires (jsModuleCode: string): string[] {
+function extractRequires(jsModuleCode: string): string[] {
     const results: string[] = [];
 
-    let match: null | RegExpMatchArray;
+    let match;
 
     // noinspection AssignmentResultUsedJS
     while ((match = REQUIRE_PLATFORM_REGEXP.exec(jsModuleCode)) !== null) {
@@ -160,14 +153,14 @@ function extractRequires (jsModuleCode: string): string[] {
  * @static
  * @async
  * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
- * @param {Object} options - An object with options
+ * @param {object} options - An object with options
  * @param {string} options.moduleName - Name of the module (used by other modules and Plan creation
  * to import it). **It should create a namespace component path!**
  * @param {string} [options.version="1.0"] - Version of the module
  * @param {string} options.code - The entire Javascript code of the new module object (ready to run)
  * @returns {Promise&lt;VersionedObjectResult>}
  */
-export async function createObjects (
+export async function createObjects(
     WriteStorage: WriteStorageApi,
     {
         moduleName,
@@ -182,7 +175,7 @@ export async function createObjects (
     // Note: We only use the hash. The status - "new" or "exists" - is of no consequence,
     // because if the file already exists we cannot conclude that the exact same ONE module
     // also exists....
-    const clobResult: FileCreation = await WriteStorage.storeUTF8Clob(code);
+    const clobResult = await WriteStorage.storeUTF8Clob(code);
 
     // ...Still, if the exact same code already exists, log it, for now.
     if (clobResult.status === CREATION_STATUS.EXISTS) {
@@ -198,11 +191,11 @@ export async function createObjects (
         // required modules - "./" would look strange and incomprehensible since the actual
         // path is an implementation detail. So we hide the actual path in the ONE Module
         // objects.
-        name: '@module/' + (
+        name:
+            '@module/' +
             // We standardize on not having the .js ending in the Module object name property.
             // Focus is on the name, not the type (which always is the same).
-            moduleName.replace(/\.js$/, '')
-        ),
+            moduleName.replace(/\.js$/, ''),
         provides: [],
         requires: extractRequires(code),
         version,

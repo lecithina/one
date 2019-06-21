@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -40,12 +38,12 @@
  * @module
  */
 
+import {readdir as fsReaddir, readFile as fsReadFile} from 'fs';
 import {join} from 'path';
-import {readFile as fsReadFile, readdir as fsReaddir} from 'fs';
 import {promisify} from 'util';
 
+import {Module} from '@OneCoreTypes';
 import {createSingleObjectThroughPurePlan} from '../plan';
-import {Module} from 'types';
 import {VersionedObjectResult} from '../storage';
 
 const readFile = promisify(fsReadFile);
@@ -62,7 +60,7 @@ const readDir = promisify(fsReaddir);
  * @param {string} [directory='modules']
  * @returns {Promise&lt;VersionedObjectResult[]>}
  */
-export async function importJsModulesFromFs (
+export async function importJsModulesFromFs(
     directory: string = 'modules'
 ): Promise&lt;Array&lt;VersionedObjectResult&lt;Module>>> {
     const files = await readDir(directory);
@@ -70,9 +68,8 @@ export async function importJsModulesFromFs (
     // The "await" enables the try/catch for "Promise.all()"
     return await Promise.all(
         files
-        .filter((filename: string): boolean => filename.endsWith('.js'))
-        .map(
-            async (filename: string): Promise&lt;VersionedObjectResult&lt;Module>> => {
+            .filter(filename => filename.endsWith('.js'))
+            .map(async filename => {
                 const code = await readFile(join(directory, filename), 'utf8');
 
                 // Async. error stacktrace creation is handled by the outer function
@@ -86,8 +83,7 @@ export async function importJsModulesFromFs (
                         code
                     }
                 );
-            }
-        )
+            })
     );
 }
 </code></pre>

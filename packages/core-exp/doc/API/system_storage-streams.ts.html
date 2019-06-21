@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -41,7 +39,7 @@
  * @module
  */
 
-import {SHA256Hash} from 'types';
+import {SHA256Hash} from '@OneCoreTypes';
 import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 
 /**
@@ -56,19 +54,16 @@ export const USE_BASE64 = undefined;
 
 // OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
 // depending on the value of "encoding"
-export function createFileReadStream (
+export function createFileReadStream(
     hash: SHA256Hash,
     encoding?: undefined
 ): SimpleReadStream&lt;undefined>;
-export function createFileReadStream (
+export function createFileReadStream(
     hash: SHA256Hash,
     encoding: 'base64'
 ): SimpleReadStream&lt;'base64'>;
-export function createFileReadStream (
-    hash: SHA256Hash,
-    encoding: 'utf8'
-): SimpleReadStream&lt;'utf8'>;
-export function createFileReadStream (
+export function createFileReadStream(hash: SHA256Hash, encoding: 'utf8'): SimpleReadStream&lt;'utf8'>;
+export function createFileReadStream(
     hash: SHA256Hash,
     encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream&lt;undefined | 'base64' | 'utf8'>;
@@ -96,7 +91,7 @@ export function createFileReadStream (
  * file cannot be found
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  */
-export function createFileReadStream (hash: SHA256Hash, encoding?: any): SimpleReadStream&lt;any> {
+export function createFileReadStream(hash: SHA256Hash, encoding?: any): SimpleReadStream&lt;any> {
     throw new Error('dummy');
 }
 
@@ -111,7 +106,9 @@ export function createFileReadStream (hash: SHA256Hash, encoding?: any): SimpleR
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream (encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream {
+export function createFileWriteStream&lt;E extends undefined | 'base64' | 'utf8' = undefined>(
+    encoding?: E
+): SimpleWriteStream&lt;E> {
     throw new Error('dummy');
 }
 

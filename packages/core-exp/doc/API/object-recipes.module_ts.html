@@ -77,7 +77,7 @@ core-types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line10">line 10</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line8">line 8</a>
     </li></ul></dd>
     
 
@@ -168,7 +168,7 @@ is only one such string in the code and only one place to change it.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line37">line 37</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line30">line 30</a>
     </li></ul></dd>
     
 
@@ -244,7 +244,7 @@ to be sure there is only one such string in the code and only one place to chang
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line48">line 48</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line41">line 41</a>
     </li></ul></dd>
     
 
@@ -333,7 +333,7 @@ to be sure there is only one such string in the code and only one place to chang
 <div class="description">
     <p>Check if we have a recipe <em>in memory</em> for the given type string. The recipe must have been
 registered with the instance and loaded into memory, the function does not check for
-<a href="global.html#Recipe">Recipe objects</a> in storage.</p>
+Recipe objects in storage.</p>
 </div>
 
 
@@ -375,7 +375,7 @@ registered with the instance and loaded into memory, the function does not check
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line102">line 102</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line95">line 95</a>
     </li></ul></dd>
     
 
@@ -428,7 +428,7 @@ recipe consisting of an array of rules for.</p>
     
 
     
-    <h4 class="name" id=".ensureRecipe"><span class="type-signature">(static) </span>ensureRecipe<span class="signature">(type)</span><span class="type-signature"> &rarr; {<a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a>}</span></h4>
+    <h4 class="name" id=".ensureValidTypeName"><span class="type-signature">(static) </span>ensureValidTypeName<span class="signature">(type)</span><span class="type-signature"> &rarr; {OneObjectTypeNames}</span></h4>
     
 
     
@@ -490,7 +490,7 @@ recipe consisting of an array of rules for.</p>
     <p>Convenience function for the static type checker: Turns a generic &quot;string&quot; into a
 &quot;OneObjectTypeNames&quot;. Check if we have a recipe <em>in memory</em> for the given type string. The
 recipe must have been registered with the instance and loaded into memory, the function does
-not check for <a href="global.html#Recipe">Recipe objects</a> in storage. If we have the recipe the function
+not check for Recipe objects in storage. If we have the recipe the function
 returns the string, but now tagged as &quot;OneObjectTypeNames&quot; instead of as generic &quot;string&quot;.</p>
 </div>
 
@@ -533,7 +533,7 @@ returns the string, but now tagged as &quot;OneObjectTypeNames&quot; instead of 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line115">line 115</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line108">line 108</a>
     </li></ul></dd>
     
 
@@ -591,7 +591,7 @@ type that we have a recipe consisting of an array of rules for.</p>
 
 
     <p>Type: 
-<span class="param-type"><a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a></span>
+<span class="param-type">OneObjectTypeNames</span>
 
 </p>
 
@@ -610,7 +610,7 @@ type that we have a recipe consisting of an array of rules for.</p>
     
 
     
-    <h4 class="name" id=".getRecipe"><span class="type-signature">(static) </span>getRecipe<span class="signature">(type)</span><span class="type-signature"> &rarr; {<a href="global.html#Recipe">Recipe</a>}</span></h4>
+    <h4 class="name" id=".getRecipe"><span class="type-signature">(static) </span>getRecipe<span class="signature">(type)</span><span class="type-signature"> &rarr; {Recipe}</span></h4>
     
 
     
@@ -648,7 +648,7 @@ type that we have a recipe consisting of an array of rules for.</p>
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a></span>
+<span class="param-type">OneObjectTypeNames</span>
 |
 
 <span class="param-type">string</span>
@@ -672,7 +672,7 @@ type that we have a recipe consisting of an array of rules for.</p>
 
 
 <div class="description">
-    <p>Returns the <a href="global.html#Recipe">Recipe</a> object describing how a ONE object of the given type looks like.</p>
+    <p>Returns the Recipe object describing how a ONE object of the given type looks like.</p>
 <h3 id="example">Example</h3>
 <p>See <a href="object-recipes.module_ts.html#.addRecipeToRuntime">addRecipeToRuntime</a>
 for an example of a definition of a versioned ONE object. Using that example of a <code>Mailbox</code>
@@ -742,7 +742,7 @@ object the following code</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line135">line 135</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line131">line 131</a>
     </li></ul></dd>
     
 
@@ -799,7 +799,7 @@ object the following code</p>
 
 
     <p>Type: 
-<span class="param-type"><a href="global.html#Recipe">Recipe</a></span>
+<span class="param-type">Recipe</span>
 
 </p>
 
@@ -856,7 +856,7 @@ object the following code</p>
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#Recipe">Recipe</a></span>
+<span class="param-type">Recipe</span>
 
 
             
@@ -866,7 +866,7 @@ object the following code</p>
 
             
 
-            <td class="description last"><p>(Hopefully) a <a href="global.html#Recipe">ONE "Recipe" object</a></p></td>
+            <td class="description last"><p>(Hopefully) a ONE "Recipe" object</p></td>
         </tr>
 
     
@@ -886,7 +886,7 @@ a rule's &quot;itemprop&quot; string property we only guard against HTML-breakin
 against whitespace, and we don't check if any other recipes you refer to exist and a wide
 range of conceivable problems.</p>
 <p>A recipe for a ONE object type consists of arrays of objects describing the data properties.
-Allowed rule properties are explained in <a href="global.html#RecipeRule">RecipeRule</a>:</p>
+Allowed rule properties are explained in RecipeRule:</p>
 <h3 id="example">Example</h3>
 <p>The following code adds a recipe for a ONE object type &quot;Mailbox&quot;:</p>
 <pre class="prettyprint source lang-javascript"><code>import * as ObjectRecipes from 'one.core/lib/object-recipes';
@@ -961,7 +961,7 @@ fore readability, not present in the actual microdata):</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line188">line 188</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line184">line 184</a>
     </li></ul></dd>
     
 
@@ -1140,7 +1140,7 @@ throws an error, also if the given recipe does not pass a few basic tests</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line283">line 283</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line276">line 276</a>
     </li></ul></dd>
     
 
@@ -1304,7 +1304,7 @@ object the following call would return <code>true</code> and the output would be
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line298">line 298</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line291">line 291</a>
     </li></ul></dd>
     
 
@@ -1381,7 +1381,7 @@ otherwise.</p>
     
 
     
-    <h4 class="name" id=".ensureVersionedObjectTypeName"><span class="type-signature">(static) </span>ensureVersionedObjectTypeName<span class="signature">(type)</span><span class="type-signature"> &rarr; {<a href="global.html#OneVersionedObjectTypeNames">OneVersionedObjectTypeNames</a>}</span></h4>
+    <h4 class="name" id=".ensureVersionedObjectTypeName"><span class="type-signature">(static) </span>ensureVersionedObjectTypeName<span class="signature">(type)</span><span class="type-signature"> &rarr; {OneVersionedObjectTypeNames}</span></h4>
     
 
     
@@ -1440,7 +1440,7 @@ otherwise.</p>
 
 
 <div class="description">
-    <p>A dynamic type check to turn a <code>string</code> into a <a href="global.html#OneVersionedObjectTypeNames">OneVersionedObjectTypeNames</a>.</p>
+    <p>A dynamic type check to turn a <code>string</code> into a OneVersionedObjectTypeNames.</p>
 </div>
 
 
@@ -1482,7 +1482,7 @@ otherwise.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line329">line 329</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line322">line 322</a>
     </li></ul></dd>
     
 
@@ -1534,13 +1534,13 @@ otherwise.</p>
         
 <div class="param-desc">
     <p>Returns the input string but now typed as
-<a href="global.html#OneVersionedObjectTypeNames">OneVersionedObjectTypeNames</a></p>
+OneVersionedObjectTypeNames</p>
 </div>
 
 
 
     <p>Type: 
-<span class="param-type"><a href="global.html#OneVersionedObjectTypeNames">OneVersionedObjectTypeNames</a></span>
+<span class="param-type">OneVersionedObjectTypeNames</span>
 
 </p>
 
@@ -1559,7 +1559,7 @@ otherwise.</p>
     
 
     
-    <h4 class="name" id=".getKnownTypes"><span class="type-signature">(static) </span>getKnownTypes<span class="signature">()</span><span class="type-signature"> &rarr; {Array.&lt;<a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a>>}</span></h4>
+    <h4 class="name" id=".getKnownTypes"><span class="type-signature">(static) </span>getKnownTypes<span class="signature">()</span><span class="type-signature"> &rarr; {Array.&lt;OneObjectTypeNames>}</span></h4>
     
 
     
@@ -1613,7 +1613,7 @@ an instance are automatically loaded this should match the registered types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line345">line 345</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line340">line 340</a>
     </li></ul></dd>
     
 
@@ -1647,7 +1647,7 @@ ONE object types.</p>
 
 
     <p>Type: 
-<span class="param-type">Array.&lt;<a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a>></span>
+<span class="param-type">Array.&lt;OneObjectTypeNames></span>
 
 </p>
 
@@ -1666,7 +1666,7 @@ ONE object types.</p>
     
 
     
-    <h4 class="name" id=".resolveRuleInheritance"><span class="type-signature">(static) </span>resolveRuleInheritance<span class="signature">(source)</span><span class="type-signature"> &rarr; {<a href="global.html#RecipeRule">RecipeRule</a>}</span></h4>
+    <h4 class="name" id=".resolveRuleInheritance"><span class="type-signature">(static) </span>resolveRuleInheritance<span class="signature">(source)</span><span class="type-signature"> &rarr; {RecipeRule}</span></h4>
     
 
     
@@ -1704,7 +1704,7 @@ ONE object types.</p>
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#RecipeRule">RecipeRule</a></span>
+<span class="param-type">RecipeRule</span>
 
 
             
@@ -1726,7 +1726,7 @@ property to inherit properties of the linked named rule</p></td>
 
 
 <div class="description">
-    <p><a href="global.html#RecipeRule">RecipeRule</a> objects in <a href="global.html#Recipe">Recipes</a> can link to other RecipeRule objects
+    <p>RecipeRule objects in Recipes can link to other RecipeRule objects
 in the same recipe by name. They inherit all properties of the linked rule, but any
 properties defined in the linking rule override or add to what is inherited from the linked
 rule.</p>
@@ -1771,7 +1771,7 @@ rule.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line361">line 361</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line356">line 356</a>
     </li></ul></dd>
     
 
@@ -1798,14 +1798,14 @@ rule.</p>
 
         
 <div class="param-desc">
-    <p>Returns a new <a href="global.html#RecipeRule">RecipeRule</a> if the source rule links to a named
+    <p>Returns a new RecipeRule if the source rule links to a named
 rule to inherit from, otherwise returns the source rule itself</p>
 </div>
 
 
 
     <p>Type: 
-<span class="param-type"><a href="global.html#RecipeRule">RecipeRule</a></span>
+<span class="param-type">RecipeRule</span>
 
 </p>
 

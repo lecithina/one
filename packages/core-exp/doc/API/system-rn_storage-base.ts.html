@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>JSDoc: Source: system-react-native/storage-base.ts</title>
+    <title>JSDoc: Source: system-rn/storage-base.ts</title>
 
     <script src="scripts/prettify/prettify.js"> </script>
     <script src="scripts/prettify/lang-css.js"> </script>
@@ -17,7 +17,7 @@
 
 <div id="main">
 
-    <h1 class="page-title">Source: system-react-native/storage-base.ts</h1>
+    <h1 class="page-title">Source: system-rn/storage-base.ts</h1>
 
     
 
@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @author Maximilian Wisgickl &lt;wisgicklma@gmail.com>
  * @copyright REFINIO GmbH 2017 and Maximilian Wisgickl 2017
@@ -52,19 +50,18 @@
  * platform-independent.
  */
 
+import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
-
-import {OneUnversionedObjectTypes, SHA256Hash} from 'types';
-import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage';
-import {createCryptoHash} from './crypto-helpers';
-import {getTypeFromMicrodata} from '../util/object';
+import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
 import {
     CREATION_STATUS,
     decorateAsFileNotFoundError,
     StorageDirTypes
 } from '../storage-base-common';
+import {getTypeFromMicrodata} from '../util/object';
 import {isHash} from '../util/type-checks';
+import {createCryptoHash} from './crypto-helpers';
 
 const {
     exists: fileExists,
@@ -96,7 +93,7 @@ const STORAGE_DIR: Record&lt;string, string> = {
  * @returns {StorageDirTypes} Returns the storage directory for the given storage type
  * @throws {Error} Throws an error if the database has not yet been initialized
  */
-export function getStorageDirs (type: StorageDirTypes): string {
+export function getStorageDirs(type: StorageDirTypes): string {
     if (STORAGE_DIR.objects === '') {
         throw new Error('Storage not initialized');
     }
@@ -113,11 +110,11 @@ export function getStorageDirs (type: StorageDirTypes): string {
  * @param {...string} directories
  * @returns {Promise&lt;undefined>}
  */
-async function mkDirs (...directories: string[]): Promise&lt;void> {
+async function mkDirs(...directories: string[]): Promise&lt;void> {
     // We don't just return the promise because this is a syntactically cheap way to return
     // the promised (no pun intended) undefined (void) for success
     await Promise.all(
-        directories.map(async (directory: string) => {
+        directories.map(async directory => {
             // try/catch instead of using normal promise.catch(err => ...) because it creates
             // the better stack trace in case of failure, plus overall Javascript development
             // seems to go in a direction where the original promise syntax will be used less
@@ -140,16 +137,12 @@ async function mkDirs (...directories: string[]): Promise&lt;void> {
  * @param {...string} directories
  * @returns {Promise&lt;undefined>}
  */
-async function wipeStorageFn (...directories: string[]): Promise&lt;void> {
+async function wipeStorageFn(...directories: string[]): Promise&lt;void> {
     await Promise.all(
-        directories.map(
-            async (directory: string) => {
-                const files: string[] = await ls(directory);
-                await Promise.all(
-                    files.map((file: string) => unlink(directory + '/' + file))
-                );
-            }
-        )
+        directories.map(async directory => {
+            const files: string[] = await ls(directory);
+            await Promise.all(files.map(file => unlink(directory + '/' + file)));
+        })
     );
 }
 
@@ -169,7 +162,7 @@ async function wipeStorageFn (...directories: string[]): Promise&lt;void> {
  * @returns {Promise&lt;undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
-export async function initStorage (
+export async function initStorage(
     instanceIdHash: SHA256Hash,
     createIfMissing: boolean = false,
     wipeStorage: boolean = false,
@@ -203,9 +196,7 @@ export async function initStorage (
     await mkDirs(...Object.keys(STORAGE_DIR).map(key => STORAGE_DIR[key]));
 
     if (wipeStorage) {
-        await wipeStorageFn(
-            ...Object.keys(STORAGE_DIR).map(key => STORAGE_DIR[key])
-        );
+        await wipeStorageFn(...Object.keys(STORAGE_DIR).map(key => STORAGE_DIR[key]));
     }
 }
 
@@ -221,7 +212,7 @@ export async function initStorage (
  * @throws {Error} Throws an `Error` whose name property is 'FileNotFoundError' if the file
  * cannot be found
  */
-export async function readUTF8TextFile (
+export async function readUTF8TextFile(
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise&lt;string> {
@@ -255,15 +246,15 @@ export async function readUTF8TextFile (
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR
  * @param {StorageDirTypes} [type='objects']
- * @returns {Promise&lt;ObjectCreationStatus>} A promise resolving with the enum-type
+ * @returns {Promise&lt;FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
  */
-export async function writeUTF8TextFile (
+export async function writeUTF8TextFile(
     contents: string,
     filename: string,
     type: StorageDirTypes = 'objects'
-): Promise&lt;ObjectCreationStatus> {
+): Promise&lt;FileCreationStatus> {
     if (filename === undefined) {
         throw new TypeError('No filename given');
     }
@@ -301,16 +292,16 @@ export async function writeUTF8TextFile (
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR
  * @param {('version-maps' | 'reverse-maps')} type
- * @returns {Promise&lt;ObjectCreationStatus>} A promise resolving with the enum-type
+ * @returns {Promise&lt;FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-export async function writeUTF8SystemMapFile (
+export async function writeUTF8SystemMapFile(
     contents: string,
     filename: string,
     type: 'version-maps' | 'reverse-maps'
-): Promise&lt;ObjectCreationStatus> {
+): Promise&lt;FileCreationStatus> {
     if (filename === undefined) {
         throw new TypeError('No filename given');
     }
@@ -340,17 +331,17 @@ export async function writeUTF8SystemMapFile (
  * @param {string} contents
  * @param {string} filename - Plain filename without directory
  * @param {('reverse-maps'|'version-maps')} type
- * @returns {Promise&lt;ObjectCreationStatus>} A promise resolving with the enum-type
+ * @returns {Promise&lt;FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method - for the purposes of ONE, a contents change indeed creates a "new file"
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-export async function appendUTF8SystemMapFile (
+export async function appendUTF8SystemMapFile(
     contents: string,
     filename: string,
     type: 'reverse-maps' | 'version-maps'
-): Promise&lt;ObjectCreationStatus> {
+): Promise&lt;FileCreationStatus> {
     if (contents === undefined) {
         throw new TypeError('No contents given');
     }
@@ -386,13 +377,12 @@ export async function appendUTF8SystemMapFile (
  * @throws {Error} Throws an `Error` whose name property is 'FileNotFoundError' if the file
  * cannot be found
  */
-export async function getNCharacters (
+export async function getNCharacters(
     filename: string,
     position: number = 0,
     length: number = 100
 ): Promise&lt;string> {
-    const value: string = await readUTF8TextFile(filename);
-
+    const value = await readUTF8TextFile(filename);
     return value.substr(position, length);
 }
 
@@ -404,7 +394,7 @@ export async function getNCharacters (
  * @returns {Promise&lt;boolean>}
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-export async function exists (
+export async function exists(
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise&lt;boolean> {
@@ -421,7 +411,7 @@ export async function exists (
  * @async
  * @returns {Promise&lt;string[]>}
  */
-export async function listAllObjectHashes (): Promise&lt;SHA256Hash[]> {
+export async function listAllObjectHashes(): Promise&lt;SHA256Hash[]> {
     // The "await" (some day) allows a complete async. stacktrace
     return await ls(STORAGE_DIR.objects);
 }
@@ -431,7 +421,7 @@ export async function listAllObjectHashes (): Promise&lt;SHA256Hash[]> {
  * @async
  * @returns {Promise&lt;string[]>}
  */
-export async function listAllIdHashes (): Promise&lt;SHA256Hash[]> {
+export async function listAllIdHashes(): Promise&lt;SHA256Hash[]> {
     // The "await" (some day) allows a complete async. stacktrace
     return await ls(STORAGE_DIR['version-maps']);
 }
@@ -441,7 +431,7 @@ export async function listAllIdHashes (): Promise&lt;SHA256Hash[]> {
  * @async
  * @returns {Promise&lt;string[]>}
  */
-export async function listAllReverseMapNames (): Promise&lt;string[]> {
+export async function listAllReverseMapNames(): Promise&lt;string[]> {
     // The "await" (some day) allows a complete async. stacktrace
     return await ls(STORAGE_DIR['reverse-maps']);
 }
@@ -455,11 +445,8 @@ export async function listAllReverseMapNames (): Promise&lt;string[]> {
  * @returns {Promise&lt;string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
  * if the given string does not look like ONE object microdata
  */
-export async function getFileType (
-    hash: SHA256Hash
-): Promise&lt;string | 'BINARY'> {
-    const firstChars: string = await getNCharacters(hash);
-
+export async function getFileType(hash: SHA256Hash): Promise&lt;string | 'BINARY'> {
+    const firstChars = await getNCharacters(hash);
     return getTypeFromMicrodata(firstChars);
 }
 
@@ -476,15 +463,14 @@ export async function getFileType (
  * @param {string} str - A UTF-8 string
  * @returns {Promise&lt;FileCreation>} A promise with the result of the object creation.
  */
-export async function storeUTF8Clob (str: string): Promise&lt;FileCreation> {
+export async function storeUTF8Clob(str: string): Promise&lt;FileCreation> {
     if (str === undefined || str.length === 0) {
         throw new TypeError('String undefined or it has zero length');
     }
 
     // The name for the microdata object is the crypto-hash over its text representation
-    const hash: SHA256Hash = await createCryptoHash(str);
-
-    const status: ObjectCreationStatus = await writeUTF8TextFile(str, hash);
+    const hash = await createCryptoHash(str);
+    const status = await writeUTF8TextFile(str, hash);
 
     return {
         hash,
@@ -504,7 +490,7 @@ export async function storeUTF8Clob (str: string): Promise&lt;FileCreation> {
  * @returns {Promise&lt;UnversionedObjectResult[]>} A promise with the result of the object
  * creation.
  */
-export function storeUnversionedObjects&lt;T extends OneUnversionedObjectTypes> (
+export function storeUnversionedObjects&lt;T extends OneUnversionedObjectTypes>(
     _objs: ReadonlyArray&lt;T>
 ): Promise&lt;Array&lt;UnversionedObjectResult&lt;T>>> {
     return Promise.reject(new Error('Not implemented'));

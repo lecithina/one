@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @author Maximilian Wisgickl &lt;wisgicklma@gmail.com>
  * @copyright REFINIO GmbH &amp; Maximilian Wisgickl 2017
@@ -40,8 +38,6 @@
  * @private
  * @module
  */
-
-import {OneObjectTypeNamesAndBinaryAndUTF8, Reference, SHA256Hash} from 'types';
 
 /**
  * Options object for Chum importer function
@@ -92,7 +88,7 @@ export type AccessibleObjectsList = [
     SHA256Hash,
     OneObjectTypeNamesAndBinaryAndUTF8,
     null | SHA256Hash[]
-    ];
+];
 
 /**
  * @typedef {Object} AccessibleObjectsEventData
@@ -129,6 +125,8 @@ export interface ChumListOfTransfers {
     objects: Reference[];
     hashes: SHA256Hash[];
 }
+
+import {OneObjectTypeNamesAndBinaryAndUTF8, Reference, SHA256Hash} from '@OneCoreTypes';
 
 /**
  * @static

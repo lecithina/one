@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -40,15 +38,27 @@
  * @module
  */
 
-import {AnyFunction, SHA256Hash} from 'types';
-import {ExporterStats} from './chum-exporter';
-import {WebsocketPromisifierAPI} from './websocket-promisifier';
-import {TrackingPromiseObj} from './util/promise';
+/**
+ * Options for Chum's `createOnAuthenticatedFn` function which creates the function called after
+ * the remote side has authenticated itself.
+ * @typedef {Object} ChumOnAuthenticatedOpts
+ */
+export type ChumOnAuthenticatedOpts = {
+    WebsocketObj: WebsocketPromisifierAPI;
+    exporterTracker: TrackingPromiseObj&lt;void>;
+    authenticationTracker: TrackingPromiseObj&lt;SHA256Hash>;
+    findObjectsTracker: TrackingPromiseObj&lt;void>;
+    exporterStats: ExporterStats;
+    logSentObject: (hash: SHA256Hash) => void;
+    logSentBlob: (hash: SHA256Hash) => void;
+    logError: (error: Error) => void;
+    localKeepRunningSetting: boolean;
+};
+
+import {AnyFunction, SHA256Hash} from '@OneCoreTypes';
 import {MESSAGE_TYPES} from './chum-base';
-import {
-    createFindAccessibleObjects,
-    FindAccessibleObjectsFn
-} from './chum-exporter-find-objects';
+import {ExporterStats} from './chum-exporter';
+import {createFindAccessibleObjects} from './chum-exporter-find-objects';
 import {
     createAcknowledgeFn,
     createRunFindAccessibleObjectsFn,
@@ -56,21 +66,17 @@ import {
     createSendObjectFn,
     createSendRecipeFn
 } from './chum-exporter-service-functions';
-import {
-    createNeverFailAsyncErrorWrapper,
-    createRethrowingAsyncErrorWrapper,
-    NeverFailAsyncErrorWrappedFn,
-    NeverFailAsyncErrorWrapper,
-    RethrowingAsyncErrorWrapper
-} from './util/function';
-import {createMessageBus, MessageBusObj} from './message-bus';
+import {createMessageBus} from './message-bus';
+import {createNeverFailAsyncErrorWrapper, createRethrowingAsyncErrorWrapper} from './util/function';
+import {TrackingPromiseObj} from './util/promise';
+import {WebsocketPromisifierAPI} from './websocket-promisifier';
 
-const MessageBus: MessageBusObj = createMessageBus('chum-exporter');
+const MessageBus = createMessageBus('chum-exporter');
 
 /**
  * @static
  * @function
- * @param {Object} options - An object with options
+ * @param {object} options - An object with options
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
  * @param {TrackingPromiseObj} options.exporterTracker
  * @param {TrackingPromiseObj} options.authenticationTracker
@@ -84,7 +90,7 @@ const MessageBus: MessageBusObj = createMessageBus('chum-exporter');
  * authentication and that then removes the authentication service and sets up the actual
  * exporter services
  */
-export const createOnAuthenticatedFn = ({
+export function createOnAuthenticatedFn({
     WebsocketObj,
     exporterTracker,
     authenticationTracker,
@@ -94,194 +100,166 @@ export const createOnAuthenticatedFn = ({
     logSentBlob,
     logError,
     localKeepRunningSetting
-}: {
-    WebsocketObj: WebsocketPromisifierAPI;
-    exporterTracker: TrackingPromiseObj&lt;void>;
-    authenticationTracker: TrackingPromiseObj&lt;SHA256Hash>;
-    findObjectsTracker: TrackingPromiseObj&lt;void>;
-    exporterStats: ExporterStats;
-    logSentObject: (hash: SHA256Hash) => void;
-    logSentBlob: (hash: SHA256Hash) => void;
-    logError: (error: Error) => void;
-    localKeepRunningSetting: boolean;
-}): (hash: SHA256Hash) => void => (
-    remotePersonIdHash: SHA256Hash
-): void => {
-    MessageBus.send('log', 'onAuthenticated: ' + remotePersonIdHash);
+}: ChumOnAuthenticatedOpts): (hash: SHA256Hash) => void {
+    return (remotePersonIdHash: SHA256Hash): void => {
+        MessageBus.send('log', 'onAuthenticated: ' + remotePersonIdHash);
 
-    // The remote instance gets only one chance to call the authentication service
-    WebsocketObj.removeService(0, MESSAGE_TYPES.AUTHENTICATE);
+        // The remote instance gets only one chance to call the authentication service
+        WebsocketObj.removeService(0, MESSAGE_TYPES.AUTHENTICATE);
 
-    // TWO IN ONE (multi-purpose data structure)
-    // Declared in this module because it is used by several functions (services). Keys are object
-    // hashes, values are boolean, i.e. true or false.
-    // 1. The key alone is for the actual core function, to determine if a given has is accessible
-    //    (Map's has(hash) function is used).
-    // 2. The boolean value is set to false initially and indicates whether the remote instance
-    //    acknowledged processing this hash.
-    const accessibleHashes: Map&lt;SHA256Hash, boolean> = new Map();
+        // TWO IN ONE (multi-purpose data structure)
+        // Declared in this module because it is used by several functions (services). Keys are
+        // object hashes, values are boolean, i.e. true or false. 1. The key alone is for the
+        // actual core function, to determine if a given has is accessible (Map's has(hash)
+        // function is used). 2. The boolean value is set to false initially and indicates whether
+        // the remote instance acknowledged processing this hash.
+        const accessibleHashes: Map&lt;SHA256Hash, boolean> = new Map();
 
-    // Returns a boolean indicating whether or not the hash was added
-    const addAccessible = (hash: SHA256Hash): boolean => {
-        // Duplicates are possible because the object graph iterator only prevents duplicates
-        // within each graph, but a new iterator is created for each Access[Mutable] object, and
-        // the object graphs they point to may overlap
-        if (accessibleHashes.has(hash)) {
-            return false;  // Hash was not added
+        // Returns a boolean indicating whether or not the hash was added
+        function addAccessible(hash: SHA256Hash): boolean {
+            // Duplicates are possible because the object graph iterator only prevents duplicates
+            // within each graph, but a new iterator is created for each Access[Mutable] object, and
+            // the object graphs they point to may overlap
+            if (accessibleHashes.has(hash)) {
+                return false; // Hash was not added
+            }
+
+            accessibleHashes.set(hash, false);
+            exporterStats.nrOfAccessible += 1;
+            return true; // Hash was added
         }
 
-        accessibleHashes.set(hash, false);
-        exporterStats.nrOfAccessible += 1;
-        return true;  // Hash was added
-    };
+        function getAccessibleHashStatus(hash: SHA256Hash): void | boolean {
+            return accessibleHashes.get(hash);
+        }
 
-    const getAccessibleHashStatus = (hash: SHA256Hash): void | boolean => accessibleHashes.get(hash);
+        function addUnacknowledged(hash: SHA256Hash): void {
+            exporterStats.sentWaitingForImporterAck.add(hash);
+        }
 
-    const addUnacknowledged = (hash: SHA256Hash): void => {
-        exporterStats.sentWaitingForImporterAck.add(hash);
-    };
+        let iteratorDone = false;
+        findObjectsTracker.promise
+            .catch(ignore => undefined)
+            .then(() => {
+                iteratorDone = true;
+            });
 
-    let iteratorDone = false;
-    findObjectsTracker.promise
-    .catch(ignore => undefined)
-    .then(() => {
-        iteratorDone = true;
-    });
+        // The chum-exporter-iterator function collecting accessible hashes and sending them to the
+        // remote importer wants to know about acknowledgements and the resulting sizes of the two
+        // structures for accessible hashes and for unacknowledged (files were actually sent)
+        // hashes.
+        const onAckSubscribers: Set&lt;(a: number, b: number) => void> = new Set();
 
-    // The chum-exporter-iterator function collecting accessible hashes and sending them to the
-    // remote importer wants to know about acknowledgements and the resulting sizes of the two
-    // structures for accessible hashes and for unacknowledged (files were actually sent) hashes.
-    const onAckSubscribers: Set&lt;(a: number, b: number) => void> = new Set();
-    const subscribeToOnAcknowledgeMsg = (fn: (a: number, b: number) => void): void => {
-        onAckSubscribers.add(fn);
-    };
-    const onAcknowledgeMsg = (hashesAcknowledgedByRemote: ReadonlyArray&lt;SHA256Hash>): void => {
-        MessageBus.send(
-            'log', 'onAcknowledgeMsg: [' + hashesAcknowledgedByRemote.join(',') + ']'
-        );
+        function subscribeToOnAcknowledgeMsg(fn: (a: number, b: number) => void): void {
+            onAckSubscribers.add(fn);
+        }
 
-        hashesAcknowledgedByRemote.forEach((hash: SHA256Hash): void => {
-            exporterStats.sentWaitingForImporterAck.delete(hash);
-            accessibleHashes.set(hash, true);
-
-            exporterStats.nrOfAcknowledged += 1;
-
-            // Inform subscribers about how many entries there still are
-            onAckSubscribers.forEach((fn: (a: number, b: number) => void): void =>
-                fn(
-                    exporterStats.nrOfAccessible - exporterStats.nrOfAcknowledged,
-                    exporterStats.sentWaitingForImporterAck.size
-                )
+        function onAcknowledgeMsg(hashesAcknowledgedByRemote: ReadonlyArray&lt;SHA256Hash>): void {
+            MessageBus.send(
+                'log',
+                'onAcknowledgeMsg: [' + hashesAcknowledgedByRemote.join(',') + ']'
             );
-        });
+
+            hashesAcknowledgedByRemote.forEach((hash: SHA256Hash): void => {
+                exporterStats.sentWaitingForImporterAck.delete(hash);
+                accessibleHashes.set(hash, true);
+
+                exporterStats.nrOfAcknowledged += 1;
+
+                // Inform subscribers about how many entries there still are
+                onAckSubscribers.forEach((fn: (a: number, b: number) => void): void =>
+                    fn(
+                        exporterStats.nrOfAccessible - exporterStats.nrOfAcknowledged,
+                        exporterStats.sentWaitingForImporterAck.size
+                    )
+                );
+            });
+
+            // End condition #3
+            // 1. We stop when a full synchronization has been achieved (keepRunning is false)
+            // 2. Storage iteration over all accessible root nodes is finished and all accessible
+            //    hashes have been reported to the remote instance via events (iteratorDone)
+            // 3. All accessible hashes sent to the remote importer (the hashes, not the files)
+            //    were acknowledged by the remote instance (whether transferred or not needed)
+            if (
+                !localKeepRunningSetting &amp;&amp;
+                iteratorDone &amp;&amp;
+                exporterStats.nrOfAccessible === exporterStats.nrOfAcknowledged
+            ) {
+                exporterTracker.resolve();
+            }
+        }
 
         // End condition #3
-        // 1. We stop when a full synchronization has been achieved (keepRunning is false)
-        // 2. Storage iteration over all accessible root nodes is finished and all accessible
-        //    hashes have been reported to the remote instance via events (iteratorDone)
-        // 3. All accessible hashes sent to the remote importer (the hashes, not the files)
-        //    were acknowledged by the remote instance (whether transferred or not needed)
-        if (
-            !localKeepRunningSetting &amp;&amp;
-            iteratorDone &amp;&amp;
-            exporterStats.nrOfAccessible === exporterStats.nrOfAcknowledged
-        ) {
-            exporterTracker.resolve();
+        // Callback for all functions not called from here, but which are exporter functions. It is
+        // like a human organisational structure where you are responsible for employees but the
+        // work they do is for and controlled by somebody else. We give them this function to also
+        // report any problems to us. In our context they work for the customer (the remote
+        // instance sending requests to us), but we sure want to remain in control of them overall.
+        function onServiceError(err: Error): void {
+            // No logError() here because this happens at the end of the create() function which
+            // "await"s the promise
+            exporterTracker.reject(err);
         }
+
+        // Create an exception-intercepting wrapper function for functions we manage but that
+        // are invoked by the remote instance through the websocket-promisifier connection. The
+        // actual caller only gets a generic error message, the place where the error must be
+        // handled is here, however.
+        const serviceFnErrorWrapper = createRethrowingAsyncErrorWrapper(onServiceError);
+
+        function onIteratorError(err: Error): void {
+            logError(err);
+            // This also rejects the exporterTracker promise (set up in the parent create()
+            // function), and since the iterator listens on exporterTracker promise it stops itself.
+            findObjectsTracker.reject(err);
+        }
+
+        // A second error wrapper function that prevents exceptions from being thrown. This is
+        // for fully detached functions started by service functions, whose exceptions would
+        // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
+        const iteratorErrorWrapper = createNeverFailAsyncErrorWrapper(onIteratorError);
+
+        // The main part of the MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST event handler
+        // runs decoupled from the actual event handler through setTimeout. Since that means the
+        // service function loses control
+        const detachedFindAccessibleObjFn = iteratorErrorWrapper(
+            createFindAccessibleObjects(
+                WebsocketObj,
+                addAccessible,
+                subscribeToOnAcknowledgeMsg,
+                remotePersonIdHash,
+                exporterTracker,
+                findObjectsTracker,
+                logError
+            )
+        );
+
+        const services: Array&lt;[number, AnyFunction]> = [
+            [
+                MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
+                createRunFindAccessibleObjectsFn(
+                    detachedFindAccessibleObjFn,
+                    localKeepRunningSetting
+                )
+            ],
+            [MESSAGE_TYPES.RECIPE, createSendRecipeFn(logSentObject)],
+            [
+                MESSAGE_TYPES.GET_OBJECT,
+                createSendObjectFn(logSentObject, getAccessibleHashStatus, addUnacknowledged)
+            ],
+            [
+                MESSAGE_TYPES.GET_BLOB,
+                createSendBlobFn(logSentBlob, getAccessibleHashStatus, addUnacknowledged)
+            ],
+            [MESSAGE_TYPES.ACKNOWLEDGE, createAcknowledgeFn(onAcknowledgeMsg)]
+        ];
+
+        services.forEach(([id, fn]) => WebsocketObj.addService(0, id, serviceFnErrorWrapper(fn)));
+
+        authenticationTracker.resolve(remotePersonIdHash);
     };
-
-    // End condition #3
-    // Callback for all functions not called from here, but which are exporter functions. It is
-    // like a human organisational structure where you are responsible for employees but the work
-    // they do is for and controlled by somebody else. We give them this function to also report
-    // any problems to us. In our context they work for the customer (the remote instance
-    // sending requests to us), but we sure want to remain in control of them overall.
-    const onServiceError = (err: Error): void => {
-        // No logError() here because this happens at the end of the create() function which
-        // "await"s the promise
-        exporterTracker.reject(err);
-    };
-
-    // Create an exception-intercepting wrapper function for functions we manage but that
-    // are invoked by the remote instance through the websocket-promisifier connection. The
-    // actual caller only gets a generic error message, the place where the error must be
-    // handled is here, however.
-    const serviceFnErrorWrapper: RethrowingAsyncErrorWrapper = createRethrowingAsyncErrorWrapper(
-        onServiceError
-    );
-
-    const onIteratorError = (err: Error): void => {
-        logError(err);
-        // This also rejects the exporterTracker promise (set up in the parent create()
-        // function), and since the iterator listens on exporterTracker promise it stops itself.
-        findObjectsTracker.reject(err);
-    };
-
-    // A second error wrapper function that prevents exceptions from being thrown. This is
-    // for fully detached functions started by service functions, whose exceptions would
-    // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
-    const iteratorErrorWrapper: NeverFailAsyncErrorWrapper = createNeverFailAsyncErrorWrapper(
-        onIteratorError);
-
-    // The main part of the MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST event handler
-    // runs decoupled from the actual event handler through setTimeout. Since that means the
-    // service function loses control
-    const detachedFindAccessibleObjFn: NeverFailAsyncErrorWrappedFn&lt;FindAccessibleObjectsFn> = iteratorErrorWrapper(
-        createFindAccessibleObjects(
-            WebsocketObj,
-            addAccessible,
-            subscribeToOnAcknowledgeMsg,
-            remotePersonIdHash,
-            exporterTracker,
-            findObjectsTracker,
-            logError
-        )
-    );
-
-    const services: Array&lt;[number, AnyFunction]> = [
-        [
-            MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-            createRunFindAccessibleObjectsFn(
-                detachedFindAccessibleObjFn,
-                localKeepRunningSetting
-            )
-        ],
-        [
-            MESSAGE_TYPES.RECIPE,
-            createSendRecipeFn(
-                logSentObject
-            )
-        ],
-        [
-            MESSAGE_TYPES.GET_OBJECT,
-            createSendObjectFn(
-                logSentObject,
-                getAccessibleHashStatus,
-                addUnacknowledged
-            )
-        ],
-        [
-            MESSAGE_TYPES.GET_BLOB,
-            createSendBlobFn(
-                logSentBlob,
-                getAccessibleHashStatus,
-                addUnacknowledged
-            )
-        ],
-        [
-            MESSAGE_TYPES.ACKNOWLEDGE,
-            createAcknowledgeFn(
-                onAcknowledgeMsg
-            )
-        ]
-    ];
-
-    services.forEach(
-        ([id, fn]) => WebsocketObj.addService(0, id, serviceFnErrorWrapper(fn))
-    );
-
-    authenticationTracker.resolve(remotePersonIdHash);
-};
+}
 </code></pre>
         </article>
     </section>

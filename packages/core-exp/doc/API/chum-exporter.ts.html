@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -82,16 +80,16 @@ export interface ExporterStats {
     nrOfAcknowledged: number;
 }
 
-import {SHA256Hash} from 'types';
+import {SHA256Hash} from '@OneCoreTypes';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 import {MESSAGE_TYPES} from './chum-base';
 import {createOnAuthenticatedFn} from './chum-exporter-authenticator';
 import {createAuthenticateFn} from './chum-exporter-service-functions';
 import {createRethrowingAsyncErrorWrapper} from './util/function';
-import {createMessageBus, MessageBusObj} from './message-bus';
-import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
+import {createMessageBus} from './message-bus';
+import {createTrackingPromise} from './util/promise';
 
-const MessageBus: MessageBusObj = createMessageBus('chum-exporter');
+const MessageBus = createMessageBus('chum-exporter');
 
 /**
  * Function that creates a Chum exporter instance.
@@ -133,9 +131,7 @@ const MessageBus: MessageBusObj = createMessageBus('chum-exporter');
  * don't know if the recipient was able to successfully add them to their storage, as well as
  * the Person ID hash they used for authentication
  */
-export async function createChumExporter (
-    options: ChumExporterOptions
-): Promise&lt;ExporterStats> {
+export async function createChumExporter(options: ChumExporterOptions): Promise&lt;ExporterStats> {
     const {
         WebsocketObj,
         logRemotePersonIdHash,
@@ -154,15 +150,13 @@ export async function createChumExporter (
 
     // Used to wait for the end condition of the exporter. All stop conditions for the importer
     // are realized through this promise.
-    const exporterTracker: TrackingPromiseObj&lt;void> = createTrackingPromise();
+    const exporterTracker = createTrackingPromise&lt;void>();
 
-    WebsocketObj.promise
-    .catch(ignore => undefined)
-    .then(() => exporterTracker.resolve());
+    WebsocketObj.promise.catch(ignore => undefined).then(() => exporterTracker.resolve());
 
     // Tracks the results of the authentication service function called by the remote instance.
     // The authentication either ends in failure or with an authenticated Person ID hash.
-    const authenticationTracker: TrackingPromiseObj&lt;SHA256Hash> = createTrackingPromise();
+    const authenticationTracker = createTrackingPromise&lt;SHA256Hash>();
 
     // End conditions #1 or #4 - Authentication errors are exporter errors
     authenticationTracker.promise.catch((err: Error): void => {
@@ -174,7 +168,7 @@ export async function createChumExporter (
     // graph iterator with a promise (fits better into our async/await based code than
     // callbacks). The function starts another decoupled function for sending "accessible
     // objects" events to the remote instance, its errors are reported here too.
-    const findObjectsTracker: TrackingPromiseObj&lt;void> = createTrackingPromise();
+    const findObjectsTracker = createTrackingPromise&lt;void>();
 
     // End condition #4 - The iterator errors are exporter errors
     findObjectsTracker.promise.catch((err: Error): void => {
@@ -186,9 +180,11 @@ export async function createChumExporter (
     // are invoked by the remote instance through the websocket-promisifier connection. The
     // actual caller only gets a generic error message, the place where the error must be
     // handled is here, however.
-    const authServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(authenticationTracker.reject);
+    const authServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+        authenticationTracker.reject
+    );
 
-    const onAuthenticated: (hash: SHA256Hash) => void = createOnAuthenticatedFn({
+    const onAuthenticated = createOnAuthenticatedFn({
         WebsocketObj,
         exporterTracker,
         authenticationTracker,
@@ -206,16 +202,14 @@ export async function createChumExporter (
     WebsocketObj.addService(
         0,
         MESSAGE_TYPES.AUTHENTICATE,
-        authServiceFnErrorWrapper(
-            createAuthenticateFn(onAuthenticated)
-        )
+        authServiceFnErrorWrapper(createAuthenticateFn(onAuthenticated))
     );
 
     // STEP #1
     // Wait for the remote instance to authenticate a Person ID hash. This triggers the
     // onAuthenticated() callback which enables the services.
     try {
-        const remoteId: SHA256Hash = await authenticationTracker.promise;
+        const remoteId = await authenticationTracker.promise;
         exporterStats.remotePersonId = remoteId;
 
         // Reporting it adds it to the Chum object right away - an error of the exporter would
@@ -261,10 +255,17 @@ export async function createChumExporter (
     MessageBus.send(
         'debug',
         'END OF EXPORTER, statistics:\n' +
-        '  remotePersonId: ' + String(exporterStats.remotePersonId) + '\n' +
-        '  nrOfAccessible: ' + exporterStats.nrOfAccessible + '\n' +
-        '  nrOfAcknowledged: ' + exporterStats.nrOfAcknowledged + '\n' +
-        '  sentWaitingForImporterAck: ' + JSON.stringify(Array.from(exporterStats.sentWaitingForImporterAck))
+            '  remotePersonId: ' +
+            String(exporterStats.remotePersonId) +
+            '\n' +
+            '  nrOfAccessible: ' +
+            exporterStats.nrOfAccessible +
+            '\n' +
+            '  nrOfAcknowledged: ' +
+            exporterStats.nrOfAcknowledged +
+            '\n' +
+            '  sentWaitingForImporterAck: ' +
+            JSON.stringify(Array.from(exporterStats.sentWaitingForImporterAck))
     );
 
     return exporterStats;

@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -94,14 +92,14 @@ export interface ReverseMapEntry {
     toIdHash?: SHA256Hash;
 }
 
-import {SHA256Hash} from 'types';
-import {ObjectCreationStatus} from './storage';
+import {SHA256Hash} from '@OneCoreTypes';
+import {FileCreationStatus} from './storage';
+import {CREATION_STATUS} from './storage-base-common';
 import {
     appendUTF8SystemMapFile,
     readUTF8TextFile,
     writeUTF8SystemMapFile
 } from './system/storage-base';
-import {CREATION_STATUS} from './storage-base-common';
 import {serializeWithType} from './util/promise';
 
 /**
@@ -115,15 +113,15 @@ import {serializeWithType} from './util/promise';
  * which is useful to check if this reference comes from the most current version of the object.
  * This in turn is needed for access checks, for example, where the versioned object types
  * Access and Group determine access, but only there most current version should be used.
- * @returns {Promise&lt;ObjectCreationStatus>}
+ * @returns {Promise&lt;FileCreationStatus>}
  */
-async function serializedAppendEntry (
+async function serializedAppendEntry(
     mapName: string,
     fromHash: SHA256Hash,
     toHash: SHA256Hash,
     toIdHash: SHA256Hash | '' = ''
-): Promise&lt;ObjectCreationStatus> {
-    const newEntry: string = fromHash + ',' + toIdHash + ',' + toHash + '\n';
+): Promise&lt;FileCreationStatus> {
+    const newEntry = fromHash + ',' + toIdHash + ',' + toHash + '\n';
 
     let mapContents = '';
 
@@ -161,16 +159,16 @@ async function serializedAppendEntry (
  * which is useful to check if this reference comes from the most current version of the object.
  * This in turn is needed for access checks, for example, where the versioned object types
  * Access and Group determine access, but only there most current version should be used.
- * @returns {Promise&lt;ObjectCreationStatus>} The returned status is
+ * @returns {Promise&lt;FileCreationStatus>} The returned status is
  * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
  * write (the key/value pair to be added is already present in the map).
  */
-export function createReverseMapOrAppendEntry (
+export function createReverseMapOrAppendEntry(
     mapName: string,
     fromHash: SHA256Hash,
     toHash: SHA256Hash,
     toIdHash?: SHA256Hash
-): Promise&lt;ObjectCreationStatus> {
+): Promise&lt;FileCreationStatus> {
     if (fromHash === undefined || toHash === undefined) {
         throw new TypeError(
             `Missing required parameters, fromHash: ${fromHash}, toHash: ${toHash}`
@@ -184,8 +182,7 @@ export function createReverseMapOrAppendEntry (
         // other, then one writes the new file, then the other. We can also limit serialization
         // to operations on one and the same map file.
         'Storage.write ReverseMap ' + mapName,
-        (): Promise&lt;ObjectCreationStatus> =>
-            serializedAppendEntry(mapName, fromHash, toHash, toIdHash)
+        () => serializedAppendEntry(mapName, fromHash, toHash, toIdHash)
     );
 }
 
@@ -197,12 +194,9 @@ export function createReverseMapOrAppendEntry (
  * @param {SHA256Hash} toHash - **To** the object that contains the reference
  * @returns {Promise&lt;boolean>}
  */
-async function serializedRemoveEntry (
-    mapName: string,
-    toHash: SHA256Hash
-): Promise&lt;boolean> {
-    const mapContents: string = await readUTF8TextFile(mapName, 'reverse-maps');
-    const newMapContents: string = mapContents.replace(
+async function serializedRemoveEntry(mapName: string, toHash: SHA256Hash): Promise&lt;boolean> {
+    const mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
+    const newMapContents = mapContents.replace(
         // Match any SHA-256 hash + ',' separator plus optional ID hash plus the given "to" hash,
         // plus line separator \n "global" flag: If there is more than one entry it means the
         // same (versioned) object has "Reference" objects pointing to different versions of the
@@ -236,11 +230,9 @@ async function serializedRemoveEntry (
  * @returns {Promise&lt;boolean>} A promise that resolves with `true` if the given entry was
  * removed and with `false` if it could not be found and therefore not be removed.
  */
-export function removeReverseMapEntry (mapName: string, toHash: SHA256Hash): Promise&lt;boolean> {
+export function removeReverseMapEntry(mapName: string, toHash: SHA256Hash): Promise&lt;boolean> {
     if (mapName === undefined || toHash === undefined) {
-        throw new TypeError(
-            `Missing required parameters, mapName: ${mapName}, toHash: ${toHash}`
-        );
+        throw new TypeError(`Missing required parameters, mapName: ${mapName}, toHash: ${toHash}`);
     }
 
     return serializeWithType(
@@ -250,7 +242,7 @@ export function removeReverseMapEntry (mapName: string, toHash: SHA256Hash): Pro
         // other, then one writes the new file, then the other. We can also limit serialization to
         // operations on one and the same map file.
         'Storage.write ReverseMap ' + mapName,
-        (): Promise&lt;boolean> => serializedRemoveEntry(mapName, toHash)
+        () => serializedRemoveEntry(mapName, toHash)
     );
 }
 </code></pre>

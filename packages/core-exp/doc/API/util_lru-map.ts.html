@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -40,6 +38,8 @@
  * This utility module can be used by anyone, there is nothing specific to ONE in it.
  * @module
  */
+
+import {isNumber} from './type-checks';
 
 /**
  * Implementation of an LRU collection with a given maximum size. Internally it uses a `Map`
@@ -70,8 +70,8 @@ export interface LruMapObj&lt;K, V> {
  * @param {number} maxSize - The maximum size of the LRU collection
  * @returns {LruMapObj} Returns an LRU-Map object
  */
-export function createLruMap&lt;K, V> (maxSize: number): LruMapObj&lt;K, V> {
-    if (typeof maxSize !== 'number' || maxSize &lt; 2) {
+export function createLruMap&lt;K, V>(maxSize: number): LruMapObj&lt;K, V> {
+    if (!isNumber(maxSize) || maxSize &lt; 2) {
         throw new TypeError(
             `maxSize parameter ${maxSize} (${typeof maxSize}) is too small or not a number`
         );
@@ -79,7 +79,7 @@ export function createLruMap&lt;K, V> (maxSize: number): LruMapObj&lt;K, V> {
 
     const collection: Map&lt;K, V> = new Map();
 
-    const get = (key: K): void | V => {
+    function get(key: K): void | V {
         const entry: undefined | V = collection.get(key);
 
         if (entry !== undefined) {
@@ -88,9 +88,9 @@ export function createLruMap&lt;K, V> (maxSize: number): LruMapObj&lt;K, V> {
         }
 
         return entry;
-    };
+    }
 
-    const set = (key: K, value: V): void => {
+    function set(key: K, value: V): void {
         if (collection.has(key)) {
             // Refresh this entry. This also ensures that if the collection is full no other
             // entry is removed.
@@ -104,12 +104,14 @@ export function createLruMap&lt;K, V> (maxSize: number): LruMapObj&lt;K, V> {
         }
 
         collection.set(key, value);
-    };
+    }
 
-    const clear = (): void => collection.clear();
+    function clear(): void {
+        collection.clear();
+    }
 
     return {
-        [Symbol.iterator] (): IterableIterator&lt;[K, V]> {
+        [Symbol.iterator](): IterableIterator&lt;[K, V]> {
             return collection.entries();
         },
         get,

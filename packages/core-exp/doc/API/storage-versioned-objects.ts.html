@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -40,28 +38,29 @@
  * @module
  */
 
-import {OneObjectTypes, OneVersionedObjectTypes, SHA256Hash} from 'types';
 import {
-    FileCreation,
-    VersionMapEntry,
-    VersionUpdatePolicyValues,
-    VersionedObjectResult
-} from './storage';
-import {createCryptoHash} from './system/crypto-helpers';
+    OneIdObjectTypes,
+    OneVersionedObjectInterfaces,
+    OneVersionedObjectTypeNames,
+    OneVersionedObjectTypes,
+    SHA256Hash
+} from '@OneCoreTypes';
 import {extractIdObject} from './microdata-to-id-hash';
-import {storeUTF8Clob} from './system/storage-base';
-import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
-import {getObject, getObjectWithType} from './storage-unversioned-objects';
-import {referenceObjectsHandler} from './storage-references-handler';
-import {calculateIdHashOfObj} from './util/object';
-import {convertObjToMicrodata} from './object-to-microdata';
 import {isVersionedObjectType} from './object-recipes';
+import {convertObjToMicrodata} from './object-to-microdata';
+import {VersionedObjectResult, VersionUpdatePolicyValues} from './storage';
+import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {setIdHash} from './storage-id-hash-cache';
+import {referenceObjectsHandler} from './storage-references-handler';
+import {getObject, getObjectWithType} from './storage-unversioned-objects';
+import {createCryptoHash} from './system/crypto-helpers';
+import {storeUTF8Clob} from './system/storage-base';
+import {clone} from './util/clone-object';
+import {createEventSource} from './util/event-source';
+import {calculateIdHashOfObj} from './util/object';
 import {isObject} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
 import {createVersionMapOrAppendEntry} from './version-map-updater';
-import {clone} from './util/clone-object';
-import {createEventSource, EventSource, EventSourceConsumer} from './util/event-source';
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created
@@ -72,13 +71,13 @@ import {createEventSource, EventSource, EventSourceConsumer} from './util/event-
  * @private
  * @type {EventSource&lt;VersionedObjectResult>}
  */
-export const versionedObjEvent: EventSource&lt;VersionedObjectResult&lt;OneVersionedObjectTypes>> = createEventSource();
+export const versionedObjEvent = createEventSource&lt;VersionedObjectResult>();
 
 /**
  * @static
  * @type {EventSourceConsumer&lt;VersionedObjectResult>}
  */
-export const onVersionedObj: EventSourceConsumer&lt;VersionedObjectResult&lt;OneVersionedObjectTypes>> = versionedObjEvent.consumer;
+export const onVersionedObj = versionedObjEvent.consumer;
 
 /**
  * Object writing policy:
@@ -114,7 +113,7 @@ export const onVersionedObj: EventSourceConsumer&lt;VersionedObjectResult&lt;One
  * CREATION_STATUS.NEW if this particular object is new, CREATION_STATUS.EXISTS if it
  * already exists.
  */
-export async function storeVersionedObject&lt;T extends OneVersionedObjectTypes> (
+export async function storeVersionedObject&lt;T extends OneVersionedObjectTypes>(
     obj: T,
     planHash: SHA256Hash,
     versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
@@ -126,13 +125,11 @@ export async function storeVersionedObject&lt;T extends OneVersionedObjectTypes>
     }
 
     if (!isVersionedObjectType(obj.type)) {
-        throw new TypeError(
-            `${obj.type} is not a versioned object type: ${JSON.stringify(obj)}`
-        );
+        throw new TypeError(`${obj.type} is not a versioned object type: ${JSON.stringify(obj)}`);
     }
 
     // Trading (mostly memory-) efficiency for correctness: Insurance against mutation
-    const clonedObj: T = clone(obj);
+    const clonedObj = clone(obj);
 
     // We have an extra variable to keep this outside the try/catch below because this
     // synchronous method already produces a full stacktrace if/when it throws, and we don't
@@ -141,7 +138,7 @@ export async function storeVersionedObject&lt;T extends OneVersionedObjectTypes>
 
     // This is the ID hash of the object, not the hash of the object. The version map that
     // stores the hashes of all versions of this object is stored using this hash as map name.
-    const objId: SHA256Hash = await createCryptoHash(
+    const objId = await createCryptoHash(
         // This is a string: We know we have a versioned object so we will not get undefined
         extractIdObject(objMicrodata) as string
     );
@@ -152,7 +149,7 @@ export async function storeVersionedObject&lt;T extends OneVersionedObjectTypes>
     // adding a useless I/O call when we get the exact same information when we try to write to
     // it anyway. We don't tell storeUTF8Clob() to ignore EEXIST errors because when an object
     // already exists we don't want to update the version map, but we simply do nothing.
-    const objFileWriteResult: FileCreation = await storeUTF8Clob(objMicrodata);
+    const objFileWriteResult = await storeUTF8Clob(objMicrodata);
 
     // Optional, an optimization. If we don't put it into the cache and it is queried it would
     // have to be loaded from storage and calculated. We assume that there is a significant
@@ -165,10 +162,10 @@ export async function storeVersionedObject&lt;T extends OneVersionedObjectTypes>
     const [, timestamp] = await Promise.all([
         referenceObjectsHandler(clonedObj, objFileWriteResult, objId),
         createVersionMapOrAppendEntry(
-            objId,                       // map filename
-            planHash,                    // key
-            objFileWriteResult.hash,     // value
-            objFileWriteResult.status,   // 'NEW' or 'EXISTS'
+            objId, // map filename
+            planHash, // key
+            objFileWriteResult.hash, // value
+            objFileWriteResult.status, // 'NEW' or 'EXISTS'
             versionMapUpdatePolicy
         )
     ]);
@@ -185,6 +182,19 @@ export async function storeVersionedObject&lt;T extends OneVersionedObjectTypes>
 
     return objCreationResult;
 }
+
+// OVERLOADED DEFINITIONS for this functions different parameter options
+export function getObjectByIdHash(idHash: SHA256Hash): Promise&lt;VersionedObjectResult>;
+export function getObjectByIdHash(
+    idHash: SHA256Hash,
+    type: '*',
+    index?: number
+): Promise&lt;VersionedObjectResult>;
+export function getObjectByIdHash&lt;K extends OneVersionedObjectTypeNames>(
+    idHash: SHA256Hash,
+    type: K,
+    index?: number
+): Promise&lt;VersionedObjectResult&lt;OneVersionedObjectInterfaces[K]>>;
 
 /**
  * Returns the latest version of the object specified by the ID hash or the version specified by
@@ -205,14 +215,17 @@ export async function storeVersionedObject&lt;T extends OneVersionedObjectTypes>
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-export async function getObjectByIdHash&lt;T extends OneVersionedObjectTypes> (
+export async function getObjectByIdHash(
     idHash: SHA256Hash,
-    type: T['type'] | '*' = '*',
+    type: any = '*',
     index: number = -1
-): Promise&lt;VersionedObjectResult&lt;T>> {
-    const {timestamp, hash}: VersionMapEntry = await getNthVersionMapEntry(idHash, index);
+): Promise&lt;VersionedObjectResult> {
+    const {timestamp, hash} = await getNthVersionMapEntry(idHash, index);
 
-    const obj: T = await getObjectWithType(hash, type);
+    // When checking the type TypeScript says obj is "any", but it really does find the right
+    // type when this function is actually called, using the overloaded definitions for this
+    // function.
+    const obj = await getObjectWithType(hash, type);
 
     return {
         obj,
@@ -222,6 +235,15 @@ export async function getObjectByIdHash&lt;T extends OneVersionedObjectTypes> (
         timestamp
     };
 }
+
+export async function getObjectByIdObj&lt;T extends OneVersionedObjectTypes>(
+    obj: T,
+    index?: number
+): Promise&lt;VersionedObjectResult&lt;OneVersionedObjectInterfaces[T['type']]>>;
+export async function getObjectByIdObj&lt;T extends OneIdObjectTypes>(
+    obj: T,
+    index?: number
+): Promise&lt;VersionedObjectResult&lt;OneVersionedObjectInterfaces[T['type']]>>;
 
 /**
  * Frontend for getObjectByIdHash() that accepts an ID object and calculates its crypto hash
@@ -243,12 +265,11 @@ export async function getObjectByIdHash&lt;T extends OneVersionedObjectTypes> (
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-export async function getObjectByIdObj&lt;T extends OneVersionedObjectTypes, OneIdObjectTypes> (
+export async function getObjectByIdObj&lt;T extends OneVersionedObjectTypes | OneIdObjectTypes>(
     obj: T,
     index: number = -1
-): Promise&lt;VersionedObjectResult&lt;T>> {
-    const idHash: SHA256Hash = await calculateIdHashOfObj(obj);
-
+): Promise&lt;VersionedObjectResult> {
+    const idHash = await calculateIdHashOfObj(obj);
     // The "await" (some day) allows a complete async. stacktrace
     return await getObjectByIdHash(idHash, obj.type, index);
 }
@@ -268,10 +289,8 @@ export async function getObjectByIdObj&lt;T extends OneVersionedObjectTypes, One
  * from the contents of the file referenced by "hash" - if possible. The promise is rejected with
  * an Error whose name property is set to "FileNotFoundError" if the object does not exist.
  */
-export async function getVersionedObjectByHash (
-    hash: SHA256Hash
-): Promise&lt;OneVersionedObjectTypes> {
-    const obj: OneObjectTypes = await getObject(hash);
+export async function getVersionedObjectByHash(hash: SHA256Hash): Promise&lt;OneVersionedObjectTypes> {
+    const obj = await getObject(hash);
 
     if (isVersionedObjectType(obj.type)) {
         return obj as OneVersionedObjectTypes;

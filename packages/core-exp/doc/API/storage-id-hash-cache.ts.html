@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -66,9 +64,9 @@
  * @module
  */
 
-import {SHA256Hash} from 'types';
-import {createLruMap, LruMapObj} from './util/lru-map';
+import {SHA256Hash} from '@OneCoreTypes';
 import {calculateIdHash} from './microdata-to-id-hash';
+import {createLruMap, LruMapObj} from './util/lru-map';
 
 const ID_HASH_CACHE_MAX_SIZE = 500;
 
@@ -93,7 +91,7 @@ const idHashCache: LruMapObj&lt;SHA256Hash, null | SHA256Hash> = createLruMap(ID
  * @param {(null|SHA256Hash)} idHash
  * @returns {undefined}
  */
-export function setIdHash (hash: SHA256Hash, idHash: null | SHA256Hash): void {
+export function setIdHash(hash: SHA256Hash, idHash: null | SHA256Hash): void {
     idHashCache.set(hash, idHash);
 }
 
@@ -111,20 +109,17 @@ export function setIdHash (hash: SHA256Hash, idHash: null | SHA256Hash): void {
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
  * hash if it is a versioned object.
  */
-export async function getIdHash (hash: SHA256Hash): Promise&lt;undefined | SHA256Hash> {
-    const cachedIdHash: void | null | SHA256Hash = idHashCache.get(hash);
+export async function getIdHash(hash: SHA256Hash): Promise&lt;undefined | SHA256Hash> {
+    const cachedIdHash = idHashCache.get(hash);
 
     if (cachedIdHash !== undefined) {
         // null is the cached value for unversioned object hashes
         return cachedIdHash === null ? undefined : cachedIdHash;
     }
 
-    const idHash: undefined | SHA256Hash = await calculateIdHash(hash);
+    const idHash = await calculateIdHash(hash);
 
-    idHashCache.set(
-        hash,
-        idHash === undefined ? null : idHash
-    );
+    idHashCache.set(hash, idHash === undefined ? null : idHash);
 
     return idHash;
 }

@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -40,8 +38,7 @@
  * @module
  */
 
-
-import {SHA256Hash} from 'types';
+import {SHA256Hash} from '@OneCoreTypes';
 import {createFileReadStream} from './system/storage-streams';
 
 /**
@@ -50,10 +47,10 @@ import {createFileReadStream} from './system/storage-streams';
  * @param {ArrayBuffer[]} buffers
  * @returns {ArrayBuffer} Returns an `ArrayBuffer`
  */
-export function concatenateUint8Arrays (buffers: ArrayBuffer[]): ArrayBuffer {
+export function concatenateUint8Arrays(buffers: ArrayBuffer[]): ArrayBuffer {
     let totalLength = 0;
 
-    for (let arr of buffers) {
+    for (const arr of buffers) {
         totalLength += arr.byteLength;
     }
 
@@ -61,7 +58,7 @@ export function concatenateUint8Arrays (buffers: ArrayBuffer[]): ArrayBuffer {
 
     let offset = 0;
 
-    for (let arr of buffers) {
+    for (const arr of buffers) {
         result.set(new Uint8Array(arr), offset);
         offset += arr.byteLength;
     }
@@ -71,11 +68,13 @@ export function concatenateUint8Arrays (buffers: ArrayBuffer[]): ArrayBuffer {
 
 /**
  * Reads a binary file in object storage in its entirety and returns it as `ArrayBuffer`.
+ * There is an equivalent write function `storeArrayBufferAsBlob` on {@link WriteStorageApi}
+ * objects.
  * @static
  * @param {SHA256Hash} hash
  * @returns {Promise&lt;ArrayBuffer>} Returns an `ArrayBuffer`
  */
-export async function readBlobAsArrayBuffer (hash: SHA256Hash): Promise&lt;ArrayBuffer> {
+export async function readBlobAsArrayBuffer(hash: SHA256Hash): Promise&lt;ArrayBuffer> {
     const stream = createFileReadStream(hash);
 
     const blobData: ArrayBuffer[] = [];
@@ -91,11 +90,13 @@ export async function readBlobAsArrayBuffer (hash: SHA256Hash): Promise&lt;Array
 
 /**
  * Reads a binary file in object storage in its entirety and returns it as Base64 encoded string.
+ * There is an equivalent write function `storeBase64StringAsBlob` on {@link WriteStorageApi}
+ * objects.
  * @static
  * @param {SHA256Hash} hash
  * @returns {Promise&lt;string>} Returns a Base64 encoded string
  */
-export async function readBlobAsBase64 (hash: SHA256Hash): Promise&lt;string> {
+export async function readBlobAsBase64(hash: SHA256Hash): Promise&lt;string> {
     const stream = createFileReadStream(hash, 'base64');
 
     const data: string[] = [];

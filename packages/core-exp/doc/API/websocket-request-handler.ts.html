@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -74,15 +72,17 @@ export interface WebsocketRequestHandler {
  */
 type ReadStreamHandler = (msg: MsgRequestObject, stream: SimpleReadStream) => void;
 
+import {createMessageBus} from './message-bus';
+import {SimpleReadStream} from './storage-base-common';
+import {isFunction, isSimpleReadStream, isString} from './util/type-checks';
 import {
     FindServiceByChannelAndId,
     MsgRequestObject,
     MsgResponseObject
 } from './websocket-promisifier';
-import {SimpleReadStream} from './storage-base-common';
-import {createMessageBus, MessageBusObj} from './message-bus';
-import {isSimpleReadStream, isString} from './util/type-checks';
 import {RECIPIENT_STREAM_ERROR} from './websocket-response-handler';
+
+const MessageBus = createMessageBus('websocket-request-handler');
 
 /**
  * TYPED ALIAS FOR JSON.stringify with a type overlay that replaces and restricts the built-in
@@ -94,8 +94,6 @@ import {RECIPIENT_STREAM_ERROR} from './websocket-response-handler';
  * @returns {string}
  */
 const stringifyResponseMsg: (msg: MsgResponseObject) => string = JSON.stringify;
-
-const MessageBus: MessageBusObj = createMessageBus('websocket-request-handler');
 
 /**
  * Paused read streams are told to resume when the websocket's bufferedAmount number of bytes
@@ -130,105 +128,105 @@ const STREAM_HIGH_WATER_MARK = 262144;
  * @param {Map&lt;number,SimpleReadStream>} streams - MUTATED! Entries are added and removed.
  * @returns {ReadStreamHandler} Returns a {@link ReadStreamHandler} for SimpleReadStream results.
  */
-const createReadStreamHandler = (
+function createReadStreamHandler(
     ws: WebSocket,
     streams: Map&lt;number, SimpleReadStream>
-): ReadStreamHandler => (
-    msg: MsgRequestObject,
-    stream: SimpleReadStream
-): void => {
-    function resumeWhenBufferDrained (): void {
-        if (ws.bufferedAmount &lt; STREAM_LOW_WATER_MARK) {
-            stream.resume();
-        } else {
-            setTimeout(resumeWhenBufferDrained, PAUSED_STREAM_CHECK_INTERVAL);
-        }
-    }
-
-    if (streams.get(msg.requestId)) {
-        // This should be impossible, but since the impossible could always happen...
-        throw new Error('Read stream already exists for #' + msg.requestId);
-    }
-
-    streams.set(msg.requestId, stream);
-
-    // For string streams: The encoding needs to be sent only in the very first stream response
-    // message, because that is when the recipient creates the corresponding write stream
-    let encodingSent = false;
-
-    function onStreamData (chunk: string | ArrayBuffer): void {
-        if (ws.bufferedAmount > STREAM_HIGH_WATER_MARK) {
-            stream.pause();
-            setTimeout(resumeWhenBufferDrained, PAUSED_STREAM_CHECK_INTERVAL);
+): ReadStreamHandler {
+    return (msg: MsgRequestObject, stream: SimpleReadStream): void => {
+        function resumeWhenBufferDrained(): void {
+            if (ws.bufferedAmount &lt; STREAM_LOW_WATER_MARK) {
+                stream.resume();
+            } else {
+                setTimeout(resumeWhenBufferDrained, PAUSED_STREAM_CHECK_INTERVAL);
+            }
         }
 
-        if (isString(chunk)) {
+        function onStreamData(chunk: string | ArrayBuffer): void {
+            if (ws.bufferedAmount > STREAM_HIGH_WATER_MARK) {
+                stream.pause();
+                setTimeout(resumeWhenBufferDrained, PAUSED_STREAM_CHECK_INTERVAL);
+            }
+
+            if (isString(chunk)) {
+                ws.send(
+                    stringifyResponseMsg({
+                        channel: 0,
+                        responseId: msg.requestId,
+                        chunk,
+                        encoding: encodingSent
+                            ? undefined
+                            : // "Overly clever code", comma expression, resolves with 2nd
+                              // expression
+                              ((encodingSent = true), stream.encoding)
+                    })
+                );
+            } else {
+                // We need to add the requestId so that the client knows which request the
+                // message belongs to. The client needs to extract the actual data of which
+                // these prepended 8 bytes are not a part of.
+
+                // Create a new buffer larger by 8 bytes - enough to add the requestId
+                const buf = new ArrayBuffer(8 + chunk.byteLength);
+
+                // Add the 64 bit Javascript number requestId at the start of the buffer
+                const requestIdBytes = new Float64Array(buf, 0, 1);
+                requestIdBytes.set([msg.requestId]);
+
+                // Copy the data into the new buffer
+                const dataBytes = new Uint8Array(buf, 8);
+                dataBytes.set(new Uint8Array(chunk));
+
+                ws.send(buf);
+            }
+        }
+
+        if (streams.get(msg.requestId)) {
+            // This should be impossible, but since the impossible could always happen...
+            throw new Error('Read stream already exists for #' + msg.requestId);
+        }
+
+        streams.set(msg.requestId, stream);
+
+        // For string streams: The encoding needs to be sent only in the very first stream response
+        // message, because that is when the recipient creates the corresponding write stream
+        let encodingSent = false;
+
+        stream.onData.addListener(onStreamData);
+
+        stream.promise.catch((err: Error) => {
+            MessageBus.send('error', err);
+
             ws.send(
                 stringifyResponseMsg({
                     channel: 0,
                     responseId: msg.requestId,
-                    chunk,
-                    encoding: encodingSent ?
-                        undefined :
-                        // "Overly clever code", comma expression, resolves with 2nd expression
-                        (encodingSent = true, stream.encoding)
+                    chunk: null, // 1) This is a stream response, 2) The stream ends
+                    error: 'Error while reading the file stream'
                 })
             );
-        } else {
-            // We need to add the requestId so that the client knows which request the
-            // message belongs to. The client needs to extract the actual data of which
-            // these prepended 8 bytes are not a part of.
+        });
 
-            // Create a new buffer larger by 8 bytes - enough to add the requestId
-            const buf = new ArrayBuffer(8 + chunk.byteLength);
+        stream.promise.then(
+            // If this function throws we will get an unhandled promise rejection, but it really
+            // shouldn't happen (famous last words?) - or at least only during development.
+            // TODO What if sending the end-of-stream message fails?
+            () => {
+                streams.delete(msg.requestId);
 
-            // Add the 64 bit Javascript number requestId at the start of the buffer
-            const requestIdBytes = new Float64Array(buf, 0, 1);
-            requestIdBytes.set([msg.requestId]);
-
-            // Copy the data into the new buffer
-            const dataBytes = new Uint8Array(buf, 8);
-            dataBytes.set(new Uint8Array(chunk));
-
-            ws.send(buf);
-        }
-    }
-
-    stream.onData.addListener(onStreamData);
-
-    stream.promise.catch((err: Error) => {
-        MessageBus.send('error', err);
-
-        ws.send(
-            stringifyResponseMsg({
-                channel: 0,
-                responseId: msg.requestId,
-                chunk: null,  // 1) This is a stream response, 2) The stream ends
-                error: 'Error while reading the file stream'
-            })
+                ws.send(
+                    stringifyResponseMsg({
+                        channel: 0,
+                        responseId: msg.requestId,
+                        chunk: null
+                    })
+                );
+            },
+            // If the stream promise rejected this ensures that the new promise created by then()
+            // does not reject. We already have a catch() handler attached separately above.
+            ignore => undefined
         );
-    });
-
-    stream.promise.then(
-        // If this function throws we will get an unhandled promise rejection, but it really
-        // shouldn't happen (famous last words?) - or at least only during development.
-        // TODO What if sending the end-of-stream message fails?
-        () => {
-            streams.delete(msg.requestId);
-
-            ws.send(
-                stringifyResponseMsg({
-                    channel: 0,
-                    responseId: msg.requestId,
-                    chunk: null
-                })
-            );
-        },
-        // If the stream promise rejected this ensures that the new promise created by then()
-        // does not reject. We already have a catch() handler attached separately above.
-        ignore => undefined
-    );
-};
+    };
+}
 
 /**
  * @private
@@ -241,96 +239,94 @@ const createReadStreamHandler = (
  * @param {Map&lt;number,SimpleReadStream>} streams - MUTATED! Entries are added and removed.
  * @returns {function(MsgRequestObject)} Returns a function
  */
-const createRequestMsgHandler = (
+function createRequestMsgHandler(
     getServiceById: FindServiceByChannelAndId,
     ws: WebSocket,
     streams: Map&lt;number, SimpleReadStream>
-): WebsocketMessageRequestHandler => (
-    msg: MsgRequestObject
-): void => {
-    // This reports an error on the remote instance in a stream the remote requested from us
-    // and that we are in the process of sending. It means the remote has an error that
-    // prevents it from handling our response and that we should stop the stream for the
-    // given requestId. This message will have been created by websocket-response-handler's
-    // createAndRegisterWriteStream function, and in it the stream's error handler.
-    if (msg.error === RECIPIENT_STREAM_ERROR) {
-        // These special messages use "requestId" so that they end up in the request handler
-        // (right here) that serves the requested stream that caused an error.
-        const stream = streams.get(msg.requestId);
+): WebsocketMessageRequestHandler {
+    return (msg: MsgRequestObject): void => {
+        // This reports an error on the remote instance in a stream the remote requested from us
+        // and that we are in the process of sending. It means the remote has an error that
+        // prevents it from handling our response and that we should stop the stream for the
+        // given requestId. This message will have been created by websocket-response-handler's
+        // createAndRegisterWriteStream function, and in it the stream's error handler.
+        if (msg.error === RECIPIENT_STREAM_ERROR) {
+            // These special messages use "requestId" so that they end up in the request handler
+            // (right here) that serves the requested stream that caused an error.
+            const stream = streams.get(msg.requestId);
 
-        if (stream) {
-            stream.cancel();
-            streams.delete(msg.requestId);
+            if (stream) {
+                stream.cancel();
+                streams.delete(msg.requestId);
+            }
+
+            return;
         }
 
-        return;
-    }
+        const fn = getServiceById(msg.channel, msg.type);
 
-    const fn = getServiceById(msg.channel, msg.type);
-
-    if (typeof fn !== 'function') {
-        return ws.send(
-            stringifyResponseMsg({
-                channel: 0,
-                responseId: msg.requestId,
-                error: `Unknown service ${String(msg.type)} [${typeof msg.type}]`
-            })
-        );
-    }
-
-    // Wrap in a promise to ensure that it always is a promise (NOOP if it already is one)
-    // See http://www.ecma-international.org/ecma-262/6.0/#sec-promise.resolve
-    const result = Promise.resolve(
-        msg.args === undefined ?
-            fn() :
-            fn(...msg.args)
-    );
-
-    // This is an event handler: Errors must be handled right here, completely.
-    result
-    .then((data: unknown): void => {
-        // We interpret this to mean that this is a SimpleReadStream
-        if (isSimpleReadStream(data)) {
-            const readStreamHandler = createReadStreamHandler(ws, streams);
-
-            readStreamHandler(msg, data);
-        } else if (data instanceof ArrayBuffer) {
-            // Is this necessary? Try to catch what could be(come) a common developer error
-            MessageBus.send(
-                'error',
-                'Found "ArrayBuffer": Binary data must be sent from a SimpleReadStream;' +
-                ' Request: ' + JSON.stringify(msg)
-            );
-            ws.send(
+        if (!isFunction(fn)) {
+            return ws.send(
                 stringifyResponseMsg({
                     channel: 0,
                     responseId: msg.requestId,
-                    error: 'INTERNAL ERROR: Binary data must be sent from a SimpleReadStream'
-                })
-            );
-        } else {
-            ws.send(
-                stringifyResponseMsg({
-                    channel: 0,
-                    responseId: msg.requestId,
-                    data
+                    error: `Unknown service ${String(msg.type)} [${typeof msg.type}]`
                 })
             );
         }
-    })
-    .catch((err: Error): void => {
-        MessageBus.send('error', err);
 
-        ws.send(
-            stringifyResponseMsg({
-                channel: 0,
-                responseId: msg.requestId,
-                // We don't reveal any details to strangers
-                error: 'ERROR'
+        // Wrap in a promise to ensure that it always is a promise (NOOP if it already is one)
+        // See http://www.ecma-international.org/ecma-262/6.0/#sec-promise.resolve
+        const result = Promise.resolve(msg.args === undefined ? fn() : fn(...msg.args));
+
+        // This is an event handler: Errors must be handled right here, completely.
+        result
+            .then(data => {
+                // We interpret this to mean that this is a SimpleReadStream
+                if (isSimpleReadStream(data)) {
+                    const readStreamHandler = createReadStreamHandler(ws, streams);
+
+                    readStreamHandler(msg, data);
+                } else if (data instanceof ArrayBuffer) {
+                    // Is this necessary? Try to catch what could be(come) a common developer error
+                    MessageBus.send(
+                        'error',
+                        'Found "ArrayBuffer": Binary data must be sent from a SimpleReadStream;' +
+                            ' Request: ' +
+                            JSON.stringify(msg)
+                    );
+                    ws.send(
+                        stringifyResponseMsg({
+                            channel: 0,
+                            responseId: msg.requestId,
+                            error:
+                                'INTERNAL ERROR: Binary data must be sent from a SimpleReadStream'
+                        })
+                    );
+                } else {
+                    ws.send(
+                        stringifyResponseMsg({
+                            channel: 0,
+                            responseId: msg.requestId,
+                            data
+                        })
+                    );
+                }
             })
-        );
-    });
-};
+            .catch(err => {
+                MessageBus.send('error', err);
+
+                ws.send(
+                    stringifyResponseMsg({
+                        channel: 0,
+                        responseId: msg.requestId,
+                        // We don't reveal any details to strangers
+                        error: 'ERROR'
+                    })
+                );
+            });
+    };
+}
 
 /**
  * Create a handler function for received messages that are requests sent to us
@@ -343,7 +339,7 @@ const createRequestMsgHandler = (
  * @returns {WebsocketMessageRequestHandler} Returns a {@link WebsocketMessageRequestHandler}
  * function
  */
-export function createRequestHandler (
+export function createRequestHandler(
     getServiceByChannelAndId: FindServiceByChannelAndId,
     ws: WebSocket
 ): WebsocketRequestHandler {
@@ -352,8 +348,8 @@ export function createRequestHandler (
     const streams: Map&lt;number, SimpleReadStream> = new Map();
 
     /** See {@link WebsocketRequestHandler} */
-    function cancelReadStreams (): void {
-        streams.forEach((stream: null | SimpleReadStream, requestId: number): void => {
+    function cancelReadStreams(): void {
+        streams.forEach((stream, requestId) => {
             if (stream !== null) {
                 stream.cancel();
                 streams.delete(requestId);
@@ -362,11 +358,7 @@ export function createRequestHandler (
     }
 
     return {
-        requestMsgHandler: createRequestMsgHandler(
-            getServiceByChannelAndId,
-            ws,
-            streams
-        ),
+        requestMsgHandler: createRequestMsgHandler(getServiceByChannelAndId, ws, streams),
         cancelReadStreams
     };
 }

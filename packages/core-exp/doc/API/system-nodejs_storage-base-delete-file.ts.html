@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -71,10 +69,7 @@ import {getStorageDirs} from './storage-base';
  * @returns {Promise&lt;undefined>} Returns a promise that resolves with `undefined`.
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-export function deleteFile (
-    filename: string,
-    type: StorageDirTypes = 'objects'
-): Promise&lt;void> {
+export function deleteFile(filename: string, type: StorageDirTypes = 'objects'): Promise&lt;void> {
     return new Promise((resolve, reject) => {
         // Thrown inside the promise because this could legitimately happen outside of development.
         if (filename === undefined) {

@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -49,18 +47,13 @@
  * @module
  */
 
-import {
-    OneObjectTypeNames,
-    OneVersionedObjectTypeNames,
-    Recipe,
-    RecipeRule
-} from 'types';
+import {OneObjectTypeNames, OneVersionedObjectTypeNames, Recipe, RecipeRule} from '@OneCoreTypes';
+import {createMessageBus} from './message-bus';
 import {CORE_RECIPES} from './recipes';
-import {createMessageBus, MessageBusObj} from './message-bus';
 import {findAllLinkedRules} from './util/recipe-find-linked-rules';
 import {ensureRecipeObj} from './util/type-checks';
 
-const MessageBus: MessageBusObj = createMessageBus('object-recipes');
+const MessageBus = createMessageBus('object-recipes');
 
 /**
  * In addition to ONE object type names declared in recipes we have one type with the meaning of
@@ -117,7 +110,7 @@ const namedRulesMap: Map&lt;RecipeRule, RecipeRule> = new Map();
  * @private
  * @type {Set&lt;string>}
  */
-const coreTypes: Set&lt;string> = new Set();
+const coreTypes: Set&lt;OneObjectTypeNames> = new Set();
 
 /**
  * This Set contains the "type" strings of all recipes that have at least one ID property, which
@@ -136,7 +129,7 @@ const versioneObjects: Set&lt;string> = new Set();
  * @returns {boolean} Returns true if the given string is the name of a type that we have a
  * recipe consisting of an array of rules for.
  */
-export function hasRecipe (type: string): boolean {
+export function hasRecipe(type: string): boolean {
     return recipes.has(type);
 }
 
@@ -152,9 +145,12 @@ export function hasRecipe (type: string): boolean {
  * type that we have a recipe consisting of an array of rules for.
  * @throws {Error} Throws an error if the given type string is not a recipe we know about
  */
-export function ensureRecipe (type: string): OneObjectTypeNames {
+export function ensureValidTypeName&lt;K extends OneObjectTypeNames>(type: K | string): K {
+    // The reason to use a generic type parameter is that if the type is valid the returned
+    // string will be tagged as being of that concrete object name. Otherwise it would be tagged
+    // as "one of all of the valid names", if we just used OneObjectTypeNames as return type.
     if (recipes.has(type)) {
-        return type as OneObjectTypeNames;
+        return type as K;
     }
 
     throw new Error(`Type "${type}" not found in recipes`);
@@ -200,7 +196,7 @@ export function ensureRecipe (type: string): OneObjectTypeNames {
  * @returns {Recipe} returns a Recipe object describing the ONE object type
  * @throws {TypeError} If the given type is unknown
  */
-export function getRecipe (type: string): Recipe {
+export function getRecipe(type: OneObjectTypeNames): Recipe {
     const recipe = recipes.get(type);
 
     // If we have a recipe for such a type we accept it. We check the string against RECIPES as
@@ -273,9 +269,9 @@ export function getRecipe (type: string): Recipe {
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
  * (incomplete) tests detect
  */
-export function addRecipeToRuntime (uncheckedRecipe: Readonly&lt;Recipe>): void {
+export function addRecipeToRuntime(uncheckedRecipe: Readonly&lt;Recipe>): void {
     // Throws a TypeError if it is not a valid Recipe object
-    const recipe: Recipe = ensureRecipeObj(uncheckedRecipe);
+    const recipe = ensureRecipeObj(uncheckedRecipe);
 
     // We could ignore this because it has no immediate effect, but code that avoids it usually
     // is noticeable better - cleaner, more logical, easier to maintain.
@@ -285,22 +281,19 @@ export function addRecipeToRuntime (uncheckedRecipe: Readonly&lt;Recipe>): void 
 
     // "isId:true" is only allowed in top level rules, so we don't have to recurse into nested
     // object rules and only have to examine the top level in this loop.
-    if (recipe.rule.some((rule: RecipeRule): boolean => rule.isId === true)) {
+    if (recipe.rule.some(rule => rule.isId === true)) {
         versioneObjects.add(recipe.name);
     }
 
-    const links: Map&lt;RecipeRule, RecipeRule> = findAllLinkedRules(recipe.rule);
+    const links = findAllLinkedRules(recipe.rule);
 
     for (const [target, source] of links) {
-        namedRulesMap.set(
+        namedRulesMap.set(target, Object.assign(
+            {}, // Will be this type after the assigment
             target,
-            Object.assign(
-                {},  // Will be this type after the assigment
-                target,
-                source,
-                {inheritFromNamedRule: undefined}
-            ) as RecipeRule
-        );
+            source,
+            {inheritFromNamedRule: undefined}
+        ) as RecipeRule);
     }
 
     recipes.set(recipe.name, recipe);
@@ -315,7 +308,7 @@ export function addRecipeToRuntime (uncheckedRecipe: Readonly&lt;Recipe>): void 
  * @returns {boolean} Returns true if the recipe existed and has been removed, or false if the
  * recipe does not exist or if it is a core type that must not be removed.
  */
-export function removeRecipeFromRuntime (type: string): boolean {
+export function removeRecipeFromRuntime(type: OneObjectTypeNames): boolean {
     if (coreTypes.has(type)) {
         return false;
     }
@@ -345,7 +338,7 @@ export function removeRecipeFromRuntime (type: string): boolean {
  * otherwise.
  * @throws {TypeError} If the given type is unknown
  */
-export function isVersionedObjectType (type: string): boolean {
+export function isVersionedObjectType(type: string): boolean {
     // ADDITIONAL CHECK: First make sure the type is actually known at all
     if (recipes.has(type)) {
         return versioneObjects.has(type);
@@ -362,9 +355,11 @@ export function isVersionedObjectType (type: string): boolean {
  * {@link OneVersionedObjectTypeNames}
  * @throws {TypeError} If the given type is unknown
  */
-export function ensureVersionedObjectTypeName (type: string): OneVersionedObjectTypeNames {
+export function ensureVersionedObjectTypeName&lt;K extends OneVersionedObjectTypeNames>(
+    type: K | string
+): K {
     if (versioneObjects.has(type)) {
-        return type as OneVersionedObjectTypeNames;
+        return type as K;
     }
 
     throw new TypeError(`Type "${type}" is not a versioned object type`);
@@ -378,7 +373,7 @@ export function ensureVersionedObjectTypeName (type: string): OneVersionedObject
  * @returns {OneObjectTypeNames[]} Returns an array of names of currently known (registered)
  * ONE object types.
  */
-export function getKnownTypes (): OneObjectTypeNames[] {
+export function getKnownTypes(): OneObjectTypeNames[] {
     // In general we use "string" for the keys because otherwise things like asking if some
     // string we got from storage is a valid object type string would already leads to type
     // errors. However, here we want to be specific, so we apply a type-cast - we know all keys
@@ -397,7 +392,7 @@ export function getKnownTypes (): OneObjectTypeNames[] {
  * @returns {RecipeRule} Returns a new {@link RecipeRule} if the source rule links to a named
  * rule to inherit from, otherwise returns the source rule itself
  */
-export function resolveRuleInheritance (source: RecipeRule): RecipeRule {
+export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
     const target = namedRulesMap.get(source);
 
     if (target === undefined) {

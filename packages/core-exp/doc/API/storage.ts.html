@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -69,10 +67,10 @@
 // ===========================================================================================
 
 /**
- * This defines the creation status string constants for files (CLOBs and BLOBs). This overlaps
- * with the status for unversioned ONE objects because those are simple text files for the
- * low-level storage API that does not deal with ONE objects but simple with "files" in the most
- * general sense.
+ * This defines the creation status string constants for files such as ONE microdata files,
+ * CLOBs and BLOBs). This overlaps with the status for unversioned ONE objects because those are
+ * simple text files for the low-level storage API that does not deal with ONE objects but
+ * simple with "files" in the most general sense.
  *
  * To check a status don't use the string constants directly (they could be changed!). Use
  * storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW and
@@ -108,37 +106,6 @@ export interface FileCreation {
     status: FileCreationStatus;
 }
 
-/**
- * This defines the creation status string constants for objects.
- *
- * THIS IS THE SAME AS {@link `FileCreationStatus`} because all ONE objects are files to the
- * low-level storage API. We introduce two types for programmers: Use
- * {@link `FileCreationStatus`} when you care about "files" and not what they contain (is it a
- * random text file, a binary file, or is it ONE object microdata?), and use `ObjectCreationStatus`
- * when the context is a ONE object.
- *
- * To check a status don't use the string constants directly (they could be changed). Use
- * storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW and
- * EXISTS.
- *
- * ### Usage
- *
- * Instead of using these strings directly please use the
- * {@link storage-base-common.module:ts.CREATION_STATUS|storage-base-common.CREATION_STATUS}
- * export of
- *
- * ```javascript
- * import {StorageBaseCommon} from 'storage-base-common');
- *
- * // StorageBaseCommon.CREATION_STATUS.NEW
- * // StorageBaseCommon.CREATION_STATUS.EXISTS
- * ```
- * @global
- * @typedef {FileCreationStatus} ObjectCreationStatus
- */
-export type ObjectCreationStatus = FileCreationStatus;
-
-
 // ===========================================================================================
 // Unversioned objects
 // ===========================================================================================
@@ -155,14 +122,16 @@ export type ObjectCreationStatus = FileCreationStatus;
  * chain also needs access to the object and not just the result of storing it.
  * @property {SHA256Hash} hash - The crypto hash of the microdata representation of the object
  * and also the filename.
- * @property {ObjectCreationStatus} status - A string constant showing whether the file
+ * @property {FileCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created.
  */
-export interface UnversionedObjectResult&lt;T extends OneUnversionedObjectTypes> {
+export interface UnversionedObjectResult&lt;
+    T extends OneUnversionedObjectTypes = OneUnversionedObjectTypes
+> {
     readonly obj: T;
     hash: SHA256Hash;
     idHash?: void;
-    status: ObjectCreationStatus;
+    status: FileCreationStatus;
     timestamp?: void;
 }
 
@@ -189,14 +158,16 @@ export interface UnversionedObjectResult&lt;T extends OneUnversionedObjectTypes>
  * map entry was made. Version map entries can be made repeatedly for already existing objects
  * to make an already existing object the most current version without creating it (since it
  * already exists...)
- * @property {ObjectCreationStatus} status - A string constant showing whether the file
+ * @property {FileCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created or if a new version was added.
  */
-export interface VersionedObjectResult&lt;T extends OneVersionedObjectTypes> {
+export interface VersionedObjectResult&lt;
+    T extends OneVersionedObjectTypes = OneVersionedObjectTypes
+> {
     readonly obj: T;
     hash: SHA256Hash;
     idHash: SHA256Hash;
-    status: ObjectCreationStatus;
+    status: FileCreationStatus;
     timestamp: undefined | number;
 }
 
@@ -242,9 +213,7 @@ export interface VersionMapEntry {
  * @global
  * @typedef {(UnversionedObjectResult|VersionedObjectResult)} AnyObjectCreation
  */
-export type AnyObjectCreation = UnversionedObjectResult&lt;OneUnversionedObjectTypes> |
-    VersionedObjectResult&lt;OneVersionedObjectTypes>;
-
+export type AnyObjectCreation = UnversionedObjectResult | VersionedObjectResult;
 
 // ===========================================================================================
 // Plans
@@ -467,7 +436,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  *     VersionMapUpdatePolicy
  */
 export type VersionMapUpdatePolicy = {
-    [type in OneVersionedObjectTypeNames | '*']?: VersionUpdatePolicyValues
+    [type in OneVersionedObjectTypeNames | '*']?: VersionUpdatePolicyValues;
 };
 
 /**
@@ -553,6 +522,8 @@ export interface SetAccessParam {
  * @global
  * @typedef {Object} WriteStorageApi
  * @property {Function} storeUTF8Clob - `(str:string) => Promise&lt;FileCreation>`
+ * @property {Function} storeArrayBufferAsBlob - `(aBuf:ArrayBuffer) => Promise&lt;FileCreation>`
+ * @property {Function} storeBase64AsBlob - `(base64Str: string) => Promise&lt;FileCreation>`
  * @property {Function} createFileWriteStream - `(encoding?:'base64'|'utf8') => SimpleWriteStream`
  * @property {Function} storeNodeJSReadStream - `(NodeJsReadStream) => Promise&lt;FileCreation>`
  *   **AVAILABLE ONLY ON NODE.JS**
@@ -574,11 +545,19 @@ export interface SetAccessParam {
  */
 export interface WriteStorageApi {
     storeUTF8Clob: (str: string) => Promise&lt;FileCreation>;
-    createFileWriteStream: (encoding?: undefined | 'base64' | 'utf8') => SimpleWriteStream;
+    storeArrayBufferAsBlob: (aBuf: ArrayBuffer) => Promise&lt;FileCreation>;
+    storeBase64StringAsBlob: (base64Str: string) => Promise&lt;FileCreation>;
+    createFileWriteStream: &lt;E extends undefined | 'base64' | 'utf8' = undefined>(
+        encoding?: E
+    ) => SimpleWriteStream&lt;E>;
     storeNodeJSReadStream?: (readStream: NodeJS.ReadStream) => Promise&lt;FileCreation>;
-    storeUnversionedObject: &lt;T extends OneUnversionedObjectTypes> (obj: T) => Promise&lt;UnversionedObjectResult&lt;T>>;
-    storeVersionedObject: &lt;T extends OneVersionedObjectTypes> (obj: T) => Promise&lt;VersionedObjectResult&lt;T>>;
-    storeObject: &lt;T extends OneObjectTypes> (obj: T) => Promise&lt;AnyObjectCreation>;
+    storeUnversionedObject: &lt;T extends OneUnversionedObjectTypes>(
+        obj: T
+    ) => Promise&lt;UnversionedObjectResult&lt;T>>;
+    storeVersionedObject: &lt;T extends OneVersionedObjectTypes>(
+        obj: T
+    ) => Promise&lt;VersionedObjectResult&lt;T>>;
+    storeObject: &lt;T extends OneObjectTypes>(obj: T) => Promise&lt;AnyObjectCreation>;
     createSingleObjectThroughPureSubPlan: (
         planOptions: PlanOptions,
         ...args: ReadonlyArray&lt;any>
@@ -596,7 +575,9 @@ export interface WriteStorageApi {
         ...args: ReadonlyArray&lt;any>
     ) => Promise&lt;Array&lt;VersionedObjectResult&lt;any>>>;
     // TODO: Just a test
-    storeUnversionedObjects: &lt;T extends OneUnversionedObjectTypes> (objs: ReadonlyArray&lt;T>) => Promise&lt;Array&lt;UnversionedObjectResult&lt;T>>>;
+    storeUnversionedObjects: &lt;T extends OneUnversionedObjectTypes>(
+        objs: ReadonlyArray&lt;T>
+    ) => Promise&lt;Array&lt;UnversionedObjectResult&lt;T>>>;
 }
 
 import {
@@ -607,8 +588,7 @@ import {
     Reference,
     ReferenceToId,
     SHA256Hash
-} from 'types';
-import {MICRODATA_START, calculateIdHashOfObj} from './util/object';
+} from '@OneCoreTypes';
 import {
     CREATION_STATUS,
     SET_ACCESS_MODE,
@@ -616,6 +596,7 @@ import {
     VERSION_UPDATES
 } from './storage-base-common';
 import {readUTF8TextFile} from './system/storage-base';
+import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
 import {getAllVersionMapEntries} from './version-map-query';
 
 // ===========================================================================================
@@ -718,7 +699,7 @@ export {onVersionedObj} from './storage-versioned-objects';
  * @param {SHA256Hash} hash - Hash of a text file in storage
  * @returns {Promise&lt;string>} The content of the text file with the given hash
  */
-export async function getTextFile (hash: SHA256Hash): Promise&lt;string> {
+export async function getTextFile(hash: SHA256Hash): Promise&lt;string> {
     const contents = await readUTF8TextFile(hash);
 
     if (contents.startsWith(MICRODATA_START)) {
@@ -741,7 +722,7 @@ export async function getTextFile (hash: SHA256Hash): Promise&lt;string> {
  * @param {SHA256Hash} hash - Hash of a ONE object in storage
  * @returns {Promise&lt;string>} The microdata of the ONE object with the given hash
  */
-export async function getObjectAsMicrodata (hash: SHA256Hash): Promise&lt;string> {
+export async function getObjectAsMicrodata(hash: SHA256Hash): Promise&lt;string> {
     const contents = await readUTF8TextFile(hash);
 
     if (contents.startsWith(MICRODATA_START)) {
@@ -979,7 +960,7 @@ export {getAllVersionMapEntries} from './version-map-query';
  * The promise is rejected with an Error object whose name is set to "FileNotFoundError" if the
  * object does not exist.
  */
-export async function listVersionsByIdObj (
+export async function listVersionsByIdObj(
     obj: Readonly&lt;OneVersionedObjectTypes>
 ): Promise&lt;VersionMapEntry[]> {
     const idHash = await calculateIdHashOfObj(obj);

@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -51,7 +49,10 @@
  * @returns {Promise&lt;AnyObjectCreation|FileCreation>} Returns a promise that resolves with a
  * file or object creation result
  */
-type MemoizedTransferFn = (hash: SHA256Hash, optional?: any) => Promise&lt;AnyObjectCreation | FileCreation>;
+type MemoizedTransferFn = (
+    hash: SHA256Hash,
+    optional?: any
+) => Promise&lt;AnyObjectCreation | FileCreation>;
 
 /**
  * @typedef {Object} ImporterRequestFunctions
@@ -64,33 +65,36 @@ type MemoizedTransferFn = (hash: SHA256Hash, optional?: any) => Promise&lt;AnyOb
  * @property {function(SHA256Hash):Promise&lt;ObjectCreation>} getObject
  */
 export interface ImporterRequestFunctions {
-    sendAccessibleObjectsEventsRequest: (options?: AccessibleObjectsRequestOptions) => Promise&lt;void>;
+    sendAccessibleObjectsEventsRequest: (
+        options?: AccessibleObjectsRequestOptions
+    ) => Promise&lt;void>;
     sendAcknowledgement: (ackHashes: SHA256Hash[]) => Promise&lt;void>;
-    sendAuthenticationRequest: (personIdHash: SHA256Hash, personPasswordHash: SHA256Hash) => Promise&lt;void>;
+    sendAuthenticationRequest: (
+        personIdHash: SHA256Hash,
+        personPasswordHash: SHA256Hash
+    ) => Promise&lt;void>;
     getBLOB: (hash: SHA256Hash, clob?: boolean) => Promise&lt;FileCreation>;
     getCLOB: (hash: SHA256Hash) => Promise&lt;FileCreation>;
-    getObject: (hash: SHA256Hash, hashesForIdReferences: null | SHA256Hash[]) => Promise&lt;AnyObjectCreation>;
+    getObject: (
+        hash: SHA256Hash,
+        hashesForIdReferences: null | SHA256Hash[]
+    ) => Promise&lt;AnyObjectCreation>;
     getRecipe: (type: string) => Promise&lt;VersionedObjectResult&lt;Recipe>>;
 }
 
-import {OneObjectTypes, Recipe, SHA256Hash} from 'types';
-import {concatArrays} from './util/function';
-import {
-    AnyObjectCreation,
-    FileCreation,
-    VersionedObjectResult,
-    WriteStorageApi
-} from './storage';
-import {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {OneObjectTypes, Recipe, SHA256Hash} from '@OneCoreTypes';
 import {AccessibleObjectsRequestOptions, MESSAGE_TYPES} from './chum-base';
-import {createCryptoHash} from './system/crypto-helpers';
 import {convertMicrodataToObject} from './microdata-to-object';
-import {findLinkedHashesInObject, LinkedObjectsList} from './util/object-find-links';
 import {addRecipeToRuntime} from './object-recipes';
-import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
+import {AnyObjectCreation, FileCreation, VersionedObjectResult, WriteStorageApi} from './storage';
+import {createCryptoHash} from './system/crypto-helpers';
 import {exists} from './system/storage-base';
 import {USE_BASE64} from './system/storage-streams';
-import {isFileCreationResult} from './util/type-checks';
+import {concatArrays} from './util/function';
+import {findLinkedHashesInObject} from './util/object-find-links';
+import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
+import {isFileCreationResult, isString} from './util/type-checks';
+import {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 /**
  * @static
@@ -98,7 +102,7 @@ import {isFileCreationResult} from './util/type-checks';
  * @param {function(number,*):Promise&lt;*>} wsSend
  * @returns {ImporterRequestFunctions}
  */
-export function createRequestFunctions (
+export function createRequestFunctions(
     WriteStorage: WriteStorageApi,
     wsSend: WebsocketPromisifierAPI['send']
 ): ImporterRequestFunctions {
@@ -113,37 +117,34 @@ export function createRequestFunctions (
     // already take care of that.
     // This map keeps *temporary* promises when we encounter hashes which neither exist locally
     // nor is there a transfer even requested yet.
-    const awaitedTransfers: Map&lt;SHA256Hash, TrackingPromiseObj&lt;Promise&lt;AnyObjectCreation | FileCreation>>> = new Map();
+    const awaitedTransfers: Map&lt;
+        SHA256Hash,
+        TrackingPromiseObj&lt;Promise&lt;AnyObjectCreation | FileCreation>>
+    > = new Map();
 
     /**
      * @private
      * @param {function(SHA256Hash,*):Promise&lt;AnyObjectCreation|FileCreation>} fn
      * @returns {function(SHA256Hash,*):Promise&lt;AnyObjectCreation|FileCreation>}
      */
-    function memoizeTransfer&lt;T extends MemoizedTransferFn> (fn: T): T {
-        return (
-            (hash: SHA256Hash, ...otherArgs): Promise&lt;AnyObjectCreation | FileCreation> => {
-                let transfer: undefined | Promise&lt;AnyObjectCreation | FileCreation> = objectTransfers.get(
-                    hash
-                );
+    function memoizeTransfer&lt;T extends MemoizedTransferFn>(fn: T): T {
+        return ((hash: SHA256Hash, ...otherArgs): Promise&lt;AnyObjectCreation | FileCreation> => {
+            let transfer = objectTransfers.get(hash);
 
-                if (transfer === undefined) {
-                    transfer = fn(hash, ...otherArgs);
-                    objectTransfers.set(hash, transfer);
-                }
-
-                const awaitedTransfer: undefined | TrackingPromiseObj&lt;Promise&lt;AnyObjectCreation | FileCreation>> = awaitedTransfers.get(
-                    hash
-                );
-
-                if (awaitedTransfer !== undefined) {
-                    awaitedTransfer.resolve(transfer);
-                    awaitedTransfers.delete(hash);
-                }
-
-                return transfer;
+            if (transfer === undefined) {
+                transfer = fn(hash, ...otherArgs);
+                objectTransfers.set(hash, transfer);
             }
-        ) as T;
+
+            const awaitedTransfer = awaitedTransfers.get(hash);
+
+            if (awaitedTransfer !== undefined) {
+                awaitedTransfer.resolve(transfer);
+                awaitedTransfers.delete(hash);
+            }
+
+            return transfer;
+        }) as T;
     }
 
     /**
@@ -153,10 +154,10 @@ export function createRequestFunctions (
      * @param {SHA256Hash} hash
      * @returns {TrackingPromiseObj&lt;Promise&lt;AnyObjectCreation|FileCreation>>}
      */
-    function createWaitingPromise (
+    function createWaitingPromise(
         hash: SHA256Hash
     ): TrackingPromiseObj&lt;Promise&lt;AnyObjectCreation | FileCreation>> {
-        const p: TrackingPromiseObj&lt;Promise&lt;AnyObjectCreation | FileCreation>> = createTrackingPromise();
+        const p = createTrackingPromise&lt;Promise&lt;AnyObjectCreation | FileCreation>>();
         awaitedTransfers.set(hash, p);
         return p;
     }
@@ -184,7 +185,7 @@ export function createRequestFunctions (
      * @param {SHA256Hash[]} hashesForIdReferences
      * @returns {Promise&lt;undefined>}
      */
-    async function waitForDependencies (
+    async function waitForDependencies(
         obj: Readonly&lt;OneObjectTypes>,
         hashesForIdReferences: null | SHA256Hash[]
     ): Promise&lt;void> {
@@ -192,7 +193,7 @@ export function createRequestFunctions (
         // store the current object, in order to guarantee that the tree below this object
         // exists locally. ID references get special treatment though, since we cannot determine
         // the concrete object hashes.
-        const links: LinkedObjectsList = findLinkedHashesInObject(obj);
+        const links = findLinkedHashesInObject(obj);
 
         await Promise.all(
             concatArrays(
@@ -202,11 +203,8 @@ export function createRequestFunctions (
                 // Sent by the remote exporter: the concrete object hashes that ID references in
                 // the object let us access (if any, empty array if there are no ID references)
                 hashesForIdReferences
-            )
-            .map(async hash => {
-                const transfer: undefined | Promise&lt;AnyObjectCreation | FileCreation> = objectTransfers.get(
-                    hash
-                );
+            ).map(async hash => {
+                const transfer = objectTransfers.get(hash);
 
                 if (transfer !== undefined) {
                     return transfer;
@@ -216,9 +214,7 @@ export function createRequestFunctions (
                     return;
                 }
 
-                const awaitedTransfer: undefined | TrackingPromiseObj&lt;Promise&lt;AnyObjectCreation | FileCreation>> = awaitedTransfers.get(
-                    hash
-                );
+                const awaitedTransfer = awaitedTransfers.get(hash);
 
                 // TODO
                 if (awaitedTransfer !== undefined) {
@@ -236,15 +232,11 @@ export function createRequestFunctions (
      * @param {SHA256Hash} personPasswordHash
      * @returns {Promise&lt;boolean>}
      */
-    async function sendAuthenticationRequest (
+    async function sendAuthenticationRequest(
         personIdHash: SHA256Hash,
         personPasswordHash: SHA256Hash
     ): Promise&lt;void> {
-        const response: unknown = await wsSend(
-            MESSAGE_TYPES.AUTHENTICATE,
-            personIdHash,
-            personPasswordHash
-        );
+        const response = await wsSend(MESSAGE_TYPES.AUTHENTICATE, personIdHash, personPasswordHash);
 
         // It may seem excessive to check "nothing", but if we get something else this is worth
         // checking out, because whoever made the function return something probably assumes we
@@ -261,13 +253,10 @@ export function createRequestFunctions (
      * @returns {Promise&lt;undefined>} The current time on the remote instance as milliseconds since
      * 1/1/1970 timestamp.
      */
-    async function sendAccessibleObjectsEventsRequest (
+    async function sendAccessibleObjectsEventsRequest(
         options?: AccessibleObjectsRequestOptions
     ): Promise&lt;void> {
-        const response: unknown = await wsSend(
-            MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-            options
-        );
+        const response = await wsSend(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST, options);
 
         if (response !== undefined) {
             throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
@@ -279,15 +268,10 @@ export function createRequestFunctions (
      * @param {string} type - Name of a ONE object type not yet known to this instance
      * @returns {Promise&lt;VersionedObjectResult>}
      */
-    async function sendGetRecipeRequest (
-        type: string
-    ): Promise&lt;VersionedObjectResult&lt;Recipe>> {
-        const microdata: unknown = await wsSend(
-            MESSAGE_TYPES.RECIPE,
-            type
-        );
+    async function sendGetRecipeRequest(type: string): Promise&lt;VersionedObjectResult&lt;Recipe>> {
+        const microdata = await wsSend(MESSAGE_TYPES.RECIPE, type);
 
-        if (typeof microdata !== 'string') {
+        if (!isString(microdata)) {
             throw new TypeError(
                 'Expected ONE Recipe object microdata string, got ' + typeof microdata
             );
@@ -296,7 +280,7 @@ export function createRequestFunctions (
         // This operation throws an Error (object) if it cannot completely parse the
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
-        const recipeObj: Recipe = convertMicrodataToObject(microdata, 'Recipe');
+        const recipeObj = convertMicrodataToObject(microdata, 'Recipe');
 
         // TODO Recipes should be instance-registered right away to avoid problems when the app
         //   crashes between downloading objects of new types and registering those new recipes at
@@ -324,25 +308,20 @@ export function createRequestFunctions (
      * objects behind that ID hash.
      * @returns {Promise&lt;AnyObjectCreation>}
      */
-    async function sendGetObjectRequest (
+    async function sendGetObjectRequest(
         hash: SHA256Hash,
         hashesForIdReferences: null | SHA256Hash[]
     ): Promise&lt;AnyObjectCreation> {
-        const microdata: unknown = await wsSend(
-            MESSAGE_TYPES.GET_OBJECT,
-            hash
-        );
+        const microdata = await wsSend(MESSAGE_TYPES.GET_OBJECT, hash);
 
-        if (typeof microdata !== 'string') {
-            throw new TypeError(
-                'Expected ONE object microdata string, got ' + typeof microdata
-            );
+        if (!isString(microdata)) {
+            throw new TypeError('Expected ONE object microdata string, got ' + typeof microdata);
         }
 
         // We check that we were told the correct hash. We don't use the hash that we could get back
         // from the save-to-storage function because if the hash doesn't match we don't want to
         // write the object in the first place!
-        const calculatedHash: SHA256Hash = await createCryptoHash(microdata);
+        const calculatedHash = await createCryptoHash(microdata);
 
         if (calculatedHash !== hash) {
             throw new Error(
@@ -356,7 +335,7 @@ export function createRequestFunctions (
         // This operation throws an Error (object) if it cannot completely parse the
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
-        const obj: OneObjectTypes = convertMicrodataToObject(microdata);
+        const obj = convertMicrodataToObject(microdata);
 
         await waitForDependencies(obj, hashesForIdReferences);
 
@@ -371,7 +350,7 @@ export function createRequestFunctions (
      * @param {boolean} [clob=false]
      * @returns {Promise&lt;FileCreation>}
      */
-    async function sendGetBlobRequest (
+    async function sendGetBlobRequest(
         hash: SHA256Hash,
         clob: boolean = false
     ): Promise&lt;FileCreation> {
@@ -388,23 +367,15 @@ export function createRequestFunctions (
             encoding = 'utf8';
         }
 
-        const blobResult: unknown = await wsSend(
-            MESSAGE_TYPES.GET_BLOB,
-            hash,
-            encoding
-        );
+        const blobResult = await wsSend(MESSAGE_TYPES.GET_BLOB, hash, encoding);
 
         if (!isFileCreationResult(blobResult)) {
-            throw new TypeError(
-                'Expected FileCreation object, got ' + JSON.stringify(blobResult)
-            );
+            throw new TypeError('Expected FileCreation object, got ' + JSON.stringify(blobResult));
         }
 
         if (blobResult.hash !== hash) {
             // TODO: remove file?
-            throw new Error(
-                `Blob hash mismatch, expected: ${hash}, actual: ${blobResult.hash}`
-            );
+            throw new Error(`Blob hash mismatch, expected: ${hash}, actual: ${blobResult.hash}`);
         }
 
         // Type cast: Force acceptance that we checked the type (thoroughly). We only
@@ -417,7 +388,7 @@ export function createRequestFunctions (
      * @param {SHA256Hash} hash
      * @returns {Promise&lt;FileCreation>}
      */
-    function sendGetClobRequest (hash: SHA256Hash): Promise&lt;FileCreation> {
+    function sendGetClobRequest(hash: SHA256Hash): Promise&lt;FileCreation> {
         return sendGetBlobRequest(hash, true);
     }
 
@@ -427,11 +398,8 @@ export function createRequestFunctions (
      * @param {SHA256Hash[]} list
      * @returns {Promise&lt;undefined>}
      */
-    async function sendAcknowledgement (list: ReadonlyArray&lt;SHA256Hash>): Promise&lt;void> {
-        const response: unknown = await wsSend(
-            MESSAGE_TYPES.ACKNOWLEDGE,
-            list
-        );
+    async function sendAcknowledgement(list: ReadonlyArray&lt;SHA256Hash>): Promise&lt;void> {
+        const response = await wsSend(MESSAGE_TYPES.ACKNOWLEDGE, list);
 
         // It may seem excessive to check "nothing", but if we get something else this is worth
         // reporting - there should not be any value.

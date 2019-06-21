@@ -26,9 +26,7 @@
     
     <section>
         <article>
-            <pre class="prettyprint source linenums"><code>'use strict';
-
-/**
+            <pre class="prettyprint source linenums"><code>/**
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
@@ -41,8 +39,8 @@
  * @module
  */
 
-import {OneUnversionedObjectTypes, SHA256Hash} from 'types';
-import {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage';
+import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
 import {StorageDirTypes} from '../storage-base-common';
 
 /**
@@ -60,7 +58,7 @@ import {StorageDirTypes} from '../storage-base-common';
  * @returns {Promise&lt;undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
-export async function initStorage (
+export async function initStorage(
     instanceIdHash: SHA256Hash,
     createIfMissing: boolean = false,
     wipeStorage: boolean = false,
@@ -80,7 +78,7 @@ export async function initStorage (
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
-export async function readUTF8TextFile (
+export async function readUTF8TextFile(
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise&lt;string> {
@@ -99,15 +97,15 @@ export async function readUTF8TextFile (
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
  * @param {StorageDirTypes} [type='objects']
- * @returns {Promise&lt;ObjectCreationStatus>} A promise resolving with the enum-type
+ * @returns {Promise&lt;FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
  */
-export async function writeUTF8TextFile (
+export async function writeUTF8TextFile(
     contents: string,
     filename: string,
     type: StorageDirTypes = 'objects'
-): Promise&lt;ObjectCreationStatus> {
+): Promise&lt;FileCreationStatus> {
     throw new Error('dummy');
 }
 
@@ -128,16 +126,16 @@ export async function writeUTF8TextFile (
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
  * @param {('version-maps' | 'reverse-maps')} type
- * @returns {Promise&lt;ObjectCreationStatus>} A promise resolving with the enum-type
+ * @returns {Promise&lt;FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-export async function writeUTF8SystemMapFile (
+export async function writeUTF8SystemMapFile(
     contents: string,
     filename: string,
     type: 'version-maps' | 'reverse-maps'
-): Promise&lt;ObjectCreationStatus> {
+): Promise&lt;FileCreationStatus> {
     throw new Error('dummy');
 }
 
@@ -150,17 +148,17 @@ export async function writeUTF8SystemMapFile (
  * @param {string} contents
  * @param {string} filename - Plain filename without directory
  * @param {('reverse-maps'|'version-maps')} type
- * @returns {Promise&lt;ObjectCreationStatus>} A promise resolving with the enum-type
+ * @returns {Promise&lt;FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-export async function appendUTF8SystemMapFile (
+export async function appendUTF8SystemMapFile(
     contents: string,
     filename: string,
     type: 'reverse-maps' | 'version-maps'
-): Promise&lt;ObjectCreationStatus> {
+): Promise&lt;FileCreationStatus> {
     throw new Error('dummy');
 }
 
@@ -178,7 +176,7 @@ export async function appendUTF8SystemMapFile (
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
-export async function getNCharacters (
+export async function getNCharacters(
     filename: string,
     position: number = 0,
     length: number = 100
@@ -194,7 +192,7 @@ export async function getNCharacters (
  * @returns {Promise&lt;boolean>}
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-export async function exists (
+export async function exists(
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise&lt;boolean> {
@@ -206,7 +204,7 @@ export async function exists (
  * @async
  * @returns {Promise&lt;SHA256Hash[]>}
  */
-export async function listAllObjectHashes (): Promise&lt;SHA256Hash[]> {
+export async function listAllObjectHashes(): Promise&lt;SHA256Hash[]> {
     throw new Error('dummy');
 }
 
@@ -215,7 +213,7 @@ export async function listAllObjectHashes (): Promise&lt;SHA256Hash[]> {
  * @async
  * @returns {Promise&lt;SHA256Hash[]>}
  */
-export async function listAllIdHashes (): Promise&lt;SHA256Hash[]> {
+export async function listAllIdHashes(): Promise&lt;SHA256Hash[]> {
     throw new Error('dummy');
 }
 
@@ -224,7 +222,7 @@ export async function listAllIdHashes (): Promise&lt;SHA256Hash[]> {
  * @async
  * @returns {Promise&lt;string[]>}
  */
-export async function listAllReverseMapNames (): Promise&lt;string[]> {
+export async function listAllReverseMapNames(): Promise&lt;string[]> {
     throw new Error('dummy');
 }
 
@@ -237,7 +235,7 @@ export async function listAllReverseMapNames (): Promise&lt;string[]> {
  * @returns {Promise&lt;string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
  * if the given string does not look like ONE object microdata
  */
-export async function getFileType (hash: SHA256Hash): Promise&lt;string | 'BINARY'> {
+export async function getFileType(hash: SHA256Hash): Promise&lt;string | 'BINARY'> {
     throw new Error('dummy');
 }
 
@@ -254,7 +252,7 @@ export async function getFileType (hash: SHA256Hash): Promise&lt;string | 'BINAR
  * @param {string} str - A UTF-8 string
  * @returns {Promise&lt;FileCreation>} A promise with the result of the object creation.
  */
-export async function storeUTF8Clob (str: string): Promise&lt;FileCreation> {
+export async function storeUTF8Clob(str: string): Promise&lt;FileCreation> {
     throw new Error('dummy');
 }
 
@@ -272,7 +270,7 @@ export async function storeUTF8Clob (str: string): Promise&lt;FileCreation> {
  * @returns {Promise&lt;UnversionedObjectResult[]>} A promise with the result of the object
  * creation.
  */
-export async function storeUnversionedObjects&lt;T extends OneUnversionedObjectTypes> (
+export async function storeUnversionedObjects&lt;T extends OneUnversionedObjectTypes>(
     objs: ReadonlyArray&lt;T>
 ): Promise&lt;Array&lt;UnversionedObjectResult&lt;T>>> {
     throw new Error('dummy');
