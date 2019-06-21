@@ -351,7 +351,7 @@ the latest version</em> of a group is granted access!</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line275">line 275</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line312">line 312</a>
     </li></ul></dd>
     
 
@@ -1730,7 +1730,7 @@ sent/received</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line384">line 384</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line421">line 421</a>
     </li></ul></dd>
     
 
@@ -2672,7 +2672,7 @@ formatted message. They are constructed by taking any Javascript <code>Error</co
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line448">line 448</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line485">line 485</a>
     </li></ul></dd>
     
 
@@ -3050,7 +3050,7 @@ the latest version</em> of a group is granted access!</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line340">line 340</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line377">line 377</a>
     </li></ul></dd>
     
 
@@ -3332,7 +3332,7 @@ much of their respective data.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line498">line 498</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line535">line 535</a>
     </li></ul></dd>
     
 
@@ -3642,7 +3642,7 @@ unused on mobile
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line553">line 553</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line590">line 590</a>
     </li></ul></dd>
     
 
@@ -4579,7 +4579,7 @@ require() or import calls from its code</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line607">line 607</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line644">line 644</a>
     </li></ul></dd>
     
 
@@ -4870,11 +4870,30 @@ that takes a function and wraps it</p>
 that can be extended through TypeScript's
 <a href="https://www.typescriptlang.org/docs/handbook/declaration-merging.html"><em>declaration merging</em></a>
 feature to include ONE object definitions defined through recipes of the application.</p>
-<p>To extend this structure have a look at file <code>one.core/@OneCoreTypes.d.ts</code> and do what was
-one there to add ONE object types defined for the one.core tests for your own application
-types.</p>
-<p>Interface <code>OneIdObjectInterfaces</code> contains the names and TS interface types of all ID
-objects (basis for their respective versioned object types).</p>
+<p>In order to add your own project's ID ONE object types create s imilar .d.ts file,
+declare a module namespace <code>@OneCoreTypes</code> and export an interface declaration for
+<code>OneIdObjectInterfaces</code> just as in the one.core file. If you tell <code>tsc</code> (TypeScript
+server) via your <code>tsconfig.json</code> to include both one.core's and your own definition files
+it will merge the declarations into one.</p>
+<p>This interface contains the names (as keys) and TypeScript interface types (as values) of
+all ID objects. Unless you need to refer to the ID object types by name it probably is
+best to use TypeScript's built-in <code>Pick&lt;T, K&gt;</code> helper to pick the ID object properties
+from the full versioned object types. Usually only the latter will have named interfaces.
+If necessary, in .ts code files you can always refer to ID object interfaces using
+<code>OneIdObjectInterfaces[TypeId]</code>, where <code>TypeId</code> is the appropriate string key. For key
+names one.core follows the rule to take the name of the versioned object type and append
+&quot;Id&quot;, for example.</p>
+<p><strong>Note</strong> that ID object interfaces are special and must be used explicitly, they are not
+part in any of the unions or merged definitions of ONE object types.
+Except for in rare places ID object types are not to be permitted even when the
+respective versioned object types are, becuase the ID object types may miss properties
+that are not ID properties but still non-optional. ID objects are only used to calculate
+ID hashes and never written, nor should they be used for processing.</p>
+<p>That is why the name (key) you choose for the ID object type may be arbitrary, it is not
+used as type name. Only the values are used, i.e. the ID object declarations.</p>
+<p>This key/value interface still is necessary, the declarations cannot just be written
+directly to <code>OneIdObjectTypes</code>: Declaration merging of ID object types declared for the
+application requires this key/value structure.</p>
 </div>
 
 
@@ -4976,7 +4995,7 @@ name as the value</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line115">line 115</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line131">line 131</a>
     </li></ul></dd>
     
 
@@ -5000,8 +5019,7 @@ name as the value</p></td>
 
 
 <div class="description">
-    <p>The list only includes core ONE object types since this documentation is only for ONE core.
-Applications add their own additional types.</p>
+    <p>This union is obtained by extracting all values from <a href="global.html#OneIdObjectInterfaces">OneIdObjectInterfaces</a>.</p>
 </div>
 
 
@@ -5032,6 +5050,9 @@ Applications add their own additional types.</p>
 |
 
 <span class="param-type">RecipeId</span>
+|
+
+<span class="param-type">AllYourIdObjectTypes</span>
 
 
         </li>
@@ -5070,7 +5091,7 @@ Applications add their own additional types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line220">line 220</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line261">line 261</a>
     </li></ul></dd>
     
 
@@ -5094,8 +5115,15 @@ Applications add their own additional types.</p>
 
 
 <div class="description">
-    <p>Key/value map object where the keys are <em>all</em> valid ONE object type names, and the keys
-are the interface type definitions.</p>
+    <p>Defined in one.core's <code>@OneCoreTypes.d.ts</code> file, this is theresult of merging the
+declarations of <a href="global.html#OneUnversionedObjectInterfaces">OneUnversionedObjectInterfaces</a>, <a href="global.html#OneVersionedObjectInterfaces">OneVersionedObjectInterfaces</a>.</p>
+<p>This is a key/value map object where the keys are <em>all</em> valid ONE object type names, and the
+values are the interface type (i.e. ONE object) definitions.</p>
+<p>ID object interface definitions are not included in this map because except for in rare
+places ID object types are not to be permitted even when the respective versioned object
+types are, becuase the ID object types may miss properties that are not ID properties but
+still non-optional. ID objects are only used to calculate ID hashes and never written,
+nor should they be used for processing.</p>
 </div>
 
 
@@ -5166,6 +5194,12 @@ are the interface type definitions.</p>
 
 
 
+<div class="description">
+    <p>The union of all &quot;<code>name</code>&quot; property values of all <a href="global.html#Recipe">Recipe</a>s used by one.core and the
+appliction. The type is created as union of <a href="global.html#OneUnversionedObjectTypeNames">OneUnversionedObjectTypeNames</a> and
+<a href="global.html#OneVersionedObjectTypeNames">OneVersionedObjectTypeNames</a>.</p>
+</div>
+
 
 
     <h5>Type:</h5>
@@ -5176,12 +5210,6 @@ are the interface type definitions.</p>
 |
 
 <span class="param-type"><a href="global.html#OneVersionedObjectTypeNames">OneVersionedObjectTypeNames</a></span>
-|
-
-<span class="param-type">AppUnversionedObjectTypeNames</span>
-|
-
-<span class="param-type">AppVersionedObjectTypeNames</span>
 
 
         </li>
@@ -5220,7 +5248,7 @@ are the interface type definitions.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line231">line 231</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line272">line 272</a>
     </li></ul></dd>
     
 
@@ -5299,7 +5327,7 @@ and (UTF8) CLOBs.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line240">line 240</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line281">line 281</a>
     </li></ul></dd>
     
 
@@ -5381,7 +5409,7 @@ exporter and importer respectively for <code>clobReference</code> links. The sto
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line251">line 251</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line292">line 292</a>
     </li></ul></dd>
     
 
@@ -5404,6 +5432,12 @@ exporter and importer respectively for <code>clobReference</code> links. The sto
 
 
 
+<div class="description">
+    <p>The union of all interfaces of ONE object types used by one.core and the appliction. The
+type is created as union of <a href="global.html#OneUnversionedObjectTypes">OneUnversionedObjectTypes</a> and
+OneVersionedObjectTypes.</p>
+</div>
+
 
 
     <h5>Type:</h5>
@@ -5414,12 +5448,6 @@ exporter and importer respectively for <code>clobReference</code> links. The sto
 |
 
 <span class="param-type">OneVersionedObjectTypes</span>
-|
-
-<span class="param-type">AppUnversionedObjectTypes</span>
-|
-
-<span class="param-type">AppVersionedObjectTypes</span>
 
 
         </li>
@@ -5458,7 +5486,7 @@ exporter and importer respectively for <code>clobReference</code> links. The sto
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line262">line 262</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line303">line 303</a>
     </li></ul></dd>
     
 
@@ -5486,11 +5514,18 @@ exporter and importer respectively for <code>clobReference</code> links. The sto
 that can be extended through TypeScript's
 <a href="https://www.typescriptlang.org/docs/handbook/declaration-merging.html"><em>declaration merging</em></a>
 feature to include ONE object definitions defined through recipes of the application.</p>
+<p>In order to add your own project's unversioned ONE object types create s imilar .d.ts
+file, declare a module namespace <code>@OneCoreTypes</code> and export an interface declaration for
+<code>OneUnversionedObjectInterfaces</code> just as in the one.core file. If you tell <code>tsc</code>
+(TypeScript server) via your <code>tsconfig.json</code> to include both one.core's and your own
+definition files it will merge the declarations into one.</p>
 <p>To extend this structure have a look at file <code>one.core/@OneCoreTypes.d.ts</code> and do what was
 one there to add ONE object types defined for the one.core tests for your own application
 types.</p>
-<p>Interface <code>OneUnversionedObjectInterfaces</code> contains the names and TS interface types of
+<p>This interface contains the names (as keys) and TypeScript interface types (as values) of
 all unversioned objects.</p>
+<p><strong>Important:</strong> The string keys for each entry must be exactly the ONE object type name as
+used in the &quot;<code>name</code>&quot; property of the recipe for that type.</p>
 </div>
 
 
@@ -5592,7 +5627,7 @@ name as the value</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line89">line 89</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line96">line 96</a>
     </li></ul></dd>
     
 
@@ -5616,8 +5651,7 @@ name as the value</p></td>
 
 
 <div class="description">
-    <p>A list of all string constants for all ONE object types for which we have a recipe.
-The &quot;type&quot; property strings, not the types.</p>
+    <p>This union is obtained by extracting all keys from <a href="global.html#OneUnversionedObjectInterfaces">OneUnversionedObjectInterfaces</a>.</p>
 </div>
 
 
@@ -5639,6 +5673,9 @@ The &quot;type&quot; property strings, not the types.</p>
 |
 
 <span class="param-type">"ReferenceToId"</span>
+|
+
+<span class="param-type">AllYourUnversionedTypeNames</span>
 
 
         </li>
@@ -5677,7 +5714,7 @@ The &quot;type&quot; property strings, not the types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line176">line 176</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line219">line 219</a>
     </li></ul></dd>
     
 
@@ -5701,8 +5738,7 @@ The &quot;type&quot; property strings, not the types.</p>
 
 
 <div class="description">
-    <p>The list only includes core ONE object types since this documentation is only for ONE core.
-Applications add their own additional types.</p>
+    <p>This union is obtained by extracting all values from <a href="global.html#OneUnversionedObjectInterfaces">OneUnversionedObjectInterfaces</a>.</p>
 </div>
 
 
@@ -5727,6 +5763,9 @@ Applications add their own additional types.</p>
 |
 
 <span class="param-type">VersionMapObj</span>
+|
+
+<span class="param-type">AllYourUnversionedTypes</span>
 
 
         </li>
@@ -5765,7 +5804,7 @@ Applications add their own additional types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line186">line 186</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line229">line 229</a>
     </li></ul></dd>
     
 
@@ -5789,8 +5828,7 @@ Applications add their own additional types.</p>
 
 
 <div class="description">
-    <p>The list only includes core ONE object types since this documentation is only for ONE core.
-Applications add their own additional types.</p>
+    <p>This union is obtained by extracting all values from <a href="global.html#OneVersionedObjectInterfaces">OneVersionedObjectInterfaces</a>.</p>
 </div>
 
 
@@ -5824,6 +5862,9 @@ Applications add their own additional types.</p>
 |
 
 <span class="param-type"><a href="global.html#Recipe">Recipe</a></span>
+|
+
+<span class="param-type">AllYourVersionedTypes</span>
 
 
         </li>
@@ -5862,7 +5903,7 @@ Applications add their own additional types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line209">line 209</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line250">line 250</a>
     </li></ul></dd>
     
 
@@ -5890,11 +5931,15 @@ Applications add their own additional types.</p>
 that can be extended through TypeScript's
 <a href="https://www.typescriptlang.org/docs/handbook/declaration-merging.html"><em>declaration merging</em></a>
 feature to include ONE object definitions defined through recipes of the application.</p>
-<p>To extend this structure have a look at file <code>one.core/@OneCoreTypes.d.ts</code> and do what was
-one there to add ONE object types defined for the one.core tests for your own application
-types.</p>
-<p>Interface <code>OneVersionedObjectInterfaces</code> contains the names and TS interface types of all
-versioned objects.</p>
+<p>In order to add your own project's versioned ONE object types create s imilar .d.ts
+file, declare a module namespace <code>@OneCoreTypes</code> and export an interface declaration for
+<code>OneVersionedObjectInterfaces</code> just as in the one.core file. If you tell <code>tsc</code>
+(TypeScript server) via your <code>tsconfig.json</code> to include both one.core's and your own
+definition files it will merge the declarations into one.</p>
+<p>This interface contains the names (as keys) and TypeScript interface types (as values) of
+all versioned objects.</p>
+<p><strong>Important:</strong> The string keys for each entry must be exactly the ONE object type name as
+used in the &quot;<code>name</code>&quot; property of the recipe for that type.</p>
 </div>
 
 
@@ -5996,7 +6041,7 @@ name as the value</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line145">line 145</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line183">line 183</a>
     </li></ul></dd>
     
 
@@ -6020,8 +6065,7 @@ name as the value</p></td>
 
 
 <div class="description">
-    <p>A list of all string constants for all <em>versioned</em> ONE object types.
-The &quot;type&quot; property strings, not the types.</p>
+    <p>This union is obtained by extracting all keys from <a href="global.html#OneVersionedObjectInterfaces">OneVersionedObjectInterfaces</a>.</p>
 </div>
 
 
@@ -6055,6 +6099,9 @@ The &quot;type&quot; property strings, not the types.</p>
 |
 
 <span class="param-type">"Recipe"</span>
+|
+
+<span class="param-type">AllYourVersionedTypeNames</span>
 
 
         </li>
@@ -6093,7 +6140,7 @@ The &quot;type&quot; property strings, not the types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line197">line 197</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line239">line 239</a>
     </li></ul></dd>
     
 
@@ -6493,7 +6540,7 @@ versions of the same Person object</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line657">line 657</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line694">line 694</a>
     </li></ul></dd>
     
 
@@ -7342,7 +7389,7 @@ ASSUME IT IS ORDERED (i.e. we will keep the order we get from the module).</p></
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line693">line 693</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line730">line 730</a>
     </li></ul></dd>
     
 
@@ -7768,7 +7815,7 @@ written microdata representation).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line927">line 927</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line964">line 964</a>
     </li></ul></dd>
     
 
@@ -8576,7 +8623,7 @@ that inherits may not be inherited from by another rule.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line997">line 997</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1034">line 1034</a>
     </li></ul></dd>
     
 
@@ -8740,7 +8787,7 @@ possible ONE cannot recognize that the respective property is holding a link.</p
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1123">line 1123</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1160">line 1160</a>
     </li></ul></dd>
     
 
@@ -8904,7 +8951,7 @@ possible ONE cannot recognize that the respective property is holding a link.</p
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1207">line 1207</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1244">line 1244</a>
     </li></ul></dd>
     
 
@@ -9068,7 +9115,7 @@ possible ONE cannot recognize that the respective property is holding a link.</p
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1245">line 1245</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1282">line 1282</a>
     </li></ul></dd>
     
 
@@ -9239,7 +9286,7 @@ object are stored under a hash dependent on the ID hash.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1161">line 1161</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1198">line 1198</a>
     </li></ul></dd>
     
 
