@@ -29,6 +29,20 @@ import {convertObjToMicrodata} from '../object-to-microdata';
  */
 export const MICRODATA_START = '<span itemscope itemtype="http://refin.io/';
 
+// SPECIAL CASE: OneIdObjectTypes are allowed only when explicitly told to create the hash of an
+// ID object. That is the only case when we allow an ID object as input. The reason is that there
+// may be properties that are required on the actual object but are no ID properties, but when
+// calculating an ID hash they should be optional. However, when not calculating an ID hash the
+// given object should have all required properties and allowing an ID object would be a mistake.
+export function calculateHashOfObj(
+    obj: Readonly<OneObjectTypes | OneIdObjectTypes>,
+    makeIdObject: true
+): Promise<SHA256Hash>;
+export function calculateHashOfObj(
+    obj: Readonly<OneObjectTypes>,
+    makeIdObject?: false
+): Promise<SHA256Hash>;
+
 /**
  * Given a ONE object in JS object notation, this function converts the object to microdata
  * format and then calculates and returns the crypto-hash over that string.
@@ -41,7 +55,7 @@ export const MICRODATA_START = '<span itemscope itemtype="http://refin.io/';
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash
  */
 export function calculateHashOfObj(
-    obj: Readonly<OneObjectTypes>,
+    obj: Readonly<OneObjectTypes | OneIdObjectTypes>,
     makeIdObject: boolean = false
 ): Promise<SHA256Hash> {
     // This function will do the TypeError throwing for us if the object is not a valid ONE object
