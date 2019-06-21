@@ -88,7 +88,7 @@ export type EventHandlerCb<T> = (param: T) => void | Promise<void>;
 
 /**
  * Object with functions for the intended consumer of events.
- * This object is part of the {@link EventSource} object type created by `util/event-source.js`'s
+ * This object is part of the {@link EventSource} object type created by the
  * {@link util/event-source.module:ts.createEventSource|`util/event-source.createEventSource`}
  * method.
  * @global
@@ -104,7 +104,7 @@ export interface EventSourceConsumer<T> {
 }
 
 /**
- * Object type created by `util/event-source.js`'s
+ * Object type created by the
  * {@link util/event-source.module:ts.createEventSource|`util/event-source.createEventSource`}
  * method.
  * @global
