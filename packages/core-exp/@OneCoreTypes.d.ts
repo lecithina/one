@@ -83,12 +83,12 @@ declare module '@OneCoreTypes' {
         OneVersionedObjectInterfaces;
 
     /**
-     * A meta-type defined in `one.core/lib/type.d.ts` in module namespace `"types"` that can be
-     * extended through TypeScript's
+     * A meta-type defined in `one.core/@OneCoreTypes.d.ts` in module namespace `"@OneCoreTypes"`
+     * that can be extended through TypeScript's
      * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*}
      * feature to include ONE object definitions defined through recipes of the application.
      *
-     * To extend this structure have a look at file `one.core/test/types.d.ts` and do what was
+     * To extend this structure have a look at file `one.core/@OneCoreTypes.d.ts` and do what was
      * one there to add ONE object types defined for the one.core tests for your own application
      * types.
      *
@@ -109,12 +109,12 @@ declare module '@OneCoreTypes' {
     }
 
     /**
-     * A meta-type defined in `one.core/lib/type.d.ts` in module namespace `"types"` that can be
-     * extended through TypeScript's
+     * A meta-type defined in `one.core/@OneCoreTypes.d.ts` in module namespace `"@OneCoreTypes"`
+     * that can be extended through TypeScript's
      * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*}
      * feature to include ONE object definitions defined through recipes of the application.
      *
-     * To extend this structure have a look at file `one.core/test/types.d.ts` and do what was
+     * To extend this structure have a look at file `one.core/@OneCoreTypes.d.ts` and do what was
      * one there to add ONE object types defined for the one.core tests for your own application
      * types.
      *
@@ -139,12 +139,12 @@ declare module '@OneCoreTypes' {
     }
 
     /**
-     * A meta-type defined in `one.core/lib/type.d.ts` in module namespace `"types"` that can be
-     * extended through TypeScript's
+     * A meta-type defined in `one.core/@OneCoreTypes.d.ts` in module namespace `"@OneCoreTypes"`
+     * that can be extended through TypeScript's
      * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*}
      * feature to include ONE object definitions defined through recipes of the application.
      *
-     * To extend this structure have a look at file `one.core/test/types.d.ts` and do what was
+     * To extend this structure have a look at file `one.core/@OneCoreTypes.d.ts` and do what was
      * one there to add ONE object types defined for the one.core tests for your own application
      * types.
      *
