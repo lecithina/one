@@ -225,9 +225,9 @@ export async function getObjectByIdObj<T extends OneIdObjectTypes>(
  * needed because we can use the `type` property of the given object.
  * @static
  * @async
- * @param {OneVersionedObjectTypes} obj - A versioned ONE object of type `<T>` which is used to
- * create its ID hash. Note that it does not have to be an ID object, i.e. it can have more
- * properties than just ID properties, they will be ignored.
+ * @param {(OneVersionedObjectTypes|OneIdObjectTypes)} obj - A versioned ONE object of type
+ * `<T>` which is used to create its ID hash. Note that it does not have to be an ID object,
+ * i.e. it can have more properties than just ID properties, they will be ignored.
  * @param {number} [index=-1] - An optional zero-based integer index (0, 1,...) in the version map
  * from which the object should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of
