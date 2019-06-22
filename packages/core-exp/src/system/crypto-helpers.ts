@@ -62,7 +62,7 @@ export function createRandomString(length: number = 64, hex: boolean = false): P
 }
 
 /**
- * This function is a frontend for `createRandomString`to correctly type-annotate the special case
+ * This function is a frontend for `createRandomString` to correctly type-annotate the special case
  * when a random hex string of exactly 64 characters is created: The result will then be a
  * SHA-256 hash.
  * @returns {Promise<SHA256Hash>}
