@@ -214,7 +214,10 @@ process.on('message', msg => {
                 load(moduleName).then(() => {
                     const module = requireModule(moduleName) as AnyObject;
                     // module[fnName]('blob');
-                    return send({id: msg.id, data: module.hasOwnProperty(fnName)});
+                    return send({
+                        id: msg.id,
+                        data: Object.prototype.hasOwnProperty.call(module, fnName)
+                    });
                 });
                 break;
             }

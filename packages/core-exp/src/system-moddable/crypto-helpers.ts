@@ -10,8 +10,6 @@
  * @module
  */
 
-/* eslint-disable import/no-unresolved */
-
 // @ts-ignore
 import {Digest} from 'crypt';
 // @ts-ignore
