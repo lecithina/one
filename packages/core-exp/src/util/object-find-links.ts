@@ -85,11 +85,9 @@ function iterateObjectUsingRecipe(
     rules: ReadonlyArray<RecipeRule>,
     linkLists: LinkedObjectsList
 ): void {
-    const rulesLength = rules.length;
-
     // Only success is reported from within this loop, failure just falls through.
-    for (let i = 0; i < rulesLength; i++) {
-        const actualRule = resolveRuleInheritance(rules[i]);
+    for (const rule of rules) {
+        const actualRule = resolveRuleInheritance(rule);
 
         // If the expected property actually has a value in the given object:
         if (obj[actualRule.itemprop] !== undefined) {

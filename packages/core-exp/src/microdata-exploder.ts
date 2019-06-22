@@ -367,11 +367,8 @@ async function parseNestedData(
     let newPosition = position + startStr.length;
     let value;
 
-    // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
-    const rulesLength = rules.length;
-
-    for (let i = 0; i < rulesLength; i++) {
-        const actualRule: RecipeRule = resolveRuleInheritance(rules[i]);
+    for (const rule of rules) {
+        const actualRule: RecipeRule = resolveRuleInheritance(rule);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
@@ -443,11 +440,8 @@ async function parseData(
     let newPosition = position;
     let value;
 
-    // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
-    const rulesLength = rules.length;
-
-    for (let i = 0; i < rulesLength; i++) {
-        const actualRule: RecipeRule = resolveRuleInheritance(rules[i]);
+    for (const rule of rules) {
+        const actualRule: RecipeRule = resolveRuleInheritance(rule);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
