@@ -1,26 +1,27 @@
 module.exports = {
-    'root': true,
+    root: true,
     // eslint recommended defaults can be found in [INSTALL_DIR]/eslint/conf/eslint.json
-    'extends': [
+    extends: [
         'eslint:recommended',
         'plugin:@typescript-eslint/recommended'
     ],
-    'parser': '@typescript-eslint/parser',
-    'parserOptions': {
-        'ecmaFeatures': {},
-        'project': './tsconfig.json'
+    parser: '@typescript-eslint/parser',
+    parserOptions: {
+        ecmaVersion: 2018,
+        ecmaFeatures: {impliedStrict: true},
+        project: './tsconfig.json'
     },
-    'env': {
-        'es6': true,
-        'mocha': true,
-        'node': true,
-        'browser': true
+    env: {
+        es6: true,
+        mocha: true,
+        node: true,
+        browser: true
     },
-    'plugins': [
+    plugins: [
         '@typescript-eslint',
         'jsdoc'
     ],
-    'rules': {
+    rules: {
         'jsdoc/check-alignment': 'error',
         'jsdoc/check-examples': 'off',
         'jsdoc/check-indentation': 'off',
@@ -45,7 +46,7 @@ module.exports = {
         'jsdoc/valid-types': 'error',
 
         'camelcase': 'off',  // OVERRIDE BY TYPESCRIPT RULE
-        '@typescript-eslint/camelcase': ['error', { 'properties': 'never' }],
+        '@typescript-eslint/camelcase': ['error', { properties: 'never' }],
 
         'no-extra-parens': 'off', // OVERRIDE BY TYPESCRIPT RULE
         '@typescript-eslint/no-extra-parens': 'off',  // 'all',{'nestedBinaryExpressions': false}
@@ -66,12 +67,12 @@ module.exports = {
         '@typescript-eslint/no-unused-vars': [
             'warn',
             {
-                'vars': 'all',
-                'args': 'all',
-                'argsIgnorePattern': '^_|^ignore',
-                'varsIgnorePattern': '^_|^ignore',
-                'caughtErrors': 'all',
-                'caughtErrorsIgnorePattern': '^ignore'
+                vars: 'all',
+                args: 'all',
+                argsIgnorePattern: '^_|^ignore',
+                varsIgnorePattern: '^_|^ignore',
+                caughtErrors: 'all',
+                caughtErrorsIgnorePattern: '^ignore'
             }
         ],
         '@typescript-eslint/no-use-before-define': 'off',
@@ -84,14 +85,13 @@ module.exports = {
         // eslint rules
         // -------------------------------------------------------------------------
 
-        'no-restricted-syntax':
-            [
-                'error',
-                {
-                    'selector': 'ExportDefaultDeclaration',
-                    'message': 'Prefer named exports'
-                }
-            ],
+        'no-restricted-syntax': [
+            'error',
+            {
+                selector: 'ExportDefaultDeclaration',
+                message: 'Prefer named exports'
+            }
+        ],
         // enforce line breaks after opening and before closing array brackets
         'array-bracket-newline': 'off',
         // Enforces return statements in callbacks of array's methods
@@ -99,12 +99,22 @@ module.exports = {
         // Require parens in arrow function arguments
         'arrow-parens': ['warn', 'as-needed'],
         // Enforces getter/setter pairs in objects
-        'accessor-pairs': ['off', {'setWithoutGet': true, 'getWithoutSet': false}],
+        'accessor-pairs': ['off', {setWithoutGet: true, getWithoutSet: false}],
         // Require space before/after arrow functions arrow
-        'arrow-spacing': ['error', {'before': true, 'after': true}],
-        'brace-style': ['error', '1tbs', {'allowSingleLine': false}],
+        'arrow-spacing': ['error', {before: true, after: true}],
+        'brace-style': ['error', '1tbs', {allowSingleLine: false}],
         'consistent-this': ['error', 'self'],
-        'comma-dangle': ['error', 'never'],
+        // Disallow trailing commas
+        'comma-dangle': [
+            'error',
+            {
+                arrays: 'never',
+                objects: 'never',
+                imports: 'never',
+                exports: 'never',
+                functions: 'never'
+            }
+        ],
         'comma-style': ['error', 'last'],
         // Require optional curly braces when a block contains only one statement after if,
         // else, while, etc.
@@ -112,25 +122,26 @@ module.exports = {
         // Enforce newline before and after dot
         'dot-location': ['error', 'property'],
         // 'allowPattern': '^[a-z]+(_[a-z]+)+$'
-        'dot-notation': ['warn', {'allowKeywords': true}],
+        'dot-notation': ['warn', {allowKeywords: true}],
         'eol-last': 'error',
         // Require === and !==
         'eqeqeq': 'error',
         // Enforce “for” loop update clause moving the counter in the right direction
         'for-direction': 'error',
         'func-style': ['error', 'declaration'],
+        // Enforce consistent line breaks inside function parentheses - off, conflicts with prettier
         'function-paren-newline': ['off'],
-        'generator-star-spacing': ['error', {'before': false, 'after': true}],
+        'generator-star-spacing': ['error', {before: false, after: true}],
         // Disallow require() outside of the top-level module scope
         'global-require': 'error',
         'indent': 'off',  // OVERRIDE BY TYPESCRIPT RULE
-        'key-spacing': ['error', {'beforeColon': false, 'afterColon': true}],
+        'key-spacing': ['error', {beforeColon: false, afterColon: true}],
         'keyword-spacing': 'error',
         'max-nested-callbacks': ['warn', 4],
         // Require newline before return statement
         'newline-before-return': 'off',
         // Require a newline after each call in a method chain
-        'newline-per-chained-call': ['error', {'ignoreChainWithDepth': 3}],
+        'newline-per-chained-call': ['error', {ignoreChainWithDepth: 3}],
         'no-alert': 'error',
         // Disallow using an async function as a Promise executor
         'no-async-promise-executor': 'error',
@@ -148,6 +159,8 @@ module.exports = {
         'no-cond-assign': 'error',
         // Disallow arrow functions where they could be confused with comparisons
         'no-confusing-arrow': 'off',
+        // Disallow the use of console
+        'no-console': 'error',
         // Disallow modifying variables that are declared using const
         'no-const-assign': 'error',
         // Disallow use of constant expressions in conditions
@@ -185,7 +198,7 @@ module.exports = {
         // Disallow mixes of different operators
         'no-mixed-operators': 'error',
         'no-mixed-spaces-and-tabs': 'error',
-        'no-multi-spaces': ['error', {'ignoreEOLComments': true}],
+        'no-multi-spaces': ['error', {ignoreEOLComments: true}],
         'no-negated-condition': 'error',
         // Disallow negation of the left operand of an in expression
         'no-negated-in-lhs': 'error',
@@ -242,23 +255,23 @@ module.exports = {
         'no-var': 'error',
         // Disallow whitespace before properties
         'no-whitespace-before-property': 'error',
-        'operator-linebreak': ['error', 'after', {'overrides': {'?': 'ignore', ':': 'ignore'}}],
+        'operator-linebreak': ['error', 'after', {overrides: {'?': 'ignore', ':': 'ignore'}}],
         'padded-blocks': ['off', 'never'],
         'padding-line-between-statements': [
             'error',
-            {'blankLine': 'always', 'prev': 'directive', 'next': 'import'},
-            {'blankLine': 'always', 'prev': 'import', 'next': '*'},
-            {'blankLine': 'any', 'prev': 'import', 'next': 'import'},
-            {'blankLine': 'any', 'prev': 'case', 'next': '*'},
-            {'blankLine': 'always', 'prev': '*', 'next': ['export', 'cjs-export']},
-            {'blankLine': 'always', 'prev': ['export', 'cjs-export'], 'next': '*'},
-            {'blankLine': 'any', 'prev': ['export', 'cjs-export'], 'next': ['export', 'cjs-export']},
-            {'blankLine': 'always', 'prev': '*', 'next': ['while', 'switch', 'for', 'if', 'try']},
-            {'blankLine': 'always', 'prev': '*', 'next': ['block', 'block-like']},
-            {'blankLine': 'any', 'prev': 'case', 'next': ['block', 'block-like']},
-            {'blankLine': 'always', 'prev': ['block', 'block-like'], 'next': 'return'},
-            {'blankLine': 'always', 'prev': '*', 'next': ['const', 'let']},
-            {'blankLine': 'any', 'prev': ['const', 'let'], 'next': ['const', 'let']}
+            {blankLine: 'always', 'prev': 'directive', 'next': 'import'},
+            {blankLine: 'always', 'prev': 'import', 'next': '*'},
+            {blankLine: 'any', 'prev': 'import', 'next': 'import'},
+            {blankLine: 'any', 'prev': 'case', 'next': '*'},
+            {blankLine: 'always', 'prev': '*', 'next': ['export', 'cjs-export']},
+            {blankLine: 'always', 'prev': ['export', 'cjs-export'], 'next': '*'},
+            {blankLine: 'any', 'prev': ['export', 'cjs-export'], 'next': ['export', 'cjs-export']},
+            {blankLine: 'always', 'prev': '*', 'next': ['while', 'switch', 'for', 'if', 'try']},
+            {blankLine: 'always', 'prev': '*', 'next': ['block', 'block-like']},
+            {blankLine: 'any', 'prev': 'case', 'next': ['block', 'block-like']},
+            {blankLine: 'always', 'prev': ['block', 'block-like'], 'next': 'return'},
+            {blankLine: 'always', 'prev': '*', 'next': ['const', 'let']},
+            {blankLine: 'any', 'prev': ['const', 'let'], 'next': ['const', 'let']}
         ],
         // Suggest using arrow functions as callbacks
         'prefer-arrow-callback': 'error',
@@ -275,17 +288,18 @@ module.exports = {
         'quotes': ['error', 'single'],
         'radix': 'error',
         // Disallow assignments that can lead to race conditions due to usage of await or yield
-        'require-atomic-updates': 'error',
+        // Turned off because of https://github.com/eslint/eslint/issues/11723#issuecomment-504649390
+        'require-atomic-updates': 'off',
         // Disallow async functions which have no await expression
         'require-await': 'warn',
         'require-yield': 'error',
         'sort-imports': [
             'off',
             {
-                'ignoreCase': false,
-                'ignoreDeclarationSort': false,
-                'ignoreMemberSort': false,
-                'memberSyntaxSortOrder': ['none', 'all', 'multiple', 'single']
+                ignoreCase: false,
+                ignoreDeclarationSort: false,
+                ignoreMemberSort: false,
+                memberSyntaxSortOrder: ['none', 'all', 'multiple', 'single']
             }
         ],
         // Requires or disallows a whitespace (space or tab) beginning a comment
@@ -293,13 +307,13 @@ module.exports = {
             'warn',
             'always',
             {
-                'line': {
-                    'exceptions': ['region', 'endregion', '-', '+'],
-                    'markers': ['region', 'endregion', 'noinspection', 'global', 'eslint-disable']
+                line: {
+                    exceptions: ['region', 'endregion', '-', '+'],
+                    markers: ['region', 'endregion', 'noinspection', 'global', 'eslint-disable']
                 },
-                'block': {
-                    'exceptions': ['*'],
-                    'markers': ['eslint-disable', 'eslint-enabled', '?:', ':', '::']
+                block: {
+                    exceptions: ['*'],
+                    markers: ['eslint-disable', 'eslint-enabled', '?:', ':', '::']
                 }
             }
         ],
@@ -323,16 +337,16 @@ module.exports = {
         // Disallow comparisons with the value NaN
         'use-isnan': 'error'
     },
-    'settings': {
-        'jsdoc': {
-            'tagNamePreference': {
-                'function': 'function',
-                'file': 'file',
-                'link': 'link',
-                'property': 'property',
-                'throws': 'throws',
-                'param': 'param',
-                'returns': 'returns'
+    settings: {
+        jsdoc: {
+            tagNamePreference: {
+                function: 'function',
+                file: 'file',
+                link: 'link',
+                property: 'property',
+                throws: 'throws',
+                param: 'param',
+                returns: 'returns'
             }
         }
     }

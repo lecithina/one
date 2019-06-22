@@ -1021,7 +1021,7 @@ describe('ChumSync Alice tests', () => {
 
         const requiredModule: any = requireModule(moduleRef);
 
-        expect(requiredModule.hasOwnProperty(fnName)).to.be.true;
+        expect(Object.prototype.hasOwnProperty.call(requiredModule, fnName)).to.be.true;
 
         // share it with bob
         await grantAccess({

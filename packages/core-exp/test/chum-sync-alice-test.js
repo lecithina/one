@@ -646,7 +646,7 @@ describe('ChumSync Alice tests', () => {
     });
     await (0, _moduleLoader.load)(moduleRef);
     const requiredModule = (0, _moduleLoader.requireModule)(moduleRef);
-    (0, _chai.expect)(requiredModule.hasOwnProperty(fnName)).to.be.true;
+    (0, _chai.expect)(Object.prototype.hasOwnProperty.call(requiredModule, fnName)).to.be.true;
     await (0, _chumSyncCommon.grantAccess)({
       object: {
         type: 'Reference',

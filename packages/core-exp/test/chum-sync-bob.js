@@ -209,7 +209,7 @@ process.on('message', msg => {
             const module = (0, _moduleLoader.requireModule)(moduleName);
             return send({
               id: msg.id,
-              data: module.hasOwnProperty(fnName)
+              data: Object.prototype.hasOwnProperty.call(module, fnName)
             });
           });
           break;

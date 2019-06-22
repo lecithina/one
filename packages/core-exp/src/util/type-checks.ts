@@ -100,7 +100,7 @@ function countProperties(o: AnyObject): number {
     let count = 0;
 
     for (const prop in o) {
-        if (o.hasOwnProperty(prop)) {
+        if (Object.prototype.hasOwnProperty.call(o, prop)) {
             count += 1;
         }
     }
