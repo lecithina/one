@@ -867,10 +867,11 @@ export {createFileReadStream};
  * @name getObjectByIdHash
  * @function
  * @param {SHA256Hash} idHash - Hash of a ONE ID object
- * @param {OneVersionedObjectTypeNames} [type='*'] - Any one of the type string constant from
- * ONE object recipes for a versioned object. If a type is provided the object must be of
- * this type or a `TypeError` will be thrown, if the parameter is left undefined or set to '*'
- * (the default) no type check will be performed.
+ * @param {OneVersionedObjectTypeNames|OneVersionedObjectTypeNames[]} [type='*'] - Any one of the
+ * type string constant from ONE object recipes for a versioned object. If a type name or an
+ * array of type names are provided the object must be of this type or a `TypeError` will be
+ * thrown, if the parameter is left undefined or set to '*' (the default) no type check will be
+ * performed.
  * @param {number} [index=-1] - An optional zero-based integer index (0, 1,...) in the version map
  * from which the object should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of

@@ -142,7 +142,7 @@ export function getObjectWithType<K extends OneObjectTypeNames>(
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-export async function getObjectWithType(hash: SHA256Hash, type: any = '*'): Promise<any> {
+export async function getObjectWithType(hash: SHA256Hash, type: any | any[] = '*'): Promise<any> {
     // Only the asynchronous function is inside the try block, microdata-to-object.js's
     // convertMicrodataToObject() is not because it is synchronous and if function throws it
     // already produces a full stack trace that we don't want to add anything to.

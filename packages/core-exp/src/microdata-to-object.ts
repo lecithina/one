@@ -693,10 +693,10 @@ function parseInnerHeader<K extends OneObjectTypeNames>(
  * @throws {Error} Throws errors if the HTML could not be parsed, and also if the parsed type
  * string is not a known ONE object type name
  */
-export function parseHeader(
-    expectedType: undefined | Set<OneObjectTypeNames | '*'>,
+export function parseHeader<K extends OneObjectTypeNames>(
+    expectedType: undefined | Set<K | '*'>,
     CONTEXT: ParseContext
-): OneObjectTypeNames {
+): K {
     // The type is the last word in the URL value of attribute "itemtype":
     // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
     const startStr = '<span itemscope itemtype="http://refin.io/'; // +'">'
