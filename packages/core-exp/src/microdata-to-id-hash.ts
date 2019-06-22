@@ -153,11 +153,8 @@ export function extractIdObject<T extends OneObjectTypes>(
     // we will need to find the last one too.
     let lastTagStart = parseContext.position;
 
-    // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
-    const rulesLength = recipe.rule.length;
-
-    for (let i = 0; i < rulesLength; i++) {
-        const actualRule = resolveRuleInheritance(recipe.rule[i]);
+    for (const rule of recipe.rule) {
+        const actualRule = resolveRuleInheritance(rule);
 
         // ID rules _must_ be present and their order is determined by the order in the rules
         // array. That means we can count on the search to always work if the microdata is a

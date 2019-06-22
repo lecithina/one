@@ -355,9 +355,7 @@ export function createArrayValueMap<K, V>(mapObj: Map<K, V[]> = new Map()): Arra
 function flatten<T>(arr: ReadonlyArray<T[] | T>, depth: number, currentDepth: number = 0): T[] {
     const result: T[] = [];
 
-    for (let i = 0, length = arr.length; i < length; i++) {
-        const value = arr[i];
-
+    for (const value of arr) {
         if (Array.isArray(value) && currentDepth < depth) {
             result.push(...flatten(value, depth, currentDepth + 1));
         } else {

@@ -34,10 +34,10 @@ function buildObjString(
 
     let jsonStr = '{';
 
-    for (let i = 0; i < keys.length; i++) {
+    for (const key of keys) {
         // Compatibility with JSON.stringify: object properties that are undefined or point to a
         // symbol are excluded
-        if (obj[keys[i]] !== undefined && !isSymbol(obj[keys[i]])) {
+        if (obj[key] !== undefined && !isSymbol(obj[key])) {
             // If a property is undefined it is skipped, so checking what we added to the JSON
             // string thus far is a better option than the others that I thought of, including
             // building an array and then calling join(',') on it (wasted memory allocation).
@@ -47,15 +47,15 @@ function buildObjString(
 
             jsonStr +=
                 '"' +
-                keys[i] +
+                key +
                 '":' +
                 actualStringify(
-                    obj[keys[i]],
+                    obj[key],
                     // BRANCHING: Each item creates a different branch and therefore needs a
                     // copy, otherwise the branches would detect objects in another branch which
                     // are not a circle.
                     // Optimization: The (expensive) clone operation is only needed for objects.
-                    isObject(obj[keys[i]]) ? new Set(seenObjects) : null
+                    isObject(obj[key]) ? new Set(seenObjects) : null
                 );
         }
     }
