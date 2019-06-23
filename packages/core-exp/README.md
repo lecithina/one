@@ -25,7 +25,7 @@ used.
 Next, provided you have access to the thus far private REFINIO one.core repository, in your
 `package.json` include
 
-```json
+```
 "dependencies": {
     ...
     "one.core": "refinio/one.core",
