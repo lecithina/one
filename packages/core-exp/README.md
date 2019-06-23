@@ -4,103 +4,138 @@ Install the latest [node.js](https://nodejs.org/en/) at least **v10.0.0**
 
 ### To work on ONE itself
 
-Clone the ONE directory from GitHub and run `npm install` inside the
-installation  directory. For development and for testing you will also need to *globally* install
-the latest versions of these packages:
-
-```shell
-npm -g install babel-eslint eslint eslint-plugin-flowtype flow-bin flow-remove-types mocha
-```
+Clone the ONE directory from GitHub and run `npm|yarn install` inside the installation  directory.
+All development dependencies such as _TypeScript_, _eslint_, _mocha_ or _Babel_ are installed
+locally.
 
 For working with the code we recommend JetBrains' WebStorm IDE. On Windows we recommend
 installing [git for Windows](https://git-scm.com/downloads) and [ConEmu](https://conemu.github.io/).
 
-We recommend to install these packages with `-g` (globally) because we found that WebStorm's type
-and property detection not infrequently includes types it finds in those packages when they are
-installed under `./node_modules/`, even though it makes no sense. A ticket for this issue is still
-open but has not seen any progress in a long time.
+### To include ONE in another project
 
-### To include ONE as npm package
+**Before installing** the one.core package and if your target platform is not _node.js_ — which
+is the default — set an environment variable `ONE_TARGET_PLATFORM` to either `nodejs`, `browser`
+or to `rn` for a React Native target.
 
-Provided you have access to the private repository, in your `package.json` include
+The reason is that during package installation the `build.js` script of one.core will run to
+create the `lib/` folder. The script queries this environment variable, if it is set, to choose
+the `src/system-[platform]/` folder for `lib/system/`. By default the _node.js_ platform code is
+used.
+
+Next, provided you have access to the thus far private REFINIO one.core repository, in your
+`package.json` include
 
 ```json
 "dependencies": {
-    "one.core": "https://github.com/refinio/one.core.git"
+    ...
+    "one.core": "refinio/one.core",
+    ...
 }
 ```
 
-and run `npm install`. If your target platform is not node.js go to `./node_modules/One/` and run
-the build script as described bellow.
+and run `npm|yarn install`.
 
-To use Flow types in your application you need to copy `./node_modules/One/flow-typed/one.core.js`
-into the `./flow-typed/` directory (which contains global library definition files) of your own
-project. **You need to add the Flow type definitions of any ONE object types for which you add
-recipes to the disjoint union types.** Do this for
 
-- `OneObjectTypeNames`  The string literals you use for your ONE object types
-- `OneObjectTypes`      The actual object type definitions
-- `OneVersionedObjectTypeNames` Same as `OneObjectTypeNames` but only for objects that have at
-  least one rule with `isId: true`
-- `OneVersionedObjectTypes`Same as `OneVersionedObjectTypeNames` but only for objects that have at
-  least one rule with `isId: true`
-- The type definitions for your own ONE object types. Example for an ImapAccount object that we
-  use in a demo application:
+# TypeScript support
 
+In order to gain full TypeScript support you will have to add `interface` type declarations for
+all ONE object types that your application uses. For each _Recipe_ there has to be an `interface`
+(object) declaration.
+
+The way this works is a bit tricky (but easy), because the types in one.core have to support not
+just all core ONE object types such as _Recipe_, _Person_, _Access_ or _Chum_, but also all ONE
+object types it does not know about yet added by application code using one.core.
+
+How we achieve this uses three TypeScript features:
+
+- [TypeScript declaration `.d.ts` files](https://www.typescriptlang.org/docs/handbook/declaration-files/introduction.html)
+  containing nothing but declarations for TypeScript
+- A common
+  [ambient module namespace](https://www.typescriptlang.org/docs/handbook/modules.html#ambient-modules)
+  for all ONE object `interface` declarations, and
+- [Declaration merging](https://www.typescriptlang.org/docs/handbook/declaration-merging.html)
+
+Package one.core has a declaration file `@OneCoreTypes.d.ts` in its root directory with the
+`interface` declarations for all one.core ONE object types, as well as a few types heavily used
+by those types, such as `SHA256Hash` as an opaque type alias for hash strings. Those types are
+included there because we try to avoid having `import` statements in that file since that would
+complicate the build process (since we would only want to import from `lib/` instead of `src/`
+during build there would be dependencies on files in `lib/` that don't exist before the build is
+done). Otherwise we try to have only ONE object `interface` declarations in there.
+
+This file declares an ambient module namespace with `declare module '@OneCoreTypes' {...}`
+
+It uses several key-value maps to achieve declaration merging of all `interface` types declared
+in that namespace:
+
+- `interface OneUnversionedObjectInterfaces`
+- `interface OneVersionedObjectInterfaces`
+- Special: `interface OneIdObjectInterfaces`
+
+In order to add your own ONE object types you have to
+
+- Create your own `.d.ts` file with `declare module '@OneCoreTypes' {...}`, so that anything
+within is in this namespace
+- Create the `interface` declarations for all your ONE object types
+- Write your own versions of `OneUnversionedObjectInterfaces`, `OneVersionedObjectInterfaces` and
+ `OneIdObjectInterfaces`. Be careful not to use any type names used anywhere else (e.g. in
+ one.core, but also in other libraries you may include, such as one.recipes).
+
+### Example for your @OneCoreTypes.d.ts
+
+```js
+declare module '@OneCoreTypes' {
+    // export interface OneUnversionedObjectInterfaces {}
+
+    export interface OneIdObjectInterfaces {
+        MyVersionedObjTypeId: Pick<ReplicantRegistration, 'type' | 'idProperty'>;
+    }
+
+    export interface OneVersionedObjectInterfaces {
+        MyVersionedObjType: MyVersionedObjType;
+    }
+
+    // Interfaces for your ONE object types
+
+    export interface MyVersionedObjType {
+        type: 'MyVersionedObjType';
+        idProperty: string;
+        someProp: string;
+        someOptionalProp?: number;
+        owner: ReferenceToId;
+        rawData: ReferenceToBlob;
+    }
+}
 ```
-declare type MailboxObj = {|
-    type: 'Mailbox',
-    account: SHA256Hash,
-    name: string,
-    uidValidity?: number,
-    uidEmailBlobMap?: SHA256Hash,
-    uidEmailMap?: SHA256Hash
-|};
-```
 
-Note that all Flow types defined in such a library definition file are **global** and don't need
-to be imported to be used. The `one.core.js` file provides only the types that the application
-developer needs to modify, all others need to be imported via `import type` from ONE files.
+### tsconfig.json
 
+In one.core we use two different tsconfig files, one for stytic type checking with the IDE and
+the TS language service, one during builds for creating the declaration and map files in `lib/`.
+You may want to copy that approach and look at those files in other one.* projects that include
+one.core, for example one.recipes or one.replicant.
 
-# Building
+We recommend to set `"moduleResolution": "node"`, so that the `./node_modules/` folder is used.
+That is because the one.core declaration files are not in an external DefinitelyTyped declaration
+file, but part of the `one.core/lib/` folder itself.
 
-There is a build script `build.js` in the project directory which
+You will have to add to the `"include"` section of tsconfig.json all the .d.ts files not in paths
+where `tsc` (TypeScript service process) will find them. Those are all `.d.ts` files in top level
+directories, such as `node_modules/one.core/@OneCoreTypes.d.ts` as well as your own ONE object
+types declaration file for the "@OneCoreTypes" namespace.
 
-1. Copies the Flow-typed source code files to `lib/[filename].js.flow`
-2. After stripping Flow type annotations saves code files to `lib/[filename].js`
-3. For the given target platform (node.js, Browser, React Native) copies the appropriate system
-folder from `src/[nodejs|browser|react-native]` to `lib/system/`
+Just to explain some oddities in our tsconfig files:
 
-```
-$ ./build.js
-
-Usage: node build.js or ./build.js [node|browser|rn] [-f script.js]
-
-Options:
-
-  help       This usage text.
-
-  Target:
-
-  node       Build for node.js
-  browser    Build for webbrowsers
-  rn         Build for React Native
-
-  The -f option is for processing source files individually, usually by a watcher process:
-
-  -f relative/path/script.js
-
-  Example for how to use it to build for the "node.js" target in a WebStorm watcher process that
-  watches source files for changes and calls build.js when it detects a change:
-
-  Program:   path/to/node (on Windows use flow-node.cmd and not flow.exe)
-  Arguments: build.js -f $/FilePathRelativeToProjectRoot$ node
-```
-
-The build script runs automatically when this package is included via `package.json` and npm and
-builds for node.js. If you want another system you have to go to `node_modules/One/` (assuming it
-is installed into that directory) and run the build script again manually.
+If you look at the tsconfig.[declaration.]json files from other REFINIO projects you will find a
+lot of entries in `"includes"` and in `"excludes"`. That is for several reasons: One, as long as
+we don't _publish_ the packages the `src/` folder still is there and just as likely to be used by
+an IDE or by `tsc` instead of the `lib/` folder. Two, when looking for included files TypeScript
+_ascends_ out of the project directory, which when we had imports such as `import {Foo} from
+'one.core/lib/foo';` lead to `tsc` finding it in `../one.core/lib/` (or even `src/`) instead of
+in `node_modules/one.core/lib/`. That is possible when several REFINIO projects are present in
+the same parent directory because we worked on all of them. That is why we have two versions of
+the same include- and exclude-directive, one covering when one.core is installed in the parent
+directory, one when it is installed as dependency in `node_modules`.
 
 
 # Running Tests
@@ -114,9 +149,9 @@ the respective platform because the tests run the files in there, not in `src/`.
 # Documentation
 
 API documentation is generated from JSDoc comments in the source code. To view it clone the
-repository and open `./doc/index.html` (static pages, no webserver needed).
+repository and open `./doc/API/index.html` (static pages, no webserver needed).
 
-For a general introduction to **One** [go to `./doc/README.md`](./doc/README.md).
+For a general introduction to _ONE.core_ [go to `./doc/README.md`](./doc/README.md).
 
 There is also an online version of the documentatiion available at https://docs.refinio.one/
 that gets updated once per day.
