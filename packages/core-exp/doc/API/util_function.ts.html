@@ -383,9 +383,7 @@ export function createArrayValueMap&lt;K, V>(mapObj: Map&lt;K, V[]> = new Map())
 function flatten&lt;T>(arr: ReadonlyArray&lt;T[] | T>, depth: number, currentDepth: number = 0): T[] {
     const result: T[] = [];
 
-    for (let i = 0, length = arr.length; i &lt; length; i++) {
-        const value = arr[i];
-
+    for (const value of arr) {
         if (Array.isArray(value) &amp;&amp; currentDepth &lt; depth) {
             result.push(...flatten(value, depth, currentDepth + 1));
         } else {
