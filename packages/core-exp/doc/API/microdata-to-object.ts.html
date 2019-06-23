@@ -528,11 +528,8 @@ function parseNestedData(
 
     CONTEXT.position += startStr.length;
 
-    // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
-    const rulesLength = rules.length;
-
-    for (let i = 0; i &lt; rulesLength; i++) {
-        const actualRule = resolveRuleInheritance(rules[i]);
+    for (const rule of rules) {
+        const actualRule = resolveRuleInheritance(rule);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
@@ -595,11 +592,8 @@ export function parseData&lt;K extends OneObjectTypeNames>(
     // Type cast because this still needs to be filled with data properties
     const obj: Record&lt;string, any> = {type};
 
-    // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
-    const rulesLength = rules.length;
-
-    for (let i = 0; i &lt; rulesLength; i++) {
-        const actualRule = resolveRuleInheritance(rules[i]);
+    for (const rule of rules) {
+        const actualRule = resolveRuleInheritance(rule);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
@@ -727,10 +721,10 @@ function parseInnerHeader&lt;K extends OneObjectTypeNames>(
  * @throws {Error} Throws errors if the HTML could not be parsed, and also if the parsed type
  * string is not a known ONE object type name
  */
-export function parseHeader(
-    expectedType: undefined | Set&lt;OneObjectTypeNames | '*'>,
+export function parseHeader&lt;K extends OneObjectTypeNames>(
+    expectedType: undefined | Set&lt;K | '*'>,
     CONTEXT: ParseContext
-): OneObjectTypeNames {
+): K {
     // The type is the last word in the URL value of attribute "itemtype":
     // &lt;span itemscope itemtype="http://refin.io/[TYPE]">...&lt;/span>
     const startStr = '&lt;span itemscope itemtype="http://refin.io/'; // +'">'
