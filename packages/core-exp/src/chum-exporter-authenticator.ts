@@ -111,10 +111,12 @@ export function createOnAuthenticatedFn({
 
         let iteratorDone = false;
         findObjectsTracker.promise
-            .catch(ignore => undefined)
-            .then(() => {
+            .finally(() => {
                 iteratorDone = true;
-            });
+            })
+            // findObjectsTracker promise failure is handled elsewhere, but we need to handle
+            // rejections of the new Promise created by the finally() method
+            .catch(ignore => undefined);
 
         // The chum-exporter-iterator function collecting accessible hashes and sending them to the
         // remote importer wants to know about acknowledgements and the resulting sizes of the two

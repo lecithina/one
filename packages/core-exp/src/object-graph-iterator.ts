@@ -247,7 +247,7 @@ async function walk(
 
     // Parent before children (top down)
     if (topDown) {
-        cb({
+        await cb({
             hash,
             obj,
             links,

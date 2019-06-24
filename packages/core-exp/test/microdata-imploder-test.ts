@@ -66,8 +66,7 @@ function readBlobAsBase64(hash: SHA256Hash): Promise<string> {
             data += chunk; // We know it is a string
         });
 
-        stream.promise.catch(err => reject(err));
-        stream.promise.then(() => resolve(data));
+        stream.promise.then(() => resolve(data)).catch(err => reject(err));
     });
 }
 

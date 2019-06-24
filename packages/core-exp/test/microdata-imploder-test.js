@@ -47,8 +47,7 @@ function readBlobAsBase64(hash) {
     stream.onData.addListener(chunk => {
       data += chunk;
     });
-    stream.promise.catch(err => reject(err));
-    stream.promise.then(() => resolve(data));
+    stream.promise.then(() => resolve(data)).catch(err => reject(err));
   });
 }
 
