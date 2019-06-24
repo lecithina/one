@@ -61,6 +61,8 @@ module.exports = {
         ],
         '@typescript-eslint/indent': 'off',
         '@typescript-eslint/no-explicit-any': 'off',
+        // Requires Promise-like values to be handled appropriately
+        '@typescript-eslint/no-floating-promises': 'error',
         '@typescript-eslint/no-namespace': 'error',
         '@typescript-eslint/no-object-literal-type-assertion': 'off',
         '@typescript-eslint/no-require-imports': 'off',
