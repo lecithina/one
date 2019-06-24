@@ -211,14 +211,19 @@ process.on('message', msg => {
             case FUNCTION.moduleTest: {
                 const {moduleName, fnName} = msg.data;
 
-                load(moduleName).then(() => {
-                    const module = requireModule(moduleName) as AnyObject;
-                    // module[fnName]('blob');
-                    return send({
-                        id: msg.id,
-                        data: Object.prototype.hasOwnProperty.call(module, fnName)
+                load(moduleName)
+                    .then(() => {
+                        const module = requireModule(moduleName) as AnyObject;
+                        // module[fnName]('blob');
+                        return send({
+                            id: msg.id,
+                            data: Object.prototype.hasOwnProperty.call(module, fnName)
+                        });
+                    })
+                    .catch(err => {
+                        MessageBus.send('error', err);
+                        return send({id: msg.id, error: err});
                     });
-                });
                 break;
             }
 

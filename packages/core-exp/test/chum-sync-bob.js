@@ -211,6 +211,12 @@ process.on('message', msg => {
               id: msg.id,
               data: Object.prototype.hasOwnProperty.call(module, fnName)
             });
+          }).catch(err => {
+            MessageBus.send('error', err);
+            return send({
+              id: msg.id,
+              error: err
+            });
           });
           break;
         }

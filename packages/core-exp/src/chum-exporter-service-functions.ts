@@ -273,11 +273,13 @@ export function createSendBlobFn(
         // success event. Stream errors are handled in websocket-request-handler's
         // readStreamHandler, which informs the recipient.
         stream.promise
-            .catch(ignore => undefined)
-            .then(() => {
+            .finally(() => {
                 logSentBlob(hash);
                 addToUnacknowledgedList(hash);
-            });
+            })
+            // stream promise failure is handled elsewhere, but we need to handle
+            // rejections of the new Promise created by the finally() method
+            .catch(ignore => undefined);
 
         return stream;
     };
