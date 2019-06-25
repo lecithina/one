@@ -526,11 +526,11 @@ async function createObjectsWithPurePlan(
     }
 
     if (prevPlan !== undefined) {
-        // The "await" (some day) allows a complete async. stacktrace
+        // The "await" allows a complete async. stacktrace (in V8 at least)
         return await handleExistingPurePlan(planHash, prevPlan, planOptions);
     }
 
-    // The "await" (some day) allows a complete async. stacktrace
+    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await createNewPlanResult(planOptions, planHash, planObj, args);
 }
 
@@ -552,7 +552,7 @@ async function createObjectsWithImpurePlan(
     const planObj = await buildInitialPlanObj(planOptions, false, args);
     const planHash = await calculatePlanHash(planObj);
 
-    // The "await" (some day) allows a complete async. stacktrace
+    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await createNewPlanResult(planOptions, planHash, planObj, args);
 }
 

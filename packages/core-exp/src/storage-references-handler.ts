@@ -138,7 +138,7 @@ export async function referenceObjectsHandler(
     });
 
     // Synchronous process of cresting the promises deliberately kept out of this try/catch.
-    // The "await" (some day) allows a complete async. stacktrace
+    // The "await" allows a complete async. stacktrace (in V8 at least)
     await Promise.all(
         concatArrays(
             reverseIndexReferenceWriterPromises,

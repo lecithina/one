@@ -248,7 +248,7 @@ export async function getObjectByIdObj<T extends OneVersionedObjectTypes | OneId
     index: number = -1
 ): Promise<VersionedObjectResult> {
     const idHash = await calculateIdHashOfObj(obj);
-    // The "await" (some day) allows a complete async. stacktrace
+    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await getObjectByIdHash(idHash, obj.type, index);
 }
 

@@ -312,7 +312,7 @@ export function createRequestFunctions(
         await waitForDependencies(obj, hashesForIdReferences);
 
         // Once all referenced/linked sub-objects have been stored it is finally okay to store
-        // the object. The "await" (some day) allows a complete async. stacktrace
+        // the object. The "await" allows a complete async. stacktrace (in V8 at least)
         return await WriteStorage.storeObject(obj);
     }
 

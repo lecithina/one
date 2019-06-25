@@ -841,7 +841,7 @@ async function parseObject(
         throw new Error(`Failed to parse ${html.length - dataEnd + endStr.length} characters`);
     }
 
-    // The "await" (some day) allows a complete async. stacktrace
+    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await WriteStorage.storeObject(obj);
 }
 
@@ -893,7 +893,7 @@ export async function explode(
         throw new TypeError('Mandatory string parameter (HTML) missing');
     }
 
-    // The "await" (some day) allows a complete async. stacktrace
+    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await parseObject(
         WriteStorage,
         html,

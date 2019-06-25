@@ -181,7 +181,7 @@ async function setAccessForOneObject(
         }
     }
 
-    // The "await" (some day) allows a complete async. stacktrace
+    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await WriteStorage.storeVersionedObject(accessObj);
 }
 
@@ -256,7 +256,7 @@ export function createObjects(
     WriteStorage: WriteStorageApi,
     accessRequests: SetAccessParam[]
 ): Promise<Array<VersionedObjectResult<Access | IdAccess>>> {
-    // The "await" (some day) allows a complete async. stacktrace
+    // The "await" allows a complete async. stacktrace (in V8 at least)
     return Promise.all(
         accessRequests.map(
             (accessRequest: SetAccessParam): Promise<VersionedObjectResult<Access | IdAccess>> =>

@@ -96,7 +96,7 @@ export function createPlanStorageAPI(
 
         writers.objects.push(writerPromise as Promise<AnyObjectCreation>);
 
-        // The "await" (some day) allows a complete async. stacktrace
+        // The "await" allows a complete async. stacktrace (in V8 at least)
         return await writerPromise;
     }
 
@@ -116,7 +116,7 @@ export function createPlanStorageAPI(
 
         writers.objectsBulk.push(writerPromise as Promise<AnyObjectCreation[]>);
 
-        // The "await" (some day) allows a complete async. stacktrace
+        // The "await" allows a complete async. stacktrace (in V8 at least)
         return await writerPromise;
     }
 
@@ -136,7 +136,7 @@ export function createPlanStorageAPI(
 
         writers.objects.push(writerPromise);
 
-        // The "await" (some day) allows a complete async. stacktrace
+        // The "await" allows a complete async. stacktrace (in V8 at least)
         return await writerPromise;
     }
 
