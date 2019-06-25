@@ -413,7 +413,9 @@ async function run() {
         return transformAndWriteJsFile(destination, dirname(singleFile), basename(singleFile));
     }
 
-    console.log(`\n========== Begin building one.core (${moduleTarget}) ==========`);
+    console.log('\n========== Begin building one.core ==========');
+    console.log(`target module: ${moduleTarget}`);
+    console.log(`target system: ${system}\n`);
 
     await deleteDirectory(targetDir);
     await processAllFiles('src', targetDir, system);
