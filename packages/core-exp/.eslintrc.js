@@ -214,8 +214,11 @@ module.exports = {
         'no-path-concat': 'error',
         // Disallow redeclaring variables
         'no-redeclare': ['error', {'builtinGlobals': true}],
-        // Disallows unnecessary return await: WE USE THAT - needed to (some day) get an async.
-        // stack trace
+        // Disallows "return await" -- THIS RULE IS STUPID, in current versions of V8 using
+        // "return awiat promise;" is MANDATORY - it enables free ("zero cost") asynchrous stack
+        // traces that include the calling function. If it returns the promise instead of waiting
+        // for the promise's result it will not appear in the stack trace!
+        // ALWAYS TURN THIS RULE OFF (we actually need the opposite!)
         'no-return-await': 'off',
         // Disallow Self Assignment
         'no-self-assign': 'error',
