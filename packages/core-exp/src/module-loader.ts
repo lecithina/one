@@ -202,7 +202,7 @@ async function loadScript(
     const cached = scriptLoaderCache.get(moduleCodeHash);
 
     if (cached instanceof Promise) {
-        // The "await" (some day) allows a complete async. stacktrace
+        // The "await" allows a complete async. stacktrace (in V8 at least)
         return await cached;
     }
 
@@ -388,7 +388,7 @@ export async function load(name: string): Promise<LoadModule> {
         throw new TypeError('Mandatory parameter "name" must be a string');
     }
 
-    // The "await" (some day) allows a complete async. stacktrace
+    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await serializeWithType(
         'module-loader.load',
         (): Promise<LoadModule> => loadModule(name)

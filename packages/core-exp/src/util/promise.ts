@@ -127,7 +127,7 @@ export async function timeout<T>(
         return promise;
     }
 
-    // The "await" (some day) allows a complete async. stacktrace
+    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await Promise.race([
         promise,
         wait(delay).then(() => Promise.reject(new Error(`Timeout: ${txt}`)))
@@ -304,7 +304,7 @@ export async function serializeWithType<T>(
     // Remember the last promise in the chain
     promiseTypes.set(type, p);
 
-    // The "await" (some day) allows a complete async. stacktrace
+    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await p;
 }
 

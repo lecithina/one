@@ -262,6 +262,6 @@ export async function calculateIdHash<T extends OneObjectTypes>(
         return;
     }
 
-    // The "await" (some day) allows a complete async. stacktrace
+    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await createCryptoHash(idObjectMicrodata);
 }
