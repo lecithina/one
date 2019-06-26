@@ -152,7 +152,11 @@ export async function createChumExporter(options: ChumExporterOptions): Promise&
     // are realized through this promise.
     const exporterTracker = createTrackingPromise&lt;void>();
 
-    WebsocketObj.promise.catch(ignore => undefined).then(() => exporterTracker.resolve());
+    WebsocketObj.promise
+        .finally(() => exporterTracker.resolve())
+        // WebsocketObj promise failure is handled elsewhere, but we need to handle
+        // rejections of the new Promise created by the finally() method
+        .catch(ignore => undefined);
 
     // Tracks the results of the authentication service function called by the remote instance.
     // The authentication either ends in failure or with an authenticated Person ID hash.

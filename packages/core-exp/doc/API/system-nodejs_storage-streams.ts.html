@@ -292,10 +292,12 @@ export function createFileWriteStream&lt;E extends undefined | 'base64' | 'utf8'
         // Remove the temporary file and ignore errors occurring during that step - that error
         // would be secondary to the one we are already dealing with
         deleteFile(tmpFile, 'tmp')
-            .catch(ignore => undefined)
-            .then((): void => {
+            .finally((): void => {
                 streamTracker.reject(err);
-            });
+            })
+            // Promise failure is handled elsewhere, but we need to handle
+            // rejections of the new Promise created by the finally() method
+            .catch(ignore => undefined);
     });
 
     function writeFn(data: string | ArrayBuffer): void {

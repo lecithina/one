@@ -412,15 +412,17 @@ export function createFindAccessibleObjects(
         // The end of the parent or other components managed by the parent should stop all of this
         // module's activities
         exporterTracker.promise
-            .catch(ignore => undefined)
-            .then(() => {
+            .finally(() => {
                 stopIterator = true;
                 // IMPORTANT: In order for this to never be undefined we must ensure that object is
                 // indeed created synchronously when the other function is executed. That means
                 // between setting of this promise failure callback and the assigment to
                 // hashesCollection THERE MUST BE NO "await"
                 hashesCollection.stop();
-            });
+            })
+            // exporterTracker promise failure is handled elsewhere, but we need to handle
+            // rejections of the new Promise created by the finally() method
+            .catch(ignore => undefined);
 
         // STEP #1
         // Access objects are root objects pointing to graphs of linked ONE objects accessible to

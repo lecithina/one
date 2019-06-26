@@ -72,7 +72,7 @@ export async function deleteFile(
     const file = getStorageDirs(type) + '/' + filename;
 
     try {
-        // The "await" (some day) allows a complete async. stacktrace
+        // The "await" allows a complete async. stacktrace (in V8 at least)
         return await unlink(file);
     } catch (err) {
         const exists: boolean = await fileExists(file);
