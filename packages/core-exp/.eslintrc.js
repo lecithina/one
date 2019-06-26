@@ -290,7 +290,8 @@ module.exports = {
         'prefer-rest-params': 'error',
         // Suggest using of the spread operator instead of .apply()
         'prefer-spread': 'error',
-        'quotes': ['error', 'single'],
+        // Use single quotes except when it conflicts with prettier's escape-avoidance feature
+        'quotes': ['error', 'single', { avoidEscape: true }],
         'radix': 'error',
         // Disallow assignments that can lead to race conditions due to usage of await or yield
         // Turned off because of https://github.com/eslint/eslint/issues/11723#issuecomment-504649390
