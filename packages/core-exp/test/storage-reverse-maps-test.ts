@@ -20,7 +20,7 @@ import {
 
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as StorageBase from '../lib/system/storage-base';
-import * as StorageStreamsCommon from '../lib/storage-streams-common';
+import * as StorageBaseCommon from '../lib/storage-base-common';
 import * as StorageTestInit from './_storage-helpers';
 
 start({types: ['error']});
@@ -237,7 +237,7 @@ describe('Storage reverse map test', () => {
                             return await StorageBase.readUTF8TextFile(file);
                         } catch (err) {
                             if (err.message.startsWith('Requested file is not a string')) {
-                                return StorageStreamsCommon.readBlobAsArrayBuffer(file);
+                                return StorageBaseCommon.readBlobAsArrayBuffer(file);
                             }
 
                             throw err;

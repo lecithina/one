@@ -70,7 +70,7 @@ import {ParseContext, parseHeader, parseInnerObject} from './microdata-to-object
 import {getRecipe} from './object-recipes';
 import {escapeForHtml, maybeSortAndCreateString} from './object-to-microdata';
 import {ORDERED_BY} from './recipes';
-import {readBlobAsBase64} from './storage-streams-common';
+import {readBlobAsBase64} from './storage-base-common';
 import {readUTF8TextFile} from './system/storage-base';
 import {ArrayValueMap, createArrayValueMap} from './util/function';
 import {MICRODATA_START} from './util/object';

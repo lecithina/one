@@ -18,7 +18,7 @@ var CryptoHelpers = require("../lib/system/crypto-helpers");
 
 var StorageBase = require("../lib/system/storage-base");
 
-var StorageStreamsCommon = require("../lib/storage-streams-common");
+var StorageBaseCommon = require("../lib/storage-base-common");
 
 var StorageTestInit = require("./_storage-helpers");
 
@@ -179,7 +179,7 @@ describe('Storage reverse map test', () => {
         return await StorageBase.readUTF8TextFile(file);
       } catch (err) {
         if (err.message.startsWith('Requested file is not a string')) {
-          return StorageStreamsCommon.readBlobAsArrayBuffer(file);
+          return StorageBaseCommon.readBlobAsArrayBuffer(file);
         }
 
         throw err;
