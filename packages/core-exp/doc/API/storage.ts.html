@@ -596,16 +596,14 @@ import {
     createSingleObjectThroughPurePlan
 } from './plan';
 import {
+    concatenateUint8Arrays,
     CREATION_STATUS,
+    readBlobAsArrayBuffer,
+    readBlobAsBase64,
     SET_ACCESS_MODE,
     SimpleWriteStream,
     VERSION_UPDATES
 } from './storage-base-common';
-import {
-    concatenateUint8Arrays,
-    readBlobAsArrayBuffer,
-    readBlobAsBase64
-} from './storage-streams-common';
 import {getObject, getObjectWithType, onUnversionedObj} from './storage-unversioned-objects';
 import {
     getObjectByIdHash,
@@ -1006,7 +1004,7 @@ export async function listVersionsByIdObj(
 ): Promise&lt;VersionMapEntry[]> {
     const idHash = await calculateIdHashOfObj(obj);
 
-    // The "await" (some day) allows a complete async. stacktrace
+    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await getAllVersionMapEntries(idHash);
 }
 

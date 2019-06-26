@@ -402,7 +402,7 @@ export async function exists(
         throw new TypeError('No filename given');
     }
 
-    // The "await" (some day) allows a complete async. stacktrace
+    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await fileExists(STORAGE_DIR[type] + '/' + filename);
 }
 
@@ -412,7 +412,7 @@ export async function exists(
  * @returns {Promise&lt;string[]>}
  */
 export async function listAllObjectHashes(): Promise&lt;SHA256Hash[]> {
-    // The "await" (some day) allows a complete async. stacktrace
+    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await ls(STORAGE_DIR.objects);
 }
 
@@ -422,7 +422,7 @@ export async function listAllObjectHashes(): Promise&lt;SHA256Hash[]> {
  * @returns {Promise&lt;string[]>}
  */
 export async function listAllIdHashes(): Promise&lt;SHA256Hash[]> {
-    // The "await" (some day) allows a complete async. stacktrace
+    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await ls(STORAGE_DIR['version-maps']);
 }
 
@@ -432,7 +432,7 @@ export async function listAllIdHashes(): Promise&lt;SHA256Hash[]> {
  * @returns {Promise&lt;string[]>}
  */
 export async function listAllReverseMapNames(): Promise&lt;string[]> {
-    // The "await" (some day) allows a complete async. stacktrace
+    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await ls(STORAGE_DIR['reverse-maps']);
 }
 

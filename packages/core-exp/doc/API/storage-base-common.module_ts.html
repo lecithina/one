@@ -243,7 +243,7 @@ use the names (keys) on this structure, never use the values themselves!</strong
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line204">line 204</a>
+        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line205">line 205</a>
     </li></ul></dd>
     
 
@@ -475,7 +475,7 @@ exported from here.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line227">line 227</a>
+        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line228">line 228</a>
     </li></ul></dd>
     
 
@@ -622,7 +622,7 @@ exported from here.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line265">line 265</a>
+        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line266">line 266</a>
     </li></ul></dd>
     
 
@@ -817,7 +817,7 @@ is a regular <code>Error</code> object, only the name is what identifies it.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line155">line 155</a>
+        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line156">line 156</a>
     </li></ul></dd>
     
 
@@ -924,7 +924,7 @@ completely.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line284">line 284</a>
+        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line285">line 285</a>
     </li></ul></dd>
     
 
@@ -958,6 +958,469 @@ completely.</p>
 
     <p>Type: 
 <span class="param-type">string</span>
+
+</p>
+
+
+
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".concatenateUint8Arrays"><span class="type-signature">(static) </span>concatenateUint8Arrays<span class="signature">(buffers)</span><span class="type-signature"> &rarr; {ArrayBuffer}</span></h4>
+    
+
+    
+
+
+
+    <h5 class="params">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>buffers</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;ArrayBuffer></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Concatenate an array of <code>ArrayBuffer</code> into a single <code>ArrayBuffer</code>.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line304">line 304</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns an <code>ArrayBuffer</code></p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type">ArrayBuffer</span>
+
+</p>
+
+
+
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".readBlobAsArrayBuffer"><span class="type-signature">(static) </span>readBlobAsArrayBuffer<span class="signature">(hash)</span><span class="type-signature"> &rarr; {Promise.&lt;ArrayBuffer>}</span></h4>
+    
+
+    
+
+
+
+    <h5 class="params">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>hash</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Reads a binary file in object storage in its entirety and returns it as <code>ArrayBuffer</code>.
+There is an equivalent write function <code>storeArrayBufferAsBlob</code> on <a href="global.html#WriteStorageApi">WriteStorageApi</a>
+objects.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line329">line 329</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns an <code>ArrayBuffer</code></p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type">Promise.&lt;ArrayBuffer></span>
+
+</p>
+
+
+
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".readBlobAsBase64"><span class="type-signature">(static) </span>readBlobAsBase64<span class="signature">(hash)</span><span class="type-signature"> &rarr; {Promise.&lt;string>}</span></h4>
+    
+
+    
+
+
+
+    <h5 class="params">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>hash</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Reads a binary file in object storage in its entirety and returns it as Base64 encoded string.
+There is an equivalent write function <code>storeBase64StringAsBlob</code> on <a href="global.html#WriteStorageApi">WriteStorageApi</a>
+objects.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line351">line 351</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns a Base64 encoded string</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type">Promise.&lt;string></span>
 
 </p>
 

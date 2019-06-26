@@ -98,7 +98,7 @@ import {ParseContext, parseHeader, parseInnerObject} from './microdata-to-object
 import {getRecipe} from './object-recipes';
 import {escapeForHtml, maybeSortAndCreateString} from './object-to-microdata';
 import {ORDERED_BY} from './recipes';
-import {readBlobAsBase64} from './storage-streams-common';
+import {readBlobAsBase64} from './storage-base-common';
 import {readUTF8TextFile} from './system/storage-base';
 import {ArrayValueMap, createArrayValueMap} from './util/function';
 import {MICRODATA_START} from './util/object';
@@ -381,7 +381,7 @@ export async function implode(
 ): Promise&lt;string> {
     const microdata = await readUTF8TextFile(hash);
 
-    // The "await" (some day) allows a complete async. stacktrace
+    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await implodeMicrodata(microdata, idReferenceCallback);
 }
 </code></pre>

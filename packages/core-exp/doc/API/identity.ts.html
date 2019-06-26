@@ -95,7 +95,7 @@ export async function createObjects(
         );
     }
 
-    // The "await" (some day) allows a complete async. stacktrace
+    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await Promise.all(objects.map(obj => WriteStorage.storeObject(obj)));
 }
 </code></pre>
