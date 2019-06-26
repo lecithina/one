@@ -182,6 +182,10 @@
 
     SystemJS.config({
         baseURL: '..',
+        // See https://stackoverflow.com/a/45015941/544779 for the reason
+        packages: {
+            '': {}
+        },
         warnings: true,
         map: {
             'chai': '../node_modules/chai/chai.js',

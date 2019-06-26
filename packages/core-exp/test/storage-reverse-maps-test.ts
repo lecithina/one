@@ -1,6 +1,6 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
-import {Module, Person, Reference} from '@OneCoreTypes';
+import {Module, Person, Reference, SHA256Hash} from '@OneCoreTypes';
 
 import {expect} from 'chai';
 
@@ -20,6 +20,7 @@ import {
 
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as StorageBase from '../lib/system/storage-base';
+import * as StorageStreamsCommon from '../lib/storage-streams-common';
 import * as StorageTestInit from './_storage-helpers';
 
 start({types: ['error']});
@@ -225,11 +226,25 @@ describe('Storage reverse map test', () => {
             return Array.from(s);
         })();
 
-        // TODO This also reads the two BLOB objects as text, we just ignore them (below)
         const actualObjects = new Map(
-            (await Promise.all(filesAfterPlan.map(file => StorageBase.readUTF8TextFile(file)))).map(
-                (obj, index) => [filesAfterPlan[index], obj]
-            )
+            (await Promise.all(
+                filesAfterPlan.map(
+                    async (file: SHA256Hash): Promise<string | ArrayBuffer> => {
+                        // This also reads the two BLOB objects as text, which on the browser
+                        // platform leads to an error because there BLOBs are stored as
+                        // ArrayBuffers in IndexedDB, so we won't get a string back.
+                        try {
+                            return await StorageBase.readUTF8TextFile(file);
+                        } catch (err) {
+                            if (err.message.startsWith('Requested file is not a string')) {
+                                return StorageStreamsCommon.readBlobAsArrayBuffer(file);
+                            }
+
+                            throw err;
+                        }
+                    }
+                )
+            )).map((obj, index) => [filesAfterPlan[index], obj])
         );
 
         const actualVersionMaps = new Map(
