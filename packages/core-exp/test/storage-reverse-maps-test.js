@@ -18,6 +18,8 @@ var CryptoHelpers = require("../lib/system/crypto-helpers");
 
 var StorageBase = require("../lib/system/storage-base");
 
+var StorageStreamsCommon = require("../lib/storage-streams-common");
+
 var StorageTestInit = require("./_storage-helpers");
 
 (0, _logger.start)({
@@ -172,7 +174,17 @@ describe('Storage reverse map test', () => {
       reverseMapFilesBeforePlan.forEach(file => s.delete(file));
       return Array.from(s);
     })();
-    const actualObjects = new Map((await Promise.all(filesAfterPlan.map(file => StorageBase.readUTF8TextFile(file)))).map((obj, index) => [filesAfterPlan[index], obj]));
+    const actualObjects = new Map((await Promise.all(filesAfterPlan.map(async file => {
+      try {
+        return await StorageBase.readUTF8TextFile(file);
+      } catch (err) {
+        if (err.message.startsWith('Requested file is not a string')) {
+          return StorageStreamsCommon.readBlobAsArrayBuffer(file);
+        }
+
+        throw err;
+      }
+    }))).map((obj, index) => [filesAfterPlan[index], obj]));
     const actualVersionMaps = new Map((await Promise.all(versionMapFilesAfterPlan.map(file => StorageBase.readUTF8TextFile(file, 'version-maps')))).map((obj, index) => [versionMapFilesAfterPlan[index], obj]));
     const actualReverseMaps = new Map((await Promise.all(reverseMapFilesAfterPlan.map(file => StorageBase.readUTF8TextFile(file, 'reverse-maps')))).map((obj, index) => [reverseMapFilesAfterPlan[index], obj]));
     const [idx1, idx2] = refParent.obj.blob[0].hash < refParent.obj.blob[1].hash ? [0, 1] : [1, 0];
