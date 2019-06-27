@@ -15,7 +15,7 @@
  * The result of a "Plan" is returned in this form from the helper methods so that the Plan
  * object can be included. The public API only gets to see the VersionedObjectResult array.
  * @private
- * @typedef {Object} PlanResult
+ * @typedef {object} PlanResult
  * @property {Plan} plan - A Plan object containing the results
  * @property {SHA256Hash} planHash - The hash of the final Plan object
  * @property {AnyObjectCreation[]} results
@@ -31,7 +31,7 @@ export interface PlanResult {
  * needs to have a property `promise` which is used to signal when the module is done running
  * and creating objects. All other properties are up to the module and the code using it.
  * @private
- * @typedef {Object} InteractivePlanApi
+ * @typedef {object} InteractivePlanApi
  * @property {Promise<AnyObjectCreation[]>} promise
  */
 export interface InteractivePlanApi extends Record<string, any> {
@@ -40,7 +40,7 @@ export interface InteractivePlanApi extends Record<string, any> {
 
 /**
  * @private
- * @typedef {Object} PlanWritersPromises
+ * @typedef {object} PlanWritersPromises
  * @property {Array<Promise<AnyObjectCreation>>} objects
  * @property {Array<Promise<AnyObjectCreation[]>>} objectsBulk
  * @property {Array<Promise<FileCreation>>} blobs
@@ -57,7 +57,7 @@ export interface PlanWritersPromises {
 
 /**
  * @private
- * @typedef {Object} WritersResults
+ * @typedef {object} WritersResults
  * @property {ObjectCreationResult[]} objects
  * @property {BlobCreationResult[]} blobs
  * @property {ClobCreationResult[]} clobs

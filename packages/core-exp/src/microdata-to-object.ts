@@ -181,7 +181,7 @@
  * parsing function is to be used standalone (since we export a number of those individual
  * partial parser functions that parse only a small section).
  * @global
- * @typedef {Object} ParseContext
+ * @typedef {object} ParseContext
  * @property {string} html - Read-only property pointing to the microdata string being parsed
  * @property {number} position - **MUTATED** - The position in the microdata string up to which
  * parsing got so far
@@ -314,7 +314,7 @@ function stringToSet(val: string): Set<any> {
  * string with the escaped characters replaced by the actual characters, convert the string to
  * the respective type, and return the result.
  * @static
- * @type {Object}
+ * @type {object}
  * @property {function(string):*} string - (string) => string
  * @property {function(string):*} boolean - (string) => boolean
  * @property {function(string):*} number - (string) => number

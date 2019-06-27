@@ -51,7 +51,7 @@ import {createCryptoHash} from './crypto-helpers';
  * Points to the sub-directories used to store data. The initStorage() method sets the concrete
  * values and prepends the parent directory received from the outside.
  * @private
- * @type {Object}
+ * @type {object}
  */
 const STORAGE_DIR: Record<string, string> = {
     objects: '',
@@ -178,7 +178,8 @@ function fileExists(file: string): Promise<boolean> {
  * rejected with an error.
  * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
- * @param {string} [directory]
+ * @param {string} [directory] - The directory, **independent of the platform always with "/" as
+ * path component separator**
  * @returns {Promise<undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */

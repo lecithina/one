@@ -104,7 +104,7 @@ const LOG_LEVELS = ['debug', 'log', 'alert', 'error'] as const;
 
 /**
  * @private
- * @typedef {Object} Logger
+ * @typedef {object} Logger
  * @property {Function} debug - This function is used to write "debug" messages to the console.
  * @property {Function} log - This function is used to write "log" messages to the console.
  * @property {Function} alert - This function is used to write "alert" messages to the console.

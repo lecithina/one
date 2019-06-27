@@ -26,7 +26,13 @@ import {StorageDirTypes} from '../storage-base-common';
  * rejected with an error.
  * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
- * @param {string} [directory] - Platform dependent optional identifier of the storage location
+ * @param {string} [directory] - Platform dependent optional identifier of the storage location.
+ * One platform where the file system is used, such as node.js, this is a directory. In browsers
+ * this is the name component of the IndexedDB database (the other component is the instance ID
+ * hash).
+ * If this is a directory, **independent of the platform always use "/" as path component
+ * separator here.** *(We have to be flexible handling paths we get from the system, but we have
+ * to standardize the paths we use in our cross-platform code.)*
  * @returns {Promise<undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */

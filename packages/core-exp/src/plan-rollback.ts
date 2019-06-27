@@ -27,7 +27,7 @@ const MessageBus = createMessageBus('plan-rollback');
  * of an object there can be as many reverse maps as there are ONE object types. During Plan
  * rollback we need to include all potential map files before deleting a versioned object.
  * @private
- * @param {SHA256Hash} hash The ID hash of a meta ID object representing all actually and
+ * @param {SHA256Hash} hash - The ID hash of a meta ID object representing all actually and
  * potentially existing versions of an object.
  * @returns {string[]} Array of names of actually or potentially existing reverse map
  * files for the given hash.
@@ -73,9 +73,9 @@ const MessageBus = createMessageBus('plan-rollback');
  * - Its VersionMap, entirely or one entry
  * - ReverseMap(s) of objects referenced by the object
  * @private
- * @param {ObjectCreationResult} writeResult An versioned object creation result object of a
+ * @param {ObjectCreationResult} writeResult - An versioned object creation result object of a
  * Plan function
- * @param {Map<SHA256Hash, Array<Promise<undefined>>>} versionedObjectsRollbackJobsMap
+ * @param {Map<SHA256Hash, Array<Promise<undefined>>>} versionedObjectsRollbackJobsMap -
  * READ-ONLY: The map is used to lookup if a hash found to reference the object that the
  * function is told to "rollback" (delete) is in the list of active rollback jobs. If that is
  * the case we wait for that job to finish before proceeding. This helps us prevent that the
@@ -222,7 +222,7 @@ export async function rollback(
  * for the given Plan.
  * @static
  * @async
- * @param {SHA256Hash} planHash The hash of the Plan that is to be rolled back, i.e. deleted
+ * @param {SHA256Hash} planHash - The hash of the Plan that is to be rolled back, i.e. deleted
  * @returns {Promise<undefined>} Returns nothing, the rollback either succeeds of it does not.
  * If it does not the promise is rejected with the error.
  */

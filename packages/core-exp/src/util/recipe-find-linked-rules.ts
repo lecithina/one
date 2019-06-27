@@ -11,7 +11,7 @@
 
 /**
  * @private
- * @typedef {Object}
+ * @typedef {object} NamesAndLinks
  * @property {Map<string, RecipeRule>} names
  * @property {Set<RecipeRule>} links
  */

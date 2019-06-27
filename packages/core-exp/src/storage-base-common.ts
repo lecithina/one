@@ -33,7 +33,7 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
  * others: You simply assign a function to the appropriately named property on the
  * `SimpleReadStream` object.
  * @global
- * @typedef {Object} SimpleReadStream
+ * @typedef {object} SimpleReadStream
  * @property {('base64'|'utf8')} [encoding] - `undefined` for ArrayBuffer based binary streams,
  * "`base64"` for string based binary streams, "`utf8"` for UTF-8 string based text streams. In
  * the ONE library context:
@@ -106,7 +106,7 @@ export interface SimpleReadStream<
  * be nicely represented by this dual arrangement.
  *
  * @global
- * @typedef {Object} SimpleWriteStream
+ * @typedef {object} SimpleWriteStream
  * @property {function((string|ArrayBuffer))} write - `(data: string | ArrayBuffer) => void` -
  * If the write stream was created without an encoding the parameter must be an ArrayBuffer. If
  * it was created with an encoding there must be a string, either UTF-8 or a Base64 encoded binary,
@@ -136,10 +136,14 @@ export interface SimpleWriteStream<
  * A `FileNotFoundError` is a type of `Error` with a fixed name property string value and a
  * formatted message. They are constructed by taking any Javascript `Error` object, usually
  * `Error` itself, and changing it by setting the `name` property and adding additional properties.
+ *
+ * **Note that this is not a special class**, i.e. you cannot use `instanceof`. The object is
+ * created by _decorating_ a given `Error` object. To check for this error check the "`name`"
+ * property!
  * @global
- * @typedef {Object} FileNotFoundError
- * @augments {Error}
+ * @typedef {object} FileNotFoundError
  * @property {'FileNotFoundError'} name - Fixed string 'FileNotFoundError'
+ * @property {string} message - An error message
  * @property {string} file - The name of the file that was not found
  * @property {StorageDirTypes} type - The storage space where the file was attempted to be found
  */
@@ -216,7 +220,7 @@ export function decorateAsFileNotFoundError(
  * easier to avoid a cyclic reference for such a minor thing, even though it works. **Always
  * use the names (keys) on this structure, never use the values themselves!**
  * @static
- * @type {Object}
+ * @type {object}
  * @property {"new"} NEW - There was not even a previous version of this object
  * @property {"exists"} EXISTS - This exact object (identified by SHA-256) already exists
  */
@@ -248,7 +252,7 @@ export const CREATION_STATUS = {
  * }
  * ```
  * @static
- * @type {Object}
+ * @type {object}
  * @property {1} ALWAYS
  * @property {2} NONE
  * @property {3} NONE_IF_LATEST
@@ -266,7 +270,7 @@ export const VERSION_UPDATES = {
 /**
  * String constants for {@link SetAccessParam}'s `mode` parameter.
  * @static
- * @type {Object}
+ * @type {object}
  * @property {'replace'} REPLACE
  * @property {'add'} ADD
  */

@@ -13,7 +13,7 @@
 /**
  * See module {@link chum-exporter-storage-monitor.module:ts|chum-exporter-storage-monitor}.
  * @global
- * @typedef {Object} StorageMonitorOptions
+ * @typedef {object} StorageMonitorOptions
  * @property {boolean} keepRunning
  * @property {function(Error)} onError
  * @property {SHA256Hash} personIdUsedByRemote

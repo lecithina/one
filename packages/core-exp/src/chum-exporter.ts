@@ -14,7 +14,7 @@
  * The {@link chum-exporter.module:ts.create|Chum exporter module's create function} accepts a
  * single options object parameter of this type
  * @private
- * @typedef {Object} ChumExporterOptions
+ * @typedef {object} ChumExporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj - Websocket-promisifier API object
  * @property {function(SHA256Hash)} logRemotePersonIdHash - Report ID hash used for authentication
  * @property {function(SHA256Hash)} logSentObject - Log ONE object transfers
@@ -33,7 +33,7 @@ export interface ChumExporterOptions {
 
 /**
  * @private
- * @typedef {Object} ExporterStats
+ * @typedef {object} ExporterStats
  * @property {SHA256Hash=} remotePersonId - The Person object ID hash used by the remote instance
  * for authentication. If the authentication was unsuccessful the value will remain undefined.
  * @property {Set<SHA256Hash>} sentWaitingForImporterAck - Collect hashes for files we sent and

@@ -13,7 +13,7 @@
 /**
  * Options for Chum's `createOnAuthenticatedFn` function which creates the function called after
  * the remote side has authenticated itself.
- * @typedef {Object} ChumOnAuthenticatedOpts
+ * @typedef {object} ChumOnAuthenticatedOpts
  */
 export type ChumOnAuthenticatedOpts = {
     WebsocketObj: WebsocketPromisifierAPI;

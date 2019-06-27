@@ -31,7 +31,7 @@
  * particular parser sub-function successfully parsed (if any) and up to what position in the
  * microdata string it advanced.
  * @private
- * @typedef {Object} ValueAndPosition
+ * @typedef {object} ValueAndPosition
  * @property {*} value - Any value, this is the result of parsing a ONE microdata string.
  * @property {number} position - The position in the microdata string up to which parsing got so far
  */

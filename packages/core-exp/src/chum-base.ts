@@ -15,7 +15,7 @@
  * Options object for Chum importer function
  * {@link chum-base.sendAccessibleObjectsEventsRequest|chum-base.sendAccessibleObjectsEventsRequest}
  * @global
- * @typedef {Object} AccessibleObjectsRequestOptions
+ * @typedef {object} AccessibleObjectsRequestOptions
  * @property {number} [createdAfter] - Numeric millisecond timestamp (since 1/1/1970) to only list
  * accessible objects created later than this
  * @property {boolean} [idObjectsLatestOnly=false] - How to treat ID object links: If `true`
@@ -63,7 +63,7 @@ export type AccessibleObjectsList = [
 ];
 
 /**
- * @typedef {Object} AccessibleObjectsEventData
+ * @typedef {object} AccessibleObjectsEventData
  * @property {AccessibleObjectsList[]} list - Array of hash and type string pairs. Type can be
  * any ONE object type name or "BIN" for all other types of files. This type is used by the
  * {@link chum-exporter.ts|chum-exporter} to send events about accessible objects to the
@@ -89,7 +89,7 @@ export interface AccessibleObjectsEventData {
  * what was sent by one instance was successfully imported by the other. There are different
  * entries for different kinds of objects because in the Chum object links to ONE objects will
  * be written as "Reference".
- * @typedef {Object} ChumListOfTransfers
+ * @typedef {object} ChumListOfTransfers
  * @property {Array<UnversionedReferenceObj|VersionedReferenceObj>} objects
  * @property {SHA256Hash[]} hashes
  */
@@ -102,7 +102,7 @@ import {OneObjectTypeNamesAndBinaryAndUTF8, Reference, SHA256Hash} from '@OneCor
 
 /**
  * @static
- * @type {Object}
+ * @type {object}
  * @property {1} AUTHENTICATE - 1
  * @property {2} ACCESSIBLE_OBJECTS_EVENTS_REQUEST - 2
  * @property {3} ERROR_EVENT - 3

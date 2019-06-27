@@ -50,7 +50,7 @@ const {
  * This sets the names for the sub-directories - the initStorage() method prepends the parent-level
  * storage directory.
  * @private
- * @type {Object}
+ * @type {object}
  */
 const STORAGE_DIR: Record<string, string> = {
     objects: '',

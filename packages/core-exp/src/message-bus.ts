@@ -41,7 +41,7 @@ export type MessageHandlerCb = (src: string, ...messages: unknown[]) => void;
  * const MessageBus = create('some-id-string');
  * ```
  * @global
- * @typedef {Object} MessageBusObj
+ * @typedef {object} MessageBusObj
  * @property {string} id - The ID used on the message bus to identify messages sent through this
  * MessageBus object.
  * @property {function(string,MessageHandlerCb)} on - `(type: string, fn: MessageHandlerCb) =>

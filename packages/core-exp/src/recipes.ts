@@ -36,7 +36,7 @@ import {Recipe} from '@OneCoreTypes';
  * that an array of the exact same elements in different order is going to lead to a microdata
  * representation that is different, which leads to a different SHA-256 hash.
  * @static
- * @type {Object}
+ * @type {object}
  * @property {'orderedByONE'} ONE
  * @property {'orderedByApp'} APP
  */

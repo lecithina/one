@@ -25,7 +25,7 @@
 /**
  * The callback function given to the {@link object-graph-iterator.module:ts|object-graph-iterator}
  * to call for each object receives an object of this type as its parameter.
- * @typedef {Object} IteratorCbParam
+ * @typedef {object} IteratorCbParam
  * @property {SHA256Hash} hash - The hash of the current object
  * @property {OneObjectTypes} obj - The current object
  * @property {LinkedObjectsList} links - All links in the current object including links to
@@ -56,7 +56,7 @@ export interface IteratorCbParam {
  * The options object parameter of the
  * {@link object-graph-iterator.module:ts.iterateGraphFromObject|`iterateGraphFromObject`}
  * function.
- * @typedef {Object} ObjectGraphIteratorOptions
+ * @typedef {object} ObjectGraphIteratorOptions
  * @property {boolean} [topDown] - Invoke callback for root nodes first, or for leave nodes?
  * @property {boolean} [idObjectsLatestOnly] - ID object references: Follow latest version or all?
  * @property {number} [rootCreationTimestamp] - If a creation timestamp is known it can be given
@@ -82,10 +82,14 @@ export interface ObjectGraphIteratorOptions {
  * You can stop the object graph iteration without the iterator promise rejecting by throwing an
  * Error whose `name` property is "StopIteratorError" from within the callback function. Any
  * other error causes the iterator promise to reject with that error.
+ *
+ * **Note that this is not a special class**, i.e. you cannot use `instanceof`. The object is
+ * created by _decorating_ a given `Error` object. To check for this error check the "`name`"
+ * property!
  * @global
- * @typedef {Object} StopIteratorError
- * @augments {Error}
+ * @typedef {object} StopIteratorError
  * @property {'StopIteratorError'} name - Fixed string 'StopIteratorError'
+ * @property {string} message - An error message - but only the name property is important
  */
 export interface StopIteratorError extends Error {
     name: 'StopIteratorError';
