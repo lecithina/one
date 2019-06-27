@@ -113,7 +113,7 @@ sides to provide cross-client communication.</p></div>
 
         
             
-<h4 class="name" id=".CLOSE_CODES"><span class="type-signature">(static, constant) </span>CLOSE_CODES<span class="type-signature"> :Object</span></h4>
+<h4 class="name" id=".CLOSE_CODES"><span class="type-signature">(static, constant) </span>CLOSE_CODES<span class="type-signature"> :object</span></h4>
 
 
 
@@ -138,7 +138,7 @@ code ranges.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -344,7 +344,7 @@ code ranges.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="websocket-promisifier.ts.html">websocket-promisifier.ts</a>, <a href="websocket-promisifier.ts.html#line188">line 188</a>
+        <a href="websocket-promisifier.ts.html">websocket-promisifier.ts</a>, <a href="websocket-promisifier.ts.html#line192">line 192</a>
     </li></ul></dd>
     
 
@@ -475,7 +475,7 @@ run through a Plan creation storage method. Write access is only possible throug
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="websocket-promisifier.ts.html">websocket-promisifier.ts</a>, <a href="websocket-promisifier.ts.html#line405">line 405</a>
+        <a href="websocket-promisifier.ts.html">websocket-promisifier.ts</a>, <a href="websocket-promisifier.ts.html#line409">line 409</a>
     </li></ul></dd>
     
 
@@ -558,7 +558,7 @@ promise with an Error object with code and reason in the Error's <code>message</
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -770,7 +770,7 @@ promise with an Error object with code and reason in the Error's <code>message</
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -1060,7 +1060,7 @@ is the encoding of the string chunk</p></td>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -1310,6 +1310,9 @@ additional numeric <code>code</code> WebsocketError. The code makes it easier to
 different error variants. They are constructed by taking any Javascript <code>Error</code> object, usually
 <code>Error</code> itself, and changing it by setting the <code>name</code> property and adding the additional
 property &quot;<code>code</code>&quot; (if there already was such a property on the given object it is replaced).</p>
+<p><strong>Note that this is not a special class</strong>, i.e. you cannot use <code>instanceof</code>. The object is
+created by <em>decorating</em> a given <code>Error</code> object. To check for this error check the &quot;<code>name</code>&quot;
+property!</p>
 </div>
 
 
@@ -1318,7 +1321,7 @@ property &quot;<code>code</code>&quot; (if there already was such a property on 
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -1371,6 +1374,29 @@ property &quot;<code>code</code>&quot; (if there already was such a property on 
             
 
             <td class="description last"><p>Fixed string 'WebsocketError'</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>message</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>An error message</p></td>
         </tr>
 
     

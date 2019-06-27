@@ -58,7 +58,7 @@ import {unlink} from 'fs';
 import {join} from 'path';
 
 import {StorageDirTypes} from '../storage-base-common';
-import {getStorageDirs} from './storage-base';
+import {getStorageDirForFileType} from './storage-base';
 
 /**
  * This method removes a file from storage. If the file does not exist nothing happens, no error
@@ -76,7 +76,7 @@ export function deleteFile(filename: string, type: StorageDirTypes = 'objects'):
             throw new TypeError('No filename given');
         }
 
-        const fileWithPath = join(getStorageDirs(type), filename);
+        const fileWithPath = join(getStorageDirForFileType(type), filename);
 
         unlink(fileWithPath, err => {
             if (err &amp;&amp; err.code === 'ENOENT') {

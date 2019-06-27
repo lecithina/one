@@ -46,7 +46,7 @@
  * {@link websocket-response-handler.module:ts.createHandler|`websocket-response-handler.createHandler`}
  * which binds a `requests` Map object and a `streams` Map object in this function's outer scope.
  * @typedef {Function} WebsocketBinaryMessageHandler
- * @param {ArrayBuffer} chunk Binary buffer received from the communication partner
+ * @param {ArrayBuffer} chunk - Binary buffer received from the communication partner
  * @returns {undefined} Returns nothing (event handler).
  */
 export type WebsocketBinaryMessageHandler = (chunk: ArrayBuffer) => void;
@@ -56,7 +56,7 @@ export type WebsocketBinaryMessageHandler = (chunk: ArrayBuffer) => void;
  * {@link websocket-response-handler.module:ts.createHandler|`websocket-response-handler:createHandler`}
  * which binds a `requests` Map object and a `streams` Map object in this function's outer scope.
  * @typedef {Function} WebsocketMessageResponseHandler
- * @param {object} msg Message object received from the communication partner with the response
+ * @param {object} msg - Message object received from the communication partner with the response
  * to a request we sent
  * @returns {undefined} Returns nothing. The actual "return" value is the received response
  * (data or error), which is used to resolve (or reject) the promise for the given responseId
@@ -65,7 +65,7 @@ export type WebsocketBinaryMessageHandler = (chunk: ArrayBuffer) => void;
 export type WebsocketMessageResponseHandler = (msg: MsgResponseObject) => void;
 
 /**
- * @typedef {Object} WebsocketResponseHandler
+ * @typedef {object} WebsocketResponseHandler
  * @property {WebsocketBinaryMessageHandler} binaryResponseMsgHandler
  * @property {WebsocketMessageResponseHandler} jsonResponseMsgHandler
  * @property {function()} cancelWriteStreams

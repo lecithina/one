@@ -190,7 +190,7 @@ export function initStorage(
             database.close();
         }
 
-        const request = window.indexedDB.open(name, 1);
+        const request = window.indexedDB.open(name + '#' + instanceIdHash, 1);
 
         request.onerror = () => reject(request.error);
 

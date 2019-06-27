@@ -71,7 +71,7 @@ export type AnyAsyncFunction = (...args: any[]) => Promise&lt;any>;
  * the complex syntax that is supposed to be used instead. That is why we create our own
  * alias name.
  * @private
- * @typedef {Object} AnyObject
+ * @typedef {object} AnyObject
  */
 export type AnyObject = Record&lt;string, any>;
 
@@ -117,7 +117,7 @@ export type ValueTypeStrings =
  * still non-optional. ID objects are only used to calculate ID hashes and never written,
  * nor should they be used for processing.
  * @global
- * @typedef {Object} OneObjectInterfaces
+ * @typedef {object} OneObjectInterfaces
  */
 export type OneObjectInterfaces = OneUnversionedObjectInterfaces &amp; OneVersionedObjectInterfaces;
 
@@ -143,7 +143,7 @@ export type OneObjectInterfaces = OneUnversionedObjectInterfaces &amp; OneVersio
  * **Important:** The string keys for each entry must be exactly the ONE object type name as
  * used in the "`name`" property of the recipe for that type.
  * @global
- * @typedef {Object} OneUnversionedObjectInterfaces
+ * @typedef {object} OneUnversionedObjectInterfaces
  * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
  * the "type" property in your ONE object(s) as key and the TypeScript interface definition
  * name as the value
@@ -191,7 +191,7 @@ export interface OneUnversionedObjectInterfaces {
  * directly to `OneIdObjectTypes`: Declaration merging of ID object types declared for the
  * application requires this key/value structure.
  * @global
- * @typedef {Object} OneIdObjectInterfaces
+ * @typedef {object} OneIdObjectInterfaces
  * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
  * the "type" property in your ONE object(s) as key and the TypeScript interface definition
  * name as the value
@@ -226,7 +226,7 @@ export interface OneIdObjectInterfaces {
  * **Important:** The string keys for each entry must be exactly the ONE object type name as
  * used in the "`name`" property of the recipe for that type.
  * @global
- * @typedef {Object} OneVersionedObjectInterfaces
+ * @typedef {object} OneVersionedObjectInterfaces
  * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
  * the "type" property in your ONE object(s) as key and the TypeScript interface definition
  * name as the value
@@ -385,7 +385,7 @@ export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes
  * &lt;/span>
  * ```
  * @global
- * @typedef {Object} Access
+ * @typedef {object} Access
  * @property {('Access'|'AccessMutable')} type Fixed string 'Access' or 'AccessMutable'
  * depending on if the directed graph of ONE objects it points to contains any ID object links.
  * @property {Reference} object A versioned or unversioned object link to a concrete
@@ -407,7 +407,7 @@ export interface Access {
  * has a reference to an ID object of a versioned object and grants access to all current *and
  * future* versions of the object.
  * @global
- * @typedef {Object} IdAccess
+ * @typedef {object} IdAccess
  * @property {'IdAccess'} type Fixed string 'IdAccess' (which is mutable, since the ID reference
  * also points to any future versions of the object)
  * depending on if the directed graph of ONE objects it points to contains any ID object links.
@@ -430,7 +430,7 @@ export interface IdAccess {
  * The numbers are without network overhead. The number of sent requests always includes the
  * connect request, so after communication finished both parties will have sent one more request
  * than they themselves received, since the connect request is to the communication server!
- * @typedef {Object} WebsocketStatistics
+ * @typedef {object} WebsocketStatistics
  * @property {number} sent Total number of application bytes sent thus far
  * @property {number} received Total number of application bytes received thus far
  * @property {number} requestsSentTotal Total number of requests made thus far
@@ -464,7 +464,7 @@ export interface WebsocketStatistics {
  * &lt;/span>
  * ```
  * @global
- * @typedef {Object} Chum
+ * @typedef {object} Chum
  * @property {'Chum'} type Fixed string 'Chum'
  * @property {string} name
  * @property {string[]} instance A pair of instance names
@@ -548,7 +548,7 @@ export interface Chum {
  * &lt;/span>
  * ```
  * @global
- * @typedef {Object} Group
+ * @typedef {object} Group
  * @property {'Group'} type Fixed string 'Group'
  * @property {string} name
  * @property {ReferenceToId[]} personId
@@ -600,7 +600,7 @@ export interface Group {
  * &lt;/span>
  * ```
  * @global
- * @typedef {Object} Instance
+ * @typedef {object} Instance
  * @property {'Instance'} type
  * @property {string} name The name of the instance chosen by the user
  * @property {ReferenceToId} ownerId An ID reference to all versions of a Person object
@@ -644,7 +644,7 @@ export interface Instance {
  * &lt;/span>
  * ```
  * @global
- * @typedef {Object} InstanceOptions
+ * @typedef {object} InstanceOptions
  * @property {'InstanceOptions'} type
  * @property {string} email - The email address of the user owning this ONE application
  * instance
@@ -701,7 +701,7 @@ export interface InstanceOptions {
  * &lt;/span>
  * ```
  * @global
- * @typedef {Object} Module
+ * @typedef {object} Module
  * @property {'Module'} type
  * @property {string} name The name that will be used by other modules to request this module
  * @property {string[]} [provides]
@@ -741,7 +741,7 @@ export interface Module {
  * &lt;/span>
  * ```
  * @global
- * @typedef {Object} Person
+ * @typedef {object} Person
  * @property {'Person'} type
  * @property {string} email ID property: All Person objects with the same email address are
  * versions of the same Person object
@@ -851,7 +851,7 @@ export interface Person {
  * &lt;/span>
  * ```
  * @global
- * @typedef {Object} Plan
+ * @typedef {object} Plan
  * @property {'Plan'} type
  * @property {string} parameters The (deterministic) JSON-stringified parameters the Plan was
  * called with
@@ -886,7 +886,7 @@ export interface Person {
  * @property {SHA256Hash[]} [child] - Array of hashes pointing to Plan objects of sub-Plans of
  * this Plan. (*Only present finished Plans*)
  *
- * @property {Object} [object] - Array of objects pointing to all objects created by this Plan.
+ * @property {object} [object] - Array of objects pointing to all objects created by this Plan.
  * (*Only present finished Plans*)
  * @property {Reference} object.reference - Instead of the actual object as in
  * {@link VersionedObjectResult} here we have a versioned object reference with the hash
@@ -940,7 +940,7 @@ export interface Plan {
  * only later added to a {@link Plan|Plan} object, which is why there is this separate
  * type instead of adding this object to the {@link Plan|Plan} type.
  * @private
- * @typedef {Object} ObjectCreationResult
+ * @typedef {object} ObjectCreationResult
  * @property {Reference} reference - Instead of the actual object as in
  * {@link VersionedObjectResult} here we have a versioned object reference with the hash
  * and the ID hash
@@ -966,7 +966,7 @@ export interface ObjectCreationResult {
  * only later added to a {@link Plan|Plan} object, which is why there is this separate
  * type instead of adding this object to the {@link Plan|Plan} type.
  * @private
- * @typedef {Object} BlobCreationResult
+ * @typedef {object} BlobCreationResult
  * @property {ReferenceToBlob} reference- Reference to the BLOB file
  * @property {FileCreationStatus} status - The file is new or it already existed
  */
@@ -980,7 +980,7 @@ export interface BlobCreationResult {
  * only later added to a {@link Plan|Plan} object, which is why there is this separate
  * type instead of adding this object to the {@link Plan|Plan} type.
  * @private
- * @typedef {Object} ClobCreationResult
+ * @typedef {object} ClobCreationResult
  * @property {ReferenceToClob} reference- Reference to the BLOB file
  * @property {FileCreationStatus} status - The file is new or it already existed
  */
@@ -1048,7 +1048,7 @@ export interface ClobCreationResult {
  * &lt;/span>
  * ```
  * @global
- * @typedef {Object} Recipe
+ * @typedef {object} Recipe
  * @property {'Recipe'} type
  * @property {string} name The type-string constant identifying this ONE object type
  * @property {RecipeRule[]} rule Array of rules
@@ -1067,7 +1067,7 @@ export interface Recipe {
  * NOTE: If this type is updated don't forget to also update function `ensureRecipeRule()` in
  * &lt;PROJECT_HOME>/src/type-checks.js
  * @global
- * @typedef {Object} RecipeRule
+ * @typedef {object} RecipeRule
  * @property {string} itemprop - Create a microdata span tag with attribute "itemprop".
  *     Equivalent to the "key" in a Javascript object literal. The equivalent of the "value"
  *     is, again similar to a JS object, either another object (recursion: see "referenceTo"
@@ -1214,7 +1214,7 @@ export interface RecipeRule {
  * &lt;/span>
  * ```
  * @global
- * @typedef {Object} Reference
+ * @typedef {object} Reference
  * @property {'Reference'} type
  * @property {SHA256Hash} hash The hash of the unversioned object being referenced
  */
@@ -1256,7 +1256,7 @@ export interface Reference {
  * &lt;/span>
  * ```
  * @global
- * @typedef {Object} ReferenceToId
+ * @typedef {object} ReferenceToId
  * @property {'ReferenceToId'} type
  * @property {SHA256Hash} idHash The ID hash representing all versions of the referenced
  *     object. The
@@ -1298,7 +1298,7 @@ export interface ReferenceToId {
  * &lt;/span>
  * ```
  * @global
- * @typedef {Object} ReferenceToBlob
+ * @typedef {object} ReferenceToBlob
  * @property {'ReferenceToBlob'} type
  * @property {SHA256Hash} hash The hash of the BLOB file being referenced
  */
@@ -1336,7 +1336,7 @@ export interface ReferenceToBlob {
  * &lt;/span>
  * ```
  * @global
- * @typedef {Object} ReferenceToClob
+ * @typedef {object} ReferenceToClob
  * @property {'ReferenceToClob'} type
  * @property {SHA256Hash} hash The hash of the UTF-8 CLOB file being referenced
  */
@@ -1367,7 +1367,7 @@ import {FileCreationStatus, Recipe} from '@OneCoreTypes';
  * that an array of the exact same elements in different order is going to lead to a microdata
  * representation that is different, which leads to a different SHA-256 hash.
  * @static
- * @type {Object}
+ * @type {object}
  * @property {'orderedByONE'} ONE
  * @property {'orderedByApp'} APP
  */

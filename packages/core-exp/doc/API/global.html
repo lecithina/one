@@ -154,7 +154,7 @@ possible to add new versions even after the access was granted.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -385,7 +385,7 @@ chum-base.sendAccessibleObjectsEventsRequest</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -649,7 +649,7 @@ usually an <code>Error</code> object.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -849,7 +849,7 @@ to avoid inline repetition of these constants.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -1077,7 +1077,7 @@ per key (0 values means no entry, i.e. no key, there is no key with no value).</
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -1291,7 +1291,7 @@ Initially it only filters by persons.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -1748,6 +1748,158 @@ sent/received</p></td>
 
             
                 
+
+    
+
+    
+    <h4 class="name" id="EventHandlerCb"><span class="type-signature"></span>EventHandlerCb<span class="signature">(data)</span><span class="type-signature"> &rarr; {undefined|Promise.&lt;undefined>}</span></h4>
+    
+
+    
+
+
+
+    <h5 class="params">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>data</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">T</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Event handler callback functions</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="util_event-source.ts.html">util/event-source.ts</a>, <a href="util_event-source.ts.html#line80">line 80</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+    <p>Type: 
+<span class="param-type">undefined</span>
+|
+
+<span class="param-type">Promise.&lt;undefined></span>
+
+</p>
+
+
+
+
+    
+
+
+
+
+
+            
+                
 <h4 class="name" id="EventSource">EventSource</h4>
 
 
@@ -1765,7 +1917,7 @@ method.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -1948,7 +2100,7 @@ method.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -2097,7 +2249,7 @@ handler function, unless the given function is not subscribed, in which case an 
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -2329,6 +2481,9 @@ export of</p>
     <p>A <code>FileNotFoundError</code> is a type of <code>Error</code> with a fixed name property string value and a
 formatted message. They are constructed by taking any Javascript <code>Error</code> object, usually
 <code>Error</code> itself, and changing it by setting the <code>name</code> property and adding additional properties.</p>
+<p><strong>Note that this is not a special class</strong>, i.e. you cannot use <code>instanceof</code>. The object is
+created by <em>decorating</em> a given <code>Error</code> object. To check for this error check the &quot;<code>name</code>&quot;
+property!</p>
 </div>
 
 
@@ -2337,7 +2492,7 @@ formatted message. They are constructed by taking any Javascript <code>Error</co
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -2390,6 +2545,29 @@ formatted message. They are constructed by taking any Javascript <code>Error</co
             
 
             <td class="description last"><p>Fixed string 'FileNotFoundError'</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>message</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>An error message</p></td>
         </tr>
 
     
@@ -2535,7 +2713,7 @@ formatted message. They are constructed by taking any Javascript <code>Error</co
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -2706,7 +2884,7 @@ several places where functions return or require such data.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -2855,7 +3033,7 @@ future</em> versions of the object.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -3113,7 +3291,7 @@ much of their respective data.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -3384,7 +3562,7 @@ This can be used to share and reconfigure instances.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -3682,7 +3860,7 @@ using this type list only those links that had to be transferred from the remote
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -3883,7 +4061,7 @@ See <a href="util_lru-map.module_ts.html">util/lru-map</a></p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -4084,7 +4262,7 @@ const MessageBus = create('some-id-string');
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -4326,7 +4504,7 @@ of that type would expect.</p></td>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -4902,7 +5080,7 @@ application requires this key/value structure.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -5132,7 +5310,7 @@ nor should they be used for processing.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -5534,7 +5712,7 @@ used in the &quot;<code>name</code>&quot; property of the recipe for that type.<
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -5849,7 +6027,7 @@ used in the &quot;<code>name</code>&quot; property of the recipe for that type.<
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -6188,7 +6366,7 @@ partial parser functions that parse only a small section).</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -6349,7 +6527,7 @@ parsing got so far</p></td>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -6653,7 +6831,7 @@ completed:</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -7017,7 +7195,7 @@ this Plan. (<em>Only present finished Plans</em>)</p></td>
             <td class="type">
             
                 
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
             
@@ -7426,7 +7604,7 @@ the module.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -7678,7 +7856,7 @@ written microdata representation).</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -7852,7 +8030,7 @@ of ONE objects.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -8673,7 +8851,7 @@ possible ONE cannot recognize that the respective property is holding a link.</p
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -8837,7 +9015,7 @@ possible ONE cannot recognize that the respective property is holding a link.</p
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -9001,7 +9179,7 @@ possible ONE cannot recognize that the respective property is holding a link.</p
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -9168,7 +9346,7 @@ possible ONE cannot recognize that the respective property is holding a link.</p
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -9587,7 +9765,7 @@ hash of that object.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -9928,7 +10106,7 @@ Plan module.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -10211,7 +10389,7 @@ others: You simply assign a function to the appropriately named property on the
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -10538,7 +10716,7 @@ be nicely represented by this dual arrangement.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -10731,6 +10909,9 @@ for 3rd parties to get the result when the stream ends (stream completed or erro
 You can stop the object graph iteration without the iterator promise rejecting by throwing an
 Error whose <code>name</code> property is &quot;StopIteratorError&quot; from within the callback function. Any
 other error causes the iterator promise to reject with that error.</p>
+<p><strong>Note that this is not a special class</strong>, i.e. you cannot use <code>instanceof</code>. The object is
+created by <em>decorating</em> a given <code>Error</code> object. To check for this error check the &quot;<code>name</code>&quot;
+property!</p>
 </div>
 
 
@@ -10739,7 +10920,7 @@ other error causes the iterator promise to reject with that error.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -10792,6 +10973,29 @@ other error causes the iterator promise to reject with that error.</p>
             
 
             <td class="description last"><p>Fixed string 'StopIteratorError'</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>message</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>An error message - but only the name property is important</p></td>
         </tr>
 
     
@@ -10944,7 +11148,7 @@ other error causes the iterator promise to reject with that error.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -11209,7 +11413,7 @@ function, and the throttled function wrapper function itself.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -11356,7 +11560,7 @@ function, and the throttled function wrapper function itself.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -11528,7 +11732,7 @@ read operations of objects directly return the object.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -11836,7 +12040,7 @@ position in the version map with 0 denoting the very first object version.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -12179,7 +12383,7 @@ const planResults = Storage.createManyObjectsThroughImpurePlan(
     <ul>
         <li>
             
-<span class="param-type">Object.&lt;(<a href="global.html#OneVersionedObjectTypeNames">OneVersionedObjectTypeNames</a>|'*'), <a href="global.html#VersionUpdatePolicyValues">VersionUpdatePolicyValues</a>></span>
+<span class="param-type">object.&lt;(<a href="global.html#OneVersionedObjectTypeNames">OneVersionedObjectTypeNames</a>|'*'), <a href="global.html#VersionUpdatePolicyValues">VersionUpdatePolicyValues</a>></span>
 
 
         </li>
@@ -12349,7 +12553,7 @@ version map.</p>
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
@@ -12609,7 +12813,7 @@ and store ONE objects, the actual storage functions are then available inside th
     <ul>
         <li>
             
-<span class="param-type">Object</span>
+<span class="param-type">object</span>
 
 
         </li>
