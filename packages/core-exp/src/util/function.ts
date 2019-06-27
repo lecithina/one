@@ -75,7 +75,7 @@ export type RethrowingAsyncErrorWrapper = <F extends AnyFunction>(
  * The purpose is to serve as an accumulator of values under a set of keys, with 1...n values
  * per key (0 values means no entry, i.e. no key, there is no key with no value).
  * @global
- * @typedef {Object} ArrayValueMap
+ * @typedef {object} ArrayValueMap
  * @property {Map<*,Array<*>>} mapObj - The underlying Map object exposed - the `ArrayValueMap` is
  * not meant to be an encapsulating abstraction but a convenience function layer providing two
  * additional functions for `Map` objects
@@ -104,7 +104,7 @@ export interface ArrayValueMap<K, V> {
  * returns a function to cancel a timer and prevent queued delayed execution of a throttled
  * function, and the throttled function wrapper function itself.
  * @global
- * @typedef {Object} ThrottledFunction
+ * @typedef {object} ThrottledFunction
  * @property {function()} cancel - Cancel any active timers that will run the throttled function.
  * @property {function()} throttled - The original function wrapped into a throttled function.
  */

@@ -17,7 +17,7 @@
  * remain constant. The enum also helps to avoid duplicating string constants across different
  * code modules. A type checker can check the enum keys used here, but not string constants.
  * @static
- * @type {Object}
+ * @type {object}
  * @property {'node'} NODE_JS
  * @property {'low'} LOW_JS
  * @property {'moddable'} MODDABLE

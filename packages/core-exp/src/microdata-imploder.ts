@@ -13,7 +13,7 @@
  * Type of the values returned by module
  * {@link microdata-imploder.module:ts|microdata-imploder's}
  * `findAllReferenceHashes` function.
- * @typedef {Object} ImploderSectionWithReference
+ * @typedef {object} ImploderSectionWithReference
  * @property {number} start
  * @property {number} end
  * @property {Reference} reference
@@ -28,7 +28,7 @@ interface ImploderSectionWithReference {
  * Follow-up type after {@link ImploderSectionWithReference} sections have been processed and
  * the respective referenced objects loaded
  * @private
- * @typedef {Object} ImploderSectionWithMicrodata
+ * @typedef {object} ImploderSectionWithMicrodata
  * @property {number} start
  * @property {number} end
  * @property {string} microdata
@@ -41,7 +41,7 @@ interface ImploderSectionWithMicrodata {
 
 /**
  * @private
- * @typedef {function(string,Object[]):Promise<string>} GetFileFn
+ * @typedef {function(string,object[]):Promise<string>} GetFileFn
  */
 type GetFileFn = (
     itemprop: string,

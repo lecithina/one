@@ -27,7 +27,7 @@ type MemoizedTransferFn = (
 ) => Promise<AnyObjectCreation | FileCreation>;
 
 /**
- * @typedef {Object} ImporterRequestFunctions
+ * @typedef {object} ImporterRequestFunctions
  * @property {function(AccessibleObjectsRequestOptions):Promise<undefined>}
  *   sendAccessibleObjectsEventsRequest
  * @property {function(SHA256Hash[]):Promise<undefined>} sendAcknowledgement

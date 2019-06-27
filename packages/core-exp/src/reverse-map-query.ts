@@ -60,7 +60,7 @@
 /**
  * A concrete version hash of a versioned object identified by an ID hash, and the timestamp of
  * version map entry creation for that concrete hash.
- * @typedef {Object} HashAndIdHashAndTimestamp
+ * @typedef {object} HashAndIdHashAndTimestamp
  * @property {SHA256Hash} hash
  * @property {SHA256Hash} idHash
  * @property {number} timestamp

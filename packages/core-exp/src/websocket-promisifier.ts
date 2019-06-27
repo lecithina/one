@@ -43,7 +43,7 @@
  * {@link websocket-promisifier.module:ts.CLOSE_CODES|websocket-promisifier.CLOSE_CODES}
  *
  * Note that none of the API functions need to be bound (they don't use `this`).
- * @typedef {Object} WebsocketPromisifierAPI
+ * @typedef {object} WebsocketPromisifierAPI
  * @property {Promise<{code:number,reason:string}>} promise Promise tracking the websocket state
  * @property {function(string,string,number=):Promise<undefined>} connect Params: URL, group name
  * @property {function(number,...*)} send 1st param: Service ID, rest: params for service function
@@ -66,7 +66,7 @@ export interface WebsocketPromisifierAPI {
 }
 
 /**
- * @typedef {Object} MsgResponseObject
+ * @typedef {object} MsgResponseObject
  * @property {number} channel - Mandatory, default channel after the initial connect has id 0
  * @property {number} responseId Request-response property (same ID as in the request) which
  * resolves the promise created on the sender side when the request was sent
@@ -100,7 +100,7 @@ export interface MsgResponseObject {
 }
 
 /**
- * @typedef {Object} MsgRequestObject
+ * @typedef {object} MsgRequestObject
  * @property {number} channel Mandatory, default channel after the initial connect has id 0
  * @property {number} requestId Request property The ID is increased by 1 for each new request
  * @property {number} type Request property The type is used to select the service function on
@@ -132,9 +132,13 @@ export interface MsgRequestObject {
  * different error variants. They are constructed by taking any Javascript `Error` object, usually
  * `Error` itself, and changing it by setting the `name` property and adding the additional
  * property "`code`" (if there already was such a property on the given object it is replaced).
- * @typedef {Object} WebsocketError
- * @augments {Error}
+ *
+ * **Note that this is not a special class**, i.e. you cannot use `instanceof`. The object is
+ * created by _decorating_ a given `Error` object. To check for this error check the "`name`"
+ * property!
+ * @typedef {object} WebsocketError
  * @property {'WebsocketError'} name Fixed string 'WebsocketError'
+ * @property {string} message - An error message
  * @property {number} code A numeric error code
  */
 export type WebsocketError = Error & {
@@ -202,7 +206,7 @@ function isMsgRequestObject(thing: unknown): thing is MsgRequestObject {
  * {@link https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent} for the list of codes and
  * code ranges.
  * @static
- * @type {Object}
+ * @type {object}
  * @property {1000} NORMAL - 1000
  * @property {4000} COMM_SERVER_ABNORMAL - 4000
  * @property {4001} COMM_SERVER_REGISTRATION_FAILED - 4001

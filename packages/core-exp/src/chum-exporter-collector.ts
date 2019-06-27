@@ -20,14 +20,14 @@ export type AddHashToCollection = (param: IteratorCbParam) => void;
 
 /**
  * Type of function in {@link HashesCollectionApi} to add hashes to the collection
- * @typedef {Function}
+ * @typedef {Function} AddHashToCollectionAndWait
  * @param {IteratorCbParam} iteratorCbParam
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
  */
 export type AddHashToCollectionAndWait = (param: IteratorCbParam) => Promise<void>;
 
 /**
- * @typedef {Object} HashesCollectionApi
+ * @typedef {object} HashesCollectionApi
  * @property {Set<Promise<*>>} activeSendPromises Promises for all "accessible objects" websocket
  * event messages we sent and which have not yet been fulfilled. The promises' return types do
  * not matter because only the promises themselves are used for synchronization, their

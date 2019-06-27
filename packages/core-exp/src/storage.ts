@@ -68,7 +68,7 @@ export type FileCreationStatus = typeof CREATION_STATUS[keyof typeof CREATION_ST
 /**
  * Return result object of creating CLOB and BLOB file objects.
  * @global
- * @typedef {Object} FileCreation
+ * @typedef {object} FileCreation
  * @property {SHA256Hash} hash - The SHA-256 hash of the contents of a versioned ONE object
  * @property {FileCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created.
@@ -87,7 +87,7 @@ export interface FileCreation {
  * mechanism. Exactly one file is created. This type is only used for write operations because
  * read operations of objects directly return the object.
  * @global
- * @typedef {Object} UnversionedObjectResult
+ * @typedef {object} UnversionedObjectResult
  * @property {OneObjectTypes} [obj] - The ONE object that was stored. This is only set for ONE
  * objects representable as Javascript objects. It is undefined for CLOBs and BLOBs. This link
  * to the original object is included for easier chaining of promises when the next one in the
@@ -119,7 +119,7 @@ export interface UnversionedObjectResult<
  * version map.
  *
  * @global
- * @typedef {Object} VersionedObjectResult
+ * @typedef {object} VersionedObjectResult
  * @property {OneVersionedObjectTypes} obj - The versioned ONE object that was stored. This is only
  * set for ONE objects representable as Javascript objects.
  * @property {SHA256Hash} hash - The crypto hash of the microdata representation of the object
@@ -147,7 +147,7 @@ export interface VersionedObjectResult<
  * An object with a hash and an ID hash pointing to a versioned object. This object is used in
  * several places where functions return or require such data.
  * @global
- * @typedef {Object} HashAndIdHash
+ * @typedef {object} HashAndIdHash
  * @property {SHA256Hash} hash
  * @property {SHA256Hash} idHash
  */
@@ -168,7 +168,7 @@ export interface HashAndIdHash {
  * either use the object hash itself or (for example with `getObjectByIdObj`) use the index
  * position in the version map with 0 denoting the very first object version.
  * @global
- * @typedef {Object} VersionMapEntry
+ * @typedef {object} VersionMapEntry
  * @property {number} timestamp
  * @property {SHA256Hash} planHash
  * @property {SHA256Hash} hash
@@ -404,7 +404,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * );
  * ```
  * @global
- * @typedef {Object<OneVersionedObjectTypeNames|'*',VersionUpdatePolicyValues>}
+ * @typedef {object<OneVersionedObjectTypeNames|'*',VersionUpdatePolicyValues>}
  *     VersionMapUpdatePolicy
  */
 export type VersionMapUpdatePolicy = {
@@ -418,7 +418,7 @@ export type VersionMapUpdatePolicy = {
  * parameters for Plan execution and version map control, when versioned objects are created by
  * the module.
  * @global
- * @typedef {Object} PlanOptions
+ * @typedef {object} PlanOptions
  * @property {string} module - The module whose createObjects() function is to be called
  * @property {number} [timeout] - If object creation takes longer than this many milliseconds the
  * promise is rejected with a timeout error. The function called to create the object cannot be
@@ -451,7 +451,7 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
  * An array of `SetAccessParam` objects is expected by the {@link access.module:ts|"Lib/access"}
  * Plan module.
  * @global
- * @typedef {Object} SetAccessParam
+ * @typedef {object} SetAccessParam
  * @property {Reference} [object] - A reference to the unversioned or versioned object for which
  * access rights are set
  * @property {ReferenceToId} [id] - An ID reference to the ID object of a versioned object for
@@ -492,7 +492,7 @@ export interface SetAccessParam {
  * versions of the Plan creation function. Those functions are used to call modules that create
  * and store ONE objects, the actual storage functions are then available inside those modules only.
  * @global
- * @typedef {Object} WriteStorageApi
+ * @typedef {object} WriteStorageApi
  * @property {Function} storeUTF8Clob - `(str:string) => Promise<FileCreation>`
  * @property {Function} storeArrayBufferAsBlob - `(aBuf:ArrayBuffer) => Promise<FileCreation>`
  * @property {Function} storeBase64AsBlob - `(base64Str: string) => Promise<FileCreation>`
@@ -626,7 +626,7 @@ import {
  * @see {@link VersionMapUpdatePolicy}
  * @static
  * @name VERSION_UPDATES
- * @type {Object}
+ * @type {object}
  * @property {1} ALWAYS
  * @property {2} NONE
  * @property {3} NONE_IF_LATEST
@@ -650,7 +650,7 @@ export {VERSION_UPDATES};
  * use the names (keys) on this structure, never use the values themselves!**
  * @static
  * @name CREATION_STATUS
- * @type {Object}
+ * @type {object}
  * @property {"new"} NEW - There was not even a previous version of this object
  * @property {"exists"} EXISTS - This exact object (identified by SHA-256) already exists
  */
@@ -660,7 +660,7 @@ export {CREATION_STATUS};
  * String constants for {@link SetAccessParam}'s `mode` parameter.
  * @static
  * @name SET_ACCESS_MODE
- * @type {Object}
+ * @type {object}
  * @property {'replace'} REPLACE
  * @property {'add'} ADD
  */

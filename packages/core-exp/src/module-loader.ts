@@ -22,7 +22,7 @@
  * don't know (or care) about dependencies of system modules or core ONE library modules since
  * we won't have hashes for their code anyway and could only collect name strings.
  * @private
- * @typedef {Object} LoadModule
+ * @typedef {object} LoadModule
  * @property {string} name - The loaded module's name
  * @property {*} exports - The exports of the module
  * @property {SHA256Hash} [hash] - The loaded module's ONE object hash (and with it the code CLOB)
@@ -44,7 +44,7 @@ export interface LoadModule {
  * Object given to the wrapper function that envelopes the code of loaded modules before it is
  * compiled. The module code gets the `exports` object to attach its exported names.
  * @private
- * @typedef {Object} ModuleCreationObj
+ * @typedef {object} ModuleCreationObj
  * @property {string} id
  * @property {*} exports
  */

@@ -16,7 +16,7 @@ import {isNumber, isObject, isString} from '../util/type-checks';
 
 /**
  * @private
- * @typedef {Object} RegistrationRequestMsg
+ * @typedef {object} RegistrationRequestMsg
  * @property {0} channel - Always 0
  * @property {number} requestId
  * @property {0} type - Always 0

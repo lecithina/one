@@ -80,7 +80,7 @@
 /**
  * Event handler callback functions
  * @global
- * @typedef {Function}
+ * @typedef {Function} EventHandlerCb
  * @param {T} data
  * @returns {(undefined|Promise<undefined>)}
  */
@@ -92,7 +92,7 @@ export type EventHandlerCb<T> = (param: T) => void | Promise<void>;
  * {@link util/event-source.module:ts.createEventSource|`util/event-source.createEventSource`}
  * method.
  * @global
- * @typedef {Object} EventSourceConsumer
+ * @typedef {object} EventSourceConsumer
  * @property {function(function(T))} EventSource.consumer.addListener - Add an event handler
  * function, unless this exact function is already subscribed, in which case an error is thrown
  * @property {function(function(T))} EventSource.consumer.removeListener - Remove an event
@@ -108,7 +108,7 @@ export interface EventSourceConsumer<T> {
  * {@link util/event-source.module:ts.createEventSource|`util/event-source.createEventSource`}
  * method.
  * @global
- * @typedef {Object} EventSource
+ * @typedef {object} EventSource
  * @property {EventSourceConsumer} consumer - Object with functions for the intended consumer of
  * events. This object can be exposed on API object property appropriately named to reflect the
  * event type, e.g. "onData", "onError".

@@ -16,7 +16,7 @@
  * as it is a single item. Note that none of the API functions need to be bound (they don't use
  * `this`).
  * See {@link util/queue.ts}
- * @typedef {Object} SimpleQueue
+ * @typedef {object} SimpleQueue
  * @property {function(*)} enqueue - `(T) => void` &mdash; Add to the head of the queue
  * @property {function(Array<*>)} enqueueN - `(T[]) => void` &mdash; Add n values at once
  * @property {function():*} dequeue - `() => T` &mdash; Return the oldest entry and remove it
@@ -40,7 +40,7 @@ export interface SimpleQueue<T> {
 
 /**
  * @private
- * @typedef {Object} QueueItem
+ * @typedef {object} QueueItem
  * @property {null|QueueItem} next - Points to the next more recent queue entry
  * @property {*} data - The data put into the queue
  */

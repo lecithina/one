@@ -12,7 +12,7 @@
  */
 
 /**
- * @typedef {Object<OneObjectTypeNames, number>} StorageObjectsOverview
+ * @typedef {object<OneObjectTypeNames, number>} StorageObjectsOverview
  * @property {number} nrFiles
  * @property {SHA256Hash[]} unfinishedPlans
  */

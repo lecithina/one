@@ -55,7 +55,7 @@ export type HashesCollectorFn = (it: IteratorCbParam) => Promise<void>;
  * This structure is used to return values obtained from parsing the version map of a versioned
  * object.
  * @private
- * @typedef {Object} HashAndTimestamp
+ * @typedef {object} HashAndTimestamp
  * @property {SHA256Hash} hash - The hash of a concrete version
  * @property {number} timestamp - The creation timestamp of that version
  */

@@ -32,7 +32,7 @@ export type PromiseRejectCb = (reason?: any) => void;
 /**
  * See {@link util/promise.module:ts.createTrackingPromise|util/promise.createTrackingPromise}
  * @global
- * @typedef {Object} TrackingPromiseObj
+ * @typedef {object} TrackingPromiseObj
  * @property {Promise<T>} promise - The tracking promise
  * @property {PromiseResolveCb<T>} resolve - The method that resolves the tracking promise
  * @property {PromiseRejectCb} reject - The method that rejects the tracking promise
@@ -50,7 +50,7 @@ export interface TrackingPromiseObj<T> {
  * the `status` is 'rejected' and there is a `reason` with the value of the promises rejection,
  * usually an `Error` object.
  * @global
- * @typedef {Object} AllSettled
+ * @typedef {object} AllSettled
  * @property {*} [value] - The value of the individual settled promise if it was fulfilled
  * @property {*} [reason] - Should be an `Error` object as a *best practice*, but not mandatory
  * @property {('fulfilled'|'rejected')} status
@@ -63,7 +63,7 @@ export type AllSettled<T> = {value: T; status: 'fulfilled'} | {reason: unknown; 
  * {@link util/promise.module:ts|`util/promise`}
  * to avoid inline repetition of these constants.
  * @global
- * @typedef {Object} AllSettledStatus
+ * @typedef {object} AllSettledStatus
  * @property {'fulfilled'} FULFILLED
  * @property {'rejected'} REJECTED
  */

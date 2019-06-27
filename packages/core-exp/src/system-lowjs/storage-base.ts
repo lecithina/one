@@ -51,7 +51,7 @@ import {getTypeFromMicrodata} from '../util/object';
  * Points to the sub-directories used to store data. The initStorage() method sets the concrete
  * values and prepends the parent directory received from the outside.
  * @private
- * @type {Object}
+ * @type {object}
  */
 const STORAGE_DIR: Record<string, string> = {
     objects: '',
