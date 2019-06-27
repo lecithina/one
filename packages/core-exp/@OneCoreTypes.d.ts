@@ -39,7 +39,7 @@ declare module '@OneCoreTypes' {
      * the complex syntax that is supposed to be used instead. That is why we create our own
      * alias name.
      * @private
-     * @typedef {Object} AnyObject
+     * @typedef {object} AnyObject
      */
     export type AnyObject = Record<string, any>;
 
@@ -85,7 +85,7 @@ declare module '@OneCoreTypes' {
      * still non-optional. ID objects are only used to calculate ID hashes and never written,
      * nor should they be used for processing.
      * @global
-     * @typedef {Object} OneObjectInterfaces
+     * @typedef {object} OneObjectInterfaces
      */
     export type OneObjectInterfaces = OneUnversionedObjectInterfaces & OneVersionedObjectInterfaces;
 
@@ -111,7 +111,7 @@ declare module '@OneCoreTypes' {
      * **Important:** The string keys for each entry must be exactly the ONE object type name as
      * used in the "`name`" property of the recipe for that type.
      * @global
-     * @typedef {Object} OneUnversionedObjectInterfaces
+     * @typedef {object} OneUnversionedObjectInterfaces
      * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
      * the "type" property in your ONE object(s) as key and the TypeScript interface definition
      * name as the value
@@ -159,7 +159,7 @@ declare module '@OneCoreTypes' {
      * directly to `OneIdObjectTypes`: Declaration merging of ID object types declared for the
      * application requires this key/value structure.
      * @global
-     * @typedef {Object} OneIdObjectInterfaces
+     * @typedef {object} OneIdObjectInterfaces
      * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
      * the "type" property in your ONE object(s) as key and the TypeScript interface definition
      * name as the value
@@ -194,7 +194,7 @@ declare module '@OneCoreTypes' {
      * **Important:** The string keys for each entry must be exactly the ONE object type name as
      * used in the "`name`" property of the recipe for that type.
      * @global
-     * @typedef {Object} OneVersionedObjectInterfaces
+     * @typedef {object} OneVersionedObjectInterfaces
      * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
      * the "type" property in your ONE object(s) as key and the TypeScript interface definition
      * name as the value
@@ -353,7 +353,7 @@ declare module '@OneCoreTypes' {
      * </span>
      * ```
      * @global
-     * @typedef {Object} Access
+     * @typedef {object} Access
      * @property {('Access'|'AccessMutable')} type Fixed string 'Access' or 'AccessMutable'
      * depending on if the directed graph of ONE objects it points to contains any ID object links.
      * @property {Reference} object A versioned or unversioned object link to a concrete
@@ -375,7 +375,7 @@ declare module '@OneCoreTypes' {
      * has a reference to an ID object of a versioned object and grants access to all current *and
      * future* versions of the object.
      * @global
-     * @typedef {Object} IdAccess
+     * @typedef {object} IdAccess
      * @property {'IdAccess'} type Fixed string 'IdAccess' (which is mutable, since the ID reference
      * also points to any future versions of the object)
      * depending on if the directed graph of ONE objects it points to contains any ID object links.
@@ -398,7 +398,7 @@ declare module '@OneCoreTypes' {
      * The numbers are without network overhead. The number of sent requests always includes the
      * connect request, so after communication finished both parties will have sent one more request
      * than they themselves received, since the connect request is to the communication server!
-     * @typedef {Object} WebsocketStatistics
+     * @typedef {object} WebsocketStatistics
      * @property {number} sent Total number of application bytes sent thus far
      * @property {number} received Total number of application bytes received thus far
      * @property {number} requestsSentTotal Total number of requests made thus far
@@ -432,7 +432,7 @@ declare module '@OneCoreTypes' {
      * </span>
      * ```
      * @global
-     * @typedef {Object} Chum
+     * @typedef {object} Chum
      * @property {'Chum'} type Fixed string 'Chum'
      * @property {string} name
      * @property {string[]} instance A pair of instance names
@@ -516,7 +516,7 @@ declare module '@OneCoreTypes' {
      * </span>
      * ```
      * @global
-     * @typedef {Object} Group
+     * @typedef {object} Group
      * @property {'Group'} type Fixed string 'Group'
      * @property {string} name
      * @property {ReferenceToId[]} personId
@@ -568,7 +568,7 @@ declare module '@OneCoreTypes' {
      * </span>
      * ```
      * @global
-     * @typedef {Object} Instance
+     * @typedef {object} Instance
      * @property {'Instance'} type
      * @property {string} name The name of the instance chosen by the user
      * @property {ReferenceToId} ownerId An ID reference to all versions of a Person object
@@ -612,7 +612,7 @@ declare module '@OneCoreTypes' {
      * </span>
      * ```
      * @global
-     * @typedef {Object} InstanceOptions
+     * @typedef {object} InstanceOptions
      * @property {'InstanceOptions'} type
      * @property {string} email - The email address of the user owning this ONE application
      * instance
@@ -669,7 +669,7 @@ declare module '@OneCoreTypes' {
      * </span>
      * ```
      * @global
-     * @typedef {Object} Module
+     * @typedef {object} Module
      * @property {'Module'} type
      * @property {string} name The name that will be used by other modules to request this module
      * @property {string[]} [provides]
@@ -709,7 +709,7 @@ declare module '@OneCoreTypes' {
      * </span>
      * ```
      * @global
-     * @typedef {Object} Person
+     * @typedef {object} Person
      * @property {'Person'} type
      * @property {string} email ID property: All Person objects with the same email address are
      * versions of the same Person object
@@ -819,7 +819,7 @@ declare module '@OneCoreTypes' {
      * </span>
      * ```
      * @global
-     * @typedef {Object} Plan
+     * @typedef {object} Plan
      * @property {'Plan'} type
      * @property {string} parameters The (deterministic) JSON-stringified parameters the Plan was
      * called with
@@ -854,7 +854,7 @@ declare module '@OneCoreTypes' {
      * @property {SHA256Hash[]} [child] - Array of hashes pointing to Plan objects of sub-Plans of
      * this Plan. (*Only present finished Plans*)
      *
-     * @property {Object} [object] - Array of objects pointing to all objects created by this Plan.
+     * @property {object} [object] - Array of objects pointing to all objects created by this Plan.
      * (*Only present finished Plans*)
      * @property {Reference} object.reference - Instead of the actual object as in
      * {@link VersionedObjectResult} here we have a versioned object reference with the hash
@@ -908,7 +908,7 @@ declare module '@OneCoreTypes' {
      * only later added to a {@link Plan|Plan} object, which is why there is this separate
      * type instead of adding this object to the {@link Plan|Plan} type.
      * @private
-     * @typedef {Object} ObjectCreationResult
+     * @typedef {object} ObjectCreationResult
      * @property {Reference} reference - Instead of the actual object as in
      * {@link VersionedObjectResult} here we have a versioned object reference with the hash
      * and the ID hash
@@ -934,7 +934,7 @@ declare module '@OneCoreTypes' {
      * only later added to a {@link Plan|Plan} object, which is why there is this separate
      * type instead of adding this object to the {@link Plan|Plan} type.
      * @private
-     * @typedef {Object} BlobCreationResult
+     * @typedef {object} BlobCreationResult
      * @property {ReferenceToBlob} reference- Reference to the BLOB file
      * @property {FileCreationStatus} status - The file is new or it already existed
      */
@@ -948,7 +948,7 @@ declare module '@OneCoreTypes' {
      * only later added to a {@link Plan|Plan} object, which is why there is this separate
      * type instead of adding this object to the {@link Plan|Plan} type.
      * @private
-     * @typedef {Object} ClobCreationResult
+     * @typedef {object} ClobCreationResult
      * @property {ReferenceToClob} reference- Reference to the BLOB file
      * @property {FileCreationStatus} status - The file is new or it already existed
      */
@@ -1016,7 +1016,7 @@ declare module '@OneCoreTypes' {
      * </span>
      * ```
      * @global
-     * @typedef {Object} Recipe
+     * @typedef {object} Recipe
      * @property {'Recipe'} type
      * @property {string} name The type-string constant identifying this ONE object type
      * @property {RecipeRule[]} rule Array of rules
@@ -1035,7 +1035,7 @@ declare module '@OneCoreTypes' {
      * NOTE: If this type is updated don't forget to also update function `ensureRecipeRule()` in
      * <PROJECT_HOME>/src/type-checks.js
      * @global
-     * @typedef {Object} RecipeRule
+     * @typedef {object} RecipeRule
      * @property {string} itemprop - Create a microdata span tag with attribute "itemprop".
      *     Equivalent to the "key" in a Javascript object literal. The equivalent of the "value"
      *     is, again similar to a JS object, either another object (recursion: see "referenceTo"
@@ -1182,7 +1182,7 @@ declare module '@OneCoreTypes' {
      * </span>
      * ```
      * @global
-     * @typedef {Object} Reference
+     * @typedef {object} Reference
      * @property {'Reference'} type
      * @property {SHA256Hash} hash The hash of the unversioned object being referenced
      */
@@ -1224,7 +1224,7 @@ declare module '@OneCoreTypes' {
      * </span>
      * ```
      * @global
-     * @typedef {Object} ReferenceToId
+     * @typedef {object} ReferenceToId
      * @property {'ReferenceToId'} type
      * @property {SHA256Hash} idHash The ID hash representing all versions of the referenced
      *     object. The
@@ -1266,7 +1266,7 @@ declare module '@OneCoreTypes' {
      * </span>
      * ```
      * @global
-     * @typedef {Object} ReferenceToBlob
+     * @typedef {object} ReferenceToBlob
      * @property {'ReferenceToBlob'} type
      * @property {SHA256Hash} hash The hash of the BLOB file being referenced
      */
@@ -1304,7 +1304,7 @@ declare module '@OneCoreTypes' {
      * </span>
      * ```
      * @global
-     * @typedef {Object} ReferenceToClob
+     * @typedef {object} ReferenceToClob
      * @property {'ReferenceToClob'} type
      * @property {SHA256Hash} hash The hash of the UTF-8 CLOB file being referenced
      */

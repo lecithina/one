@@ -2,7 +2,7 @@
 
 var _chai = require("chai");
 
-var _logger = require("../lib/logger.js");
+var _logger = require("../lib/logger");
 
 var MicrodataImploder = require("../lib/microdata-imploder");
 
