@@ -11,7 +11,7 @@ import {
     SHA256Hash
 } from '@OneCoreTypes';
 import {expect} from 'chai';
-import {start} from '../lib/logger.js';
+import {start} from '../lib/logger';
 
 import * as MicrodataImploder from '../lib/microdata-imploder';
 import {convertObjToMicrodata, escapeForHtml} from '../lib/object-to-microdata';
