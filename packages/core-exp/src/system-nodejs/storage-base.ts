@@ -66,7 +66,7 @@ const STORAGE_DIR: Record<string, string> = {
  * @returns {StorageDirTypes} Returns the storage directory for the given storage type
  * @throws {Error} Throws an error if the database has not yet been initialized
  */
-export function getStorageDirs(type: StorageDirTypes): string {
+export function getStorageDirForFileType(type: StorageDirTypes): string {
     if (STORAGE_DIR.objects === '') {
         throw new Error('Storage not initialized');
     }

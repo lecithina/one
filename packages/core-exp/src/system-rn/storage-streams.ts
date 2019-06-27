@@ -23,7 +23,7 @@ import {
 } from '../storage-base-common';
 import {createEventSource} from '../util/event-source';
 import {createTrackingPromise} from '../util/promise';
-import {getStorageDirs} from './storage-base';
+import {getStorageDirForFileType} from './storage-base';
 
 const {exists: fileExists, hash: createHash, mv, readStream, writeStream, unlink} = RNFetchBlob.fs;
 
@@ -92,7 +92,7 @@ export function createFileReadStream(
 
     // The function throws an error if it gets no or a wrong encoding
     const stream: any = readStream(
-        getStorageDirs('objects') + '/' + hash,
+        getStorageDirForFileType('objects') + '/' + hash,
         encoding,
         // Fixed reading rate formula: BufferSize * (1000 / milliseconds)
         // 64 kB * (1000/10) = 6,480 kB/s = 6,25 MB/s
@@ -181,7 +181,10 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
     // In react-native-fetch-blob write stream object creation is asynchronous
     // https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API
     // RNFetchBlobReadStream
-    const stream: typeof RNFetchBlob = writeStream(getStorageDirs('tmp') + '/' + tmpFile, encoding);
+    const stream: typeof RNFetchBlob = writeStream(
+        getStorageDirForFileType('tmp') + '/' + tmpFile,
+        encoding
+    );
 
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker = createTrackingPromise<FileCreation>();
@@ -201,7 +204,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
             stream
                 .close()
                 .catch((ignore: any) => undefined)
-                .then(() => unlink(getStorageDirs('tmp') + '/' + tmpFile))
+                .then(() => unlink(getStorageDirForFileType('tmp') + '/' + tmpFile))
                 .catch((ignore: any) => undefined)
                 .then(() => {
                     // Send the notifications only now after cleanup
@@ -219,26 +222,29 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
         // stream file
         await stream.close();
 
-        await unlink(getStorageDirs('tmp') + '/' + tmpFile);
+        await unlink(getStorageDirForFileType('tmp') + '/' + tmpFile);
     }
 
     async function endFn(): Promise<FileCreation> {
         try {
             await stream.close();
 
-            const hash = await createHash(getStorageDirs('tmp') + '/' + tmpFile, 'sha256');
+            const hash = await createHash(
+                getStorageDirForFileType('tmp') + '/' + tmpFile,
+                'sha256'
+            );
 
             // The RNFetchBlob.fs.mv command is unreliable as far as errors go, and since we rely
             // on being able to tell if a destination file (SHA-256 hash) already exists we add
             // this check
-            const exists = await fileExists(getStorageDirs('objects') + '/' + hash);
+            const exists = await fileExists(getStorageDirForFileType('objects') + '/' + hash);
 
             if (exists) {
-                await unlink(getStorageDirs('tmp') + '/' + tmpFile);
+                await unlink(getStorageDirForFileType('tmp') + '/' + tmpFile);
             } else {
                 await mv(
-                    getStorageDirs('tmp') + '/' + tmpFile,
-                    getStorageDirs('objects') + '/' + hash
+                    getStorageDirForFileType('tmp') + '/' + tmpFile,
+                    getStorageDirForFileType('objects') + '/' + hash
                 );
             }
 
