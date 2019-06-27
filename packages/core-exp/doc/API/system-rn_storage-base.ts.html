@@ -78,7 +78,7 @@ const {
  * This sets the names for the sub-directories - the initStorage() method prepends the parent-level
  * storage directory.
  * @private
- * @type {Object}
+ * @type {object}
  */
 const STORAGE_DIR: Record&lt;string, string> = {
     objects: '',
@@ -93,7 +93,7 @@ const STORAGE_DIR: Record&lt;string, string> = {
  * @returns {StorageDirTypes} Returns the storage directory for the given storage type
  * @throws {Error} Throws an error if the database has not yet been initialized
  */
-export function getStorageDirs(type: StorageDirTypes): string {
+export function getStorageDirForFileType(type: StorageDirTypes): string {
     if (STORAGE_DIR.objects === '') {
         throw new Error('Storage not initialized');
     }

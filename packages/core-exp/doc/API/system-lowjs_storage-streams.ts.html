@@ -53,7 +53,7 @@ import {
 import {createEventSource} from '../util/event-source';
 import {createTrackingPromise} from '../util/promise';
 import {isString} from '../util/type-checks';
-import {getStorageDirs} from './storage-base';
+import {getStorageDirForFileType} from './storage-base';
 import {deleteFile} from './storage-base-delete-file';
 
 /**
@@ -84,8 +84,8 @@ function moveFromTempToObjectSpace(oldName: string, newName: string): Promise&lt
             throw new TypeError('File name is missing (old, new, or both)');
         }
 
-        const oldWithPath = join(getStorageDirs('tmp'), oldName);
-        const newWithPath = join(getStorageDirs('objects'), newName);
+        const oldWithPath = join(getStorageDirForFileType('tmp'), oldName);
+        const newWithPath = join(getStorageDirForFileType('objects'), newName);
 
         // If renaming fails because the file already exists we delete the temporary file. The
         // context is the fact that ONE stores files under the SHA-256 of their contents, so if
@@ -171,7 +171,7 @@ export function createFileReadStream(
     }
 
     // node.js default highWaterMark of 64 kb; autoClose default: true
-    const stream = createReadStream(join(getStorageDirs('objects'), hash), {encoding});
+    const stream = createReadStream(join(getStorageDirForFileType('objects'), hash), {encoding});
 
     const streamTracker = createTrackingPromise&lt;void>();
     const onDataEvents = createEventSource&lt;string | ArrayBuffer>();
@@ -273,7 +273,7 @@ export function createFileWriteStream&lt;E extends undefined | 'base64' | 'utf8'
     // it is consistent.
     const cryptoHashObj = createHash('sha256');
 
-    const stream = createWriteStream(join(getStorageDirs('tmp'), tmpFile), {encoding});
+    const stream = createWriteStream(join(getStorageDirForFileType('tmp'), tmpFile), {encoding});
     const streamTracker = createTrackingPromise&lt;FileCreation>();
 
     stream.once('error', err => {
@@ -421,7 +421,7 @@ export function storeNodeJSReadStream(readStream: NodeJS.ReadStream): Promise&lt
         // Since we will only know the name for the blob to be stored after we have fully
         // received it and have its crypto hash we store the stream under a temporary name, to
         // be moved and renamed afterwards.
-        const writeStream = createWriteStream(join(getStorageDirs('tmp'), tmpFile));
+        const writeStream = createWriteStream(join(getStorageDirForFileType('tmp'), tmpFile));
 
         // By definition ONE saves everything using the crypto-hash over the entire buffer (or
         // string) as identifier. Which crypto hash function is used does not matter as long as
