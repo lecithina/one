@@ -154,7 +154,8 @@ export interface FileNotFoundError extends Error {
 }
 
 import {SHA256Hash} from '@OneCoreTypes';
-import {createFileReadStream, FileCreation} from './storage';
+import {FileCreation} from './storage';
+import {createFileReadStream} from './system/storage-streams';
 import {EventSourceConsumer} from './util/event-source';
 
 /**

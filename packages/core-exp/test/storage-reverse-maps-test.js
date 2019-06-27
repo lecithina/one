@@ -6,7 +6,7 @@ var _logger = require("../lib/logger");
 
 var _microdataToObject = require("../lib/microdata-to-object");
 
-var ObjectRecipes = require("../lib/object-recipes");
+var _objectRecipes = require("../lib/object-recipes");
 
 var _planHash = require("../lib/plan-hash");
 
@@ -14,11 +14,11 @@ var ReverseMapQuery = require("../lib/reverse-map-query");
 
 var _storage = require("../lib/storage");
 
+var StorageBaseCommon = require("../lib/storage-base-common");
+
 var CryptoHelpers = require("../lib/system/crypto-helpers");
 
 var StorageBase = require("../lib/system/storage-base");
-
-var StorageBaseCommon = require("../lib/storage-base-common");
 
 var StorageTestInit = require("./_storage-helpers");
 
@@ -317,7 +317,7 @@ describe('Storage reverse map test', () => {
     }
   });
   it('should read entries of reverse maps linking most current version"', async () => {
-    const versionedTypes = new Set(ObjectRecipes.getKnownTypes().filter(t => ObjectRecipes.isVersionedObjectType(t)));
+    const versionedTypes = new Set((0, _objectRecipes.getKnownTypes)().filter(t => (0, _objectRecipes.isVersionedObjectType)(t)));
     const [person1, person2, person3] = await (0, _storage.createManyObjectsThroughPurePlan)(identity, {
       type: 'Person',
       email: 'Asomeone@somewhere.org'
