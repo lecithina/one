@@ -12,11 +12,11 @@ import * as ReverseMapQuery from '../lib/reverse-map-query';
 import {
     AnyObjectCreation,
     createManyObjectsThroughPurePlan,
+    readBlobAsArrayBuffer,
     VERSION_UPDATES,
     VersionedObjectResult,
     WriteStorageApi
 } from '../lib/storage';
-import * as StorageBaseCommon from '../lib/storage-base-common';
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as StorageBase from '../lib/system/storage-base';
 import * as StorageTestInit from './_storage-helpers';
@@ -235,7 +235,7 @@ describe('Storage reverse map test', () => {
                             return await StorageBase.readUTF8TextFile(file);
                         } catch (err) {
                             if (err.message.startsWith('Requested file is not a string')) {
-                                return StorageBaseCommon.readBlobAsArrayBuffer(file);
+                                return readBlobAsArrayBuffer(file);
                             }
 
                             throw err;

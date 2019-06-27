@@ -15,7 +15,8 @@ import {
     fromByteArray as fromByteArrayToBase64,
     toByteArray as toByteArrayFromBase64
 } from 'base64-js';
-import {concatenateArrayBuffers, FileCreation, FileCreationStatus} from '../storage';
+import {FileCreation, FileCreationStatus} from '../storage';
+import {concatenateArrayBuffers} from '../storage-blob';
 import {
     decorateAsFileNotFoundError,
     SimpleReadStream,

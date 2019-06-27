@@ -568,14 +568,12 @@ import {
     createSingleObjectThroughPurePlan
 } from './plan';
 import {
-    concatenateArrayBuffers,
     CREATION_STATUS,
-    readBlobAsArrayBuffer,
-    readBlobAsBase64,
     SET_ACCESS_MODE,
     SimpleWriteStream,
     VERSION_UPDATES
 } from './storage-base-common';
+import {concatenateArrayBuffers, readBlobAsArrayBuffer, readBlobAsBase64} from './storage-blob';
 import {getObject, getObjectWithType, onUnversionedObj} from './storage-unversioned-objects';
 import {
     getObjectByIdHash,
