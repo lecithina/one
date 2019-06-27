@@ -568,7 +568,7 @@ import {
     createSingleObjectThroughPurePlan
 } from './plan';
 import {
-    concatenateUint8Arrays,
+    concatenateArrayBuffers,
     CREATION_STATUS,
     readBlobAsArrayBuffer,
     readBlobAsBase64,
@@ -986,7 +986,7 @@ export async function listVersionsByIdObj(
  * @param {ArrayBuffer[]} buffers
  * @returns {ArrayBuffer} Returns an `ArrayBuffer`
  */
-export {concatenateUint8Arrays};
+export {concatenateArrayBuffers};
 
 /**
  * Reads a binary file in object storage in its entirety and returns it as `ArrayBuffer`.
