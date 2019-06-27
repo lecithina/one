@@ -15,7 +15,7 @@ import {
     fromByteArray as fromByteArrayToBase64,
     toByteArray as toByteArrayFromBase64
 } from 'base64-js';
-import {concatenateUint8Arrays, FileCreation, FileCreationStatus} from '../storage';
+import {concatenateArrayBuffers, FileCreation, FileCreationStatus} from '../storage';
 import {
     decorateAsFileNotFoundError,
     SimpleReadStream,
@@ -341,7 +341,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
             } else {
                 // "chunks" array is deliberately emptied in the process of concatenating the
                 // buffers!
-                totalBinaryFile = concatenateUint8Arrays(chunks as ArrayBuffer[]);
+                totalBinaryFile = concatenateArrayBuffers(chunks as ArrayBuffer[]);
 
                 hash = await createSHA256ofArrayBuffer(totalBinaryFile);
 

@@ -312,7 +312,7 @@ export function createTempFileName(): string {
  * @param {ArrayBuffer[]} buffers
  * @returns {ArrayBuffer} Returns an `ArrayBuffer`
  */
-export function concatenateUint8Arrays(buffers: ArrayBuffer[]): ArrayBuffer {
+export function concatenateArrayBuffers(buffers: ArrayBuffer[]): ArrayBuffer {
     let totalLength = 0;
 
     for (const arr of buffers) {
@@ -350,7 +350,7 @@ export async function readBlobAsArrayBuffer(hash: SHA256Hash): Promise<ArrayBuff
 
     await stream.promise;
 
-    return concatenateUint8Arrays(blobData);
+    return concatenateArrayBuffers(blobData);
 }
 
 /**
