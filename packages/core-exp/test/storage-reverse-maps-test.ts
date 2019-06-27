@@ -3,24 +3,22 @@
 import {Module, Person, Reference, SHA256Hash} from '@OneCoreTypes';
 
 import {expect} from 'chai';
-
 // Load the logger module - it will listen on the MessageBus and log certain events
 import {start} from '../lib/logger';
 import {convertMicrodataToObject} from '../lib/microdata-to-object';
-import * as ObjectRecipes from '../lib/object-recipes';
+import {getKnownTypes, isVersionedObjectType} from '../lib/object-recipes';
 import {calculatePlanHash} from '../lib/plan-hash';
 import * as ReverseMapQuery from '../lib/reverse-map-query';
 import {
-    createManyObjectsThroughPurePlan,
     AnyObjectCreation,
+    createManyObjectsThroughPurePlan,
     VERSION_UPDATES,
     VersionedObjectResult,
     WriteStorageApi
 } from '../lib/storage';
-
+import * as StorageBaseCommon from '../lib/storage-base-common';
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as StorageBase from '../lib/system/storage-base';
-import * as StorageBaseCommon from '../lib/storage-base-common';
 import * as StorageTestInit from './_storage-helpers';
 
 start({types: ['error']});
@@ -760,9 +758,7 @@ describe('Storage reverse map test', () => {
     });
 
     it('should read entries of reverse maps linking most current version"', async () => {
-        const versionedTypes = new Set(
-            ObjectRecipes.getKnownTypes().filter(t => ObjectRecipes.isVersionedObjectType(t))
-        );
+        const versionedTypes = new Set(getKnownTypes().filter(t => isVersionedObjectType(t)));
 
         const [person1, person2, person3] = await createManyObjectsThroughPurePlan(
             identity,
