@@ -389,8 +389,5 @@ export async function load(name: string): Promise<LoadModule> {
     }
 
     // The "await" allows a complete async. stacktrace (in V8 at least)
-    return await serializeWithType(
-        'module-loader.load',
-        (): Promise<LoadModule> => loadModule(name)
-    );
+    return await serializeWithType('module-loader.load', () => loadModule(name));
 }

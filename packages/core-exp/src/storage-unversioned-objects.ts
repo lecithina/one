@@ -66,6 +66,7 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
     // Trading (mostly memory-) efficiency for correctness: Insurance against mutation. We
     // return the object in the result, and in that result the included object should match the
     // hash even if the original object is mutated by the caller.
+    // TODO Get rid of "obj" in the creation result object
     const clonedObj = clone(obj);
 
     // We have an extra variable to keep this outside the try/catch below because this
@@ -76,8 +77,8 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
 
     // Optional, an optimization. Useful when the object written is referenced by another one
     // and the referenceObjectsHandler then attempts to find the ID hash because it does not
-    // know it is an unversioned object. At least the Plan object written at the end of a Plan
-    // has such a reference.
+    // know whether it is looking at a "Reference" to a versioned or to an unversioned object
+    // and would have to look at the object to find out.
     setIdHash(objFileWriteResult.hash, null);
 
     await referenceObjectsHandler(clonedObj, objFileWriteResult);

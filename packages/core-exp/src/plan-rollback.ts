@@ -46,20 +46,18 @@ const MessageBus = createMessageBus('plan-rollback');
 // exports async function findObjectsCreatedByPlan (
 //     planHash: SHA256Hash
 // ): Promise<SHA256Hash[]> {
-//     const allHashes: SHA256Hash[] = await StorageBase.listAllObjectHashes();
+//     const allHashes = await StorageBase.listAllObjectHashes();
 //
 //     // "allSettled" because there may be unknown types for which we don't know the recipes,
 //     // which is okay because we only care about Plan objects but they cause a rejected
 //     // promise.
-//     const types: (OneObjectTypeNamesAndBinary | Error)[] = await PromiseUtils.allSettled(
+//     const types = await PromiseUtils.allSettled(
 //         // We assume it's okay to start a huge amount of I/O requests in parallel, that the
 //         // OS is going to make sense of it. If it's not okay just wrap getFileType in
 //         // PromiseUtils.serializeWithType(
 //         //   'getFileType', () => StorageBaseCommon.getFileType(hash)
 //         // )
-//         allHashes.map((hash: SHA256Hash): Promise<OneObjectTypeNamesAndBinary> =>
-//             StorageBaseCommon.getFileType(hash)
-//         )
+//         allHashes.map(hash => StorageBaseCommon.getFileType(hash))
 //     );
 //
 //     // Find all hashes that are Plan objects (Error values from unknown types can simply be
