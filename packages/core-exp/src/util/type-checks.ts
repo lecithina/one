@@ -445,8 +445,9 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
 })(); // IIFE
 
 /**
- * Returns the value of an object's Symbol.toStringTag
- * http://2ality.com/2015/09/well-known-symbols-es6.html#symboltostringtag-string
+ * Returns the value of an object's `Symbol.toStringTag`
+ * {@link http://2ality.com/2015/09/well-known-symbols-es6.html#symboltostringtag-string}
+ * @static
  * @param {*} o - Any object or value
  * @returns {string}
  */

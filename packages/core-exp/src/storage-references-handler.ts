@@ -89,7 +89,6 @@ export async function referenceObjectsHandler(
         const mapName =
             idHash === undefined ? hash + '.H.to.' + obj.type : idHash + '.I.to.' + obj.type;
 
-        // Ignore the returned FileCreationStatus value
         await createReverseMapOrAppendEntry(
             // #1: Map name depends on the reference target
             mapName,
@@ -107,7 +106,6 @@ export async function referenceObjectsHandler(
         // are for all versions and their names are therefore based on the ID hash.
         const mapName = hash + '.I.to.' + obj.type;
 
-        // Ignore the returned FileCreationStatus value
         await createReverseMapOrAppendEntry(
             // #1: Map name depends on the reference target
             mapName,
@@ -124,7 +122,6 @@ export async function referenceObjectsHandler(
         allLinks.blobs,
         allLinks.clobs
     ).map(async hash => {
-        // Ignore the returned FileCreationStatus value
         await createReverseMapOrAppendEntry(
             // #1: Map name depends on the reference target
             hash + '.H.to.' + obj.type,
@@ -137,7 +134,8 @@ export async function referenceObjectsHandler(
         );
     });
 
-    // Synchronous process of cresting the promises deliberately kept out of this try/catch.
+    // Synchronous process of creating the promises deliberately kept out of this try/catch.
+    // All results are discarded, only errors (as rejections) matter
     // The "await" allows a complete async. stacktrace (in V8 at least)
     await Promise.all(
         concatArrays(

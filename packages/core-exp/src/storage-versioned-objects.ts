@@ -71,7 +71,6 @@ export const onVersionedObj = versionedObjEvent.consumer;
  *   4 Create a new version map.
  * END
  *
- * **Note:** This function is "serialized" by its caller (Plan) createPlanResult.
  * @static
  * @async
  * @param {OneVersionedObjectTypes} obj - A versioned ONE object **which is cloned** to not be
@@ -101,6 +100,7 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     }
 
     // Trading (mostly memory-) efficiency for correctness: Insurance against mutation
+    // TODO Get rid of "obj" in the creation result object
     const clonedObj = clone(obj);
 
     // We have an extra variable to keep this outside the try/catch below because this

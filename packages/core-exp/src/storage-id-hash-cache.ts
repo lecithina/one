@@ -44,8 +44,7 @@ const ID_HASH_CACHE_MAX_SIZE = 500;
 
 /**
  * The value includes `null` so that hashes of unversioned objects can also be keys. We cannot
- * use `undefined` since that would be in conflict with the `undefined` returned for no matching
- * key.
+ * use `undefined` since that would be in conflict with the `undefined` returned for "no entry".
  * @private
  * @static
  * @type {LruMapObj<SHA256Hash, null|SHA256Hash>}
@@ -57,7 +56,7 @@ const idHashCache: LruMapObj<SHA256Hash, null | SHA256Hash> = createLruMap(ID_HA
  *
  * Currently called by storage-versioned-objects' function storeVersionedObject() and by
  * storage-unversioned-objects' function storeUnversionedObject() (the latter to fill the cache
- * with negatives too).
+ * with negatives, i.e. "no ID hash for this hash", too).
  * @static
  * @param {SHA256Hash} hash
  * @param {(null|SHA256Hash)} idHash
@@ -69,11 +68,14 @@ export function setIdHash(hash: SHA256Hash, idHash: null | SHA256Hash): void {
 
 /**
  * Get an ID hash either from the (LRU) ID hash cache, or calculate it and in addition to
- * returning it also store it in the ID hash cache. If the ID hash has to be calculate the
+ * returning it also store it in the ID hash cache. If the ID hash has to be calculated the
  * microdata of the given object is loaded, the ID properties are extracted directly from this
  * string, and the SHA-256 of the ID object microdata is calculated.
  *
- * Currently called by storage-references-handler's function referenceObjectsHandler().
+ * Currently called by storage-references-handler's function referenceObjectsHandler() for every
+ * "Reference" (hash). Since references point to unversioned as well as to (concrete versions
+ * of) versioned objects we have to deal with "no ID hash" (unversioned object hash) too
+ * (represented by `null` as value).
  * @static
  * @async
  * @param {SHA256Hash} hash - Hash of a ONE object
