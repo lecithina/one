@@ -235,7 +235,7 @@ function serialize<T>(...functions: Array<(...args: any[]) => Promise<T>>): Prom
     // rejected promises here has nothing to do with what goes on where those promises are
     // actually created and used, which is why we insert the catch() only here, internally. The
     // promises returned by the serializer remain uncaught!
-    // NOTE: However, this may lead to the system not reporting an uncaught promise
+    // TODO if the while() does nothing, do they?
     p = p.catch((err: Error) => err);
 
     while (functions.length > 0) {
@@ -303,6 +303,19 @@ export async function serializeWithType<T>(
 
     // Remember the last promise in the chain
     promiseTypes.set(type, p);
+
+    // Ensure that the Map does not grow endlessly: Each new "type" string creates a new entry.
+    // If (ID or object) hashes are used over time more and more unused entries would
+    // accumulate. To prevent that from happening, when the promise we just added is fulfilled
+    // (one way or the other) we remove it - *if and only if* it still is the last entry for the
+    // given type.
+    // This creates a new dangling promise which would cause an "uncaught promise rejection" if
+    // the original promise rejects, so we have to catch and ignore that case.
+    p.finally(() => {
+        if (promiseTypes.get(type) === p) {
+            promiseTypes.delete(type);
+        }
+    }).catch(() => undefined);
 
     // The "await" allows a complete async. stacktrace (in V8 at least)
     return await p;
