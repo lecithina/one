@@ -153,7 +153,7 @@ export function createReverseMapOrAppendEntry(
         // there were two createReverseMapOrAppendEntry() calls one might load the file, then the
         // other, then one writes the new file, then the other. We can also limit serialization
         // to operations on one and the same map file.
-        'Storage.write ReverseMap ' + mapName,
+        'ReverseMap ' + mapName,
         () => serializedAppendEntry(mapName, fromHash, toHash, toIdHash)
     );
 }
@@ -213,7 +213,7 @@ export function removeReverseMapEntry(mapName: string, toHash: SHA256Hash): Prom
         // there were two createReverseMapOrAppendEntry() calls one might load the file, then the
         // other, then one writes the new file, then the other. We can also limit serialization to
         // operations on one and the same map file.
-        'Storage.write ReverseMap ' + mapName,
+        'ReverseMap ' + mapName,
         () => serializedRemoveEntry(mapName, toHash)
     );
 }
