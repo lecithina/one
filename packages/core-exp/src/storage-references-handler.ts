@@ -30,6 +30,8 @@ import {findLinkedHashesInObject} from './util/object-find-links';
  * it we would have to look at every single object ever written and check if it references
  * the object. So to make that reverse lookup easier we maintain reverse maps for each file
  * which are updated each time it is referenced.
+ *
+ * TODO Make per-instance configurable if/which reverse maps are written
  * @static
  * @async
  * @param {OneObjectTypes} obj - The object is used to find all its references to other objects or

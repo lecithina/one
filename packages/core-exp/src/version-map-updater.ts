@@ -112,8 +112,8 @@ async function serializedAppendEntry(
     // If we get here and VERSION_UPDATES.NONE is the policy we know that the object already
     // existed when it was attempted to be written, and therefore there is at least the entry of
     // its first creation in the map because when the object is new the policy is set to
-    // "ALWAYS" in `storeVersionedObject` no matter what policy the Plan had for the object.
-    // Therefore we can safely return from here without even looking at the version map.
+    // "ALWAYS" no matter what policy the Plan had for the object. Therefore we can safely
+    // return from here without even looking at the version map.
     if (policy === VERSION_UPDATES.NONE) {
         return;
     }
@@ -134,7 +134,6 @@ async function serializedAppendEntry(
     // default policy when none is set, or a new object is created, or the Plan set it explicitly.
     if (policy === VERSION_UPDATES.ALWAYS) {
         await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
-
         return timestampNumeric;
     }
 
@@ -146,7 +145,7 @@ async function serializedAppendEntry(
 
     const mapData = await readUTF8TextFile(idHash, 'version-maps');
 
-    // Note: Duplicate keys (Plan hashes) are okay! Even duplicate key/value entries.
+    // Note: Duplicate Plan hashes are okay! Even duplicate Plan-hash/object-hash entries.
 
     switch (policy) {
         case VERSION_UPDATES.NONE_IF_LATEST:
@@ -171,9 +170,14 @@ async function serializedAppendEntry(
 
         case VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN:
             // Note that it is sufficient if the current Plan created (or attempted to create)
-            // the object at *any* time, it doe snot have to be the latest entry. We just want
-            // to ensure there is an entry for this Plan at all.
-            if (mapData.includes(planHash) && mapData.endsWith(objectHash + '\n')) {
+            // the object at *any* time, it does not have to be the latest entry. We just want
+            // to ensure there is an entry for this Plan at all. The check for "latest" is
+            // independent of the check for the Plan!
+            // Plan hash search: We include the comma to limit a match to the 2nd column, because
+            // it is easier to have the comma here in the code than demonstrating that that hash
+            // could never occur in the 3rd column object-hash position. With the comma you
+            // don't need to care or think about that possibility.
+            if (mapData.includes(planHash + ',') && mapData.endsWith(objectHash + '\n')) {
                 return;
             }
 

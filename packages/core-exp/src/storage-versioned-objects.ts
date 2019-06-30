@@ -100,7 +100,8 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     }
 
     // Trading (mostly memory-) efficiency for correctness: Insurance against mutation
-    // TODO Get rid of "obj" in the creation result object
+    // TODO Get rid of "obj" in the creation result object so that we can stop worrying about
+    //  mutability of the object to which we only got a pointer
     const clonedObj = clone(obj);
 
     // We have an extra variable to keep this outside the try/catch below because this
