@@ -464,6 +464,7 @@ export function appendUTF8SystemMapFile(
             //  "The put() method of the IDBObjectStore interface updates a given record in a
             //   database, or inserts a new record if the given item does not already exist."
             const writeRequest = objectStore.put(
+                // undefined: "File not found" - that's okay
                 (readRequest.result === undefined ? '' : readRequest.result) + contents,
                 filename
             );
