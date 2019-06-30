@@ -56,7 +56,7 @@ export async function storageObjectsOverview(): Promise<StorageObjectsOverview> 
 
             return counts;
         },
-        {} as Record<string, number>
+        {} as Record<string | 'BINARY', number>
     );
 
     // COMBINE INFORMATION FROM "allHashes" AND "types":
