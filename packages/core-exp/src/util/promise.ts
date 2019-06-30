@@ -114,14 +114,14 @@ export function wait<T>(delay: number, passThroughArg?: T): Promise<T> {
  * resolved by then we return a rejected promise. If the value is undefined or 0 the given
  * promise will be returned right away and no timeout will be run to race against the promise.
  * @param {Promise<T>} promise - The promise that the timeout (if one is given) is applied to.
- * @param {string} [txt=''] - Text to include in the Error message after a timeout
+ * @param {string} [txt='[${delay} ms]'] - Text to include in the Error message after a timeout
  * @returns {Promise<T>} Returns the promise resulting from `Promise.race`-ing the received promise
  * against (or with) a timeout promise. Whichever of the two is fulfilled first wins.
  */
 export async function timeout<T>(
     delay: number = 0,
     promise: Promise<T>,
-    txt: string = ''
+    txt: string = `[${delay} ms]`
 ): Promise<T> {
     if (delay === 0) {
         return promise;
