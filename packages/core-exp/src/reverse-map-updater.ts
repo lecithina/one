@@ -87,38 +87,13 @@ import {serializeWithType} from './util/promise';
  * Access and Group determine access, but only there most current version should be used.
  * @returns {Promise<FileCreationStatus>}
  */
-async function serializedAppendEntry(
-    mapName: string,
-    fromHash: SHA256Hash,
-    toHash: SHA256Hash,
-    toIdHash: SHA256Hash | '' = ''
-): Promise<FileCreationStatus> {
-    const newEntry = fromHash + ',' + toIdHash + ',' + toHash + '\n';
-
-    let mapContents = '';
-
-    try {
-        mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
-    } catch (err) {
-        if (err.name !== 'FileNotFoundError') {
-            throw err;
-        }
-    }
-
-    // DUPLICATES ARE UNNECESSARY
-    if (mapContents.includes(newEntry)) {
-        return CREATION_STATUS.EXISTS;
-    }
-
-    // We can ignore the result of the write operation: The status returned will always be
-    // "NEW" and the name is fixed anyway.
-    await appendUTF8SystemMapFile(newEntry, mapName, 'reverse-maps');
-
-    return CREATION_STATUS.NEW;
-}
 
 /**
- * Note: There are no duplicate entries. Every entry needs to exist only once.
+ * Atomically write a reverse map entry.
+ * There are no duplicate entries. Every entry needs to exist only once.
+ *
+ * **Atomic:** This function serializes (read or write) access to the map file, provided other
+ * functions accessing the file use the serializer and the same key.
  * @static
  * @async
  * @param {string} mapName - The filename of the reverse map to append to. It is based on an ID
@@ -135,18 +110,12 @@ async function serializedAppendEntry(
  * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
  * write (the key/value pair to be added is already present in the map).
  */
-export function createReverseMapOrAppendEntry(
+export function createReverseMapOrAppendEntryAtomic(
     mapName: string,
     fromHash: SHA256Hash,
     toHash: SHA256Hash,
-    toIdHash?: SHA256Hash
+    toIdHash: SHA256Hash | '' = ''
 ): Promise<FileCreationStatus> {
-    if (fromHash === undefined || toHash === undefined) {
-        throw new TypeError(
-            `Missing required parameters, fromHash: ${fromHash}, toHash: ${toHash}`
-        );
-    }
-
     return serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
@@ -154,36 +123,37 @@ export function createReverseMapOrAppendEntry(
         // other, then one writes the new file, then the other. We can also limit serialization
         // to operations on one and the same map file.
         'ReverseMap ' + mapName,
-        () => serializedAppendEntry(mapName, fromHash, toHash, toIdHash)
+        async () => {
+            if (fromHash === undefined || toHash === undefined) {
+                throw new TypeError(
+                    `Missing required parameters, fromHash: ${fromHash}, toHash: ${toHash}`
+                );
+            }
+
+            const newEntry = fromHash + ',' + toIdHash + ',' + toHash + '\n';
+
+            let mapContents = '';
+
+            try {
+                mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
+            } catch (err) {
+                if (err.name !== 'FileNotFoundError') {
+                    throw err;
+                }
+            }
+
+            // DUPLICATES ARE UNNECESSARY
+            if (mapContents.includes(newEntry)) {
+                return CREATION_STATUS.EXISTS;
+            }
+
+            // We can ignore the result of the write operation: The status returned will always be
+            // "NEW" and the name is fixed anyway.
+            await appendUTF8SystemMapFile(newEntry, mapName, 'reverse-maps');
+
+            return CREATION_STATUS.NEW;
+        }
     );
-}
-
-/**
- * Keys ("from" hashes) are ignored to find (and remove) *all* entries pointing to the given
- * "to" hash.
- * @private
- * @param {string} mapName - The filename of the version map
- * @param {SHA256Hash} toHash - **To** the object that contains the reference
- * @returns {Promise<boolean>}
- */
-async function serializedRemoveEntry(mapName: string, toHash: SHA256Hash): Promise<boolean> {
-    const mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
-    const newMapContents = mapContents.replace(
-        // Match any SHA-256 hash + ',' separator plus optional ID hash plus the given "to" hash,
-        // plus line separator \n "global" flag: If there is more than one entry it means the
-        // same (versioned) object has "Reference" objects pointing to different versions of the
-        // same ID object. Probably exceedingly rare but certainly not impossible.
-        new RegExp('[0-9a-f]{64},[0-9a-f]{64}?,' + toHash + '\n', 'g'),
-        // remove the match(es)
-        ''
-    );
-
-    if (mapContents.length !== newMapContents.length) {
-        await writeUTF8SystemMapFile(newMapContents, mapName, 'reverse-maps');
-        return true;
-    }
-
-    return false;
 }
 
 /**
@@ -202,11 +172,7 @@ async function serializedRemoveEntry(mapName: string, toHash: SHA256Hash): Promi
  * @returns {Promise<boolean>} A promise that resolves with `true` if the given entry was
  * removed and with `false` if it could not be found and therefore not be removed.
  */
-export function removeReverseMapEntry(mapName: string, toHash: SHA256Hash): Promise<boolean> {
-    if (mapName === undefined || toHash === undefined) {
-        throw new TypeError(`Missing required parameters, mapName: ${mapName}, toHash: ${toHash}`);
-    }
-
+export function removeReverseMapEntryAtomic(mapName: string, toHash: SHA256Hash): Promise<boolean> {
     return serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
@@ -214,6 +180,31 @@ export function removeReverseMapEntry(mapName: string, toHash: SHA256Hash): Prom
         // other, then one writes the new file, then the other. We can also limit serialization to
         // operations on one and the same map file.
         'ReverseMap ' + mapName,
-        () => serializedRemoveEntry(mapName, toHash)
+        async () => {
+            if (mapName === undefined || toHash === undefined) {
+                throw new TypeError(
+                    `Missing required parameters, mapName: ${mapName}, toHash: ${toHash}`
+                );
+            }
+
+            const mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
+            const newMapContents = mapContents.replace(
+                // Match any SHA-256 hash + ',' separator plus optional ID hash plus the given "to"
+                // hash, plus line separator \n "global" flag: If there is more than one entry it
+                // means the same (versioned) object has "Reference" objects pointing to different
+                // versions of the same ID object. Probably exceedingly rare but certainly not
+                // impossible.
+                new RegExp('[0-9a-f]{64},[0-9a-f]{64}?,' + toHash + '\n', 'g'),
+                // remove the match(es)
+                ''
+            );
+
+            if (mapContents.length !== newMapContents.length) {
+                await writeUTF8SystemMapFile(newMapContents, mapName, 'reverse-maps');
+                return true;
+            }
+
+            return false;
+        }
     );
 }

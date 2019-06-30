@@ -75,6 +75,7 @@ import {SHA256Hash} from '@OneCoreTypes';
 import {ReverseMapEntry} from './reverse-map-updater';
 import {readUTF8TextFile} from './system/storage-base';
 import {createArrayValueMap} from './util/function';
+import {serializeWithType} from './util/promise';
 import {ensureHash, isNumber, isString} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
 
@@ -98,43 +99,47 @@ import {getNthVersionMapEntry} from './version-map-query';
  * hashes (undefined for unversioned object hashes) of objects referencing the object(s) the
  * reverse map is for. If the map file does not exist an empty array is returned.
  */
-export async function getAllValues(mapName: string): Promise<ReverseMapEntry[]> {
-    if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
-        throw new TypeError(`The given map filename "${mapName}" is an invalid reverse map name`);
-    }
-
-    let mapData;
-
-    try {
-        mapData = await readUTF8TextFile(mapName, 'reverse-maps');
-    } catch (err) {
-        if (err.name === 'FileNotFoundError') {
-            return [];
+export function getAllValues(mapName: string): Promise<ReverseMapEntry[]> {
+    return serializeWithType('ReverseMap ' + mapName, async () => {
+        if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
+            throw new TypeError(
+                `The given map filename "${mapName}" is an invalid reverse map name`
+            );
         }
 
-        throw err;
-    }
+        let mapData;
 
-    // DUPLICATES: Since the map key (fromHash) is left out of the result there may be duplicates.
-    // Removal of duplicates is achieved by using a Map toHash => toIdHash, which prevents
-    // duplicate toHash, and since the ID hash should be the same for any given object hash
-    // we can simply ignore it for the purpose of duplicate removal.
-    // Incidentally our Array of array-pairs is perfectly suited to be used to create exactly
-    // the Map we need, and below to turn the Map back into the array of pairs, now free of dupes.
-    // The original sequence of entries is maintained because the Map object preserves the
-    // insertion order.
-    return (
-        mapData
-            .slice(0, -1) // Remove the final newline character
-            .split('\n')
-            // Exactly three hashes, 2nd can be '' for undefined
-            .map(line => line.split(','))
-            .map(([fromHash, toIdHash, toHash]) => ({
-                fromHash: ensureHash(fromHash),
-                toHash: ensureHash(toHash),
-                toIdHash: toIdHash === '' ? undefined : ensureHash(toIdHash)
-            }))
-    );
+        try {
+            mapData = await readUTF8TextFile(mapName, 'reverse-maps');
+        } catch (err) {
+            if (err.name === 'FileNotFoundError') {
+                return [];
+            }
+
+            throw err;
+        }
+
+        // DUPLICATES: Since the map key (fromHash) is left out of the result there may be
+        // duplicates. Removal of duplicates is achieved by using a Map toHash => toIdHash,
+        // which prevents duplicate toHash, and since the ID hash should be the same for any
+        // given object hash we can simply ignore it for the purpose of duplicate removal.
+        // Incidentally our Array of array-pairs is perfectly suited to be used to create
+        // exactly the Map we need, and below to turn the Map back into the array of pairs, now
+        // free of dupes. The original sequence of entries is maintained because the Map object
+        // preserves the insertion order.
+        return (
+            mapData
+                .slice(0, -1) // Remove the final newline character
+                .split('\n')
+                // Exactly three hashes, 2nd can be '' for undefined
+                .map(line => line.split(','))
+                .map(([fromHash, toIdHash, toHash]) => ({
+                    fromHash: ensureHash(fromHash),
+                    toHash: ensureHash(toHash),
+                    toIdHash: toIdHash === '' ? undefined : ensureHash(toIdHash)
+                }))
+        );
+    });
 }
 
 /**
@@ -273,41 +278,45 @@ export async function getAllValuesLinkingMostCurrent(
  * map for an unversioned object). The values are arrays of pairs of {@link ReverseMapEntry}
  * objects.
  */
-export async function getAllEntries(mapName: string): Promise<Map<SHA256Hash, ReverseMapEntry[]>> {
-    if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
-        throw new TypeError(`The given map filename "${mapName}" is an invalid reverse map name`);
-    }
-
-    let mapData;
-
-    try {
-        mapData = await readUTF8TextFile(mapName, 'reverse-maps');
-    } catch (err) {
-        if (err.name === 'FileNotFoundError') {
-            return new Map();
+export function getAllEntries(mapName: string): Promise<Map<SHA256Hash, ReverseMapEntry[]>> {
+    return serializeWithType('ReverseMap ' + mapName, async () => {
+        if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
+            throw new TypeError(
+                `The given map filename "${mapName}" is an invalid reverse map name`
+            );
         }
 
-        throw err;
-    }
+        let mapData;
 
-    const from1HashToNTargets = createArrayValueMap<SHA256Hash, ReverseMapEntry>();
+        try {
+            mapData = await readUTF8TextFile(mapName, 'reverse-maps');
+        } catch (err) {
+            if (err.name === 'FileNotFoundError') {
+                return new Map();
+            }
 
-    mapData
-        .slice(0, -1) // Remove the final newline character
-        .split('\n')
-        .forEach(line => {
-            // Exactly three hashes, 1st is the map key, 2nd + 3rd are the map value
-            // The 2nd hash (ID hash) can be '' for undefined
-            const [part1, part2, part3] = line.split(',');
+            throw err;
+        }
 
-            const fromHash = ensureHash(part1);
+        const from1HashToNTargets = createArrayValueMap<SHA256Hash, ReverseMapEntry>();
 
-            from1HashToNTargets.add(fromHash, {
-                fromHash: fromHash,
-                toHash: ensureHash(part3),
-                toIdHash: part2 === '' ? undefined : ensureHash(part2)
+        mapData
+            .slice(0, -1) // Remove the final newline character
+            .split('\n')
+            .forEach(line => {
+                // Exactly three hashes, 1st is the map key, 2nd + 3rd are the map value
+                // The 2nd hash (ID hash) can be '' for undefined
+                const [part1, part2, part3] = line.split(',');
+
+                const fromHash = ensureHash(part1);
+
+                from1HashToNTargets.add(fromHash, {
+                    fromHash: fromHash,
+                    toHash: ensureHash(part3),
+                    toIdHash: part2 === '' ? undefined : ensureHash(part2)
+                });
             });
-        });
 
-    return from1HashToNTargets.mapObj;
+        return from1HashToNTargets.mapObj;
+    });
 }
