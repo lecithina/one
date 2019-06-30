@@ -81,6 +81,11 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
     // and would have to look at the object to find out.
     setIdHash(objFileWriteResult.hash, null);
 
+    // NOT ATOMIC: We update the *referenced* objects, not the one we just wrote. It is possible
+    // for a reverse map read to occur between the writing of the current object here and
+    // updates of the reverse maps, so the read would not include the link back to the object
+    // just written. We would need to lock all referenced objects before writing the current
+    // object here, at this point that seems unnecessary. TODO Is it?
     await referenceObjectsHandler(clonedObj, objFileWriteResult);
 
     const objCreationResult: UnversionedObjectResult<T> = {
