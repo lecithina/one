@@ -282,13 +282,9 @@ async function createNewPlanResult(
         throw new Error(`Module ${planOptions.module} has no createObjects() function`);
     }
 
-    // THE MAIN WORK-FUNCTION - This is where the actual work of creating one or more ONE
-    // objects occurs. NOTE: The createObjects function may return a promise or a value.
-    // The function may create more objects (including versioned ones) than it returns! Example:
-    // When creating Email objects you may also want to create missing Person objects, but only
-    // the Email objects matter to the function that called the Email-objects creating Plan and
-    // it would have to filter the results in an extra step.
-    // Note: Duplicates are allowed, we only check that all returns are versioned ONE objects.
+    // WARNING: Here we create a dangling promise - if it rejects before we reach a "catch"
+    // statement it would be unhandled. THERE MUST BE NO "await" BETWEEN PROMISE CREATION AND
+    // "catch" (any synchronous code is fine).
     const objectCreatingPromise: Promise<AnyObjectCreation[]> = moduleExports.createObjects(
         writeStorageApi,
         ...args
@@ -310,25 +306,25 @@ async function createNewPlanResult(
         );
     } catch (err) {
         // PLAN ABORTED (either timeout or a rejected Plan promise)
-
-        // TODO At this point only the Plan object is removed
-        // Rollback the Plan by removing everything it wrote (incl. the Plan object). If this
-        // was a timeout the rollback needs to wait for the object creating function to fulfill
-        // or reject its promise - the timeout did not cancel that function!
-        // That's why we have to make sure the object creating function is finished: If there
-        // was a timeout the function is still running! We cannot cancel running (or scheduled
-        // to run through an event) functions from other functions. When this is over we know
-        // the writers will all have finished and we don't miss anything that needs to be
-        // considered in the rollback of the Plan.
-        // Waiting for the result and catching errors also prevents "uncaught promise rejection"
-        // errors. Right here we don't care about what the result actually is, only that the
-        // Plan is finished and that its promise has a(ny) result.
+        // Rollback the Plan by removing everything it wrote (incl. the Plan object).
         try {
+            // If this was a timeout the rollback needs to wait for the object creating function
+            // to fulfill or reject its promise - the timeout did not cancel that function!
+            // That's why we have to make sure the object creating function is finished: If there
+            // was a timeout the function is still running! We cannot cancel running (or scheduled
+            // to run through an event) functions from other functions. When this is over we know
+            // the writers will all have finished and we don't miss anything that needs to be
+            // considered in the rollback of the Plan.
+            // Waiting for the result and catching errors also prevents "uncaught promise rejection"
+            // errors if the rejection comes not from the timeout function but from the object
+            // creating function.
             await objectCreatingPromise;
         } catch (ignore) {
-            // Either a timeout or an error from the Plan module
+            // Right here we don't care about what the result actually is, only that the Plan is
+            // finished and that its promise has a(ny) result.
         }
 
+        // TODO At this point only the Plan object is removed
         await rollback(planHash, await collectWriterResults(writers));
 
         throw err;
