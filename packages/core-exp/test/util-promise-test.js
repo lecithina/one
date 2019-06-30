@@ -50,7 +50,10 @@ describe('Promise helpers tests', () => {
     let counter = 0;
     const functions = [() => PromiseUtils.wait(9, 0).then(() => counter++), () => PromiseUtils.wait(5, 0).then(() => counter++), () => PromiseUtils.wait(3, 0).then(() => counter++), () => PromiseUtils.wait(8, 0).then(() => counter++), () => PromiseUtils.wait(2).then(() => Promise.reject(Error('foo2'))), () => PromiseUtils.wait(1, 0).then(() => counter++), () => PromiseUtils.wait(6, 0).then(() => counter++)];
     const promises = functions.map(fn => PromiseUtils.serializeWithType('testType', fn));
-    return Promise.all([(0, _chai.expect)((await promises[0])).to.equal(0), (0, _chai.expect)((await promises[1])).to.equal(1), (0, _chai.expect)((await promises[2])).to.equal(2), (0, _chai.expect)((await promises[3])).to.equal(3), (0, _chai.expect)((await promises[4].catch(err => err)) instanceof Error).to.equal(true), (0, _chai.expect)((await promises[4].then(() => ({})).catch(err => err)).message).to.equal('foo2'), (0, _chai.expect)((await promises[5])).to.equal(4), (0, _chai.expect)((await promises[6])).to.equal(5)]);
+    let counter2 = 1;
+    const morePromisesA = new Array(5).fill(0).map((_val, idx) => PromiseUtils.serializeWithType(`test-${idx}`, () => PromiseUtils.wait(10 + idx * 50).then(() => counter2++)));
+    const morePromisesB = new Array(5).fill(0).map((_val, idx) => PromiseUtils.serializeWithType(`test-${idx}`, () => PromiseUtils.wait(5 + 5 * idx).then(() => counter2++)));
+    await Promise.all([(0, _chai.expect)((await promises[0])).to.equal(0), (0, _chai.expect)((await promises[1])).to.equal(1), (0, _chai.expect)((await promises[2])).to.equal(2), (0, _chai.expect)((await promises[3])).to.equal(3), (0, _chai.expect)((await promises[4].catch(err => err)) instanceof Error).to.equal(true), (0, _chai.expect)((await promises[4].then(() => ({})).catch(err => err)).message).to.equal('foo2'), (0, _chai.expect)((await promises[5])).to.equal(4), (0, _chai.expect)((await promises[6])).to.equal(5), (0, _chai.expect)((await Promise.all(morePromisesA))).to.deep.equal([1, 3, 5, 7, 9]), (0, _chai.expect)((await Promise.all(morePromisesB))).to.deep.equal([2, 4, 6, 8, 10])]);
   });
   it('should settle an array of promises', async () => {
     const err1 = new Error('foo3');

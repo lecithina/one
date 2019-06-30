@@ -1,4 +1,4 @@
-/* eslint-disable padding-line-between-statements, @typescript-eslint/no-var-requires */
+/* eslint-disable padding-line-between-statements, @typescript-eslint/no-var-requires, no-mixed-operators */
 
 import {expect} from 'chai';
 
@@ -85,7 +85,31 @@ describe('Promise helpers tests', () => {
         // resulting promises.
         const promises = functions.map(fn => PromiseUtils.serializeWithType('testType', fn));
 
-        return Promise.all([
+        // Create 5 serializer entries (different keys - two of the same type) to test that the
+        // number of stored entries is reduced when a type/promise is the last one and
+        // fulfilled, to prevent eternal growth when type-strings keep changing (e.g. when
+        // hashes are used)
+        let counter2 = 1;
+
+        // noinspection IncrementDecrementResultUsedJS
+        const morePromisesA = new Array(5).fill(0).map((_val, idx) =>
+            PromiseUtils.serializeWithType(`test-${idx}`, () =>
+                // Absolute start time ms: 10, 60, 110, 160, 210
+                // Expected counter value: 1,  3,  5,   7,   9
+                PromiseUtils.wait(10 + idx * 50).then(() => counter2++)
+            )
+        );
+        // noinspection IncrementDecrementResultUsedJS
+        const morePromisesB = new Array(5).fill(0).map((_val, idx) =>
+            PromiseUtils.serializeWithType(`test-${idx}`, () =>
+                // START TIME NOT EARLIER THAN FIRST PROMISE ABOVE
+                // Absolute start time ms: 15, 70, 125, 180, 235
+                // Expected counter value: 2,  4,  6,   8,   10
+                PromiseUtils.wait(5 + 5 * idx).then(() => counter2++)
+            )
+        );
+
+        await Promise.all([
             expect(await promises[0]).to.equal(0),
             expect(await promises[1]).to.equal(1),
             expect(await promises[2]).to.equal(2),
@@ -93,7 +117,9 @@ describe('Promise helpers tests', () => {
             expect((await promises[4].catch(err => err)) instanceof Error).to.equal(true),
             expect((await promises[4].then(() => ({})).catch(err => err)).message).to.equal('foo2'),
             expect(await promises[5]).to.equal(4),
-            expect(await promises[6]).to.equal(5)
+            expect(await promises[6]).to.equal(5),
+            expect(await Promise.all(morePromisesA)).to.deep.equal([1, 3, 5, 7, 9]),
+            expect(await Promise.all(morePromisesB)).to.deep.equal([2, 4, 6, 8, 10])
         ]);
     });
 
