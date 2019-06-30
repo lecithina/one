@@ -40,7 +40,7 @@ async function createSHA256ofArrayBuffer(buf: ArrayBuffer): Promise<SHA256Hash> 
     const hashArray = new Uint8Array(hashBuffer);
 
     return hashArray.reduce(
-        (prev, curr) => prev + ('0' + curr.toString(16)).slice(-2),
+        (prev, curr) => prev + curr.toString(16).padStart(2, '0'),
         ''
     ) as SHA256Hash;
 }

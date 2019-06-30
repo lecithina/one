@@ -18,7 +18,7 @@ import {SHA256Hash} from '@OneCoreTypes';
  * @returns {string}
  */
 function uint8ArrayToHex(array: Uint8Array): string {
-    return array.reduce((prev, curr) => prev + ('0' + curr.toString(16)).slice(-2), '');
+    return array.reduce((prev, curr) => prev + curr.toString(16).padStart(2, '0'), '');
 }
 
 /**
