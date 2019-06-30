@@ -90,7 +90,7 @@ async function getNthLine(idHash: SHA256Hash, index: number = -1): Promise<strin
  * map. THERE ARE NO SANITY CHECKS: We expect this data loaded from storage to be correct.
  */
 function getNthLineSerialized(idHash: SHA256Hash, index: number = -1): Promise<string> {
-    return serializeWithType('Storage.write VersionMap ' + idHash, () => getNthLine(idHash, index));
+    return serializeWithType('VersionMap ' + idHash, () => getNthLine(idHash, index));
 }
 
 /**
@@ -175,5 +175,5 @@ async function getAllEntriesFn(idHash: SHA256Hash): Promise<VersionMapEntry[]> {
  * of {@link VersionMapEntry} objects
  */
 export function getAllVersionMapEntries(idHash: SHA256Hash): Promise<VersionMapEntry[]> {
-    return serializeWithType('Storage.write VersionMap ' + idHash, () => getAllEntriesFn(idHash));
+    return serializeWithType('VersionMap ' + idHash, () => getAllEntriesFn(idHash));
 }

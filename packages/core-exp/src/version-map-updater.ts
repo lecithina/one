@@ -214,7 +214,7 @@ export function createVersionMapOrAppendEntry(
         // there were two createVersionMapOrAppendEntry() calls one might load the file, then
         // the other, then one writes the new file, then the other. We can also limit
         // serialization to operations on one and the same map file.
-        'Storage.write VersionMap ' + idHash,
+        'VersionMap ' + idHash,
         () => serializedAppendEntry(idHash, planHash, objectHash, status, versionMapUpdatePolicy)
     );
 }
@@ -285,7 +285,7 @@ export function removeVersionMapEntry(
         // there were two createVersionMapOrAppendEntry() calls one might load the file, then
         // the other, then one writes the new file, then the other. We can also limit
         // serialization to operations on one and the same map file.
-        'Storage.write VersionMap ' + idHash,
+        'VersionMap ' + idHash,
         () => serializedRemoveEntry(idHash, planHash, objectHash)
     );
 }
