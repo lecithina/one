@@ -55,42 +55,30 @@ const LINE_LENGTH = 147;
  * @returns {Promise<string>} Returns a promise resolving with the n-th entry (line) in the version
  * map. THERE ARE NO SANITY CHECKS: We expect this data loaded from storage to be correct.
  */
-async function getNthLine(idHash: SHA256Hash, index: number = -1): Promise<string> {
-    // Our policy: Keep the function parameter immutable
-    let newIndex = index;
-
-    const mapData = await readUTF8TextFile(idHash, 'version-maps');
-    const total = mapData.length / LINE_LENGTH;
-
-    if (newIndex > total - 1 || newIndex < -total) {
-        throw new Error(
-            `Index ${newIndex} is too ${newIndex < 0 ? 'small' : 'large'}, nr. of entries ${total}`
-        );
-    }
-
-    if (newIndex < 0) {
-        // Note that this is a subtraction :-)
-        newIndex = total + newIndex;
-    }
-
-    // NO CHECKS: We expect this data loaded from storage to be correct.
-    return mapData.substr(LINE_LENGTH * newIndex, LINE_LENGTH);
-}
-
-/**
- * @private
- * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
- * versioned object
- * @param {number} [index=-1] - The zero-based integer index (0, 1,...) in the version map from
- * which the object hash should be returned. If the index is *negative* the count starts at
- * the end of the list of versions. For example, to get the latest entry you can use an index of
- * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
- * version.
- * @returns {Promise<string>} Returns a promise resolving with the n-th entry (line) in the version
- * map. THERE ARE NO SANITY CHECKS: We expect this data loaded from storage to be correct.
- */
 function getNthLineSerialized(idHash: SHA256Hash, index: number = -1): Promise<string> {
-    return serializeWithType('VersionMap ' + idHash, () => getNthLine(idHash, index));
+    return serializeWithType('VersionMap ' + idHash, async () => {
+        // Our policy: Keep the function parameter immutable
+        let newIndex = index;
+
+        const mapData = await readUTF8TextFile(idHash, 'version-maps');
+        const total = mapData.length / LINE_LENGTH;
+
+        if (newIndex > total - 1 || newIndex < -total) {
+            throw new Error(
+                `Index ${newIndex} is too ${
+                    newIndex < 0 ? 'small' : 'large'
+                }, nr. of entries ${total}`
+            );
+        }
+
+        if (newIndex < 0) {
+            // Note that this is a subtraction :-)
+            newIndex = total + newIndex;
+        }
+
+        // NO CHECKS: We expect this data loaded from storage to be correct.
+        return mapData.substr(LINE_LENGTH * newIndex, LINE_LENGTH);
+    });
 }
 
 /**
@@ -145,28 +133,6 @@ export async function getNthVersionMapEntry(
 
 /**
  * Reads the version map with the given ID hash
- * @private
- * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
- * versioned object
- * @returns {Promise<VersionMapEntry[]>} Returns a promise resolving with an array
- * of {@link VersionMapEntry} objects
- */
-async function getAllEntriesFn(idHash: SHA256Hash): Promise<VersionMapEntry[]> {
-    const mapData = await readUTF8TextFile(idHash, 'version-maps');
-
-    return mapData
-        .slice(0, -1) // Remove the final newline character
-        .split('\n')
-        .map(line => line.split(',')) // Exactly three items per line
-        .map(([timestamp, planHash, hash]) => ({
-            timestamp: +timestamp,
-            planHash: ensureHash(planHash),
-            hash: ensureHash(hash)
-        }));
-}
-
-/**
- * Reads the version map with the given ID hash
  * @static
  * @async
  * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
@@ -175,5 +141,17 @@ async function getAllEntriesFn(idHash: SHA256Hash): Promise<VersionMapEntry[]> {
  * of {@link VersionMapEntry} objects
  */
 export function getAllVersionMapEntries(idHash: SHA256Hash): Promise<VersionMapEntry[]> {
-    return serializeWithType('VersionMap ' + idHash, () => getAllEntriesFn(idHash));
+    return serializeWithType('VersionMap ' + idHash, async () => {
+        const mapData = await readUTF8TextFile(idHash, 'version-maps');
+
+        return mapData
+            .slice(0, -1) // Remove the final newline character
+            .split('\n')
+            .map(line => line.split(',')) // Exactly three items per line
+            .map(([timestamp, planHash, hash]) => ({
+                timestamp: +timestamp,
+                planHash: ensureHash(planHash),
+                hash: ensureHash(hash)
+            }));
+    });
 }
