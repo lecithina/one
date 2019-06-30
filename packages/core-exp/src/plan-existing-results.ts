@@ -23,7 +23,7 @@ import {
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {getObject, unversionedObjEvent} from './storage-unversioned-objects';
 import {getVersionedObjectByHash, versionedObjEvent} from './storage-versioned-objects';
-import {createVersionMapOrAppendEntry} from './version-map-updater';
+import {createVersionMapOrAppendEntryAtomic} from './version-map-updater';
 
 /**
  * From the previous results of a Plan stored in the Plan object this function recreates the
@@ -91,7 +91,7 @@ async function createPreviousVersionedObjectCreation(
 
     // Returning previous Plan results should still update the version map - depending on
     // the given version map policy (default is to always update it).
-    const timestamp = await createVersionMapOrAppendEntry(
+    const timestamp = await createVersionMapOrAppendEntryAtomic(
         prevIdHash,
         planHash,
         previousResult.reference.hash,
