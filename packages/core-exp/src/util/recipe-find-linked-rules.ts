@@ -6,6 +6,12 @@
  */
 
 /**
+ * Helper module for object-recipes with functions that help set up rule inheritance from the
+ * recipes given to this module's function one by one during initialization or whenever rules
+ * are added.
+ * Two things have to be found: 1) Named rules that other rules (may) inherit from, and 2) rules
+ * inheriting from those rules.
+ * @private
  * @module
  */
 
