@@ -396,7 +396,9 @@ function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
         // Include another ONE object. We expect the value to be an array of objects of the
         // types given in the rule.
         return convertIncludedObject(rule, newValues);
-    } else if (Array.isArray(rule.rule)) {
+    }
+
+    if (Array.isArray(rule.rule)) {
         // Similar to "referenceTo", but instead of the rules of another ONE object the rules
         // are included in our own recipe, and the included object has no "type"
         return convertNestedObjects(
