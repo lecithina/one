@@ -67,9 +67,6 @@ export async function readUTF8TextFile(
  * **Note that existing files will not be overwritten!** That is because this function is
  * made for our special context, where all files are stored under their SHA-256 hash as name, so
  * overwriting a file would make no sense.
- *
- * **This function MUST be called from a "serialized" parent function that limits access to
- * the given filename to one function (promise) at a time!**
  * @static
  * @async
  * @param {string} contents
@@ -94,9 +91,6 @@ export async function writeUTF8TextFile(
  * **Note that existing files will be overwritten!** That is because this function is made
  * for our special context, where all files are stored under their SHA-256 hash as name, so
  * overwriting a file would make no sense.
- *
- * **This function MUST be called from a "serialized" parent function that limits access to
- * the given filename to one function (promise) at a time!**
  *
  * The file is silently created if it does not exist.
  * @static
@@ -226,6 +220,10 @@ export async function getFileType(hash: SHA256Hash): Promise<string | 'BINARY'> 
  * writes to files using their contents' SHA-256 as filename. That means even if, as part
  * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
  * possible to lose anything.
+ *
+ * **This function is not atomic.** Its two steps of creating the SHA-256 hash and of storing
+ * the string are independent "await"-ed asynchronous operations, another store operation could
+ * take place in between, if scheduled.
  * @static
  * @async
  * @param {string} str - A UTF-8 string
