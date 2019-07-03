@@ -304,114 +304,6 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    // It is an apps responsibility to check for this kind of problem. Checking for this
-    // condition would not be free with the current conversion code, so it would be run each and
-    // every time a conversion takes place. On the other hand, this is an extremely rare problem
-    // that can easily be caught during development.
-    it('should convert invalid JS "OneTest$Email" object to microdata and leave out "FAKE"', () => {
-        const microdata = convertObjToMicrodata({
-            type: 'OneTest$Email',
-            messageID: 'dummy-123.123@dummy.com',
-            // @ts-ignore
-            FAKE: 'ignore me', // no rule for this property
-            from: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
-                }
-            ],
-            to: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
-                },
-                {
-                    type: 'ReferenceToId',
-                    idHash: 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208'
-                }
-            ],
-            subject: 'Zwei Anhänge',
-            date: 1438418318000,
-            rawEmail: {
-                type: 'ReferenceToBlob',
-                hash: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
-            },
-            html: {
-                type: 'ReferenceToClob',
-                hash: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4'
-            },
-            text: {
-                type: 'ReferenceToBlob',
-                hash: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
-            },
-            attachment: [
-                {
-                    type: 'ReferenceToBlob',
-                    hash: '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'
-                },
-                {
-                    type: 'ReferenceToBlob',
-                    hash: 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
-                }
-            ]
-        });
-
-        expect(microdata).to.equal(
-            [
-                /*eslint-disable indent*/ // @formatter:off
-                '<span itemscope itemtype="http://refin.io/OneTest$Email">',
-                '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-                '<span itemprop="from" itemscope itemtype="http://refin.io/ReferenceToId">',
-                '<a itemprop="idHash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
-                    'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                    '</a>',
-                '</span>',
-                '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
-                '<a itemprop="idHash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
-                    '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                    '</a>',
-                '</span>',
-                '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
-                '<a itemprop="idHash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
-                    'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
-                    '</a>',
-                '</span>',
-                '<span itemprop="date">1438418318000</span>',
-                '<span itemprop="subject">Zwei Anhänge</span>',
-                '<span itemprop="html" itemscope itemtype="http://refin.io/ReferenceToClob">',
-                '<a itemprop="hash" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' +
-                    '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' +
-                    '</a>',
-                '</span>',
-                '<span itemprop="text" itemscope itemtype="http://refin.io/ReferenceToBlob">',
-                '<a itemprop="hash" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
-                    '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
-                    '</a>',
-                '</span>',
-                '<span itemprop="attachment" itemscope itemtype="http://refin.io/ReferenceToBlob">',
-                '<a itemprop="hash" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' +
-                    '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' +
-                    '</a>',
-                '</span>',
-                '<span itemprop="attachment" itemscope itemtype="http://refin.io/ReferenceToBlob">',
-                '<a itemprop="hash" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' +
-                    'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' +
-                    '</a>',
-                '</span>',
-                '<span itemprop="rawEmail" itemscope itemtype="http://refin.io/ReferenceToBlob">',
-                '<a itemprop="hash" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' +
-                    '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' +
-                    '</a>',
-                '</span>',
-                '</span>'
-                /*eslint-enabled indent*/ // @formatter:on
-            ].join('')
-        );
-
-        // Make sure that the microdata does not include the property used to identify ID objects
-        expect(microdata).to.not.contain('data-id-object="true"');
-    });
-
     it('should FAIL to convert invalid object with wrong included type to microdata', () => {
         function microdataFn(): string {
             return convertObjToMicrodata({
@@ -527,6 +419,47 @@ describe('Object to Microdata conversion tests', () => {
         }
 
         expect(microdataFn).to.throw(Error, 'Mandatory property "email" missing');
+    });
+
+    it('should FAIL to convert object with properties not mentioned in the recipe', () => {
+        function microdataFn(): string {
+            return convertObjToMicrodata({
+                type: 'Person',
+                email: 'foo@test.com',
+                name: 'Some Name',
+                foo: 42
+            });
+        }
+
+        expect(microdataFn).to.throw(
+            Error,
+            'Object has properties not in the recipe: foo; ' +
+                '{"email":"foo@test.com","foo":42,"name":"Some Name","type":"Person"}'
+        );
+    });
+
+    it('should convert Instance object', () => {
+        const microdata = convertObjToMicrodata({
+            type: 'Instance',
+            name: 'test',
+            ownerId: {
+                type: 'ReferenceToId',
+                idHash: 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' as SHA256Hash
+            },
+            module: [],
+            recipe: []
+        });
+
+        expect(microdata).to.equal(
+            '<span itemscope itemtype="http://refin.io/Instance">' +
+                '<span itemprop="name">test</span>' +
+                '<span itemprop="ownerId" itemscope itemtype="http://refin.io/ReferenceToId">' +
+                '<a itemprop="idHash" href="cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d">' +
+                'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' +
+                '</a>' +
+                '</span>' +
+                '</span>'
+        );
     });
 
     it('should FAIL to convert object with an array on a single-value-property to microdata', () => {
