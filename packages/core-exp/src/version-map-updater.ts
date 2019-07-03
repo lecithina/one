@@ -116,8 +116,6 @@ export function createVersionMapOrAppendEntryAtomic(
         // serialization to operations on one and the same map file.
         'VersionMap ' + idHash,
         async () => {
-            checkHashParameters(idHash, planHash, objectHash);
-
             // To ensure every object has at least one entry for its creation in the version map
             // (otherwise we would not be able to find it using the ID object): Overwrite the
             // version map policy and set to ALWAYS if the object is new
@@ -133,6 +131,8 @@ export function createVersionMapOrAppendEntryAtomic(
             if (policy === VERSION_UPDATES.NONE) {
                 return;
             }
+
+            checkHashParameters(idHash, planHash, objectHash);
 
             // Record a fixed-string-length timestamp showing when the version map was updated. The
             // normal length is 13 string characters, we use a fixed length for easier parsing, and
