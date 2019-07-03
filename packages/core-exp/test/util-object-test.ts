@@ -100,8 +100,13 @@ describe('Object helpers tests', () => {
     });
 
     it('calculateIdHashOfObj should create ID obj. different from one with only ID properties', async () => {
-        expect(await ObjectUtils.calculateIdHashOfObj(obj)).to.not.equal(
-            await ObjectUtils.calculateHashOfObj(obj)
+        const personObj = {
+            type: 'Person',
+            email: 'dummy@somewehre.org'
+        };
+
+        expect(await ObjectUtils.calculateIdHashOfObj(personObj)).to.not.equal(
+            await ObjectUtils.calculateHashOfObj(personObj)
         );
     });
 
