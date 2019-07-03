@@ -360,8 +360,14 @@ function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
         return '';
     }
 
+    if (rule.list === undefined && Array.isArray(val) && rule.valueType !== 'object') {
+        throw new Error(
+            `Property "${rule.itemprop}" should not be array; Rule: ${stringify(rule)}`
+        );
+    }
+
     if (rule.list !== undefined && !Array.isArray(val)) {
-        throw new Error(`property "${rule.itemprop}" should be an array`);
+        throw new Error(`Property "${rule.itemprop}" should be an array; Rule: ${stringify(rule)}`);
     }
 
     // Our policy: Keep the function parameter immutable - and turn it into an array if it isn't one
@@ -377,14 +383,6 @@ function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
     //    values would not take place.
     if (!Array.isArray(newValues) || rule.valueType === 'object') {
         newValues = [newValues];
-    }
-
-    // The opposite of "missing value": there are too many.  If "valueType" is "object" the
-    // "newVal" array is JSON-sorted-stringified.
-    if (rule.list === undefined && newValues.length > 1 && rule.valueType !== 'object') {
-        throw new Error(
-            `Property "${rule.itemprop}" should not be array; Rule: ${stringify(rule)}`
-        );
     }
 
     // If rule.[id]referenceTo is not a Set object just let it crash and burn - such an error of
