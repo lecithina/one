@@ -206,11 +206,13 @@ describe('Object to Microdata conversion tests', () => {
         type: 'Person',
         email: 'foo@test.com',
         name: 'Some Name',
+        firstname: 'Some Name',
+        surname: 'Some Name',
         foo: 42
       });
     }
 
-    (0, _chai.expect)(microdataFn).to.throw(Error, 'Object has properties not in the recipe: foo; ' + '{"email":"foo@test.com","foo":42,"name":"Some Name","type":"Person"}');
+    (0, _chai.expect)(microdataFn).to.throw(Error, 'Unknown properties firstname,surname,foo in {"email":"foo@test.com","firstname":"Some Name","foo":42,"name":"Some Name","surname":"Some Name","type":"Person"}');
   });
   it('should convert Instance object', () => {
     const microdata = (0, _objectToMicrodata.convertObjToMicrodata)({

@@ -514,14 +514,6 @@ function convertObject(
     // This ONE object meta property will always be there but never be part of the rules
     objProperties.delete('type');
 
-    // Using string[].join('') to create a string from parts still (usually) is faster than
-    // concatenating piece by piece. It depends on if the runtime realizes what's going on and
-    // internally allocates a much larger space with room to grow, otherwise string + string is
-    // slow because it has to reallocate and copy memory; array of pointer to string is easier
-    // because the individual pieces can be anywhere on the heap, so no copying, only allocating
-    // exactly the space for each piece and at the end the now known space for the final string.
-    // Because of this it looks to me like the array method will always be more predictable and
-    // in most cases not less fast and efficient than simple string concatenation but better.
     const microdata = [
         '<span' +
             // The outermost frame enclosing the ONE object does not have an "itemprop" attribute,
@@ -534,37 +526,30 @@ function convertObject(
             (makeIdObject ? ' ' + ID_OBJECT_ATTR : '') +
             ' itemscope itemtype="http://refin.io/' +
             obj.type +
-            '">'
-    ];
+            '">',
 
-    // The string between the enclosing <span ....>...</span> tags with the actual data.
-    // NOTE #1: Instead of iterating over the data we iterate (map) over the rules! This
-    // means any properties present in the "data" object for which there is no rule is simply
-    // ignored.
-    // NOTE #2: Each Rule-set is sorted alphabetically by "itemprop", see object-recipes.js,
-    // to ensure we get the exact same sequence of rules, leading to the exact same sequence
-    // of microdata strings, leading to the same SHA256 hash for the same data.
-    // NOTE #3: for-loops still are faster than array.map. The other reason to use an
-    // "old-fashioned" loop construct is that we can put more into it without the code appearing
-    // as "unclean".
-    for (const rule of rules) {
-        objProperties.delete(rule.itemprop);
-        microdata.push(
-            convertValue(resolveRuleInheritance(rule), obj[rule.itemprop as keyof typeof obj])
-        );
-    }
+        // The string between the enclosing <span ....>...</span> tags with the actual data.
+        // NOTE #1: Instead of iterating over the data we iterate over the rules. The (ordered -
+        // array of) rules determines the order of properties in the microdata string.
+        // NOTE #2: for-loops still are faster than array.map. The other reason to use an
+        // "old-fashioned" loop construct is that we can put more into it without the code appearing
+        // as "unclean".
+        ...rules.map(rule => {
+            objProperties.delete(rule.itemprop);
+            return convertValue(
+                resolveRuleInheritance(rule),
+                obj[rule.itemprop as keyof typeof obj]
+            );
+        }),
+
+        '</span>'
+    ].join('');
 
     if (objProperties.size > 0) {
-        throw new Error(
-            `Object has properties not in the recipe: ${[...objProperties].join(', ')}; ${stringify(
-                obj
-            )}`
-        );
+        throw new Error(`Unknown properties ${[...objProperties].join()} in ${stringify(obj)}`);
     }
 
-    microdata.push('</span>');
-
-    return microdata.join('');
+    return microdata;
 }
 
 /**
