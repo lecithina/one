@@ -210,9 +210,6 @@ export async function readUTF8TextFile(
  * **Note that existing files will not be overwritten!** That is because this function is made
  * for our special context, where all files are stored under their SHA-256 hash as name, so
  * overwriting a file would make no sense.
- *
- * **This function MUST be called from a "serialized" parent function that limits access to
- * the given filename to one function (promise) at a time!**
  * @static
  * @async
  * @param {string} contents
@@ -256,9 +253,6 @@ export async function writeUTF8TextFile(
  * **Note that existing files will be overwritten!** That is because this function is made
  * for our special context, where all files are stored under their SHA-256 hash as name, so
  * overwriting a file would make no sense.
- *
- * **This function MUST be called from a "serialized" parent function that limits access to
- * the given filename to one function (promise) at a time!**
  * @static
  * @async
  * @param {string} contents
