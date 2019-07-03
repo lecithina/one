@@ -12,7 +12,7 @@
 
 import {SHA256Hash} from '@OneCoreTypes';
 
-import {createHash, Hash} from 'crypto';
+import {createHash} from 'crypto';
 import {createReadStream, createWriteStream, rename, stat, unlink} from 'fs';
 import {join} from 'path';
 
@@ -247,7 +247,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
     // By definition ONE saves everything using the crypto-hash over the entire buffer (or
     // string) as identifier. Which crypto hash function is used does not matter as long as
     // it is consistent.
-    const cryptoHashObj: Hash = createHash('sha256');
+    const cryptoHashObj = createHash('sha256');
 
     const stream = createWriteStream(join(getStorageDirForFileType('tmp'), tmpFile), {encoding});
     const streamTracker = createTrackingPromise<FileCreation>();
