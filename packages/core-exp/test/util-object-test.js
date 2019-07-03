@@ -44,7 +44,11 @@ describe('Object helpers tests', () => {
     (0, _chai.expect)(personIdHash).to.equal('b013e4f69fca15a3409ded3936eef8e6af1c4c2010b92a5d1eda21af830f9000');
   });
   it('calculateIdHashOfObj should create ID obj. different from one with only ID properties', async () => {
-    (0, _chai.expect)((await ObjectUtils.calculateIdHashOfObj(obj))).to.not.equal((await ObjectUtils.calculateHashOfObj(obj)));
+    const personObj = {
+      type: 'Person',
+      email: 'dummy@somewehre.org'
+    };
+    (0, _chai.expect)((await ObjectUtils.calculateIdHashOfObj(personObj))).to.not.equal((await ObjectUtils.calculateHashOfObj(personObj)));
   });
   it('calculateObjIdHash should create object ID', async () => {
     (0, _chai.expect)((await ObjectUtils.calculateIdHashOfObj(obj))).to.equal((await CryptoHelpers.createCryptoHash((0, _objectToMicrodata.convertObjToMicrodata)(obj, true))));
