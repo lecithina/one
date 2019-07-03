@@ -289,17 +289,17 @@ let tempFileNameCounter = 0;
  * Temporary filenames are needed for files we receive as streams, for example BLOBs received
  * during Chum exchange. We won't know the SHA-256 normally used as filename until we received it
  * completely.
+ *
+ * **NOTE:** This function cannot be replaced by system/crypto-helpers createRandomString. We
+ * need this to be a synchronous function or we would have to return SimpleWriteStream API
+ * objects asynchronously (undesirable because illogical).
  * @static
  * @returns {string} A randomly created temporary filename
  */
 export function createTempFileName(): string {
-    // If we assume 1000 requests to create temporary files per second there will be duplicate and
-    // non-integer-based string generated about every 285,616 years:
-    // Number.MAX_SAFE_INTEGER / (1000 * 60 * 60 * 24 * 365)
-    // We hope Javascript will have 128bit integers by then, shifting the problem to future
-    // universes...
-    tempFileNameCounter += 1;
-
-    // ...but just to be save we add the timestamp too.
-    return 'tmp-' + Date.now() + '-' + tempFileNameCounter.toString();
+    // Using only the counter is sufficient because each instance, identified by its ID hash,
+    // has its own storage space and in it its own "tmp" area. One would have to run two
+    // versions of the same instance at the same time to get conflicts.
+    // noinspection IncrementDecrementResultUsedJS
+    return `tmp-${tempFileNameCounter++}`;
 }
