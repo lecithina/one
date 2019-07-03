@@ -15,7 +15,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should convert JS "OneTest$Email" object to microdata', () => {
-        const microdata /*: string*/ = convertObjToMicrodata({
+        const microdata = convertObjToMicrodata({
             type: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com',
             // "from" is an array. TEST: Is the value automatically converted to an array?
@@ -118,7 +118,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should convert "Person" object to microdata', () => {
-        const microdata /*: string*/ = convertObjToMicrodata({
+        const microdata = convertObjToMicrodata({
             type: 'Person',
             email: 'winfried@mail.com'
         });
@@ -135,7 +135,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should convert "OneTest$TypeTest" object (with array to json) to microdata', () => {
-        const microdata /*: string*/ = convertObjToMicrodata({
+        const microdata = convertObjToMicrodata({
             type: 'OneTest$TypeTest',
             string: ['winfried \'win\'fried\' "winfried""', ''],
             boolean: [true, false],
@@ -197,7 +197,7 @@ describe('Object to Microdata conversion tests', () => {
      */
 
     it('should convert "OneTest$TypeTest" (with nested array to json) to microdata', () => {
-        const microdata /*: string*/ = convertObjToMicrodata({
+        const microdata = convertObjToMicrodata({
             type: 'OneTest$TypeTest',
             // OBJECT IS A NESTED ARRAY test
             object: [
@@ -231,7 +231,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should convert "OneTest$TypeTest" (with object to json) to microdata', () => {
-        const microdata /*: string*/ = convertObjToMicrodata({
+        const microdata = convertObjToMicrodata({
             type: 'OneTest$TypeTest',
             // OBJECT IS AN OBJECT test
             object: {
@@ -518,7 +518,7 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should FAIL to convert object with a missing ID property to microdata', () => {
         function microdataFn(): string {
-            // @ts-ignore- deliberately wrong object
+            // @ts-ignore - deliberately wrong object
             return convertObjToMicrodata({
                 type: 'Person',
                 // ID property "email" is missing
@@ -530,6 +530,28 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should FAIL to convert object with an array on a single-value-property to microdata', () => {
+        // 1.) ID property
+        function createEmailMicrodataFn(): () => string {
+            return () =>
+                // @ts-ignore - messageID deliberately turned into an array
+                convertObjToMicrodata({
+                    type: 'OneTest$Email',
+                    messageID: ['dummy-123.123@dummy.com'],
+                    from: [
+                        {
+                            type: 'ReferenceToId',
+                            idHash: 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash
+                        }
+                    ]
+                });
+        }
+
+        expect(createEmailMicrodataFn()).to.throw(
+            Error,
+            'Property "messageID" should not be array; Rule: {"isId":true,"itemprop":"messageID"}'
+        );
+
+        // 2.) Non-ID property
         function microdataFn(): string {
             return convertObjToMicrodata({
                 type: 'Person',
@@ -762,7 +784,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should convert object with RegExp-checked string value', () => {
-        const microdata /*: string*/ = convertObjToMicrodata({
+        const microdata = convertObjToMicrodata({
             type: 'OneTest$TypeTest',
             string: ['winfried', '', 'WINFRied']
         });

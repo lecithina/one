@@ -242,6 +242,19 @@ describe('Object to Microdata conversion tests', () => {
     (0, _chai.expect)(microdataFn).to.throw(Error, 'Mandatory property "email" missing');
   });
   it('should FAIL to convert object with an array on a single-value-property to microdata', () => {
+    function createEmailMicrodataFn() {
+      return () => (0, _objectToMicrodata.convertObjToMicrodata)({
+        type: 'OneTest$Email',
+        messageID: ['dummy-123.123@dummy.com'],
+        from: [{
+          type: 'ReferenceToId',
+          idHash: 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+        }]
+      });
+    }
+
+    (0, _chai.expect)(createEmailMicrodataFn()).to.throw(Error, 'Property "messageID" should not be array; Rule: {"isId":true,"itemprop":"messageID"}');
+
     function microdataFn() {
       return (0, _objectToMicrodata.convertObjToMicrodata)({
         type: 'Person',
