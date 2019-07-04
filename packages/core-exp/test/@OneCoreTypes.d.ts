@@ -19,6 +19,10 @@ declare module '@OneCoreTypes' {
         OneTest$VersionedReferenceTest: Pick<OneTest$VersionedReferenceTest, 'type' | 'name'>;
         OneTest$IdPropIsReference: Pick<OneTest$IdPropIsReference, 'type' | 'id1'>;
         OneTest$TestVersioned: Pick<OneTest$TestVersioned, 'type' | 'id'>;
+        OneTest$IdPropNestedNames: Pick<
+            OneTest$IdPropNestedNames,
+            'type' | 'propertyName' | 'thirdIdProp'
+        >;
     }
 
     export interface OneVersionedObjectInterfaces {
@@ -28,6 +32,7 @@ declare module '@OneCoreTypes' {
         OneTest$VersionedReferenceTest: OneTest$VersionedReferenceTest;
         OneTest$IdPropIsReference: OneTest$IdPropIsReference;
         OneTest$TestVersioned: OneTest$TestVersioned;
+        OneTest$IdPropNestedNames: OneTest$IdPropNestedNames;
     }
 
     export interface OneTest$KeyValueMap {
@@ -140,5 +145,16 @@ declare module '@OneCoreTypes' {
         type: 'OneTest$BlobAttachment';
         dataType: string;
         data: {type: 'ReferenceToBlob'; hash: string};
+    }
+
+    export interface OneTest$IdPropNestedNames {
+        type: 'OneTest$IdPropNestedNames';
+        propertyName: string[];
+        otherName: string;
+        nested: Array<{
+            nestedItem?: string;
+            propertyName: string;
+        }>;
+        thirdIdProp: string[];
     }
 }

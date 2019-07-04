@@ -105,6 +105,42 @@ function findEndTag(html: string, position: number): number {
 }
 
 /**
+ * If an ID property is of type `Array` this function looks for the start of the very last
+ * `<span itemprop="${IdPropertyName}"` in the microdata. We cannot use `html.lastIndexOf`
+ * because there might be properties with the same name in nested objects.
+ * Instead, starting from the first item in the array, we have to skip over each item in the
+ * array one by one until we find an "itemprop" that has a different name.
+ * @private
+ * @param {string} html - The HTML string to search
+ * @param {string} itemprop - The name of the property
+ * @param {number} position - Start searching at this position, which is the start of the first
+ * item in the array
+ * @returns {number} The position of the beginning ('<span itemprop="')
+ */
+function findLastArrayIdPropItem(html: string, itemprop: string, position: number): number {
+    const itempropLength = itemprop.length;
+    let startOfLastArrayItem = position;
+
+    // eslint-disable-next-line no-constant-condition
+    while (true) {
+        const p = html.indexOf(
+            ITEMPROP_START,
+            // Micro-optimization: +1 is minimum, this distance is safe
+            startOfLastArrayItem + ITEMPROP_START.length + itempropLength
+        );
+
+        // We got to the end (no more properties) or to a different itemprop
+        if (p === -1 || html.substr(p + ITEMPROP_START.length, itempropLength) !== itemprop) {
+            break;
+        }
+
+        startOfLastArrayItem = p;
+    }
+
+    return startOfLastArrayItem;
+}
+
+/**
  * This function takes a ONE object in microdata format, parses the type, and if it is a versioned
  * object builds the ID object microdata by extracting the ID properties into a new string and
  * adding the ID object attribute to the outer span.
@@ -194,11 +230,14 @@ export function extractIdObject<T extends OneObjectTypes>(
             // <span> tag for the current itemprop, which if there is only one value is the same
             // as the first one.
             lastTagStart =
-                actualRule.list === undefined ? firstTagStart : microdata.lastIndexOf(matchStr);
+                actualRule.list === undefined
+                    ? firstTagStart
+                    : findLastArrayIdPropItem(microdata, actualRule.itemprop, firstTagStart);
 
             // We have to advance the starting position past the "<" of the current <span ...> tag
             // because that is what findEndTag() searches for. How far we go (without going past
             // the end of the current tag!) is a matter of "nano-optimization", +1 is the minimum.
+            // We skip the match string which still is safe.
             const tagEndPosition = findEndTag(microdata, lastTagStart + matchStr.length);
 
             // <span itemprop="idPropertyA"...>.....</span> (one or many concatenated)

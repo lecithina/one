@@ -351,6 +351,30 @@ const RECIPES = [{
     itemprop: 'data',
     blobReference: true
   }]
+}, {
+  type: 'Recipe',
+  name: 'OneTest$IdPropNestedNames',
+  rule: [{
+    itemprop: 'propertyName',
+    list: _recipes.ORDERED_BY.ONE,
+    isId: true
+  }, {
+    itemprop: 'otherName',
+    isId: true
+  }, {
+    itemprop: 'nested',
+    list: _recipes.ORDERED_BY.ONE,
+    rule: [{
+      itemprop: 'nestedItem',
+      optional: true
+    }, {
+      itemprop: 'propertyName'
+    }]
+  }, {
+    itemprop: 'thirdIdProp',
+    list: _recipes.ORDERED_BY.ONE,
+    isId: true
+  }]
 }];
 exports.RECIPES = RECIPES;
 const VERSIONED_OBJECTS = RECIPES.reduce((arr, recipe) => {
