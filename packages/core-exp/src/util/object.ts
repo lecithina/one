@@ -104,6 +104,8 @@ export function getTypeFromMicrodata(microdata: string): string | 'BINARY' {
         microdata.indexOf('">', MICRODATA_START.length) // to
     );
 
+    // This is not a core responsibility of this function, but if this happens then something is
+    // wrong with this microdata and we report it anyway even if it isn't our job.
     if (type === '') {
         throw new TypeError(`No type detected in ${microdata}`);
     }

@@ -295,6 +295,7 @@ export async function calculateIdHash<T extends OneObjectTypes>(
 ): Promise<undefined | SHA256Hash> {
     const microdata = await readUTF8TextFile(hash);
 
+    // Note that this function has a cheap early exit if the detected type is not a versioned object
     const idObjectMicrodata = extractIdObject(microdata, expectedType);
 
     if (idObjectMicrodata === undefined) {
