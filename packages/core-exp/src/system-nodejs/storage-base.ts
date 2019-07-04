@@ -32,9 +32,9 @@ import {
     open,
     read,
     readdir,
-    readFile,
     unlink,
-    writeFile
+    writeFile,
+    promises
 } from 'fs';
 import {join} from 'path';
 import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
@@ -46,6 +46,8 @@ import {
 import {getTypeFromMicrodata} from '../util/object';
 import {isHash} from '../util/type-checks';
 import {createCryptoHash} from './crypto-helpers';
+
+const {readFile} = promises;
 
 /**
  * Points to the sub-directories used to store data. The initStorage() method sets the concrete
@@ -240,29 +242,25 @@ export async function initStorage(
  * @throws {Error} Rejects with an Error object whose name property is set to `FileNotFoundError`
  * if the file cannot be found
  */
-export function readUTF8TextFile(
+export async function readUTF8TextFile(
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise<string> {
-    return new Promise((resolve, reject): void => {
-        // Thrown inside the promise because this could legitimately happen outside of development.
-        if (filename === undefined) {
-            throw new TypeError('No filename given');
+    // Thrown inside the promise because this could legitimately happen outside of development.
+    if (filename === undefined) {
+        throw new TypeError('No filename given');
+    }
+
+    // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
+    return await readFile(join(STORAGE_DIR[type], filename), 'utf8').catch(err => {
+        // Create a new error (with stacktrace - albeit a limited one), because these
+        // node.js functions don't send one. Then copy (only) the error code to the new
+        // error.
+        if (err && err.code === 'ENOENT') {
+            throw decorateAsFileNotFoundError(new Error(), filename, type);
         }
 
-        // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
-        readFile(join(STORAGE_DIR[type], filename), 'utf8', (err, contents) => {
-            // Create a new error (with stacktrace - albeit a limited one), because these
-            // node.js functions don't send one. Then copy (only) the error code to the new
-            // error.
-            if (err && err.code === 'ENOENT') {
-                reject(decorateAsFileNotFoundError(new Error(), filename, type));
-            } else if (err) {
-                reject(err);
-            } else {
-                resolve(contents);
-            }
-        });
+        throw err;
     });
 }
 
