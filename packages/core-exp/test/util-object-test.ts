@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-import {AnyFunction, AnyObject, OneTest$ImapAccount, SHA256Hash} from '@OneCoreTypes';
+import {AnyFunction, AnyObject, OneTest$ImapAccount, Person, SHA256Hash} from '@OneCoreTypes';
 
 import {expect} from 'chai';
 
@@ -100,7 +100,7 @@ describe('Object helpers tests', () => {
     });
 
     it('calculateIdHashOfObj should create ID obj. different from one with only ID properties', async () => {
-        const personObj = {
+        const personObj: Person = {
             type: 'Person',
             email: 'dummy@somewehre.org'
         };
