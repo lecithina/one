@@ -413,14 +413,14 @@ async function run() {
         return transformAndWriteJsFile(destination, dirname(singleFile), basename(singleFile));
     }
 
-    console.log(`\n========== Begin building one.core (${moduleTarget}${system}) ==========`);
+    console.log(`\n========== Begin building one.core (${moduleTarget}/${system}) ==========`);
 
     await deleteDirectory(targetDir);
     await processAllFiles('src', targetDir, system);
     await createDeclarationFiles(targetDir);
     await processAllFiles('test', 'test', system);
 
-    console.log('========== Done building one.core ==========\n');
+    console.log(`========== Done building one.core (${moduleTarget}/${system}) ==========\n`);
 }
 
 /**
