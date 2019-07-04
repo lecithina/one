@@ -88,13 +88,39 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
         ]
     });
 
+    const nestedIdPropName1 = await WriteStorage.storeVersionedObject({
+        type: 'OneTest$IdPropNestedNames',
+        propertyName: ['something', 'something two'],
+        otherName: 'something else',
+        nested: [
+            {
+                nestedItem: 'foo',
+                propertyName: 'name1'
+            }
+        ],
+        thirdIdProp: ['nothing', 'more nothing']
+    });
+
+    const nestedIdPropName2 = await WriteStorage.storeVersionedObject({
+        type: 'OneTest$IdPropNestedNames',
+        propertyName: ['something'], // Only one item!
+        otherName: 'something else',
+        nested: [
+            {
+                nestedItem: 'foo',
+                propertyName: 'name1'
+            }
+        ],
+        thirdIdProp: ['nothing']
+    });
+
     // THE LAST OBJECT is an unversioned object (causes error, the test relies on this position)
     const u1 = await WriteStorage.storeUnversionedObject({
         type: 'OneTest$TestUnversioned',
         data: ['Lorem ipsum...']
     });
 
-    return [p1, p2, p3, v1, v2, v3, r1, u1];
+    return [p1, p2, p3, v1, v2, v3, r1, nestedIdPropName1, nestedIdPropName2, u1];
 }
 
 describe('Microdata to ID-hash tests', () => {

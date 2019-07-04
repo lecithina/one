@@ -469,6 +469,41 @@ export const RECIPES: ReadonlyArray<Recipe> = [
                 blobReference: true
             }
         ]
+    },
+    // This especially tests the microdata-to-id-hash algorithm because there is a property with
+    // the same name as an ID property (nested, to make that possible)
+    {
+        type: 'Recipe',
+        name: 'OneTest$IdPropNestedNames',
+        rule: [
+            {
+                itemprop: 'propertyName',
+                list: ORDERED_BY.ONE,
+                isId: true
+            },
+            {
+                itemprop: 'otherName',
+                isId: true
+            },
+            {
+                itemprop: 'nested',
+                list: ORDERED_BY.ONE,
+                rule: [
+                    {
+                        itemprop: 'nestedItem',
+                        optional: true
+                    },
+                    {
+                        itemprop: 'propertyName'
+                    }
+                ]
+            },
+            {
+                itemprop: 'thirdIdProp',
+                list: ORDERED_BY.ONE,
+                isId: true
+            }
+        ]
     }
 ];
 
