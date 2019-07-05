@@ -22,7 +22,7 @@
  */
 
 import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
-import {BinaryData, close, constants, open, read, promises} from 'fs';
+import {constants, promises} from 'fs';
 import {join} from 'path';
 import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
 import {
@@ -34,7 +34,7 @@ import {getTypeFromMicrodata} from '../util/object';
 import {isHash} from '../util/type-checks';
 import {createCryptoHash} from './crypto-helpers';
 
-const {access, appendFile, mkdir, readFile, readdir, unlink, writeFile} = promises;
+const {access, appendFile, mkdir, open, readFile, readdir, unlink, writeFile} = promises;
 
 /**
  * Points to the sub-directories used to store data. The initStorage() method sets the concrete
@@ -379,6 +379,10 @@ export async function appendUTF8SystemMapFile(
  * This function supports the higher-level storage function that determines a stored files type.
  * By default the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
  * position as well as the number of bytes can be adjusted.
+ * If the function reads less than `length` characters it just returns what it was able to get
+ * without raising an exception. If the file was shorter so be it, in the context of our main use
+ * case, which is to get the beginning of the microdata string of a ONE object in storage to
+ * determine the type, this is not an error condition.
  * @static
  * @async
  * @param {string} filename
@@ -389,52 +393,33 @@ export async function appendUTF8SystemMapFile(
  * @throws {Error} Throws an Error object whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  */
-export function getNCharacters(
+export async function getNCharacters(
     filename: string,
     position: number = 0,
     length: number = 100
 ): Promise<string> {
-    return new Promise((resolve, reject) => {
-        if (filename === undefined) {
-            throw new TypeError('No filename given');
+    if (filename === undefined) {
+        throw new TypeError('No filename given');
+    }
+
+    const fd = await open(join(STORAGE_DIR.objects, filename), 'r').catch(err => {
+        if (err.code === 'EEXIST') {
+            throw decorateAsFileNotFoundError(new Error(), filename, 'objects');
         }
 
-        function createOnRead(fd: number): Parameters<typeof read>[5] {
-            return <TBuffer extends BinaryData>(
-                _err: null | NodeJS.ErrnoException,
-                _read: number,
-                buf: TBuffer
-            ): void => {
-                close(fd, err => {
-                    if (err) {
-                        reject(err);
-                    } else {
-                        resolve(buf.toString('utf8'));
-                    }
-                });
-            };
-        }
-
-        function onOpen(err: null | NodeJS.ErrnoException, fd: number): void {
-            // Only one of "err" or "fd" is set
-            if (err && err.code === 'EEXIST') {
-                reject(decorateAsFileNotFoundError(new Error(), filename, 'objects'));
-            } else if (err) {
-                reject(err);
-            } else {
-                read(
-                    fd,
-                    Buffer.alloc(length),
-                    0, // the offset in the buffer to start writing at
-                    length, // an integer specifying the number of bytes to read.
-                    position, // an integer specifying where to begin reading from in the file
-                    createOnRead(fd)
-                );
-            }
-        }
-
-        open(join(STORAGE_DIR.objects, filename), 'r', onOpen);
+        throw new Error(err);
     });
+
+    const buf = await fd.read(
+        Buffer.alloc(length),
+        0, // the offset in the buffer to start writing at
+        length, // an integer specifying the number of bytes to read.
+        position // an integer specifying where to begin reading from in the file
+    );
+
+    await fd.close();
+
+    return buf.buffer.toString('utf8');
 }
 
 /**
