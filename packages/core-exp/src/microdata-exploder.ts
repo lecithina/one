@@ -742,6 +742,12 @@ async function parseInnerObject(
     // representation in storage.
     const result = await WriteStorage.storeObject(obj);
 
+    // Microdata attribute data-id-hash of the included object's outer span tag will be undefined
+    // unless it was included through ReferenceToId.
+    // The imploder could include the ID hash always, i.e. not just for ReferenceToId but also
+    // for Reference if the referenced object is a versioned one, but that would be useless. If
+    // the hash is correct there is no (non-theoretical) way that the ID hash is wrong. On the
+    // other hand we always have a hash because a concrete object was sent.
     if (result.hash !== hash || (idHash !== undefined && result.idHash !== idHash)) {
         throw new Error(
             `Hash mismatch, expected hash/idHash ${hash}/${String(idHash)}, got ${
@@ -759,6 +765,7 @@ async function parseInnerObject(
         };
     } else if (rule.idReferenceTo instanceof Set) {
         if (result.idHash === undefined) {
+            // Potential rollback of saving the object is up to the Plan
             throw new Error(`Expected a versioned object, got ${obj.type}`);
         }
 
