@@ -11,14 +11,15 @@
  */
 
 /*
- * NOTE ABOUT ERRORS
+ * NOTE ABOUT ERRORS AND PROMISE STYLE (promise.catch instead of try/catch)
  *
- * Low-level functions for file-access don't throw standard Javascript errors, they throw SYSTEM
- * errors: see https://nodejs.org/api/errors.html#errors_system_errors for details.
+ * Low-level functions for file-access don't throw standard Javascript errors, they throw
+ * node.js SYSTEM errors. Ref.: https://nodejs.org/api/errors.html#errors_system_errors
  *
- * General errors are just passed through as-is with the current function added to the stacktrace.
- * Some errors, at this point FileNotFoundError, are "normalized" - created new and they will be
- * platform-independent.
+ * When calling node.js fs methods we use .catch() instead of try/catch because only the former
+ * manages to enable async. stack trace creation (a feature available in recent node.js/V8).
+ * We also need to throw a new Error() to get the stack trace, the one we get from node.js
+ * does not have one!
  */
 
 import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
@@ -111,10 +112,6 @@ async function mkDirs(...directories: string[]): Promise<void> {
  * @returns {Promise<boolean>}
  */
 async function fileExists(file: string): Promise<boolean> {
-    // HACK: using .catch() instead of try/catch because only the former manages to enable
-    // async. stack trace creation (a feature available in recent node.js/V8)
-    // We also need to throw a new Error() to get the stack trace, the one we get from node.js
-    // does not have one!
     return await access(file, constants.F_OK)
         .then(() => true)
         .catch(err => {
@@ -216,11 +213,6 @@ export async function readUTF8TextFile(
         throw new TypeError('No filename given');
     }
 
-    // HACK: using .catch() instead of try/catch because only the former manages to enable
-    // async. stack trace creation (a feature available in recent node.js/V8)
-    // We also need to throw a new Error() to get the stack trace, the one we get from node.js
-    // does not have one!
-
     // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
     return await readFile(join(STORAGE_DIR[type], filename), 'utf8').catch(err => {
         // Create a new error (with stacktrace - albeit a limited one), because these
@@ -259,11 +251,6 @@ export async function writeUTF8TextFile(
     if (filename === undefined) {
         throw new TypeError('No filename given');
     }
-
-    // HACK: using .catch() instead of try/catch because only the former manages to enable
-    // async. stack trace creation (a feature available in recent node.js/V8)
-    // We also need to throw a new Error() to get the stack trace, the one we get from node.js
-    // does not have one!
 
     // Flag 'wx' - Like 'w' but fails if path exists
     return await writeFile(join(STORAGE_DIR[type], filename), contents, {flag: 'wx'})
@@ -313,11 +300,6 @@ export async function writeUTF8SystemMapFile(
         );
     }
 
-    // HACK: using .catch() instead of try/catch because only the former manages to enable
-    // async. stack trace creation (a feature available in recent node.js/V8)
-    // We also need to throw a new Error() to get the stack trace, the one we get from node.js
-    // does not have one!
-
     // 'w' - Override existing file
     return await writeFile(join(STORAGE_DIR[type], filename), contents)
         .then(() => CREATION_STATUS.NEW)
@@ -361,11 +343,6 @@ export async function appendUTF8SystemMapFile(
             `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
         );
     }
-
-    // HACK: using .catch() instead of try/catch because only the former manages to enable
-    // async. stack trace creation (a feature available in recent node.js/V8)
-    // We also need to throw a new Error() to get the stack trace, the one we get from node.js
-    // does not have one!
 
     // Silently creates the file if it does not exist
     return await appendFile(join(STORAGE_DIR[type], filename), contents)
