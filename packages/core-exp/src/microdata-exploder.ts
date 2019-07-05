@@ -742,7 +742,7 @@ async function parseInnerObject(
     // representation in storage.
     const result = await WriteStorage.storeObject(obj);
 
-    if (result.hash !== hash || result.idHash !== idHash) {
+    if (result.hash !== hash || (idHash !== undefined && result.idHash !== idHash)) {
         throw new Error(
             `Hash mismatch, expected hash/idHash ${hash}/${String(idHash)}, got ${
                 result.hash
