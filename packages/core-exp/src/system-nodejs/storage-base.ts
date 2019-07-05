@@ -16,10 +16,12 @@
  * Low-level functions for file-access don't throw standard Javascript errors, they throw
  * node.js SYSTEM errors. Ref.: https://nodejs.org/api/errors.html#errors_system_errors
  *
- * When calling node.js fs methods we use .catch() instead of try/catch because only the former
- * manages to enable async. stack trace creation (a feature available in recent node.js/V8).
- * We also need to throw a new Error() to get the stack trace, the one we get from node.js
- * does not have one!
+ * When calling node.js fs methods we use .catch() instead of try/catch because
+ *
+ * 1. Only the former manages to enable async. stack trace creation (a feature available in
+ *    recent node.js/V8)
+ * 2. We also need to throw a new Error(err) to get the stack trace. The one we get from node.js
+ *    does not have it.
  */
 
 import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
@@ -74,6 +76,7 @@ export function getStorageDirForFileType(type: StorageDirTypes): string {
  * @returns {Promise<undefined>}
  */
 async function wipeFilesFromDir(dir: string): Promise<void> {
+    // See the note at the top about the use of .catch()
     return await readdir(dir)
         .then(files =>
             // Note that regardless of error all "fs.unlink" operations will run to completion
@@ -95,6 +98,7 @@ async function wipeFilesFromDir(dir: string): Promise<void> {
  * @returns {Promise<undefined>}
  */
 async function mkDirs(...directories: string[]): Promise<void> {
+    // See the note at the top about the use of .catch()
     return await Promise.all(
         directories.map(dir =>
             mkdir(dir).catch(err => {
@@ -112,6 +116,7 @@ async function mkDirs(...directories: string[]): Promise<void> {
  * @returns {Promise<boolean>}
  */
 async function fileExists(file: string): Promise<boolean> {
+    // See the note at the top about the use of .catch()
     return await access(file, constants.F_OK)
         .then(() => true)
         .catch(err => {
@@ -214,6 +219,7 @@ export async function readUTF8TextFile(
     }
 
     // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
+    // See the note at the top about the use of .catch()
     return await readFile(join(STORAGE_DIR[type], filename), 'utf8').catch(err => {
         // Create a new error (with stacktrace - albeit a limited one), because these
         // node.js functions don't send one. Then copy (only) the error code to the new
@@ -253,6 +259,7 @@ export async function writeUTF8TextFile(
     }
 
     // Flag 'wx' - Like 'w' but fails if path exists
+    // See the note at the top about the use of .catch()
     return await writeFile(join(STORAGE_DIR[type], filename), contents, {flag: 'wx'})
         .then(() => CREATION_STATUS.NEW)
         .catch(err => {
@@ -301,6 +308,7 @@ export async function writeUTF8SystemMapFile(
     }
 
     // 'w' - Override existing file
+    // See the note at the top about the use of .catch()
     return await writeFile(join(STORAGE_DIR[type], filename), contents)
         .then(() => CREATION_STATUS.NEW)
         .catch(err => {
@@ -345,6 +353,7 @@ export async function appendUTF8SystemMapFile(
     }
 
     // Silently creates the file if it does not exist
+    // See the note at the top about the use of .catch()
     return await appendFile(join(STORAGE_DIR[type], filename), contents)
         .then(() => CREATION_STATUS.NEW)
         .catch(err => {
@@ -379,6 +388,7 @@ export async function getNCharacters(
         throw new TypeError('No filename given');
     }
 
+    // See the note at the top about the use of .catch()
     const fd = await open(join(STORAGE_DIR.objects, filename), 'r').catch(err => {
         if (err.code === 'EEXIST') {
             throw decorateAsFileNotFoundError(new Error(), filename, 'objects');
@@ -387,12 +397,17 @@ export async function getNCharacters(
         throw new Error(err);
     });
 
-    const buf = await fd.read(
-        Buffer.alloc(length),
-        0, // the offset in the buffer to start writing at
-        length, // an integer specifying the number of bytes to read.
-        position // an integer specifying where to begin reading from in the file
-    );
+    // See the note at the top about the use of .catch()
+    const buf = await fd
+        .read(
+            Buffer.alloc(length),
+            0, // the offset in the buffer to start writing at
+            length, // an integer specifying the number of bytes to read.
+            position // an integer specifying where to begin reading from in the file
+        )
+        .catch(err => {
+            throw new Error(err);
+        });
 
     await fd.close();
 
@@ -424,6 +439,7 @@ export async function exists(
  * @returns {Promise<string[]>}
  */
 export async function listAllObjectHashes(): Promise<SHA256Hash[]> {
+    // See the note at the top about the use of .catch()
     return (await readdir(STORAGE_DIR.objects).catch(err => {
         throw new Error(err);
     })) as SHA256Hash[];
@@ -435,6 +451,7 @@ export async function listAllObjectHashes(): Promise<SHA256Hash[]> {
  * @returns {Promise<string[]>}
  */
 export async function listAllIdHashes(): Promise<SHA256Hash[]> {
+    // See the note at the top about the use of .catch()
     return (await readdir(STORAGE_DIR['version-maps']).catch(err => {
         throw new Error(err);
     })) as SHA256Hash[];
@@ -446,6 +463,7 @@ export async function listAllIdHashes(): Promise<SHA256Hash[]> {
  * @returns {Promise<string[]>}
  */
 export async function listAllReverseMapNames(): Promise<string[]> {
+    // See the note at the top about the use of .catch()
     return await readdir(STORAGE_DIR['reverse-maps']).catch(err => {
         throw new Error(err);
     });
