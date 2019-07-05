@@ -472,6 +472,10 @@ export function appendUTF8SystemMapFile(
  * This function supports the higher-level storage function that determines a stored files type.
  * By default the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
  * position as well as the number of bytes can be adjusted.
+ * If the function reads less than `length` characters it just returns what it was able to get
+ * without raising an exception. If the file was shorter so be it, in the context of our main use
+ * case, which is to get the beginning of the microdata string of a ONE object in storage to
+ * determine the type, this is not an error condition.
  * @static
  * @async
  * @param {string} filename

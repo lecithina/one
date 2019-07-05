@@ -321,6 +321,11 @@ export function appendUTF8SystemMapFile(
  * The method only works for the "objects" container, not for reverse maps, version maps or
  * temporary files. If used on a binary file it will produce garbage, but that is okay because
  * the function is used to be able to identify ONE objects.
+ *
+ * If the function reads less than `length` characters it just returns what it was able to get
+ * without raising an exception. If the file was shorter so be it, in the context of our main use
+ * case, which is to get the beginning of the microdata string of a ONE object in storage to
+ * determine the type, this is not an error condition.
  * @static
  * @param {string} filename - Hash of a ONE object or CLOB stored in the "objects" container.
  * @param {number} [position=0]
