@@ -438,7 +438,6 @@ export async function storeUTF8Clob(str: string): Promise<FileCreation> {
         throw new TypeError('String undefined or it has zero length');
     }
 
-    // The name for the microdata object is the crypto-hash over its text representation
     const hash = await createCryptoHash(str);
     const status = await writeUTF8TextFile(str, hash);
 

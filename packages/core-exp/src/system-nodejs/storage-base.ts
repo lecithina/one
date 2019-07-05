@@ -77,15 +77,13 @@ export function getStorageDirForFileType(type: StorageDirTypes): string {
  */
 async function wipeFilesFromDir(dir: string): Promise<void> {
     // See the note at the top about the use of .catch()
-    return await readdir(dir)
+    await readdir(dir)
         .then(files =>
             // Note that regardless of error all "fs.unlink" operations will run to completion
             // (successful or not). The promise will be rejected by the first error though,
             // while it won't be resolved until the last unlink() completes and not a single
             // error was encountered.
-            Promise.all(files.map(file => unlink(join(STORAGE_DIR.tmp, file)))).then(
-                () => undefined
-            )
+            Promise.all(files.map(file => unlink(join(STORAGE_DIR.tmp, file))))
         )
         .catch(err => {
             throw new Error(err);
@@ -99,7 +97,7 @@ async function wipeFilesFromDir(dir: string): Promise<void> {
  */
 async function mkDirs(...directories: string[]): Promise<void> {
     // See the note at the top about the use of .catch()
-    return await Promise.all(
+    await Promise.all(
         directories.map(dir =>
             mkdir(dir).catch(err => {
                 if (err.code !== 'EEXIST') {
@@ -107,7 +105,7 @@ async function mkDirs(...directories: string[]): Promise<void> {
                 }
             })
         )
-    ).then(() => undefined);
+    );
 }
 
 /**
@@ -190,11 +188,7 @@ export async function initStorage(
     await mkDirs(...Object.keys(STORAGE_DIR).map(key => STORAGE_DIR[key]));
 
     if (wipeStorage) {
-        await Promise.all(
-            Object.keys(STORAGE_DIR)
-                .map(key => STORAGE_DIR[key])
-                .map(dir => wipeFilesFromDir(dir))
-        );
+        await Promise.all(Object.keys(STORAGE_DIR).map(key => wipeFilesFromDir(STORAGE_DIR[key])));
     }
 }
 
@@ -221,10 +215,7 @@ export async function readUTF8TextFile(
     // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
     // See the note at the top about the use of .catch()
     return await readFile(join(STORAGE_DIR[type], filename), 'utf8').catch(err => {
-        // Create a new error (with stacktrace - albeit a limited one), because these
-        // node.js functions don't send one. Then copy (only) the error code to the new
-        // error.
-        if (err && err.code === 'ENOENT') {
+        if (err.code === 'ENOENT') {
             throw decorateAsFileNotFoundError(new Error(), filename, type);
         }
 
@@ -303,7 +294,7 @@ export async function writeUTF8SystemMapFile(
 
     if (type !== 'reverse-maps' && type !== 'version-maps') {
         throw new TypeError(
-            `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
+            `Appending to files only supported for VersionMap and ReverseMap (not ${type})`
         );
     }
 
@@ -501,7 +492,6 @@ export async function storeUTF8Clob(str: string): Promise<FileCreation> {
         throw new TypeError('String undefined or it has zero length');
     }
 
-    // The name for the microdata object is the crypto-hash over its text representation
     const hash = await createCryptoHash(str);
     const status = await writeUTF8TextFile(str, hash);
 
