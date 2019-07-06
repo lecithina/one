@@ -172,7 +172,7 @@ describe('WebSocket promisifier and Streams tests', () => {
       error = err;
     }
 
-    (0, _chai.expect)(error.message).to.equal('Group is already full');
+    (0, _chai.expect)(error.message).to.include('Group is already full');
     (0, _chai.expect)(error.code).to.equal(4001);
   });
   it('should have created a WS object for clients 1 and 2', () => {

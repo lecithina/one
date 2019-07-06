@@ -163,6 +163,7 @@ import {createTrackingPromise, PromiseRejectCb, PromiseResolveCb} from './util/p
 import {isFunction, isNumber, isObject, isSymbol, isString} from './util/type-checks';
 import {createRequestHandler, WebsocketRequestHandler} from './websocket-request-handler';
 import {createResponseHandler, WebsocketResponseHandler} from './websocket-response-handler';
+import {createError} from './errors';
 
 const MessageBus = createMessageBus('websocket-promisifier');
 
@@ -240,24 +241,6 @@ export const CLOSE_CODES = {
 const UNDEFINED_STR = '$__undefined$';
 
 /**
- * IMPURE FUNCTION
- * Receives an `Error` object, sets its `name` property to a fixed string, adds a numeric `code`
- * property and then returns the same now modified `Error` object as type `WebsocketError`.
- * @private
- * @param {Error} err - MUTATED An `Error` object to be modified
- * @param {number} code - A numeric code added to the `Error` object to be used by code to check
- * for different variants of errors
- * @returns {WebsocketError} Returns the error object received as input after modifying it to be
- * a `WebsocketError`
- */
-function decorateAsWebsocketError(err: Error, code: number = CLOSE_CODES.ERROR): WebsocketError {
-    const e = err as WebsocketError;
-    e.name = 'WebsocketError';
-    e.code = code;
-    return e;
-}
-
-/**
  * ### Utility function for JSON.stringify
  *
  * Used to encode special values for the JSON string that we sent over a websocket connection.
@@ -304,8 +287,11 @@ function encodeUnstringifiableValues<T extends unknown>(
         value === -Infinity ||
         Number.isNaN(value as any)
     ) {
-        const val = isFunction(value) ? '[function]' : String(value);
-        throw new TypeError(`Key "${key}" value ${val} ("${typeof value}") is not allowed`);
+        throw createError('WSP-ESV', {
+            key,
+            value: isFunction(value) ? '[function]' : String(value),
+            typeofValue: typeof value
+        });
     }
 
     return value;
@@ -418,7 +404,7 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
     // Writing to storage is only allowed if we got a WriteStorageApi object as a storage write
     // interface from a Plan-module.
     if (!isObject(WriteStorage)) {
-        throw new Error('Mandatory parameter "WriteStorage" is missing');
+        throw createError('WSP-CRWS1');
     }
 
     // These are the services we make available to remote ONE instances.
@@ -429,7 +415,7 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
         const channelServices = services.get(channel);
 
         if (channelServices === undefined) {
-            throw new Error(`There are no services for channel ${channel}`);
+            throw createError('WSP-CRWS2', {channel});
         }
 
         return channelServices.get(id);
@@ -451,7 +437,7 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
         const channelServices = services.get(channel);
 
         if (channelServices === undefined) {
-            throw new Error(`There are no services for channel ${channel}`);
+            throw createError('WSP-CRWS3', {channel});
         }
 
         channelServices.delete(id);
@@ -461,7 +447,7 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
         const channelServices = services.get(channel);
 
         if (channelServices === undefined) {
-            throw new Error(`There are no services for channel ${channel}`);
+            throw createError('WSP-CRWS4', {channel});
         }
 
         channelServices.clear();
@@ -505,19 +491,30 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
         return new Promise((resolve, reject) => {
             if (ws === undefined) {
                 return reject(
-                    decorateAsWebsocketError(
-                        new Error('Websocket has not been created yet (undefined)')
-                    )
+                    createError('WSP-SN1', {
+                        name: 'WebsocketError',
+                        code: CLOSE_CODES.ERROR
+                    })
                 );
             }
 
             if (ws.readyState !== ws.OPEN) {
-                return reject(decorateAsWebsocketError(new Error('Connection is not open')));
+                return reject(
+                    createError('WSP-SN2', {
+                        name: 'WebsocketError',
+                        code: CLOSE_CODES.ERROR
+                    })
+                );
             }
 
             if (!isNumber(type) || type <= 0) {
                 return reject(
-                    new TypeError(`"type" must be a number > 0 but is ${type} (${typeof type})`)
+                    createError('WSP-SN3', {
+                        name: 'WebsocketError',
+                        code: CLOSE_CODES.ERROR,
+                        type,
+                        typeofType: typeof type
+                    })
                 );
             }
 
@@ -549,9 +546,10 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
 
     function closeFn(): void {
         if (ws === undefined) {
-            throw decorateAsWebsocketError(
-                new Error('Websocket has not been created yet (undefined)')
-            );
+            throw createError('WSP-CL', {
+                name: 'WebsocketError',
+                code: CLOSE_CODES.ERROR
+            });
         }
 
         ws.close(CLOSE_CODES.NORMAL, 'Application called close()');
@@ -589,10 +587,10 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
                 ws.close(CLOSE_CODES.CONNECT_TIMEOUT, 'Connection timeout');
 
                 return reject(
-                    decorateAsWebsocketError(
-                        new Error('Connection timeout'),
-                        CLOSE_CODES.CONNECT_TIMEOUT
-                    )
+                    createError('WSP-CTO', {
+                        name: 'WebsocketError',
+                        code: CLOSE_CODES.CONNECT_TIMEOUT
+                    })
                 );
             }, timeout);
 
@@ -654,7 +652,12 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
             // The error leads to the closing of the connection, so the wsTracker promise will be
             // rejected
             ws.onerror = (_ev: Event): void => {
-                wrappedReject(decorateAsWebsocketError(new Error('Unspecified error')));
+                wrappedReject(
+                    createError('WSP-ERR', {
+                        name: 'WebsocketError',
+                        code: CLOSE_CODES.ERROR
+                    })
+                );
 
                 // Promise-rejection of the FUNCTION PROMISE (not the websocket promise!) is a
                 // pointless NOOP after the "onopen" event, of course. This is meaningful only for
@@ -688,10 +691,11 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
             // https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent
             // Not usually set: ev.code (number), ev.reason (string)
             ws.onclose = (ev: CloseEvent) => {
-                const error = decorateAsWebsocketError(
-                    new Error(ev.reason || 'Unknown reason'),
-                    ev.code
-                );
+                const error = createError('WSP-ONCL', {
+                    name: 'WebsocketError',
+                    code: ev.code,
+                    reason: ev.reason || 'Unknown reason'
+                });
 
                 // This always is a rejected promise regardless of websocket close code since we
                 // don't have the result that was requested

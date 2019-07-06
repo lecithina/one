@@ -11,6 +11,10 @@
  * @module
  */
 
+/* eslint-disable global-require */
+
+import {createError} from '../errors';
+
 /**
  * @static
  * @param {string} name - The module to be loaded from the file system
@@ -23,7 +27,6 @@ export function systemLoader(name: string): Record<string, any> {
     // For further information, check the following github issue.
     // https://github.com/facebook/react-native/issues/6391
     switch (name) {
-        /* eslint-disable global-require */
         case './access.js': {
             return require('../access.js');
         }
@@ -57,7 +60,7 @@ export function systemLoader(name: string): Record<string, any> {
         }
 
         default: {
-            throw new Error(`Core module with name ${name} not in switch case statment.`);
+            throw createError('ML-rn', {module: name});
         }
     }
 }

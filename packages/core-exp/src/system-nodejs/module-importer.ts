@@ -10,16 +10,31 @@
  * @module
  */
 
-import {readdir as fsReaddir, readFile as fsReadFile} from 'fs';
+/*
+ * NOTE ABOUT ERRORS AND PROMISE STYLE (promise.catch instead of try/catch)
+ *
+ * Low-level functions for file-access don't throw standard Javascript errors, they throw
+ * node.js SYSTEM errors. Ref.: https://nodejs.org/api/errors.html#errors_system_errors
+ *
+ * When calling node.js fs methods we use .catch() instead of try/catch because
+ *
+ * 1. Only the former manages to enable async. stack trace creation (a feature available in
+ *    recent node.js/V8)
+ * 2. We also need to throw a new Error(err) to get the stack trace. The one we get from node.js
+ *    does not have it. Our createError() method always creates a new Error.
+ *
+ * Follow https://bugs.chromium.org/p/v8/issues/detail?id=9443
+ */
+
+import {promises} from 'fs';
 import {join} from 'path';
-import {promisify} from 'util';
 
 import {Module} from '@OneCoreTypes';
+import {createError} from '../errors';
 import {createSingleObjectThroughPurePlan} from '../plan';
 import {VersionedObjectResult} from '../storage';
 
-const readFile = promisify(fsReadFile);
-const readDir = promisify(fsReaddir);
+const {readdir, readFile} = promises;
 
 /**
  * Look at the JS files in the given directory, or under ../modules/ of none is given, and
@@ -35,17 +50,23 @@ const readDir = promisify(fsReaddir);
 export async function importJsModulesFromFs(
     directory: string = 'modules'
 ): Promise<Array<VersionedObjectResult<Module>>> {
-    const files = await readDir(directory);
+    const files = await readdir(directory).catch((err: NodeJS.ErrnoException) => {
+        throw createError('MI-IMP1', err);
+    });
 
     // The "await" enables the try/catch for "Promise.all()"
     return await Promise.all(
         files
             .filter(filename => filename.endsWith('.js'))
             .map(async filename => {
-                const code = await readFile(join(directory, filename), 'utf8');
+                const code = await readFile(join(directory, filename), 'utf8').catch(
+                    (err: NodeJS.ErrnoException) => {
+                        throw createError('MI-IMP2', err);
+                    }
+                );
 
                 // Async. error stacktrace creation is handled by the outer function
-                return createSingleObjectThroughPurePlan(
+                return await createSingleObjectThroughPurePlan(
                     {
                         module: '@one/module-importer'
                     },

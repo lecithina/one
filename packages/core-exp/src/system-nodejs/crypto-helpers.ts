@@ -10,8 +10,24 @@
  * @module
  */
 
+/*
+ * NOTE ABOUT ERRORS AND PROMISE STYLE (promise.catch instead of try/catch)
+ *
+ * We cannot use "new Promise" and reject or throw in there - in our experiments this did not
+ * result in an async. stack trace. The node.js function must already be the promisified version
+ * to begin with.
+ *
+ * Unlike "fs" methods the error thrown e.g. from randomBytes (promisified version!) did indeed
+ * include a stack trace in our tests.
+ * Follow https://bugs.chromium.org/p/v8/issues/detail?id=9443
+ */
+
 import {SHA256Hash} from '@OneCoreTypes';
 import {createHash, randomBytes} from 'crypto';
+import {promisify} from 'util';
+import {createError} from '../errors';
+
+const randomBytesPromisified = promisify(randomBytes);
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
@@ -58,33 +74,30 @@ export function createCryptoHash(s: string): Promise<SHA256Hash> {
  * the set `0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-`
  * @returns {Promise<string>} A random string
  */
-export function createRandomString(length: number = 64, hex: boolean = false): Promise<string> {
-    return new Promise((resolve, reject) => {
-        // The size limitation exists on some of the supported platforms, so we enfroce it on all.
-        if (length > 65536) {
-            return reject(new Error(`Maximum length is 65,536, but we got ${length}`));
+export async function createRandomString(
+    length: number = 64,
+    hex: boolean = false
+): Promise<string> {
+    // The size limitation exists on some of the supported platforms, so we enfroce it on all.
+    if (length > 65536) {
+        throw createError('CR-RS1', {length});
+    }
+
+    return await randomBytesPromisified(length).then(buf => {
+        // Chars needs to contain 2^n elements with n <= 8 to get an even distribution
+        // of characters.
+        // THESE ARE 64 CHARACTERS ("magic number" constant used as index below)
+        // THE FIRST 16 ARE HEX CHARACTERS
+        const CHARS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-';
+
+        // For a hexadecimal string all we have to do is to only use the first 16 characters.
+        const n = hex ? 16 : 64;
+
+        for (const [i, v] of buf.entries()) {
+            buf[i] = CHARS.charCodeAt(v % n);
         }
 
-        randomBytes(length, (err, buf) => {
-            if (err) {
-                return reject(err);
-            }
-
-            // Chars needs to contain 2^n elements with n <= 8 to get an even distribution
-            // of characters.
-            // THESE ARE 64 CHARACTERS ("magic number" constant used as index below)
-            // THE FIRST 16 ARE HEX CHARACTERS
-            const CHARS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-';
-
-            // For a hexadecimal string all we have to do is to only use the first 16 characters.
-            const n = hex ? 16 : 64;
-
-            for (const [i, v] of buf.entries()) {
-                buf[i] = CHARS.charCodeAt(v % n);
-            }
-
-            resolve(buf.toString('utf8'));
-        });
+        return buf.toString('utf8');
     });
 }
 

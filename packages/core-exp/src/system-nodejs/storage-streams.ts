@@ -10,17 +10,30 @@
  * @module
  */
 
+/*
+ * NOTE ABOUT ERRORS AND PROMISE STYLE (promise.catch instead of try/catch)
+ *
+ * Low-level functions for file-access don't throw standard Javascript errors, they throw
+ * node.js SYSTEM errors. Ref.: https://nodejs.org/api/errors.html#errors_system_errors
+ *
+ * When calling node.js fs methods we use .catch() instead of try/catch because
+ *
+ * 1. Only the former manages to enable async. stack trace creation (a feature available in
+ *    recent node.js/V8)
+ * 2. We also need to throw a new Error(err) to get the stack trace. The one we get from node.js
+ *    does not have it. Our createError() method always creates a new Error.
+ */
+
 import {SHA256Hash} from '@OneCoreTypes';
 
 import {createHash} from 'crypto';
-import {createReadStream, createWriteStream, rename, stat, unlink} from 'fs';
+import {createReadStream, createWriteStream, promises} from 'fs';
 import {join} from 'path';
 
 import {FileCreation, FileCreationStatus} from '../storage';
 import {
     createTempFileName,
     CREATION_STATUS,
-    decorateAsFileNotFoundError,
     SimpleReadStream,
     SimpleWriteStream
 } from '../storage-base-common';
@@ -29,6 +42,9 @@ import {createTrackingPromise, TrackingPromiseObj} from '../util/promise';
 import {isString} from '../util/type-checks';
 import {getStorageDirForFileType} from './storage-base';
 import {deleteFile} from './storage-base-delete-file';
+import {createError} from '../errors';
+
+const {rename, stat, unlink} = promises;
 
 /**
  * Platform feature detection: This flag can is queried by chum-importers sendGetBlobRequest
@@ -51,51 +67,65 @@ export const USE_BASE64 = undefined;
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type creation
  * status string (new, exists)
  */
-function moveFromTempToObjectSpace(oldName: string, newName: string): Promise<FileCreationStatus> {
-    return new Promise((resolve, reject) => {
-        // Thrown inside the promise because this could legitimately happen outside of development.
-        if (oldName === undefined || newName === undefined) {
-            throw new TypeError('File name is missing (old, new, or both)');
-        }
+async function moveFromTempToObjectSpace(
+    oldName: string,
+    newName: string
+): Promise<FileCreationStatus> {
+    if (oldName === undefined || newName === undefined) {
+        throw createError('SST-MV1', {oldName, newName});
+    }
 
-        const oldWithPath = join(getStorageDirForFileType('tmp'), oldName);
-        const newWithPath = join(getStorageDirForFileType('objects'), newName);
+    const oldWithPath = join(getStorageDirForFileType('tmp'), oldName);
+    const newWithPath = join(getStorageDirForFileType('objects'), newName);
 
-        // If renaming fails because the file already exists we delete the temporary file. The
-        // context is the fact that ONE stores files under the SHA-256 of their contents, so if
-        // something already exists we conclude the exact same file already exists, and there
-        // is therefore no point in keeping the old one around.
-        stat(newWithPath, (err, stats) => {
-            if (err && err.code === 'ENOENT') {
-                // "No such file or directory" - perfect, go ahead.
-                rename(oldWithPath, newWithPath, renameErr => {
-                    if (renameErr && renameErr.code === 'ENOENT') {
-                        reject(decorateAsFileNotFoundError(new Error(), oldName, 'tmp'));
-                    } else if (renameErr) {
-                        reject(renameErr);
-                    } else {
-                        resolve(CREATION_STATUS.NEW);
-                    }
-                });
-            } else if (err) {
-                reject(err);
-            } else if (stats.isFile()) {
+    // If renaming fails because the file already exists we delete the temporary file. The
+    // context is the fact that ONE stores files under the SHA-256 of their contents, so if
+    // something already exists we conclude the exact same file already exists, and there
+    // is therefore no point in keeping the old one around.
+    // PROMISE CHAIN METHODS ARE DELIBERATE, SEE NOTE AT TOP
+    return await stat(newWithPath)
+        .then(stats => {
+            if (stats.isFile()) {
                 // The target file already exists (and we assume it is the exact same contents)
-                unlink(oldWithPath, unlinkErr => {
-                    if (unlinkErr && unlinkErr.code === 'ENOENT') {
-                        // The file we were supposed to rename no longer exists. While this is
-                        // seemingly okay since the target already exists so that it seems we've
-                        // got what we wanted the disappearance of the file is unexpected.
-                        reject(decorateAsFileNotFoundError(new Error(), oldName, 'tmp'));
-                    } else if (unlinkErr) {
-                        reject(unlinkErr);
-                    } else {
-                        resolve(CREATION_STATUS.EXISTS);
-                    }
-                });
+                return unlink(oldWithPath)
+                    .then(() => CREATION_STATUS.EXISTS)
+                    .catch((unlinkErr: NodeJS.ErrnoException) => {
+                        if (unlinkErr.code === 'ENOENT') {
+                            // The file we were supposed to rename no longer exists. While this is
+                            // seemingly okay since the target already exists so that it seems we've
+                            // got what we wanted the disappearance of the file is unexpected.
+                            throw createError('SST-MV2', {
+                                name: 'FileNotFoundError',
+                                filename: oldName
+                            });
+                        }
+
+                        throw createError('SST-MV6', unlinkErr);
+                    });
             }
+
+            // This is an "impossible" error but you never know
+            throw createError('SST-MV7', {old: oldWithPath, new: newWithPath});
+        })
+        .catch((err: NodeJS.ErrnoException) => {
+            if (err.code === 'ENOENT') {
+                // "No such file or directory" - perfect, go ahead.
+                return rename(oldWithPath, newWithPath)
+                    .then(() => CREATION_STATUS.NEW)
+                    .catch((renameErr: NodeJS.ErrnoException) => {
+                        if (renameErr.code === 'ENOENT') {
+                            throw createError('SST-MV3', {
+                                name: 'FileNotFoundError',
+                                filename: oldName
+                            });
+                        }
+
+                        throw createError('SST-MV4', renameErr);
+                    });
+            }
+
+            throw createError('SST-MV5', err);
         });
-    });
 }
 
 // OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
@@ -141,7 +171,7 @@ export function createFileReadStream(
 ): SimpleReadStream<any> {
     // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
-        throw new TypeError('No filename given');
+        throw createError('SST-CR1');
     }
 
     // node.js default highWaterMark of 64 kb; autoClose default: true
@@ -161,7 +191,7 @@ export function createFileReadStream(
         }
 
         if (newSize > 1) {
-            throw new Error('Only one event listener allowed');
+            throw createError('SST-CR2');
         }
 
         if (newSize === 0) {
@@ -194,14 +224,16 @@ export function createFileReadStream(
     // No need to close the underlying platform stream since "autoClose" is true by default
     stream.on('error', err => {
         if (err.code === 'ENOENT') {
-            streamTracker.reject(decorateAsFileNotFoundError(new Error(), hash, 'objects'));
+            streamTracker.reject(
+                createError('SST-CR3', {name: 'FileNotFoundError', filename: hash})
+            );
         } else {
-            streamTracker.reject(err);
+            streamTracker.reject(createError('SST-CR4', err));
         }
     });
 
     stream.on('close', (): void => {
-        streamTracker.reject(new Error('Stream canceled'));
+        streamTracker.reject(createError('SST-CR5'));
     });
 
     stream.on('end', (): void => {
@@ -218,7 +250,7 @@ export function createFileReadStream(
             stream.resume();
         },
         cancel: () => {
-            stream.destroy(new Error('Cancel streams'));
+            stream.destroy(createError('SST-CR6'));
         },
         promise: streamTracker.promise
     };
@@ -252,7 +284,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
     const stream = createWriteStream(join(getStorageDirForFileType('tmp'), tmpFile), {encoding});
     const streamTracker = createTrackingPromise<FileCreation>();
 
-    stream.once('error', err => {
+    stream.once('error', (err: NodeJS.ErrnoException) => {
         // According to node.js 8.x API docs at
         // https://nodejs.org/dist/latest-v8.x/docs/api/stream.html#stream_event_error
         // > "The stream is not closed when the 'error' event is emitted."
@@ -267,7 +299,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
         // would be secondary to the one we are already dealing with
         deleteFile(tmpFile, 'tmp')
             .finally((): void => {
-                streamTracker.reject(err);
+                streamTracker.reject(createError('SST-CW1', err));
             })
             // Promise failure is handled elsewhere, but we need to handle
             // rejections of the new Promise created by the finally() method
@@ -281,25 +313,14 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
             // This is a UTF-8 text file or a base64 encoded binary chunk
             if (encoding === undefined) {
                 cancelFn().catch(ignore => undefined);
-                return streamTracker.reject(
-                    new Error(
-                        'Received string chunk with encoding=undefined: ' +
-                            'Use "utf8" encoding for UTF-8 streams and "base64" for ' +
-                            'binary streams if chunks are strings'
-                    )
-                );
+                return streamTracker.reject(createError('SST-CW2'));
             }
 
             buf = Buffer.from(data, encoding);
         } else {
             if (encoding !== undefined) {
                 cancelFn().catch(ignore => undefined);
-                return streamTracker.reject(
-                    new Error(
-                        `Writing to binary file with encoding="${String(encoding)}": ` +
-                            'Use no encoding (undefined) if chunks are ArrayBuffers'
-                    )
-                );
+                return streamTracker.reject(createError('SST-CW3', {encoding}));
             }
 
             buf = Buffer.from(data);
@@ -313,13 +334,12 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
     function cancelFn(): Promise<void> {
         // Different points of view: For 3rd party listeners on the stream promise follow-up
         // errors don't matter, for them the cancellation of the stream itself is the error.
-        streamTracker.reject(new Error('Write stream was canceled'));
+        streamTracker.reject(createError('SST-CAN'));
 
         return new Promise((resolve, reject) => {
-            // This 'error' handler only is for the end() command. streamPromiseHooks.reject()
-            // already is called in the outer 'error' handler which remains active.
+            // This 'error' handler only is for the cancel() command.
             stream.once('error', err => {
-                reject(err);
+                reject(createError('SST-CAN1', err));
             });
 
             // Orderly end: Just finish with whatever we got thus far and then remove the
@@ -327,7 +347,8 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
             stream.end(() => {
                 deleteFile(tmpFile, 'tmp')
                     .then(() => resolve())
-                    .catch(err => {
+                    .catch((err: Error) => {
+                        // One of "our" error objects already
                         reject(err);
                     });
             });
@@ -337,10 +358,8 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
     function endFn(): Promise<FileCreation> {
         return new Promise((resolve, reject) => {
             // This 'error' handler only is for the stream.end() command.
-            // streamPromiseHooks.reject() already is called in the global 'error' handler which
-            // remains active.
-            stream.once('error', err => {
-                reject(err);
+            stream.once('error', (err: NodeJS.ErrnoException) => {
+                reject(createError('SST-WEND1', err));
             });
 
             stream.once('finish', (): void => {
@@ -359,7 +378,8 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
                         // Tell caller of end()
                         resolve(result);
                     })
-                    .catch(err => {
+                    .catch((err: Error) => {
+                        // This already is one of "our" error objects
                         streamTracker.reject(err);
                         reject(err);
                     });
@@ -406,9 +426,9 @@ export function storeNodeJSReadStream(readStream: NodeJS.ReadStream): Promise<Fi
 
         // Each I/O operation can result in an error: the incoming stream, the write stream, and
         // at the end the renaming of the file we have just written.
-        writeStream.once('error', err => reject(err));
+        writeStream.once('error', err => reject(createError('SST-STS1', err)));
         // Second error possibility: the stream we read from.
-        readStream.once('error', err => reject(err));
+        readStream.once('error', err => reject(createError('SST-STS2', err)));
 
         // Now we can determine the crypto-hash name for the blob (file):
         writeStream.once('finish', () => {
