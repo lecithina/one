@@ -312,8 +312,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
         streamTracker.reject(new Error('Write stream was canceled'));
 
         return new Promise((resolve, reject) => {
-            // This 'error' handler only is for the end() command. streamPromiseHooks.reject()
-            // already is called in the outer 'error' handler which remains active.
+            // This 'error' handler only is for the cancel() command.
             stream.once('error', err => {
                 reject(err);
             });
@@ -333,8 +332,6 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
     function endFn(): Promise<FileCreation> {
         return new Promise((resolve, reject) => {
             // This 'error' handler only is for the stream.end() command.
-            // streamPromiseHooks.reject() already is called in the global 'error' handler which
-            // remains active.
             stream.once('error', err => {
                 reject(err);
             });

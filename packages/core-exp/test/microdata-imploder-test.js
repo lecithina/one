@@ -342,7 +342,7 @@ describe('Microdata Imploder tests', () => {
       (0, _chai.expect)(false).to.equal(true);
     } catch (err) {
       (0, _chai.expect)(err.name).to.equal('FileNotFoundError');
-      (0, _chai.expect)(err.message).to.equal('File not found: ' + '000000000000000000000000000000000fffffffffffffffffffffffffffffff [objects]');
+      (0, _chai.expect)(err.message).to.include('File not found: ' + '000000000000000000000000000000000fffffffffffffffffffffffffffffff [objects]');
     }
   });
   after(() => StorageTestInit.deleteTestDB());

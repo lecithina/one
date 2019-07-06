@@ -21,18 +21,18 @@
  * 1. Only the former manages to enable async. stack trace creation (a feature available in
  *    recent node.js/V8)
  * 2. We also need to throw a new Error(err) to get the stack trace. The one we get from node.js
- *    does not have it.
+ *    does not have it. Our createError() method always creates a new Error.
+ *
+ * Follow https://bugs.chromium.org/p/v8/issues/detail?id=9443
  */
 
 import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
 import {constants, promises} from 'fs';
 import {join} from 'path';
+
+import {createError} from '../errors';
 import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
-import {
-    CREATION_STATUS,
-    decorateAsFileNotFoundError,
-    StorageDirTypes
-} from '../storage-base-common';
+import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
 import {isHash} from '../util/type-checks';
 import {createCryptoHash} from './crypto-helpers';
@@ -60,7 +60,7 @@ const STORAGE_DIR: Record<string, string> = {
  */
 export function getStorageDirForFileType(type: StorageDirTypes): string {
     if (STORAGE_DIR.objects === '') {
-        throw new Error('Storage not initialized');
+        throw createError('SB-NO-INIT');
     }
 
     return STORAGE_DIR[type];
@@ -85,8 +85,8 @@ async function wipeFilesFromDir(dir: string): Promise<void> {
             // error was encountered.
             Promise.all(files.map(file => unlink(join(STORAGE_DIR.tmp, file))))
         )
-        .catch(err => {
-            throw new Error(err);
+        .catch((err: NodeJS.ErrnoException) => {
+            throw createError('SB-WIPE', err);
         });
 }
 
@@ -99,9 +99,9 @@ async function mkDirs(...directories: string[]): Promise<void> {
     // See the note at the top about the use of .catch()
     await Promise.all(
         directories.map(dir =>
-            mkdir(dir).catch(err => {
+            mkdir(dir).catch((err: NodeJS.ErrnoException) => {
                 if (err.code !== 'EEXIST') {
-                    throw new Error(err);
+                    throw createError('SB-MKDIRS', err);
                 }
             })
         )
@@ -117,12 +117,12 @@ async function fileExists(file: string): Promise<boolean> {
     // See the note at the top about the use of .catch()
     return await access(file, constants.F_OK)
         .then(() => true)
-        .catch(err => {
+        .catch((err: NodeJS.ErrnoException) => {
             if (err.code === 'ENOENT') {
                 return false;
             }
 
-            throw new Error(err);
+            throw createError('SB-EXISTS', err);
         });
 }
 
@@ -157,11 +157,11 @@ export async function initStorage(
     directory?: string
 ): Promise<void> {
     if (directory === undefined) {
-        throw new TypeError('Required parameter "directory" is missing');
+        throw createError('SB-INIT1');
     }
 
     if (!isHash(instanceIdHash)) {
-        throw new TypeError('The first parameter is not a hash');
+        throw createError('SB-INIT2');
     }
 
     // In case we get a slash-using path string, normalize for the current platform
@@ -170,7 +170,7 @@ export async function initStorage(
     const instanceExists = await fileExists(join(normalizedBaseDir, instanceIdHash));
 
     if (!instanceExists && !createIfMissing) {
-        throw new Error('Instance with ID hash ' + instanceIdHash + ' does not exist');
+        throw createError('SB-INIT3', {hash: instanceIdHash});
     }
 
     // Prepend the given directory to the already chosen sub-directory names. The storage space
@@ -209,18 +209,20 @@ export async function readUTF8TextFile(
     type: StorageDirTypes = 'objects'
 ): Promise<string> {
     if (filename === undefined) {
-        throw new TypeError('No filename given');
+        throw createError('SB-READ1');
     }
 
     // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
     // See the note at the top about the use of .catch()
-    return await readFile(join(STORAGE_DIR[type], filename), 'utf8').catch(err => {
-        if (err.code === 'ENOENT') {
-            throw decorateAsFileNotFoundError(new Error(), filename, type);
-        }
+    return await readFile(join(STORAGE_DIR[type], filename), 'utf8').catch(
+        (err: NodeJS.ErrnoException) => {
+            if (err.code === 'ENOENT') {
+                throw createError('SB-READ2', {name: 'FileNotFoundError', filename, type});
+            }
 
-        throw new Error(err);
-    });
+            throw createError('SB-READ', err);
+        }
+    );
 }
 
 /**
@@ -242,23 +244,23 @@ export async function writeUTF8TextFile(
     type: StorageDirTypes = 'objects'
 ): Promise<FileCreationStatus> {
     if (contents === undefined) {
-        throw new TypeError('No contents given');
+        throw createError('SB-WRITE1');
     }
 
     if (filename === undefined) {
-        throw new TypeError('No filename given');
+        throw createError('SB-WRITE2');
     }
 
     // Flag 'wx' - Like 'w' but fails if path exists
     // See the note at the top about the use of .catch()
     return await writeFile(join(STORAGE_DIR[type], filename), contents, {flag: 'wx'})
         .then(() => CREATION_STATUS.NEW)
-        .catch(err => {
+        .catch((err: NodeJS.ErrnoException) => {
             if (err.code === 'EEXIST') {
                 return CREATION_STATUS.EXISTS;
             }
 
-            throw new Error(err);
+            throw createError('SB-WRITE', err);
         });
 }
 
@@ -285,25 +287,23 @@ export async function writeUTF8SystemMapFile(
     type: 'version-maps' | 'reverse-maps'
 ): Promise<FileCreationStatus> {
     if (contents === undefined) {
-        throw new TypeError('No contents given');
+        throw createError('SB-WRITEM1');
     }
 
     if (filename === undefined) {
-        throw new TypeError('No filename given');
+        throw createError('SB-WRITEM2');
     }
 
     if (type !== 'reverse-maps' && type !== 'version-maps') {
-        throw new TypeError(
-            `Appending to files only supported for VersionMap and ReverseMap (not ${type})`
-        );
+        throw createError('SB-WRITEM3', {type});
     }
 
     // 'w' - Override existing file
     // See the note at the top about the use of .catch()
     return await writeFile(join(STORAGE_DIR[type], filename), contents)
         .then(() => CREATION_STATUS.NEW)
-        .catch(err => {
-            throw new Error(err);
+        .catch((err: NodeJS.ErrnoException) => {
+            throw createError('SB-WRITEM', err);
         });
 }
 
@@ -330,25 +330,23 @@ export async function appendUTF8SystemMapFile(
     type: 'reverse-maps' | 'version-maps'
 ): Promise<FileCreationStatus> {
     if (contents === undefined) {
-        throw new TypeError('No contents given');
+        throw createError('SB-APPEND1');
     }
 
     if (filename === undefined) {
-        throw new TypeError('No filename given');
+        throw createError('SB-APPEND2');
     }
 
     if (type !== 'reverse-maps' && type !== 'version-maps') {
-        throw new TypeError(
-            `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
-        );
+        throw createError('SB-APPEND3', {type});
     }
 
     // Silently creates the file if it does not exist
     // See the note at the top about the use of .catch()
     return await appendFile(join(STORAGE_DIR[type], filename), contents)
         .then(() => CREATION_STATUS.NEW)
-        .catch(err => {
-            throw new Error(err);
+        .catch((err: NodeJS.ErrnoException) => {
+            throw createError('SB-APPEND', err);
         });
 }
 
@@ -376,17 +374,19 @@ export async function getNCharacters(
     length: number = 100
 ): Promise<string> {
     if (filename === undefined) {
-        throw new TypeError('No filename given');
+        throw createError('SB-GETN1 No filename given');
     }
 
     // See the note at the top about the use of .catch()
-    const fd = await open(join(STORAGE_DIR.objects, filename), 'r').catch(err => {
-        if (err.code === 'EEXIST') {
-            throw decorateAsFileNotFoundError(new Error(), filename, 'objects');
-        }
+    const fd = await open(join(STORAGE_DIR.objects, filename), 'r').catch(
+        (err: NodeJS.ErrnoException) => {
+            if (err.code === 'EEXIST') {
+                throw createError('SB-GETN2', {name: 'FileNotFoundError', filename});
+            }
 
-        throw new Error(err);
-    });
+            throw createError('SB-GETN3', err);
+        }
+    );
 
     // See the note at the top about the use of .catch()
     const buf = await fd
@@ -397,7 +397,7 @@ export async function getNCharacters(
             position // an integer specifying where to begin reading from in the file
         )
         .catch(err => {
-            throw new Error(err);
+            throw createError('SB-GETN4', err);
         });
 
     await fd.close();
@@ -418,7 +418,7 @@ export async function exists(
     type: StorageDirTypes = 'objects'
 ): Promise<boolean> {
     if (filename === undefined) {
-        throw new TypeError('No filename given');
+        throw createError('SB-EXISTS');
     }
 
     return await fileExists(join(STORAGE_DIR[type], filename));
@@ -431,8 +431,8 @@ export async function exists(
  */
 export async function listAllObjectHashes(): Promise<SHA256Hash[]> {
     // See the note at the top about the use of .catch()
-    return (await readdir(STORAGE_DIR.objects).catch(err => {
-        throw new Error(err);
+    return (await readdir(STORAGE_DIR.objects).catch((err: NodeJS.ErrnoException) => {
+        throw createError('SB-LH', err);
     })) as SHA256Hash[];
 }
 
@@ -443,8 +443,8 @@ export async function listAllObjectHashes(): Promise<SHA256Hash[]> {
  */
 export async function listAllIdHashes(): Promise<SHA256Hash[]> {
     // See the note at the top about the use of .catch()
-    return (await readdir(STORAGE_DIR['version-maps']).catch(err => {
-        throw new Error(err);
+    return (await readdir(STORAGE_DIR['version-maps']).catch((err: NodeJS.ErrnoException) => {
+        throw createError('SB-LIH', err);
     })) as SHA256Hash[];
 }
 
@@ -455,8 +455,8 @@ export async function listAllIdHashes(): Promise<SHA256Hash[]> {
  */
 export async function listAllReverseMapNames(): Promise<string[]> {
     // See the note at the top about the use of .catch()
-    return await readdir(STORAGE_DIR['reverse-maps']).catch(err => {
-        throw new Error(err);
+    return await readdir(STORAGE_DIR['reverse-maps']).catch((err: NodeJS.ErrnoException) => {
+        throw createError('SB-LM', err);
     });
 }
 
@@ -489,7 +489,7 @@ export async function getFileType(hash: SHA256Hash): Promise<string | 'BINARY'> 
  */
 export async function storeUTF8Clob(str: string): Promise<FileCreation> {
     if (str === undefined || str.length === 0) {
-        throw new TypeError('String undefined or it has zero length');
+        throw createError('SB-STORE');
     }
 
     const hash = await createCryptoHash(str);
@@ -517,5 +517,5 @@ export async function storeUTF8Clob(str: string): Promise<FileCreation> {
 export function storeUnversionedObjects<T extends OneUnversionedObjectTypes>(
     _objs: ReadonlyArray<T>
 ): Promise<Array<UnversionedObjectResult<T>>> {
-    return Promise.reject(new Error('Not implemented'));
+    return Promise.reject(createError('SB-STV'));
 }

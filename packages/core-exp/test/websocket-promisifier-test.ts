@@ -240,7 +240,7 @@ describe('WebSocket promisifier and Streams tests', () => {
             error = err;
         }
 
-        expect(error.message).to.equal('Group is already full');
+        expect(error.message).to.include('Group is already full');
         expect(error.code).to.equal(4001);
     });
 
