@@ -91,6 +91,7 @@ describe('Object deep clone tests', () => {
     const c0 = (0, _cloneObject.clone)({
       prop: err0
     });
+    (0, _chai.expect)(c0.prop instanceof Error).to.be.true;
     (0, _chai.expect)({
       prop: errObjConverter(c0.prop)
     }).to.deep.equal({
@@ -98,12 +99,14 @@ describe('Object deep clone tests', () => {
     });
     const err1 = new TypeError('Foo type error');
     const c1 = (0, _cloneObject.clone)(err1);
+    (0, _chai.expect)(c1 instanceof TypeError).to.be.true;
     (0, _chai.expect)(errObjConverter(c1)).to.deep.equal(errObjConverter(err1));
     const err2 = new EvalError('Foo type error');
     err2.fileName = 'file';
     err2.code = 123;
     err2.extraProp = new Date(123456);
     const c2 = (0, _cloneObject.clone)(err2);
+    (0, _chai.expect)(c2 instanceof EvalError).to.be.true;
     (0, _chai.expect)(errObjConverter(c2)).to.deep.equal(errObjConverter(err2));
   });
 });
