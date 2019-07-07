@@ -13,12 +13,26 @@ import {stringify} from './util/sorted-stringify';
 import {isObject} from './util/type-checks';
 
 const ERRORS = {
+    DUMMY:
+        'This is a dummy error in stub functions in system code files only used during' +
+        ' development. If this error shows up the application was not build correctly.',
+    'O2M-INCLOB':
+        'Expected "$refType", got "$type": $objects\n' +
+        'If this is an IMPLODED OBJECT explode it first',
+    'O2M-CBAS1': 'Value for itemprop "$itemprop" should be type "$type", Value: $val',
+    'O2M-CBAS2': 'Unexpected object as value for itemprop "$itemprop": ", Value: $val',
+    'O2M-CBAS3': 'Property "$itemprop" is not a valid hash: "$val"',
+    'O2M-CBAS4': 'Property "$itemprop" value "$val" does not match RegExp $regexp',
     'SB-NO-INIT': 'Storage not initialized',
     'SB-INIT1': 'Required parameter "directory" is missing',
     'SB-INIT2': 'The first parameter is not a hash',
     'SB-INIT3': 'Instance with ID hash $hash does not exist',
+    'SB-INIIT11': 'Upgrade of database "$dbName" blocked by open connections',
+    'SB-INIIT12': 'Error opening database "$dbNme"',
+    'SB-INIIT13': 'Opening of database "$dbName" aborted',
     'SB-READ1': 'No filename given',
     'SB-READ2': 'File not found: $filename [$type]',
+    'SB-READ11': 'Requested file is not a string, filename: $filename',
     'SB-WRITE1': 'No contents given',
     'SB-WRITE2': 'No filename given',
     'SB-WRITEM1': 'No contents given',
@@ -33,7 +47,7 @@ const ERRORS = {
     'SB-GETN2': 'File not found: $filename [objects]',
     'SB-EXISTS': 'No filename given',
     'SB-STORE': 'String undefined or it has zero length',
-    'SB-STV': 'Not implemented',
+    'SB-STUV': 'Not implemented',
 
     'SBD-DEL1': 'No filename given [$type]',
 
@@ -55,8 +69,14 @@ const ERRORS = {
         'Writing to binary file with encoding="$encoding": Use _no_ encoding (undefined) if' +
         ' chunks are ArrayBuffers',
     'SST-CAN': 'Write stream was canceled',
+    'SST-EMIT1': 'Requesting UTF-8 file $hash with encoding="$encoding": Use "utf8" instead',
+    'SST-EMIT2':
+        'Requesting binary file $hash with encoding="utf8": Use "base64" or no encoding instead',
+    'SST-ENDED': 'Stream already ended',
+    'SST-END1': 'No data was received, no file was created',
+    'SST-WTYPE': 'First chunk was $typeofFirstChunk but new chunk is $typeofData',
 
-    'ML-rn': 'Core module with name $module not in switch case statment.',
+    'ML-RN': 'Core module with name $module not in switch case statment.',
 
     'CR-RS1': 'Maximum length is 65,536, but we got $length',
 
@@ -71,7 +91,9 @@ const ERRORS = {
     'WSP-CL': 'Websocket has not been created yet (undefined)',
     'WSP-CTO': 'Connection timeout',
     'WSP-ONCL': '$reason',
-    'WSP-ERR': 'Unspecified error'
+    'WSP-ERR': 'Unspecified error',
+
+    'UPR-TO': 'Timeout: $txt'
 } as const;
 
 export type ERROR_CODES = keyof typeof ERRORS;
@@ -91,17 +113,21 @@ export type ERROR_CODES = keyof typeof ERRORS;
  * @static
  * @param {string} code - A code used to look up a message string template, or a default message
  * if the code is an empty string.
- * @param {object} additionalProps - An object whose _own(!)_ properties are copied onto the new
- * Error object. If the template string contains variables (names that start with a "$") this
- * object's properties are used to replace them. The property must be the exact same name as the
- * variable (minus the variable's leading "$"). If the property points to an object it is
+ * @param {(object|null)} [additionalProps] - An object whose _own(!)_ properties are copied onto
+ * the new Error object. If the template string contains variables (names that start with a "$")
+ * this object's properties are used to replace them. The property must be the exact same name
+ * as the variable (minus the variable's leading "$"). If the property points to an object it is
  * stringified before it is placed in the message string.
  * @returns {Error}
  */
 export function createError(
-    code: keyof typeof ERRORS | string,
-    additionalProps?: Readonly<Record<string, any>>
+    code: ERROR_CODES | string,
+    additionalProps?: Readonly<Record<string, any>> | null
 ): Error {
+    // if (!/^[A-Z]{2,3}-[A-Z0-9]{1,8}$/.test(code)) {
+    //     throw new Error(`Invalid error code "${code}"`);
+    // }
+
     const err = new Error();
 
     if (isObject(additionalProps)) {

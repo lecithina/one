@@ -96,7 +96,6 @@ export function createPlanStorageAPI(
 
         writers.objects.push(writerPromise as Promise<AnyObjectCreation>);
 
-        // The "await" allows a complete async. stacktrace (in V8 at least)
         return await writerPromise;
     }
 
@@ -116,7 +115,6 @@ export function createPlanStorageAPI(
 
         writers.objectsBulk.push(writerPromise as Promise<AnyObjectCreation[]>);
 
-        // The "await" allows a complete async. stacktrace (in V8 at least)
         return await writerPromise;
     }
 
@@ -136,7 +134,6 @@ export function createPlanStorageAPI(
 
         writers.objects.push(writerPromise);
 
-        // The "await" allows a complete async. stacktrace (in V8 at least)
         return await writerPromise;
     }
 
@@ -184,24 +181,24 @@ export function createPlanStorageAPI(
     }
 
     const api: WriteStorageApi = {
-        storeUTF8Clob: function(str: string): Promise<FileCreation> {
+        storeUTF8Clob(str: string): Promise<FileCreation> {
             const writerPromise = storeUTF8Clob(str);
             writers.clobs.push(writerPromise);
             return writerPromise;
         },
-        storeArrayBufferAsBlob: function(arrayBuffer: ArrayBuffer): Promise<FileCreation> {
+        storeArrayBufferAsBlob(arrayBuffer: ArrayBuffer): Promise<FileCreation> {
             const stream = createFileWriteStream();
             writers.blobs.push(stream.promise);
             stream.write(arrayBuffer);
             return stream.end();
         },
-        storeBase64StringAsBlob: function(base64Str: string): Promise<FileCreation> {
+        storeBase64StringAsBlob(base64Str: string): Promise<FileCreation> {
             const stream = createFileWriteStream('base64');
             writers.blobs.push(stream.promise);
             stream.write(base64Str);
             return stream.end();
         },
-        createFileWriteStream: function<E extends undefined | 'base64' | 'utf8' = undefined>(
+        createFileWriteStream<E extends undefined | 'base64' | 'utf8' = undefined>(
             encoding?: E
         ): SimpleWriteStream<E> {
             const stream = createFileWriteStream(encoding);
@@ -218,7 +215,7 @@ export function createPlanStorageAPI(
         storeUnversionedObject,
         storeUnversionedObjects,
         storeVersionedObject,
-        storeObject: function<T extends OneObjectTypes>(obj: T): Promise<AnyObjectCreation> {
+        storeObject<T extends OneObjectTypes>(obj: T): Promise<AnyObjectCreation> {
             return isVersionedObjectType(obj.type)
                 ? storeVersionedObject(obj as OneVersionedObjectTypes)
                 : storeUnversionedObject(obj as OneUnversionedObjectTypes);

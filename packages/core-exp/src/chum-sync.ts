@@ -99,6 +99,7 @@ export interface ChumSyncOptions {
 }
 
 import {Chum, Reference, ReferenceToBlob, SHA256Hash, WebsocketStatistics} from '@OneCoreTypes';
+import {createError} from './errors';
 import {createChumExporter} from './chum-exporter';
 import {createChumImporter} from './chum-importer';
 import {createMessageBus} from './message-bus';
@@ -188,7 +189,7 @@ export async function createObjects(
     }: ChumSyncOptions
 ): Promise<VersionedObjectResult<Chum>> {
     if (keepRunning && !isFunction(getStopFunction)) {
-        throw new Error('Missing parameter getStopFunction (required when keepRunning=true)');
+        throw createError('Missing parameter getStopFunction (required when keepRunning=true)');
     }
 
     MessageBus.send(
@@ -357,6 +358,5 @@ export async function createObjects(
 
     chumEnded = true;
 
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await WriteStorage.storeVersionedObject(chumObj);
 }

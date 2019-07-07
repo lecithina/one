@@ -561,6 +561,7 @@ import {
     ReferenceToId,
     SHA256Hash
 } from '@OneCoreTypes';
+import {createError} from './errors';
 import {
     createManyObjectsThroughImpurePlan,
     createManyObjectsThroughPurePlan,
@@ -701,7 +702,7 @@ export async function getTextFile(hash: SHA256Hash): Promise<string> {
     const contents = await readUTF8TextFile(hash);
 
     if (contents.startsWith(MICRODATA_START)) {
-        throw new TypeError(`File ${hash} seems to be ONE object microdata`);
+        throw createError(`File ${hash} seems to be ONE object microdata`);
     }
 
     return contents;
@@ -727,7 +728,7 @@ export async function getObjectAsMicrodata(hash: SHA256Hash): Promise<string> {
         return contents;
     }
 
-    throw new TypeError(`File ${hash} is not ONE object microdata`);
+    throw createError(`File ${hash} is not ONE object microdata`);
 }
 
 /**
@@ -738,7 +739,7 @@ export async function getObjectAsMicrodata(hash: SHA256Hash): Promise<string> {
  * @param {string} filename - With full path
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<boolean>}
- * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {Error} Throws a `Error` if no filename is given
  */
 export {exists};
 
@@ -781,7 +782,7 @@ export {listAllObjectHashes};
  * @function
  * @param {string} filename
  * @returns {Promise<string>}
- * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {Error} Throws a `Error` if no filename is given
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
@@ -818,7 +819,7 @@ export {getObject};
  * constant from ONE object recipes for any ONE object, or an array of those names.
  * @returns {Promise<OneObjectTypes>} Resolves with a ONE object created from the contents of the
  * file referenced by "hash" - if possible. The promise is rejected with an Error whose name
- * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
+ * property is set to "FileNotFoundError" if the object does not exist, or with a Error if it
  * is of the wrong type.
  */
 export {getObjectWithType};
@@ -846,7 +847,7 @@ export {getObjectWithType};
  *
  * For ONE objects and CLOBs:
  * - 'utf8': UTF-8 string stream of UTF-8 contents
- * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
+ * @throws {Error} Throws a synchronous `Error` if no filename is given
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
@@ -865,7 +866,7 @@ export {createFileReadStream};
  * @param {SHA256Hash} idHash - Hash of a ONE ID object
  * @param {OneVersionedObjectTypeNames|OneVersionedObjectTypeNames[]} [type='*'] - Any one of the
  * type string constant from ONE object recipes for a versioned object. If a type name or an
- * array of type names are provided the object must be of this type or a `TypeError` will be
+ * array of type names are provided the object must be of this type or a `Error` will be
  * thrown, if the parameter is left undefined or set to '*' (the default) no type check will be
  * performed.
  * @param {number} [index=-1] - An optional zero-based integer index (0, 1,...) in the version map
@@ -874,7 +875,7 @@ export {createFileReadStream};
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
  * @returns {Promise<VersionedObjectResult<T>>} The promise is rejected with an Error whose name
- * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
+ * property is set to "FileNotFoundError" if the object does not exist, or with a Error if it
  * is of the wrong type.
  */
 export {getObjectByIdHash};
@@ -898,7 +899,7 @@ export {getObjectByIdHash};
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
  * @returns {Promise<VersionedObjectResult<T>>} The promise is rejected with an Error whose name
- * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
+ * property is set to "FileNotFoundError" if the object does not exist, or with a Error if it
  * is of the wrong type.
  */
 export {getObjectByIdObj};
@@ -973,8 +974,6 @@ export async function listVersionsByIdObj(
     obj: Readonly<OneVersionedObjectTypes>
 ): Promise<VersionMapEntry[]> {
     const idHash = await calculateIdHashOfObj(obj);
-
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await getAllVersionMapEntries(idHash);
 }
 

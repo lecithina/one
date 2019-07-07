@@ -141,8 +141,8 @@ describe('Microdata to ID-hash tests', () => {
       await MicrodataToIdHash.extractIdObject(imploded);
       (0, _chai.expect)(false, 'Function should have thrown an error').to.be.true;
     } catch (error) {
-      (0, _chai.expect)(error, error).to.be.instanceof(TypeError);
-      (0, _chai.expect)(error.message).to.equal('Boo!');
+      (0, _chai.expect)(error, error).to.be.instanceof(Error);
+      (0, _chai.expect)(error.message).to.include('Boo!');
     }
   });
   it.skip('should throw an error when used on imploded objects with nested ID property', async () => {
@@ -152,8 +152,8 @@ describe('Microdata to ID-hash tests', () => {
       await MicrodataToIdHash.extractIdObject(imploded);
       (0, _chai.expect)(false, 'Function should have thrown an error').to.be.true;
     } catch (error) {
-      (0, _chai.expect)(error, error).to.be.instanceof(TypeError);
-      (0, _chai.expect)(error.message).to.equal('Boo!');
+      (0, _chai.expect)(error, error).to.be.instanceof(Error);
+      (0, _chai.expect)(error.message).to.include('Boo!');
     }
   });
   after(() => StorageTestInit.deleteTestDB());

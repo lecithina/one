@@ -37,6 +37,7 @@ import {
     SHA256Hash,
     ValueTypeStrings
 } from '@OneCoreTypes';
+import {createError} from '../errors';
 import {InteractivePlanApi} from '../plan';
 import {CORE_RECIPES, ORDERED_BY} from '../recipes';
 import {FileCreation} from '../storage';
@@ -186,18 +187,18 @@ export function isHash(thing: unknown): thing is SHA256Hash {
 
 /**
  * The function returns the given value after making sure it is a SHA-256 hexadecimal string. It
- * throws a TypeError if this is not the case.
+ * throws a Error if this is not the case.
  * @static
  * @param {*} thing
  * @returns {SHA256Hash}
- * @throws {TypeError}
+ * @throws {Error}
  */
 export function ensureHash(thing: unknown): SHA256Hash {
     if (isHash(thing)) {
         return thing as SHA256Hash;
     }
 
-    throw new TypeError(`Value "${stringify(thing)}" is not a SHA-256 hash`);
+    throw createError(`Value "${stringify(thing)}" is not a SHA-256 hash`);
 }
 
 /**
@@ -258,34 +259,34 @@ export function isReferenceToClob(thing: unknown): thing is ReferenceToClob {
 
 /**
  * The function returns the given value after making sure it is a ONE Reference object to a
- * concrete versioned or unversioned object. It throws a TypeError if this is not the case.
+ * concrete versioned or unversioned object. It throws a Error if this is not the case.
  * @static
  * @param {*} thing
  * @returns {Reference} Returns the ONE Reference object
- * @throws {TypeError}
+ * @throws {Error}
  */
 export function ensureReferenceObject(thing: unknown): Reference {
     if (isReferenceObject(thing)) {
         return thing as Reference;
     }
 
-    throw new TypeError(`Value "${stringify(thing)}" is not a ONE Reference object`);
+    throw createError(`Value "${stringify(thing)}" is not a ONE Reference object`);
 }
 
 /**
  * The function returns the given value after making sure it is a ONE ID Reference object. It
- * throws a TypeError if this is not the case.
+ * throws a Error if this is not the case.
  * @static
  * @param {*} thing
  * @returns {ReferenceToId} Returns the ONE ID Reference object
- * @throws {TypeError}
+ * @throws {Error}
  */
 export function ensureReferenceToIdect(thing: unknown): ReferenceToId {
     if (isReferenceToId(thing)) {
         return thing as ReferenceToId;
     }
 
-    throw new TypeError(`Value "${stringify(thing)}" is not a ONE ReferenceToId object`);
+    throw createError(`Value "${stringify(thing)}" is not a ONE ReferenceToId object`);
 }
 
 /**
@@ -421,7 +422,7 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
     // For TS: We know we hard-coded that recipe in core-types.js - and if it is not there a
     // crash further down is okay anyway.
     if (recipeRecipeObj === undefined) {
-        throw new Error('No "Recipe" recipe');
+        throw createError('No "Recipe" recipe');
     }
 
     // "Meta": Recipes are themselves described in a "Recipe" object. It has a property called
@@ -430,7 +431,7 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
     const recipeRulesRule = recipeRecipeObj.rule.find(rule => rule.itemprop === 'rule');
 
     if (recipeRulesRule === undefined || recipeRulesRule.rule === undefined) {
-        throw new Error('Cannot find the nested RecipeRule objects array in Recipe recipe');
+        throw createError('Cannot find the nested RecipeRule objects array in Recipe recipe');
     }
 
     return new Map(
@@ -464,7 +465,7 @@ export function getObjTypeName(o: unknown): string {
  * to produce more useful error messages
  * @param {boolean} [isNested]
  * @returns {RecipeRule} Returns the RecipeRule ONE object
- * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
+ * @throws {Error} Throws a Error when there is an error in the recipe that our
  * (incomplete) tests detect
  */
 function ensureRecipeRule(
@@ -474,20 +475,20 @@ function ensureRecipeRule(
     isNested: boolean = false
 ): RecipeRule {
     if (!isObject(thing)) {
-        throw new TypeError(`Not an object but "${typeof thing}"`);
+        throw createError(`Not an object but "${typeof thing}"`);
     }
 
     // Not very flexible but since it complicates the parser, as long as this feature is not
     // urgently needed we place this restriction.
     if (isNested && thing.isId !== undefined) {
-        throw new TypeError(`Rule #${index} "isId" is set but not allowed in a nested rule`);
+        throw createError(`Rule #${index} "isId" is set but not allowed in a nested rule`);
     }
 
     // Make sure there are no additional properties that we don't know (and therefore would not
     // otherwise check)
     for (const prop of Object.keys(thing)) {
         if (!RECIPE_RULE_PROPERTIES.has(prop)) {
-            throw new TypeError(`Rule #${index} has an unknown property ${prop}`);
+            throw createError(`Rule #${index} has an unknown property ${prop}`);
         }
     }
 
@@ -499,9 +500,7 @@ function ensureRecipeRule(
             }
 
             // This only catches "itemprop", the only mandatory RecipeRule property (right now)
-            throw new TypeError(
-                `Rule #${index}: "${prop}" is missing but is not marked as optional`
-            );
+            throw createError(`Rule #${index}: "${prop}" is missing but is not marked as optional`);
         }
 
         if (
@@ -513,19 +512,19 @@ function ensureRecipeRule(
             valueType !== 'Set' &&
             typeof thing[prop] !== valueType
         ) {
-            throw new TypeError(
+            throw createError(
                 `Rule #${index}: "${prop}" must be ${valueType} but is ${typeof thing[prop]}`
             );
         }
 
         if (valueType === 'Map' && getObjTypeName(thing[prop]) !== 'Map') {
-            throw new TypeError(
+            throw createError(
                 `Rule #${index}: "${prop}" must be a Map but is ${getObjTypeName(thing[prop])}`
             );
         }
 
         if (valueType === 'Set' && getObjTypeName(thing[prop]) !== 'Set') {
-            throw new TypeError(
+            throw createError(
                 `Rule #${index}: "${prop}" must be a Set but is ${getObjTypeName(thing[prop])}`
             );
         }
@@ -536,13 +535,13 @@ function ensureRecipeRule(
     // checker (rightly) insists on this check for existence.
     if (isString(thing.itemprop) && /[<>\s]+/.test(thing.itemprop)) {
         // Very basic check: We only guard against HTML-breaking characters "<", ">", and whitespace
-        throw new TypeError(
+        throw createError(
             `Rule #${index}: mandatory "itemprop" must not contain <, > or whitespace`
         );
     }
 
     if (thing.list !== undefined && !LIST_OPTIONS_VALUES.has(thing.list as any)) {
-        throw new TypeError(
+        throw createError(
             '"list" must be one of undefined, ' +
                 String(Array.from(LIST_OPTIONS_VALUES)) +
                 ' but is ' +
@@ -551,7 +550,7 @@ function ensureRecipeRule(
     }
 
     if (thing.isId && thing.optional) {
-        throw new TypeError(
+        throw createError(
             '"isId" and "optional" cannot both be true since ID properties are mandatory'
         );
     }
@@ -560,7 +559,7 @@ function ensureRecipeRule(
         (thing.hashLink && objType !== 'Reference') ||
         (thing.idLink && objType !== 'ReferenceToId')
     ) {
-        throw new TypeError(
+        throw createError(
             '"hashLink" and/or "idLink" is used, but links to ONE objects - versioned or' +
                 ' unversioned - must be done using the builtin "Reference" object type.\n' +
                 'rule: ' +
@@ -570,11 +569,11 @@ function ensureRecipeRule(
 
     // Checking against hashLink/idLink is unnecessary because they are disallowed above
     if (thing.clobLink && thing.blobLink) {
-        throw new TypeError('Only one of "clobLink" or "blobLink" can be true');
+        throw createError('Only one of "clobLink" or "blobLink" can be true');
     }
 
     if (thing.name !== undefined && thing.inheritFromNamedRule !== undefined) {
-        throw new TypeError('Only one of "name" or "inheritFromNamedRule" can be used in one rule');
+        throw createError('Only one of "name" or "inheritFromNamedRule" can be used in one rule');
     }
 
     if (
@@ -584,7 +583,7 @@ function ensureRecipeRule(
             // recipe registration", when a type is mentioned that is not yet registered
             !Array.from(thing.referenceTo).every(type => isString(type)))
     ) {
-        throw new TypeError(
+        throw createError(
             `Rule #${index}: "referenceTo" must be a Set of ONE object type strings or "*",\n` +
                 'but it is currently set to ' +
                 `${String(thing.referenceTo)} (${getObjTypeName(thing.referenceTo)})`
@@ -597,7 +596,7 @@ function ensureRecipeRule(
             // Should be <OneVersionedObjectTypes | '*'> but we only check for string
             !Array.from(thing.idReferenceTo).every(type => isString(type)))
     ) {
-        throw new TypeError(
+        throw createError(
             `Rule #${index}: "idReferenceTo" must be a Set of ONE object type strings or "*",\n` +
                 'but it is currently set to ' +
                 `${String(thing.idReferenceTo)} (${getObjTypeName(thing.idReferenceTo)})`
@@ -605,7 +604,7 @@ function ensureRecipeRule(
     }
 
     if (thing.blobReference !== undefined && typeof thing.blobReference !== 'boolean') {
-        throw new TypeError(
+        throw createError(
             `Rule #${index}: "blobReference" must be boolean,\n` +
                 'but it is currently set to ' +
                 `${String(thing.blobReference)} (${getObjTypeName(thing.blobReference)})`
@@ -613,7 +612,7 @@ function ensureRecipeRule(
     }
 
     if (thing.clobReference !== undefined && typeof thing.clobReference !== 'boolean') {
-        throw new TypeError(
+        throw createError(
             `Rule #${index}: "clobReference" must be boolean,\n` +
                 'but it is currently set to ' +
                 `${String(thing.clobReference)} (${getObjTypeName(thing.clobReference)})`
@@ -629,20 +628,20 @@ function ensureRecipeRule(
     }
 
     if (refCount > 1) {
-        throw new TypeError(
+        throw createError(
             `Rule #${index}: Only one of "referenceTo", "blobReference", "clobReference", "idReferenceTo" can be used`
         );
     }
 
     if (thing.valueType !== undefined && !JS_TYPE_STRINGS.has(thing.valueType as any)) {
-        throw new TypeError(
+        throw createError(
             `Rule #${index}: optional "valueType" must be one of ` +
                 `${Array.from(JS_TYPE_STRINGS).join(',')} but is ${String(thing.valueType)}`
         );
     }
 
     if (thing.valueType === 'object' && thing.list !== undefined) {
-        throw new TypeError(
+        throw createError(
             `Rule #${index}: when "valueType" is "object" (i.e. JSON) also setting "list" ` +
                 'is useless: You get the entire array stored anyway, just as a single value (JSON); ' +
                 stringify(thing)
@@ -654,14 +653,14 @@ function ensureRecipeRule(
         thing.valueType !== undefined &&
         thing.valueType !== 'string'
     ) {
-        throw new TypeError(
+        throw createError(
             `Rule #${index}: "regexp" can only be used on properties with string values ` +
                 stringify(thing)
         );
     }
 
     if (thing.regexp !== undefined && getObjTypeName(thing.regexp) !== 'RegExp') {
-        throw new TypeError(`Rule #${index}: "regexp" is not a RegExp object` + stringify(thing));
+        throw createError(`Rule #${index}: "regexp" is not a RegExp object` + stringify(thing));
     }
 
     // RECURSION: Rules for a nested object or an array of nested objects, depending on thing.list
@@ -675,7 +674,7 @@ function ensureRecipeRule(
             )
         )
     ) {
-        throw new TypeError(
+        throw createError(
             `Rule #${index}: optional "rule" must be non-empty array of RecipeRule objects;\n` +
                 '  Property "rule": ' +
                 stringify(thing.rule)
@@ -688,7 +687,7 @@ function ensureRecipeRule(
         Array.isArray(thing.rule) &&
         !Object.keys(thing).every(prop => ALLOWED_WITH_NESTED_RULES.has(prop as any))
     ) {
-        throw new TypeError(
+        throw createError(
             `Rule #${index}: "rule" can only be combined with [${Array.from(
                 ALLOWED_WITH_NESTED_RULES
             ).join(', ')}]; All keys: [${Object.keys(thing).join(', ')}]`
@@ -720,7 +719,7 @@ function checkItempropsForDuplicates(rules: ReadonlyArray<RecipeRule>): void {
     // anyway, and order does not matter
     for (const rule of rules) {
         if (seen.has(rule.itemprop)) {
-            throw new TypeError(`"${rule.itemprop}" found more than once in rules`);
+            throw createError(`"${rule.itemprop}" found more than once in rules`);
         }
 
         seen.add(rule.itemprop);
@@ -737,29 +736,29 @@ function checkItempropsForDuplicates(rules: ReadonlyArray<RecipeRule>): void {
  * @static
  * @param {*} thing
  * @returns {Recipe} Returns the Recipe ONE object
- * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
+ * @throws {Error} Throws a Error when there is an error in the recipe that our
  * (incomplete) tests detect
  */
 export function ensureRecipeObj(thing: unknown): Recipe {
     if (!isObject(thing)) {
-        throw new TypeError(`Not an object but "${typeof thing}"`);
+        throw createError(`Not an object but "${typeof thing}"`);
     }
 
     if (thing.type !== 'Recipe') {
-        throw new TypeError(`Not a "Recipe" object but "${String(thing.type)}"`);
+        throw createError(`Not a "Recipe" object but "${String(thing.type)}"`);
     }
 
     const recipeName = thing.name;
 
     if (!isString(recipeName) || recipeName === '' || /[<>\s]+/.test(recipeName)) {
         // Very basic check: We only guard against HTML-breaking characters "<", ">" and whitespace
-        throw new TypeError(
+        throw createError(
             `Type "${String(recipeName)}" must not be empty or contain <, > or whitespace`
         );
     }
 
     if (!Array.isArray(thing.rule)) {
-        throw new TypeError(`Recipe for "${recipeName}" must be array of RecipeRule`);
+        throw createError(`Recipe for "${recipeName}" must be array of RecipeRule`);
     }
 
     // Catch errors to add the whole recipe object to the error output. Otherwise the caller
@@ -787,7 +786,7 @@ export function ensureRecipeObj(thing: unknown): Recipe {
  * @static
  * @param {*} thing - Data e.g. from a network connection expected to be of format SHA256Hash[]
  * @returns {SHA256Hash[]} Returns the data now confirmed to be of type Array of SHA256Hash
- * @throws {TypeError} Throws a TypeError when the given data is not an array of (only) SHA-256
+ * @throws {Error} Throws a Error when the given data is not an array of (only) SHA-256
  * hashes
  */
 export function ensureArrayOfSHA256Hash(thing: unknown): SHA256Hash[] {
@@ -795,5 +794,5 @@ export function ensureArrayOfSHA256Hash(thing: unknown): SHA256Hash[] {
         return thing as SHA256Hash[];
     }
 
-    throw new TypeError('Expected Array<{hash,boolean}>, got ' + stringify(thing));
+    throw createError('Expected Array<{hash,boolean}>, got ' + stringify(thing));
 }

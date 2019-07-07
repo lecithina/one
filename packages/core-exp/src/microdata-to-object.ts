@@ -198,6 +198,7 @@ import {
     OneObjectTypes,
     RecipeRule
 } from '@OneCoreTypes';
+import {createError} from './errors';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {isHash, isString} from './util/type-checks';
 
@@ -411,13 +412,13 @@ export function parseValue(rule: RecipeRule, CONTEXT: ParseContext): unknown {
     const valueStr = CONTEXT.html.slice(valueStart, valueEnd);
 
     if (isHashLink && !isHash(valueStr)) {
-        throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${valueStr}"`);
+        throw createError(`Property "${rule.itemprop}" is not a valid hash: "${valueStr}"`);
     }
 
     if (!CONTEXT.html.startsWith(endStr, CONTEXT.position + startStrLen + valueStr.length)) {
         // This function does not throw an exception if it cannot find anything at all, but
         // if it finds the start string then it is clear there must be the appropriate end tag.
-        throw new Error(
+        throw createError(
             `Expected end tag ${endStr} not found at ${CONTEXT.position + startStrLen}`
         );
     }
@@ -434,7 +435,7 @@ export function parseValue(rule: RecipeRule, CONTEXT: ParseContext): unknown {
         // Skip RegExp test if the value is optional and undefined
         ((value === undefined && rule.optional) || !rule.regexp.test(value))
     ) {
-        throw new TypeError(`Value "${value}" does not match RegExp ${rule.regexp.toString()}`);
+        throw createError(`Value "${value}" does not match RegExp ${rule.regexp.toString()}`);
     }
 
     CONTEXT.position += startStrLen + valueStr.length + endStr.length;
@@ -513,7 +514,7 @@ function parseNestedData(
                   parseArrayOfValues(actualRule, CONTEXT);
 
         if (value === undefined && actualRule.optional !== true) {
-            throw new Error(
+            throw createError(
                 `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
             );
         }
@@ -527,7 +528,7 @@ function parseNestedData(
     const endStr = '</span>';
 
     if (!CONTEXT.html.startsWith(endStr, CONTEXT.position)) {
-        throw new Error(
+        throw createError(
             `Expected end-tag ${endStr} not found (position: ${CONTEXT.position}), Microdata: ${CONTEXT.html}`
         );
     }
@@ -577,7 +578,7 @@ export function parseData<K extends OneObjectTypeNames>(
                   parseArrayOfValues(actualRule, CONTEXT);
 
         if (value === undefined && actualRule.optional !== true) {
-            throw new Error(
+            throw createError(
                 `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
             );
         }
@@ -617,7 +618,7 @@ function parseHeaderMain<K extends OneObjectTypeNames>(
     // 2) For top-level objects only when the caller of the module-export convert function
     //    included a type string
     if (expectedType && !(expectedType.has(type as any) || expectedType.has('*'))) {
-        throw new TypeError(
+        throw createError(
             `Expected type ${Array.from(expectedType).toString()}, got ${type};\nMicrodata: ${
                 CONTEXT.html
             }`
@@ -646,7 +647,7 @@ function parseInnerHeader<K extends OneObjectTypeNames>(
     CONTEXT: ParseContext
 ): void | K {
     if (itemprop === undefined) {
-        throw new TypeError('Parameter "itemprop" is undefined');
+        throw createError('Parameter "itemprop" is undefined');
     }
 
     // The type is the last word in the URL value of attribute "itemtype":
@@ -703,7 +704,7 @@ export function parseHeader<K extends OneObjectTypeNames>(
 
     if (!CONTEXT.html.startsWith(startStr, 0)) {
         // This is the outermost span tag, no excuses...
-        throw new TypeError('This does not look like valid ONE microdata: ' + CONTEXT.html);
+        throw createError('This does not look like valid ONE microdata: ' + CONTEXT.html);
     }
 
     CONTEXT.position += startStr.length;
@@ -743,7 +744,7 @@ function parseObjectMain<K extends OneObjectTypeNames>(
     const endStr = '</span>';
 
     if (!CONTEXT.html.startsWith(endStr, CONTEXT.position)) {
-        throw new Error(
+        throw createError(
             `Expected end-tag ${endStr} not found (position: ${CONTEXT.position}), Microdata: ${CONTEXT.html}`
         );
     }
@@ -859,14 +860,14 @@ export function convertMicrodataToObject<K extends OneObjectTypeNames>(
  * @param {string} html - One object in HTML (MicroData) representation
  * @param {(OneObjectTypeNames|OneObjectTypeNames[])} [expectedType] - An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
- * `TypeError` when attempting to parse the microdata. Leaving this parameter undefined or
+ * `Error` when attempting to parse the microdata. Leaving this parameter undefined or
  * setting it to '*' disables the type check.
  * @returns {OneObjectTypes} Returns the Javascript object version of the parsed microdata
- * @throws {(Error|TypeError)}
+ * @throws {(Error|Error)}
  */
 export function convertMicrodataToObject(html: string, expectedType: any = '*'): OneObjectTypes {
     if (html === undefined) {
-        throw new TypeError('Mandatory string parameter (HTML) missing');
+        throw createError('Mandatory string parameter (HTML) missing');
     }
 
     const CONTEXT: ParseContext = {
@@ -886,7 +887,7 @@ export function convertMicrodataToObject(html: string, expectedType: any = '*'):
     // automatically for whatever reason, but this would make the SHA-256 hash that the given
     // type and data are expected to have invalid.
     if (CONTEXT.position < html.length) {
-        throw new Error(`Failed to parse ${html.length - CONTEXT.position} characters`);
+        throw createError(`Failed to parse ${html.length - CONTEXT.position} characters`);
     }
 
     return obj;

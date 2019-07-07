@@ -17,13 +17,13 @@ import {FileCreation} from '../storage';
 import {
     createTempFileName,
     CREATION_STATUS,
-    decorateAsFileNotFoundError,
     SimpleReadStream,
     SimpleWriteStream
 } from '../storage-base-common';
 import {createEventSource} from '../util/event-source';
 import {createTrackingPromise} from '../util/promise';
 import {getStorageDirForFileType} from './storage-base';
+import {createError} from '../errors';
 
 const {exists: fileExists, hash: createHash, mv, readStream, writeStream, unlink} = RNFetchBlob.fs;
 
@@ -77,7 +77,7 @@ export function createFileReadStream(
  * For ONE objects and CLOBs:
  * - 'utf8': UTF-8 string stream of UTF-8 contents
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
- * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
+ * @throws {Error} Throws a synchronous `Error` if no filename is given
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  */
@@ -85,9 +85,8 @@ export function createFileReadStream(
     hash: SHA256Hash,
     encoding?: undefined | 'base64' | 'utf8' // This platform has no true binary streams
 ): SimpleReadStream<any> {
-    // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
-        throw new TypeError('No filename given');
+        throw createError('SST-CR1');
     }
 
     // The function throws an error if it gets no or a wrong encoding
@@ -112,7 +111,7 @@ export function createFileReadStream(
         }
 
         if (newSize > 1) {
-            throw new Error('Only one event listener allowed');
+            throw createError('SST-CR2');
         }
 
         if (newSize === 0) {
@@ -125,9 +124,9 @@ export function createFileReadStream(
 
     stream.onError((err: NodeJS.ErrnoException) => {
         if (err.code === 'ENOENT') {
-            streamTracker.reject(decorateAsFileNotFoundError(new Error(), hash, 'objects'));
+            createError('SST-CR3', {name: 'FileNotFoundError', filename: hash});
         } else {
-            streamTracker.reject(err);
+            streamTracker.reject(createError('SST-CR4', err));
         }
     });
 
@@ -170,7 +169,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
     encoding?: E
 ): SimpleWriteStream<E> {
     if (encoding === undefined) {
-        throw new Error('encoding is undefined: ReactNative platform has no binary streams');
+        throw createError('encoding is undefined: ReactNative platform has no binary streams');
     }
 
     // Generate a random name for the temporary file by creating a random number sequence of
@@ -208,7 +207,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
                 .catch((ignore: any) => undefined)
                 .then(() => {
                     // Send the notifications only now after cleanup
-                    streamTracker.reject(err);
+                    streamTracker.reject(createError('SST-CW4', err));
                 });
         });
     }
@@ -216,7 +215,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
     async function cancelFn(): Promise<void> {
         // Different points of view: For 3rd party listeners on the stream promise follow-up
         // errors don't matter, for them the cancellation of the stream itself is the error.
-        streamTracker.reject(new Error('Write stream was canceled'));
+        streamTracker.reject(createError('SST-CAN'));
 
         // Orderly end: Just finish with whatever we got thus far and then remove the temporary
         // stream file
@@ -259,7 +258,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
             // Tell caller of end()
             return result;
         } catch (err) {
-            streamTracker.reject(err);
+            streamTracker.reject(createError('SST-WEND', err));
             throw err;
         }
     }

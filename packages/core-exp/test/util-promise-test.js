@@ -35,7 +35,7 @@ describe('Promise helpers tests', () => {
     }));
     (0, _chai.expect)(result).to.deep.equal({
       isError: true,
-      msg: 'Timeout: TXT'
+      msg: 'UPR-TO: Timeout: TXT'
     });
     result = await PromiseUtils.timeout(1, makeDelayedRejectingPromise(), 'MSG').catch(err => ({
       isError: err instanceof Error,
@@ -43,7 +43,7 @@ describe('Promise helpers tests', () => {
     }));
     (0, _chai.expect)(result).to.deep.equal({
       isError: true,
-      msg: 'Timeout: MSG'
+      msg: 'UPR-TO: Timeout: MSG'
     });
   });
   it('should serialize sequentially added functions', async () => {

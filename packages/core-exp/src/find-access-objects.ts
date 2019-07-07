@@ -11,6 +11,7 @@
  */
 
 import {Access, IdAccess, ReferenceToId, SHA256Hash} from '@OneCoreTypes';
+import {createError} from './errors';
 import {concatArrays, flat} from './util/function';
 import {getAllValuesLinkingMostCurrent, HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {isHash} from './util/type-checks';
@@ -88,7 +89,7 @@ export async function findForPerson(
     createdAfter?: number
 ): Promise<HashAndIdHashAndTimestamp[]> {
     if (!isHash(personIdHash)) {
-        throw new TypeError('Invalid "personIdHash" parameter: ' + String(personIdHash));
+        throw createError('Invalid "personIdHash" parameter: ' + String(personIdHash));
     }
 
     // NOTE: Reverse map naming is explained in reverse-map-updater.js (names are used below)

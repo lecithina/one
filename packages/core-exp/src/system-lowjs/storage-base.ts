@@ -22,6 +22,7 @@
  */
 
 import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {createError} from '../errors';
 import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
 import {
     access,
@@ -39,11 +40,7 @@ import {
 } from 'fs';
 import {join} from 'path';
 import {createCryptoHash} from './crypto-helpers';
-import {
-    CREATION_STATUS,
-    decorateAsFileNotFoundError,
-    StorageDirTypes
-} from '../storage-base-common';
+import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
 import {isHash} from '../util/type-checks';
 import {getTypeFromMicrodata} from '../util/object';
 
@@ -68,7 +65,7 @@ const STORAGE_DIR: Record<string, string> = {
  */
 export function getStorageDirForFileType(type: StorageDirTypes): string {
     if (STORAGE_DIR.objects === '') {
-        throw new Error('Storage not initialized');
+        throw createError('Storage not initialized');
     }
 
     return STORAGE_DIR[type];
@@ -180,7 +177,7 @@ function fileExists(file: string): Promise<boolean> {
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @param {string} [directory]
  * @returns {Promise<undefined>}
- * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
+ * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
 export async function initStorage(
     instanceIdHash: SHA256Hash,
@@ -189,11 +186,11 @@ export async function initStorage(
     directory?: string
 ): Promise<void> {
     if (directory === undefined) {
-        throw new TypeError('Required parameter "directory" is missing');
+        throw createError('Required parameter "directory" is missing');
     }
 
     if (!isHash(instanceIdHash)) {
-        throw new TypeError('The first parameter is not a hash');
+        throw createError('The first parameter is not a hash');
     }
 
     // In case we get a slash-using path string, normalize for the current platform
@@ -207,7 +204,7 @@ export async function initStorage(
     const instanceExists = await fileExists(join(normalizedBaseDir));
 
     if (!instanceExists && !createIfMissing) {
-        throw new Error('Storage directory does not exist');
+        throw createError('Storage directory does not exist');
     }
 
     // Prepend the given directory to the already chosen sub-directory names. The storage space
@@ -239,7 +236,7 @@ export async function initStorage(
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<string>} Resolves with a string. The promise is rejected if the file does
  * not exist.
- * @throws {TypeError} Rejects with a `TypeError` if no filename is given
+ * @throws {Error} Rejects with a `Error` if no filename is given
  * @throws {Error} Rejects with an Error object whose name property is set to `FileNotFoundError`
  * if the file cannot be found
  */
@@ -248,9 +245,8 @@ export function readUTF8TextFile(
     type: StorageDirTypes = 'objects'
 ): Promise<string> {
     return new Promise((resolve, reject) => {
-        // Thrown inside the promise because this could legitimately happen outside of development.
         if (filename === undefined) {
-            throw new TypeError('No filename given');
+            throw createError('SB-READ1');
         }
 
         // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
@@ -259,9 +255,9 @@ export function readUTF8TextFile(
             // node.js functions don't send one. Then copy (only) the error code to the new
             // error.
             if (err && err.code === 'ENOENT') {
-                reject(decorateAsFileNotFoundError(new Error(), filename, type));
+                reject(createError('SB-READ2', {name: 'FileNotFoundError', filename, type}));
             } else if (err) {
-                reject(err);
+                reject(createError('SB-READ', err));
             } else {
                 resolve(contents);
             }
@@ -279,7 +275,7 @@ export function readUTF8TextFile(
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
- * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given
  */
 export function writeUTF8TextFile(
     contents: string,
@@ -287,13 +283,12 @@ export function writeUTF8TextFile(
     type: StorageDirTypes = 'objects'
 ): Promise<FileCreationStatus> {
     return new Promise((resolve, reject) => {
-        // Errors created inside the promise because this could legitimately happen in production.
         if (contents === undefined) {
-            throw new TypeError('No contents given');
+            throw createError('SB-WRITE1');
         }
 
         if (filename === undefined) {
-            throw new TypeError('No filename given');
+            throw createError('SB-WRITE2');
         }
 
         writeFile(
@@ -304,7 +299,7 @@ export function writeUTF8TextFile(
                 if (err && err.code === 'EEXIST') {
                     resolve(CREATION_STATUS.EXISTS);
                 } else if (err) {
-                    reject(err);
+                    reject(createError('SB-WRITE', err));
                 } else {
                     resolve(CREATION_STATUS.NEW);
                 }
@@ -326,7 +321,7 @@ export function writeUTF8TextFile(
  * @param {('version-maps' | 'reverse-maps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
- * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
 export function writeUTF8SystemMapFile(
@@ -335,19 +330,16 @@ export function writeUTF8SystemMapFile(
     type: 'version-maps' | 'reverse-maps'
 ): Promise<FileCreationStatus> {
     return new Promise((resolve, reject) => {
-        // Errors created inside the promise because this could legitimately happen in production.
         if (contents === undefined) {
-            throw new TypeError('No contents given');
+            throw createError('SB-WRITEM1');
         }
 
         if (filename === undefined) {
-            throw new TypeError('No filename given');
+            throw createError('SB-WRITEM2');
         }
 
         if (type !== 'reverse-maps' && type !== 'version-maps') {
-            throw new TypeError(
-                `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
-            );
+            throw createError('SB-WRITEM3', {type});
         }
 
         writeFile(
@@ -356,7 +348,7 @@ export function writeUTF8SystemMapFile(
             {flag: 'w'}, // 'w' - Override existing file
             err => {
                 if (err) {
-                    reject(err);
+                    reject(createError('SB-WRITEM', err));
                 } else {
                     resolve(CREATION_STATUS.NEW);
                 }
@@ -378,7 +370,7 @@ export function writeUTF8SystemMapFile(
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
- * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
 export function appendUTF8SystemMapFile(
@@ -387,25 +379,22 @@ export function appendUTF8SystemMapFile(
     type: 'reverse-maps' | 'version-maps'
 ): Promise<FileCreationStatus> {
     return new Promise((resolve, reject) => {
-        // Errors created inside the promise because this could legitimately happen in production.
         if (contents === undefined) {
-            throw new TypeError('No contents given');
+            throw createError('SB-APPEND1');
         }
 
         if (filename === undefined) {
-            throw new TypeError('No filename given');
+            throw createError('SB-APPEND2');
         }
 
         if (type !== 'reverse-maps' && type !== 'version-maps') {
-            throw new TypeError(
-                `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
-            );
+            throw createError('SB-APPEND3', {type});
         }
 
         // Silently creates the file if it does not exist
         appendFile(join(STORAGE_DIR[type], filename), contents, err => {
             if (err) {
-                reject(err);
+                reject(createError('SB-APPEND', err));
             } else {
                 resolve(CREATION_STATUS.NEW);
             }
@@ -426,7 +415,7 @@ export function appendUTF8SystemMapFile(
  * @param {number} [position=0]
  * @param {number} [length=100]
  * @returns {Promise<string>} Returns length characters of the contents of the given file.
- * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {Error} Throws a `Error` if no filename is given
  * @throws {Error} Throws an Error object whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  */
@@ -437,18 +426,23 @@ export function getNCharacters(
 ): Promise<string> {
     return new Promise((resolve, reject) => {
         if (filename === undefined) {
-            throw new TypeError('No filename given');
+            throw createError('SB-GETN1');
         }
 
         function createOnRead(fd: number): Parameters<typeof read>[5] {
             return <TBuffer extends BinaryData>(
-                _err: null | NodeJS.ErrnoException,
+                err: null | NodeJS.ErrnoException,
                 _read: number,
                 buf: TBuffer
             ): void => {
-                close(fd, err => {
-                    if (err) {
-                        reject(err);
+                if (err) {
+                    // Reject - but without "return" to execute the close()
+                    reject(createError('SB-GETN4', err));
+                }
+
+                close(fd, closeErr => {
+                    if (closeErr) {
+                        reject(createError('SB-GETN5', closeErr));
                     } else {
                         resolve(buf.toString('utf8'));
                     }
@@ -459,9 +453,9 @@ export function getNCharacters(
         function onOpen(err: null | NodeJS.ErrnoException, fd: number): void {
             // Only one of "err" or "fd" is set
             if (err && err.code === 'EEXIST') {
-                reject(decorateAsFileNotFoundError(new Error(), filename, 'objects'));
+                reject(createError('SB-GETN2', {name: 'FileNotFoundError', filename}));
             } else if (err) {
-                reject(err);
+                reject(createError('SB-GETN3', err));
             } else {
                 read(
                     fd,
@@ -483,11 +477,11 @@ export function getNCharacters(
  * @param {string} filename - With full path
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<boolean>}
- * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {Error} Throws a `Error` if no filename is given
  */
 export function exists(filename: string, type: StorageDirTypes = 'objects'): Promise<boolean> {
     if (filename === undefined) {
-        return Promise.reject(new TypeError('No filename given'));
+        return Promise.reject(createError('SB-EXISTS'));
     }
 
     return fileExists(join(STORAGE_DIR[type], filename));
@@ -501,7 +495,7 @@ export function listAllObjectHashes(): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject) => {
         readdir(STORAGE_DIR.objects, (err, files) => {
             if (err) {
-                reject(err);
+                reject(createError('SB-LH', err));
             } else {
                 resolve(
                     // No checks: We assume the storage state to be normal.
@@ -520,7 +514,7 @@ export function listAllIdHashes(): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject) => {
         readdir(STORAGE_DIR['version-maps'], (err, files) => {
             if (err) {
-                reject(err);
+                reject(createError('SB-LIH', err));
             } else {
                 resolve(
                     // No checks: We assume the storage state to be normal.
@@ -539,7 +533,7 @@ export function listAllReverseMapNames(): Promise<string[]> {
     return new Promise((resolve, reject) => {
         readdir(STORAGE_DIR['reverse-maps'], (err, files) => {
             if (err) {
-                reject(err);
+                reject(createError('SB-LM', err));
             } else {
                 resolve(files);
             }
@@ -576,7 +570,7 @@ export async function getFileType(hash: SHA256Hash): Promise<string | 'BINARY'> 
  */
 export async function storeUTF8Clob(str: string): Promise<FileCreation> {
     if (str === undefined || str.length === 0) {
-        throw new TypeError('String undefined or it has zero length');
+        throw createError('SB-STORE');
     }
 
     const hash = await createCryptoHash(str);
@@ -603,5 +597,5 @@ export async function storeUTF8Clob(str: string): Promise<FileCreation> {
 export function storeUnversionedObjects<T extends OneUnversionedObjectTypes>(
     _objs: ReadonlyArray<T>
 ): Promise<Array<UnversionedObjectResult<T>>> {
-    return Promise.reject(new Error('Not implemented'));
+    return Promise.reject(createError('SB-STUV'));
 }

@@ -54,6 +54,7 @@ interface ModuleCreationObj {
 }
 
 import {Module, SHA256Hash} from '@OneCoreTypes';
+import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {translateRealToVirtualPath} from './module-importer';
 import {getObjectByIdObj} from './storage-versioned-objects';
@@ -118,7 +119,7 @@ export function requireModule(name: string): unknown {
     const loaded = loadedModulesCache.get(translatedPath.replace(/\.js$/, ''));
 
     if (loaded === undefined) {
-        throw new Error(`No exports for ${name} (${translatedPath}) found.`);
+        throw createError(`No exports for ${name} (${translatedPath}) found.`);
     }
 
     return loaded.exports;
@@ -202,7 +203,6 @@ async function loadScript(
     const cached = scriptLoaderCache.get(moduleCodeHash);
 
     if (cached instanceof Promise) {
-        // The "await" allows a complete async. stacktrace (in V8 at least)
         return await cached;
     }
 
@@ -281,10 +281,9 @@ async function loadModuleFromOneStorage(name: string): Promise<LoadModule> {
     // "await"-ed function. The type system assumes "moduleObj" could be mutated by that
     // function so this check would be null and void for the loadScript() call below.
     if (moduleObj.code === undefined) {
-        throw new Error(`"code" is undefined in Module ${JSON.stringify(moduleObj)}`);
+        throw createError(`"code" is undefined in Module ${JSON.stringify(moduleObj)}`);
     }
 
-    // The cache for exports "loadedModulesExports" is set the
     const {exports: moduleExports} = await loadScript(moduleObj.code.hash, name);
 
     const result: LoadModule = {
@@ -385,9 +384,8 @@ async function loadModule(pathAndName: string): Promise<LoadModule> {
  */
 export async function load(name: string): Promise<LoadModule> {
     if (!isString(name)) {
-        throw new TypeError('Mandatory parameter "name" must be a string');
+        throw createError('Mandatory parameter "name" must be a string');
     }
 
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await serializeWithType('ModuleLoader.load', () => loadModule(name));
 }

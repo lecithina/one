@@ -55,6 +55,7 @@ export interface ImporterRequestFunctions {
 }
 
 import {OneObjectTypes, Recipe, SHA256Hash} from '@OneCoreTypes';
+import {createError} from './errors';
 import {AccessibleObjectsRequestOptions, MESSAGE_TYPES} from './chum-base';
 import {convertMicrodataToObject} from './microdata-to-object';
 import {addRecipeToRuntime} from './object-recipes';
@@ -215,7 +216,7 @@ export function createRequestFunctions(
         // use that value. Since this network-crossing traffic of values cannot be caught by
         // static type checks we add a dynamic type check.
         if (response !== undefined) {
-            throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
+            throw createError('Expected undefined, got ' + JSON.stringify(response));
         }
     }
 
@@ -231,7 +232,7 @@ export function createRequestFunctions(
         const response = await wsSend(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST, options);
 
         if (response !== undefined) {
-            throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
+            throw createError('Expected undefined, got ' + JSON.stringify(response));
         }
     }
 
@@ -244,7 +245,7 @@ export function createRequestFunctions(
         const microdata = await wsSend(MESSAGE_TYPES.RECIPE, type);
 
         if (!isString(microdata)) {
-            throw new TypeError(
+            throw createError(
                 'Expected ONE Recipe object microdata string, got ' + typeof microdata
             );
         }
@@ -287,7 +288,7 @@ export function createRequestFunctions(
         const microdata = await wsSend(MESSAGE_TYPES.GET_OBJECT, hash);
 
         if (!isString(microdata)) {
-            throw new TypeError('Expected ONE object microdata string, got ' + typeof microdata);
+            throw createError('Expected ONE object microdata string, got ' + typeof microdata);
         }
 
         // We check that we were told the correct hash. We don't use the hash that we could get back
@@ -296,7 +297,7 @@ export function createRequestFunctions(
         const calculatedHash = await createCryptoHash(microdata);
 
         if (calculatedHash !== hash) {
-            throw new Error(
+            throw createError(
                 `Microdata hash mismatch, expected: ${hash}, actual: ${calculatedHash}`
             );
         }
@@ -342,12 +343,12 @@ export function createRequestFunctions(
         const blobResult = await wsSend(MESSAGE_TYPES.GET_BLOB, hash, encoding);
 
         if (!isFileCreationResult(blobResult)) {
-            throw new TypeError('Expected FileCreation object, got ' + JSON.stringify(blobResult));
+            throw createError('Expected FileCreation object, got ' + JSON.stringify(blobResult));
         }
 
         if (blobResult.hash !== hash) {
             // TODO: remove file?
-            throw new Error(`Blob hash mismatch, expected: ${hash}, actual: ${blobResult.hash}`);
+            throw createError(`Blob hash mismatch, expected: ${hash}, actual: ${blobResult.hash}`);
         }
 
         // Type cast: Force acceptance that we checked the type (thoroughly). We only
@@ -376,7 +377,7 @@ export function createRequestFunctions(
         // It may seem excessive to check "nothing", but if we get something else this is worth
         // reporting - there should not be any value.
         if (response !== undefined) {
-            throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
+            throw createError('Expected undefined, got ' + JSON.stringify(response));
         }
     }
 

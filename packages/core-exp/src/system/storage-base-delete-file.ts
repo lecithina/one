@@ -26,6 +26,7 @@
  * files from ONE.
  */
 
+import {createError} from '../errors';
 import {StorageDirTypes} from '../storage-base-common';
 
 /**
@@ -38,8 +39,8 @@ import {StorageDirTypes} from '../storage-base-common';
  * @param {string} filename - The filename to be deleted
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`.
- * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {Error} Throws a `Error` if no filename is given
  */
 export function deleteFile(filename: string, type: StorageDirTypes = 'objects'): Promise<void> {
-    return Promise.reject(new Error('dummy'));
+    return Promise.reject(createError('DUMMY'));
 }

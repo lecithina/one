@@ -41,6 +41,7 @@ interface ValueAndPosition<T> {
 }
 
 import {RecipeRule, ValueTypeStrings} from '@OneCoreTypes';
+import {createError} from './errors';
 import {unescapeFromHtml} from './microdata-to-object';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {isString} from './util/type-checks';
@@ -160,7 +161,7 @@ function parseValue(
     if (!html.startsWith(endStr, position + startStrLen + valueStr.length)) {
         // This function does not throw an exception if it cannot find anything at all, but
         // if it finds the start string then it is clear there must be the appropriate end tag.
-        throw new Error(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
+        throw createError(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
     }
 
     return {
@@ -264,7 +265,7 @@ function parseNestedData(
                   parseArray(html, newPosition, actualRule));
 
         if (value === undefined && actualRule.optional !== true) {
-            throw new Error(
+            throw createError(
                 `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
             );
         }
@@ -278,7 +279,7 @@ function parseNestedData(
     const endStr = '</span>';
 
     if (!html.startsWith(endStr, newPosition)) {
-        throw new Error(
+        throw createError(
             `Expected end-tag ${endStr} not found (position: ${newPosition}), Microdata: ${html}`
         );
     }
@@ -331,7 +332,7 @@ function parseData(
                   parseArray(html, newPosition, actualRule));
 
         if (value === undefined && actualRule.optional !== true) {
-            throw new Error(
+            throw createError(
                 `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
             );
         }
@@ -392,7 +393,7 @@ function parseObject(
         // included object (i.e. "itemprop" is a string) not finding an object is okay. However,
         // once we found the start of the expected object any further error truly is an exception.
         if (itemprop === undefined) {
-            throw new Error('Found no start and/or end tag');
+            throw createError('Found no start and/or end tag');
         }
 
         return {
@@ -423,7 +424,7 @@ function parseObject(
     const endStr = '</span>';
 
     if (!html.startsWith(endStr, newPosition)) {
-        throw new Error(
+        throw createError(
             `Expected end-tag ${endStr} not found (position: ${newPosition}), Microdata: ${html}`
         );
     }
@@ -454,11 +455,11 @@ function parseObject(
  * @static
  * @param {string} html - One object in HTML (MicroData) representation
  * @returns {string} Returns the JSON string version of the parsed microdata
- * @throws {(Error|TypeError)}
+ * @throws {(Error|Error)}
  */
 export function convertMicrodataToJSON(html: string): string {
     if (!isString(html)) {
-        throw new TypeError('Mandatory string parameter (HTML) missing');
+        throw createError('Mandatory string parameter (HTML) missing');
     }
 
     const {value, position} = parseObject(html, 0);
@@ -468,7 +469,7 @@ export function convertMicrodataToJSON(html: string): string {
     // automatically for whatever reason, but this would make the SHA-256 hash that the given
     // type and data are expected to have invalid.
     if (value === undefined) {
-        throw new Error(`Failed to parse ${html.length - position} characters`);
+        throw createError(`Failed to parse ${html.length - position} characters`);
     }
 
     return value;

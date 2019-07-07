@@ -11,6 +11,7 @@
  */
 
 import {Instance, InstanceOptions, Person, Recipe, Reference} from '@OneCoreTypes';
+import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {
     addRecipeToRuntime,
@@ -70,7 +71,7 @@ export async function initInstance({
     // instance. It is not possible to have two different ONE instances in the same Javascript
     // environment.
     if (INSTANCE !== undefined) {
-        throw new Error(`Instance "${INSTANCE.name}" is already active`);
+        throw createError(`Instance "${INSTANCE.name}" is already active`);
     }
 
     MessageBus.send('log', `Initializing ${instanceName}`);
@@ -141,7 +142,7 @@ export async function initInstance({
  * Adds a recipe consisting of an array of objects of type RecipeRule for the given type
  * string. The recipe's rules are checked for the property names and the corresponding types but
  * no further: For example, if you forget "itemprop" (mandatory, a string) in a rule, or if you
- * have the wrong type of item on a rule property a TypeError is thrown. However, for "type" and
+ * have the wrong type of item on a rule property a Error is thrown. However, for "type" and
  * a rule's "itemprop" string property we only guard against HTML-breaking "<" and ">" and
  * against whitespace, and we don't check if any other recipes you refer to exist and a wide
  * range of conceivable problems.
@@ -204,7 +205,7 @@ export async function registerRecipes(
     WriteAPI?: WriteStorageApi
 ): Promise<Array<VersionedObjectResult<Instance | Recipe | Person>>> {
     if (!INSTANCE || !INSTANCE.recipe) {
-        throw new Error('Initialize instance first');
+        throw createError('Initialize instance first');
     }
 
     // Add the recipes (if any) to the runtime so that they are available in this runtime.
@@ -220,7 +221,6 @@ export async function registerRecipes(
         ? WriteAPI.createManyObjectsThroughPureSubPlan
         : createManyObjectsThroughPurePlan;
 
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return (await planFn(
         {
             module: '@one/instance-updater',

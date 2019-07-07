@@ -18,6 +18,7 @@ import {
     OneVersionedObjectTypes,
     SHA256Hash
 } from '@OneCoreTypes';
+import {createError} from '../errors';
 import {createCryptoHash} from '../system/crypto-helpers';
 import {BINARY} from '../object-recipes';
 import {convertObjToMicrodata} from '../object-to-microdata';
@@ -59,7 +60,7 @@ export function calculateHashOfObj(
     obj: Readonly<OneObjectTypes | OneIdObjectTypes>,
     makeIdObject: boolean = false
 ): Promise<SHA256Hash> {
-    // This function will do the TypeError throwing for us if the object is not a valid ONE object
+    // This function will do the Error throwing for us if the object is not a valid ONE object
     const microdata = convertObjToMicrodata(obj, makeIdObject);
     return createCryptoHash(microdata);
 }
@@ -107,7 +108,7 @@ export function getTypeFromMicrodata(microdata: string): string | 'BINARY' {
     // This is not a core responsibility of this function, but if this happens then something is
     // wrong with this microdata and we report it anyway even if it isn't our job.
     if (type === '') {
-        throw new TypeError(`No type detected in ${microdata}`);
+        throw createError(`No type detected in ${microdata}`);
     }
 
     return type;
@@ -155,10 +156,12 @@ export function createReadonlyTrackingObj<T extends any>(
                             return obj[key];
                         }
 
-                        throw new Error(`Access to "${key}" denied: Reference to a mutable object`);
+                        throw createError(
+                            `Access to "${key}" denied: Reference to a mutable object`
+                        );
                     },
                     set: () => {
-                        throw new Error(`Write access to "${key}" denied`);
+                        throw createError(`Write access to "${key}" denied`);
                     }
                 };
 

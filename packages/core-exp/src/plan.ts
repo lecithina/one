@@ -80,6 +80,7 @@ import {
     Reference,
     SHA256Hash
 } from '@OneCoreTypes';
+import {createError} from './errors';
 import {load as loadModule, requireModule} from './module-loader';
 import {hasRecipe} from './object-recipes';
 import {convertObjToMicrodata} from './object-to-microdata';
@@ -254,7 +255,7 @@ async function createNewPlanResult(
     // Unexpected: This should never happen if temp. storage was cleaned and aborted Plans
     // handled on instance initialization.
     if (planStatus === CREATION_STATUS.EXISTS) {
-        throw new Error(
+        throw createError(
             `Previous tmp. Plan ${planHash} (${planOptions.module}) already exists; ` +
                 'Either the Plan previously failed and was aborted, or it is already being run'
         );
@@ -279,7 +280,7 @@ async function createNewPlanResult(
     const moduleExports = requireModule(planOptions.module);
 
     if (!isObject(moduleExports) || !isFunction(moduleExports.createObjects)) {
-        throw new Error(`Module ${planOptions.module} has no createObjects() function`);
+        throw createError(`Module ${planOptions.module} has no createObjects() function`);
     }
 
     // WARNING: Here we create a dangling promise - if it rejects before we reach a "catch"
@@ -345,7 +346,7 @@ async function createNewPlanResult(
     );
 
     if (!everyResultIsOkay) {
-        throw new TypeError(
+        throw createError(
             `Result of Plan ${planHash} not of type AnyObjectCreation[], ` +
                 'Plan result: ' +
                 JSON.stringify(returnedResults, null, 4)
@@ -522,11 +523,9 @@ async function createObjectsWithPurePlan(
     }
 
     if (prevPlan !== undefined) {
-        // The "await" allows a complete async. stacktrace (in V8 at least)
         return await handleExistingPurePlan(planHash, prevPlan, planOptions);
     }
 
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await createNewPlanResult(planOptions, planHash, planObj, args);
 }
 
@@ -548,7 +547,6 @@ async function createObjectsWithImpurePlan(
     const planObj = await buildInitialPlanObj(planOptions, false, args);
     const planHash = await calculatePlanHash(planObj);
 
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await createNewPlanResult(planOptions, planHash, planObj, args);
 }
 
@@ -556,11 +554,11 @@ async function createObjectsWithImpurePlan(
  * @private
  * @param {PlanOptions} planOptions - Plan options passed through from the Plan API function
  * @returns {undefined} Returns `undefined`
- * @throws {TypeError} Throws a `TypeError` if a problem is detected with a Plan function argument
+ * @throws {Error} Throws a `Error` if a problem is detected with a Plan function argument
  */
 function checkPlanParams(planOptions: PlanOptions): void {
     if (!isObject(planOptions)) {
-        throw new TypeError('Mandatory paremeter "planOptions" (object) is missing');
+        throw createError('Mandatory paremeter "planOptions" (object) is missing');
     }
 
     if (
@@ -568,7 +566,7 @@ function checkPlanParams(planOptions: PlanOptions): void {
         (!isObject(planOptions.versionMapPolicy) ||
             Object.keys(planOptions.versionMapPolicy).some(key => key !== '*' && !hasRecipe(key)))
     ) {
-        throw new TypeError(
+        throw createError(
             'Invalid version map policy ' +
                 JSON.stringify(planOptions.versionMapPolicy) +
                 '.\n' +
@@ -627,7 +625,7 @@ function checkPlanParams(planOptions: PlanOptions): void {
     );
 
     if (!everyResultIsOkay) {
-        throw new TypeError(
+        throw createError(
             `Result of Plan ${planHash} not of type AnyObjectCreation[], ` +
             'Plan result: ' + JSON.stringify(returnedResults, null, 4)
         );
@@ -736,7 +734,7 @@ function checkPlanParams(planOptions: PlanOptions): void {
     );
 
     if (planStatus === CREATION_STATUS.EXISTS) {
-        throw new Error(
+        throw createError(
             `Interactive Plan ${planHash} (${planOptions.module}) is already running right now`
         );
     }
@@ -760,7 +758,7 @@ function checkPlanParams(planOptions: PlanOptions): void {
     const moduleExports = requireModule(planOptions.module);
 
     if (!isFunction(moduleExports.createApiObject)) {
-        throw new Error(`Module ${planOptions.module} has no createApiObject() function`);
+        throw createError(`Module ${planOptions.module} has no createApiObject() function`);
     }
 
     // THE MAIN WORK-FUNCTION - This is where the actual work of creating one or more ONE

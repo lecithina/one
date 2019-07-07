@@ -121,7 +121,7 @@ describe('Object to Microdata conversion tests', () => {
       });
     }
 
-    (0, _chai.expect)(createMicrodataFn(badHash)).to.throw(TypeError, 'Property "idHash" is not a valid hash: ' + '"XXXX9a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184"');
+    (0, _chai.expect)(createMicrodataFn(badHash)).to.throw(Error, 'O2M-CBAS3: Property "idHash" is not a valid hash: ' + '"XXXX9a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184"');
   });
   it('should FAIL to convert invalid object with wrong included type to microdata', () => {
     function microdataFn() {
@@ -174,7 +174,7 @@ describe('Object to Microdata conversion tests', () => {
       });
     }
 
-    (0, _chai.expect)(microdataFn).to.throw(TypeError, 'Expected "Reference", got "OneTest$Email"');
+    (0, _chai.expect)(microdataFn).to.throw(Error, 'Expected "Reference", got "OneTest$Email"');
   });
   it('should FAIL to convert to ID object if the object is not versioned', () => {
     function microdataFn() {
@@ -188,7 +188,7 @@ describe('Object to Microdata conversion tests', () => {
       }, true);
     }
 
-    (0, _chai.expect)(microdataFn).to.throw(TypeError, 'Cannot make ID object from unversioned obj.');
+    (0, _chai.expect)(microdataFn).to.throw(Error, 'Cannot make ID object from unversioned obj.');
   });
   it('should FAIL to convert object with a missing ID property to microdata', () => {
     function microdataFn() {
@@ -336,6 +336,6 @@ describe('Object to Microdata conversion tests', () => {
       });
     }
 
-    (0, _chai.expect)(microdataFn).to.throw(TypeError, `Property "string" value "${improperValue}" does not match RegExp /^[\\w"'\\s]*$/`);
+    (0, _chai.expect)(microdataFn).to.throw(Error, `Property "string" value "${improperValue}" does not match RegExp /^[\\w"'\\s]*$/`);
   });
 });

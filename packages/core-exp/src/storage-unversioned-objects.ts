@@ -17,6 +17,7 @@ import {
     OneUnversionedObjectTypes,
     SHA256Hash
 } from '@OneCoreTypes';
+import {createError} from './errors';
 import {convertMicrodataToObject} from './microdata-to-object';
 import {isVersionedObjectType} from './object-recipes';
 import {convertObjToMicrodata} from './object-to-microdata';
@@ -60,7 +61,7 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
     obj: T
 ): Promise<UnversionedObjectResult<T>> {
     if (isVersionedObjectType(obj.type)) {
-        throw new TypeError(`Object type "${obj.type}" is versioned`);
+        throw createError(`Object type "${obj.type}" is versioned`);
     }
 
     // Trading (mostly memory-) efficiency for correctness: Insurance against mutation. We
@@ -145,7 +146,7 @@ export function getObjectWithType<K extends OneObjectTypeNames>(
  * constant from ONE object recipes for any ONE object, or an array of those names.
  * @returns {Promise<OneObjectTypes>} Resolves with a ONE object created from the contents of the
  * file referenced by "hash" - if possible. The promise is rejected with an Error whose name
- * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
+ * property is set to "FileNotFoundError" if the object does not exist, or with a Error if it
  * is of the wrong type.
  */
 export async function getObjectWithType(hash: SHA256Hash, type: any | any[] = '*'): Promise<any> {

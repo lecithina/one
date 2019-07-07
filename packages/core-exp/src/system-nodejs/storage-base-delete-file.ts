@@ -26,8 +26,8 @@
  *
  * 1. Only the former manages to enable async. stack trace creation (a feature available in
  *    recent node.js/V8)
- * 2. We also need to throw a new Error(err) to get the stack trace. The one we get from node.js
- *    does not have it. Our createError() method always creates a new Error.
+ * 2. We also need to throw a createError(err) to get the stack trace. The one we get from node.js
+ *    does not have it. Our createError() method always creates a createError.
  */
 
 import {promises} from 'fs';
@@ -46,13 +46,12 @@ const {unlink} = promises;
  * @param {string} filename - The name of the file to be deleted
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`.
- * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {Error} Throws a `Error` if no filename is given
  */
 export async function deleteFile(
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise<void> {
-    // Thrown inside the promise because this could legitimately happen outside of development.
     if (filename === undefined) {
         throw createError('SBD-DEL1', {type});
     }

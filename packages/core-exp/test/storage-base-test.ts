@@ -440,7 +440,7 @@ describe('Storage base test', () => {
                 versionMapPolicy: {'*': VERSION_UPDATES.NONE}
             });
         } catch (err) {
-            expect(err).to.be.instanceof(TypeError);
+            expect(err).to.be.instanceof(Error);
             expect(err.message).to.include('Object type "Person" is versioned');
         }
     });
@@ -487,7 +487,7 @@ describe('Storage base test', () => {
                 versionMapPolicy: {'*': VERSION_UPDATES.NONE}
             });
         } catch (err) {
-            expect(err).to.be.instanceof(TypeError);
+            expect(err).to.be.instanceof(Error);
             expect(err.message).to.include('OneTest$KeyValueMap is not a versioned object type');
         }
     });

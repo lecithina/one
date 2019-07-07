@@ -62,6 +62,8 @@ export interface MessageBusObj {
     send: (type: string, ...messages: unknown[]) => void;
 }
 
+import {createError} from './errors';
+
 const handlers: Map<string, Set<MessageHandlerCb>> = new Map();
 
 /* ************************************************************************************
@@ -111,7 +113,7 @@ function on(type: string, fn: MessageHandlerCb): void {
     // insertion order.
     if (handler instanceof Set) {
         if (handler.has(fn)) {
-            throw new Error(`This function is already registered for "${type}" events`);
+            throw createError(`This function is already registered for "${type}" events`);
         }
     } else {
         handler = new Set();
@@ -231,7 +233,7 @@ function send(src: string, type: string, ...messages: ReadonlyArray<unknown>): v
  .map(([fn, fnArgs]) => fn(...fnArgs))
  );
  } else {
- return Promise.reject(new Error(`No handler found to respond to request of type ${type}`));
+ return Promise.reject(createError(`No handler found to respond to request of type ${type}`));
  }
  }
  */
@@ -245,7 +247,7 @@ function send(src: string, type: string, ...messages: ReadonlyArray<unknown>): v
  */
 export function createMessageBus(moduleId: string): MessageBusObj {
     if (moduleId === undefined) {
-        throw new TypeError('Required parameter "moduleId"" missing');
+        throw createError('Required parameter "moduleId"" missing');
     }
 
     const id = moduleId.endsWith('.js')
@@ -283,7 +285,7 @@ const runningIdStore: Map<string, number> = new Map();
  */
 export function createWithRunningId(moduleId: string): MessageBusObj {
     if (moduleId === undefined) {
-        throw new TypeError('Required parameter "moduleId"" missing');
+        throw createError('Required parameter "moduleId"" missing');
     }
 
     // Since there can be more than one instance we add this counter to the moduleId used to

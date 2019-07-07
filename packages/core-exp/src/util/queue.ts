@@ -82,6 +82,8 @@ interface QueueItem<T> {
     };
 */
 
+import {createError} from '../errors';
+
 /**
  * Creates a queue instance that uses a singly linked list
  * @static
@@ -117,7 +119,7 @@ export function createSimpleQueue<T>(): SimpleQueue<T> {
     // Remove from the tail
     function dequeue(): T {
         if (last === null) {
-            throw new Error('Queue is empty');
+            throw createError('Queue is empty');
         }
 
         const data = last.data;
@@ -138,7 +140,7 @@ export function createSimpleQueue<T>(): SimpleQueue<T> {
     // Return n queue items at once, the oldest queue entry at array index 0
     function dequeueN(n: number): T[] {
         if (n > count) {
-            throw new Error('Queue does not have enough elements');
+            throw createError('Queue does not have enough elements');
         }
 
         return new Array(n).fill(null).map(ignore => dequeue());

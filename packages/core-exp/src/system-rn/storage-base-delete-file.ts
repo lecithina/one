@@ -13,6 +13,7 @@
 
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
+import {createError} from '../errors';
 import {StorageDirTypes} from '../storage-base-common';
 import {getStorageDirForFileType} from './storage-base';
 
@@ -31,26 +32,26 @@ const {exists: fileExists, unlink} = RNFetchBlob.fs;
  * @param {string} filename - Plain filename without directory
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<undefined>} A promise resolving with `undefined`
- * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {Error} Throws a `Error` if no filename is given
  */
 export async function deleteFile(
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise<void> {
     if (filename === undefined) {
-        throw new TypeError('No filename given');
+        throw createError('SBD-DEL1', {type});
     }
 
     const file = getStorageDirForFileType(type) + '/' + filename;
 
     try {
-        // The "await" allows a complete async. stacktrace (in V8 at least)
         return await unlink(file);
     } catch (err) {
         const exists: boolean = await fileExists(file);
 
         // Ignore errors if the file does not exist.
         if (exists) {
+            err.message = 'SBD-DEL2: ' + err.message;
             throw err;
         }
     }

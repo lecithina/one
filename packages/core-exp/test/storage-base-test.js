@@ -286,7 +286,7 @@ describe('Storage base test', () => {
         }
       });
     } catch (err) {
-      (0, _chai.expect)(err).to.be.instanceof(TypeError);
+      (0, _chai.expect)(err).to.be.instanceof(Error);
       (0, _chai.expect)(err.message).to.include('Object type "Person" is versioned');
     }
   });
@@ -322,7 +322,7 @@ describe('Storage base test', () => {
         }
       });
     } catch (err) {
-      (0, _chai.expect)(err).to.be.instanceof(TypeError);
+      (0, _chai.expect)(err).to.be.instanceof(Error);
       (0, _chai.expect)(err.message).to.include('OneTest$KeyValueMap is not a versioned object type');
     }
   });

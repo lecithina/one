@@ -40,6 +40,7 @@
  */
 
 import {SHA256Hash} from '@OneCoreTypes';
+import {createError} from './errors';
 import {FileCreationStatus, VersionUpdatePolicyValues} from './storage';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {
@@ -72,7 +73,7 @@ function looksLikeHash(s: unknown): boolean {
  * @param {SHA256Hash} planHash
  * @param {SHA256Hash} objectHash
  * @returns {undefined} Returns nothing
- * @throws {TypeError} Throws a `TypeError` if a parameter is missing or wrong
+ * @throws {Error} Throws a `Error` if a parameter is missing or wrong
  */
 function checkHashParameters(
     idHash: SHA256Hash,
@@ -80,7 +81,7 @@ function checkHashParameters(
     objectHash: SHA256Hash
 ): void {
     if (!looksLikeHash(idHash) || !looksLikeHash(planHash) || !looksLikeHash(objectHash)) {
-        throw new TypeError(
+        throw createError(
             'Required parameters should be hashes, ' +
                 `mapHash: ${idHash}, planHash: ${planHash}, objectHash: ${objectHash}`
         );
@@ -99,7 +100,7 @@ function checkHashParameters(
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=VERSION_UPDATES.ALWAYS]
  * @returns {Promise<number=>} Returns the timestamp for the version map entry or undefined if
  * no entry was added
- * @throws {TypeError} Throws a `TypeError` if any of the three required parameters are missing
+ * @throws {Error} Throws a `Error` if any of the three required parameters are missing
  */
 export function createVersionMapOrAppendEntryAtomic(
     idHash: SHA256Hash,
@@ -228,7 +229,7 @@ export function createVersionMapOrAppendEntryAtomic(
  * @param {SHA256Hash} objectHash - A value already converted to a string.
  * @returns {Promise<boolean>} A promise that resolves with `true` if the given entry was
  * removed and with `false` if it could not be found and therefore not be removed.
- * @throws {TypeError} Throws a `TypeError` if any of the three required parameters are missing
+ * @throws {Error} Throws a `Error` if any of the three required parameters are missing
  * @throws {Error} Throws an Error whose name is `FileNotFoundError` if the version map does not
  * exist
  */

@@ -617,7 +617,7 @@ describe('Microdata to Object conversion tests', () => {
             );
         }
 
-        expect(objFn).to.throw(TypeError, 'Expected type Access, got Person');
+        expect(objFn).to.throw(Error, 'Expected type Access, got Person');
     });
 
     it('should FAIL to convert microdata with an invalid hash string in a link property', () => {
@@ -643,7 +643,7 @@ describe('Microdata to Object conversion tests', () => {
             );
         }
 
-        expect(objFn).to.throw(TypeError, 'Property "idHash" is not a valid hash');
+        expect(objFn).to.throw(Error, 'Property "idHash" is not a valid hash');
     });
 
     it('should to convert microdata all three Reference types', () => {
@@ -879,7 +879,7 @@ describe('Microdata to Object conversion tests', () => {
             .rule[0].regexp;
 
         expect(convertFn).to.throw(
-            TypeError,
+            Error,
             `Value "${improperValue}" does not match RegExp ` + re.toString()
         );
     });

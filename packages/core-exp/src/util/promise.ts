@@ -72,6 +72,7 @@ export const AllSettledStatus = {
     REJECTED: 'rejected'
 } as const;
 
+import {createError} from '../errors';
 import {createMessageBus} from '../message-bus';
 import {isFunction, isObject} from './type-checks';
 
@@ -127,10 +128,9 @@ export async function timeout<T>(
         return promise;
     }
 
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await Promise.race([
         promise,
-        wait(delay).then(() => Promise.reject(new Error(`Timeout: ${txt}`)))
+        wait(delay).then(() => Promise.reject(createError('UPR-TO', {txt})))
     ]);
 }
 
@@ -177,7 +177,7 @@ export async function timeout<T>(
 //                     // would we use instead? Collect them? Probably useless effort, so instead
 //                     // just create our own error message. Using this function shows errors are
 //                     // expected, so knowing the message(s) is unlikely to have any benefit.
-//                     reject(new Error('Cannot get fulfillment value from any promise'));
+//                     reject(createError('Cannot get fulfillment value from any promise'));
 //                 }
 //             });
 //         });
@@ -207,7 +207,7 @@ function serialize<T>(...functions: Array<(...args: any[]) => Promise<T>>): Prom
     const fn = functions.shift();
 
     if (fn === undefined) {
-        throw new Error('Expected functions as parameters');
+        throw createError('Expected functions as parameters');
     }
 
     // Types: At this point Promise<T>, but below we convert rejections to values, and
@@ -283,7 +283,7 @@ export async function serializeWithType<T>(
     ...functions: ReadonlyArray<(...args: any[]) => Promise<T>>
 ): Promise<T> {
     if (functions.length === 0) {
-        throw new Error('Expected functions as parameters');
+        throw createError('Expected functions as parameters');
     }
 
     let p = promiseTypes.get(type);
@@ -317,7 +317,6 @@ export async function serializeWithType<T>(
         }
     }).catch(() => undefined);
 
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await p;
 }
 
@@ -412,7 +411,7 @@ export async function retry<T>(
     // is "static", not dependent on user data, and a forgotten catch() could lead to an error
     // raised inside the promise to be silently dropped depending on how the code was written.
     if (!isFunction(fn)) {
-        throw new TypeError(`Parameter must be a function but is ${typeof fn}`);
+        throw createError(`Parameter must be a function but is ${typeof fn}`);
     }
 
     return await retryFn(fn, delay, delayMultiplier, retries);

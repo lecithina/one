@@ -72,6 +72,7 @@ export interface HashAndIdHashAndTimestamp {
 }
 
 import {SHA256Hash} from '@OneCoreTypes';
+import {createError} from './errors';
 import {ReverseMapEntry} from './reverse-map-updater';
 import {readUTF8TextFile} from './system/storage-base';
 import {createArrayValueMap} from './util/function';
@@ -91,7 +92,7 @@ import {getNthVersionMapEntry} from './version-map-query';
  *
  * The given reverse map filename is checked against the expected pattern for these files, which is
  *   Hash-of-object-the-map-is-for.[H|I].to.ReferencingOneObjectTypeName
- * and a `TypeError` is thrown if the pattern does not fit.
+ * and a `Error` is thrown if the pattern does not fit.
  * @static
  * @async
  * @param {string} mapName - The filename of the reverse map
@@ -102,9 +103,7 @@ import {getNthVersionMapEntry} from './version-map-query';
 export function getAllValues(mapName: string): Promise<ReverseMapEntry[]> {
     return serializeWithType('ReverseMap ' + mapName, async () => {
         if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
-            throw new TypeError(
-                `The given map filename "${mapName}" is an invalid reverse map name`
-            );
+            throw createError(`The given map filename "${mapName}" is an invalid reverse map name`);
         }
 
         let mapData;
@@ -145,7 +144,7 @@ export function getAllValues(mapName: string): Promise<ReverseMapEntry[]> {
 /**
  * This function takes {@link ReverseMapEntry} entries found in a reverse map and filters out those
  * where the hash is not the most current version of the versioned object identified by the
- * ID hash. If there is any entry without an ID hash a `TypeError` is thrown.
+ * ID hash. If there is any entry without an ID hash a `Error` is thrown.
  * This function only works for reverse maps pointing to versioned objects, since it reads the
  * version maps.
  * @private
@@ -168,7 +167,7 @@ async function filterNonCurrentLinks(
 
     values.forEach(({fromHash: ignore, toHash, toIdHash}) => {
         if (!isString(toIdHash)) {
-            throw new TypeError('This reverse map is not for a versioned object');
+            throw createError('This reverse map is not for a versioned object');
         }
 
         // We have to keep ALL hashes per ID hash: "Latest version", i.e. last entry in the
@@ -223,7 +222,7 @@ async function filterNonCurrentLinks(
  *
  * This function is only useful if the reverse map is for referencing objects that are
  * *versioned*. If it is called for an unversioned referencing object type, where the
- * reverse map has no entries for ID hashes (the 2nd hash is empty), it throws a `TypeError`.
+ * reverse map has no entries for ID hashes (the 2nd hash is empty), it throws a `Error`.
  *
  * The function takes the results returned by
  * {@link reverse-map-query.module:ts.getAllValues|reverse-map-query.getAllValues} and uses the
@@ -244,7 +243,7 @@ async function filterNonCurrentLinks(
  * into the final result only if it has a version map timestamp *after* this time
  * @returns {Promise<HashAndIdHashAndTimestamp[]>} Returns an array of pairs of hashes and
  * ID hashes of versioned objects referencing the object(s) the reverse map is for. Note that this
- * function guarantees that there always are ID hashes, since it throws a `TypeError` if invoked
+ * function guarantees that there always are ID hashes, since it throws a `Error` if invoked
  * for unversioned object type reverse maps.
  */
 export async function getAllValuesLinkingMostCurrent(
@@ -252,8 +251,6 @@ export async function getAllValuesLinkingMostCurrent(
     createdAfter?: number
 ): Promise<HashAndIdHashAndTimestamp[]> {
     const values = await getAllValues(mapName);
-
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await filterNonCurrentLinks(values, createdAfter);
 }
 
@@ -269,7 +266,7 @@ export async function getAllValuesLinkingMostCurrent(
  *
  * The given reverse map filename is checked against the expected pattern for these files, which is
  *   Hash-of-object-the-map-is-for.[H|I].to.ReferencingOneObjectTypeName
- * and a `TypeError` is thrown if the pattern does not fit.
+ * and a `Error` is thrown if the pattern does not fit.
  * @static
  * @async
  * @param {string} mapName - The filename of the reverse map to be loaded
@@ -281,9 +278,7 @@ export async function getAllValuesLinkingMostCurrent(
 export function getAllEntries(mapName: string): Promise<Map<SHA256Hash, ReverseMapEntry[]>> {
     return serializeWithType('ReverseMap ' + mapName, async () => {
         if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
-            throw new TypeError(
-                `The given map filename "${mapName}" is an invalid reverse map name`
-            );
+            throw createError(`The given map filename "${mapName}" is an invalid reverse map name`);
         }
 
         let mapData;
@@ -311,7 +306,7 @@ export function getAllEntries(mapName: string): Promise<Map<SHA256Hash, ReverseM
                 const fromHash = ensureHash(part1);
 
                 from1HashToNTargets.add(fromHash, {
-                    fromHash: fromHash,
+                    fromHash,
                     toHash: ensureHash(part3),
                     toIdHash: part2 === '' ? undefined : ensureHash(part2)
                 });

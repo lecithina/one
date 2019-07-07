@@ -20,8 +20,8 @@
  *
  * 1. Only the former manages to enable async. stack trace creation (a feature available in
  *    recent node.js/V8)
- * 2. We also need to throw a new Error(err) to get the stack trace. The one we get from node.js
- *    does not have it. Our createError() method always creates a new Error.
+ * 2. We also need to throw a createError(err) to get the stack trace. The one we get from node.js
+ *    does not have it. Our createError() method always creates a createError.
  *
  * Follow https://bugs.chromium.org/p/v8/issues/detail?id=9443
  */
@@ -148,7 +148,7 @@ async function fileExists(file: string): Promise<boolean> {
  * @param {string} [directory] - The directory, **independent of the platform always with "/" as
  * path component separator**
  * @returns {Promise<undefined>}
- * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
+ * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
 export async function initStorage(
     instanceIdHash: SHA256Hash,
@@ -200,7 +200,7 @@ export async function initStorage(
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<string>} Resolves with a string. The promise is rejected if the file does
  * not exist.
- * @throws {TypeError} Rejects with a `TypeError` if no filename is given
+ * @throws {Error} Rejects with a `Error` if no filename is given
  * @throws {Error} Rejects with an Error object whose name property is set to `FileNotFoundError`
  * if the file cannot be found
  */
@@ -236,7 +236,7 @@ export async function readUTF8TextFile(
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
- * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given
  */
 export async function writeUTF8TextFile(
     contents: string,
@@ -278,7 +278,7 @@ export async function writeUTF8TextFile(
  * @param {('version-maps' | 'reverse-maps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
- * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
 export async function writeUTF8SystemMapFile(
@@ -321,7 +321,7 @@ export async function writeUTF8SystemMapFile(
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
- * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
 export async function appendUTF8SystemMapFile(
@@ -364,7 +364,7 @@ export async function appendUTF8SystemMapFile(
  * @param {number} [position=0]
  * @param {number} [length=100]
  * @returns {Promise<string>} Returns length characters of the contents of the given file.
- * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {Error} Throws a `Error` if no filename is given
  * @throws {Error} Throws an Error object whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  */
@@ -374,7 +374,7 @@ export async function getNCharacters(
     length: number = 100
 ): Promise<string> {
     if (filename === undefined) {
-        throw createError('SB-GETN1 No filename given');
+        throw createError('SB-GETN1');
     }
 
     // See the note at the top about the use of .catch()
@@ -400,7 +400,9 @@ export async function getNCharacters(
             throw createError('SB-GETN4', err);
         });
 
-    await fd.close();
+    await fd.close().catch(err => {
+        throw createError('SB-GETN5', err);
+    });
 
     return buf.buffer.toString('utf8');
 }
@@ -411,7 +413,7 @@ export async function getNCharacters(
  * @param {string} filename - With full path
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<boolean>}
- * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {Error} Throws a `Error` if no filename is given
  */
 export async function exists(
     filename: string,
@@ -517,5 +519,5 @@ export async function storeUTF8Clob(str: string): Promise<FileCreation> {
 export function storeUnversionedObjects<T extends OneUnversionedObjectTypes>(
     _objs: ReadonlyArray<T>
 ): Promise<Array<UnversionedObjectResult<T>>> {
-    return Promise.reject(createError('SB-STV'));
+    return Promise.reject(createError('SB-STUV'));
 }

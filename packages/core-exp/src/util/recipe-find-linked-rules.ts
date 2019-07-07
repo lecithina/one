@@ -27,6 +27,7 @@ interface NamesAndLinks {
 }
 
 import {RecipeRule} from '@OneCoreTypes';
+import {createError} from '../errors';
 
 /**
  * This function does two separate things while recursively iterating over the (possibly nested)
@@ -52,7 +53,7 @@ function findAllNamesAndLinks(
         if (rule.name !== undefined) {
             // Rule names may not be duplicate (which one would a link point to?)
             if (names.has(rule.name)) {
-                throw new TypeError(`Rule name ${rule.name} found twice`);
+                throw createError(`Rule name ${rule.name} found twice`);
             }
 
             names.set(rule.name, rule);
@@ -85,7 +86,7 @@ function findAllNamesAndLinks(
  * @param {RecipeRule[]} rules
  * @returns {Map<RecipeRule, RecipeRule>} Returns a Map where the key is the rule that inherits
  * from another rule, and the value is the rule it inherits from
- * @throws {TypeError} Throws a TypeError a) if there are multiple rules using the same name, or
+ * @throws {Error} Throws a Error a) if there are multiple rules using the same name, or
  * b) if there is no rule of the name given in a link
  */
 export function findAllLinkedRules(rules: ReadonlyArray<RecipeRule>): Map<RecipeRule, RecipeRule> {
@@ -95,13 +96,13 @@ export function findAllLinkedRules(rules: ReadonlyArray<RecipeRule>): Map<Recipe
 
     for (const link of links) {
         if (link.inheritFromNamedRule === undefined) {
-            throw new Error('No inheritFromNamedRule (impossible to get here)');
+            throw createError('No inheritFromNamedRule (impossible to get here)');
         }
 
         const name = names.get(link.inheritFromNamedRule);
 
         if (name === undefined) {
-            throw new TypeError(`Link to non-existent rule "${String(link.inheritFromNamedRule)}"`);
+            throw createError(`Link to non-existent rule "${String(link.inheritFromNamedRule)}"`);
         }
 
         namedLinks.set(link, name);
