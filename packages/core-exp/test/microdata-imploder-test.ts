@@ -552,8 +552,7 @@ describe('Microdata Imploder tests', () => {
         } catch (err) {
             expect(err.name).to.equal('FileNotFoundError');
             expect(err.message).to.include(
-                'File not found: ' +
-                    '000000000000000000000000000000000fffffffffffffffffffffffffffffff [objects]'
+                'File not found: 000000000000000000000000000000000fffffffffffffffffffffffffffffff [objects]'
             );
         }
     });

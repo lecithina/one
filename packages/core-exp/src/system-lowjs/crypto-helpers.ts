@@ -12,6 +12,7 @@
 
 import {SHA256Hash} from '@OneCoreTypes';
 import {createHash, randomBytes} from 'crypto';
+import {createError} from '../errors';
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
@@ -62,12 +63,12 @@ export function createRandomString(length: number = 64, hex: boolean = false): P
     return new Promise((resolve, reject) => {
         // The size limitation exists on some of the supported platforms, so we enfroce it on all.
         if (length > 65536) {
-            return reject(new Error(`Maximum length is 65,536, but we got ${length}`));
+            throw createError('CR-RS1', {length});
         }
 
         randomBytes(length, (err, buf) => {
             if (err) {
-                return reject(err);
+                return reject(createError('CR-RSRAND', err));
             }
 
             // Chars needs to contain 2^n elements with n <= 8 to get an even distribution

@@ -11,6 +11,7 @@
  */
 
 import {SHA256Hash} from '@OneCoreTypes';
+import {createError} from '../errors';
 import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 
 /**
@@ -46,7 +47,7 @@ export function createFileReadStream(
  * @param {SHA256Hash} _hash
  * @param {('base64'|'utf8')} [_encoding]
  * @returns {SimpleReadStream} Returns a simple platform-independent readable stream.
- * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
+ * @throws {Error} Throws a synchronous `Error` if no filename is given
  * @throws {Error} Throws an Error whose name is `FileNotFoundError` if the version map does not
  * exist
  */
@@ -54,7 +55,7 @@ export function createFileReadStream(
     _hash: SHA256Hash,
     _encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream<any> {
-    throw new Error('Unsupported on the "moddable" platform');
+    throw createError('Unsupported on the "moddable" platform');
 }
 
 /**
@@ -65,7 +66,7 @@ export function createFileReadStream(
 export function createFileWriteStream(
     _encoding?: undefined | 'base64' | 'utf8'
 ): SimpleWriteStream {
-    throw new Error('Unsupported on the "moddable" platform');
+    throw createError('Unsupported on the "moddable" platform');
 }
 
 /**

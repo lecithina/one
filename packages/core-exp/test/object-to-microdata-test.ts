@@ -298,8 +298,8 @@ describe('Object to Microdata conversion tests', () => {
         }
 
         expect(createMicrodataFn(badHash as SHA256Hash)).to.throw(
-            TypeError,
-            'Property "idHash" is not a valid hash: ' +
+            Error,
+            'O2M-CBAS3: Property "idHash" is not a valid hash: ' +
                 '"XXXX9a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184"'
         );
     });
@@ -364,7 +364,7 @@ describe('Object to Microdata conversion tests', () => {
             });
         }
 
-        expect(microdataFn).to.throw(TypeError, 'Expected "Reference", got "OneTest$Email"');
+        expect(microdataFn).to.throw(Error, 'Expected "Reference", got "OneTest$Email"');
     });
 
     // it('should FAIL to convert imploded object with incorrect reference type', () => {
@@ -381,7 +381,7 @@ describe('Object to Microdata conversion tests', () => {
     //         }
     //     });
     //
-    //     expect(microdataFn).to.throw(TypeError, 'Type "Grant" not found in recipes');
+    //     expect(microdataFn).to.throw(Error, 'Type "Grant" not found in recipes');
     // });
 
     it('should FAIL to convert to ID object if the object is not versioned', () => {
@@ -405,7 +405,7 @@ describe('Object to Microdata conversion tests', () => {
             );
         }
 
-        expect(microdataFn).to.throw(TypeError, 'Cannot make ID object from unversioned obj.');
+        expect(microdataFn).to.throw(Error, 'Cannot make ID object from unversioned obj.');
     });
 
     it('should FAIL to convert object with a missing ID property to microdata', () => {
@@ -747,7 +747,7 @@ describe('Object to Microdata conversion tests', () => {
         }
 
         expect(microdataFn).to.throw(
-            TypeError,
+            Error,
             `Property "string" value "${improperValue}" does not match RegExp /^[\\w"'\\s]*$/`
         );
     });

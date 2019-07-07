@@ -228,7 +228,6 @@ export function createNeverFailAsyncErrorWrapper(
         ...args: Parameters<F>
     ): Promise<void> => {
         try {
-            // The "await" allows a complete async. stacktrace (in V8 at least)
             await fn(...args);
         } catch (err) {
             onError(err);
@@ -263,7 +262,6 @@ export function createRethrowingAsyncErrorWrapper(
         ...args: Parameters<F>
     ): Promise<unknown> => {
         try {
-            // The "await" allows a complete async. stacktrace (in V8 at least)
             return await fn(...args);
         } catch (err) {
             onError(err);

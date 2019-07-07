@@ -20,8 +20,8 @@
  *
  * 1. Only the former manages to enable async. stack trace creation (a feature available in
  *    recent node.js/V8)
- * 2. We also need to throw a new Error(err) to get the stack trace. The one we get from node.js
- *    does not have it. Our createError() method always creates a new Error.
+ * 2. We also need to throw a createError(err) to get the stack trace. The one we get from node.js
+ *    does not have it. Our createError() method always creates a createError.
  *
  * Follow https://bugs.chromium.org/p/v8/issues/detail?id=9443
  */

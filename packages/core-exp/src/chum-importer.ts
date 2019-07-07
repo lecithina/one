@@ -11,6 +11,7 @@
  */
 
 import {Recipe, SHA256Hash} from '@OneCoreTypes';
+import {createError} from './errors';
 import {AccessibleObjectsEventData, MESSAGE_TYPES} from './chum-base';
 import {createRequestFunctions, ImporterRequestFunctions} from './chum-importer-request-functions';
 import {registerRecipes} from './instance';
@@ -30,7 +31,7 @@ const MessageBus = createMessageBus('chum-importer');
  * @param {*} data - Network data
  * @returns {AccessibleObjectsEventData} Returns the data but now checked and as type
  * {@link AccessibleObjectsEventData} and after ensuring the data has the correct structure
- * @throws {TypeError}
+ * @throws {Error}
  */
 function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEventData {
     if (
@@ -51,7 +52,7 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
         return (data as unknown) as AccessibleObjectsEventData;
     }
 
-    throw new TypeError('Bad request: Invalid data: ' + JSON.stringify(data));
+    throw createError('Bad request: Invalid data: ' + JSON.stringify(data));
 }
 
 /**

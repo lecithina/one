@@ -225,14 +225,14 @@ describe('Microdata to Object conversion tests', () => {
       return (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/Person">', '<span itemprop="email">winfried@mail.com</span>', '</span>'].join(''), 'Access');
     }
 
-    (0, _chai.expect)(objFn).to.throw(TypeError, 'Expected type Access, got Person');
+    (0, _chai.expect)(objFn).to.throw(Error, 'Expected type Access, got Person');
   });
   it('should FAIL to convert microdata with an invalid hash string in a link property', () => {
     function objFn() {
       return (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$ImapAccount">', '<span itemprop="email">foo@bar.com</span>', '<span itemprop="host">foo.bar.com</span>', '<span itemprop="user">foobar</span>', '<span itemprop="password">topsekret</span>', '<span itemprop="port">993</span>', '<span itemprop="tls">true</span>', '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>', '<span itemprop="delimiter">/</span>', '<span itemprop="mailbox" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="NOT A HASH">NOT A HASH</a>', '</span>', '</span>'].join(''));
     }
 
-    (0, _chai.expect)(objFn).to.throw(TypeError, 'Property "idHash" is not a valid hash');
+    (0, _chai.expect)(objFn).to.throw(Error, 'Property "idHash" is not a valid hash');
   });
   it('should to convert microdata all three Reference types', () => {
     const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$ReferenceTest">', '<span itemprop="versionedRef" itemscope itemtype="http://refin.io/Reference">', '<a itemprop="hash" href="96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544">', '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544', '</a>', '</span>', '<span itemprop="unversionedRef" itemscope itemtype="http://refin.io/Reference">', '<a itemprop="hash" href="5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e">', '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e', '</a>', '</span>', '<span itemprop="idRef" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3">' + '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3' + '</a>', '</span>', '</span>'].join(''));
@@ -316,6 +316,6 @@ describe('Microdata to Object conversion tests', () => {
     }
 
     const re = TestTypes.RECIPES.find(recipe => recipe.name === 'OneTest$TypeTest').rule[0].regexp;
-    (0, _chai.expect)(convertFn).to.throw(TypeError, `Value "${improperValue}" does not match RegExp ` + re.toString());
+    (0, _chai.expect)(convertFn).to.throw(Error, `Value "${improperValue}" does not match RegExp ` + re.toString());
   });
 });

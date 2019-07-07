@@ -20,8 +20,8 @@
  *
  * 1. Only the former manages to enable async. stack trace creation (a feature available in
  *    recent node.js/V8)
- * 2. We also need to throw a new Error(err) to get the stack trace. The one we get from node.js
- *    does not have it. Our createError() method always creates a new Error.
+ * 2. We also need to throw a createError(err) to get the stack trace. The one we get from node.js
+ *    does not have it. Our createError() method always creates a createError.
  */
 
 import {SHA256Hash} from '@OneCoreTypes';
@@ -37,8 +37,8 @@ import {
     SimpleReadStream,
     SimpleWriteStream
 } from '../storage-base-common';
-import {createEventSource, EventSource} from '../util/event-source';
-import {createTrackingPromise, TrackingPromiseObj} from '../util/promise';
+import {createEventSource} from '../util/event-source';
+import {createTrackingPromise} from '../util/promise';
 import {isString} from '../util/type-checks';
 import {getStorageDirForFileType} from './storage-base';
 import {deleteFile} from './storage-base-delete-file';
@@ -161,7 +161,7 @@ export function createFileReadStream(
  * For ONE objects and CLOBs:
  * - 'utf8': UTF-8 string stream of UTF-8 contents
  * @returns {SimpleReadStream} Returns a simple platform-independent readable stream.
- * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
+ * @throws {Error} Throws a synchronous `Error` if no filename is given
  * @throws {Error} Throws an Error whose name is `FileNotFoundError` if the version map does not
  * exist
  */
@@ -169,7 +169,6 @@ export function createFileReadStream(
     hash: SHA256Hash,
     encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream<any> {
-    // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
         throw createError('SST-CR1');
     }
@@ -177,14 +176,12 @@ export function createFileReadStream(
     // node.js default highWaterMark of 64 kb; autoClose default: true
     const stream = createReadStream(join(getStorageDirForFileType('objects'), hash), {encoding});
 
-    // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker: TrackingPromiseObj<void> = createTrackingPromise();
-
-    const onDataEvents: EventSource<string | ArrayBuffer> = createEventSource();
+    const streamTracker = createTrackingPromise<void>();
+    const onDataEvents = createEventSource<string | ArrayBuffer>();
 
     // Stream starts in the next event loop iteration as soon as the first (and only) event
     // handler is subscribed
-    onDataEvents.onListenerChange = (_oldSize: number, newSize: number): void => {
+    onDataEvents.onListenerChange = (_oldSize: number, newSize: number) => {
         if (newSize !== 1) {
             stream.removeAllListeners('data');
             stream.pause();
@@ -232,11 +229,11 @@ export function createFileReadStream(
         }
     });
 
-    stream.on('close', (): void => {
+    stream.on('close', () => {
         streamTracker.reject(createError('SST-CR5'));
     });
 
-    stream.on('end', (): void => {
+    stream.on('end', () => {
         streamTracker.resolve();
     });
 
@@ -298,7 +295,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
         // Remove the temporary file and ignore errors occurring during that step - that error
         // would be secondary to the one we are already dealing with
         deleteFile(tmpFile, 'tmp')
-            .finally((): void => {
+            .finally(() => {
                 streamTracker.reject(createError('SST-CW1', err));
             })
             // Promise failure is handled elsewhere, but we need to handle
@@ -348,8 +345,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
                 deleteFile(tmpFile, 'tmp')
                     .then(() => resolve())
                     .catch((err: Error) => {
-                        // One of "our" error objects already
-                        reject(err);
+                        reject(createError('SST-CAN2', err));
                     });
             });
         });
@@ -359,10 +355,10 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
         return new Promise((resolve, reject) => {
             // This 'error' handler only is for the stream.end() command.
             stream.once('error', (err: NodeJS.ErrnoException) => {
-                reject(createError('SST-WEND1', err));
+                reject(createError('SST-WEND', err));
             });
 
-            stream.once('finish', (): void => {
+            stream.once('finish', () => {
                 const hash = cryptoHashObj.digest('hex') as SHA256Hash;
 
                 moveFromTempToObjectSpace(tmpFile, hash)
@@ -379,9 +375,9 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
                         resolve(result);
                     })
                     .catch((err: Error) => {
-                        // This already is one of "our" error objects
-                        streamTracker.reject(err);
-                        reject(err);
+                        const e = createError('SST-WEND1', err);
+                        streamTracker.reject(e);
+                        reject(e);
                     });
             });
 
@@ -444,7 +440,7 @@ export function storeNodeJSReadStream(readStream: NodeJS.ReadStream): Promise<Fi
                         status
                     })
                 )
-                .catch(reject);
+                .catch(err => reject(createError('SST-STNODE', err)));
         });
 
         // Create two consumers for the ReadableStream, either one switches the stream to

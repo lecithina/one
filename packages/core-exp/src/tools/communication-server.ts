@@ -11,8 +11,9 @@
 
 import {Server as WebSocketServer, default as WebSocket} from 'ws';
 
-import {MsgResponseObject} from '../websocket-promisifier';
+import {CLOSE_CODES, MsgResponseObject} from '../websocket-promisifier';
 import {isNumber, isObject, isString} from '../util/type-checks';
+import {createError} from '../errors';
 
 /**
  * @private
@@ -57,32 +58,38 @@ function log(...args: unknown[]): void {
     }
 }
 
+// Shortcut: Option object for createError()
+const REGISTRATION_ERROR = {name: 'RegistrationError'} as const;
+
 /**
  * @private
  * @param {*} thing
  * @returns {RegistrationRequestMsg}
- * @throws {TypeError} Throws an error if the given thing is not an object of type
+ * @throws {Error} Throws an error if the given thing is not an object of type
  * RegistrationRequestMsg
  */
 function ensureRegistrationMsg(thing: unknown): RegistrationRequestMsg {
     if (!isObject(thing)) {
-        throw new TypeError('Received data is not an object');
+        throw createError('Received data is not an object', REGISTRATION_ERROR);
     }
 
     if (thing.channel !== 0) {
-        throw new TypeError('Expected channel to be 0');
+        throw createError('Expected channel to be 0', REGISTRATION_ERROR);
     }
 
     if (!isNumber(thing.requestId)) {
-        throw new TypeError('Expected requestId to be a number');
+        throw createError('Expected requestId to be a number', REGISTRATION_ERROR);
     }
 
     if (thing.type !== 0) {
-        throw new TypeError('Expected type to be 0 (registration request)');
+        throw createError('Expected type to be 0 (registration request)', REGISTRATION_ERROR);
     }
 
     if (!Array.isArray(thing.args) || thing.args.length !== 1 || !isString(thing.args[0])) {
-        throw new TypeError('Expected args to be a one-string array with the group name');
+        throw createError(
+            'Expected args to be a one-string array with the group name',
+            REGISTRATION_ERROR
+        );
     }
 
     return (thing as unknown) as RegistrationRequestMsg;
@@ -95,13 +102,12 @@ function ensureRegistrationMsg(thing: unknown): RegistrationRequestMsg {
  * @returns {undefined|string} Returns the group name or undefined
  */
 function registerNewClient(ws: WebSocket, msg: unknown): void | string {
-    // NOTE: CLOSE CODES 4001, 4002
-    // These magic numbers are used in ONE's websocket-promisifier module. No import() of the enum
-    // used there because the comm.server may not have the ONE source code always available.
-
     if (!isString(msg)) {
         log('Invalid message (expected a JSON string): ' + JSON.stringify(msg));
-        return ws.close(4001, 'Invalid message (expected a JSON string)');
+        return ws.close(
+            CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED,
+            'Invalid message (expected a JSON string)'
+        );
     }
 
     let msgObj: RegistrationRequestMsg;
@@ -111,13 +117,15 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
     } catch (err) {
         log('Closing connection because of invalid JSON: ' + err.message);
 
-        // JSON.parse throws SyntaxError, ensureRegistrationMsg throws TypeError, so we expect
-        // TypeErrors to come from our own type check function and use its message strings
-        if (err.name === 'TypeError') {
-            return ws.close(4001, err.message);
+        if (err.name === REGISTRATION_ERROR.name) {
+            return ws.close(CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED, err.message);
         }
 
-        return ws.close(4001, 'Invalid JSON');
+        if (err.name === 'SyntaxError') {
+            return ws.close(CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED, 'Invalid JSON');
+        }
+
+        return ws.close(CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED, 'Registration failed');
     }
 
     // Saved in a const for static type analysis to accept that it is immutable
@@ -136,7 +144,7 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
         //  - Authenticate new clients through the group owner (the 1st client)
         //  - Group opening client can set size restriction in its group-creating message
         log('Group full: ' + currentMembers.size);
-        return ws.close(4001, 'Group is already full');
+        return ws.close(CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED, 'Group is already full');
     }
 
     currentMembers.add(ws);
@@ -175,7 +183,7 @@ function broadcastMessageToGroup(
     const allMemberWs: undefined | Set<WebSocket> = Groups.get(groupName);
 
     if (!allMemberWs) {
-        throw new Error(`No member Set object for group ${groupName}`);
+        throw createError(`No member Set object for group ${groupName}`);
     }
 
     for (const memberWs of allMemberWs.values()) {
@@ -227,13 +235,15 @@ function onConnection(ws: WebSocket): void {
             const currentMembers: undefined | Set<WebSocket> = Groups.get(groupName);
 
             if (!currentMembers) {
-                throw new Error(`No member Set object for group ${groupName}`);
+                throw createError(`No member Set object for group ${groupName}`);
             }
 
             currentMembers.delete(ws);
 
             // PARTNER_DISCONNECT, see src/websocket-promisifier.js
-            currentMembers.forEach((websocket: WebSocket) => websocket.close(4011));
+            currentMembers.forEach((websocket: WebSocket) =>
+                websocket.close(CLOSE_CODES.PARTNER_DISCONNECT)
+            );
 
             if (currentMembers.size === 0) {
                 Groups.delete(groupName);
@@ -255,9 +265,7 @@ function onConnection(ws: WebSocket): void {
 
     ws.onerror = (ev: {error: any; message: string; type: string; target: WebSocket}): void => {
         console.error('Client error:', ev);
-        // Magic number used in ONE's websocket-promisifier module. No import() of the enum used
-        // there because the comm.server may not have the ONE source code always available.
-        ws.close(4000);
+        ws.close(CLOSE_CODES.COMM_SERVER_ABNORMAL);
     };
 }
 

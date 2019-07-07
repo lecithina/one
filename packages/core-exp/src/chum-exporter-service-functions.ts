@@ -35,6 +35,7 @@ export type SendObjectFn = (data: unknown) => Promise<string>;
 export type AcknowledgeFn = (data: unknown) => void;
 
 import {SHA256Hash} from '@OneCoreTypes';
+import {createError} from './errors';
 import {FindAccessibleObjectsFn} from './chum-exporter-find-objects';
 import {createMessageBus} from './message-bus';
 import {ensureValidTypeName} from './object-recipes';
@@ -87,14 +88,14 @@ export function createAuthenticateFn(
             storedPerson = await getObjectByIdHash(personIdHash, 'Person');
         } catch (err) {
             if (err.name === 'FileNotFoundError') {
-                throw new Error('Cannot authenticate ' + personIdHash);
+                throw createError('Cannot authenticate ' + personIdHash);
             }
 
             throw err;
         }
 
         if (secret !== storedPerson.obj.secret) {
-            throw new Error('Cannot authenticate ' + personIdHash);
+            throw createError('Cannot authenticate ' + personIdHash);
         }
 
         // The callback removes the authentication service and enables the services used for the
@@ -133,7 +134,7 @@ export function createRunFindAccessibleObjectsFn(
 
         // RECEIVES NETWORK DATA
         if (!isObject(options)) {
-            throw new TypeError('Bad request: expected options object');
+            throw createError('Bad request: expected options object');
         }
 
         // For the options see documentation for type AccessibleObjectsRequestOptions (chum-base)
@@ -150,7 +151,7 @@ export function createRunFindAccessibleObjectsFn(
             : DEFAULT_MAX_NOTIFICATION_DELAY;
 
         if (keepRunningLocalSetting !== keepRunning) {
-            throw new Error(
+            throw createError(
                 'Local and remote setting for "keepRunning" differ, ' +
                     `local: ${String(keepRunningLocalSetting)}/${String(keepRunning)}`
             );
@@ -189,7 +190,7 @@ export function createSendRecipeFn(
 
         // RECEIVES NETWORK DATA
         if (!isString(type)) {
-            throw new TypeError('Bad request: Invalid "type" parameter: ' + String(type));
+            throw createError('Bad request: Invalid "type" parameter: ' + String(type));
         }
 
         // NO ACCESS CHECK: Policy decision - all recipes are accessible to a logged-in user
@@ -250,7 +251,7 @@ export function createSendBlobFn(
         // Requests for BLOBs: undefined (normal case) or base64 (React Native client)
         // Requests for CLOBs and ONE objects: utf8
         if (!isEncoding(encoding)) {
-            throw new TypeError(
+            throw createError(
                 'Bad request: Invalid "encoding" parameter: ' + JSON.stringify(encoding)
             );
         }
@@ -260,11 +261,11 @@ export function createSendBlobFn(
         // NOTE: The remote instance will not receive the concrete error message(s)
 
         if (status === undefined) {
-            throw new Error('Unauthorized, ' + hash);
+            throw createError('Unauthorized, ' + hash);
         }
 
         if (status) {
-            throw new Error('This object was already sent previously, ' + hash);
+            throw createError('This object was already sent previously, ' + hash);
         }
 
         const stream = await createFileReadStream(hash, encoding);
@@ -320,17 +321,17 @@ export function createSendObjectFn(
         // NOTE: The remote instance will not receive the concrete error message(s)
 
         if (status === undefined) {
-            throw new Error('Unauthorized, ' + hash);
+            throw createError('Unauthorized, ' + hash);
         }
 
         if (status) {
-            throw new Error('This object was already sent previously, ' + hash);
+            throw createError('This object was already sent previously, ' + hash);
         }
 
         const microdata = await readUTF8TextFile(hash);
 
         if (!microdata.startsWith(MICRODATA_START)) {
-            throw new Error('Requested file is not a ONE microdata object');
+            throw createError('Requested file is not a ONE microdata object');
         }
 
         logSentObject(hash);

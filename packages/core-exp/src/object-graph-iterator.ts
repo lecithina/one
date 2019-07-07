@@ -96,6 +96,7 @@ export interface StopIteratorError extends Error {
 }
 
 import {OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {createError} from './errors';
 import {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {getObject} from './storage-unversioned-objects';
 import {flat} from './util/function';
@@ -117,9 +118,7 @@ const STOP_ITERATOR_ERROR = 'StopIteratorError';
  * @returns {StopIteratorError} Returns an error object with name property `StopIteratorError`
  */
 export function createStopIteratorError(): StopIteratorError {
-    const e = new Error() as StopIteratorError;
-    e.name = STOP_ITERATOR_ERROR;
-    return e;
+    return createError('', {name: STOP_ITERATOR_ERROR}) as StopIteratorError;
 }
 
 /**
@@ -211,7 +210,7 @@ async function walk(
     // This should only ever be possible at iteration start, but we place it in the recursive
     // function just in case there is anything weird in the data.
     if (hash === undefined) {
-        throw new TypeError('"hash" must not be undefined');
+        throw createError('"hash" must not be undefined');
     }
 
     // Every node is iterated over only once no matter how often it appears in the graph

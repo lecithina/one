@@ -20,6 +20,7 @@
  */
 
 import {OneObjectTypeNames, OneVersionedObjectTypeNames, Recipe, RecipeRule} from '@OneCoreTypes';
+import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {CORE_RECIPES} from './recipes';
 import {findAllLinkedRules} from './util/recipe-find-linked-rules';
@@ -125,7 +126,7 @@ export function ensureValidTypeName<K extends OneObjectTypeNames>(type: K | stri
         return type as K;
     }
 
-    throw new Error(`Type "${type}" not found in recipes`);
+    throw createError(`Type "${type}" not found in recipes`);
 }
 
 /**
@@ -166,7 +167,7 @@ export function ensureValidTypeName<K extends OneObjectTypeNames>(type: K | stri
  * @static
  * @param {OneObjectTypeNames|string} type - The name of a ONE type for which we have a recipe
  * @returns {Recipe} returns a Recipe object describing the ONE object type
- * @throws {TypeError} If the given type is unknown
+ * @throws {Error} If the given type is unknown
  */
 export function getRecipe(type: OneObjectTypeNames): Recipe {
     const recipe = recipes.get(type);
@@ -178,7 +179,7 @@ export function getRecipe(type: OneObjectTypeNames): Recipe {
         return recipe;
     }
 
-    throw new TypeError(`Type "${type}" not found in recipes`);
+    throw createError(`Type "${type}" not found in recipes`);
 }
 
 /**
@@ -187,7 +188,7 @@ export function getRecipe(type: OneObjectTypeNames): Recipe {
  * A recipe consists of an array of objects of type RecipeRule for the given type ("name")
  * string. The recipe's rules are checked for the property names and the corresponding types but
  * no further: For example, if you forget "itemprop" (mandatory, a string) in a rule, or if you
- * have the wrong type of item on a rule property a TypeError is thrown. However, for "type" and
+ * have the wrong type of item on a rule property a Error is thrown. However, for "type" and
  * a rule's "itemprop" string property we only guard against HTML-breaking "<" and ">" and
  * against whitespace, and we don't check if any other recipes you refer to exist and a wide
  * range of conceivable problems.
@@ -238,17 +239,17 @@ export function getRecipe(type: OneObjectTypeNames): Recipe {
  * @param {Recipe} uncheckedRecipe - (Hopefully) a {@link Recipe|ONE "Recipe" object}
  * @returns {undefined} Returns nothing, but if a type with the given name already exists it
  * throws an error, also if the given recipe does not pass a few basic tests
- * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
+ * @throws {Error} Throws a Error when there is an error in the recipe that our
  * (incomplete) tests detect
  */
 export function addRecipeToRuntime(uncheckedRecipe: Readonly<Recipe>): void {
-    // Throws a TypeError if it is not a valid Recipe object
+    // Throws a Error if it is not a valid Recipe object
     const recipe = ensureRecipeObj(uncheckedRecipe);
 
     // We could ignore this because it has no immediate effect, but code that avoids it usually
     // is noticeable better - cleaner, more logical, easier to maintain.
     if (recipes.has(recipe.name)) {
-        throw new Error(`A recipe for type "${recipe.name}" already exists`);
+        throw createError(`A recipe for type "${recipe.name}" already exists`);
     }
 
     // "isId:true" is only allowed in top level rules, so we don't have to recurse into nested
@@ -308,7 +309,7 @@ export function removeRecipeFromRuntime(type: OneObjectTypeNames): boolean {
  * @param {string} type - A ONE object type string (or any string really)
  * @returns {boolean} True if the given type is the type name of a versioned ONE object, false
  * otherwise.
- * @throws {TypeError} If the given type is unknown
+ * @throws {Error} If the given type is unknown
  */
 export function isVersionedObjectType(type: string): boolean {
     // ADDITIONAL CHECK: First make sure the type is actually known at all
@@ -316,7 +317,7 @@ export function isVersionedObjectType(type: string): boolean {
         return versioneObjects.has(type);
     }
 
-    throw new TypeError(`Type "${type}" not found in recipes`);
+    throw createError(`Type "${type}" not found in recipes`);
 }
 
 /**
@@ -325,7 +326,7 @@ export function isVersionedObjectType(type: string): boolean {
  * @param {string} type - A ONE object type string (or any string really)
  * @returns {OneVersionedObjectTypeNames} Returns the input string but now typed as
  * {@link OneVersionedObjectTypeNames}
- * @throws {TypeError} If the given type is unknown
+ * @throws {Error} If the given type is unknown
  */
 export function ensureVersionedObjectTypeName<K extends OneVersionedObjectTypeNames>(
     type: K | string
@@ -334,7 +335,7 @@ export function ensureVersionedObjectTypeName<K extends OneVersionedObjectTypeNa
         return type as K;
     }
 
-    throw new TypeError(`Type "${type}" is not a versioned object type`);
+    throw createError(`Type "${type}" is not a versioned object type`);
 }
 
 /**

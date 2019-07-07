@@ -126,6 +126,7 @@ export interface EventSource<T> {
     dispatch: (param: T) => void;
 }
 
+import {createError} from '../errors';
 import {isFunction} from './type-checks';
 
 /**
@@ -140,7 +141,7 @@ export function createEventSource<T>(): EventSource<T> {
 
     function addListener(fn: EventHandlerCb<T>): void {
         if (listeners.has(fn)) {
-            throw new Error('Function is already subscribed');
+            throw createError('Function is already subscribed');
         }
 
         listeners.add(fn);
@@ -152,7 +153,7 @@ export function createEventSource<T>(): EventSource<T> {
 
     function removeListener(fn: EventHandlerCb<T>): void {
         if (!listeners.has(fn)) {
-            throw new Error('Function is not subscribed');
+            throw createError('Function is not subscribed');
         }
 
         listeners.delete(fn);

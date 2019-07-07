@@ -72,6 +72,7 @@ export function createRandomString(length: number = 64, hex: boolean = false): P
         // THE FIRST 16 ARE HEX CHARACTERS
         const CHARS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-';
 
+        // crypto: installed by "react-native-get-random-values"
         const arr = crypto.getRandomValues(new Uint8Array(length));
 
         // For a hexadecimal string all we have to do is to only use the first 16 characters.

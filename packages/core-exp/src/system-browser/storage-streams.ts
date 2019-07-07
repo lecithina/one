@@ -17,16 +17,13 @@ import {
 } from 'base64-js';
 import {FileCreation, FileCreationStatus} from '../storage';
 import {concatenateArrayBuffers} from '../storage-blob';
-import {
-    decorateAsFileNotFoundError,
-    SimpleReadStream,
-    SimpleWriteStream
-} from '../storage-base-common';
+import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 import {createEventSource, EventSource} from '../util/event-source';
 import {createTrackingPromise, TrackingPromiseObj} from '../util/promise';
 import {isString} from '../util/type-checks';
 import {createCryptoHash} from './crypto-helpers';
 import {getDbInstance, writeUTF8TextFile} from './storage-base';
+import {createError} from '../errors';
 
 const BLOB_STORAGE_TYPE = 'objects';
 
@@ -66,12 +63,12 @@ function readStringOrBuffer(filename: string): Promise<string | ArrayBuffer> {
     return new Promise((resolve, reject): void => {
         const transaction = getDbInstance().transaction(BLOB_STORAGE_TYPE);
 
-        transaction.onerror = () => reject(transaction.error);
+        transaction.onerror = () => reject(createError('SST-RSB', transaction.error));
 
         const objectStore = transaction.objectStore(BLOB_STORAGE_TYPE);
         const request = objectStore.get(filename);
 
-        request.onerror = () => reject(request.error);
+        request.onerror = () => reject(createError('SST-RSB', request.error));
 
         // If "filename" does not exist:
         // See https://www.w3.org/TR/IndexedDB-2/#dom-idbobjectstore-get
@@ -80,7 +77,13 @@ function readStringOrBuffer(filename: string): Promise<string | ArrayBuffer> {
         // We should not have any "undefined" values for any key in the database.
         request.onsuccess = () => {
             if (request.result === undefined) {
-                reject(decorateAsFileNotFoundError(new Error(), filename, BLOB_STORAGE_TYPE));
+                reject(
+                    createError('SST-RSB', {
+                        name: 'FileNotFoundError',
+                        filename,
+                        type: BLOB_STORAGE_TYPE
+                    })
+                );
             } else {
                 // For a read task we can resolve from the request's success handler, no need to
                 // wait for the transaction's "oncomplete" handler.
@@ -115,24 +118,14 @@ async function emitFileInSingleChunk(
             // that are unnecessary since in ONE the requester knows the type (ONE object,
             // CLOB, BLOB).
             if (encoding !== 'utf8') {
-                streamTracker.reject(
-                    new Error(
-                        `Requesting UTF-8 file ${hash} with encoding="${String(encoding)}": ` +
-                            'Use "utf8" encoding instead'
-                    )
-                );
+                return streamTracker.reject(createError('SST-EMIT1', {hash, encoding}));
             }
 
             dispatch(chunk);
         } else {
             // ArrayBuffer
             if (encoding === 'utf8') {
-                streamTracker.reject(
-                    new Error(
-                        `Requesting binary file ${hash} with encoding="utf8": ` +
-                            'Use "base64" or no encoding instead'
-                    )
-                );
+                return streamTracker.reject(createError('SST-EMIT2', {hash}));
             }
 
             dispatch(encoding === 'base64' ? fromByteArrayToBase64(new Uint8Array(chunk)) : chunk);
@@ -140,7 +133,7 @@ async function emitFileInSingleChunk(
 
         setTimeout(streamTracker.resolve, 0);
     } catch (err) {
-        streamTracker.reject(err);
+        streamTracker.reject(createError('SST-EMIT', err));
     }
 }
 
@@ -184,7 +177,7 @@ export function createFileReadStream(
  * you could deliver a UTF-8 file as binary (buffer), on React Native as base64 encoded binary.
  * On the browser we insist they are only sent with "utf8" encoding to avoid conversions.
  * @returns {SimpleReadStream} Returns a simple platform-independent readable stream.
- * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
+ * @throws {Error} Throws a synchronous `Error` if no filename is given
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  */
@@ -192,9 +185,8 @@ export function createFileReadStream(
     hash: SHA256Hash,
     encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream<any> {
-    // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
-        throw new TypeError('No filename given');
+        throw createError('SST-CR1');
     }
 
     const streamTracker = createTrackingPromise<void>();
@@ -210,7 +202,7 @@ export function createFileReadStream(
         // (even if we used chunks). Sorting it out for more than one subscribers is without use
         // case at the moment.
         if (newSize > 1) {
-            throw new Error('Only one event listener allowed');
+            throw createError('SST-CR2');
         }
 
         setTimeout(emitFileInSingleChunk, 0, hash, encoding, streamTracker, onDataEvents.dispatch);
@@ -252,7 +244,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
 
     function writeFn(data: string | ArrayBuffer): void {
         if (streamEnded) {
-            const err = new Error('Stream already ended');
+            const err = createError('SST-ENDED');
             streamTracker.reject(err);
             throw err;
         }
@@ -260,7 +252,10 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
         try {
             if (chunks.length > 0 && typeof chunks[0] !== typeof data) {
                 return streamTracker.reject(
-                    new Error(`First chunk was ${typeof chunks[0]} but new chunk is ${typeof data}`)
+                    createError('SST-WTYPE', {
+                        typeofFirstChunk: typeof chunks[0],
+                        typeofData: typeof data
+                    })
                 );
             }
 
@@ -268,13 +263,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
                 // This is a UTF-8 text file or a base64 encoded binary chunk
                 if (encoding === undefined) {
                     streamEnded = true;
-                    return streamTracker.reject(
-                        new Error(
-                            'Received string chunk with encoding=undefined: ' +
-                                'Use "utf8" encoding for UTF-8 streams and "base64" for ' +
-                                'binary streams if chunks are strings'
-                        )
-                    );
+                    return streamTracker.reject(createError('SST-CW2'));
                 }
 
                 chunks.push(encoding === 'base64' ? toByteArrayFromBase64(data) : data);
@@ -282,40 +271,36 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
                 // ArrayBuffer
                 if (encoding !== undefined) {
                     streamEnded = true;
-                    return streamTracker.reject(
-                        new Error(
-                            `Writing to binary file with encoding="${String(encoding)}": ` +
-                                'Use no encoding (undefined) if chunks are ArrayBuffers'
-                        )
-                    );
+                    return streamTracker.reject(createError('SST-CW3', {encoding}));
                 }
 
                 chunks.push(data);
             }
         } catch (err) {
+            const e = createError('SST-CW', err);
             streamEnded = true;
             // The stream is over, but rethrow to also let the write() as the direct cause fail
-            streamTracker.reject(err);
-            throw err;
+            streamTracker.reject(e);
+            throw e;
         }
     }
 
     function cancelFn(): Promise<void> {
-        streamTracker.reject(new Error('Write stream was canceled'));
+        streamTracker.reject(createError('SST-CAN'));
         streamEnded = true;
         return Promise.resolve();
     }
 
     async function endFn(): Promise<FileCreation> {
         if (streamEnded) {
-            const err = new Error('Stream already ended');
+            const err = createError('SST-ENDED');
             streamTracker.reject(err);
             throw err;
         }
 
         // NOTE: Keep this check _after_ the check of streamEnded because below we clear "chunks"
         if (chunks.length === 0) {
-            const err = new Error('No data was received, no file was created');
+            const err = createError('SST-END1');
             streamTracker.reject(err);
             throw err;
         }
@@ -354,10 +339,11 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
                 totalBinaryFile = null;
             }
         } catch (err) {
+            const e = createError('SST-END', err);
             streamEnded = true;
             // The stream is over, but rethrow to also let the write() as the direct cause fail
-            streamTracker.reject(err);
-            throw err;
+            streamTracker.reject(e);
+            throw e;
         }
 
         streamEnded = true;

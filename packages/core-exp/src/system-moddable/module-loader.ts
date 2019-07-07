@@ -11,6 +11,7 @@
  */
 
 import {AnyFunction, AnyObject} from '@OneCoreTypes';
+import {createError} from '../errors';
 
 // DUMMY IMPORTS for dynamically loaded core ONE Plan modules. They are imported here so that
 // the dependency tree finding build process finds and includes them in its output.
@@ -47,6 +48,6 @@ export function systemLoader(name: string): AnyObject | AnyFunction {
             return InstanceUpdater;
 
         default:
-            throw new Error(`Unsupported dynamic module import "${name}"`);
+            throw createError(`Unsupported dynamic module import "${name}"`);
     }
 }

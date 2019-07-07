@@ -12,6 +12,8 @@
  * @module
  */
 
+import {createError} from '../errors';
+
 /**
  * Create a WebSocket object. On react-native and browser this is a native object, on node.js a
  * package like "ws" (or "uws") is needed.
@@ -20,5 +22,5 @@
  * @returns {WebSocket}
  */
 export function createWebSocket(url: string): WebSocket {
-    throw new Error('dummy');
+    throw createError('DUMMY');
 }

@@ -157,55 +157,6 @@ import {FileCreation} from './storage';
 import {EventSourceConsumer} from './util/event-source';
 
 /**
- * IMPURE FUNCTION
- * Receives an `Error` object, sets its `name` property to a fixed string, sets the `message`
- * property and then returns the same now modified `Error` object.
- *
- * ## Normalized errors
- *
- * This error is *normalized* and made platform-independent because it is an error that is
- * occasionally *expected* in higher level code. This error is created fresh, all other errors
- * that the higher-level code doesn't expect are just passed through from the low-level storage
- * module. This means that they are likely to be different depending on the platform.
- *
- * ## Catching this error
- *
- * **Use the `name` property  and do a string comparison when you expect this error** and want
- * to catch and handle it specifically. **Do NOT use `instanceof FileNotFoundError`** since this
- * is a regular `Error` object, only the name is what identifies it.
- *
- * ## Example (Catching it)
- *
- * ```javascript
- * try {
- *     result: OneVersionedObjectTypes = Storage.getObjectByIdHash(hash);
- * } catch (err) {
- *     if (err.name === 'FileNotFoundError') {
- *         // Deal with it, maybe create it
- *     }
- * }
- * ```
- * @static
- * @param {Error} err - MUTATED An `Error` object to be modified
- * @param {string} file - The filename, without path, just the file itself
- * @param {StorageDirTypes} type - The storage compartment the file was supposed to be in
- * @returns {FileNotFoundError} Returns the error object received as input after modifying it to
- * be a FileNotFoundError
- */
-export function decorateAsFileNotFoundError(
-    err: Error,
-    file: string,
-    type: StorageDirTypes
-): FileNotFoundError {
-    const e = err as FileNotFoundError;
-    e.message = 'File not found: ' + file + ' [' + type + ']';
-    e.name = 'FileNotFoundError';
-    e.file = file;
-    e.type = type;
-    return e;
-}
-
-/**
  * These static strings describe object creation. If an object did not exist yet - for versioned
  * objects that includes any previous versions based on the ID-object - the status is "new". If
  * an object that is to be created already exists (which is recognized because the names of all

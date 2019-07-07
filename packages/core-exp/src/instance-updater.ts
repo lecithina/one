@@ -12,6 +12,7 @@
  */
 
 import {Instance, Module, Person, Recipe, Reference} from '@OneCoreTypes';
+import {createError} from './errors';
 import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects';
 import {concatArrays} from './util/function';
@@ -111,7 +112,7 @@ export async function createObjects(
     const moduleCreation: Array<VersionedObjectResult<Module>> = await Promise.all(
         modules.map(module => {
             if (module.type !== 'Module') {
-                throw new Error('Expected Array of Module objects: ' + JSON.stringify(modules));
+                throw createError('Expected Array of Module objects: ' + JSON.stringify(modules));
             }
 
             return WriteStorage.storeVersionedObject(module);

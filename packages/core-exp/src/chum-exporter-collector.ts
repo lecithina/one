@@ -55,6 +55,7 @@ export interface HashesCollectionApi {
 type AccessibleObjectsEventFn = (data: AccessibleObjectsEventData) => Promise<void>;
 
 import {OneObjectTypeNamesAndBinaryAndUTF8, SHA256Hash} from '@OneCoreTypes';
+import {createError} from './errors';
 import {AccessibleObjectsEventData, AccessibleObjectsList, MESSAGE_TYPES} from './chum-base';
 import {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects';
 import {IteratorCbParam} from './object-graph-iterator';
@@ -114,7 +115,7 @@ function createSendAccessibleObjectsEventFn(
         // It may seem excessive to check "nothing", but if we get something else this is worth
         // reporting - there should not be any value.
         if (response !== undefined) {
-            throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
+            throw createError('Expected undefined, got ' + JSON.stringify(response));
         }
     };
 }

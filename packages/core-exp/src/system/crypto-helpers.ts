@@ -12,6 +12,7 @@
  */
 
 import {SHA256Hash} from '@OneCoreTypes';
+import {createError} from '../errors';
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
@@ -24,7 +25,7 @@ import {SHA256Hash} from '@OneCoreTypes';
  * input string
  */
 export function createCryptoHash(s: string): Promise<SHA256Hash> {
-    throw new Error('dummy');
+    throw createError('DUMMY');
 }
 
 /**
@@ -58,7 +59,7 @@ export function createCryptoHash(s: string): Promise<SHA256Hash> {
  * @returns {Promise<string>} A random string
  */
 export function createRandomString(length: number = 64, hex: boolean = false): Promise<string> {
-    throw new Error('dummy');
+    throw createError('DUMMY');
 }
 
 /**

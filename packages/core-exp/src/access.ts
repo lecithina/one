@@ -18,6 +18,7 @@
 type PersonAndGroupIdRefs = [ReferenceToId[], ReferenceToId[]];
 
 import {Access, IdAccess, ReferenceToId, SHA256Hash} from '@OneCoreTypes';
+import {createError} from './errors';
 import {
     createStopIteratorError,
     iterateGraphFromObject,
@@ -46,14 +47,14 @@ function stopIteratorIfIdLinkFound({links}: IteratorCbParam): void {
  * @param {SetAccessParam} accessRequest
  * @returns {PersonAndGroupIdRefs} Returns a *pair* of `ReferenceToId[]` for person and
  * group, defaulting to an empty array if they are missing from the given input parameters
- * @throws {TypeError} If there are missing oir conflicting parameters a `TypeError` is thrown
+ * @throws {Error} If there are missing oir conflicting parameters a `Error` is thrown
  */
 function checkParams(accessRequest: SetAccessParam): PersonAndGroupIdRefs {
     if (
         accessRequest.mode !== SET_ACCESS_MODE.ADD &&
         accessRequest.mode !== SET_ACCESS_MODE.REPLACE
     ) {
-        throw new TypeError(
+        throw createError(
             '"mode" must be set and have value Storage.SET_ACCESS_MODE.[ADD|REPLACE]; ' +
                 'Set-Access request: ' +
                 JSON.stringify(accessRequest)
@@ -61,11 +62,11 @@ function checkParams(accessRequest: SetAccessParam): PersonAndGroupIdRefs {
     }
 
     if (accessRequest.object === undefined && accessRequest.id === undefined) {
-        throw new TypeError('No object or ID reference is provided');
+        throw createError('No object or ID reference is provided');
     }
 
     if (accessRequest.object !== undefined && accessRequest.id !== undefined) {
-        throw new TypeError('Only one of object or ID reference can be provided');
+        throw createError('Only one of object or ID reference can be provided');
     }
 
     if (accessRequest.object !== undefined) {
@@ -93,7 +94,7 @@ function checkParams(accessRequest: SetAccessParam): PersonAndGroupIdRefs {
         !Array.isArray(groupIdRefs) ||
         !personIdRefs.concat(groupIdRefs).every((item: unknown): boolean => isReferenceToId(item))
     ) {
-        throw new TypeError(
+        throw createError(
             '"person" and "group" parameters must be arrays of ID reference objects; ' +
                 'Set-Access request: ' +
                 JSON.stringify(accessRequest)
@@ -128,7 +129,7 @@ async function graphHasIdLinks(hash: SHA256Hash): Promise<boolean> {
  * @param {WriteStorageApi} WriteStorage
  * @param {SetAccessParam} accessRequest
  * @returns {Promise<VersionedObjectResult>}
- * @throws {TypeError} If there are missing oir conflicting parameters a `TypeError` is thrown
+ * @throws {Error} If there are missing oir conflicting parameters a `Error` is thrown
  */
 async function setAccessForOneObject(
     WriteStorage: WriteStorageApi,
@@ -139,7 +140,7 @@ async function setAccessForOneObject(
     let accessObj: undefined | IdAccess | Access;
 
     if (accessRequest.object !== undefined && accessRequest.id !== undefined) {
-        throw new Error(
+        throw createError(
             'SetAccessParam: Only and exactly one of "object" or "id" must be set; ' +
                 JSON.stringify(accessRequest)
         );
@@ -164,7 +165,7 @@ async function setAccessForOneObject(
     }
 
     if (accessObj === undefined) {
-        throw new Error('SetAccessParam param: neither "object" nor "id" are set');
+        throw createError('SetAccessParam param: neither "object" nor "id" are set');
     }
 
     if (accessRequest.mode === SET_ACCESS_MODE.ADD) {
@@ -181,7 +182,6 @@ async function setAccessForOneObject(
         }
     }
 
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await WriteStorage.storeVersionedObject(accessObj);
 }
 
@@ -252,12 +252,11 @@ async function setAccessForOneObject(
  * @returns {Promise<VersionedObjectResult[]>} Returns the result of writing the Access
  * object.
  */
-export function createObjects(
+export async function createObjects(
     WriteStorage: WriteStorageApi,
     accessRequests: SetAccessParam[]
 ): Promise<Array<VersionedObjectResult<Access | IdAccess>>> {
-    // The "await" allows a complete async. stacktrace (in V8 at least)
-    return Promise.all(
+    return await Promise.all(
         accessRequests.map(
             (accessRequest: SetAccessParam): Promise<VersionedObjectResult<Access | IdAccess>> =>
                 setAccessForOneObject(WriteStorage, accessRequest)

@@ -201,8 +201,8 @@ describe('Microdata to ID-hash tests', () => {
             await MicrodataToIdHash.extractIdObject(imploded);
             expect(false, 'Function should have thrown an error').to.be.true;
         } catch (error) {
-            expect(error, error).to.be.instanceof(TypeError);
-            expect(error.message).to.equal('Boo!');
+            expect(error, error).to.be.instanceof(Error);
+            expect(error.message).to.include('Boo!');
         }
     });
 
@@ -234,8 +234,8 @@ describe('Microdata to ID-hash tests', () => {
             await MicrodataToIdHash.extractIdObject(imploded);
             expect(false, 'Function should have thrown an error').to.be.true;
         } catch (error) {
-            expect(error, error).to.be.instanceof(TypeError);
-            expect(error.message).to.equal('Boo!');
+            expect(error, error).to.be.instanceof(Error);
+            expect(error.message).to.include('Boo!');
         }
     });
 

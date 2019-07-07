@@ -268,7 +268,7 @@ const UNDEFINED_STR = '$__undefined$';
  * @param {*} value - Any value
  * @returns {*} Returns the input value <i>except</i> for when the input value is `undefined`,
  * in which case a replacement string is returned
- * @throws {TypeError} Throws a `TypeError` if a value is of an unsupported type
+ * @throws {Error} Throws a `Error` if a value is of an unsupported type
  */
 function encodeUnstringifiableValues<T extends unknown>(
     key: string,

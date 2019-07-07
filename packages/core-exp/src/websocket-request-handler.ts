@@ -44,6 +44,7 @@ export interface WebsocketRequestHandler {
  */
 type ReadStreamHandler = (msg: MsgRequestObject, stream: SimpleReadStream) => void;
 
+import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {SimpleReadStream} from './storage-base-common';
 import {isFunction, isSimpleReadStream, isString} from './util/type-checks';
@@ -154,7 +155,7 @@ function createReadStreamHandler(
 
         if (streams.get(msg.requestId)) {
             // This should be impossible, but since the impossible could always happen...
-            throw new Error('Read stream already exists for #' + msg.requestId);
+            throw createError('Read stream already exists for #' + msg.requestId);
         }
 
         streams.set(msg.requestId, stream);

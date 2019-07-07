@@ -60,7 +60,7 @@ export function systemLoader(name: string): Record<string, any> {
         }
 
         default: {
-            throw createError('ML-rn', {module: name});
+            throw createError('ML-RN', {module: name});
         }
     }
 }

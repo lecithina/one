@@ -17,6 +17,7 @@ import {
     OneVersionedObjectTypes,
     SHA256Hash
 } from '@OneCoreTypes';
+import {createError} from './errors';
 import {extractIdObject} from './microdata-to-id-hash';
 import {isVersionedObjectType} from './object-recipes';
 import {convertObjToMicrodata} from './object-to-microdata';
@@ -90,13 +91,13 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
 ): Promise<VersionedObjectResult<T>> {
     if (!isObject(obj)) {
-        throw new TypeError(
+        throw createError(
             `Parameter must be an object but is "${typeof obj}", value: ${JSON.stringify(obj)}`
         );
     }
 
     if (!isVersionedObjectType(obj.type)) {
-        throw new TypeError(`${obj.type} is not a versioned object type: ${JSON.stringify(obj)}`);
+        throw createError(`${obj.type} is not a versioned object type: ${JSON.stringify(obj)}`);
     }
 
     // Trading (mostly memory-) efficiency for correctness: Insurance against mutation
@@ -182,7 +183,7 @@ export function getObjectByIdHash<K extends OneVersionedObjectTypeNames>(
  * @param {SHA256Hash} idHash - Hash of a ONE ID object
  * @param {OneVersionedObjectTypeNames|OneVersionedObjectTypeNames[]} [type='*'] - Any one of the
  * type string constant from ONE object recipes for a versioned object. If a type name or an
- * array of type names are provided the object must be of this type or a `TypeError` will be
+ * array of type names are provided the object must be of this type or a `Error` will be
  * thrown, if the parameter is left undefined or set to '*' (the default) no type check will be
  * performed.
  * @param {number} [index=-1] - An optional zero-based integer index (0, 1,...) in the version map
@@ -191,7 +192,7 @@ export function getObjectByIdHash<K extends OneVersionedObjectTypeNames>(
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
  * @returns {Promise<VersionedObjectResult<T>>} The promise is rejected with an Error whose name
- * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
+ * property is set to "FileNotFoundError" if the object does not exist, or with a Error if it
  * is of the wrong type.
  */
 export async function getObjectByIdHash(
@@ -241,7 +242,7 @@ export async function getObjectByIdObj<T extends OneIdObjectTypes>(
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
  * @returns {Promise<VersionedObjectResult<T>>} The promise is rejected with an Error whose name
- * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
+ * property is set to "FileNotFoundError" if the object does not exist, or with a Error if it
  * is of the wrong type.
  */
 export async function getObjectByIdObj<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
@@ -249,7 +250,6 @@ export async function getObjectByIdObj<T extends OneVersionedObjectTypes | OneId
     index: number = -1
 ): Promise<VersionedObjectResult> {
     const idHash = await calculateIdHashOfObj(obj);
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await getObjectByIdHash(idHash, obj.type, index);
 }
 
@@ -275,5 +275,5 @@ export async function getVersionedObjectByHash(hash: SHA256Hash): Promise<OneVer
         return obj as OneVersionedObjectTypes;
     }
 
-    throw new TypeError(`Obj. of type ${obj.type} is not a versioned object`);
+    throw createError(`Obj. of type ${obj.type} is not a versioned object`);
 }

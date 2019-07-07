@@ -12,6 +12,7 @@
  */
 
 import {OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {createError} from './errors';
 import {ParseContext, parseHeader} from './microdata-to-object';
 import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
 import {ID_OBJECT_ATTR} from './object-to-microdata';
@@ -85,7 +86,9 @@ function findEndTag(html: string, position: number): number {
         newPos = html.indexOf('<', newPos) + 1;
 
         if (newPos === 0) {
-            throw new Error(`Did not find end tag; Starting from position ${position} in ${html}`);
+            throw createError(
+                `Did not find end tag; Starting from position ${position} in ${html}`
+            );
         }
 
         // Opening or closing?
@@ -154,7 +157,7 @@ function findLastArrayIdPropItem(html: string, itemprop: string, position: numbe
  * @param {string} microdata - The full microdata string
  * @param {(OneObjectTypeNames|OneObjectTypeNames[])} [expectedType] - An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
- * `TypeError` when attempting to parse the microdata. Leaving this parameter undefined or
+ * `Error` when attempting to parse the microdata. Leaving this parameter undefined or
  * setting it to '*' disables the type check.
  * @returns {(undefined|string)} Returns the ONE object microdata string of the ID object or
  * `undefined` if the object is not a versioned object and no ID object can be built
@@ -219,7 +222,7 @@ export function extractIdObject<T extends OneObjectTypes>(
 
             if (firstTagStart === -1) {
                 // ID properties are "must have" and never optional.
-                throw new Error(
+                throw createError(
                     `Did not find ID property "${actualRule.itemprop}" in ${microdata}`
                 );
             }
@@ -276,14 +279,14 @@ export function extractIdObject<T extends OneObjectTypes>(
  * represents a valid ONE object.
  *
  * However, if the header itself cannot be parsed an Error is thrown. An error is also thrown if
- * for a detected opening <span> tag no matching closing tag can be found, and a `TypeError` is
+ * for a detected opening <span> tag no matching closing tag can be found, and a `Error` is
  * thrown if there is an `expectedType` parameter and the type found in the header is not a match.
  * @static
  * @async
  * @param {SHA256Hash} hash
  * @param {(OneObjectTypeNames|ypeNames[])} [expectedType] - An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
- * `TypeError` when attempting to parse the microdata. Leaving this parameter undefined or
+ * `Error` when attempting to parse the microdata. Leaving this parameter undefined or
  * setting it to '*' disables the type check.
  * @returns {Promise<undefined|SHA256Hash>} Returns undefined if the hash points to an
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
@@ -302,6 +305,5 @@ export async function calculateIdHash<T extends OneObjectTypes>(
         return;
     }
 
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await createCryptoHash(idObjectMicrodata);
 }

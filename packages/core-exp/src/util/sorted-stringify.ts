@@ -10,6 +10,7 @@
  */
 
 import {AnyObject} from '@OneCoreTypes';
+import {createError} from '../errors';
 import {uniqueArrayFromArray} from './function';
 import {getObjTypeName, isFunction, isObject, isString, isSymbol} from './type-checks';
 
@@ -92,7 +93,7 @@ function actualStringify(obj: unknown, seenObjects: null | Set<unknown>): string
         // obj is an object and not a simple value, and it could lead to a circle through its
         // sub-items (array items or object properties can be objects we already encountered)
         if (seenObjects.has(obj)) {
-            throw new Error('Object cannot be stringified because it has a circle');
+            throw createError('Object cannot be stringified because it has a circle');
         }
 
         seenObjects.add(obj);
@@ -143,7 +144,7 @@ function actualStringify(obj: unknown, seenObjects: null | Set<unknown>): string
         case 'Error':
             // About the "keys" (2nd parameter):
             // Make sure "name", "message" and "stack" are in the array because during testing
-            // Firefox did not have "stack" and the name (e.g. "TypeError" was missing too; also
+            // Firefox did not have "stack" and the name (e.g. "Error" was missing too; also
             // make sure they are in the array of properties only once, that's why we go through
             // a Set object conversion and back to an array
             return buildObjString(
@@ -180,12 +181,12 @@ function actualStringify(obj: unknown, seenObjects: null | Set<unknown>): string
 
         case 'Function':
             return '[FUNCTION]' + (obj as Function).toString();
-        // throw new TypeError(`Function cannot be stringified: function name "${obj.name}"`);
+        // throw createError(`Function cannot be stringified: function name "${obj.name}"`);
 
         // case 'Function':
         case 'Promise':
         case 'Symbol':
-            throw new Error(`Promise, Function or Symbol are not allowed: ${String(obj)}`);
+            throw createError(`Promise, Function or Symbol are not allowed: ${String(obj)}`);
 
         default:
             // All simple types incl. special values such as NaN

@@ -77,6 +77,7 @@ import {
     ReferenceToId,
     SHA256Hash
 } from '@OneCoreTypes';
+import {createError} from './errors';
 import {CONVERSION_FUNCTIONS, unescapeFromHtml} from './microdata-to-object';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {AnyObjectCreation, WriteStorageApi} from './storage';
@@ -259,13 +260,13 @@ async function parseValue(
     const valueStr = html.slice(valueStart, valueEnd);
 
     if (isHashLink && !isHash(valueStr)) {
-        throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${valueStr}"`);
+        throw createError(`Property "${rule.itemprop}" is not a valid hash: "${valueStr}"`);
     }
 
     if (!html.startsWith(endStr, position + startStrLen + valueStr.length)) {
         // This function does not throw an exception if it cannot find anything at all, but
         // if it finds the start string then it is clear there must be the appropriate end tag.
-        throw new Error(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
+        throw createError(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
     }
 
     const value = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr);
@@ -280,7 +281,7 @@ async function parseValue(
         // Skip RegExp test if the value is optional and undefined
         ((value === undefined && rule.optional) || !rule.regexp.test(value))
     ) {
-        throw new TypeError(`Value "${value}" does not match RegExp ${rule.regexp.toString()}`);
+        throw createError(`Value "${value}" does not match RegExp ${rule.regexp.toString()}`);
     }
 
     return {
@@ -380,7 +381,7 @@ async function parseNestedData(
                   await parseArrayOfValues(WriteStorage, html, newPosition, actualRule));
 
         if (value === undefined && actualRule.optional !== true) {
-            throw new Error(
+            throw createError(
                 `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
             );
         }
@@ -394,7 +395,7 @@ async function parseNestedData(
     const endStr = '</span>';
 
     if (!html.startsWith(endStr, newPosition)) {
-        throw new Error(
+        throw createError(
             `Expected end-tag ${endStr} not found (position: ${newPosition}), Microdata: ${html}`
         );
     }
@@ -453,7 +454,7 @@ async function parseData(
                   await parseArrayOfValues(WriteStorage, html, newPosition, actualRule));
 
         if (value === undefined && actualRule.optional !== true) {
-            throw new Error(
+            throw createError(
                 `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
             );
         }
@@ -498,7 +499,7 @@ function parseHeaderType(
     // 2) For top-level objects only when the caller of the module-export convert function
     //    included a type string
     if (expectedType && !(expectedType.has(type) || expectedType.has('*'))) {
-        throw new TypeError(
+        throw createError(
             `Expected type ${Array.from(expectedType).toString()}, got ${type};\nMicrodata: ${html}`
         );
     }
@@ -527,7 +528,7 @@ function parseHashAttribute(html: string, position: number): ValueAndPosition<SH
     const hashEnd = hashStart + 64;
 
     if (!html.startsWith(DATA_HASH_START, position) || html.charAt(hashEnd) !== '"') {
-        throw new Error(
+        throw createError(
             `Expected data-hash attribute at ${position} not found;\nMicrodata: ${html}`
         );
     }
@@ -583,7 +584,7 @@ function parseInnerHeader(
     itemprop: string
 ): ValueAndPosition<undefined | TypeAndHashAndIdHash> {
     if (itemprop === undefined) {
-        throw new TypeError('Parameter "itemprop" is undefined');
+        throw createError('Parameter "itemprop" is undefined');
     }
 
     // Outer <span> tag structure:
@@ -614,7 +615,7 @@ function parseInnerHeader(
     const {value: idHash, position: idHashEnd} = parseIdHashAttribute(html, hashEnd);
 
     if (!html.startsWith(INNER_HEADER_TYPE_START, idHashEnd)) {
-        throw new Error(
+        throw createError(
             `Expected string "${INNER_HEADER_TYPE_START}" at ${idHashEnd} not found;\nMicrodata: ${html}`
         );
     }
@@ -663,7 +664,7 @@ function parseHeader(
 ): ValueAndPosition<OneObjectTypeNames> {
     if (!html.startsWith(OUTER_HEADER_TYPE_START, 0)) {
         // This is the outermost span tag, no excuses...
-        throw new TypeError('This does not look like valid ONE microdata: ' + html);
+        throw createError('This does not look like valid ONE microdata: ' + html);
     }
 
     return parseHeaderType(html, expectedType, OUTER_HEADER_TYPE_START.length);
@@ -733,7 +734,7 @@ async function parseInnerObject(
     const endStr = '</span>';
 
     if (!html.startsWith(endStr, dataEnd)) {
-        throw new Error(
+        throw createError(
             `Expected end-tag ${endStr} not found (position: ${dataEnd}), Microdata: ${html}`
         );
     }
@@ -749,7 +750,7 @@ async function parseInnerObject(
     // the hash is correct there is no (non-theoretical) way that the ID hash is wrong. On the
     // other hand we always have a hash because a concrete object was sent.
     if (result.hash !== hash || (idHash !== undefined && result.idHash !== idHash)) {
-        throw new Error(
+        throw createError(
             `Hash mismatch, expected hash/idHash ${hash}/${String(idHash)}, got ${
                 result.hash
             }/${String(result.idHash)}`
@@ -766,7 +767,7 @@ async function parseInnerObject(
     } else if (rule.idReferenceTo instanceof Set) {
         if (result.idHash === undefined) {
             // Potential rollback of saving the object is up to the Plan
-            throw new Error(`Expected a versioned object, got ${obj.type}`);
+            throw createError(`Expected a versioned object, got ${obj.type}`);
         }
 
         ref = {
@@ -835,7 +836,7 @@ async function parseObject(
     const endStr = '</span>';
 
     if (!html.startsWith(endStr, dataEnd)) {
-        throw new Error(
+        throw createError(
             `Expected end-tag ${endStr} not found (position: ${dataEnd}), Microdata: ${html}`
         );
     }
@@ -845,10 +846,9 @@ async function parseObject(
     // automatically for whatever reason, but this would make the SHA-256 hash that the given
     // type and data are expected to have invalid.
     if (dataEnd + endStr.length < html.length) {
-        throw new Error(`Failed to parse ${html.length - dataEnd + endStr.length} characters`);
+        throw createError(`Failed to parse ${html.length - dataEnd + endStr.length} characters`);
     }
 
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await WriteStorage.storeObject(obj);
 }
 
@@ -885,11 +885,11 @@ async function parseObject(
  * @param {string} html - One object in HTML (MicroData) representation
  * @param {(OneObjectTypeNames|OneObjectTypeNames[])} [expectedType] - An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
- * `TypeError` when attempting to parse the microdata. Leaving this parameter undefined or
+ * `Error` when attempting to parse the microdata. Leaving this parameter undefined or
  * setting it to '*' disables the type check.
  * @returns {Promise<AnyObjectCreation>} Returns the result of storing the exploded object. All
  * inner objects were stored separately and replaced by Reference objects.
- * @throws {(Error|TypeError)}
+ * @throws {(Error|Error)}
  */
 export async function explode(
     WriteStorage: WriteStorageApi,
@@ -897,10 +897,9 @@ export async function explode(
     expectedType: OneObjectTypeNames | '*' | ReadonlyArray<OneObjectTypeNames> = '*'
 ): Promise<AnyObjectCreation> {
     if (html === undefined) {
-        throw new TypeError('Mandatory string parameter (HTML) missing');
+        throw createError('Mandatory string parameter (HTML) missing');
     }
 
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await parseObject(
         WriteStorage,
         html,

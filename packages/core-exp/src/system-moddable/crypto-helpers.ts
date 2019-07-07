@@ -15,6 +15,7 @@ import {Digest} from 'crypt';
 // @ts-ignore
 import Hex from 'hex';
 import {SHA256Hash} from '@OneCoreTypes';
+import {createError} from '../errors';
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
@@ -70,7 +71,7 @@ export function createRandomString(length: number = 64, hex: boolean = false): P
     return new Promise((resolve, reject) => {
         // The size limitation exists on some of the supported platforms, so we enfroce it on all.
         if (length > 65536) {
-            return reject(new Error(`Maximum length is 65,536, but we got ${length}`));
+            return reject(createError('CR-RS1', {length}));
         }
 
         // THESE ARE 64 CHARACTERS ("magic number" constant used as index below)

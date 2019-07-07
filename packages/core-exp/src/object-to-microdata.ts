@@ -59,13 +59,8 @@
  * @module
  */
 
-import {
-    OneIdObjectTypes,
-    OneObjectTypeNames,
-    OneObjectTypes,
-    RecipeRule,
-    ValueTypeStrings
-} from '@OneCoreTypes';
+import {OneIdObjectTypes, OneObjectTypes, RecipeRule, ValueTypeStrings} from '@OneCoreTypes';
+import {createError} from './errors';
 import {getRecipe, resolveRuleInheritance} from './object-recipes';
 import {ORDERED_BY} from './recipes';
 import {stringify} from './util/sorted-stringify';
@@ -140,24 +135,6 @@ export function maybeSortAndCreateString(
 }
 
 /**
- * @private
- * @param {('Reference'|'ReferenceToId')} refType
- * @param {OneObjectTypeNames} type
- * @param {OneObjectTypes[]} objects
- * @returns {TypeError}
- */
-function createError(
-    refType: 'Reference' | 'ReferenceToId',
-    type: OneObjectTypeNames,
-    objects: ReadonlyArray<OneObjectTypes>
-): TypeError {
-    return new TypeError(
-        `Expected "${refType}", got "${type}": ${stringify(objects)}\n` +
-            'If this is an IMPLODED OBJECT explode it first'
-    );
-}
-
-/**
  * Convert an array of ONE object(s) of the type(s) specified in rule.referenceTo (for directly
  * included objects) or in rule.referenceTo (for imploded reference objects) to microdata. Test
  * each value if it violates the types specified in the rule.
@@ -185,7 +162,7 @@ function convertIncludedObject(
             // can point to.
             // !rule.referenceTo.has('*') && !rule.referenceTo.has(obj.type)
             if (rule.referenceTo instanceof Set && obj.type !== REFERENCE) {
-                throw createError(REFERENCE, obj.type, objects);
+                throw createError('O2M-INCLOB', {refType: REFERENCE, type: obj.type, objects});
             }
 
             // Test the type of imploded-representation objects replacing a "Reference"
@@ -193,7 +170,11 @@ function convertIncludedObject(
             // can point to.
             // !rule.idReferenceTo.has('*') && !rule.idReferenceTo.has(obj.type)
             if (rule.idReferenceTo instanceof Set && obj.type !== REFERENCE_TO_ID) {
-                throw createError(REFERENCE_TO_ID, obj.type, objects);
+                throw createError('O2M-INCLOB', {
+                    refType: REFERENCE_TO_ID,
+                    type: obj.type,
+                    objects
+                });
             }
 
             // Recursion: Call the function that called the function that called us for the
@@ -261,12 +242,11 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: ReadonlyArray<any>
             // because we will already have established that they are of the type expected for
             // the given rule (the given itemprop)
             if (!isTypeCorrect(val, rule.valueType)) {
-                throw new TypeError(
-                    `Value for itemprop "${rule.itemprop}" should be type "` +
-                        (rule.valueType ? rule.valueType : 'string') +
-                        '", Value: ' +
-                        stringify(val)
-                );
+                throw createError('O2M-CBAS1', {
+                    itemprop: rule.itemprop,
+                    type: rule.valueType ? rule.valueType : 'string',
+                    val
+                });
             }
 
             // Our policy: Keep the function parameter immutable
@@ -292,11 +272,7 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: ReadonlyArray<any>
                         break;
 
                     default:
-                        throw new TypeError(
-                            `Unexpected object as value for itemprop "${rule.itemprop}": ` +
-                                '", Value: ' +
-                                stringify(newVal)
-                        );
+                        throw createError('O2M-CBAS2', {itemprop: rule.itemprop, val: newVal});
                 }
             }
 
@@ -308,7 +284,10 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: ReadonlyArray<any>
                 (rule.hashLink || rule.idLink || rule.clobLink || rule.blobLink) &&
                 !isHash(newVal)
             ) {
-                throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${newVal}"`);
+                throw createError('O2M-CBAS3', {
+                    itemprop: rule.itemprop,
+                    val: newVal
+                });
             }
 
             if (
@@ -316,11 +295,11 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: ReadonlyArray<any>
                 // Skip RegExp test if the value is optional and undefined
                 ((newVal === undefined && rule.optional) || !rule.regexp.test(newVal))
             ) {
-                throw new TypeError(
-                    `Property "${
-                        rule.itemprop
-                    }" value "${newVal}" does not match RegExp ${rule.regexp.toString()}`
-                );
+                throw createError('O2M-CBAS4', {
+                    itemprop: rule.itemprop,
+                    val: newVal,
+                    regexp: rule.regexp
+                });
             }
 
             newVal = escapeForHtml(newVal);
@@ -349,7 +328,7 @@ function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
     if (val === undefined || val === null) {
         // Using an explicit check for clarity, the variable is "boolean | undefined".
         if (rule.isId || rule.optional !== true) {
-            throw new Error(
+            throw createError(
                 `Mandatory property "${rule.itemprop}" missing; Rule: ` +
                     stringify(rule) +
                     ';\nValue: ' +
@@ -361,13 +340,15 @@ function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
     }
 
     if (rule.list === undefined && Array.isArray(val) && rule.valueType !== 'object') {
-        throw new Error(
+        throw createError(
             `Property "${rule.itemprop}" should not be array; Rule: ${stringify(rule)}`
         );
     }
 
     if (rule.list !== undefined && !Array.isArray(val)) {
-        throw new Error(`Property "${rule.itemprop}" should be an array; Rule: ${stringify(rule)}`);
+        throw createError(
+            `Property "${rule.itemprop}" should be an array; Rule: ${stringify(rule)}`
+        );
     }
 
     // Our policy: Keep the function parameter immutable - and turn it into an array if it isn't one
@@ -424,7 +405,7 @@ function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
  * stuff, if the app guarantees that the same data will always be in the exact same order in the
  * array so that the SHA-256 hash of the microdata string representation always is the same
  * @returns {string}
- * @throws {(Error|TypeError)}
+ * @throws {(Error|Error)}
  */
 function convertNestedObjects(
     objects: ReadonlyArray<Record<string, any>>,
@@ -480,7 +461,7 @@ function convertNestedObjects(
  * @param {boolean} [makeIdObject=false] - If set to true only rules marked as ID-object rules are
  * used, so the resulting microdata can be used to calculate an ID hash.
  * @returns {string}
- * @throws {(Error|TypeError)}
+ * @throws {(Error|Error)}
  */
 function convertObject(
     obj: OneObjectTypes | OneIdObjectTypes,
@@ -502,7 +483,7 @@ function convertObject(
     // object type is for unversioned objects only. This is a developer error, i.e. it does not
     // depend on user data, only on the code.
     if (makeIdObject && rules.length === 0) {
-        throw new TypeError(`Cannot make ID object from unversioned obj. ${stringify(obj)}`);
+        throw createError(`Cannot make ID object from unversioned obj. ${stringify(obj)}`);
     }
 
     // This is used to find properties that are in the object but for which there is no rule in
@@ -546,7 +527,7 @@ function convertObject(
     ].join('');
 
     if (objProperties.size > 0) {
-        throw new Error(`Unknown properties ${[...objProperties].join()} in ${stringify(obj)}`);
+        throw createError(`Unknown properties ${[...objProperties].join()} in ${stringify(obj)}`);
     }
 
     return microdata;
@@ -566,14 +547,14 @@ function convertObject(
  * a different SHA-256 compared to the one we would get for the same object, with the same
  * data properties, but as a normal (non-ID) ONE object.
  * @returns {string} Microdata representation of the object
- * @throws {(Error|TypeError)} Throws a `TypeError` if the mandatory object parameter is missing
+ * @throws {(Error|Error)} Throws a `Error` if the mandatory object parameter is missing
  */
 export function convertObjToMicrodata(
     obj: Readonly<OneObjectTypes | OneIdObjectTypes>,
     makeIdObject: boolean = false
 ): string {
     if (!isObject(obj)) {
-        throw new TypeError('Parameter must be an object');
+        throw createError('Parameter must be an object');
     }
 
     return convertObject(obj, '', makeIdObject);

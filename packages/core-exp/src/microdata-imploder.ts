@@ -66,6 +66,7 @@ import {
     ReferenceToId,
     SHA256Hash
 } from '@OneCoreTypes';
+import {createError} from './errors';
 import {ParseContext, parseHeader, parseInnerObject} from './microdata-to-object';
 import {getRecipe} from './object-recipes';
 import {escapeForHtml, maybeSortAndCreateString} from './object-to-microdata';
@@ -162,7 +163,7 @@ export function findAllReferenceHashes(
         const obj = parseInnerObject(REFERENCE, itemprop, parseContext);
 
         if (obj === undefined) {
-            throw new Error(
+            throw createError(
                 `Parsing of included object at itemprop "${itemprop}" (${itempropBegin -
                     15}) failed`
             );
@@ -243,7 +244,7 @@ function createGetFile(
                 '</span>'
             );
         } else {
-            throw new Error('Impossible');
+            throw createError('Impossible');
         }
     };
 }
@@ -264,7 +265,7 @@ function createMapFn(objType: OneObjectTypeNames, getFile: GetFileFn): MapFn {
         const rule = getRecipe(objType).rule.find((r: RecipeRule) => r.itemprop === itemprop);
 
         if (rule === undefined) {
-            throw new Error(`No rule for "${itemprop}" found in recipe for "${objType}"`);
+            throw createError(`No rule for "${itemprop}" found in recipe for "${objType}"`);
         }
 
         return {
@@ -297,7 +298,7 @@ async function implodeMicrodata(
     idReferenceCallback: (hash: SHA256Hash) => SHA256Hash | Promise<SHA256Hash>
 ): Promise<string> {
     if (!isString(microdata) || !microdata.startsWith(MICRODATA_START)) {
-        throw new Error('The given parameter does not contain a ONE object');
+        throw createError('The given parameter does not contain a ONE object');
     }
 
     // Key: itemprop (string) of an included Reference object
@@ -352,7 +353,5 @@ export async function implode(
     ) => SHA256Hash | Promise<SHA256Hash> = defaultReferenceToIdCallback
 ): Promise<string> {
     const microdata = await readUTF8TextFile(hash);
-
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await implodeMicrodata(microdata, idReferenceCallback);
 }

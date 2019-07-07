@@ -133,7 +133,7 @@ describe('Object helpers tests', () => {
             });
             expect(false, 'Function should have thrown an error').to.be.true;
         } catch (error) {
-            expect(error, error).to.be.instanceof(TypeError);
+            expect(error, error).to.be.instanceof(Error);
             expect(error.message).to.include('Expected "ReferenceToId", got "Person"');
         }
     });
@@ -151,7 +151,7 @@ describe('Object helpers tests', () => {
             });
             expect(false, 'Function should have thrown an error').to.be.true;
         } catch (error) {
-            expect(error, error).to.be.instanceof(TypeError);
+            expect(error, error).to.be.instanceof(Error);
             expect(error.message).to.include('Expected "ReferenceToId", got "Person"');
         }
     });

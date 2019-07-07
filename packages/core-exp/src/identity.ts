@@ -12,6 +12,7 @@
 
 import {OneObjectTypes} from '@OneCoreTypes';
 import {AnyObjectCreation, WriteStorageApi} from './storage';
+import {createError} from './errors';
 
 /**
  * This function merely saves its argument object(s) (which should be one or more ONE objects).
@@ -60,13 +61,12 @@ export async function createObjects(
         // ALSO DON'T WANT TO MAKE IT TOO EASY TO USE THIS MODULE TO CREATE OBJECTS, allowing an
         // array probably is psychologically like an invitation to create lots of objects using
         // this module.
-        throw new TypeError(
+        throw createError(
             'Argument is an array but creation of multiple objects requires spreading; ' +
                 'argument: ' +
                 JSON.stringify(objects[0])
         );
     }
 
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await Promise.all(objects.map(obj => WriteStorage.storeObject(obj)));
 }

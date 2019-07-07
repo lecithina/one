@@ -49,6 +49,7 @@ export interface WebsocketResponseHandler {
 }
 
 import {AnyFunction} from '@OneCoreTypes';
+import {createError} from './errors';
 import {MsgResponseObject} from './websocket-promisifier';
 import {SimpleWriteStream} from './storage-base-common';
 import {WriteStorageApi} from './storage';
@@ -120,7 +121,7 @@ export function createResponseHandler(
     ): SimpleWriteStream {
         if (streams.get(responseId) !== undefined) {
             // This should be impossible, but since the impossible could always happen...
-            throw new Error('Write stream already exists for request #' + responseId);
+            throw createError('Write stream already exists for request #' + responseId);
         }
 
         const stream = WriteStorage.createFileWriteStream(encoding);
@@ -261,7 +262,7 @@ export function createResponseHandler(
             stream
                 .cancel()
                 .then(() => {
-                    reject(new Error('Remote ReadStream failed'));
+                    reject(createError('Remote ReadStream failed'));
                 })
                 .catch(err => {
                     // At this point informing the other party would be futile - for them the
@@ -271,7 +272,7 @@ export function createResponseHandler(
 
             // This will only be a generic message most of the time - the remote instance will
             // not reveal most errors apart from telling us that there was one.
-            reject(new Error(msg.error));
+            reject(createError(msg.error));
         } else {
             // With catch(): Handle the promise completely - there is nobody to return it
             // to.

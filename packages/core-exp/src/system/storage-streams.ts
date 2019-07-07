@@ -12,6 +12,7 @@
  */
 
 import {SHA256Hash} from '@OneCoreTypes';
+import {createError} from '../errors';
 import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 
 /**
@@ -58,13 +59,13 @@ export function createFileReadStream(
  *
  * For ONE objects and CLOBs:
  * - 'utf8': UTF-8 string stream of UTF-8 contents
- * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
+ * @throws {Error} Throws a synchronous `Error` if no filename is given
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  */
 export function createFileReadStream(hash: SHA256Hash, encoding?: any): SimpleReadStream<any> {
-    throw new Error('dummy');
+    throw createError('DUMMY');
 }
 
 /**
@@ -81,7 +82,7 @@ export function createFileReadStream(hash: SHA256Hash, encoding?: any): SimpleRe
 export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = undefined>(
     encoding?: E
 ): SimpleWriteStream<E> {
-    throw new Error('dummy');
+    throw createError('DUMMY');
 }
 
 /**

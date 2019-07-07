@@ -65,6 +65,7 @@ export interface ReverseMapEntry {
 }
 
 import {SHA256Hash} from '@OneCoreTypes';
+import {createError} from './errors';
 import {FileCreationStatus} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
 import {
@@ -125,7 +126,7 @@ export function createReverseMapOrAppendEntryAtomic(
         'ReverseMap ' + mapName,
         async () => {
             if (fromHash === undefined || toHash === undefined) {
-                throw new TypeError(
+                throw createError(
                     `Missing required parameters, fromHash: ${fromHash}, toHash: ${toHash}`
                 );
             }
@@ -182,7 +183,7 @@ export function removeReverseMapEntryAtomic(mapName: string, toHash: SHA256Hash)
         'ReverseMap ' + mapName,
         async () => {
             if (mapName === undefined || toHash === undefined) {
-                throw new TypeError(
+                throw createError(
                     `Missing required parameters, mapName: ${mapName}, toHash: ${toHash}`
                 );
             }

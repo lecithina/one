@@ -11,6 +11,7 @@
  * @module
  */
 
+import {createError} from '../errors';
 import {isNumber} from './type-checks';
 
 /**
@@ -44,7 +45,7 @@ export interface LruMapObj<K, V> {
  */
 export function createLruMap<K, V>(maxSize: number): LruMapObj<K, V> {
     if (!isNumber(maxSize) || maxSize < 2) {
-        throw new TypeError(
+        throw createError(
             `maxSize parameter ${maxSize} (${typeof maxSize}) is too small or not a number`
         );
     }

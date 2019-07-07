@@ -166,7 +166,6 @@ function createIterateOverNewObjectVersionFn(
     idObjectsLatestOnly: boolean
 ): GraphIteratorFn {
     return async ({hash, timestamp}: HashAndIdHashAndTimestamp): Promise<boolean> => {
-        // The "await" allows a complete async. stacktrace (in V8 at least)
         return await iterateGraphFromObject(hash, collector, {
             // IMPORTANT - leave nodes first. This means that the remote importer that asks for
             // a ONE object can be sure that it already received at least all the hashes of all

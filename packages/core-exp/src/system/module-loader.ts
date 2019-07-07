@@ -13,6 +13,7 @@
  */
 
 import {AnyFunction, AnyObject} from '@OneCoreTypes';
+import {createError} from '../errors';
 
 /**
  * @static
@@ -20,5 +21,5 @@ import {AnyFunction, AnyObject} from '@OneCoreTypes';
  * @returns {*} Return with the exports of the requested module
  */
 export function systemLoader(name: string): AnyObject | AnyFunction {
-    throw new Error('dummy');
+    throw createError('DUMMY');
 }

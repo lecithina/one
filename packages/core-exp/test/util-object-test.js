@@ -67,7 +67,7 @@ describe('Object helpers tests', () => {
       });
       (0, _chai.expect)(false, 'Function should have thrown an error').to.be.true;
     } catch (error) {
-      (0, _chai.expect)(error, error).to.be.instanceof(TypeError);
+      (0, _chai.expect)(error, error).to.be.instanceof(Error);
       (0, _chai.expect)(error.message).to.include('Expected "ReferenceToId", got "Person"');
     }
   });
@@ -89,7 +89,7 @@ describe('Object helpers tests', () => {
       });
       (0, _chai.expect)(false, 'Function should have thrown an error').to.be.true;
     } catch (error) {
-      (0, _chai.expect)(error, error).to.be.instanceof(TypeError);
+      (0, _chai.expect)(error, error).to.be.instanceof(Error);
       (0, _chai.expect)(error.message).to.include('Expected "ReferenceToId", got "Person"');
     }
   });
