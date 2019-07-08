@@ -394,6 +394,7 @@ export function createError(
     additionalProps?: Readonly<Record<string, any>> | null
 ): Error {
     const err = new Error();
+    const txt = ERRORS[code as ERROR_CODES] === undefined ? '' : ERRORS[code as ERROR_CODES];
 
     if (isObject(additionalProps)) {
         if (additionalProps.stack) {
@@ -403,11 +404,7 @@ export function createError(
         } else {
             Object.assign(err, additionalProps);
         }
-    }
 
-    const txt = ERRORS[code as ERROR_CODES] === undefined ? 'Error' : ERRORS[code as ERROR_CODES];
-
-    if (isObject(additionalProps)) {
         err.message = `${code}: ${txt.replace(/\$([A-Za-z_0-9]+)/g, ($item, item) =>
             isObject(additionalProps[item])
                 ? stringify(additionalProps[item])
