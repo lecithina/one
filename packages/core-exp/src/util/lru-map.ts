@@ -45,9 +45,7 @@ export interface LruMapObj<K, V> {
  */
 export function createLruMap<K, V>(maxSize: number): LruMapObj<K, V> {
     if (!isNumber(maxSize) || maxSize < 2) {
-        throw createError(
-            `maxSize parameter ${maxSize} (${typeof maxSize}) is too small or not a number`
-        );
+        throw createError('ULRU-CRM1', {maxSize, type: typeof maxSize});
     }
 
     const collection: Map<K, V> = new Map();

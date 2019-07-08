@@ -141,7 +141,7 @@ export function createEventSource<T>(): EventSource<T> {
 
     function addListener(fn: EventHandlerCb<T>): void {
         if (listeners.has(fn)) {
-            throw createError('Function is already subscribed');
+            throw createError('EVS-CR1');
         }
 
         listeners.add(fn);
@@ -153,7 +153,7 @@ export function createEventSource<T>(): EventSource<T> {
 
     function removeListener(fn: EventHandlerCb<T>): void {
         if (!listeners.has(fn)) {
-            throw createError('Function is not subscribed');
+            throw createError('EVS-CR1');
         }
 
         listeners.delete(fn);

@@ -16,6 +16,10 @@ const ERRORS = {
     DUMMY:
         'This is a dummy error in stub functions in system code files only used during' +
         ' development. If this error shows up the application was not build correctly.',
+
+    'EVS-CR1': 'Function is already subscribed',
+    'EVS-CR2': 'Function is not subscribed',
+
     'O2M-INCLOB':
         'Expected "$refType", got "$type": $objects\n' +
         'If this is an IMPLODED OBJECT explode it first',
@@ -23,6 +27,13 @@ const ERRORS = {
     'O2M-CBAS2': 'Unexpected object as value for itemprop "$itemprop": ", Value: $val',
     'O2M-CBAS3': 'Property "$itemprop" is not a valid hash: "$val"',
     'O2M-CBAS4': 'Property "$itemprop" value "$val" does not match RegExp $regexp',
+    'O2M-CVAL1': 'Mandatory property "$itemprop" missing; Rule: $rule;\nValue: $val',
+    'O2M-CVAL2': 'Property "$itemprop" should not be array; Rule: $rule',
+    'O2M-CVAL3': 'Property "$itemprop" should be an array; Rule: $rule}',
+    'O2M-COBJ1': 'Cannot make ID object from unversioned obj. $obj',
+    'O2M-COBJ2': 'Unknown properties $objProperties in $obj',
+    'O2M-CONV': 'Parameter must be an object',
+
     'SB-NO-INIT': 'Storage not initialized',
     'SB-INIT1': 'Required parameter "directory" is missing',
     'SB-INIT2': 'The first parameter is not a hash',
@@ -93,7 +104,86 @@ const ERRORS = {
     'WSP-ONCL': '$reason',
     'WSP-ERR': 'Unspecified error',
 
-    'UPR-TO': 'Timeout: $txt'
+    'UFU-THROTT1': 'UNHANDLED EXCEPTION: No onError callback',
+
+    'ULR-FNL1': 'Rule name $ruleName found twice',
+    'ULR-FLR1': 'No inheritFromNamedRule (impossible to get here)',
+    'ULR-FLR2': 'Link to non-existent rule "$rule"',
+
+    'ULRU-CRM1': 'maxSize parameter $maxSize ($type) is too small or not a number',
+
+    'UO-TFM1': 'No type detected in $microdata',
+    'UO-TRACKP1': 'Access to "$key" denied: Reference to a mutable object',
+    'UO-TRACKP2': 'Write access to "$key" denied',
+
+    'UP-RETR1': 'Parameter must be a function but is $type',
+    'UP-SER1': 'Expected functions as parameters',
+    'UP-SERWT1': 'Expected functions as parameters',
+
+    'UQ-DEQ': 'Queue is empty',
+    'UQ-DEQN': 'Queue does not have enough elements',
+
+    'USS-STR1': 'Object cannot be stringified because it has a circle',
+    'USS-STR2': 'Function cannot be stringified: function name "$objName"',
+    'USS-STR4': 'Promise, Function or Symbol are not allowed: $obj',
+
+    'UPR-TO': 'Timeout: $txt',
+
+    'UTC-EHASH': 'Value "$thing" is not a SHA-256 hash',
+    'UTC-EREF': 'Value "$thing" is not a ONE Reference object',
+    'UTC-EIDREF': 'Value "$thing" is not a ONE ReferenceToId object',
+    'UTC-RRP1': 'No "Recipe" recipe',
+    'UTC-RRP2': 'Cannot find the nested RecipeRule objects array in Recipe recipe',
+    'UTC-ERECI1': 'Not an object but "$type"',
+    'UTC-ERECI2': 'Rule #$index "isId" is set but not allowed in a nested rule',
+    'UTC-ERECI3': 'Rule #$index has an unknown property $prop',
+    'UTC-ERECI4': 'Rule #$index: "$prop" is missing but is not marked as optional',
+    'UTC-ERECI5': 'Rule #$index: "$prop" must be $valueType but is $propType',
+    'UTC-ERECI6': 'Rule #$index: "$prop" must be a Map but is $oName',
+    'UTC-ERECI7': 'Rule #$index: "$prop" must be a Set but is $oName',
+    'UTC-ERECI8': 'Rule #$index: mandatory "itemprop" must not contain <, > or whitespace',
+    'UTC-ERECI9': '"list" must be one of undefined, $optVals but is $thingList',
+    'UTC-ERECI10': '"isId" and "optional" cannot both be true since ID properties are mandatory',
+    'UTC-ERECI11':
+        '"hashLink" and/or "idLink" is used, but links to ONE objects - versioned' +
+        ' or unversioned - must be done using the builtin "Reference" object type.\n' +
+        'Rule: $thing',
+    'UTC-ERECI12': 'Only one of "clobLink" or "blobLink" can be true',
+    'UTC-ERECI13': 'Only one of "name" or "inheritFromNamedRule" can be used in one rule',
+    'UTC-ERECI14':
+        'Rule #$index: "referenceTo" must be a Set of ONE object type strings or "*",\n' +
+        'but it is currently set to $ref ($oName)',
+    'UTC-ERECI15':
+        'Rule #$index: "idReferenceTo" must be a Set of ONE object type strings or "*",\n' +
+        'but it is currently set to $ref ($refName)',
+    'UTC-ERECI16':
+        'Rule #$index: "blobReference" must be boolean,\n' +
+        'but it is currently set to  $ref ($refName)',
+    'UTC-ERECI17':
+        'Rule #$index: "clobReference" must be boolean,\n' +
+        'but it is currently set to  $ref ($refName)',
+    'UTC-ERECI18':
+        'Rule #$index: Only one of "referenceTo", "blobReference", "clobReference", ' +
+        '"idReferenceTo" can be used',
+    'UTC-ERECI19':
+        'Rule #$index: optional "valueType" must be one of $jsTypeStrings but is $valueType',
+    'UTC-ERECI20':
+        'Rule #$index: when "valueType" is "object" (i.e. JSON) also setting "list" is useless: ' +
+        'You get the entire array stored anyway, just as a single value (JSON); Rule: $thing',
+    'UTC-ERECI21':
+        'Rule #$index: "regexp" can only be used on properties with string values; Rule: $thing',
+    'UTC-ERECI22': 'Rule #$index: "regexp" is not a RegExp object $thing',
+    'UTC-ERECI23':
+        'Rule #$index: optional "rule" must be non-empty array of RecipeRule objects; ' +
+        'Property "rule": $rule',
+    'UTC-ERECI24':
+        'Rule #$index: "rule" can only be combined with [$allowed]; All keys: [$thingKeys]',
+    'UTC-CIT1': '"$itemprop" found more than once in rules',
+    'UTC-ERCP1': 'Not an object but "$type"',
+    'UTC-ERCP2': 'Not a "Recipe" object but "$type"',
+    'UTC-ERCP3': 'Type "$recipeName" must not be empty or contain <, > or whitespace',
+    'UTC-ERCP4': 'Recipe for "$recipeName" must be array of RecipeRule',
+    'UTC-AHASH': 'Expected Array<SHA256Hash>, got $thing'
 } as const;
 
 export type ERROR_CODES = keyof typeof ERRORS;
@@ -124,7 +214,7 @@ export function createError(
     code: ERROR_CODES | string,
     additionalProps?: Readonly<Record<string, any>> | null
 ): Error {
-    // if (!/^[A-Z]{2,3}-[A-Z0-9]{1,8}$/.test(code)) {
+    // if (!/^[A-Z]{2,4}-[A-Z0-9]{1,8}$/.test(code)) {
     //     throw new Error(`Invalid error code "${code}"`);
     // }
 

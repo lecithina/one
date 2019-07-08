@@ -328,27 +328,18 @@ function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
     if (val === undefined || val === null) {
         // Using an explicit check for clarity, the variable is "boolean | undefined".
         if (rule.isId || rule.optional !== true) {
-            throw createError(
-                `Mandatory property "${rule.itemprop}" missing; Rule: ` +
-                    stringify(rule) +
-                    ';\nValue: ' +
-                    stringify(val)
-            );
+            throw createError('O2M-CVAL1', {itemprop: rule.itemprop, rule, val});
         }
 
         return '';
     }
 
     if (rule.list === undefined && Array.isArray(val) && rule.valueType !== 'object') {
-        throw createError(
-            `Property "${rule.itemprop}" should not be array; Rule: ${stringify(rule)}`
-        );
+        throw createError('O2M-CVAL2', {itemprop: rule.itemprop, rule});
     }
 
     if (rule.list !== undefined && !Array.isArray(val)) {
-        throw createError(
-            `Property "${rule.itemprop}" should be an array; Rule: ${stringify(rule)}`
-        );
+        throw createError('O2M-CVAL3', {itemprop: rule.itemprop, rule});
     }
 
     // Our policy: Keep the function parameter immutable - and turn it into an array if it isn't one
@@ -483,7 +474,7 @@ function convertObject(
     // object type is for unversioned objects only. This is a developer error, i.e. it does not
     // depend on user data, only on the code.
     if (makeIdObject && rules.length === 0) {
-        throw createError(`Cannot make ID object from unversioned obj. ${stringify(obj)}`);
+        throw createError('O2M-COBJ1', {obj});
     }
 
     // This is used to find properties that are in the object but for which there is no rule in
@@ -527,7 +518,7 @@ function convertObject(
     ].join('');
 
     if (objProperties.size > 0) {
-        throw createError(`Unknown properties ${[...objProperties].join()} in ${stringify(obj)}`);
+        throw createError('O2M-COBJ2', {objProperties, obj});
     }
 
     return microdata;
@@ -554,7 +545,7 @@ export function convertObjToMicrodata(
     makeIdObject: boolean = false
 ): string {
     if (!isObject(obj)) {
-        throw createError('Parameter must be an object');
+        throw createError('O2M-CONV');
     }
 
     return convertObject(obj, '', makeIdObject);

@@ -119,7 +119,7 @@ export function createSimpleQueue<T>(): SimpleQueue<T> {
     // Remove from the tail
     function dequeue(): T {
         if (last === null) {
-            throw createError('Queue is empty');
+            throw createError('UQ-DEQ');
         }
 
         const data = last.data;
@@ -140,7 +140,7 @@ export function createSimpleQueue<T>(): SimpleQueue<T> {
     // Return n queue items at once, the oldest queue entry at array index 0
     function dequeueN(n: number): T[] {
         if (n > count) {
-            throw createError('Queue does not have enough elements');
+            throw createError('UQ-DEQN');
         }
 
         return new Array(n).fill(null).map(ignore => dequeue());
