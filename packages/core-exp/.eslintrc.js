@@ -279,7 +279,8 @@ module.exports = {
             {blankLine: 'any', 'prev': ['const', 'let'], 'next': ['const', 'let']}
         ],
         // Suggest using arrow functions as callbacks
-        'prefer-arrow-callback': 'error',
+        // DISADVANTAGE:No name in stack traces
+        'prefer-arrow-callback': 'off',
         // Prefer 'const' over 'let' for constant variables
         'prefer-const': 'error',
         // require using Error objects as Promise rejection reasons
