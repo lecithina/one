@@ -53,7 +53,7 @@ function findAllNamesAndLinks(
         if (rule.name !== undefined) {
             // Rule names may not be duplicate (which one would a link point to?)
             if (names.has(rule.name)) {
-                throw createError(`Rule name ${rule.name} found twice`);
+                throw createError('ULR-FNL1', {ruleName: rule.name});
             }
 
             names.set(rule.name, rule);
@@ -96,13 +96,13 @@ export function findAllLinkedRules(rules: ReadonlyArray<RecipeRule>): Map<Recipe
 
     for (const link of links) {
         if (link.inheritFromNamedRule === undefined) {
-            throw createError('No inheritFromNamedRule (impossible to get here)');
+            throw createError('ULR-FLR1');
         }
 
         const name = names.get(link.inheritFromNamedRule);
 
         if (name === undefined) {
-            throw createError(`Link to non-existent rule "${String(link.inheritFromNamedRule)}"`);
+            throw createError('ULR-FLR2', {rule: link.inheritFromNamedRule});
         }
 
         namedLinks.set(link, name);

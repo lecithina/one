@@ -435,7 +435,15 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdataFn).to.throw(
             Error,
-            'Unknown properties firstname,surname,foo in {"email":"foo@test.com","firstname":"Some Name","foo":42,"name":"Some Name","surname":"Some Name","type":"Person"}'
+            'O2M-COBJ2: Unknown properties ["firstname","surname","foo"] in ' +
+                '{' +
+                '"email":"foo@test.com",' +
+                '"firstname":"Some Name",' +
+                '"foo":42,' +
+                '"name":"Some Name",' +
+                '"surname":"Some Name",' +
+                '"type":"Person"' +
+                '}'
         );
     });
 

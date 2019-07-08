@@ -108,7 +108,7 @@ export function getTypeFromMicrodata(microdata: string): string | 'BINARY' {
     // This is not a core responsibility of this function, but if this happens then something is
     // wrong with this microdata and we report it anyway even if it isn't our job.
     if (type === '') {
-        throw createError(`No type detected in ${microdata}`);
+        throw createError('UO-TFM1', {microdata});
     }
 
     return type;
@@ -156,12 +156,10 @@ export function createReadonlyTrackingObj<T extends any>(
                             return obj[key];
                         }
 
-                        throw createError(
-                            `Access to "${key}" denied: Reference to a mutable object`
-                        );
+                        throw createError('UO-TRACKP1', {key});
                     },
                     set: () => {
-                        throw createError(`Write access to "${key}" denied`);
+                        throw createError('UO-TRACKP2', {key});
                     }
                 };
 

@@ -93,7 +93,7 @@ function actualStringify(obj: unknown, seenObjects: null | Set<unknown>): string
         // obj is an object and not a simple value, and it could lead to a circle through its
         // sub-items (array items or object properties can be objects we already encountered)
         if (seenObjects.has(obj)) {
-            throw createError('Object cannot be stringified because it has a circle');
+            throw createError('USS-STR1');
         }
 
         seenObjects.add(obj);
@@ -181,12 +181,13 @@ function actualStringify(obj: unknown, seenObjects: null | Set<unknown>): string
 
         case 'Function':
             return '[FUNCTION]' + (obj as Function).toString();
-        // throw createError(`Function cannot be stringified: function name "${obj.name}"`);
+        // throw createError('USS-STR2', {objName: obj.name});
 
         // case 'Function':
         case 'Promise':
         case 'Symbol':
-            throw createError(`Promise, Function or Symbol are not allowed: ${String(obj)}`);
+            // We cannot pass the object - createError() will call sortedStringify and cause a loop
+            throw createError('USS-STR4', {obj: getObjTypeName(obj)});
 
         default:
             // All simple types incl. special values such as NaN

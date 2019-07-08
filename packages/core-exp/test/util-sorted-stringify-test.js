@@ -231,16 +231,16 @@ describe('Sorted-stringify tests', () => {
     (0, _chai.expect)((0, _sortedStringify.stringify)(person)).to.equal(JSON.stringify(person));
   });
   it('Should not stringify symbols', () => {
-    (0, _chai.expect)(() => (0, _sortedStringify.stringify)(Symbol.for('test'))).to.throw(Error, 'Promise, Function or Symbol are not allowed: Symbol(test)');
+    (0, _chai.expect)(() => (0, _sortedStringify.stringify)(Symbol.for('test'))).to.throw(Error, 'USS-STR4: Promise, Function or Symbol are not allowed: Symbol');
     (0, _chai.expect)((0, _sortedStringify.stringify)({
       foo: Symbol.for('test')
     })).to.equal('{}');
   });
   it('Should not stringify promises', () => {
-    (0, _chai.expect)(() => (0, _sortedStringify.stringify)(new Promise((_resolve, _reject) => undefined))).to.throw(Error, 'Promise, Function or Symbol are not allowed: [object Promise]');
+    (0, _chai.expect)(() => (0, _sortedStringify.stringify)(new Promise((_resolve, _reject) => undefined))).to.throw(Error, 'USS-STR4: Promise, Function or Symbol are not allowed: Promise');
     (0, _chai.expect)(() => (0, _sortedStringify.stringify)({
       foo: new Promise((_resolve, _reject) => undefined)
-    })).to.throw(Error, 'Promise, Function or Symbol are not allowed: [object Promise]');
+    })).to.throw(Error, 'USS-STR4: Promise, Function or Symbol are not allowed: Promise');
   });
   it.skip('Should not stringify functions', () => {
     function test() {}

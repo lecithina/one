@@ -177,7 +177,8 @@ export async function timeout<T>(
 //                     // would we use instead? Collect them? Probably useless effort, so instead
 //                     // just create our own error message. Using this function shows errors are
 //                     // expected, so knowing the message(s) is unlikely to have any benefit.
-//                     reject(createError('Cannot get fulfillment value from any promise'));
+//                     // ERROR TEXT 'Cannot get fulfillment value from any promise'
+//                     reject(createError('UP-ANYP1'));
 //                 }
 //             });
 //         });
@@ -207,7 +208,7 @@ function serialize<T>(...functions: Array<(...args: any[]) => Promise<T>>): Prom
     const fn = functions.shift();
 
     if (fn === undefined) {
-        throw createError('Expected functions as parameters');
+        throw createError('UP-SER1');
     }
 
     // Types: At this point Promise<T>, but below we convert rejections to values, and
@@ -283,7 +284,7 @@ export async function serializeWithType<T>(
     ...functions: ReadonlyArray<(...args: any[]) => Promise<T>>
 ): Promise<T> {
     if (functions.length === 0) {
-        throw createError('Expected functions as parameters');
+        throw createError('UP-SERWT1');
     }
 
     let p = promiseTypes.get(type);
@@ -411,7 +412,7 @@ export async function retry<T>(
     // is "static", not dependent on user data, and a forgotten catch() could lead to an error
     // raised inside the promise to be silently dropped depending on how the code was written.
     if (!isFunction(fn)) {
-        throw createError(`Parameter must be a function but is ${typeof fn}`);
+        throw createError('UP-RETR1', {type: typeof fn});
     }
 
     return await retryFn(fn, delay, delayMultiplier, retries);

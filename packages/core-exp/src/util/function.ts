@@ -50,7 +50,7 @@ export type NeverFailAsyncErrorWrapper = <F extends AnyAsyncFunction>(
  */
 export type RethrowingAsyncErrorWrappedFn<F extends AnyFunction> = (
     ...args: Parameters<F>
-) => Promise<unknown>;
+) => Promise<ReturnType<F>>;
 
 /**
  * The function returned by
@@ -114,6 +114,7 @@ export interface ThrottledFunction {
 }
 
 import {AnyAsyncFunction, AnyFunction} from '@OneCoreTypes';
+import {createError} from '../errors';
 import {isFunction} from './type-checks';
 
 /**
@@ -224,14 +225,18 @@ import {isFunction} from './type-checks';
 export function createNeverFailAsyncErrorWrapper(
     onError: (err: Error) => void
 ): NeverFailAsyncErrorWrapper {
-    return <F extends AnyAsyncFunction>(fn: F): NeverFailAsyncErrorWrappedFn<F> => async (
-        ...args: Parameters<F>
-    ): Promise<void> => {
-        try {
-            await fn(...args);
-        } catch (err) {
-            onError(err);
-        }
+    return function neverFailAsyncErrorWrapper<F extends AnyAsyncFunction>(
+        fn: F
+    ): NeverFailAsyncErrorWrappedFn<F> {
+        return async function neverFailAsyncErrorWrappedFunc(
+            ...args: Parameters<F>
+        ): Promise<void> {
+            try {
+                await fn(...args);
+            } catch (err) {
+                onError(createError('UFU-NFEW', err));
+            }
+        };
     };
 }
 
@@ -258,15 +263,20 @@ export function createNeverFailAsyncErrorWrapper(
 export function createRethrowingAsyncErrorWrapper(
     onError: (err: Error) => void
 ): RethrowingAsyncErrorWrapper {
-    return <F extends AnyFunction>(fn: F): RethrowingAsyncErrorWrappedFn<F> => async (
-        ...args: Parameters<F>
-    ): Promise<unknown> => {
-        try {
-            return await fn(...args);
-        } catch (err) {
-            onError(err);
-            throw err;
-        }
+    return function rethrowingAsyncErrorWrapper<F extends AnyFunction>(
+        fn: F
+    ): RethrowingAsyncErrorWrappedFn<F> {
+        return async function rethrowingAsyncErrorWrappedFunc(
+            ...args: Parameters<F>
+        ): Promise<ReturnType<F>> {
+            try {
+                return await fn(...args);
+            } catch (err) {
+                const e = createError('UFU-RAEW', err);
+                onError(e);
+                throw e;
+            }
+        };
     };
 }
 
@@ -442,7 +452,7 @@ export function memoize<T extends AnyFunction>(
 ): T {
     const cache: Map<unknown, ReturnType<T>> = new Map();
 
-    return ((...args) => {
+    return function memoizedFunc(...args) {
         const hashKey = keyFunc(args);
         const cachedResult = cache.get(hashKey);
 
@@ -453,7 +463,7 @@ export function memoize<T extends AnyFunction>(
         }
 
         return cachedResult;
-    }) as T;
+    } as T;
 }
 
 /**
@@ -508,7 +518,7 @@ export function throttleWithFixedDelay(
             return;
         }
 
-        timeoutId = setTimeout(async () => {
+        timeoutId = setTimeout(async function throttledFunc() {
             timeoutId = undefined;
 
             try {
@@ -518,9 +528,8 @@ export function throttleWithFixedDelay(
                 if (isFunction(onError)) {
                     onError(err);
                 } else {
-                    err.message = 'UNHANDLED EXCEPTION: No onError callback\n' + err.message;
-                    // Leads to "Unhandled promise rejection" error, no other option
-                    throw err;
+                    // Leads to "Unhandled promise rejection" error, no good other option
+                    throw createError('UFU-THROTT1', err);
                 }
             }
         }, delay);
