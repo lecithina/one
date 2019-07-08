@@ -89,7 +89,7 @@ const ERRORS = {
     'M2O-PND1': 'Value for property "$itemprop" is missing, but there is no "optional" flag',
     'M2O-PND2': 'Expected end-tag $endStr not found (position: $position), Microdata: $html',
     'M2O-PD1': 'Value for property "$itemprop" is missing but there is no "optional" flag',
-    'M2O-PHM1': 'Expected type $expected, got $type;\nMicrodata: $html',
+    'M2O-PHM1': 'Expected type $expectedType, got $type;\nMicrodata: $html',
     'M2O-PIH1': 'Parameter "itemprop" is undefined, html: $html',
     'M2O-PH1': 'This does not look like valid ONE microdata: $html',
     'M2O-POM1': 'Expected end-tag $endStr not found (position: $position), Microdata: $html',
@@ -155,6 +155,15 @@ const ERRORS = {
     'OR-ADDR1': 'A recipe for type "$rName" already exists',
     'OR-ISVO1': 'Type "$type" not found in recipes',
     'OR-EVO1': 'Type "$type" is not a versioned object type',
+
+    'PER-CPV1':
+        'Expecting a versioned object result, but there is no ID hash in previous ' +
+        'Plan result $previousResult',
+    'PER-EPP1': 'No returns were recorded for plan $planHash',
+    'PER-EPP2': 'No object creation was recorded for plan $planHash',
+    'PER-EPP3':
+        'While recreating the result of Plan $planHash: Hash $objHash not found in the ' +
+        'results of the previous Plan object',
 
     'PL-NP1':
         'Previous tmp. Plan $planHash module $module already exists; Either the Plan previously ' +
@@ -384,10 +393,6 @@ export function createError(
     code: ERROR_CODES | string,
     additionalProps?: Readonly<Record<string, any>> | null
 ): Error {
-    // if (!/^[A-Z]{2,5}-[A-Z0-9]{1,8}$/.test(code)) {
-    //     throw new Error(`Invalid error code "${code}"`);
-    // }
-
     const err = new Error();
 
     if (isObject(additionalProps)) {

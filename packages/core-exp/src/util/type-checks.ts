@@ -534,7 +534,7 @@ function ensureRecipeRule(
 
     if (thing.list !== undefined && !LIST_OPTIONS_VALUES.has(thing.list as any)) {
         throw createError('UTC-ERECI9', {
-            optVals: Array.from(LIST_OPTIONS_VALUES),
+            optVals: LIST_OPTIONS_VALUES,
             thingList: thing.list
         });
     }
@@ -617,7 +617,7 @@ function ensureRecipeRule(
     if (thing.valueType !== undefined && !JS_TYPE_STRINGS.has(thing.valueType as any)) {
         throw createError('UTC-ERECI19', {
             index,
-            jsTypeString: Array.from(JS_TYPE_STRINGS).join(','),
+            jsTypeString: JS_TYPE_STRINGS,
             valueType: thing.valueType
         });
     }
@@ -635,10 +635,7 @@ function ensureRecipeRule(
     }
 
     if (thing.regexp !== undefined && getObjTypeName(thing.regexp) !== 'RegExp') {
-        throw createError('UTC-ERECI22', {
-            index,
-            thing
-        });
+        throw createError('UTC-ERECI22', {index, thing});
     }
 
     // RECURSION: Rules for a nested object or an array of nested objects, depending on thing.list
@@ -663,7 +660,7 @@ function ensureRecipeRule(
     ) {
         throw createError('UTC-ERECI24', {
             index,
-            allowed: Array.from(ALLOWED_WITH_NESTED_RULES),
+            allowed: ALLOWED_WITH_NESTED_RULES,
             thingKeys: Object.keys(thing)
         });
     }
@@ -748,7 +745,7 @@ export function ensureRecipeObj(thing: unknown): Recipe {
         findAllLinkedRules(rules);
     } catch (err) {
         // No need to createError() here, this already is one and it has this function in its
-        // stack trace too
+        // stack trace too. But the message thus far only has the one offending rule.
         err.message += ';\n  Recipe: ' + stringify(thing);
         throw err;
     }

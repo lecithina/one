@@ -546,10 +546,7 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
 
     function closeFn(): void {
         if (ws === undefined) {
-            throw createError('WSP-CL', {
-                name: 'WebsocketError',
-                code: CLOSE_CODES.ERROR
-            });
+            throw createError('WSP-CL', {name: 'WebsocketError', code: CLOSE_CODES.ERROR});
         }
 
         ws.close(CLOSE_CODES.NORMAL, 'Application called close()');
