@@ -113,7 +113,7 @@ function on(type: string, fn: MessageHandlerCb): void {
     // insertion order.
     if (handler instanceof Set) {
         if (handler.has(fn)) {
-            throw createError(`This function is already registered for "${type}" events`);
+            throw createError('MB-ON1', {type});
         }
     } else {
         handler = new Set();
@@ -233,7 +233,9 @@ function send(src: string, type: string, ...messages: ReadonlyArray<unknown>): v
  .map(([fn, fnArgs]) => fn(...fnArgs))
  );
  } else {
- return Promise.reject(createError(`No handler found to respond to request of type ${type}`));
+ return Promise.reject(
+   createError('MB-REQ1 No handler found to respond to request of type $type'), {type}
+ );
  }
  }
  */
@@ -247,7 +249,7 @@ function send(src: string, type: string, ...messages: ReadonlyArray<unknown>): v
  */
 export function createMessageBus(moduleId: string): MessageBusObj {
     if (moduleId === undefined) {
-        throw createError('Required parameter "moduleId"" missing');
+        throw createError('MB-CRMB1');
     }
 
     const id = moduleId.endsWith('.js')
@@ -285,7 +287,7 @@ const runningIdStore: Map<string, number> = new Map();
  */
 export function createWithRunningId(moduleId: string): MessageBusObj {
     if (moduleId === undefined) {
-        throw createError('Required parameter "moduleId"" missing');
+        throw createError('MB-CRMBID1');
     }
 
     // Since there can be more than one instance we add this counter to the moduleId used to

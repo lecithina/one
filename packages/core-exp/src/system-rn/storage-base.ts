@@ -201,7 +201,6 @@ export async function readUTF8TextFile(
             throw createError('SB-READ2', {name: 'FileNotFoundError', filename, type});
         }
 
-        err.message = 'SB-READ: ' + err.message;
         throw err;
     }
 }
@@ -237,7 +236,6 @@ export async function writeUTF8TextFile(
         await createFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
     } catch (err) {
         if (err.code !== 'EEXIST') {
-            err.message = 'SB-WRITE: ' + err.message;
             throw err;
         }
 

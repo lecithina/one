@@ -155,7 +155,7 @@ function createReadStreamHandler(
 
         if (streams.get(msg.requestId)) {
             // This should be impossible, but since the impossible could always happen...
-            throw createError('Read stream already exists for #' + msg.requestId);
+            throw createError('WSRQ-CRSTH1', {id: msg.requestId});
         }
 
         streams.set(msg.requestId, stream);

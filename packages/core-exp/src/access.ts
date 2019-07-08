@@ -54,19 +54,15 @@ function checkParams(accessRequest: SetAccessParam): PersonAndGroupIdRefs {
         accessRequest.mode !== SET_ACCESS_MODE.ADD &&
         accessRequest.mode !== SET_ACCESS_MODE.REPLACE
     ) {
-        throw createError(
-            '"mode" must be set and have value Storage.SET_ACCESS_MODE.[ADD|REPLACE]; ' +
-                'Set-Access request: ' +
-                JSON.stringify(accessRequest)
-        );
+        throw createError('ACC-CP1', {accessRequest});
     }
 
     if (accessRequest.object === undefined && accessRequest.id === undefined) {
-        throw createError('No object or ID reference is provided');
+        throw createError('ACC-CP2');
     }
 
     if (accessRequest.object !== undefined && accessRequest.id !== undefined) {
-        throw createError('Only one of object or ID reference can be provided');
+        throw createError('ACC-CP3');
     }
 
     if (accessRequest.object !== undefined) {
@@ -94,11 +90,7 @@ function checkParams(accessRequest: SetAccessParam): PersonAndGroupIdRefs {
         !Array.isArray(groupIdRefs) ||
         !personIdRefs.concat(groupIdRefs).every((item: unknown): boolean => isReferenceToId(item))
     ) {
-        throw createError(
-            '"person" and "group" parameters must be arrays of ID reference objects; ' +
-                'Set-Access request: ' +
-                JSON.stringify(accessRequest)
-        );
+        throw createError('ACC-CP4', {accessRequest});
     }
 
     return [personIdRefs, groupIdRefs];
@@ -140,10 +132,7 @@ async function setAccessForOneObject(
     let accessObj: undefined | IdAccess | Access;
 
     if (accessRequest.object !== undefined && accessRequest.id !== undefined) {
-        throw createError(
-            'SetAccessParam: Only and exactly one of "object" or "id" must be set; ' +
-                JSON.stringify(accessRequest)
-        );
+        throw createError('ACC-SA1', {accessRequest});
     }
 
     if (accessRequest.id !== undefined) {
@@ -165,7 +154,7 @@ async function setAccessForOneObject(
     }
 
     if (accessObj === undefined) {
-        throw createError('SetAccessParam param: neither "object" nor "id" are set');
+        throw createError('ACC-SA2');
     }
 
     if (accessRequest.mode === SET_ACCESS_MODE.ADD) {

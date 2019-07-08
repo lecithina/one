@@ -121,7 +121,7 @@ export function createResponseHandler(
     ): SimpleWriteStream {
         if (streams.get(responseId) !== undefined) {
             // This should be impossible, but since the impossible could always happen...
-            throw createError('Write stream already exists for request #' + responseId);
+            throw createError('WSRQ-CWRST1', {responseId});
         }
 
         const stream = WriteStorage.createFileWriteStream(encoding);
@@ -248,6 +248,7 @@ export function createResponseHandler(
 
         if (!isObject(stream)) {
             // This is a code error - it just should not happen
+            // TODO why is this no Error object
             const errMsg = '(No stream found for ending stream: ' + responseId;
             reject(errMsg);
             return MessageBus.send('alert', errMsg);
@@ -257,22 +258,16 @@ export function createResponseHandler(
 
         // Normal end of stream, or forced ending due to error?
         if (isString(msg.error)) {
+            reject(createError('WSRQ-SEH1', {msg}));
+
             // With catch(): Handle the promise completely - there is nobody to return it
             // to.
-            stream
-                .cancel()
-                .then(() => {
-                    reject(createError('Remote ReadStream failed'));
-                })
-                .catch(err => {
-                    // At this point informing the other party would be futile - for them the
-                    // stream request was already over when they sent this last message
-                    reject(err);
-                });
-
-            // This will only be a generic message most of the time - the remote instance will
-            // not reveal most errors apart from telling us that there was one.
-            reject(createError(msg.error));
+            stream.cancel().catch(err => {
+                // Error trying to cancel the write stream:
+                // At this point informing the other party would be futile - for them the
+                // stream request was already over when they sent this last message.
+                reject(err);
+            });
         } else {
             // With catch(): Handle the promise completely - there is nobody to return it
             // to.
@@ -280,6 +275,7 @@ export function createResponseHandler(
                 .end()
                 .then(resolve)
                 .catch(err => {
+                    // Error trying to normally end the write stream:
                     // At this point informing the other party would be futile - for them the
                     // stream request was already over when they sent this last message
                     reject(err);

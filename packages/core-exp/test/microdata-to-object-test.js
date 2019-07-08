@@ -61,11 +61,13 @@ describe('Microdata to Object conversion tests', () => {
     });
   });
   it('should NOT convert imploded microdata', () => {
+    const microdata = ['<span itemscope itemtype="http://refin.io/Access">', '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">', '<span itemprop="messageID">3Mai1</span>', '<span itemprop="subject">Betreff</span>', '</span>', '</span>'].join('');
+
     function fn() {
-      return (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/Access">', '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">', '<span itemprop="messageID">3Mai1</span>', '<span itemprop="subject">Betreff</span>', '</span>', '</span>'].join(''));
+      return (0, _microdataToObject.convertMicrodataToObject)(microdata);
     }
 
-    (0, _chai.expect)(fn).to.throw(Error, 'Expected type Reference, got OneTest$Email;');
+    (0, _chai.expect)(fn).to.throw(Error, 'Expected type ["Reference"], got OneTest$Email;\nMicrodata: ' + microdata);
   });
   it('should convert microdata with reference type', () => {
     const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/Access">', '<span itemprop="object" itemscope itemtype="http://refin.io/Reference">', '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '</span>', '<span itemprop="person" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e">' + '111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e' + '</a>', '</span>', '</span>'].join(''));
@@ -95,11 +97,13 @@ describe('Microdata to Object conversion tests', () => {
     });
   });
   it('should FAIL to convert imploded microdata with incorrect reference type', () => {
+    const microdata = ['<span itemscope itemtype="http://refin.io/Access">', '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">', '<a itemprop="id" href="3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '</span>', '</span>'].join('');
+
     function objFn() {
-      return (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/Access">', '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">', '<a itemprop="id" href="3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '</span>', '</span>'].join(''));
+      return (0, _microdataToObject.convertMicrodataToObject)(microdata);
     }
 
-    (0, _chai.expect)(objFn).to.throw(Error, 'Expected type Reference, got OneTest$Email');
+    (0, _chai.expect)(objFn).to.throw(Error, 'Expected type ["Reference"], got OneTest$Email;\nMicrodata: ' + microdata);
   });
   it('should FAIL to convert microdata of type "UNKNOWN" to a JS object', () => {
     function objFn() {
@@ -218,14 +222,14 @@ describe('Microdata to Object conversion tests', () => {
       return (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">', '<span itemprop="name">Person =&gt; OneTest$Email</span>', '<span itemprop="keyJsType">string</span>', '<span itemprop="valueJsType">string</span>', '<span itemprop="item">', '<span itemprop="email">winfried@mail.com</span>', '</span>', '</span>'].join(''));
     }
 
-    (0, _chai.expect)(objFn).to.throw(Error, 'Value for property "key" is missing but "optional" flag is not set');
+    (0, _chai.expect)(objFn).to.throw(Error, 'M2O-PND1: Value for property "key" is missing, but there is no "optional" flag');
   });
   it('should FAIL to convert microdata if the object has the wrong type', () => {
     function objFn() {
       return (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/Person">', '<span itemprop="email">winfried@mail.com</span>', '</span>'].join(''), 'Access');
     }
 
-    (0, _chai.expect)(objFn).to.throw(Error, 'Expected type Access, got Person');
+    (0, _chai.expect)(objFn).to.throw(Error, 'M2O-PHM1: Expected type ["Access"], got Person');
   });
   it('should FAIL to convert microdata with an invalid hash string in a link property', () => {
     function objFn() {

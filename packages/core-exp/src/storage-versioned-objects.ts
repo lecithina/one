@@ -91,13 +91,11 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
 ): Promise<VersionedObjectResult<T>> {
     if (!isObject(obj)) {
-        throw createError(
-            `Parameter must be an object but is "${typeof obj}", value: ${JSON.stringify(obj)}`
-        );
+        throw createError('SVO-SO1', {type: obj === null ? 'null' : typeof obj, obj});
     }
 
     if (!isVersionedObjectType(obj.type)) {
-        throw createError(`${obj.type} is not a versioned object type: ${JSON.stringify(obj)}`);
+        throw createError('SVO-SO2', {type: obj.type, obj});
     }
 
     // Trading (mostly memory-) efficiency for correctness: Insurance against mutation
@@ -275,5 +273,5 @@ export async function getVersionedObjectByHash(hash: SHA256Hash): Promise<OneVer
         return obj as OneVersionedObjectTypes;
     }
 
-    throw createError(`Obj. of type ${obj.type} is not a versioned object`);
+    throw createError('SVO-GET1', {hash, type: obj.type});
 }

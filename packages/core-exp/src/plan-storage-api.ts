@@ -51,6 +51,7 @@ import {
 } from './system/storage-base';
 import {createFileWriteStream, storeNodeJSReadStream} from './system/storage-streams';
 import {isFunction} from './util/type-checks';
+import {createError} from './errors';
 
 /**
  * Helper function for the plan module's internal function `createPlanResult()` that creates a
@@ -156,9 +157,7 @@ export function createPlanStorageAPI(
                 return planResult.results[0];
             }
 
-            throw Error(
-                `Plan module ${planOptions.module} returned ${nrResults} objects instead of 1`
-            );
+            throw createError('PSA-SO1', {module: planOptions.module, nrResults});
         };
     }
 

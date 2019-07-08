@@ -366,13 +366,10 @@ async function retryFn<T>(
     } catch (err) {
         if (retries > 0) {
             MessageBus.send('debug', 'Retries left: ' + String(retries), err);
-
             await wait(delay * delayMultiplier);
-
             return retryFn(fn, delay * delayMultiplier, delayMultiplier, retries - 1);
         }
 
-        // Async. stack trace info is added in the outer "retry" function
         throw err;
     }
 }

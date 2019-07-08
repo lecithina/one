@@ -61,11 +61,7 @@ export async function createObjects(
         // ALSO DON'T WANT TO MAKE IT TOO EASY TO USE THIS MODULE TO CREATE OBJECTS, allowing an
         // array probably is psychologically like an invitation to create lots of objects using
         // this module.
-        throw createError(
-            'Argument is an array but creation of multiple objects requires spreading; ' +
-                'argument: ' +
-                JSON.stringify(objects[0])
-        );
+        throw createError('ID-CO1', {objs: objects[0]});
     }
 
     return await Promise.all(objects.map(obj => WriteStorage.storeObject(obj)));

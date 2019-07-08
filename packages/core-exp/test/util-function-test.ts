@@ -145,10 +145,10 @@ describe('Function helpers tests', () => {
         }));
         expect(r1).to.deep.equal({
             isError: true,
-            msg: 'UFU-RAEW: Error\nOriginal message: I am a failed promise!'
+            msg: 'I am a failed promise!'
         });
         expect(error).to.be.instanceof(Error);
-        expect(error.message).to.equal('UFU-RAEW: Error\nOriginal message: I am a failed promise!');
+        expect(error.message).to.equal('I am a failed promise!');
 
         error = null;
 
@@ -156,9 +156,9 @@ describe('Function helpers tests', () => {
             isError: err instanceof Error,
             msg: err.message
         }));
-        expect(r2).to.deep.equal({isError: true, msg: 'UFU-RAEW: Error\nOriginal message: Boo!'});
+        expect(r2).to.deep.equal({isError: true, msg: 'Boo!'});
         expect(error).to.be.instanceof(Error);
-        expect(error.message).to.equal('UFU-RAEW: Error\nOriginal message: Boo!');
+        expect(error.message).to.equal('Boo!');
     });
 
     it('Should create an async. error wrapper function that never throws', async () => {
@@ -179,14 +179,14 @@ describe('Function helpers tests', () => {
         const r1 = await wrappedFunc(15).catch(_err => true);
         expect(r1).to.be.undefined;
         expect(error).to.be.instanceof(Error);
-        expect(error.message).to.equal('UFU-NFEW: Error\nOriginal message: I am a failed promise!');
+        expect(error.message).to.equal('I am a failed promise!');
 
         error = null;
 
         const r2 = await wrappedFunc(25).catch(_err => true);
         expect(r2).to.be.undefined;
         expect(error).to.be.instanceof(Error);
-        expect(error.message).to.equal('UFU-NFEW: Error\nOriginal message: Boo!');
+        expect(error.message).to.equal('Boo!');
     });
 
     it('Should memoize a function', () => {

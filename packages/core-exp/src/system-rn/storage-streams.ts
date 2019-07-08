@@ -258,7 +258,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
             // Tell caller of end()
             return result;
         } catch (err) {
-            streamTracker.reject(createError('SST-WEND', err));
+            streamTracker.reject(err);
             throw err;
         }
     }

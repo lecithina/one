@@ -126,7 +126,7 @@ export function ensureValidTypeName<K extends OneObjectTypeNames>(type: K | stri
         return type as K;
     }
 
-    throw createError(`Type "${type}" not found in recipes`);
+    throw createError('OR-ET1', {type});
 }
 
 /**
@@ -179,7 +179,7 @@ export function getRecipe(type: OneObjectTypeNames): Recipe {
         return recipe;
     }
 
-    throw createError(`Type "${type}" not found in recipes`);
+    throw createError('OR-GR1', {type});
 }
 
 /**
@@ -249,7 +249,7 @@ export function addRecipeToRuntime(uncheckedRecipe: Readonly<Recipe>): void {
     // We could ignore this because it has no immediate effect, but code that avoids it usually
     // is noticeable better - cleaner, more logical, easier to maintain.
     if (recipes.has(recipe.name)) {
-        throw createError(`A recipe for type "${recipe.name}" already exists`);
+        throw createError('OR-ADDR1', {rName: recipe.name});
     }
 
     // "isId:true" is only allowed in top level rules, so we don't have to recurse into nested
@@ -317,7 +317,7 @@ export function isVersionedObjectType(type: string): boolean {
         return versioneObjects.has(type);
     }
 
-    throw createError(`Type "${type}" not found in recipes`);
+    throw createError('OR-ISVO1', {type});
 }
 
 /**
@@ -335,7 +335,7 @@ export function ensureVersionedObjectTypeName<K extends OneVersionedObjectTypeNa
         return type as K;
     }
 
-    throw createError(`Type "${type}" is not a versioned object type`);
+    throw createError('OR-EVO1', {type});
 }
 
 /**

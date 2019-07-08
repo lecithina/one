@@ -118,7 +118,7 @@ const STOP_ITERATOR_ERROR = 'StopIteratorError';
  * @returns {StopIteratorError} Returns an error object with name property `StopIteratorError`
  */
 export function createStopIteratorError(): StopIteratorError {
-    return createError('', {name: STOP_ITERATOR_ERROR}) as StopIteratorError;
+    return createError('OGI-ERR', {name: STOP_ITERATOR_ERROR}) as StopIteratorError;
 }
 
 /**
@@ -210,7 +210,7 @@ async function walk(
     // This should only ever be possible at iteration start, but we place it in the recursive
     // function just in case there is anything weird in the data.
     if (hash === undefined) {
-        throw createError('"hash" must not be undefined');
+        throw createError('OGI-WALK1');
     }
 
     // Every node is iterated over only once no matter how often it appears in the graph

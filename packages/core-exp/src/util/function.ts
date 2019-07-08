@@ -234,7 +234,7 @@ export function createNeverFailAsyncErrorWrapper(
             try {
                 await fn(...args);
             } catch (err) {
-                onError(createError('UFU-NFEW', err));
+                onError(err);
             }
         };
     };
@@ -272,9 +272,8 @@ export function createRethrowingAsyncErrorWrapper(
             try {
                 return await fn(...args);
             } catch (err) {
-                const e = createError('UFU-RAEW', err);
-                onError(e);
-                throw e;
+                onError(err);
+                throw err;
             }
         };
     };

@@ -267,9 +267,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
         // Remove the temporary file and ignore errors occurring during that step - that error
         // would be secondary to the one we are already dealing with
         deleteFile(tmpFile, 'tmp')
-            .finally(() => {
-                streamTracker.reject(createError('SST-CW1', err));
-            })
+            .finally(() => streamTracker.reject(err))
             // Promise failure is handled elsewhere, but we need to handle
             // rejections of the new Promise created by the finally() method
             .catch(ignore => undefined);
@@ -412,7 +410,7 @@ export function storeNodeJSReadStream(readStream: NodeJS.ReadStream): Promise<Fi
                         status
                     })
                 )
-                .catch(err => reject(createError('SST-STNODE', err)));
+                .catch(err => reject(err));
         });
 
         // Create two consumers for the ReadableStream, either one switches the stream to

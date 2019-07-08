@@ -112,7 +112,7 @@ export async function createObjects(
     const moduleCreation: Array<VersionedObjectResult<Module>> = await Promise.all(
         modules.map(module => {
             if (module.type !== 'Module') {
-                throw createError('Expected Array of Module objects: ' + JSON.stringify(modules));
+                throw createError('INU-CRO1', {modules});
             }
 
             return WriteStorage.storeVersionedObject(module);

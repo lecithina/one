@@ -255,10 +255,7 @@ async function createNewPlanResult(
     // Unexpected: This should never happen if temp. storage was cleaned and aborted Plans
     // handled on instance initialization.
     if (planStatus === CREATION_STATUS.EXISTS) {
-        throw createError(
-            `Previous tmp. Plan ${planHash} (${planOptions.module}) already exists; ` +
-                'Either the Plan previously failed and was aborted, or it is already being run'
-        );
+        throw createError('PL-NP1', {planHash, module: planOptions.module});
     }
 
     // Function given to the module which it can use to store objects. It lets us keep track of all
@@ -280,7 +277,7 @@ async function createNewPlanResult(
     const moduleExports = requireModule(planOptions.module);
 
     if (!isObject(moduleExports) || !isFunction(moduleExports.createObjects)) {
-        throw createError(`Module ${planOptions.module} has no createObjects() function`);
+        throw createError('PL-NP2', {planHash, module: planOptions.module});
     }
 
     // WARNING: Here we create a dangling promise - if it rejects before we reach a "catch"
@@ -346,11 +343,7 @@ async function createNewPlanResult(
     );
 
     if (!everyResultIsOkay) {
-        throw createError(
-            `Result of Plan ${planHash} not of type AnyObjectCreation[], ` +
-                'Plan result: ' +
-                JSON.stringify(returnedResults, null, 4)
-        );
+        throw createError('PL-NP3', {planHash, returnedResults});
     }
 
     const writerResults = await collectWriterResults(writers);
@@ -558,7 +551,7 @@ async function createObjectsWithImpurePlan(
  */
 function checkPlanParams(planOptions: PlanOptions): void {
     if (!isObject(planOptions)) {
-        throw createError('Mandatory paremeter "planOptions" (object) is missing');
+        throw createError('PL-CPLP1');
     }
 
     if (
@@ -566,13 +559,7 @@ function checkPlanParams(planOptions: PlanOptions): void {
         (!isObject(planOptions.versionMapPolicy) ||
             Object.keys(planOptions.versionMapPolicy).some(key => key !== '*' && !hasRecipe(key)))
     ) {
-        throw createError(
-            'Invalid version map policy ' +
-                JSON.stringify(planOptions.versionMapPolicy) +
-                '.\n' +
-                'The version map policy parameter must be an object. The keys must be valid (known)' +
-                'ONE object types or "*" for a default policy.'
-        );
+        throw createError('PL-CPLP2', {policy: planOptions.versionMapPolicy});
     }
 }
 
@@ -626,7 +613,7 @@ function checkPlanParams(planOptions: PlanOptions): void {
 
     if (!everyResultIsOkay) {
         throw createError(
-            `Result of Plan ${planHash} not of type AnyObjectCreation[], ` +
+            `PL-WAP1 Result of Plan ${planHash} not of type AnyObjectCreation[], ` +
             'Plan result: ' + JSON.stringify(returnedResults, null, 4)
         );
     }
@@ -735,7 +722,8 @@ function checkPlanParams(planOptions: PlanOptions): void {
 
     if (planStatus === CREATION_STATUS.EXISTS) {
         throw createError(
-            `Interactive Plan ${planHash} (${planOptions.module}) is already running right now`
+            `PL-CIP1 Interactive Plan ${planHash} (${planOptions.module}) is already running right
+             now`
         );
     }
 
@@ -758,7 +746,7 @@ function checkPlanParams(planOptions: PlanOptions): void {
     const moduleExports = requireModule(planOptions.module);
 
     if (!isFunction(moduleExports.createApiObject)) {
-        throw createError(`Module ${planOptions.module} has no createApiObject() function`);
+        throw createError(`PL-CIP2 Module ${planOptions.module} has no createApiObject() function`);
     }
 
     // THE MAIN WORK-FUNCTION - This is where the actual work of creating one or more ONE
@@ -820,9 +808,7 @@ export async function createSingleObjectThroughPurePlan(
         return planResult.results[0];
     }
 
-    throw Error(
-        `Plan module ${planOptions.module} returned ${planResult.results.length} objects instead of 1`
-    );
+    throw createError('PL-SOPP1', {module: planOptions.module, nr: planResult.results.length});
 }
 
 /**
@@ -866,7 +852,5 @@ export async function createSingleObjectThroughImpurePlan(
         return planResult.results[0];
     }
 
-    throw Error(
-        `Plan module ${planOptions.module} returned ${planResult.results.length} objects instead of 1`
-    );
+    throw createError('PL-SOIP1', {module: planOptions.module, nr: planResult.results.length});
 }

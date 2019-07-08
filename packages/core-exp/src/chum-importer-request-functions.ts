@@ -216,7 +216,7 @@ export function createRequestFunctions(
         // use that value. Since this network-crossing traffic of values cannot be caught by
         // static type checks we add a dynamic type check.
         if (response !== undefined) {
-            throw createError('Expected undefined, got ' + JSON.stringify(response));
+            throw createError('CIRF-AUTH1', {response});
         }
     }
 
@@ -232,7 +232,7 @@ export function createRequestFunctions(
         const response = await wsSend(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST, options);
 
         if (response !== undefined) {
-            throw createError('Expected undefined, got ' + JSON.stringify(response));
+            throw createError('CIRF-AOER1', {response});
         }
     }
 
@@ -245,9 +245,7 @@ export function createRequestFunctions(
         const microdata = await wsSend(MESSAGE_TYPES.RECIPE, type);
 
         if (!isString(microdata)) {
-            throw createError(
-                'Expected ONE Recipe object microdata string, got ' + typeof microdata
-            );
+            throw createError('CIRF-GRR1', {type: typeof microdata});
         }
 
         // This operation throws an Error (object) if it cannot completely parse the
@@ -288,7 +286,7 @@ export function createRequestFunctions(
         const microdata = await wsSend(MESSAGE_TYPES.GET_OBJECT, hash);
 
         if (!isString(microdata)) {
-            throw createError('Expected ONE object microdata string, got ' + typeof microdata);
+            throw createError('CIRF-GOR1', {type: typeof microdata});
         }
 
         // We check that we were told the correct hash. We don't use the hash that we could get back
@@ -297,9 +295,7 @@ export function createRequestFunctions(
         const calculatedHash = await createCryptoHash(microdata);
 
         if (calculatedHash !== hash) {
-            throw createError(
-                `Microdata hash mismatch, expected: ${hash}, actual: ${calculatedHash}`
-            );
+            throw createError('CIRF-GOR2', {hash, calculatedHash});
         }
 
         // Instead of storing the string directly we convert the microdata to Javascript object
@@ -343,12 +339,12 @@ export function createRequestFunctions(
         const blobResult = await wsSend(MESSAGE_TYPES.GET_BLOB, hash, encoding);
 
         if (!isFileCreationResult(blobResult)) {
-            throw createError('Expected FileCreation object, got ' + JSON.stringify(blobResult));
+            throw createError('CIRF-GBR1', {blobResult});
         }
 
         if (blobResult.hash !== hash) {
             // TODO: remove file?
-            throw createError(`Blob hash mismatch, expected: ${hash}, actual: ${blobResult.hash}`);
+            throw createError('CIRF-GBR2', {hash, resultHash: blobResult.hash});
         }
 
         // Type cast: Force acceptance that we checked the type (thoroughly). We only
@@ -377,7 +373,7 @@ export function createRequestFunctions(
         // It may seem excessive to check "nothing", but if we get something else this is worth
         // reporting - there should not be any value.
         if (response !== undefined) {
-            throw createError('Expected undefined, got ' + JSON.stringify(response));
+            throw createError('CIRF-ACK1', {response});
         }
     }
 

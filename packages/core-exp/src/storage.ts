@@ -702,7 +702,7 @@ export async function getTextFile(hash: SHA256Hash): Promise<string> {
     const contents = await readUTF8TextFile(hash);
 
     if (contents.startsWith(MICRODATA_START)) {
-        throw createError(`File ${hash} seems to be ONE object microdata`);
+        throw createError('ST-GTF1', {hash});
     }
 
     return contents;
@@ -728,7 +728,7 @@ export async function getObjectAsMicrodata(hash: SHA256Hash): Promise<string> {
         return contents;
     }
 
-    throw createError(`File ${hash} is not ONE object microdata`);
+    throw createError('ST-GOAMD1', {hash});
 }
 
 /**

@@ -640,7 +640,8 @@ describe('Storage base test', () => {
         } catch (err) {
             expect(err.name).to.equal('Error');
             expect(err.message).to.include(
-                'Previous tmp. Plan ceff31f390220b1128059896a0cb9250bcff8e0a891a6df10684d771b1f73c20 (@one/identity) already exists'
+                'PL-NP1: Previous tmp. Plan' +
+                    ' ceff31f390220b1128059896a0cb9250bcff8e0a891a6df10684d771b1f73c20 module @one/identity already exists'
             );
         }
     });

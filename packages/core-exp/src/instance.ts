@@ -71,7 +71,7 @@ export async function initInstance({
     // instance. It is not possible to have two different ONE instances in the same Javascript
     // environment.
     if (INSTANCE !== undefined) {
-        throw createError(`Instance "${INSTANCE.name}" is already active`);
+        throw createError('IN-INIT1', {iName: INSTANCE.name});
     }
 
     MessageBus.send('log', `Initializing ${instanceName}`);
@@ -205,7 +205,7 @@ export async function registerRecipes(
     WriteAPI?: WriteStorageApi
 ): Promise<Array<VersionedObjectResult<Instance | Recipe | Person>>> {
     if (!INSTANCE || !INSTANCE.recipe) {
-        throw createError('Initialize instance first');
+        throw createError('IN-RRCP1');
     }
 
     // Add the recipes (if any) to the runtime so that they are available in this runtime.

@@ -119,7 +119,7 @@ export function requireModule(name: string): unknown {
     const loaded = loadedModulesCache.get(translatedPath.replace(/\.js$/, ''));
 
     if (loaded === undefined) {
-        throw createError(`No exports for ${name} (${translatedPath}) found.`);
+        throw createError('ML-RM1', {mName: name, translatedPath});
     }
 
     return loaded.exports;
@@ -281,7 +281,7 @@ async function loadModuleFromOneStorage(name: string): Promise<LoadModule> {
     // "await"-ed function. The type system assumes "moduleObj" could be mutated by that
     // function so this check would be null and void for the loadScript() call below.
     if (moduleObj.code === undefined) {
-        throw createError(`"code" is undefined in Module ${JSON.stringify(moduleObj)}`);
+        throw createError('ML-LMFS1', {moduleObj});
     }
 
     const {exports: moduleExports} = await loadScript(moduleObj.code.hash, name);
@@ -384,7 +384,7 @@ async function loadModule(pathAndName: string): Promise<LoadModule> {
  */
 export async function load(name: string): Promise<LoadModule> {
     if (!isString(name)) {
-        throw createError('Mandatory parameter "name" must be a string');
+        throw createError('ML-L1');
     }
 
     return await serializeWithType('ModuleLoader.load', () => loadModule(name));

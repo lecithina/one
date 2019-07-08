@@ -161,7 +161,7 @@ function parseValue(
     if (!html.startsWith(endStr, position + startStrLen + valueStr.length)) {
         // This function does not throw an exception if it cannot find anything at all, but
         // if it finds the start string then it is clear there must be the appropriate end tag.
-        throw createError(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
+        throw createError('M2J-PV1', {endStr, nr: position + startStrLen});
     }
 
     return {
@@ -265,9 +265,7 @@ function parseNestedData(
                   parseArray(html, newPosition, actualRule));
 
         if (value === undefined && actualRule.optional !== true) {
-            throw createError(
-                `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
-            );
+            throw createError('M2J-PND1', {itemprop: actualRule.itemprop});
         }
 
         if (value !== undefined) {
@@ -279,9 +277,7 @@ function parseNestedData(
     const endStr = '</span>';
 
     if (!html.startsWith(endStr, newPosition)) {
-        throw createError(
-            `Expected end-tag ${endStr} not found (position: ${newPosition}), Microdata: ${html}`
-        );
+        throw createError('M2J-PND2', {endStr, pos: newPosition, html});
     }
 
     newPosition += endStr.length;
@@ -332,9 +328,7 @@ function parseData(
                   parseArray(html, newPosition, actualRule));
 
         if (value === undefined && actualRule.optional !== true) {
-            throw createError(
-                `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
-            );
+            throw createError('M2J-PD1', {itemprop: actualRule.itemprop});
         }
 
         if (value !== undefined) {
@@ -393,7 +387,7 @@ function parseObject(
         // included object (i.e. "itemprop" is a string) not finding an object is okay. However,
         // once we found the start of the expected object any further error truly is an exception.
         if (itemprop === undefined) {
-            throw createError('Found no start and/or end tag');
+            throw createError('M2J-PO1');
         }
 
         return {
@@ -424,9 +418,7 @@ function parseObject(
     const endStr = '</span>';
 
     if (!html.startsWith(endStr, newPosition)) {
-        throw createError(
-            `Expected end-tag ${endStr} not found (position: ${newPosition}), Microdata: ${html}`
-        );
+        throw createError('M2J-PO2', {endStr, newPosition, html});
     }
 
     return {
@@ -459,7 +451,7 @@ function parseObject(
  */
 export function convertMicrodataToJSON(html: string): string {
     if (!isString(html)) {
-        throw createError('Mandatory string parameter (HTML) missing');
+        throw createError('M2J-CONV1');
     }
 
     const {value, position} = parseObject(html, 0);
@@ -469,7 +461,7 @@ export function convertMicrodataToJSON(html: string): string {
     // automatically for whatever reason, but this would make the SHA-256 hash that the given
     // type and data are expected to have invalid.
     if (value === undefined) {
-        throw createError(`Failed to parse ${html.length - position} characters`);
+        throw createError('M2J-CONV2', {nr: html.length - position});
     }
 
     return value;

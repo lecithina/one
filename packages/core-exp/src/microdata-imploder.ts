@@ -163,10 +163,7 @@ export function findAllReferenceHashes(
         const obj = parseInnerObject(REFERENCE, itemprop, parseContext);
 
         if (obj === undefined) {
-            throw createError(
-                `Parsing of included object at itemprop "${itemprop}" (${itempropBegin -
-                    15}) failed`
-            );
+            throw createError('MIMP-FRH1', {itemprop, pos: itempropBegin - 15});
         }
 
         // New position: End of this Reference object
@@ -207,10 +204,10 @@ async function defaultReferenceToIdCallback(idHash: SHA256Hash): Promise<SHA256H
 function createGetFile(
     idReferenceCallback: (hash: SHA256Hash) => SHA256Hash | Promise<SHA256Hash>
 ): GetFileFn {
-    return async (
+    return async function getFile(
         itemprop: string,
         reference: Reference | ReferenceToId | ReferenceToBlob | ReferenceToClob
-    ): Promise<string> => {
+    ): Promise<string> {
         // If it is an ID reference one concrete version has to be chosen
         const hash = isReferenceToId(reference)
             ? await idReferenceCallback(reference.idHash)
@@ -244,7 +241,7 @@ function createGetFile(
                 '</span>'
             );
         } else {
-            throw createError('Impossible');
+            throw createError('MIMP-GF10', {itemprop, reference});
         }
     };
 }
@@ -265,7 +262,7 @@ function createMapFn(objType: OneObjectTypeNames, getFile: GetFileFn): MapFn {
         const rule = getRecipe(objType).rule.find((r: RecipeRule) => r.itemprop === itemprop);
 
         if (rule === undefined) {
-            throw createError(`No rule for "${itemprop}" found in recipe for "${objType}"`);
+            throw createError('MIMP-MAPF1', {itemprop, objType});
         }
 
         return {
@@ -298,7 +295,7 @@ async function implodeMicrodata(
     idReferenceCallback: (hash: SHA256Hash) => SHA256Hash | Promise<SHA256Hash>
 ): Promise<string> {
     if (!isString(microdata) || !microdata.startsWith(MICRODATA_START)) {
-        throw createError('The given parameter does not contain a ONE object');
+        throw createError('MIMP-IMPL1');
     }
 
     // Key: itemprop (string) of an included Reference object

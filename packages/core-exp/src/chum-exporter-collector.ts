@@ -115,7 +115,7 @@ function createSendAccessibleObjectsEventFn(
         // It may seem excessive to check "nothing", but if we get something else this is worth
         // reporting - there should not be any value.
         if (response !== undefined) {
-            throw createError('Expected undefined, got ' + JSON.stringify(response));
+            throw createError('CEC-SAOE1', {response});
         }
     };
 }
