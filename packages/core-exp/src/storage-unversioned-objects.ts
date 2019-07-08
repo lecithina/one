@@ -61,7 +61,7 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
     obj: T
 ): Promise<UnversionedObjectResult<T>> {
     if (isVersionedObjectType(obj.type)) {
-        throw createError(`Object type "${obj.type}" is versioned`);
+        throw createError('SUO-SO1', {type: obj.type, obj});
     }
 
     // Trading (mostly memory-) efficiency for correctness: Insurance against mutation. We

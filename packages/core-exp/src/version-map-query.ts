@@ -65,11 +65,11 @@ function getNthLineSerialized(idHash: SHA256Hash, index: number = -1): Promise<s
         const total = mapData.length / LINE_LENGTH;
 
         if (newIndex > total - 1 || newIndex < -total) {
-            throw createError(
-                `Index ${newIndex} is too ${
-                    newIndex < 0 ? 'small' : 'large'
-                }, nr. of entries ${total}`
-            );
+            throw createError('VMQ-GNTH1', {
+                newIndex,
+                sOrL: newIndex < 0 ? 'small' : 'large',
+                total
+            });
         }
 
         if (newIndex < 0) {

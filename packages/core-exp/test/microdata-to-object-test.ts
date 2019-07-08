@@ -131,20 +131,23 @@ describe('Microdata to Object conversion tests', () => {
     });
 
     it('should NOT convert imploded microdata', () => {
+        const microdata = [
+            '<span itemscope itemtype="http://refin.io/Access">',
+            '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">',
+            '<span itemprop="messageID">3Mai1</span>',
+            '<span itemprop="subject">Betreff</span>',
+            '</span>',
+            '</span>'
+        ].join('');
+
         function fn(): OneObjectTypes {
-            return convertMicrodataToObject(
-                [
-                    '<span itemscope itemtype="http://refin.io/Access">',
-                    '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">',
-                    '<span itemprop="messageID">3Mai1</span>',
-                    '<span itemprop="subject">Betreff</span>',
-                    '</span>',
-                    '</span>'
-                ].join('')
-            );
+            return convertMicrodataToObject(microdata);
         }
 
-        expect(fn).to.throw(Error, 'Expected type Reference, got OneTest$Email;');
+        expect(fn).to.throw(
+            Error,
+            'Expected type ["Reference"], got OneTest$Email;\nMicrodata: ' + microdata
+        );
     });
 
     it('should convert microdata with reference type', () => {
@@ -211,21 +214,24 @@ describe('Microdata to Object conversion tests', () => {
     });
 
     it('should FAIL to convert imploded microdata with incorrect reference type', () => {
+        const microdata = [
+            '<span itemscope itemtype="http://refin.io/Access">',
+            '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">',
+            '<a itemprop="id" href="3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
+                '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
+                '</a>',
+            '</span>',
+            '</span>'
+        ].join('');
+
         function objFn(): OneObjectTypes {
-            return convertMicrodataToObject(
-                [
-                    '<span itemscope itemtype="http://refin.io/Access">',
-                    '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">',
-                    '<a itemprop="id" href="3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
-                        '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
-                        '</a>',
-                    '</span>',
-                    '</span>'
-                ].join('')
-            );
+            return convertMicrodataToObject(microdata);
         }
 
-        expect(objFn).to.throw(Error, 'Expected type Reference, got OneTest$Email');
+        expect(objFn).to.throw(
+            Error,
+            'Expected type ["Reference"], got OneTest$Email;\nMicrodata: ' + microdata
+        );
     });
 
     it('should FAIL to convert microdata of type "UNKNOWN" to a JS object', () => {
@@ -598,7 +604,7 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(objFn).to.throw(
             Error,
-            'Value for property "key" is missing but "optional" flag is not set'
+            'M2O-PND1: Value for property "key" is missing, but there is no "optional" flag'
         );
     });
 
@@ -617,7 +623,7 @@ describe('Microdata to Object conversion tests', () => {
             );
         }
 
-        expect(objFn).to.throw(Error, 'Expected type Access, got Person');
+        expect(objFn).to.throw(Error, 'M2O-PHM1: Expected type ["Access"], got Person');
     });
 
     it('should FAIL to convert microdata with an invalid hash string in a link property', () => {

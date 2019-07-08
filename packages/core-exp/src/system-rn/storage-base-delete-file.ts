@@ -51,7 +51,6 @@ export async function deleteFile(
 
         // Ignore errors if the file does not exist.
         if (exists) {
-            err.message = 'SBD-DEL2: ' + err.message;
             throw err;
         }
     }

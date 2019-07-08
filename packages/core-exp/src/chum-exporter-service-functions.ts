@@ -88,14 +88,14 @@ export function createAuthenticateFn(
             storedPerson = await getObjectByIdHash(personIdHash, 'Person');
         } catch (err) {
             if (err.name === 'FileNotFoundError') {
-                throw createError('Cannot authenticate ' + personIdHash);
+                throw createError('CES-AUTH', {personIdHash, reason: 'no such ID hash was found'});
             }
 
             throw err;
         }
 
         if (secret !== storedPerson.obj.secret) {
-            throw createError('Cannot authenticate ' + personIdHash);
+            throw createError('CES-AUTH', {personIdHash, reason: 'secrets do not match'});
         }
 
         // The callback removes the authentication service and enables the services used for the
@@ -134,7 +134,7 @@ export function createRunFindAccessibleObjectsFn(
 
         // RECEIVES NETWORK DATA
         if (!isObject(options)) {
-            throw createError('Bad request: expected options object');
+            throw createError('CES-RFAO1');
         }
 
         // For the options see documentation for type AccessibleObjectsRequestOptions (chum-base)
@@ -151,10 +151,7 @@ export function createRunFindAccessibleObjectsFn(
             : DEFAULT_MAX_NOTIFICATION_DELAY;
 
         if (keepRunningLocalSetting !== keepRunning) {
-            throw createError(
-                'Local and remote setting for "keepRunning" differ, ' +
-                    `local: ${String(keepRunningLocalSetting)}/${String(keepRunning)}`
-            );
+            throw createError('CES-RFAO2', {keepRunningLocalSetting, keepRunning});
         }
 
         // DECOUPLE and run independently after this function ends. This function is going to send
@@ -190,7 +187,7 @@ export function createSendRecipeFn(
 
         // RECEIVES NETWORK DATA
         if (!isString(type)) {
-            throw createError('Bad request: Invalid "type" parameter: ' + String(type));
+            throw createError('CES-SENDR1', {type});
         }
 
         // NO ACCESS CHECK: Policy decision - all recipes are accessible to a logged-in user
@@ -251,9 +248,7 @@ export function createSendBlobFn(
         // Requests for BLOBs: undefined (normal case) or base64 (React Native client)
         // Requests for CLOBs and ONE objects: utf8
         if (!isEncoding(encoding)) {
-            throw createError(
-                'Bad request: Invalid "encoding" parameter: ' + JSON.stringify(encoding)
-            );
+            throw createError('CES-SENDB1', {encoding});
         }
 
         const status = getAccessibleHashStatus(hash);
@@ -261,11 +256,11 @@ export function createSendBlobFn(
         // NOTE: The remote instance will not receive the concrete error message(s)
 
         if (status === undefined) {
-            throw createError('Unauthorized, ' + hash);
+            throw createError('CES-SENDB2', {hash});
         }
 
         if (status) {
-            throw createError('This object was already sent previously, ' + hash);
+            throw createError('CES-SENDB3', {hash});
         }
 
         const stream = await createFileReadStream(hash, encoding);
@@ -321,17 +316,17 @@ export function createSendObjectFn(
         // NOTE: The remote instance will not receive the concrete error message(s)
 
         if (status === undefined) {
-            throw createError('Unauthorized, ' + hash);
+            throw createError('CES-SENDO1', {hash});
         }
 
         if (status) {
-            throw createError('This object was already sent previously, ' + hash);
+            throw createError('CES-SENDO2', {hash});
         }
 
         const microdata = await readUTF8TextFile(hash);
 
         if (!microdata.startsWith(MICRODATA_START)) {
-            throw createError('Requested file is not a ONE microdata object');
+            throw createError('CES-SENDO3');
         }
 
         logSentObject(hash);

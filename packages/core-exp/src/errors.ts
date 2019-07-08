@@ -17,8 +17,124 @@ const ERRORS = {
         'This is a dummy error in stub functions in system code files only used during' +
         ' development. If this error shows up the application was not build correctly.',
 
+    'ACC-CP1':
+        '"mode" must be set and have value Storage.SET_ACCESS_MODE.[ADD|REPLACE]; ' +
+        'Set-Access request: $accessRequest',
+    'ACC-CP2': 'No object or ID reference is provided',
+    'ACC-CP3': 'Only one of object or ID reference can be provided',
+    'ACC-CP4':
+        ' "person" and "group" parameters must be arrays of ID reference objects; ' +
+        'Set-Access request: $accessRequest',
+    'ACC-SA1':
+        'SetAccessParam: Only and exactly one of "object" or "id" must be set; $accessRequest',
+    'ACC-SA2': 'SetAccessParam param: neither "object" nor "id" are set',
+
+    'CEC-SAOE1': 'Expected undefined, got $response',
+    'CES-AUTH': 'Cannot authenticate $personIdHash because $reason',
+    'CES-RFAO1': 'Bad request: expected options object',
+    'CES-RFAO2':
+        'Local and remote setting for "keepRunning" differ, ' +
+        'local: $keepRunningLocalSetting, remote: $keepRunning',
+    'CES-SENDR1': 'Bad request: Invalid "type" parameter: $type',
+    'CES-SENDB1': 'Bad request: Invalid "encoding" parameter: $encoding',
+    'CES-SENDB2': 'Unauthorized, BLOB $hash',
+    'CES-SENDB3': 'This object was already sent previously, BLOB $hash',
+    'CES-SENDO1': 'Unauthorized, obj $hash',
+    'CES-SENDO2': 'This object was already sent previously, $hash',
+    'CES-SENDO3': 'Requested file is not a ONE microdata object',
+
+    'CI-EAOED1': 'Bad request: Invalid data: $data',
+
+    'CIRF-AUTH1': 'Expected undefined, got $response',
+    'CIRF-AOER1': 'Expected undefined, got $response',
+    'CIRF-GRR1': 'Expected ONE Recipe object microdata string, got $type',
+    'CIRF-GOR1': 'Expected ONE object microdata string, got $type',
+    'CIRF-GOR2': 'Microdata hash mismatch, expected: $hash, actual: $calculatedHash',
+    'CIRF-GBR1': 'Expected FileCreation object, got $blobResult',
+    'CIRF-GBR2': 'Blob hash mismatch, expected: $hash, actual: $resultHash',
+    'CIRF-ACK1': 'Expected undefined, got $response',
+
+    'CR-RS1': 'Maximum length is 65,536, but we got $length',
+
+    'CS-CRO1': 'Missing parameter getStopFunction (required when keepRunning=true)',
+
     'EVS-CR1': 'Function is already subscribed',
     'EVS-CR2': 'Function is not subscribed',
+
+    'FAO-FP1': 'Invalid "personIdHash" parameter: $personIdHash',
+
+    'ID-CO1':
+        'Argument is an array but creation of multiple objects requires spreading; argument: $objs',
+
+    'IN-INIT1': 'Instance "$iName" is already active',
+    'IN-RRCP1': 'Initialize instance first',
+
+    'INU-CRO1': 'Expected Array of Module objects: $modules',
+
+    'M2J-PV1': 'Expected end tag $endStr not found at $nr',
+    'M2J-PND1': 'Value for property "$itemprop" is missing but "optional" flag is not set',
+    'M2J-PND2': 'Expected end-tag $endStr not found (position: $pos), Microdata: $html',
+    'M2J-PD1': 'Value for property "itemprop" is missing but "optional" flag is not set',
+    'M2J-PO1': 'Found no start and/or end tag',
+    'M2J-PO2': 'Expected end-tag $endStr not found (position: $newPosition), Microdata: $html',
+    'M2J-CONV1': 'Mandatory string parameter (HTML) missing',
+    'M2J-CONV2': 'Failed to parse $nr characters',
+
+    'M2IH-FET1': 'Did not find end tag; Starting from position $position in $html',
+    'M2IH-XID1': 'Did not find ID property "$actualRule.itemprop" in $microdata',
+
+    'M2O-PV1': 'Property "$itemprop" is not a valid hash: "$valueStr"',
+    'M2O-PV2': 'Expected end tag $endStr not found at $position',
+    'M2O-PV3': 'Value "$value" does not match RegExp $regexp',
+    'M2O-PND1': 'Value for property "$itemprop" is missing, but there is no "optional" flag',
+    'M2O-PND2': 'Expected end-tag $endStr not found (position: $position), Microdata: $html',
+    'M2O-PD1': 'Value for property "$itemprop" is missing but there is no "optional" flag',
+    'M2O-PHM1': 'Expected type $expected, got $type;\nMicrodata: $html',
+    'M2O-PIH1': 'Parameter "itemprop" is undefined, html: $html',
+    'M2O-PH1': 'This does not look like valid ONE microdata: $html',
+    'M2O-POM1': 'Expected end-tag $endStr not found (position: $position), Microdata: $html',
+    'M2O-PCONV1': 'Mandatory string parameter (HTML) missing',
+    'M2O-PCONV2': 'Failed to parse the last $nr characters in $html',
+
+    'MB-ON1': 'This function is already registered for "$type" events',
+    'MB-CRMB1': 'Required parameter "moduleId"" missing',
+    'MB-CRMBID1': 'Required parameter "moduleId"" missing',
+
+    'MEX-PV1': 'Property "$itemprop" is not a valid hash: "$val"',
+    'MEX-PV2': 'Expected end tag $endStr not found at $pos',
+    'MEX-PV3': 'Value "$value" does not match RegExp $regexp',
+    'MEX-PND1': 'Value for property "$itemprop" is missing but "optional" flag is not set',
+    'MEX-PND2': 'Expected end-tag $endStr not found (position: $newPosition), Microdata: $html',
+    'MEX-PD1': 'Value for property "$itemprop" is missing but "optional" flag is not set',
+    'MEX-PHD1': 'Expected type $expected, got $type;\nMicrodata: $html',
+    'MEX-PHA1': 'Expected data-hash attribute at $position not found;\nMicrodata: $html',
+    'MEX-PIH1': 'Parameter "itemprop" is undefined',
+    'MEX-PIH2': 'Expected string "$expected" at $idHashEnd not found;\nMicrodata: $html',
+    'MEX-PH1': 'This does not look like valid ONE microdata: $html',
+    'MEX-PIO1': 'Expected end-tag $endStr not found (position: $dataEnd), Microdata: $html',
+    'MEX-PIO2': 'Hash mismatch, expected hash/idHash $hash/$idHash, got $rHash/$rIdHash',
+    'MEX-PIO3': 'Expected a versioned object, got $type',
+    'MEX-PO1': 'Expected end-tag $endStr not found (position: $dataEnd), Microdata: $html',
+    'MEX-PO2': 'Failed to parse $nr characters',
+    'MEX-PEXPL1': 'Mandatory string parameter (HTML) missing',
+
+    'MIMP-FRH1': 'Parsing of included object at itemprop "$itemprop" ($pos) failed',
+    'MIMP-GF10':
+        'Impossible - This is not supposied to ever happen. Something is very wrong' +
+        ' with the (micro)data the microdata-imploder or both. itemprop: $itemprop, reference:' +
+        ' $reference',
+    'MIMP-MAPF1': 'No rule for "$itemprop" found in recipe for "$objType"',
+    'MIMP-IMPL1': 'The given parameter does not contain a ONE object',
+
+    'ML-RN': 'Core module with name $module not in switch case statment.',
+    'ML-RM1': 'No exports for $mName ($translatedPath) found.',
+    'ML-LMFS1': '"code" is undefined in Module $moduleObj',
+    'ML-L1': 'Mandatory parameter "name" must be a string',
+
+    'OGI-ERR':
+        'Object-Graph-Iterator: StopIteratorError stops the iteraton and by itself is not ' +
+        'a "real" error',
+    'OGI-WALK1': '"hash" must not be undefined',
 
     'O2M-INCLOB':
         'Expected "$refType", got "$type": $objects\n' +
@@ -33,6 +149,35 @@ const ERRORS = {
     'O2M-COBJ1': 'Cannot make ID object from unversioned obj. $obj',
     'O2M-COBJ2': 'Unknown properties $objProperties in $obj',
     'O2M-CONV': 'Parameter must be an object',
+
+    'OR-ET1': 'Type "$type" not found in recipes',
+    'OR-GR1': 'Type "$type" not found in recipes',
+    'OR-ADDR1': 'A recipe for type "$rName" already exists',
+    'OR-ISVO1': 'Type "$type" not found in recipes',
+    'OR-EVO1': 'Type "$type" is not a versioned object type',
+
+    'PL-NP1':
+        'Previous tmp. Plan $planHash module $module already exists; Either the Plan previously ' +
+        'failed and was aborted, or it is already being run',
+    'PL-NP2': 'In Plan $planHash module $module has no createObjects() function',
+    'PL-NP3':
+        'Result of Plan $planHash not of type AnyObjectCreation[], Plan result: $returnedResults',
+    'PL-CPLP1': 'Mandatory paremeter "planOptions" (object) is missing',
+    'PL-CPLP2':
+        'Invalid version map policy $policy.\n' +
+        'The version map policy parameter must be an object. The keys must be valid (known)' +
+        'ONE object types or "*" for a default policy.',
+    'PL-SOPP1': 'Plan module $module returned $nr objects instead of 1',
+    'PL-SOIP1': 'Plan module $module returned $nr objects instead of 1',
+
+    'PSA-SO1': 'Plan module $module returned $nrResults objects instead of 1',
+
+    'RMQ-AV1': 'The given map filename "$mapName" is an invalid reverse map name',
+    'RMQ-FL1': 'This reverse map is not for a versioned object',
+    'RMQ-AE1': 'The given map filename "$mapName" is an invalid reverse map name',
+
+    'RMU-CE1': 'Missing required parameters, fromHash: $fromHash, toHash: $toHash',
+    'RMU-RE1': 'Missing required parameters, mapName: $mapName, toHash: $toHash',
 
     'SB-NO-INIT': 'Storage not initialized',
     'SB-INIT1': 'Required parameter "directory" is missing',
@@ -87,9 +232,28 @@ const ERRORS = {
     'SST-END1': 'No data was received, no file was created',
     'SST-WTYPE': 'First chunk was $typeofFirstChunk but new chunk is $typeofData',
 
-    'ML-RN': 'Core module with name $module not in switch case statment.',
+    'ST-GTF1':
+        'File $hash seems to be ONE object microdata. This function is for CLOB files.' +
+        'Use a function that parses the ONE object microdata into an object, or use ' +
+        'getObjectAsMicrodata if you really want the microdata, otherwise we assume this' +
+        'is a mistake.',
+    'ST-GOAMD1':
+        'File $hash is not ONE object microdata. This function is meant to be used' +
+        'for loading ONE objects in microdata form',
 
-    'CR-RS1': 'Maximum length is 65,536, but we got $length',
+    'SUO-SO1':
+        'Object type "$type" is versioned. This function only stores unversioned' +
+        'objects. Versioned objects require updating their version map. Object: $obj',
+
+    'SVO-SO1': 'Parameter must be an object but is "$type", value: $obj',
+    'SVO-SO2': '$type is not a versioned object type. Object $obj',
+    'SVO-GET1': 'Object $hash of type $type is not a versioned object',
+
+    'VMQ-GNTH1': 'Index $newIndex is too $sOrL, nr. of entries $total',
+
+    'VMU-CP1':
+        'Required parameters should be hashes, mapHash: $idHash, planHash: $planHash, ' +
+        'objectHash: $objectHash',
 
     'WSP-ESV': 'Key "$key" value $value ("$typeofValue") is not allowed',
     'WSP-CRWS1': 'Mandatory parameter "WriteStorage" is missing',
@@ -103,6 +267,12 @@ const ERRORS = {
     'WSP-CTO': 'Connection timeout',
     'WSP-ONCL': '$reason',
     'WSP-ERR': 'Unspecified error',
+
+    'WSRQ-CRSTH1': 'Read stream already exists for #$id',
+    'WSRQ-CWRST1': 'Write stream already exists for request #$responseId',
+    'WSRQ-SEH1':
+        'Remote ReadStream failed. While receiving a stream we received an error from ' +
+        'the sender. Message: $msg',
 
     'UFU-THROTT1': 'UNHANDLED EXCEPTION: No onError callback',
 
@@ -214,7 +384,7 @@ export function createError(
     code: ERROR_CODES | string,
     additionalProps?: Readonly<Record<string, any>> | null
 ): Error {
-    // if (!/^[A-Z]{2,4}-[A-Z0-9]{1,8}$/.test(code)) {
+    // if (!/^[A-Z]{2,5}-[A-Z0-9]{1,8}$/.test(code)) {
     //     throw new Error(`Invalid error code "${code}"`);
     // }
 
@@ -236,7 +406,7 @@ export function createError(
         err.message = `${code}: ${txt.replace(/\$([A-Za-z_0-9]+)/g, ($item, item) =>
             isObject(additionalProps[item])
                 ? stringify(additionalProps[item])
-                : additionalProps[item] || $item
+                : additionalProps[item] || $item + `[=${item}]`
         )}`;
 
         if (additionalProps.message) {

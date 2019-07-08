@@ -52,7 +52,7 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
         return (data as unknown) as AccessibleObjectsEventData;
     }
 
-    throw createError('Bad request: Invalid data: ' + JSON.stringify(data));
+    throw createError('CI-EAOED1', {data});
 }
 
 /**
@@ -326,12 +326,12 @@ export async function createChumImporter({
         // log only one error if both fail
         logError(err);
 
-        // In this "happy path" we can throw errors happening here because there is no other
+        // In this "happy path" we can (re)throw errors happening here because there is no other
         // chum-importer error that takes priority
         throw err;
     }
 
-    if (importerError instanceof Error) {
+    if (importerError) {
         // Received new recipes have been saved, now we can raise the error.
         throw importerError;
     }

@@ -340,13 +340,12 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
             }
         } catch (err) {
             const e = createError('SST-END', err);
-            streamEnded = true;
             // The stream is over, but rethrow to also let the write() as the direct cause fail
             streamTracker.reject(e);
             throw e;
+        } finally {
+            streamEnded = true;
         }
-
-        streamEnded = true;
 
         const result: FileCreation = {
             hash,

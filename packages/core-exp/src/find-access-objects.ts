@@ -89,7 +89,7 @@ export async function findForPerson(
     createdAfter?: number
 ): Promise<HashAndIdHashAndTimestamp[]> {
     if (!isHash(personIdHash)) {
-        throw createError('Invalid "personIdHash" parameter: ' + String(personIdHash));
+        throw createError('FAO-FP1', {personIdHash});
     }
 
     // NOTE: Reverse map naming is explained in reverse-map-updater.js (names are used below)

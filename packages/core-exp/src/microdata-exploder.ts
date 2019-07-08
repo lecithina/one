@@ -260,13 +260,13 @@ async function parseValue(
     const valueStr = html.slice(valueStart, valueEnd);
 
     if (isHashLink && !isHash(valueStr)) {
-        throw createError(`Property "${rule.itemprop}" is not a valid hash: "${valueStr}"`);
+        throw createError('MEX-PV1', {itemprop: rule.itemprop, val: valueStr});
     }
 
     if (!html.startsWith(endStr, position + startStrLen + valueStr.length)) {
         // This function does not throw an exception if it cannot find anything at all, but
         // if it finds the start string then it is clear there must be the appropriate end tag.
-        throw createError(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
+        throw createError('MEX-PV2', {endStr, pos: position + startStrLen});
     }
 
     const value = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr);
@@ -281,7 +281,7 @@ async function parseValue(
         // Skip RegExp test if the value is optional and undefined
         ((value === undefined && rule.optional) || !rule.regexp.test(value))
     ) {
-        throw createError(`Value "${value}" does not match RegExp ${rule.regexp.toString()}`);
+        throw createError('MEX-PV3', {value, regexp: rule.regexp});
     }
 
     return {
@@ -381,9 +381,7 @@ async function parseNestedData(
                   await parseArrayOfValues(WriteStorage, html, newPosition, actualRule));
 
         if (value === undefined && actualRule.optional !== true) {
-            throw createError(
-                `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
-            );
+            throw createError('MEX-PND1', {itemprop: actualRule.itemprop});
         }
 
         if (value !== undefined) {
@@ -395,9 +393,7 @@ async function parseNestedData(
     const endStr = '</span>';
 
     if (!html.startsWith(endStr, newPosition)) {
-        throw createError(
-            `Expected end-tag ${endStr} not found (position: ${newPosition}), Microdata: ${html}`
-        );
+        throw createError('MEX-PND2', {endStr, newPosition, html});
     }
 
     newPosition += endStr.length;
@@ -454,9 +450,7 @@ async function parseData(
                   await parseArrayOfValues(WriteStorage, html, newPosition, actualRule));
 
         if (value === undefined && actualRule.optional !== true) {
-            throw createError(
-                `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
-            );
+            throw createError('MEX-PD1', {itemprop: actualRule.itemprop});
         }
 
         if (value !== undefined) {
@@ -499,9 +493,7 @@ function parseHeaderType(
     // 2) For top-level objects only when the caller of the module-export convert function
     //    included a type string
     if (expectedType && !(expectedType.has(type) || expectedType.has('*'))) {
-        throw createError(
-            `Expected type ${Array.from(expectedType).toString()}, got ${type};\nMicrodata: ${html}`
-        );
+        throw createError('MEX-PHD1', {expected: Array.from(expectedType), type, html});
     }
 
     return {
@@ -528,9 +520,7 @@ function parseHashAttribute(html: string, position: number): ValueAndPosition<SH
     const hashEnd = hashStart + 64;
 
     if (!html.startsWith(DATA_HASH_START, position) || html.charAt(hashEnd) !== '"') {
-        throw createError(
-            `Expected data-hash attribute at ${position} not found;\nMicrodata: ${html}`
-        );
+        throw createError('MEX-PHA1', {position, html});
     }
 
     return {
@@ -584,7 +574,7 @@ function parseInnerHeader(
     itemprop: string
 ): ValueAndPosition<undefined | TypeAndHashAndIdHash> {
     if (itemprop === undefined) {
-        throw createError('Parameter "itemprop" is undefined');
+        throw createError('MEX-PIH1');
     }
 
     // Outer <span> tag structure:
@@ -615,9 +605,7 @@ function parseInnerHeader(
     const {value: idHash, position: idHashEnd} = parseIdHashAttribute(html, hashEnd);
 
     if (!html.startsWith(INNER_HEADER_TYPE_START, idHashEnd)) {
-        throw createError(
-            `Expected string "${INNER_HEADER_TYPE_START}" at ${idHashEnd} not found;\nMicrodata: ${html}`
-        );
+        throw createError('MEX-PIH2', {expected: INNER_HEADER_TYPE_START, idHashEnd, html});
     }
 
     const typeStart = idHashEnd + INNER_HEADER_TYPE_START.length;
@@ -664,7 +652,7 @@ function parseHeader(
 ): ValueAndPosition<OneObjectTypeNames> {
     if (!html.startsWith(OUTER_HEADER_TYPE_START, 0)) {
         // This is the outermost span tag, no excuses...
-        throw createError('This does not look like valid ONE microdata: ' + html);
+        throw createError('MEX-PH1', {html});
     }
 
     return parseHeaderType(html, expectedType, OUTER_HEADER_TYPE_START.length);
@@ -734,9 +722,7 @@ async function parseInnerObject(
     const endStr = '</span>';
 
     if (!html.startsWith(endStr, dataEnd)) {
-        throw createError(
-            `Expected end-tag ${endStr} not found (position: ${dataEnd}), Microdata: ${html}`
-        );
+        throw createError('MEX-PIO1', {endStr, dataEnd, html});
     }
 
     // All inner objects are stored and then replaced by a reference object pointing to their
@@ -750,11 +736,7 @@ async function parseInnerObject(
     // the hash is correct there is no (non-theoretical) way that the ID hash is wrong. On the
     // other hand we always have a hash because a concrete object was sent.
     if (result.hash !== hash || (idHash !== undefined && result.idHash !== idHash)) {
-        throw createError(
-            `Hash mismatch, expected hash/idHash ${hash}/${String(idHash)}, got ${
-                result.hash
-            }/${String(result.idHash)}`
-        );
+        throw createError('MEX-PIO2', {hash, idHash, rHash: result.hash, rIdHash: result.idHash});
     }
 
     let ref: undefined | Reference | ReferenceToId;
@@ -767,7 +749,7 @@ async function parseInnerObject(
     } else if (rule.idReferenceTo instanceof Set) {
         if (result.idHash === undefined) {
             // Potential rollback of saving the object is up to the Plan
-            throw createError(`Expected a versioned object, got ${obj.type}`);
+            throw createError('MEX-PIO3', {type: obj.type});
         }
 
         ref = {
@@ -836,9 +818,7 @@ async function parseObject(
     const endStr = '</span>';
 
     if (!html.startsWith(endStr, dataEnd)) {
-        throw createError(
-            `Expected end-tag ${endStr} not found (position: ${dataEnd}), Microdata: ${html}`
-        );
+        throw createError('MEX-PO1', {endStr, dataEnd, html});
     }
 
     // The final step: If there is even a single character left that was not visited thus far
@@ -846,7 +826,7 @@ async function parseObject(
     // automatically for whatever reason, but this would make the SHA-256 hash that the given
     // type and data are expected to have invalid.
     if (dataEnd + endStr.length < html.length) {
-        throw createError(`Failed to parse ${html.length - dataEnd + endStr.length} characters`);
+        throw createError('MEX-PO2', {nr: html.length - dataEnd + endStr.length});
     }
 
     return await WriteStorage.storeObject(obj);
@@ -897,7 +877,7 @@ export async function explode(
     expectedType: OneObjectTypeNames | '*' | ReadonlyArray<OneObjectTypeNames> = '*'
 ): Promise<AnyObjectCreation> {
     if (html === undefined) {
-        throw createError('Mandatory string parameter (HTML) missing');
+        throw createError('MEX-PEXPL1');
     }
 
     return await parseObject(

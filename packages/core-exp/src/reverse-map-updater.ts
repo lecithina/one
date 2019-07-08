@@ -126,9 +126,7 @@ export function createReverseMapOrAppendEntryAtomic(
         'ReverseMap ' + mapName,
         async () => {
             if (fromHash === undefined || toHash === undefined) {
-                throw createError(
-                    `Missing required parameters, fromHash: ${fromHash}, toHash: ${toHash}`
-                );
+                throw createError('RMU-CE1', {fromHash, toHash});
             }
 
             const newEntry = fromHash + ',' + toIdHash + ',' + toHash + '\n';
@@ -183,9 +181,7 @@ export function removeReverseMapEntryAtomic(mapName: string, toHash: SHA256Hash)
         'ReverseMap ' + mapName,
         async () => {
             if (mapName === undefined || toHash === undefined) {
-                throw createError(
-                    `Missing required parameters, mapName: ${mapName}, toHash: ${toHash}`
-                );
+                throw createError('RMU-RE1', {mapName, toHash});
             }
 
             const mapContents = await readUTF8TextFile(mapName, 'reverse-maps');

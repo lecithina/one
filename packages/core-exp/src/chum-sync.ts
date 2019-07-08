@@ -189,7 +189,7 @@ export async function createObjects(
     }: ChumSyncOptions
 ): Promise<VersionedObjectResult<Chum>> {
     if (keepRunning && !isFunction(getStopFunction)) {
-        throw createError('Missing parameter getStopFunction (required when keepRunning=true)');
+        throw createError('CS-CRO1');
     }
 
     MessageBus.send(

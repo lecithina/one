@@ -81,10 +81,7 @@ function checkHashParameters(
     objectHash: SHA256Hash
 ): void {
     if (!looksLikeHash(idHash) || !looksLikeHash(planHash) || !looksLikeHash(objectHash)) {
-        throw createError(
-            'Required parameters should be hashes, ' +
-                `mapHash: ${idHash}, planHash: ${planHash}, objectHash: ${objectHash}`
-        );
+        throw createError('VMU-CP1', {idHash, planHash, objectHash});
     }
 }
 

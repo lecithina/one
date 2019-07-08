@@ -103,7 +103,7 @@ import {getNthVersionMapEntry} from './version-map-query';
 export function getAllValues(mapName: string): Promise<ReverseMapEntry[]> {
     return serializeWithType('ReverseMap ' + mapName, async () => {
         if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
-            throw createError(`The given map filename "${mapName}" is an invalid reverse map name`);
+            throw createError('RMQ-AV1', {mapName});
         }
 
         let mapData;
@@ -167,7 +167,7 @@ async function filterNonCurrentLinks(
 
     values.forEach(({fromHash: ignore, toHash, toIdHash}) => {
         if (!isString(toIdHash)) {
-            throw createError('This reverse map is not for a versioned object');
+            throw createError('RMQ-FL1');
         }
 
         // We have to keep ALL hashes per ID hash: "Latest version", i.e. last entry in the
@@ -278,7 +278,7 @@ export async function getAllValuesLinkingMostCurrent(
 export function getAllEntries(mapName: string): Promise<Map<SHA256Hash, ReverseMapEntry[]>> {
     return serializeWithType('ReverseMap ' + mapName, async () => {
         if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
-            throw createError(`The given map filename "${mapName}" is an invalid reverse map name`);
+            throw createError('RMQ-AE1', {mapName});
         }
 
         let mapData;

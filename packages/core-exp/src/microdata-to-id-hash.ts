@@ -86,9 +86,7 @@ function findEndTag(html: string, position: number): number {
         newPos = html.indexOf('<', newPos) + 1;
 
         if (newPos === 0) {
-            throw createError(
-                `Did not find end tag; Starting from position ${position} in ${html}`
-            );
+            throw createError('M2IH-FET1', {position, html});
         }
 
         // Opening or closing?
@@ -222,9 +220,7 @@ export function extractIdObject<T extends OneObjectTypes>(
 
             if (firstTagStart === -1) {
                 // ID properties are "must have" and never optional.
-                throw createError(
-                    `Did not find ID property "${actualRule.itemprop}" in ${microdata}`
-                );
+                throw createError('M2IH-XID1', {itemprop: actualRule.itemprop, microdata});
             }
 
             // To get the very first character of the ID property section we need to start at
