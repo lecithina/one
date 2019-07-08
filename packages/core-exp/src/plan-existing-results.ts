@@ -81,11 +81,7 @@ async function createPreviousVersionedObjectCreation(
     const prevIdHash = previousResult.idHash;
 
     if (prevIdHash === undefined) {
-        throw createError(
-            'Expecting a versioned object result, but there is no ID hash in previous ' +
-                'Plan result ' +
-                JSON.stringify(previousResult)
-        );
+        throw createError('PER-CPV1', {previousResult});
     }
 
     const obj = await getVersionedObjectByHash(previousResult.reference.hash);
@@ -143,7 +139,7 @@ export async function handleExistingPurePlan(
     {versionMapPolicy = {}}: PlanOptions
 ): Promise<PlanResult> {
     if (!Array.isArray(planObj.returns)) {
-        throw createError(`No returns were recorded for plan ${planHash}`);
+        throw createError('PER-EPP1', {planHash});
     }
 
     // The "await" statements enable the try/catch for these promises
@@ -151,7 +147,7 @@ export async function handleExistingPurePlan(
         planObj.returns.map(
             (objHash): Promise<AnyObjectCreation> => {
                 if (!Array.isArray(planObj.object)) {
-                    throw createError(`No object creation was recorded for plan ${planHash}`);
+                    throw createError('PER-EPP2', {planHash});
                 }
 
                 const previousResult = planObj.object.find(r => r.reference.hash === objHash);
@@ -169,10 +165,7 @@ export async function handleExistingPurePlan(
                         : createPreviousUnversionedObjectResult(previousResult);
                 }
 
-                throw createError(
-                    `While recreating the result of Plan ${planHash}: ` +
-                        `Hash ${objHash} not found in the results of the previous Plan object`
-                );
+                throw createError('PER-EPP3', {planHash, objHash});
             }
         )
     );

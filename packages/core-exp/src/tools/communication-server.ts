@@ -13,7 +13,6 @@ import {Server as WebSocketServer, default as WebSocket} from 'ws';
 
 import {CLOSE_CODES, MsgResponseObject} from '../websocket-promisifier';
 import {isNumber, isObject, isString} from '../util/type-checks';
-import {createError} from '../errors';
 
 /**
  * @private
@@ -58,8 +57,16 @@ function log(...args: unknown[]): void {
     }
 }
 
-// Shortcut: Option object for createError()
-const REGISTRATION_ERROR = {name: 'RegistrationError'} as const;
+/**
+ * @private
+ * @param {string} msg
+ * @returns {Error}
+ */
+function createRegistrationError(msg: string): Error {
+    const err = new Error(msg);
+    err.name = 'RegistrationError';
+    return err;
+}
 
 /**
  * @private
@@ -70,26 +77,23 @@ const REGISTRATION_ERROR = {name: 'RegistrationError'} as const;
  */
 function ensureRegistrationMsg(thing: unknown): RegistrationRequestMsg {
     if (!isObject(thing)) {
-        throw createError('Received data is not an object', REGISTRATION_ERROR);
+        throw createRegistrationError('Received data is not an object');
     }
 
     if (thing.channel !== 0) {
-        throw createError('Expected channel to be 0', REGISTRATION_ERROR);
+        throw createRegistrationError('Expected channel to be 0');
     }
 
     if (!isNumber(thing.requestId)) {
-        throw createError('Expected requestId to be a number', REGISTRATION_ERROR);
+        throw createRegistrationError('Expected requestId to be a number');
     }
 
     if (thing.type !== 0) {
-        throw createError('Expected type to be 0 (registration request)', REGISTRATION_ERROR);
+        throw createRegistrationError('Expected type to be 0 (registration request)');
     }
 
     if (!Array.isArray(thing.args) || thing.args.length !== 1 || !isString(thing.args[0])) {
-        throw createError(
-            'Expected args to be a one-string array with the group name',
-            REGISTRATION_ERROR
-        );
+        throw createRegistrationError('Expected args to be a one-string array with the group name');
     }
 
     return (thing as unknown) as RegistrationRequestMsg;
@@ -117,7 +121,7 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
     } catch (err) {
         log('Closing connection because of invalid JSON: ' + err.message);
 
-        if (err.name === REGISTRATION_ERROR.name) {
+        if (err.name === 'RegistrationError') {
             return ws.close(CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED, err.message);
         }
 
@@ -183,7 +187,7 @@ function broadcastMessageToGroup(
     const allMemberWs: undefined | Set<WebSocket> = Groups.get(groupName);
 
     if (!allMemberWs) {
-        throw createError(`No member Set object for group ${groupName}`);
+        throw new Error(`No member Set object for group ${groupName}`);
     }
 
     for (const memberWs of allMemberWs.values()) {
@@ -235,7 +239,7 @@ function onConnection(ws: WebSocket): void {
             const currentMembers: undefined | Set<WebSocket> = Groups.get(groupName);
 
             if (!currentMembers) {
-                throw createError(`No member Set object for group ${groupName}`);
+                throw new Error(`No member Set object for group ${groupName}`);
             }
 
             currentMembers.delete(ws);

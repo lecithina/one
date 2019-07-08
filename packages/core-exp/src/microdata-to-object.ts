@@ -610,11 +610,7 @@ function parseHeaderMain<K extends OneObjectTypeNames>(
     // 2) For top-level objects only when the caller of the module-export convert function
     //    included a type string
     if (expectedType && !(expectedType.has(type as any) || expectedType.has('*'))) {
-        throw createError('M2O-PHM1', {
-            expected: Array.from(expectedType),
-            type,
-            html: CONTEXT.html
-        });
+        throw createError('M2O-PHM1', {expectedType, type, html: CONTEXT.html});
     }
 
     CONTEXT.position += type.length + 2; // ">

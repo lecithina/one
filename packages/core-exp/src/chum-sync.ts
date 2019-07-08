@@ -316,9 +316,6 @@ export async function createObjects(
         chumObj.highestRemoteTimestamp = highestRemoteTimestamp;
         chumObj.unacknowledged = exporterStats.sentWaitingForImporterAck;
     } catch (err) {
-        // For callbacks called after this point by still running asynchronous code
-        chumEnded = true;
-
         // POLICY DECISION
         // If nothing was transferred yet we don't bother writing a Chum object. As soon as
         // something was transferred we have to log it though, i.e. we write a Chum object and
@@ -332,6 +329,9 @@ export async function createObjects(
         // exporter but not both, if they both fail.
     } finally {
         MessageBus.send('log', 'ALMOST END of chum-sync, closing websocket');
+
+        // For callbacks called after this point by still running asynchronous code
+        chumEnded = true;
 
         // If it is not closed yet, close it. We expect to need this for the case when
         // keepRunning is false and we complete a full synchronization on both sides, i.e. both
@@ -355,8 +355,6 @@ export async function createObjects(
     }
 
     MessageBus.send('log', 'END of chum-sync, writing new Chum object: ' + JSON.stringify(chumObj));
-
-    chumEnded = true;
 
     return await WriteStorage.storeVersionedObject(chumObj);
 }
