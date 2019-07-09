@@ -229,10 +229,9 @@ export function createFileReadStream(
         }
     });
 
-    stream.on('close', () => {
-        streamTracker.reject(createError('SST-CR5'));
-    });
-
+    // https://nodejs.org/dist/latest-v12.x/docs/api/stream.html#stream_event_end
+    // The 'end' event is emitted when there is no more data to be consumed from the stream.
+    // The 'end' event will not be emitted unless the data is completely consumed.
     stream.on('end', () => {
         streamTracker.resolve();
     });
@@ -282,8 +281,8 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
     const streamTracker = createTrackingPromise<FileCreation>();
 
     stream.once('error', (err: NodeJS.ErrnoException) => {
-        // According to node.js 8.x API docs at
-        // https://nodejs.org/dist/latest-v8.x/docs/api/stream.html#stream_event_error
+        // According to node.js 12.x API docs at
+        // https://nodejs.org/dist/latest-v12.x/docs/api/stream.html#stream_event_error
         // > "The stream is not closed when the 'error' event is emitted."
 
         // destroy() is new since v8, and close() has been removed from the documentation. At
@@ -332,7 +331,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
         streamTracker.reject(createError('SST-CAN'));
 
         return new Promise((resolve, reject) => {
-            // This 'error' handler only is for the cancel() command.
+            // This 'error' handler only is for the cancel() command's promise.
             stream.once('error', err => {
                 reject(createError('SST-CAN1', err));
             });
@@ -351,11 +350,14 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
 
     function endFn(): Promise<FileCreation> {
         return new Promise((resolve, reject) => {
-            // This 'error' handler only is for the stream.end() command.
+            // This 'error' handler only is for the stream.end() command's promise.
             stream.once('error', (err: NodeJS.ErrnoException) => {
                 reject(createError('SST-WEND', err));
             });
 
+            // https://nodejs.org/dist/latest-v12.x/docs/api/stream.html#stream_event_finish
+            // The 'finish' event is emitted after the stream.end() method has been called, and
+            // all data has been flushed to the underlying system.
             stream.once('finish', () => {
                 const hash = cryptoHashObj.digest('hex') as SHA256Hash;
 
@@ -373,9 +375,8 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
                         resolve(result);
                     })
                     .catch((err: Error) => {
-                        const e = createError('SST-WEND1', err);
-                        streamTracker.reject(e);
-                        reject(e);
+                        streamTracker.reject(err);
+                        reject(err);
                     });
             });
 

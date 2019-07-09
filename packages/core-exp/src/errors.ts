@@ -225,8 +225,7 @@ const ERRORS = {
     'SST-CR1': 'No filename given',
     'SST-CR2': 'Only one event listener allowed',
     'SST-CR3': 'File not found: $filename [objects]',
-    'SST-CR5': 'Stream canceled',
-    'SST-CR6': 'Cancel streams',
+    'SST-CR6': 'Cancel stream',
     'SST-CW2':
         'Received string chunk with encoding=undefined: Use "utf8" encoding for UTF-8 streams' +
         ' and "base64" for binary streams if chunks are strings',
