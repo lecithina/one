@@ -10,12 +10,25 @@
  */
 
 import {stringify} from './util/sorted-stringify';
-import {isObject} from './util/type-checks';
+import {isObject, isString} from './util/type-checks';
 
 const ERRORS = {
     DUMMY:
         'This is a dummy error in stub functions in system code files only used during' +
         ' development. If this error shows up the application was not build correctly.',
+
+    ERROR_ERROR:
+        'THE ERROR MESSAGE ITSELF HAS A PROBLEM:\n' +
+        '\n' +
+        'There is a 2nd parameter for additional error object properties which has a property "name"\n' +
+        'that would set the Error object\'s "name" property. However, it does not seem to be an\n' +
+        'Error object name (it should ba a CamelCaseError string (1) that ends with "Error" (2)).\n' +
+        '\n' +
+        'The 2nd creatError parameter object: $additionalProps\n' +
+        '\n' +
+        'Actual error message below:\n' +
+        '\n' +
+        '$msg`;\n',
 
     'ACC-CP1':
         '"mode" must be set and have value Storage.SET_ACCESS_MODE.[ADD|REPLACE]; ' +
@@ -367,6 +380,20 @@ const ERRORS = {
 export type ERROR_CODES = keyof typeof ERRORS;
 
 /**
+ * @private
+ * @param {string} msg
+ * @param {Readonly<Record<string, any>>} additionalProps
+ * @returns {string}
+ */
+function txtReplace(msg: string, additionalProps: Readonly<Record<string, any>>): string {
+    return msg.replace(/\$([A-Za-z_0-9]+)/g, ($item, item) =>
+        isObject(additionalProps[item])
+            ? stringify(additionalProps[item])
+            : additionalProps[item] || $item + `[=${item}]`
+    );
+}
+
+/**
  * All properties of the given error object are copied to the new Error object. There is special
  * treatment for a `stack` property, which is inserted in front of the new stack trace (string)
  * separated by a newline, and if there is a property `message` it is _appended_ at the end of
@@ -396,7 +423,7 @@ export function createError(
     const txt = ERRORS[code as ERROR_CODES] === undefined ? '' : ERRORS[code as ERROR_CODES];
 
     if (isObject(additionalProps)) {
-        if (additionalProps.stack) {
+        if (isString(additionalProps.stack)) {
             Object.assign(err, additionalProps, {
                 stack: `Original stack: ${additionalProps.stack}\nNew stack: ${err.stack}`
             });
@@ -404,14 +431,18 @@ export function createError(
             Object.assign(err, additionalProps);
         }
 
-        err.message = `${code}: ${txt.replace(/\$([A-Za-z_0-9]+)/g, ($item, item) =>
-            isObject(additionalProps[item])
-                ? stringify(additionalProps[item])
-                : additionalProps[item] || $item + `[=${item}]`
-        )}`;
+        err.message = `${code}: ${txtReplace(txt, additionalProps)}`;
 
-        if (additionalProps.message) {
+        if (isString(additionalProps.message)) {
             err.message += '\nOriginal message: ' + additionalProps.message;
+        }
+
+        if (
+            additionalProps.name !== undefined &&
+            (!isString(additionalProps.name) || !additionalProps.name.endsWith('Error'))
+        ) {
+            err.name = 'SyntaxError';
+            err.message = txtReplace(ERRORS.ERROR_ERROR, {additionalProps, msg: err.message});
         }
     } else {
         err.message = `${code}: ${txt}`;
