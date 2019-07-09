@@ -201,10 +201,6 @@ export function createFileReadStream(
         }
     });
 
-    stream.on('close', () => {
-        streamTracker.reject(createError('SST-CR5'));
-    });
-
     stream.on('end', () => {
         streamTracker.resolve();
     });
@@ -304,7 +300,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
         streamTracker.reject(createError('SST-CAN'));
 
         return new Promise((resolve, reject) => {
-            // This 'error' handler only is for the cancel() command.
+            // This 'error' handler only is for the cancel() command's promise.
             stream.once('error', err => {
                 reject(createError('SST-CAN1', err));
             });
@@ -323,7 +319,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
 
     function endFn(): Promise<FileCreation> {
         return new Promise((resolve, reject) => {
-            // This 'error' handler only is for the stream.end() command.
+            // This 'error' handler only is for the stream.end() command's promise.
             stream.once('error', (err: NodeJS.ErrnoException) => {
                 reject(createError('SST-WEND', err));
             });
@@ -345,9 +341,8 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
                         resolve(result);
                     })
                     .catch((err: Error) => {
-                        const e = createError('SST-WEND1', err);
-                        streamTracker.reject(e);
-                        reject(e);
+                        streamTracker.reject(err);
+                        reject(err);
                     });
             });
 
