@@ -6,6 +6,9 @@
  */
 
 /**
+ * A module for centralized Error object creation. This allows reporting of errors to an error
+ * tracking service as well as easy maintenance of error messages (e.g. for translations)
+ * usually operated by the owner of the application.
  * @module
  */
 
@@ -14,20 +17,17 @@ import {isObject, isString} from './util/type-checks';
 
 const ERRORS = {
     DUMMY:
-        'This is a dummy error in stub functions in system code files only used during' +
-        ' development. If this error shows up the application was not build correctly.',
+        'This is a dummy error in stub functions in system code files only used during ' +
+        'development. If this error shows up the application was not build correctly.',
 
     ERROR_ERROR:
-        'THE ERROR MESSAGE ITSELF HAS A PROBLEM:\n' +
-        '\n' +
-        'There is a 2nd parameter for additional error object properties which has a property "name"\n' +
-        'that would set the Error object\'s "name" property. However, it does not seem to be an\n' +
-        'Error object name (it should ba a CamelCaseError string (1) that ends with "Error" (2)).\n' +
-        '\n' +
-        'The 2nd creatError parameter object: $additionalProps\n' +
-        '\n' +
-        'Actual error message below:\n' +
-        '\n' +
+        'THE ERROR MESSAGE ITSELF HAS A PROBLEM:\n\n' +
+        'The createError() 2nd parameter has an object property "name" that would\n' +
+        'set the Error object\'s "name" property. However, it does not seem to be a\n' +
+        'valid name for an Error (it should be a CamelCaseError string that ends' +
+        'with "Error").\n\n' +
+        'The 2nd createError parameter object: $additionalProps\n\n' +
+        'Actual error message below:\n\n' +
         '$msg`;\n',
 
     'ACC-CP1':
@@ -377,9 +377,23 @@ const ERRORS = {
     'UTC-AHASH': 'Expected Array<SHA256Hash>, got $thing'
 } as const;
 
+/**
+ * @typedef {string[]} ERROR_CODES
+ */
 export type ERROR_CODES = keyof typeof ERRORS;
 
 /**
+ * Creates the final error message from the error message template string and the parameters of
+ * `createError`.
+ *
+ * The function takes the error message text string and looks for variables - i.e. words
+ * starting with $. Those words are replaced with values on properties with the name of the word
+ * after the $ character, if an "additionalProperties" parameter was given, and if such a
+ * property exists (it should!).
+ *
+ * If a property cannot be found for a given variable in the template string the variable itself
+ * is used, meaning no replacement takes place and the omission of the expected data is silently
+ * ignored.
  * @private
  * @param {string} msg
  * @param {Readonly<Record<string, any>>} additionalProps
@@ -389,7 +403,7 @@ function txtReplace(msg: string, additionalProps: Readonly<Record<string, any>>)
     return msg.replace(/\$([A-Za-z_0-9]+)/g, ($item, item) =>
         isObject(additionalProps[item])
             ? stringify(additionalProps[item])
-            : additionalProps[item] || $item + `[=${item}]`
+            : additionalProps[item] || $item
     );
 }
 
@@ -407,7 +421,10 @@ function txtReplace(msg: string, additionalProps: Readonly<Record<string, any>>)
  * the `name` property alone.
  * @static
  * @param {string} code - A code used to look up a message string template, or a default message
- * if the code is an empty string.
+ * if the code is an empty string. If no entry is found in the map of error messages for this
+ * string as key then the string itself is used as error message. This way `createError("error
+ * message")` can be used just like one would use `new Error("error message")`, which still
+ * allows the benefit of the centralized error collection and reporting.
  * @param {(object|null)} [additionalProps] - An object whose _own(!)_ properties are copied onto
  * the new Error object. If the template string contains variables (names that start with a "$")
  * this object's properties are used to replace them. The property must be the exact same name
@@ -420,7 +437,7 @@ export function createError(
     additionalProps?: Readonly<Record<string, any>> | null
 ): Error {
     const err = new Error();
-    const txt = ERRORS[code as ERROR_CODES] === undefined ? '' : ERRORS[code as ERROR_CODES];
+    const txt = ERRORS[code as ERROR_CODES] || code;
 
     if (isObject(additionalProps)) {
         if (isString(additionalProps.stack)) {
@@ -441,12 +458,13 @@ export function createError(
             additionalProps.name !== undefined &&
             (!isString(additionalProps.name) || !additionalProps.name.endsWith('Error'))
         ) {
-            err.name = 'SyntaxError';
             err.message = txtReplace(ERRORS.ERROR_ERROR, {additionalProps, msg: err.message});
         }
     } else {
         err.message = `${code}: ${txt}`;
     }
+
+    // TODO Add the tracking service option
 
     return err;
 }
