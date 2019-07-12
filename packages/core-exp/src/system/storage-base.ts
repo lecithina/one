@@ -11,7 +11,7 @@
  * @module
  */
 
-import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {OneUnversionedObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from '../errors';
 import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
 import {StorageDirTypes} from '../storage-base-common';
@@ -21,7 +21,7 @@ import {StorageDirTypes} from '../storage-base-common';
  * a directory (string), for example, the browser wants a name of an IndexedDB database.
  * @static
  * @async
- * @param {SHA256Hash} instanceIdHash
+ * @param {SHA256IdHash} instanceIdHash
  * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
  * created, including all directories. If `false` and the instance does not exist the promise is
  * rejected with an error.
@@ -38,7 +38,7 @@ import {StorageDirTypes} from '../storage-base-common';
  * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
 export async function initStorage(
-    instanceIdHash: SHA256Hash,
+    instanceIdHash: SHA256IdHash,
     createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     directory?: string
@@ -189,9 +189,9 @@ export async function listAllObjectHashes(): Promise<SHA256Hash[]> {
 /**
  * @static
  * @async
- * @returns {Promise<SHA256Hash[]>}
+ * @returns {Promise<SHA256IdHash[]>}
  */
-export async function listAllIdHashes(): Promise<SHA256Hash[]> {
+export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
     throw createError('DUMMY');
 }
 

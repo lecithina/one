@@ -60,10 +60,7 @@ describe('Storage base test', () => {
     const ownerHash = await ObjectUtils.calculateHashOfObj(owner);
     const instance = {
       type: 'Instance',
-      ownerId: {
-        type: 'ReferenceToId',
-        idHash: ownerIdHash
-      },
+      ownerId: ownerIdHash,
       name: 'test',
       recipe: [],
       module: []
@@ -100,10 +97,7 @@ describe('Storage base test', () => {
     });
     (0, _chai.expect)(instanceObj).to.deep.equal({
       type: 'Instance',
-      ownerId: {
-        type: 'ReferenceToId',
-        idHash: ownerIdHash
-      },
+      ownerId: ownerIdHash,
       name: 'test',
       module: [],
       recipe: []
@@ -119,28 +113,22 @@ describe('Storage base test', () => {
       startTime: planObj.startTime,
       endTime: planObj.endTime,
       object: [{
-        reference: {
-          type: 'Reference',
-          hash: ownerObjVersionMap[0].hash
-        },
-        type: 'Person',
-        status: 'new',
-        idHash: ownerIdHash,
-        timestamp: planObj.object[0].timestamp
-      }, {
-        reference: {
-          type: 'Reference',
-          hash: instanceObjVersionMap[0].hash
-        },
+        reference: instanceObjVersionMap[0].hash,
         type: 'Instance',
         status: 'new',
         idHash: instanceIdHash,
+        timestamp: planObj.object[0].timestamp
+      }, {
+        reference: ownerObjVersionMap[0].hash,
+        type: 'Person',
+        status: 'new',
+        idHash: ownerIdHash,
         timestamp: planObj.object[1].timestamp
       }],
       returns: [instanceObjVersionMap[0].hash, ownerObjVersionMap[0].hash]
     });
-    (0, _chai.expect)((await StorageBase.listAllObjectHashes()).sort()).to.deep.equal(['090ec33b3146f929a6d908c3c514df5cab85be16b81003e5424a28048c55c4c1', '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b', 'f4ea42e2059fbbe5995813bdd357d6285d0c7a2d3804d5af11a8e325bb9f4ae1']);
-    (0, _chai.expect)((await StorageBase.listAllIdHashes()).sort()).to.deep.equal(['4fd5dc77f40729f991f6e4f988a7387c0bba922e1b5a8f6b58c740a699729a09', 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d']);
+    (0, _chai.expect)((await StorageBase.listAllObjectHashes()).sort()).to.deep.equal(['090ec33b3146f929a6d908c3c514df5cab85be16b81003e5424a28048c55c4c1', '3380ed8340b996b177d2517dc2728b0df5f07df7e29eb4e18e9d84174fddc192', '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b']);
+    (0, _chai.expect)((await StorageBase.listAllIdHashes()).sort()).to.deep.equal(['7ebe2f5c338dfa407de786081a77bfe139c82fd2418336bb795bf8e7336bc175', 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d']);
   });
   it('should detect file types of the startup files', async () => {
     const files = await StorageBase.listAllObjectHashes();
@@ -173,16 +161,7 @@ describe('Storage base test', () => {
     const blob2AsBase64Result = await WriteStorage.storeBase64StringAsBlob((await readBlobAsBase64PassedIn(blobResult2.hash)));
     const referencesResult = await WriteStorage.storeUnversionedObject({
       type: 'OneTest$ReferenceTest',
-      blob: [{
-        type: 'ReferenceToBlob',
-        hash: blobResult.hash
-      }, {
-        type: 'ReferenceToBlob',
-        hash: blobResult2.hash
-      }, {
-        type: 'ReferenceToBlob',
-        hash: blob2AsBase64Result.hash
-      }]
+      blob: [blobResult.hash, blobResult2.hash, blob2AsBase64Result.hash]
     });
     const unversionedResult = await WriteStorage.storeUnversionedObject({
       type: 'OneTest$KeyValueMap',
@@ -205,23 +184,11 @@ describe('Storage base test', () => {
     const versionedResult = await WriteStorage.storeVersionedObject({
       type: 'OneTest$Email',
       messageID: 'dummy-123.123@dummy.com',
-      from: [{
-        type: 'ReferenceToId',
-        idHash: person1Result.idHash
-      }],
-      to: [{
-        type: 'ReferenceToId',
-        idHash: person1Result.idHash
-      }, {
-        type: 'ReferenceToId',
-        idHash: person2Result.idHash
-      }],
+      from: [person1Result.idHash],
+      to: [person1Result.idHash, person2Result.idHash],
       subject: 'Zwei Anhänge',
       date: 1438418318001,
-      attachment: [{
-        type: 'ReferenceToBlob',
-        hash: blobResult.hash
-      }]
+      attachment: [blobResult.hash]
     });
     return Promise.all([unversionedResult, versionedResult, referencesResult]);
   }
@@ -232,10 +199,7 @@ describe('Storage base test', () => {
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/CreateVariousObjects');
     (0, _chai.expect)(codeCreationResult.obj.requires || []).to.deep.equal([]);
-    (0, _chai.expect)(codeCreationResult.obj.code || []).to.deep.equal({
-      type: 'ReferenceToClob',
-      hash: await CryptoHelpers.createCryptoHash(moduleCode)
-    });
+    (0, _chai.expect)(codeCreationResult.obj.code || []).to.equal((await CryptoHelpers.createCryptoHash(moduleCode)));
     return await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@module/CreateVariousObjects',
       versionMapPolicy: {
@@ -249,7 +213,7 @@ describe('Storage base test', () => {
     (0, _chai.expect)(planResults.length).to.equal(3);
     const [,, refTest] = planResults;
     const [bStream, bBuffer, bBase64] = refTest.obj.blob;
-    const bStreamReadAsBuffer = await (0, _storage.readBlobAsArrayBuffer)(bStream.hash);
+    const bStreamReadAsBuffer = await (0, _storage.readBlobAsArrayBuffer)(bStream);
     (0, _chai.expect)(bStreamReadAsBuffer.byteLength).to.equal(16 * 64 * 1002);
     const origArrBuffer = new Uint8Array(4096);
 
@@ -257,8 +221,8 @@ describe('Storage base test', () => {
       origArrBuffer[j] = j % 256;
     }
 
-    (0, _chai.expect)(areArrayBuffersEqual(origArrBuffer.buffer, (await (0, _storage.readBlobAsArrayBuffer)(bBuffer.hash)))).to.be.true;
-    (0, _chai.expect)(areArrayBuffersEqual(origArrBuffer.buffer, (await (0, _storage.readBlobAsArrayBuffer)(bBase64.hash)))).to.be.true;
+    (0, _chai.expect)(areArrayBuffersEqual(origArrBuffer.buffer, (await (0, _storage.readBlobAsArrayBuffer)(bBuffer)))).to.be.true;
+    (0, _chai.expect)(areArrayBuffersEqual(origArrBuffer.buffer, (await (0, _storage.readBlobAsArrayBuffer)(bBase64)))).to.be.true;
   });
   it('should FAIL to store a versioned object unversioned', async () => {
     function objectCreationFAILModule(WriteStorage) {
@@ -273,10 +237,7 @@ describe('Storage base test', () => {
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/FAILtoCreateVersionedObject');
     (0, _chai.expect)(codeCreationResult.obj.requires).to.deep.equal([]);
-    (0, _chai.expect)(codeCreationResult.obj.code).to.deep.equal({
-      type: 'ReferenceToClob',
-      hash: await CryptoHelpers.createCryptoHash(moduleCode)
-    });
+    (0, _chai.expect)(codeCreationResult.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCode)));
 
     try {
       await (0, _storage.createSingleObjectThroughPurePlan)({
@@ -309,10 +270,7 @@ describe('Storage base test', () => {
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/FAILtoCreateUnversionedObject');
     (0, _chai.expect)(codeCreationResult.obj.requires).to.deep.equal([]);
-    (0, _chai.expect)(codeCreationResult.obj.code).to.deep.equal({
-      type: 'ReferenceToClob',
-      hash: await CryptoHelpers.createCryptoHash(moduleCode)
-    });
+    (0, _chai.expect)(codeCreationResult.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCode)));
 
     try {
       await (0, _storage.createSingleObjectThroughPurePlan)({
@@ -334,10 +292,7 @@ describe('Storage base test', () => {
     endTime: 1495478035323,
     object: [{
       type: 'Person',
-      reference: {
-        type: 'Reference',
-        hash: '2222222222222222222222222222222222222222222222222222222222222222'
-      },
+      reference: '2222222222222222222222222222222222222222222222222222222222222222',
       status: 'new',
       timestamp: 0
     }],
@@ -627,10 +582,7 @@ module.exports.createObjects = function (WriteStorage, name) {
     (0, _chai.expect)(result.obj.type).to.equal('Module');
     (0, _chai.expect)(result.obj.name).to.equal('@module/CreateRandomPerson');
     (0, _chai.expect)(result.obj.requires).to.deep.equal(['@one/system/crypto-helpers.js']);
-    (0, _chai.expect)(result.obj.code).to.deep.equal({
-      type: 'ReferenceToClob',
-      hash: await CryptoHelpers.createCryptoHash(moduleCodeForRandomPersonObj)
-    });
+    (0, _chai.expect)(result.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCodeForRandomPersonObj)));
   });
   it('should rollback a Plan that crashes after creating versioned objects', async () => {
     const moduleCodeForCrashingPlan = '"use strict;"\nmodule.exports.createObjects = ' + async function (WriteStorage) {
@@ -647,14 +599,8 @@ module.exports.createObjects = function (WriteStorage, name) {
       await WriteStorage.storeVersionedObject({
         type: 'OneTest$Email',
         messageID: 'xyz123.123@plan.com',
-        from: [{
-          type: 'ReferenceToId',
-          idHash: fromPersonResult.idHash
-        }],
-        to: [{
-          type: 'ReferenceToId',
-          idHash: toPersonResult.idHash
-        }],
+        from: [fromPersonResult.idHash],
+        to: [toPersonResult.idHash],
         subject: 'Rollback Plan',
         date: 1438418318001
       });
@@ -665,10 +611,7 @@ module.exports.createObjects = function (WriteStorage, name) {
     (0, _chai.expect)(result.obj.type).to.equal('Module');
     (0, _chai.expect)(result.obj.name).to.equal('@module/CrashingPlan');
     (0, _chai.expect)(result.obj.requires.length).to.equal(0);
-    (0, _chai.expect)(result.obj.code).to.deep.equal({
-      type: 'ReferenceToClob',
-      hash: await CryptoHelpers.createCryptoHash(moduleCodeForCrashingPlan)
-    });
+    (0, _chai.expect)(result.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCodeForCrashingPlan)));
     await (0, _storage.createSingleObjectThroughPurePlan)({
       module: '@one/identity'
     }, {
@@ -719,7 +662,7 @@ module.exports.createObjects = function (WriteStorage, name) {
     (0, _chai.expect)(instanceObjReloaded.module.length).to.equal(0);
 
     for (const refObj of instanceObjReloaded.recipe) {
-      const recipeObj = await (0, _storage.getObjectWithType)(refObj.hash, 'Recipe');
+      const recipeObj = await (0, _storage.getObjectWithType)(refObj, 'Recipe');
       (0, _chai.expect)(ObjectRecipes.hasRecipe(recipeObj.name), 'Type not installed: ' + recipeObj.name).to.be.true;
     }
   });
@@ -743,10 +686,7 @@ module.exports.createObjects = function (WriteStorage, name) {
     (0, _chai.expect)(result.obj.type).to.equal('Module');
     (0, _chai.expect)(result.obj.name).to.equal('@module/CreateUnversionedSingleTest');
     (0, _chai.expect)(result.obj.requires.length).to.equal(0);
-    (0, _chai.expect)(result.obj.code).to.equal({
-      type: 'ReferenceToClob',
-      hash: await CryptoHelpers.createCryptoHash(moduleCodeForPerfTestSingle)
-    });
+    (0, _chai.expect)(result.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCodeForPerfTestSingle)));
     const startTime = Date.now();
     console.log('Start one-by-one unversioned obj. creation... (this may take a while)');
     await (0, _storage.createManyObjectsThroughPurePlan)({
@@ -777,10 +717,7 @@ module.exports.createObjects = function (WriteStorage, name) {
     (0, _chai.expect)(result.obj.type).to.equal('Module');
     (0, _chai.expect)(result.obj.name).to.equal('@module/CreateUnversionedBulkTest');
     (0, _chai.expect)(result.obj.requires.length).to.equal(0);
-    (0, _chai.expect)(result.obj.code).to.equal({
-      type: 'ReferenceToClob',
-      hash: await CryptoHelpers.createCryptoHash(moduleCodeForPerfTestBulk)
-    });
+    (0, _chai.expect)(result.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCodeForPerfTestBulk)));
     const startTime = Date.now();
     console.log('Start bulk unversioned obj. creation... (this may take a while)');
     await (0, _storage.createManyObjectsThroughPurePlan)({

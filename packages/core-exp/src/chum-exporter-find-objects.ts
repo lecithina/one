@@ -83,7 +83,7 @@ export type ProcessAccessObjsDataFn = (
     o: ReadonlyArray<HashAndIdHashAndTimestamp>
 ) => Promise<boolean>;
 
-import {SHA256Hash} from '@OneCoreTypes';
+import {SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
 import {AddHashToCollectionAndWait, createChumExporterCollector} from './chum-exporter-collector';
 import {initStorageMonitor} from './chum-exporter-storage-monitor';
 import {findForPerson as findAccessObjsForPerson} from './find-access-objects';
@@ -143,7 +143,7 @@ const SIMULTANEOUS_ITERATORS = 2;
 function createIteratorObjectCb(
     shouldStop: () => boolean,
     cutoffTimestamp: number,
-    addIdLinkHashes: (hashes: SHA256Hash[]) => void,
+    addIdLinkHashes: (hashes: SHA256IdHash[]) => void,
     addHashAndWaitForRemote: AddHashToCollectionAndWait
 ): HashesCollectorFn {
     return async (objectData: IteratorCbParam): Promise<void> => {
@@ -212,7 +212,7 @@ function createIteratorObjectCb(
 function createIterateOverAccessibleGraphFn(
     collector: HashesCollectorFn,
     _createdAfter: number,
-    addIdLinkHashes: (hashes: SHA256Hash[]) => void,
+    addIdLinkHashes: (hashes: SHA256IdHash[]) => void,
     idObjectsLatestOnly: boolean
 ): GraphIteratorFn {
     return async ({
@@ -231,7 +231,7 @@ function createIterateOverAccessibleGraphFn(
         // Access is given to an ID object (all versions - including future ones!). The ID hash will
         // be monitored for new objects during the lifetime of the Chum exchange.
         if (accessObj.type === 'IdAccess') {
-            addIdLinkHashes([accessObj.id.idHash]);
+            addIdLinkHashes([accessObj.id]);
         }
 
         const options: ObjectGraphIteratorOptions = {
@@ -251,8 +251,8 @@ function createIterateOverAccessibleGraphFn(
         };
 
         return accessObj.type === 'IdAccess'
-            ? iterateGraphFromAllVersionsOfIdObject(accessObj.id.idHash, collector, options)
-            : iterateGraphFromObject(accessObj.object.hash, collector, options);
+            ? iterateGraphFromAllVersionsOfIdObject(accessObj.id, collector, options)
+            : iterateGraphFromObject(accessObj.object, collector, options);
     };
 }
 
@@ -270,7 +270,7 @@ function createIterateOverAccessibleGraphFn(
 function createProcessAccessObjDataFn(
     onIteratorObject: HashesCollectorFn,
     createdAfter: number,
-    addIdLinkHashes: (hashes: SHA256Hash[]) => void,
+    addIdLinkHashes: (hashes: SHA256IdHash[]) => void,
     idObjectsLatestOnly: boolean
 ): ProcessAccessObjsDataFn {
     return async (accessObjectData: ReadonlyArray<HashAndIdHashAndTimestamp>): Promise<boolean> => {
@@ -340,7 +340,7 @@ export function createFindAccessibleObjects(
     WebsocketObj: WebsocketPromisifierAPI,
     addAccessibleHashToCache: (hash: SHA256Hash) => boolean,
     subscribeToOnAcknowledgeMsg: (fn: (a: number, b: number) => void) => void,
-    personIdUsedByRemote: SHA256Hash,
+    personIdUsedByRemote: SHA256IdHash,
     exporterTracker: TrackingPromiseObj<void>,
     findObjectsTracker: TrackingPromiseObj<void>,
     logError: (error: Error) => void
@@ -409,13 +409,13 @@ export function createFindAccessibleObjects(
         );
 
         // Used when keepRunning is true, then we need to monitor ID object link hashes for updates
-        const idLinkHashes: Set<SHA256Hash> = new Set();
+        const idLinkHashes: Set<SHA256IdHash> = new Set();
 
-        function addIdLinkHashes(idHashes: SHA256Hash[]): void {
-            idHashes.forEach((idHash: SHA256Hash) => idLinkHashes.add(idHash));
+        function addIdLinkHashes(idHashes: SHA256IdHash[]): void {
+            idHashes.forEach(idHash => idLinkHashes.add(idHash));
         }
 
-        function hasIdLinkHash(idHash: SHA256Hash): boolean {
+        function isMonitoredIdHash(idHash: SHA256IdHash): boolean {
             return idLinkHashes.has(idHash);
         }
 
@@ -440,7 +440,7 @@ export function createFindAccessibleObjects(
             keepRunning,
             onError,
             personIdUsedByRemote,
-            hasIdLinkHash,
+            isMonitoredIdHash,
             processAccessObjData,
             onIteratorObject,
             idObjectsLatestOnly

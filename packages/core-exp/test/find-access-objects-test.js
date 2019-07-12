@@ -2,15 +2,15 @@
 
 var _chai = require("chai");
 
+var FindAccessObjects = require("../lib/find-access-objects");
+
+var _storage = require("../lib/storage");
+
 var CryptoHelpers = require("../lib/system/crypto-helpers");
 
 var ObjectUtils = require("../lib/util/object");
 
-var FindAccessObjects = require("../lib/find-access-objects");
-
 var TypeChecks = require("../lib/util/type-checks");
-
-var _storage = require("../lib/storage");
 
 var StorageTestInit = require("./_storage-helpers");
 
@@ -67,93 +67,36 @@ describe('Find accessible objects test', () => {
       email1 = {
         type: 'OneTest$Email',
         messageID: 'dummy-1@dummy.com',
-        from: [{
-          type: 'ReferenceToId',
-          idHash: await ObjectUtils.calculateIdHashOfObj(person1)
-        }],
-        to: [{
-          type: 'ReferenceToId',
-          idHash: await ObjectUtils.calculateIdHashOfObj(person2)
-        }],
+        from: [await ObjectUtils.calculateIdHashOfObj(person1)],
+        to: [await ObjectUtils.calculateIdHashOfObj(person2)],
         subject: 'Holladiyo Didudeldei #1',
         date: 1438418318011,
-        rawEmail: {
-          type: 'ReferenceToBlob',
-          hash: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
-        },
-        html: {
-          type: 'ReferenceToClob',
-          hash: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4'
-        },
-        text: {
-          type: 'ReferenceToBlob',
-          hash: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
-        },
-        attachment: [{
-          type: 'ReferenceToBlob',
-          hash: '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'
-        }, {
-          type: 'ReferenceToBlob',
-          hash: 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
-        }]
+        rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
+        html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
+        text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+        attachment: ['7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71', 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965']
       };
       email2 = {
         type: 'OneTest$Email',
         messageID: 'dummy-2@dummy.com',
-        from: [{
-          type: 'ReferenceToId',
-          idHash: await ObjectUtils.calculateIdHashOfObj(person1)
-        }],
+        from: [await ObjectUtils.calculateIdHashOfObj(person1)],
         subject: 'Holladiyo Didudeldei #2',
         date: 1438418318022,
-        rawEmail: {
-          type: 'ReferenceToBlob',
-          hash: '123425d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
-        },
-        html: {
-          type: 'ReferenceToClob',
-          hash: '1234c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4'
-        },
-        text: {
-          type: 'ReferenceToBlob',
-          hash: '1234d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
-        },
-        attachment: [{
-          type: 'ReferenceToBlob',
-          hash: '12343c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'
-        }, {
-          type: 'ReferenceToBlob',
-          hash: '1234eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
-        }]
+        rawEmail: '123425d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
+        html: '1234c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
+        text: '1234d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+        attachment: ['12343c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71', '1234eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965']
       };
       email3 = {
         type: 'OneTest$Email',
         messageID: 'dummy-3@dummy.com',
-        from: [{
-          type: 'ReferenceToId',
-          idHash: await ObjectUtils.calculateIdHashOfObj(person2)
-        }],
+        from: [await ObjectUtils.calculateIdHashOfObj(person2)],
         subject: 'Holladiyo Didudeldei #3',
         date: 1438418318033,
-        rawEmail: {
-          type: 'ReferenceToBlob',
-          hash: '000025d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
-        },
-        html: {
-          type: 'ReferenceToClob',
-          hash: '0000c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4'
-        },
-        text: {
-          type: 'ReferenceToBlob',
-          hash: '0000d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
-        },
-        attachment: [{
-          type: 'ReferenceToBlob',
-          hash: '00003c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'
-        }, {
-          type: 'ReferenceToBlob',
-          hash: '0000eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
-        }]
+        rawEmail: '000025d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
+        html: '0000c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
+        text: '0000d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+        attachment: ['00003c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71', '0000eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965']
       };
       person1Hash = await ObjectUtils.calculateHashOfObj(person1);
       person1IdHash = await ObjectUtils.calculateIdHashOfObj(person1);
@@ -181,32 +124,11 @@ describe('Find accessible objects test', () => {
         }
       }, {
         type: 'OneTest$ReferenceTest',
-        versionedRef: [[person1Hash, person1IdHash], [person2Hash, person2IdHash], [person3Hash, person3IdHash], [email1Hash, email1IdHash], [email2Hash, email2IdHash], [email3Hash, email3IdHash]].map(([hash, _idHash]) => ({
-          type: 'Reference',
-          hash
-        })),
-        unversionedRef: [{
-          type: 'Reference',
-          hash: unversionedObjHash
-        }],
-        idRef: [{
-          type: 'ReferenceToId',
-          idHash: email3IdHash
-        }],
-        clob: [{
-          type: 'ReferenceToClob',
-          hash: clobHash1
-        }, {
-          type: 'ReferenceToClob',
-          hash: clobHash2
-        }],
-        blob: [{
-          type: 'ReferenceToBlob',
-          hash: blobHash1
-        }, {
-          type: 'ReferenceToBlob',
-          hash: blobHash2
-        }]
+        versionedRef: [[person1Hash, person1IdHash], [person2Hash, person2IdHash], [person3Hash, person3IdHash], [email1Hash, email1IdHash], [email2Hash, email2IdHash], [email3Hash, email3IdHash]].map(([hash, _idHash]) => hash),
+        unversionedRef: [unversionedObjHash],
+        idRef: [email3IdHash],
+        clob: [clobHash1, clobHash2],
+        blob: [blobHash1, blobHash2]
       });
       refObjHash = refObjResult.hash;
     } catch (err) {
@@ -227,121 +149,55 @@ describe('Find accessible objects test', () => {
         '*': _storage.VERSION_UPDATES.NONE_IF_LATEST
       }
     }, [{
-      object: {
-        type: 'Reference',
-        hash: email1Hash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person1IdHash
-      }, {
-        type: 'ReferenceToId',
-        idHash: person2IdHash
-      }],
+      object: email1Hash,
+      person: [person1IdHash, person2IdHash],
       mode: _storage.SET_ACCESS_MODE.REPLACE
     }, {
-      object: {
-        type: 'Reference',
-        hash: email2Hash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person1IdHash
-      }],
+      object: email2Hash,
+      person: [person1IdHash],
       mode: _storage.SET_ACCESS_MODE.REPLACE
     }, {
-      object: {
-        type: 'Reference',
-        hash: email3Hash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person2IdHash
-      }],
+      object: email3Hash,
+      person: [person2IdHash],
       mode: _storage.SET_ACCESS_MODE.REPLACE
     }, {
-      object: {
-        type: 'Reference',
-        hash: refObjHash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person1IdHash
-      }],
+      object: refObjHash,
+      person: [person1IdHash],
       mode: _storage.SET_ACCESS_MODE.REPLACE
     }, {
-      object: {
-        type: 'Reference',
-        hash: unversionedObjHash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person2IdHash
-      }],
+      object: unversionedObjHash,
+      person: [person2IdHash],
       mode: _storage.SET_ACCESS_MODE.REPLACE
     }]);
     (0, _chai.expect)(accessResult.length).to.equal(5);
     (0, _chai.expect)(accessResult[0].obj).to.deep.equal({
       type: 'AccessMutable',
-      object: {
-        type: 'Reference',
-        hash: email1Hash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person1IdHash
-      }, {
-        type: 'ReferenceToId',
-        idHash: person2IdHash
-      }],
+      object: email1Hash,
+      person: [person1IdHash, person2IdHash],
       group: []
     });
     (0, _chai.expect)(accessResult[1].obj).to.deep.equal({
       type: 'AccessMutable',
-      object: {
-        type: 'Reference',
-        hash: email2Hash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person1IdHash
-      }],
+      object: email2Hash,
+      person: [person1IdHash],
       group: []
     });
     (0, _chai.expect)(accessResult[2].obj).to.deep.equal({
       type: 'AccessMutable',
-      object: {
-        type: 'Reference',
-        hash: email3Hash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person2IdHash
-      }],
+      object: email3Hash,
+      person: [person2IdHash],
       group: []
     });
     (0, _chai.expect)(accessResult[3].obj).to.deep.equal({
       type: 'AccessMutable',
-      object: {
-        type: 'Reference',
-        hash: refObjHash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person1IdHash
-      }],
+      object: refObjHash,
+      person: [person1IdHash],
       group: []
     });
     (0, _chai.expect)(accessResult[4].obj).to.deep.equal({
       type: 'Access',
-      object: {
-        type: 'Reference',
-        hash: unversionedObjHash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person2IdHash
-      }],
+      object: unversionedObjHash,
+      person: [person2IdHash],
       group: []
     });
   });
@@ -350,65 +206,32 @@ describe('Find accessible objects test', () => {
     const accessibleHashes2 = await FindAccessObjects.findForPerson(person2IdHash);
     const email1Access = {
       type: 'AccessMutable',
-      object: {
-        type: 'Reference',
-        hash: email1Hash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person1IdHash
-      }, {
-        type: 'ReferenceToId',
-        idHash: person2IdHash
-      }],
+      object: email1Hash,
+      person: [person1IdHash, person2IdHash],
       group: []
     };
     const email2Access = {
       type: 'AccessMutable',
-      object: {
-        type: 'Reference',
-        hash: email2Hash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person1IdHash
-      }],
+      object: email2Hash,
+      person: [person1IdHash],
       group: []
     };
     const email3Access = {
       type: 'AccessMutable',
-      object: {
-        type: 'Reference',
-        hash: email3Hash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person2IdHash
-      }],
+      object: email3Hash,
+      person: [person2IdHash],
       group: []
     };
     const refObjAccess = {
       type: 'AccessMutable',
-      object: {
-        type: 'Reference',
-        hash: refObjHash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person1IdHash
-      }],
+      object: refObjHash,
+      person: [person1IdHash],
       group: []
     };
     const unversionedObjAccess = {
       type: 'Access',
-      object: {
-        type: 'Reference',
-        hash: unversionedObjHash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person2IdHash
-      }],
+      object: unversionedObjHash,
+      person: [person2IdHash],
       group: []
     };
     (0, _chai.expect)(accessibleHashes1.map(({
@@ -434,10 +257,7 @@ describe('Find accessible objects test', () => {
     const group = {
       type: 'Group',
       name: 'TestGroup1',
-      personId: [{
-        type: 'ReferenceToId',
-        idHash: person2IdHash
-      }]
+      personId: [person2IdHash]
     };
     const groupResult = await (0, _storage.createSingleObjectThroughPurePlan)({
       module: '@one/identity',
@@ -459,34 +279,16 @@ describe('Find accessible objects test', () => {
         '*': _storage.VERSION_UPDATES.NONE_IF_LATEST
       }
     }, [{
-      object: {
-        type: 'Reference',
-        hash: email1Hash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person1IdHash
-      }],
-      group: [{
-        type: 'ReferenceToId',
-        idHash: groupResult.idHash
-      }],
+      object: email1Hash,
+      person: [person1IdHash],
+      group: [groupResult.idHash],
       mode: _storage.SET_ACCESS_MODE.REPLACE
     }]);
     const expectedAccessObj = {
       type: 'AccessMutable',
-      object: {
-        type: 'Reference',
-        hash: email1Hash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person1IdHash
-      }],
-      group: [{
-        type: 'ReferenceToId',
-        idHash: groupResult.idHash
-      }]
+      object: email1Hash,
+      person: [person1IdHash],
+      group: [groupResult.idHash]
     };
     (0, _chai.expect)(typeof accessResult.timestamp).to.equal('number');
     (0, _chai.expect)(accessResult).to.deep.equal({
@@ -501,48 +303,24 @@ describe('Find accessible objects test', () => {
     const accessibleHashes = await FindAccessObjects.findForPerson(person2IdHash);
     const email1Access = {
       type: 'AccessMutable',
-      object: {
-        type: 'Reference',
-        hash: email1Hash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person1IdHash
-      }],
-      group: [{
-        type: 'ReferenceToId',
-        idHash: await ObjectUtils.calculateIdHashOfObj({
-          type: 'Group',
-          name: 'TestGroup1',
-          personId: [{
-            type: 'ReferenceToId',
-            idHash: person2IdHash
-          }]
-        })
-      }]
+      object: email1Hash,
+      person: [person1IdHash],
+      group: [await ObjectUtils.calculateIdHashOfObj({
+        type: 'Group',
+        name: 'TestGroup1',
+        personId: [person2IdHash]
+      })]
     };
     const email3Access = {
       type: 'AccessMutable',
-      object: {
-        type: 'Reference',
-        hash: email3Hash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person2IdHash
-      }],
+      object: email3Hash,
+      person: [person2IdHash],
       group: []
     };
     const unversionedObjAccess = {
       type: 'Access',
-      object: {
-        type: 'Reference',
-        hash: unversionedObjHash
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: person2IdHash
-      }],
+      object: unversionedObjHash,
+      person: [person2IdHash],
       group: []
     };
     (0, _chai.expect)(accessibleHashes.map(({

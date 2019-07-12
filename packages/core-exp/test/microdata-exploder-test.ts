@@ -1,15 +1,6 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires,quotes */
 
-import {
-    Module,
-    OneTest$Email,
-    OneTest$Matryoschka,
-    Person,
-    Plan,
-    Reference,
-    ReferenceToBlob,
-    SHA256Hash
-} from '@OneCoreTypes';
+import {Module, OneTest$Email, OneTest$Matryoschka, Person, Plan, SHA256Hash} from '@OneCoreTypes';
 import {expect} from 'chai';
 
 import {start} from '../lib/logger';
@@ -39,13 +30,6 @@ import {stringify as sortedStringify} from '../lib/util/sorted-stringify';
 import * as StorageTestInit from './_storage-helpers';
 
 start({includeInstanceName: true, types: ['error']});
-
-function createRefObj(o: AnyObjectCreation): Reference {
-    return {
-        type: 'Reference',
-        hash: o.hash
-    };
-}
 
 // Plan options to call the "identity" Plan module that stores the given objects
 const identity = {
@@ -146,16 +130,7 @@ receptive fields are required.</p>
 
         const [idx1, idx2] = blob1Result.hash < blob2Result.hash ? [0, 1] : [1, 0];
 
-        const attachments: ReferenceToBlob[] = [
-            {
-                type: 'ReferenceToBlob',
-                hash: blob1Result.hash
-            },
-            {
-                type: 'ReferenceToBlob',
-                hash: blob2Result.hash
-            }
-        ];
+        const attachments: SHA256Hash[] = [blob1Result.hash, blob2Result.hash];
 
         objCreationResults.push(
             await WriteStorage.storeVersionedObject({
@@ -163,27 +138,10 @@ receptive fields are required.</p>
                 messageID: 'dummy-123.123@dummy.com',
                 subject:
                     'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
-                from: [
-                    {
-                        type: 'ReferenceToId',
-                        idHash: objCreationResults[0].idHash
-                    }
-                ],
-                to: [
-                    {
-                        type: 'ReferenceToId',
-                        idHash: objCreationResults[1].idHash
-                    },
-                    {
-                        type: 'ReferenceToId',
-                        idHash: objCreationResults[2].idHash
-                    }
-                ],
+                from: [objCreationResults[0].idHash],
+                to: [objCreationResults[1].idHash, objCreationResults[2].idHash],
                 date: 1438418318011,
-                html: {
-                    type: 'ReferenceToClob',
-                    hash: clobResult.hash
-                },
+                html: clobResult.hash,
                 attachment: [attachments[idx1], attachments[idx2]]
             })
         );
@@ -213,22 +171,18 @@ function createNaschaImploded(
     return (
         '<span itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Nascha</span>' +
-        '<span itemprop="child" data-hash="' +
-        tascha.hash +
-        '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+        `<span itemprop="child" data-hash="${tascha.hash}" ` +
+        'itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Tascha</span>' +
-        '<span itemprop="child" data-hash="' +
-        sascha.hash +
-        '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+        `<span itemprop="child" data-hash="${sascha.hash}" ` +
+        'itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Sascha</span>' +
-        '<span itemprop="child" data-hash="' +
-        wascha.hash +
-        '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+        `<span itemprop="child" data-hash="${wascha.hash}" ` +
+        'itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Wascha</span>' +
         '</span>' +
-        '<span itemprop="child" data-hash="' +
-        mascha.hash +
-        '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+        `<span itemprop="child" data-hash="${mascha.hash}" ` +
+        'itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Mascha</span>' +
         '</span>' +
         '</span>' +
@@ -276,51 +230,35 @@ describe('Microdata Exploder tests', () => {
             throw new Error('no html');
         }
 
-        const [idx1, idx2] =
-            email.obj.attachment[0].hash < email.obj.attachment[1].hash ? [0, 1] : [1, 0];
+        const [idx1, idx2] = email.obj.attachment[0] < email.obj.attachment[1] ? [0, 1] : [1, 0];
 
-        emailImploded = // @formatter:off
-            /*eslint-disable indent*/ '<span itemscope itemtype="http://refin.io/OneTest$Email">' +
+        emailImploded =
+            '<span itemscope itemtype="http://refin.io/OneTest$Email">' +
             '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
-            '<span itemprop="from" data-hash="' +
-            person1.hash +
-            '" data-id-hash="' +
-            person1.idHash +
-            '" itemscope itemtype="http://refin.io/Person">' +
+            `<span itemprop="from" data-hash="${person1.hash}" data-id-hash="${person1.idHash}" ` +
+            'itemscope itemtype="http://refin.io/Person">' +
             '<span itemprop="email">Asomeone@somewhere.org</span>' +
             '</span>' +
-            '<span itemprop="to" data-hash="' +
-            person2.hash +
-            '" data-id-hash="' +
-            person2.idHash +
-            '" itemscope itemtype="http://refin.io/Person">' +
+            `<span itemprop="to" data-hash="${person2.hash}" data-id-hash="${person2.idHash}" ` +
+            'itemscope itemtype="http://refin.io/Person">' +
             '<span itemprop="email">Bsomeother@someother.com</span>' +
             '</span>' +
-            '<span itemprop="to" data-hash="' +
-            person3.hash +
-            '" data-id-hash="' +
-            person3.idHash +
-            '" itemscope itemtype="http://refin.io/Person">' +
+            `<span itemprop="to" data-hash="${person3.hash}" data-id-hash="${person3.idHash}" ` +
+            'itemscope itemtype="http://refin.io/Person">' +
             '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
             '</span>' +
             '<span itemprop="date">1438418318011</span>' +
             '<span itemprop="subject">' +
             'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' +
             '</span>' +
-            '<span itemprop="html" data-hash="' +
-            email.obj.html.hash +
-            '">' +
-            escapeForHtml(await readUTF8TextFile(email.obj.html.hash)) +
+            `<span itemprop="html" data-hash="${email.obj.html}">` +
+            escapeForHtml(await readUTF8TextFile(email.obj.html)) +
             '</span>' +
-            '<span itemprop="attachment" data-hash="' +
-            email.obj.attachment[idx1].hash +
-            '">' +
-            (await readBlobAsBase64(email.obj.attachment[idx1].hash)) +
+            `<span itemprop="attachment" data-hash="${email.obj.attachment[idx1]}">` +
+            (await readBlobAsBase64(email.obj.attachment[idx1])) +
             '</span>' +
-            '<span itemprop="attachment" data-hash="' +
-            email.obj.attachment[idx2].hash +
-            '">' +
-            (await readBlobAsBase64(email.obj.attachment[idx2].hash)) +
+            `<span itemprop="attachment" data-hash="${email.obj.attachment[idx2]}">` +
+            (await readBlobAsBase64(email.obj.attachment[idx2])) +
             '</span>' +
             '</span>';
 
@@ -333,13 +271,13 @@ describe('Microdata Exploder tests', () => {
         [sascha] = await createManyObjectsThroughPurePlan(identity, {
             type: 'OneTest$Matryoschka',
             name: 'Sascha',
-            child: [createRefObj(mascha), createRefObj(wascha)]
+            child: [mascha.hash, wascha.hash]
         });
 
         [tascha] = await createManyObjectsThroughPurePlan(identity, {
             type: 'OneTest$Matryoschka',
             name: 'Tascha',
-            child: [createRefObj(sascha)]
+            child: [sascha.hash]
         });
 
         [nascha] = await createManyObjectsThroughPurePlan(
@@ -347,7 +285,7 @@ describe('Microdata Exploder tests', () => {
             {
                 type: 'OneTest$Matryoschka',
                 name: 'Nascha',
-                child: [createRefObj(tascha)]
+                child: [tascha.hash]
             }
             // {
             //     type: 'OneTest$Matryoschka',
@@ -382,10 +320,9 @@ describe('Microdata Exploder tests', () => {
             '@one/microdata-exploder.js',
             '@one/object-to-microdata.js'
         ]);
-        expect(codeCreationResult.obj.code).to.deep.equal({
-            type: 'ReferenceToClob',
-            hash: await CryptoHelpers.createCryptoHash(moduleCode)
-        });
+        expect(codeCreationResult.obj.code).to.equal(
+            await CryptoHelpers.createCryptoHash(moduleCode)
+        );
     });
 
     it('should explode a OneTest$Email microdata ONE object', async () => {
@@ -405,10 +342,7 @@ describe('Microdata Exploder tests', () => {
             type: 'Plan',
             parameters: sortedStringify([emailImploded]),
             moduleName: '@module/ExplodeObj',
-            moduleHash: {
-                type: 'Reference',
-                hash: codeCreationResult.hash
-            },
+            moduleHash: codeCreationResult.hash,
             namedDependency: ['@one/microdata-exploder', '@one/object-to-microdata']
         };
 
@@ -447,10 +381,7 @@ describe('Microdata Exploder tests', () => {
             type: 'Plan',
             parameters: sortedStringify([createNaschaImploded(tascha, sascha, wascha, mascha)]),
             moduleName: '@module/ExplodeObj',
-            moduleHash: {
-                type: 'Reference',
-                hash: codeCreationResult.hash
-            },
+            moduleHash: codeCreationResult.hash,
             namedDependency: ['@one/microdata-exploder', '@one/object-to-microdata']
         };
 

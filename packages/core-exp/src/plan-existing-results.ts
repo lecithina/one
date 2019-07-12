@@ -41,11 +41,11 @@ async function createPreviousUnversionedObjectResult(
 ): Promise<UnversionedObjectResult> {
     // Type cast: We presume without check that this is an unversioned object, because we got
     // the hash from the list of unversioned results in the Plan object
-    const obj = (await getObject(previousResult.reference.hash)) as OneUnversionedObjectTypes;
+    const obj = (await getObject(previousResult.reference)) as OneUnversionedObjectTypes;
 
     const objCreationResult: UnversionedObjectResult = {
         obj,
-        hash: previousResult.reference.hash,
+        hash: previousResult.reference,
         // DIFFERENT: The object (obviously) already exists this time around
         status: CREATION_STATUS.EXISTS
     };
@@ -84,14 +84,14 @@ async function createPreviousVersionedObjectCreation(
         throw createError('PER-CPV1', {previousResult});
     }
 
-    const obj = await getVersionedObjectByHash(previousResult.reference.hash);
+    const obj = await getVersionedObjectByHash(previousResult.reference);
 
     // Returning previous Plan results should still update the version map - depending on
     // the given version map policy (default is to always update it).
     const timestamp = await createVersionMapOrAppendEntryAtomic(
         prevIdHash,
         planHash,
-        previousResult.reference.hash,
+        previousResult.reference,
         CREATION_STATUS.EXISTS,
         versionMapPolicy[ensureVersionedObjectTypeName(previousResult.type)] ||
             versionMapPolicy['*'] ||
@@ -100,7 +100,7 @@ async function createPreviousVersionedObjectCreation(
 
     const objCreationResult: VersionedObjectResult = {
         obj,
-        hash: previousResult.reference.hash,
+        hash: previousResult.reference,
         idHash: prevIdHash,
         // DIFFERENT: The object (obviously) already exists this time around
         status: CREATION_STATUS.EXISTS,
@@ -150,7 +150,7 @@ export async function handleExistingPurePlan(
                     throw createError('PER-EPP2', {planHash});
                 }
 
-                const previousResult = planObj.object.find(r => r.reference.hash === objHash);
+                const previousResult = planObj.object.find(r => r.reference === objHash);
 
                 if (previousResult) {
                     // Transform stored previous result into the appropriate format

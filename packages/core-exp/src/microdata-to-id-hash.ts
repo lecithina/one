@@ -11,40 +11,16 @@
  * @module
  */
 
-import {OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {ParseContext, parseHeader} from './microdata-to-object';
 import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
-import {ID_OBJECT_ATTR} from './object-to-microdata';
+import {getHashLinkTypefromRule, ID_OBJECT_ATTR} from './object-to-microdata';
 import {createCryptoHash} from './system/crypto-helpers';
 import {readUTF8TextFile} from './system/storage-base';
 
 const ITEMPROP_START = '<span itemprop="';
-
-// const includedObjectAttr = '" itemscope itemtype="http://refin.io/';
-// const includedObjectAttrLength = includedObjectAttr.length;
-//
-// /**
-//  * TODO Enable in "development" build, remove from "production" build
-//  * @private
-//  * @param {string} section A section of microdata with an ID property <span> that is either a)
-//  * an included object (should be a reference) or b) a nested object
-//  * @param {RecipeRule} rule
-//  * @returns {string[]} Returns an array of `itemprop` strings
-//  */
-// function ensureReferenceTypes (
-//     section: string,
-//     rule: RecipeRule
-// ): void {
-//     let match;
-//
-//     // noinspection AssignmentResultUsedJS
-//     while ((match = section.indexOf(includedObjectAttr)) !== -1) {
-//         if (section.substr(match + includedObjectAttrLength)) {
-//
-//         }
-//     }
-// }
+const REF_ITEMPROP_START = '<a itemprop="';
 
 /**
  * Find the end tag for a given opening span tag, skipping over any nested tags. It finds the
@@ -64,10 +40,11 @@ const ITEMPROP_START = '<span itemprop="';
  * @private
  * @param {string} html - The HTML string to search
  * @param {number} position - Start searching at this position
+ * @param {boolean} usesLinkTag
  * @returns {number} The position of the character just after the final ">" of the closing tag
  * @throws {Error} Throws an error if no closing tag could be found
  */
-function findEndTag(html: string, position: number): number {
+function findEndTag(html: string, position: number, usesLinkTag: boolean): number {
     // Our policy: Keep the function parameters immutable, even if it does not matter for simple
     // value parameters. One should be able to rely on the function parameters having the same
     // value anywhere in the function.
@@ -101,8 +78,9 @@ function findEndTag(html: string, position: number): number {
     }
 
     // The NEXT position after the matched end tag string's final ">" character.
-    // We add +6 ('/span>'.length) because in the loop we already added 1 to advance past the "<".
-    return newPos + 6;
+    // We add +3 ('/a>'.length) or +6 ('/span>'.length) because in the loop we already added 1 to
+    // advance past the "<".
+    return newPos + (usesLinkTag ? 3 : 6);
 }
 
 /**
@@ -116,22 +94,29 @@ function findEndTag(html: string, position: number): number {
  * @param {string} itemprop - The name of the property
  * @param {number} position - Start searching at this position, which is the start of the first
  * item in the array
+ * @param {boolean} usesLinkTag
  * @returns {number} The position of the beginning ('<span itemprop="')
  */
-function findLastArrayIdPropItem(html: string, itemprop: string, position: number): number {
+function findLastArrayIdPropItem(
+    html: string,
+    itemprop: string,
+    position: number,
+    usesLinkTag: boolean
+): number {
     const itempropLength = itemprop.length;
     let startOfLastArrayItem = position;
+    const len = usesLinkTag ? REF_ITEMPROP_START.length : ITEMPROP_START.length;
 
     // eslint-disable-next-line no-constant-condition
     while (true) {
         const p = html.indexOf(
-            ITEMPROP_START,
+            usesLinkTag ? REF_ITEMPROP_START : ITEMPROP_START,
             // Micro-optimization: +1 is minimum, this distance is safe
-            startOfLastArrayItem + ITEMPROP_START.length + itempropLength
+            startOfLastArrayItem + len + itempropLength
         );
 
         // We got to the end (no more properties) or to a different itemprop
-        if (p === -1 || html.substr(p + ITEMPROP_START.length, itempropLength) !== itemprop) {
+        if (p === -1 || html.substr(p + len, itempropLength) !== itemprop) {
             break;
         }
 
@@ -192,6 +177,7 @@ export function extractIdObject<T extends OneObjectTypes>(
 
     for (const rule of recipe.rule) {
         const actualRule = resolveRuleInheritance(rule);
+        const usesLinkTag = getHashLinkTypefromRule(actualRule) !== undefined;
 
         // ID rules _must_ be present and their order is determined by the order in the rules
         // array. That means we can count on the search to always work if the microdata is a
@@ -202,7 +188,8 @@ export function extractIdObject<T extends OneObjectTypes>(
             // and they have a full outer span tag including "itemscope" and "itemtype", which
             // itemprop <span> tags that are just regular values do not have.
             // The search string therefore is: '<span itemprop="..."'
-            const matchStr = ITEMPROP_START + actualRule.itemprop + '"';
+            const matchStr =
+                (usesLinkTag ? REF_ITEMPROP_START : ITEMPROP_START) + actualRule.itemprop + '"';
 
             // Two cases: The current itemprop holds...
             //  - a single value
@@ -231,31 +218,27 @@ export function extractIdObject<T extends OneObjectTypes>(
             lastTagStart =
                 actualRule.list === undefined
                     ? firstTagStart
-                    : findLastArrayIdPropItem(microdata, actualRule.itemprop, firstTagStart);
+                    : findLastArrayIdPropItem(
+                          microdata,
+                          actualRule.itemprop,
+                          firstTagStart,
+                          usesLinkTag
+                      );
 
             // We have to advance the starting position past the "<" of the current <span ...> tag
             // because that is what findEndTag() searches for. How far we go (without going past
             // the end of the current tag!) is a matter of "nano-optimization", +1 is the minimum.
             // We skip the match string which still is safe.
-            const tagEndPosition = findEndTag(microdata, lastTagStart + matchStr.length);
+            const tagEndPosition = findEndTag(
+                microdata,
+                lastTagStart + matchStr.length,
+                usesLinkTag
+            );
 
             // <span itemprop="idPropertyA"...>.....</span> (one or many concatenated)
             // substring()'s 2nd parameter is the index of the first character to EXCLUDE from
             // the returned substring.
             const idTagSection = microdata.substring(firstTagStart, tagEndPosition);
-
-            // In the just identified ID property string section:
-            // Make sure that any included objects are "Reference" of "ReferenceToId" and
-            // nothing else - using a primitive but fast(er) algorithm that presumes that the
-            // microdata is correct.
-            // TODO Enable in "development" build, remove from "production" build
-            // if (
-            //     actualRule.referenceTo !== undefined ||
-            //     actualRule.idReferenceTo !== undefined ||
-            //     actualRule.rule !== undefined
-            // ) {
-            //     ensureReferenceTypes(idTagSection, actualRule);
-            // }
 
             idMicrodata += idTagSection;
 
@@ -291,7 +274,7 @@ export function extractIdObject<T extends OneObjectTypes>(
 export async function calculateIdHash<T extends OneObjectTypes>(
     hash: SHA256Hash,
     expectedType: T['type'] | '*' | Array<T['type']> = '*'
-): Promise<undefined | SHA256Hash> {
+): Promise<undefined | SHA256IdHash> {
     const microdata = await readUTF8TextFile(hash);
 
     // Note that this function has a cheap early exit if the detected type is not a versioned object
@@ -301,5 +284,5 @@ export async function calculateIdHash<T extends OneObjectTypes>(
         return;
     }
 
-    return await createCryptoHash(idObjectMicrodata);
+    return ((await createCryptoHash(idObjectMicrodata)) as unknown) as SHA256IdHash;
 }

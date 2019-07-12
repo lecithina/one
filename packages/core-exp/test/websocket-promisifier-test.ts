@@ -93,18 +93,8 @@ receptive fields are required.
 
         return WriteStorage.storeUnversionedObject({
             type: 'OneTest$ReferenceTest',
-            clob: [
-                {
-                    type: 'ReferenceToClob',
-                    hash: clobResult.hash
-                }
-            ],
-            blob: [
-                {
-                    type: 'ReferenceToBlob',
-                    hash: blobResult.hash
-                }
-            ]
+            clob: [clobResult.hash],
+            blob: [blobResult.hash]
         });
     }.toString();
 
@@ -268,12 +258,12 @@ describe('WebSocket promisifier and Streams tests', () => {
         const result = await WS1.send(
             MESSAGE_TYPES.GET_OBJECT,
             // @ts-ignore - clob is not undefined
-            fileCreationResult.obj.clob[0].hash,
+            fileCreationResult.obj.clob[0],
             'utf8'
         );
         expect(result).to.deep.equal({
             // @ts-ignore - clob is not undefined
-            hash: fileCreationResult.obj.clob[0].hash,
+            hash: fileCreationResult.obj.clob[0],
             status: 'exists'
         });
     });
@@ -282,12 +272,12 @@ describe('WebSocket promisifier and Streams tests', () => {
         const result = await WS1.send(
             MESSAGE_TYPES.GET_OBJECT,
             // @ts-ignore - blob is not undefined
-            fileCreationResult.obj.blob[0].hash
+            fileCreationResult.obj.blob[0]
         );
 
         expect(result).to.deep.equal({
             // @ts-ignore - blob is not undefined
-            hash: fileCreationResult.obj.blob[0].hash,
+            hash: fileCreationResult.obj.blob[0],
             status: 'exists'
         });
     });
@@ -296,12 +286,12 @@ describe('WebSocket promisifier and Streams tests', () => {
         const result = await WS1.send(
             MESSAGE_TYPES.GET_OBJECT,
             // @ts-ignore - blob is not undefined
-            fileCreationResult.obj.blob[0].hash,
+            fileCreationResult.obj.blob[0],
             'base64'
         );
         expect(result).to.deep.equal({
             // @ts-ignore - blob is not undefined
-            hash: fileCreationResult.obj.blob[0].hash,
+            hash: fileCreationResult.obj.blob[0],
             status: 'exists'
         });
     });
@@ -325,14 +315,14 @@ describe('WebSocket promisifier and Streams tests', () => {
                 WS1.send(
                     MESSAGE_TYPES.GET_OBJECT,
                     // @ts-ignore - blob is not undefined
-                    fileCreationResult.obj.blob[0].hash
+                    fileCreationResult.obj.blob[0]
                 ).catch(err => err)
             );
             fileStreams.push(
                 WS1.send(
                     MESSAGE_TYPES.GET_OBJECT,
                     // @ts-ignore - blob is not undefined
-                    fileCreationResult.obj.blob[0].hash,
+                    fileCreationResult.obj.blob[0],
                     'base64'
                 ).catch(err => err)
             );
@@ -344,7 +334,7 @@ describe('WebSocket promisifier and Streams tests', () => {
         fileStreamResults.forEach(result => {
             expect(result).to.deep.equal({
                 // @ts-ignore - blob is not undefined
-                hash: fileCreationResult.obj.blob[0].hash,
+                hash: fileCreationResult.obj.blob[0],
                 status: 'exists'
             });
         });

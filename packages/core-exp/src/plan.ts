@@ -77,7 +77,6 @@ import {
     ClobCreationResult,
     ObjectCreationResult,
     Plan,
-    Reference,
     SHA256Hash
 } from '@OneCoreTypes';
 import {createError} from './errors';
@@ -154,14 +153,12 @@ async function collectWriterResults(writers: PlanWritersPromises): Promise<Write
                     errors.push(o);
                 } else {
                     acc.push({
-                        // We want a "Reference" ONE object in here so that reverse maps from the
-                        // referenced objects back to the referencing Plan object (where these
-                        // values are used) is created. This makes it easy to answer the question
-                        // for any given versioned ONE object "Which Plan(s) created this object?"
-                        reference: {
-                            type: 'Reference',
-                            hash: o.value.hash
-                        },
+                        // We want a hash link to the ONE object in here so that reverse maps
+                        // from the referenced objects back to the referencing Plan object
+                        // (where these values are used) is created. This makes it easy to
+                        // answer the question for any given versioned ONE object "Which Plan(s)
+                        // created this object?"
+                        reference: o.value.hash,
                         type: o.value.obj.type,
                         status: o.value.status,
                         idHash: o.value.idHash,
@@ -180,10 +177,7 @@ async function collectWriterResults(writers: PlanWritersPromises): Promise<Write
                     errors.push(o);
                 } else {
                     acc.push({
-                        reference: {
-                            type: 'ReferenceToClob',
-                            hash: o.value.hash
-                        },
+                        reference: o.value.hash,
                         status: o.value.status
                     });
                 }
@@ -199,10 +193,7 @@ async function collectWriterResults(writers: PlanWritersPromises): Promise<Write
                     errors.push(o);
                 } else {
                     acc.push({
-                        reference: {
-                            type: 'ReferenceToBlob',
-                            hash: o.value.hash
-                        },
+                        reference: o.value.hash,
                         status: o.value.status
                     });
                 }
@@ -354,13 +345,7 @@ async function createNewPlanResult(
     // unsorted, the ONE to-microdata converter will sort the resulting subset of microdata
     // <span> tags for the given property, which may differ from the order here in the
     // arrays (which we cannot rely on).
-    planObj.child = writerResults.subPlans.map(
-        child =>
-            ({
-                type: 'Reference',
-                hash: child
-            } as Reference)
-    );
+    planObj.child = writerResults.subPlans;
 
     planObj.object = writerResults.objects;
     planObj.clob = writerResults.clobs;
@@ -394,7 +379,7 @@ async function createNewPlanResult(
     // Those two can safely run in parallel.
     await Promise.all([
         deleteFile(planHash, 'tmp'),
-        // Since the Plan object contains Reference objects we need to call the handler that writes
+        // Since the Plan object contains hash links we need to call the handler that writes
         // or updates the reverse maps for the target objects to point to the Plan object, something
         // the regular object storing functions for both versioned and unversioned objects does too
         // but not the low-level storage function that we used above.
@@ -451,13 +436,7 @@ async function buildInitialPlanObj(
         // separate entry for the main module so that we know what the entry point was.
         // THIS IS ONLY SET if the Plan-module is a versioned ONE module. Core ONE library
         // modules like "lib/identity.js" don't have a hash because they are not in ONE storage.
-        moduleHash:
-            moduleLoader.hash === undefined
-                ? undefined
-                : ({
-                      type: 'Reference',
-                      hash: moduleLoader.hash
-                  } as Reference),
+        moduleHash: moduleLoader.hash === undefined ? undefined : moduleLoader.hash,
         // The dependencies need to be saved for two reasons: A) To include *all*
         // code in the Plan(-hash), not just the main module, and B) to be able to
         // replay the Plan using the exact same code, since code modules could have been
@@ -468,13 +447,7 @@ async function buildInitialPlanObj(
         // need to sort here.
         // A) Versioned code modules in ONE storage: these are hashes pointing to "Module"
         // objects which point to code identified by a hash.
-        moduleDependency: moduleLoader.moduleDependencies.map(
-            hash =>
-                ({
-                    type: 'Reference',
-                    hash
-                } as Reference)
-        ),
+        moduleDependency: moduleLoader.moduleDependencies,
         // B) All other dependencies for which we only have a name, which may be a 3rd party
         // npm package but also a ONE core library module.
         namedDependency: moduleLoader.namedDependencies,
@@ -626,10 +599,7 @@ function checkPlanParams(planOptions: PlanOptions): void {
     // unsorted, the ONE to-microdata converter will sort the resulting subset of microdata
     // <span> tags for the given property, which may differ from the order here in the
     // arrays (which we cannot rely on).
-    planObj.child = writerResults.subPlans.map((child: SHA256Hash): Reference => ({
-        type: 'Reference',
-        hash: child
-    }));
+    planObj.child = writerResults.subPlans;
 
     planObj.object = writerResults.objects;
     planObj.clob = writerResults.clobs;
@@ -661,7 +631,7 @@ function checkPlanParams(planOptions: PlanOptions): void {
     // Those two can safely run in parallel.
     await Promise.all([
         deleteFile(planHash, 'tmp'),
-        // Since the Plan object contains Reference objects we need to call the handler that writes
+        // Since the Plan object contains hash links we need to call the handler that writes
         // or updates the reverse maps for the target objects to point to the Plan object, something
         // the regular object storing functions for both versioned and unversioned objects does too
         // but not the low-level storage function that we used above.

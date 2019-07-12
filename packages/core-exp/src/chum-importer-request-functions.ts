@@ -42,7 +42,7 @@ export interface ImporterRequestFunctions {
     ) => Promise<void>;
     sendAcknowledgement: (ackHashes: SHA256Hash[]) => Promise<void>;
     sendAuthenticationRequest: (
-        personIdHash: SHA256Hash,
+        personIdHash: SHA256IdHash,
         personPasswordHash: SHA256Hash
     ) => Promise<void>;
     getBLOB: (hash: SHA256Hash, clob?: boolean) => Promise<FileCreation>;
@@ -54,7 +54,7 @@ export interface ImporterRequestFunctions {
     getRecipe: (type: string) => Promise<VersionedObjectResult<Recipe>>;
 }
 
-import {OneObjectTypes, Recipe, SHA256Hash} from '@OneCoreTypes';
+import {OneObjectTypes, Recipe, SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {AccessibleObjectsRequestOptions, MESSAGE_TYPES} from './chum-base';
 import {convertMicrodataToObject} from './microdata-to-object';
@@ -201,12 +201,12 @@ export function createRequestFunctions(
 
     /**
      * The Chum importer identifies itself to the Chum exporter.
-     * @param {SHA256Hash} personIdHash
+     * @param {SHA256IdHash} personIdHash
      * @param {SHA256Hash} personPasswordHash
      * @returns {Promise<boolean>}
      */
     async function sendAuthenticationRequest(
-        personIdHash: SHA256Hash,
+        personIdHash: SHA256IdHash,
         personPasswordHash: SHA256Hash
     ): Promise<void> {
         const response = await wsSend(MESSAGE_TYPES.AUTHENTICATE, personIdHash, personPasswordHash);

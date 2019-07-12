@@ -11,7 +11,7 @@
  * @module
  */
 
-import {Instance, Module, Person, Recipe, Reference} from '@OneCoreTypes';
+import {Instance, Module, Person, Recipe} from '@OneCoreTypes';
 import {createError} from './errors';
 import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects';
@@ -67,10 +67,7 @@ export async function createObjects(
     let newInstanceObj: Instance = {
         type: 'Instance',
         name: instanceName,
-        ownerId: {
-            type: 'ReferenceToId',
-            idHash: ownerIdHash
-        },
+        ownerId: ownerIdHash,
         recipe: [],
         module: []
     };
@@ -98,8 +95,8 @@ export async function createObjects(
 
     // Create caches used to remove duplicates, when newly added modules or recipes have already
     // been registered previously
-    const existingRecipeObjHashes = new Set(newInstanceObj.recipe.map(ref => ref.hash));
-    const existingModuleObjHashes = new Set(newInstanceObj.module.map(ref => ref.hash));
+    const existingRecipeObjHashes = new Set(newInstanceObj.recipe);
+    const existingModuleObjHashes = new Set(newInstanceObj.module);
 
     const recipeCreation = await Promise.all(
         recipes.map(recipe => {
@@ -122,25 +119,13 @@ export async function createObjects(
     newInstanceObj.recipe.push(
         ...recipeCreation
             .filter(result => !existingRecipeObjHashes.has(result.hash))
-            .map(
-                result =>
-                    ({
-                        type: 'Reference',
-                        hash: result.hash
-                    } as Reference)
-            )
+            .map(result => result.hash)
     );
 
     newInstanceObj.module.push(
         ...moduleCreation
             .filter(result => !existingModuleObjHashes.has(result.hash))
-            .map(
-                result =>
-                    ({
-                        type: 'Reference',
-                        hash: result.hash
-                    } as Reference)
-            )
+            .map(result => result.hash)
     );
 
     const instanceCreation = await WriteStorage.storeVersionedObject(newInstanceObj);

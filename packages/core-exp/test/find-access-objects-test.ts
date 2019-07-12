@@ -1,17 +1,16 @@
 /* eslint-disable no-await-in-loop, no-console, @typescript-eslint/no-var-requires */
 
+import {
+    Access,
+    Group,
+    OneTest$Email,
+    Person,
+    Recipe,
+    SHA256Hash,
+    SHA256IdHash
+} from '@OneCoreTypes';
 import {expect} from 'chai';
-
-// Load the logger module - it will listen on the MessageBus and log certain events
-// import {start} from '../lib/logger';
-// start();
-
-import {Access, Group, Person, Recipe, SHA256Hash, OneTest$Email} from '@OneCoreTypes';
-
-import * as CryptoHelpers from '../lib/system/crypto-helpers';
-import * as ObjectUtils from '../lib/util/object';
 import * as FindAccessObjects from '../lib/find-access-objects';
-import * as TypeChecks from '../lib/util/type-checks';
 import {
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughPurePlan,
@@ -20,7 +19,15 @@ import {
     VERSION_UPDATES,
     VersionedObjectResult
 } from '../lib/storage';
+
+import * as CryptoHelpers from '../lib/system/crypto-helpers';
+import * as ObjectUtils from '../lib/util/object';
+import * as TypeChecks from '../lib/util/type-checks';
 import * as StorageTestInit from './_storage-helpers';
+
+// Load the logger module - it will listen on the MessageBus and log certain events
+// import {start} from '../lib/logger';
+// start();
 
 const isHash = TypeChecks.isHash;
 
@@ -42,15 +49,15 @@ const person3: Person = {
 
 let email1: OneTest$Email;
 let email1Hash: SHA256Hash;
-let email1IdHash: SHA256Hash;
+let email1IdHash: SHA256IdHash;
 
 let email2: OneTest$Email;
 let email2Hash: SHA256Hash;
-let email2IdHash: SHA256Hash;
+let email2IdHash: SHA256IdHash;
 
 let email3: OneTest$Email;
 let email3Hash: SHA256Hash;
-let email3IdHash: SHA256Hash;
+let email3IdHash: SHA256IdHash;
 
 const unversionedObj: Recipe = {
     type: 'Recipe',
@@ -66,11 +73,11 @@ let unversionedObjHash: SHA256Hash;
 
 let refObjHash: SHA256Hash;
 let person1Hash: SHA256Hash;
-let person1IdHash: SHA256Hash;
+let person1IdHash: SHA256IdHash;
 let person2Hash: SHA256Hash;
-let person2IdHash: SHA256Hash;
+let person2IdHash: SHA256IdHash;
 let person3Hash: SHA256Hash;
-let person3IdHash: SHA256Hash;
+let person3IdHash: SHA256IdHash;
 let clobHash1: SHA256Hash;
 let clobHash2: SHA256Hash;
 let blobHash1: SHA256Hash;
@@ -89,111 +96,46 @@ describe('Find accessible objects test', () => {
             email1 = {
                 type: 'OneTest$Email',
                 messageID: 'dummy-1@dummy.com',
-                from: [
-                    {
-                        type: 'ReferenceToId',
-                        idHash: await ObjectUtils.calculateIdHashOfObj(person1)
-                    }
-                ],
-                to: [
-                    {
-                        type: 'ReferenceToId',
-                        idHash: await ObjectUtils.calculateIdHashOfObj(person2)
-                    }
-                ],
+                from: [await ObjectUtils.calculateIdHashOfObj(person1)],
+                to: [await ObjectUtils.calculateIdHashOfObj(person2)],
                 subject: 'Holladiyo Didudeldei #1',
                 date: 1438418318011,
-                rawEmail: {
-                    type: 'ReferenceToBlob',
-                    hash: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash
-                },
-                html: {
-                    type: 'ReferenceToClob',
-                    hash: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' as SHA256Hash
-                },
-                text: {
-                    type: 'ReferenceToBlob',
-                    hash: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' as SHA256Hash
-                },
+                rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash,
+                html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' as SHA256Hash,
+                text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' as SHA256Hash,
                 attachment: [
-                    {
-                        type: 'ReferenceToBlob',
-                        hash: '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' as SHA256Hash
-                    },
-                    {
-                        type: 'ReferenceToBlob',
-                        hash: 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash
-                    }
+                    '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' as SHA256Hash,
+                    'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash
                 ]
             };
 
             email2 = {
                 type: 'OneTest$Email',
                 messageID: 'dummy-2@dummy.com',
-                from: [
-                    {
-                        type: 'ReferenceToId',
-                        idHash: await ObjectUtils.calculateIdHashOfObj(person1)
-                    }
-                ],
+                from: [await ObjectUtils.calculateIdHashOfObj(person1)],
                 subject: 'Holladiyo Didudeldei #2',
                 date: 1438418318022,
-                rawEmail: {
-                    type: 'ReferenceToBlob',
-                    hash: '123425d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash
-                },
-                html: {
-                    type: 'ReferenceToClob',
-                    hash: '1234c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' as SHA256Hash
-                },
-                text: {
-                    type: 'ReferenceToBlob',
-                    hash: '1234d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' as SHA256Hash
-                },
+                rawEmail: '123425d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash,
+                html: '1234c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' as SHA256Hash,
+                text: '1234d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' as SHA256Hash,
                 attachment: [
-                    {
-                        type: 'ReferenceToBlob',
-                        hash: '12343c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' as SHA256Hash
-                    },
-                    {
-                        type: 'ReferenceToBlob',
-                        hash: '1234eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash
-                    }
+                    '12343c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' as SHA256Hash,
+                    '1234eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash
                 ]
             };
 
             email3 = {
                 type: 'OneTest$Email',
                 messageID: 'dummy-3@dummy.com',
-                from: [
-                    {
-                        type: 'ReferenceToId',
-                        idHash: await ObjectUtils.calculateIdHashOfObj(person2)
-                    }
-                ],
+                from: [await ObjectUtils.calculateIdHashOfObj(person2)],
                 subject: 'Holladiyo Didudeldei #3',
                 date: 1438418318033,
-                rawEmail: {
-                    type: 'ReferenceToBlob',
-                    hash: '000025d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash
-                },
-                html: {
-                    type: 'ReferenceToClob',
-                    hash: '0000c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' as SHA256Hash
-                },
-                text: {
-                    type: 'ReferenceToBlob',
-                    hash: '0000d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' as SHA256Hash
-                },
+                rawEmail: '000025d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash,
+                html: '0000c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' as SHA256Hash,
+                text: '0000d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' as SHA256Hash,
                 attachment: [
-                    {
-                        type: 'ReferenceToBlob',
-                        hash: '00003c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' as SHA256Hash
-                    },
-                    {
-                        type: 'ReferenceToBlob',
-                        hash: '0000eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash
-                    }
+                    '00003c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' as SHA256Hash,
+                    '0000eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash
                 ]
             };
 
@@ -240,42 +182,11 @@ describe('Find accessible objects test', () => {
                         [email1Hash, email1IdHash],
                         [email2Hash, email2IdHash],
                         [email3Hash, email3IdHash]
-                    ].map(([hash, _idHash]) => ({
-                        type: 'Reference',
-                        hash
-                    })),
-                    unversionedRef: [
-                        {
-                            type: 'Reference',
-                            hash: unversionedObjHash
-                        }
-                    ],
-                    idRef: [
-                        {
-                            type: 'ReferenceToId',
-                            idHash: email3IdHash
-                        }
-                    ],
-                    clob: [
-                        {
-                            type: 'ReferenceToClob',
-                            hash: clobHash1
-                        },
-                        {
-                            type: 'ReferenceToClob',
-                            hash: clobHash2
-                        }
-                    ],
-                    blob: [
-                        {
-                            type: 'ReferenceToBlob',
-                            hash: blobHash1
-                        },
-                        {
-                            type: 'ReferenceToBlob',
-                            hash: blobHash2
-                        }
-                    ]
+                    ].map(([hash, _idHash]) => hash),
+                    unversionedRef: [unversionedObjHash],
+                    idRef: [email3IdHash],
+                    clob: [clobHash1, clobHash2],
+                    blob: [blobHash1, blobHash2]
                 }
             );
 
@@ -304,81 +215,48 @@ describe('Find accessible objects test', () => {
             [
                 {
                     // Email 1
-                    object: {
-                        type: 'Reference',
-                        hash: email1Hash
-                    },
+                    object: email1Hash,
                     person: [
-                        {
-                            // Person 1: winfried@mail.com
-                            type: 'ReferenceToId',
-                            idHash: person1IdHash
-                        },
-                        {
-                            // Person 2: foo@test.com
-                            type: 'ReferenceToId',
-                            idHash: person2IdHash
-                        }
+                        // Person 1: winfried@mail.com
+                        person1IdHash,
+                        // Person 2: foo@test.com
+                        person2IdHash
                     ],
                     mode: SET_ACCESS_MODE.REPLACE
                 },
                 {
                     // Email 2
-                    object: {
-                        type: 'Reference',
-                        hash: email2Hash
-                    },
+                    object: email2Hash,
                     person: [
-                        {
-                            // Person 1: winfried@mail.com
-                            type: 'ReferenceToId',
-                            idHash: person1IdHash
-                        }
+                        // Person 1: winfried@mail.com
+                        person1IdHash
                     ],
                     mode: SET_ACCESS_MODE.REPLACE
                 },
                 {
                     // Email 3
-                    object: {
-                        type: 'Reference',
-                        hash: email3Hash
-                    },
+                    object: email3Hash,
                     person: [
-                        {
-                            // Person 2: foo@test.com
-                            type: 'ReferenceToId',
-                            idHash: person2IdHash
-                        }
+                        // Person 2: foo@test.com
+                        person2IdHash
                     ],
                     mode: SET_ACCESS_MODE.REPLACE
                 },
                 {
                     // OneTest$ReferenceTest object
-                    object: {
-                        type: 'Reference',
-                        hash: refObjHash
-                    },
+                    object: refObjHash,
                     person: [
-                        {
-                            // Person 1: winfried@mail.com
-                            type: 'ReferenceToId',
-                            idHash: person1IdHash
-                        }
+                        // Person 1: winfried@mail.com
+                        person1IdHash
                     ],
                     mode: SET_ACCESS_MODE.REPLACE
                 },
                 {
                     // Unversioned object
-                    object: {
-                        type: 'Reference',
-                        hash: unversionedObjHash
-                    },
+                    object: unversionedObjHash,
                     person: [
-                        {
-                            // Person 2: foo@test.com
-                            type: 'ReferenceToId',
-                            idHash: person2IdHash
-                        }
+                        // Person 2: foo@test.com
+                        person2IdHash
                     ],
                     mode: SET_ACCESS_MODE.REPLACE
                 }
@@ -390,84 +268,40 @@ describe('Find accessible objects test', () => {
         // Email 1 <= Person 1 and 2
         expect(accessResult[0].obj).to.deep.equal({
             type: 'AccessMutable',
-            object: {
-                type: 'Reference',
-                hash: email1Hash
-            },
-            person: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: person1IdHash
-                },
-                {
-                    type: 'ReferenceToId',
-                    idHash: person2IdHash
-                }
-            ],
+            object: email1Hash,
+            person: [person1IdHash, person2IdHash],
             group: []
         });
 
         // Email 2 <= Person 1
         expect(accessResult[1].obj).to.deep.equal({
             type: 'AccessMutable',
-            object: {
-                type: 'Reference',
-                hash: email2Hash
-            },
-            person: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: person1IdHash
-                }
-            ],
+            object: email2Hash,
+            person: [person1IdHash],
             group: []
         });
 
         // Email 3 <= Person 2
         expect(accessResult[2].obj).to.deep.equal({
             type: 'AccessMutable',
-            object: {
-                type: 'Reference',
-                hash: email3Hash
-            },
-            person: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: person2IdHash
-                }
-            ],
+            object: email3Hash,
+            person: [person2IdHash],
             group: []
         });
 
         // OneTest$ReferenceTest <= Person 1
         expect(accessResult[3].obj).to.deep.equal({
             type: 'AccessMutable',
-            object: {
-                type: 'Reference',
-                hash: refObjHash
-            },
-            person: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: person1IdHash
-                }
-            ],
+            object: refObjHash,
+            person: [person1IdHash],
             group: []
         });
 
         // OneTest$ReferenceTest <= Recipe
         expect(accessResult[4].obj).to.deep.equal({
             type: 'Access',
-            object: {
-                type: 'Reference',
-                hash: unversionedObjHash
-            },
-            person: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: person2IdHash
-                }
-            ],
+            object: unversionedObjHash,
+            person: [person2IdHash],
             group: []
         });
     });
@@ -478,80 +312,36 @@ describe('Find accessible objects test', () => {
 
         const email1Access: Access = {
             type: 'AccessMutable',
-            object: {
-                type: 'Reference',
-                hash: email1Hash
-            },
-            person: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: person1IdHash
-                },
-                {
-                    type: 'ReferenceToId',
-                    idHash: person2IdHash
-                }
-            ],
+            object: email1Hash,
+            person: [person1IdHash, person2IdHash],
             group: []
         };
 
         const email2Access: Access = {
             type: 'AccessMutable',
-            object: {
-                type: 'Reference',
-                hash: email2Hash
-            },
-            person: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: person1IdHash
-                }
-            ],
+            object: email2Hash,
+            person: [person1IdHash],
             group: []
         };
 
         const email3Access: Access = {
             type: 'AccessMutable',
-            object: {
-                type: 'Reference',
-                hash: email3Hash
-            },
-            person: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: person2IdHash
-                }
-            ],
+            object: email3Hash,
+            person: [person2IdHash],
             group: []
         };
 
         const refObjAccess: Access = {
             type: 'AccessMutable',
-            object: {
-                type: 'Reference',
-                hash: refObjHash
-            },
-            person: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: person1IdHash
-                }
-            ],
+            object: refObjHash,
+            person: [person1IdHash],
             group: []
         };
 
         const unversionedObjAccess: Access = {
             type: 'Access',
-            object: {
-                type: 'Reference',
-                hash: unversionedObjHash
-            },
-            person: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: person2IdHash
-                }
-            ],
+            object: unversionedObjHash,
+            person: [person2IdHash],
             group: []
         };
 
@@ -604,12 +394,7 @@ describe('Find accessible objects test', () => {
         const group: Group = {
             type: 'Group',
             name: 'TestGroup1',
-            personId: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: person2IdHash
-                }
-            ]
+            personId: [person2IdHash]
         };
 
         const groupResult: VersionedObjectResult<Group> = await createSingleObjectThroughPurePlan(
@@ -637,22 +422,9 @@ describe('Find accessible objects test', () => {
             [
                 {
                     // Email 1
-                    object: {
-                        type: 'Reference',
-                        hash: email1Hash
-                    },
-                    person: [
-                        {
-                            type: 'ReferenceToId',
-                            idHash: person1IdHash
-                        }
-                    ],
-                    group: [
-                        {
-                            type: 'ReferenceToId',
-                            idHash: groupResult.idHash
-                        }
-                    ],
+                    object: email1Hash,
+                    person: [person1IdHash],
+                    group: [groupResult.idHash],
                     mode: SET_ACCESS_MODE.REPLACE
                 }
             ]
@@ -660,22 +432,9 @@ describe('Find accessible objects test', () => {
 
         const expectedAccessObj: Access = {
             type: 'AccessMutable',
-            object: {
-                type: 'Reference',
-                hash: email1Hash
-            },
-            person: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: person1IdHash
-                }
-            ],
-            group: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: groupResult.idHash
-                }
-            ]
+            object: email1Hash,
+            person: [person1IdHash],
+            group: [groupResult.idHash]
         };
 
         expect(typeof accessResult.timestamp).to.equal('number');
@@ -693,60 +452,28 @@ describe('Find accessible objects test', () => {
 
         const email1Access: Access = {
             type: 'AccessMutable',
-            object: {
-                type: 'Reference',
-                hash: email1Hash
-            },
-            person: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: person1IdHash
-                }
-            ],
+            object: email1Hash,
+            person: [person1IdHash],
             group: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: await ObjectUtils.calculateIdHashOfObj({
-                        type: 'Group',
-                        name: 'TestGroup1',
-                        personId: [
-                            {
-                                type: 'ReferenceToId',
-                                idHash: person2IdHash
-                            }
-                        ]
-                    })
-                }
+                await ObjectUtils.calculateIdHashOfObj({
+                    type: 'Group',
+                    name: 'TestGroup1',
+                    personId: [person2IdHash]
+                })
             ]
         };
 
         const email3Access: Access = {
             type: 'AccessMutable',
-            object: {
-                type: 'Reference',
-                hash: email3Hash
-            },
-            person: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: person2IdHash
-                }
-            ],
+            object: email3Hash,
+            person: [person2IdHash],
             group: []
         };
 
         const unversionedObjAccess: Access = {
             type: 'Access',
-            object: {
-                type: 'Reference',
-                hash: unversionedObjHash
-            },
-            person: [
-                {
-                    type: 'ReferenceToId',
-                    idHash: person2IdHash
-                }
-            ],
+            object: unversionedObjHash,
+            person: [person2IdHash],
             group: []
         };
 

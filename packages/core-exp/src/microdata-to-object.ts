@@ -200,6 +200,7 @@ import {
 } from '@OneCoreTypes';
 import {createError} from './errors';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
+import {getHashLinkTypefromRule} from './object-to-microdata';
 import {isHash, isString} from './util/type-checks';
 
 /**
@@ -351,22 +352,6 @@ export function parseValue(rule: RecipeRule, CONTEXT: ParseContext): unknown {
     // When/if needed - not yet, apparently (replaces "rule" in the code)
     // const actualRule: RecipeRule = resolveRuleInheritance(rule);
 
-    let refType: undefined | 'Reference' | 'ReferenceToBlob' | 'ReferenceToClob' | 'ReferenceToId';
-
-    if (rule.referenceTo instanceof Set) {
-        refType = 'Reference';
-    } else if (rule.idReferenceTo instanceof Set) {
-        refType = 'ReferenceToId';
-    } else if (rule.blobReference) {
-        refType = 'ReferenceToBlob';
-    } else if (rule.clobReference) {
-        refType = 'ReferenceToClob';
-    }
-
-    if (refType !== undefined) {
-        return parseInnerObject(new Set([refType]), rule.itemprop, CONTEXT);
-    }
-
     if (Array.isArray(rule.rule)) {
         // A nested object (no "itemscope" and no "itemtype") that is part of the current object.
         return parseNestedData(rule.rule, rule.itemprop, CONTEXT);
@@ -376,12 +361,10 @@ export function parseValue(rule: RecipeRule, CONTEXT: ParseContext): unknown {
     let endStr: string;
     let startStrLen: number;
 
-    // A simple value. An exception is, for example, the value of property "hash" in an included
-    // "Reference" sub-object, which uses a link tag with an href attribute. Examples:
-    // a) simple value <span itemprop="name">${value}</span>
-    // b) reference value <a itemprop="hash" href="${hash}">${hash}</a>
-    if (rule.makeHref) {
-        startStr = `<a itemprop="${rule.itemprop}" href="`; // ..."> (64 + 2 characters)
+    const hashLinkType = getHashLinkTypefromRule(rule);
+
+    if (hashLinkType) {
+        startStr = `<a itemprop="${rule.itemprop}" data-type="${hashLinkType}" href="`;
         endStr = '</a>';
         startStrLen = startStr.length + 66; // + {hash}"> = 64 + 2
     } else {
@@ -394,13 +377,6 @@ export function parseValue(rule: RecipeRule, CONTEXT: ParseContext): unknown {
         return undefined;
     }
 
-    // TS forces me to be very specific and not rely on "truthy" values for booleans
-    const isHashLink: boolean =
-        rule.hashLink === true ||
-        rule.idLink === true ||
-        rule.clobLink === true ||
-        rule.blobLink === true;
-
     const valueStart = CONTEXT.position + startStrLen;
 
     // Find the end tag (</a> or </span>), but only match the "<" because we might miss
@@ -411,7 +387,7 @@ export function parseValue(rule: RecipeRule, CONTEXT: ParseContext): unknown {
     // Example: <span itemprop="name">My Name</span> => returns "My Name"
     const valueStr = CONTEXT.html.slice(valueStart, valueEnd);
 
-    if (isHashLink && !isHash(valueStr)) {
+    if (hashLinkType && !isHash(valueStr)) {
         throw createError('M2O-PV1', {itemprop: rule.itemprop, valueStr});
     }
 
@@ -572,7 +548,7 @@ export function parseData<K extends OneObjectTypeNames>(
                   parseArrayOfValues(actualRule, CONTEXT);
 
         if (value === undefined && actualRule.optional !== true) {
-            throw createError('M2O-PD1', {itemprop: actualRule.itemprop});
+            throw createError('M2O-PD1', {itemprop: actualRule.itemprop, html: CONTEXT.html});
         }
 
         if (value !== undefined) {
@@ -606,7 +582,7 @@ function parseHeaderMain<K extends OneObjectTypeNames>(
     );
 
     // Type check:
-    // 1) For included sub-objects always using the Set from rule.referenceTo
+    // 1) For included sub-objects always using the Set from rule.referenceToObj
     // 2) For top-level objects only when the caller of the module-export convert function
     //    included a type string
     if (expectedType && !(expectedType.has(type as any) || expectedType.has('*'))) {

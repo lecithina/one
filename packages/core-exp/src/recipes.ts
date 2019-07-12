@@ -61,25 +61,19 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
         rule: [
             {
                 itemprop: 'object',
-                referenceTo: new Set(['*']),
+                referenceToObj: new Set(['*']),
                 isId: true
             },
             {
                 // Reference to ID hashes of persons
-                // <span itemprop="person" itemscope itemtype="http://refin.io/ReferenceToId">
-                //   <span itemprop="idHash">${hash}</span>
-                // </span>
                 itemprop: 'person',
-                idReferenceTo: new Set(['Person']),
+                referenceToId: new Set(['Person']),
                 list: ORDERED_BY.ONE
             },
             {
                 // References to ID hashes of groups
-                // <span itemprop="group" itemscope itemtype="http://refin.io/ReferenceToId">
-                //   <span itemprop="idHash">${hash}</span>
-                // </span>
                 itemprop: 'group',
-                idReferenceTo: new Set(['Group']),
+                referenceToId: new Set(['Group']),
                 list: ORDERED_BY.ONE
             }
         ]
@@ -92,25 +86,19 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
         rule: [
             {
                 itemprop: 'object',
-                referenceTo: new Set(['*']),
+                referenceToObj: new Set(['*']),
                 isId: true
             },
             {
                 // Reference to ID hashes of persons
-                // <span itemprop="person" itemscope itemtype="http://refin.io/ReferenceToId">
-                //   <span itemprop="idHash">${hash}</span>
-                // </span>
                 itemprop: 'person',
-                idReferenceTo: new Set(['Person']),
+                referenceToId: new Set(['Person']),
                 list: ORDERED_BY.ONE
             },
             {
                 // References to ID hashes of groups
-                // <span itemprop="group" itemscope itemtype="http://refin.io/ReferenceToId">
-                //   <span itemprop="idHash">${hash}</span>
-                // </span>
                 itemprop: 'group',
-                idReferenceTo: new Set(['Group']),
+                referenceToId: new Set(['Group']),
                 list: ORDERED_BY.ONE
             }
         ]
@@ -122,25 +110,19 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
         rule: [
             {
                 itemprop: 'id',
-                idReferenceTo: new Set(['*']),
+                referenceToId: new Set(['*']),
                 isId: true
             },
             {
                 // Reference to ID hashes of persons
-                // <span itemprop="person" itemscope itemtype="http://refin.io/ReferenceToId">
-                //   <span itemprop="idHash">${hash}</span>
-                // </span>
                 itemprop: 'person',
-                idReferenceTo: new Set(['Person']),
+                referenceToId: new Set(['Person']),
                 list: ORDERED_BY.ONE
             },
             {
                 // References to ID hashes of groups
-                // <span itemprop="group" itemscope itemtype="http://refin.io/ReferenceToId">
-                //   <span itemprop="idHash">${hash}</span>
-                // </span>
                 itemprop: 'group',
-                idReferenceTo: new Set(['Group']),
+                referenceToId: new Set(['Group']),
                 list: ORDERED_BY.ONE
             }
         ]
@@ -184,20 +166,14 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
             // as well as any other hash-link based functionality.
             {
                 // References a ONE Object (versioned, unversioned or by ID)
-                // <span itemprop="AtoBObjects" itemscope itemtype="http://refin.io/Reference">
-                //     .... (a reference)
-                // </span>
                 itemprop: 'AtoBObjects',
-                referenceTo: new Set(['*']),
+                referenceToObj: new Set(['*']),
                 list: ORDERED_BY.ONE
             },
             {
                 // References a ONE Object (versioned, unversioned or by ID)
-                // <span itemprop="BtoAObjects" itemscope itemtype="http://refin.io/Reference">
-                //     .... (a reference)
-                // </span>
                 itemprop: 'BtoAObjects',
-                referenceTo: new Set(['*']),
+                referenceToObj: new Set(['*']),
                 list: ORDERED_BY.ONE
             },
             // Transfers of CLOBs/BLOBs (non ONE objects) need to be plain hashes
@@ -205,14 +181,14 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 // Links to CLOBs or BLOBs
                 // <span itemprop="AtoBOther">hash</span>
                 itemprop: 'AtoBOther',
-                blobReference: true,
+                referenceToBlob: true,
                 list: ORDERED_BY.ONE
             },
             {
                 // Links to CLOBs or BLOBs
                 // <span itemprop="BtoAOther">hash</span>
                 itemprop: 'BtoAOther',
-                blobReference: true,
+                referenceToBlob: true,
                 list: ORDERED_BY.ONE
             },
             {
@@ -250,11 +226,8 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 isId: true
             },
             {
-                // <span itemprop="personId" itemscope itemtype="http://refin.io/ReferenceToId">
-                //   <span itemprop="idHash">${person-idHash}</a>
-                // </span>
                 itemprop: 'personId',
-                idReferenceTo: new Set(['Person']),
+                referenceToId: new Set(['Person']),
                 list: ORDERED_BY.ONE
             }
         ]
@@ -266,35 +239,25 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
         rule: [
             {
                 // Every instance is identified by name, which should be unique per user.
-                // <span itemprop="name">some-name</span>
                 itemprop: 'name',
                 isId: true
             },
             {
                 // The owner of the app represented by its person ID.
-                // <span itemprop="ownerId" itemscope itemtype="http://refin.io/ReferenceToId">
-                //   <span itemprop="idHash">${hash}</a>
-                // </span>
                 itemprop: 'ownerId',
-                idReferenceTo: new Set(['Person']),
+                referenceToId: new Set(['Person']),
                 isId: true
             },
             {
                 // Reference to Recipe objects.
-                // <span itemprop="recipe" itemscope itemtype="http://refin.io/Reference">
-                //   <a itemprop="hash" href="${hash}">${hash}</a>
-                // </span>
                 itemprop: 'recipe',
-                referenceTo: new Set(['Recipe']),
+                referenceToObj: new Set(['Recipe']),
                 list: ORDERED_BY.ONE
             },
             {
                 // Reference to Module objects.
-                // <span itemprop="module" itemscope itemtype="http://refin.io/Reference">
-                //   <a itemprop="hash" href="${hash}">${hash}</a>
-                // </span>
                 itemprop: 'module',
-                referenceTo: new Set(['Module']),
+                referenceToObj: new Set(['Module']),
                 list: ORDERED_BY.ONE
             }
         ]
@@ -374,7 +337,7 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 // Pointer to a Javascript file stored as CLOB and named for its crypto-hash
                 // <span itemprop="code">${hash}</span>
                 itemprop: 'code',
-                clobReference: true
+                referenceToClob: true
             }
         ]
     },
@@ -422,14 +385,14 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
             },
             {
                 itemprop: 'moduleHash',
-                referenceTo: new Set(['Module']),
+                referenceToObj: new Set(['Module']),
                 optional: true
             },
             {
                 // Modules for which we have a Module object to point to. These are versioned code
                 // modules stored in ONE storage itself.
                 itemprop: 'moduleDependency',
-                referenceTo: new Set(['Module']),
+                referenceToObj: new Set(['Module']),
                 list: ORDERED_BY.ONE,
                 optional: true
             },
@@ -470,7 +433,7 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 // preserved, because we assume it may be timing dependent and we don't want
                 // such time-based randomness in the results.
                 itemprop: 'child',
-                referenceTo: new Set(['Plan']),
+                referenceToObj: new Set(['Plan']),
                 list: ORDERED_BY.ONE,
                 optional: true
             },
@@ -484,11 +447,8 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                     {
                         // A Reference to an object, so that there is a reverse map for each
                         // object pointing back to Plan(End) objects that created it.
-                        // <span itemprop="object" itemscope itemtype="http://refin.io/Reference">
-                        //   <a itemprop="hash" href="${hash}">${hash}</a>
-                        // </span>
                         itemprop: 'reference',
-                        referenceTo: new Set(['*'])
+                        referenceToObj: new Set(['*'])
                     },
                     {
                         // The ONE type name of the created object
@@ -528,11 +488,8 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 rule: [
                     {
                         // <span itemprop="object" itemscope
-                        // itemtype="http://refin.io/ReferenceToBlob">
-                        //   <a itemprop="hash" href="${hash}">${hash}</a>
-                        // </span>
                         itemprop: 'reference',
-                        blobReference: true
+                        referenceToBlob: true
                     },
                     {
                         // This property is used in Plan's "object" array. In order to recreate
@@ -552,18 +509,13 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 optional: true,
                 rule: [
                     {
-                        // <span itemprop="object" itemscope
-                        // itemtype="http://refin.io/ReferenceToClob">
-                        //   <a itemprop="hash" href="${hash}">${hash}</a>
-                        // </span>
                         itemprop: 'reference',
-                        clobReference: true
+                        referenceToClob: true
                     },
                     {
                         // This property is used in Plan's "object" array. In order to recreate
                         // the original Plan result completely "status" (exists, new) needs to be
                         // stored as well for full documentation of the Plan's results.
-                        // <span itemprop="status">${"new"|"exists"}</span>
                         itemprop: 'status',
                         regexp: /^(new|exists)$/
                     }
@@ -614,28 +566,22 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                         itemprop: 'itemprop'
                     },
                     {
-                        // <span itemprop="makeHref">${true}</span>
-                        itemprop: 'makeHref',
-                        valueType: 'boolean',
-                        optional: true
-                    },
-                    {
-                        itemprop: 'referenceTo',
+                        itemprop: 'referenceToObj',
                         valueType: 'Set',
                         optional: true
                     },
                     {
-                        itemprop: 'idReferenceTo',
+                        itemprop: 'referenceToId',
                         valueType: 'Set',
                         optional: true
                     },
                     {
-                        itemprop: 'blobReference',
+                        itemprop: 'referenceToBlob',
                         valueType: 'boolean',
                         optional: true
                     },
                     {
-                        itemprop: 'clobReference',
+                        itemprop: 'referenceToClob',
                         valueType: 'boolean',
                         optional: true
                     },
@@ -649,30 +595,6 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                         // <span itemprop="list">${'orderedByONE'|'orderedByApp'}</span>
                         itemprop: 'list',
                         regexp: /^(orderedByONE|orderedByApp)$/,
-                        optional: true
-                    },
-                    {
-                        // <span itemprop="hashLink">${true}</span>
-                        itemprop: 'hashLink',
-                        valueType: 'boolean',
-                        optional: true
-                    },
-                    {
-                        // <span itemprop="idLink">${true}</span>
-                        itemprop: 'idLink',
-                        valueType: 'boolean',
-                        optional: true
-                    },
-                    {
-                        // <span itemprop="clobLink">${true}</span>
-                        itemprop: 'clobLink',
-                        valueType: 'boolean',
-                        optional: true
-                    },
-                    {
-                        // <span itemprop="blobLink">${true}</span>
-                        itemprop: 'blobLink',
-                        valueType: 'boolean',
                         optional: true
                     },
                     {
@@ -711,61 +633,6 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                     }
                 ],
                 list: ORDERED_BY.APP
-            }
-        ]
-    },
-
-    {
-        type: 'Recipe',
-        name: 'Reference',
-        rule: [
-            {
-                // <a itemprop="hash" href="${hash}">${hash}</a>
-                itemprop: 'hash',
-                hashLink: true,
-                makeHref: true,
-                optional: false
-            }
-        ]
-    },
-
-    {
-        type: 'Recipe',
-        name: 'ReferenceToBlob',
-        rule: [
-            {
-                itemprop: 'hash',
-                blobLink: true,
-                makeHref: true,
-                optional: false
-            }
-        ]
-    },
-
-    {
-        type: 'Recipe',
-        name: 'ReferenceToClob',
-        rule: [
-            {
-                itemprop: 'hash',
-                clobLink: true,
-                makeHref: true,
-                optional: false
-            }
-        ]
-    },
-
-    {
-        type: 'Recipe',
-        name: 'ReferenceToId',
-        rule: [
-            {
-                // The ID hash of all the objects the reference points to
-                // <span itemprop="idHash">${hash}</span>
-                itemprop: 'idHash',
-                idLink: true,
-                makeHref: true,
-                optional: false
             }
         ]
     }

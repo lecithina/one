@@ -28,7 +28,7 @@
  * @module
  */
 
-import {SHA256Hash} from '@OneCoreTypes';
+import {SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {VersionMapEntry} from './storage';
 import {readUTF8TextFile} from './system/storage-base';
@@ -46,7 +46,7 @@ const LINE_LENGTH = 147;
 
 /**
  * @private
- * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
+ * @param {SHA256IdHash} idHash - The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @param {number} [index=-1] - The zero-based integer index (0, 1,...) in the version map from
  * which the object hash should be returned. If the index is *negative* the count starts at
@@ -56,7 +56,7 @@ const LINE_LENGTH = 147;
  * @returns {Promise<string>} Returns a promise resolving with the n-th entry (line) in the version
  * map. THERE ARE NO SANITY CHECKS: We expect this data loaded from storage to be correct.
  */
-function getNthLineSerialized(idHash: SHA256Hash, index: number = -1): Promise<string> {
+function getNthLineSerialized(idHash: SHA256IdHash, index: number = -1): Promise<string> {
     return serializeWithType('VersionMap ' + idHash, async () => {
         // Our policy: Keep the function parameter immutable
         let newIndex = index;
@@ -85,7 +85,7 @@ function getNthLineSerialized(idHash: SHA256Hash, index: number = -1): Promise<s
 /**
  * @static
  * @async
- * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
+ * @param {SHA256IdHash} idHash - The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @param {number} [index=-1] - The zero-based integer index (0, 1,...) in the version map from
  * which the object hash should be returned. If the index is *negative* the count starts at
@@ -96,7 +96,7 @@ function getNthLineSerialized(idHash: SHA256Hash, index: number = -1): Promise<s
  * for the given index
  */
 export async function getNthVersionMapHash(
-    idHash: SHA256Hash,
+    idHash: SHA256IdHash,
     index: number = -1
 ): Promise<SHA256Hash> {
     // timestamp,Plan-hash,object-hash\n
@@ -109,7 +109,7 @@ export async function getNthVersionMapHash(
 /**
  * @static
  * @async
- * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
+ * @param {SHA256IdHash} idHash - The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @param {number} [index=-1] - The zero-based integer index (0, 1,...) in the version map from
  * which the object hash should be returned. If the index is *negative* the count starts at
@@ -119,7 +119,7 @@ export async function getNthVersionMapHash(
  * @returns {Promise<VersionMapEntry>} Returns a VersionMapEntry object
  */
 export async function getNthVersionMapEntry(
-    idHash: SHA256Hash,
+    idHash: SHA256IdHash,
     index: number = -1
 ): Promise<VersionMapEntry> {
     // timestamp,Plan-hash,object-hash\n
@@ -136,12 +136,12 @@ export async function getNthVersionMapEntry(
  * Reads the version map with the given ID hash
  * @static
  * @async
- * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
+ * @param {SHA256IdHash} idHash - The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @returns {Promise<VersionMapEntry[]>} Returns a promise resolving with an array
  * of {@link VersionMapEntry} objects
  */
-export function getAllVersionMapEntries(idHash: SHA256Hash): Promise<VersionMapEntry[]> {
+export function getAllVersionMapEntries(idHash: SHA256IdHash): Promise<VersionMapEntry[]> {
     return serializeWithType('VersionMap ' + idHash, async () => {
         const mapData = await readUTF8TextFile(idHash, 'version-maps');
 

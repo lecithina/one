@@ -20,7 +20,7 @@
  *
  * Other differences:
  * - parseObject() replaces all included objects with a reference object (ID, versioned or
- *   unversioned reference depending on rule.referenceTo or rule.idReferenceTo) after saving
+ *   unversioned reference depending on rule.referenceToObj or rule.referenceToId) after saving
  *   them as separate object
  * - "WriteStorage" is passed through to all functions. Only parseObject() needs it but it is
  *   called from another function and calls another function which calls that other function...
@@ -63,25 +63,31 @@ interface ValueAndPosition<T> {
 
 /**
  * @private
- * @typedef {Array<OneObjectTypeNames|SHA256Hash>} TypeAndHashAndIdHash
+ * @typedef {Array<OneObjectTypeNames|SHA256IdHash>} TypeAndHashAndIdHash
  */
-type TypeAndHashAndIdHash = [OneObjectTypeNames, SHA256Hash, undefined | SHA256Hash];
+type TypeAndHashAndIdHash = [OneObjectTypeNames, SHA256Hash, undefined | SHA256IdHash];
 
 import {
     OneObjectTypeNames,
     OneObjectTypes,
     RecipeRule,
-    Reference,
-    ReferenceToBlob,
-    ReferenceToClob,
-    ReferenceToId,
+    SHA256IdHash,
     SHA256Hash
 } from '@OneCoreTypes';
 import {createError} from './errors';
 import {CONVERSION_FUNCTIONS, unescapeFromHtml} from './microdata-to-object';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {AnyObjectCreation, WriteStorageApi} from './storage';
-import {ensureHash, isHash, isString} from './util/type-checks';
+import {ensureHash, isString, ensureIdHash} from './util/type-checks';
+
+/**
+ * This is the opening tag of included CLOB and BLOB (base64 encoded) files. 64 is the hash
+ * string length; the itemprop string length, here left empty, also needs to be
+ * added ro get the full length.
+ * @private
+ * @type {number}
+ */
+const BLOB_START_LENGTH = '<span itemprop="" data-hash="">'.length + 64;
 
 /**
  * Parses the base64 encoded string in an imploded ReferenceToBlob <span> tag and saves the BLOB.
@@ -97,7 +103,7 @@ async function parseInnerBlob(
     html: string,
     position: number,
     rule: RecipeRule
-): Promise<ValueAndPosition<undefined | ReferenceToBlob>> {
+): Promise<ValueAndPosition<undefined | SHA256Hash>> {
     if (!html.substr(position).startsWith('<span itemprop="' + rule.itemprop + '" data-hash=')) {
         return {
             value: undefined,
@@ -116,10 +122,7 @@ async function parseInnerBlob(
     const writeResult = await stream.promise;
 
     return {
-        value: {
-            type: 'ReferenceToBlob',
-            hash: writeResult.hash
-        },
+        value: writeResult.hash,
         position: end + 7 // '</span>'.length
     };
 }
@@ -139,7 +142,7 @@ async function parseInnerClob(
     html: string,
     position: number,
     rule: RecipeRule
-): Promise<ValueAndPosition<undefined | ReferenceToClob>> {
+): Promise<ValueAndPosition<undefined | SHA256Hash>> {
     if (!html.substr(position).startsWith('<span itemprop="' + rule.itemprop + '" data-hash=')) {
         return {
             value: undefined,
@@ -153,22 +156,10 @@ async function parseInnerClob(
     const writeResult = await WriteStorage.storeUTF8Clob(unescapeFromHtml(html.slice(start, end)));
 
     return {
-        value: {
-            type: 'ReferenceToClob',
-            hash: writeResult.hash
-        },
+        value: writeResult.hash,
         position: end + 7 // '</span>'.length
     };
 }
-
-/**
- * This is the opening tag of included CLOB and BLOB (base64 encoded) files. 64 is the hash
- * string length; the itemprop string length, here left empty, also needs to be
- * added ro get the full length.
- * @private
- * @type {number}
- */
-const BLOB_START_LENGTH = '<span itemprop="" data-hash="">'.length + 64;
 
 /**
  * This function starts parsing the given HTML string at the given position for a span tag with
@@ -194,21 +185,25 @@ async function parseValue(
     // When/if needed - not yet, apparently (replaces "rule" in the code)
     // const actualRule: RecipeRule = resolveRuleInheritance(rule);
 
-    let refType: undefined | Array<OneObjectTypeNames | '*'>;
-
-    if (rule.referenceTo instanceof Set) {
-        refType = ['Reference', ...rule.referenceTo];
-    } else if (rule.idReferenceTo instanceof Set) {
-        refType = ['ReferenceToId', ...rule.idReferenceTo];
-    }
-
-    if (refType !== undefined) {
-        // An included object: This is its own ONE object. Normally it is a Reference or
-        // ReferenceToId object, but in imploded microdata this is the referenced object itself.
-        return await parseInnerObject(WriteStorage, html, new Set(refType), position, rule);
-    } else if (rule.blobReference) {
+    if (rule.referenceToObj instanceof Set) {
+        return await parseInnerObject(
+            WriteStorage,
+            html,
+            new Set([...rule.referenceToObj]),
+            position,
+            rule
+        );
+    } else if (rule.referenceToId instanceof Set) {
+        return await parseInnerObject(
+            WriteStorage,
+            html,
+            new Set([...rule.referenceToId]),
+            position,
+            rule
+        );
+    } else if (rule.referenceToBlob) {
         return await parseInnerBlob(WriteStorage, html, position, rule);
-    } else if (rule.clobReference) {
+    } else if (rule.referenceToClob) {
         return await parseInnerClob(WriteStorage, html, position, rule);
     }
 
@@ -217,23 +212,9 @@ async function parseValue(
         return await parseNestedData(WriteStorage, html, rule.rule, position, rule.itemprop);
     }
 
-    let startStr: string;
-    let endStr: string;
-    let startStrLen: number;
-
-    // A simple value. An exception is, for example, the value of property "hash" in an included
-    // "Reference" sub-object, which uses a link tag with an href attribute. Examples:
-    // a) simple value <span itemprop="name">${value}</span>
-    // b) reference value <a itemprop="hash" href="${hash}">${hash}</a>
-    if (rule.makeHref) {
-        startStr = `<a itemprop="${rule.itemprop}" href="`; // ..."> (64 + 2 characters)
-        endStr = '</a>';
-        startStrLen = startStr.length + 66; // + {hash}"> = 64 + 2
-    } else {
-        startStr = `<span itemprop="${rule.itemprop}">`;
-        endStr = '</span>';
-        startStrLen = startStr.length;
-    }
+    const startStr = `<span itemprop="${rule.itemprop}">`;
+    const endStr = '</span>';
+    const startStrLen = startStr.length;
 
     if (!html.startsWith(startStr, position)) {
         return {
@@ -241,13 +222,6 @@ async function parseValue(
             position
         };
     }
-
-    // The type system forces me to be very specific and not rely on "truthy" values for booleans
-    const isHashLink =
-        rule.hashLink === true ||
-        rule.idLink === true ||
-        rule.clobLink === true ||
-        rule.blobLink === true;
 
     const valueStart = position + startStrLen;
 
@@ -258,10 +232,6 @@ async function parseValue(
     // Slice between the end of the opening tag and the beginning of the closing tag.
     // Example: <span itemprop="name">My Name</span> => returns "My Name"
     const valueStr = html.slice(valueStart, valueEnd);
-
-    if (isHashLink && !isHash(valueStr)) {
-        throw createError('MEX-PV1', {itemprop: rule.itemprop, val: valueStr});
-    }
 
     if (!html.startsWith(endStr, position + startStrLen + valueStr.length)) {
         // This function does not throw an exception if it cannot find anything at all, but
@@ -489,7 +459,7 @@ function parseHeaderType(
     );
 
     // Type check:
-    // 1) For included sub-objects always using the Set from rule.referenceTo
+    // 1) For included sub-objects always using the Set from rule.referenceToObj
     // 2) For top-level objects only when the caller of the module-export convert function
     //    included a type string
     if (expectedType && !(expectedType.has(type) || expectedType.has('*'))) {
@@ -538,7 +508,7 @@ function parseHashAttribute(html: string, position: number): ValueAndPosition<SH
 function parseIdHashAttribute(
     html: string,
     position: number
-): ValueAndPosition<undefined | SHA256Hash> {
+): ValueAndPosition<undefined | SHA256IdHash> {
     const hashStart = position + DATA_ID_HASH_START.length;
     const hashEnd = hashStart + 64;
 
@@ -550,7 +520,7 @@ function parseIdHashAttribute(
     }
 
     return {
-        value: ensureHash(html.slice(hashStart, hashEnd)),
+        value: ensureIdHash(html.slice(hashStart, hashEnd)),
         position: hashEnd + 1 // '"'
     };
 }
@@ -684,7 +654,7 @@ async function parseInnerObject(
     expectedType: Set<OneObjectTypeNames | '*'>,
     position: number,
     rule: RecipeRule
-): Promise<ValueAndPosition<undefined | Reference | ReferenceToId>> {
+): Promise<ValueAndPosition<undefined | SHA256Hash | SHA256IdHash>> {
     const {value, position: dataBegin} = parseInnerHeader(
         html,
         expectedType,
@@ -739,23 +709,17 @@ async function parseInnerObject(
         throw createError('MEX-PIO2', {hash, idHash, rHash: result.hash, rIdHash: result.idHash});
     }
 
-    let ref: undefined | Reference | ReferenceToId;
+    let ref: undefined | SHA256Hash | SHA256IdHash;
 
-    if (rule.referenceTo instanceof Set) {
-        ref = {
-            type: 'Reference',
-            hash: result.hash
-        };
-    } else if (rule.idReferenceTo instanceof Set) {
+    if (rule.referenceToObj instanceof Set) {
+        ref = result.hash;
+    } else if (rule.referenceToId instanceof Set) {
         if (result.idHash === undefined) {
             // Potential rollback of saving the object is up to the Plan
             throw createError('MEX-PIO3', {type: obj.type});
         }
 
-        ref = {
-            type: 'ReferenceToId',
-            idHash: result.idHash
-        };
+        ref = result.idHash;
     }
 
     return {

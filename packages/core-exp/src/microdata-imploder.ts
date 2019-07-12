@@ -16,12 +16,14 @@
  * @typedef {object} ImploderSectionWithReference
  * @property {number} start
  * @property {number} end
- * @property {Reference} reference
+ * @property {HashLinkType} hashLinkType
+ * @property {SHA256Hash|SHA256IdHash} reference
  */
 interface ImploderSectionWithReference {
     start: number;
     end: number;
-    reference: Reference | ReferenceToId | ReferenceToBlob | ReferenceToClob;
+    hash: SHA256Hash | SHA256IdHash;
+    hashLinkType: HashLinkType;
 }
 
 /**
@@ -41,11 +43,12 @@ interface ImploderSectionWithMicrodata {
 
 /**
  * @private
- * @typedef {function(string,object[]):Promise<string>} GetFileFn
+ * @typedef {function(string,object[],HashLinkType):Promise<string>} GetFileFn
  */
 type GetFileFn = (
     itemprop: string,
-    reference: Reference | ReferenceToId | ReferenceToBlob | ReferenceToClob
+    reference: SHA256Hash | SHA256IdHash,
+    hashLinkType: HashLinkType
 ) => Promise<string>;
 
 /**
@@ -57,62 +60,35 @@ type MapFn = (
     values: ReadonlyArray<ImploderSectionWithReference>
 ) => Promise<ImploderSectionWithMicrodata>;
 
-import {
-    OneObjectTypeNames,
-    RecipeRule,
-    Reference,
-    ReferenceToBlob,
-    ReferenceToClob,
-    ReferenceToId,
-    SHA256Hash
-} from '@OneCoreTypes';
+import {OneObjectTypeNames, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from './errors';
-import {ParseContext, parseHeader, parseInnerObject} from './microdata-to-object';
+import {parseHeader} from './microdata-to-object';
 import {getRecipe} from './object-recipes';
-import {escapeForHtml, maybeSortAndCreateString} from './object-to-microdata';
+import {escapeForHtml, HashLinkType, maybeSortAndCreateString} from './object-to-microdata';
 import {ORDERED_BY} from './recipes';
 import {readBlobAsBase64} from './storage-blob';
+import {getIdHash} from './storage-id-hash-cache';
 import {readUTF8TextFile} from './system/storage-base';
 import {ArrayValueMap, createArrayValueMap} from './util/function';
 import {MICRODATA_START} from './util/object';
-import {isReferenceToId, isString} from './util/type-checks';
+import {isHash, isString} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
 
 /**
- * Convenience constant to create only a single Set object when we tell microdata-to-object's
- * parseObject() function to expect a "Reference"
- * @private
- * @type {Set<'Reference','ReferenceToId','ReferenceToBlob','ReferenceToClob'>}
- */
-const REFERENCE = new Set([
-    'Reference',
-    'ReferenceToId',
-    'ReferenceToBlob',
-    'ReferenceToClob'
-] as const);
-
-/**
- * Begins with <span itemprop="propertyName" -- we don't know the property name but we try
- * to match beginning with the very first character we can be sure of, which is a '"' just
- * after the property name. This matches both types "Reference" and "ReferenceToId" but needs
- * extra code to ensure it is one of those two (an app could have defined types that too start
- * with "Reference...").
- * @private
- * @type {'" itemscope itemtype="http://refin.io/Reference'}
- */
-const SEARCH_STR = '" itemscope itemtype="http://refin.io/Reference';
-
-/**
- * @private
- * @type {47}
- */
-const SEARCH_STR_LENGTH = SEARCH_STR.length;
-
-/**
- * In a given string of microdata it finds all hashes that are of type "Reference". It parses a
- * ONE object microdata string and for each {@link Reference|"Reference" object} yields
- * the positions of the first and last character of the Reference object's microdata inside the
- * string as well as the Javascript object representation of the Reference object.
+ * In a given string of microdata it finds all hashes in properties created by hash link recipe
+ * rules (links to objects, ID objects, CLOBs or BLOBs). It parses a ONE object microdata string
+ * and for each hash link yields the positions of the first and last character of the Reference
+ * object's microdata inside the string as well as the Javascript object representation of the
+ * Reference object.
+ *
+ * The full tag to find - and to replace - is
+ *
+ * ```
+ * <a itemprop="${propertyName}" data-type="${linkType}" href="${hash}">${hash}</a>
+ *```
+ *
+ * We use a search string that is part of the above to have a starting point, and IMPORTANT, which
+ * includes a "<" character guaranteed not be be mimicked by any string in the data.
  * @static
  * @param {string} microdata
  * @returns {Map<string, ImploderSectionWithReference[]>} Returns a Map with "itemprop"
@@ -130,49 +106,67 @@ export function findAllReferenceHashes(
     // When indexOf() does not find the search string it is our indication that there are no
     // more included ONE microdata objects ahead.
     // noinspection AssignmentResultUsedJS
-    while ((position = microdata.indexOf(SEARCH_STR, position)) > -1) {
-        // Since we can only match for the beginning of the type name being "Reference" we have
-        // to make sure that the type string indeed either is "Reference" or "ReferenceToId",
-        // since we want to find both references to concrete objects as well as references to ID
-        // objects.
-        const endOfMatchedString = position + SEARCH_STR_LENGTH;
+    while ((position = microdata.indexOf('<a itemprop="', position)) > -1) {
+        const start = position;
 
-        // The type string must be "Reference[ToId|ToBlob|ToClob]". "Reference" already is part
-        // of the search string.
-        if (
-            microdata.substr(endOfMatchedString, 2) !== '">' &&
-            microdata.substr(endOfMatchedString, 6) !== 'ToId">' &&
-            microdata.substr(endOfMatchedString, 8) !== 'ToBlob">' &&
-            microdata.substr(endOfMatchedString, 8) !== 'ToClob">'
-        ) {
-            // Not a reference. This cannot happen with core ONE types, but any app could
-            // register a type that starts with "Reference...".
-            continue;
+        // <a itemprop="${propertyName}" data-type="${linkType}" href="${hash}">${hash}</a>
+        //              ^ <= this position
+        const itempropBegin = position + 13;
+
+        // <a itemprop="${propertyName}" data-type="${linkType}" href="${hash}">${hash}</a>
+        //              ^^^^^^^^^^^^^^^ <= substring
+        const itemprop = microdata.substring(itempropBegin, microdata.indexOf('"', itempropBegin));
+
+        // Sanity check: match the next fixed part of the string. OPTIONAL - this could be moved
+        // behind a flag for "development" builds, any data created with one.core should never
+        // trigger an error.
+        if (microdata.substr(itempropBegin + itemprop.length, 13) !== '" data-type="') {
+            throw createError('MIMP-FRH1', {
+                itemprop,
+                position: itempropBegin + itemprop.length,
+                microdata
+            });
         }
 
-        // The search string includes the closing quotation mark of the itemprop attribute.
-        // Going to the next one further left gets us to the start of the itemprop string.
-        const itempropBegin = microdata.lastIndexOf('"', position - 1);
-        const itemprop = microdata.substring(itempropBegin + 1, position);
+        // <a itemprop="${propertyName}" data-type="${linkType}" href="${hash}">${hash}</a>
+        //                                          ^ <= this position
+        const hashLinkBegin = itempropBegin + itemprop.length + 13;
 
-        const parseContext: ParseContext = {
-            html: microdata,
-            position: itempropBegin - 15 // '<span itemprop='.length
-        };
+        // <a itemprop="${propertyName}" data-type="${linkType}" href="${hash}">${hash}</a>
+        //                                          ^^^^^^^^^^^ <= substring
+        const hashLinkType = microdata.substring(
+            hashLinkBegin,
+            microdata.indexOf('"', hashLinkBegin)
+        ) as HashLinkType;
 
-        const obj = parseInnerObject(REFERENCE, itemprop, parseContext);
+        // FROM HERE ON ALL LENGTHS ARE FIXED
 
-        if (obj === undefined) {
-            throw createError('MIMP-FRH1', {itemprop, pos: itempropBegin - 15});
+        // DESIGN DECISION: Find the hash in the href attribute not in the data, like all other
+        // values.
+        // <a itemprop="${propertyName}" data-type="${linkType}" href="${hash}">${hash}</a>
+        //                                                             ^ <= this position
+        const hrefHashStart = hashLinkBegin + hashLinkType.length + 8; // +8 for '" href="'
+
+        // <a itemprop="${propertyName}" data-type="${linkType}" href="${hash}">${hash}</a>
+        //                                                             ^^^^^^^ <= substring
+        const hash = microdata.substr(hrefHashStart, 64) as SHA256Hash | SHA256IdHash;
+
+        if (!isHash(hash)) {
+            throw createError('MIMP-FRH5', {itemprop, position: hrefHashStart, microdata});
         }
 
-        // New position: End of this Reference object
-        position = parseContext.position;
+        // <a itemprop="${propertyName}" data-type="${linkType}" href="${hash}">${hash}</a>
+        //                                                                                 ^
+        //                                                                  this position  °
+        // Offset from href-attribute hash string start:
+        // 64 (hash) + 2 ('">') + 64 (hash) + 4 (</a>) = 134
+        position = hrefHashStart + 134;
 
         returns.add(itemprop, {
-            start: itempropBegin - 15,
+            start: start,
             end: position,
-            reference: obj
+            hash,
+            hashLinkType
         });
     }
 
@@ -187,7 +181,7 @@ export function findAllReferenceHashes(
  * @param {SHA256Hash} idHash
  * @returns {Promise<SHA256Hash>}
  */
-async function defaultReferenceToIdCallback(idHash: SHA256Hash): Promise<SHA256Hash> {
+async function defaultReferenceToIdCallback(idHash: SHA256IdHash): Promise<SHA256Hash> {
     const {hash} = await getNthVersionMapEntry(idHash);
     return hash;
 }
@@ -202,42 +196,47 @@ async function defaultReferenceToIdCallback(idHash: SHA256Hash): Promise<SHA256H
  * @returns {function(string,Reference):Promise<?string>}
  */
 function createGetFile(
-    idReferenceCallback: (hash: SHA256Hash) => SHA256Hash | Promise<SHA256Hash>
+    idReferenceCallback: (idHash: SHA256IdHash) => SHA256Hash | Promise<SHA256Hash>
 ): GetFileFn {
     return async function getFile(
         itemprop: string,
-        reference: Reference | ReferenceToId | ReferenceToBlob | ReferenceToClob
+        reference: SHA256Hash | SHA256IdHash,
+        hashLinkType: HashLinkType
     ): Promise<string> {
         // If it is an ID reference one concrete version has to be chosen
-        const hash = isReferenceToId(reference)
-            ? await idReferenceCallback(reference.idHash)
-            : reference.hash;
+        const hash =
+            hashLinkType === 'id'
+                ? await idReferenceCallback(reference as SHA256IdHash)
+                : (reference as SHA256Hash);
 
-        if (reference.type === 'Reference' || reference.type === 'ReferenceToId') {
+        if (hashLinkType === 'obj' || hashLinkType === 'id') {
             // Recursion: implode the included object itself before including it
             const data = await implodeMicrodata(await readUTF8TextFile(hash), idReferenceCallback);
+
+            const idHash = hashLinkType === 'id' ? await getIdHash(hash) : undefined;
 
             // INJECT the "itemprop" and also attribute(s) with the Reference hash
             // attribute of the property with the reference. This changes the opening tag of
             // the included ONE object microdata from
             //   <span itemscope itemType="http://refin.io/TYPE">...
             // to
-            //   <span itemprop="ITEMPROP" data-hash="..." itemScope itemType="http://refin.io/TYPE">...
+            //   <span itemprop="ITEMPROP" data-hash="..." itemScope
+            // itemType="http://refin.io/TYPE">...
             return (
                 `<span itemprop="${itemprop}" data-hash="${hash}"` +
-                (isReferenceToId(reference) ? ` data-id-hash="${reference.idHash}"` : '') +
+                (idHash ? ` data-id-hash="${idHash}"` : '') +
                 data.substring(5)
             );
-        } else if (reference.type === 'ReferenceToClob') {
+        } else if (hashLinkType === 'clob') {
             return (
                 `<span itemprop="${itemprop}" data-hash="${hash}">` +
                 escapeForHtml(await readUTF8TextFile(hash)) +
                 '</span>'
             );
-        } else if (reference.type === 'ReferenceToBlob') {
+        } else if (hashLinkType === 'blob') {
             return (
                 `<span itemprop="${itemprop}" data-hash="${hash}">` +
-                (await readBlobAsBase64(reference.hash)) +
+                (await readBlobAsBase64(hash)) +
                 '</span>'
             );
         } else {
@@ -259,7 +258,7 @@ function createMapFn(objType: OneObjectTypeNames, getFile: GetFileFn): MapFn {
         itemprop: string,
         values: ReadonlyArray<ImploderSectionWithReference>
     ): Promise<ImploderSectionWithMicrodata> => {
-        const rule = getRecipe(objType).rule.find((r: RecipeRule) => r.itemprop === itemprop);
+        const rule = getRecipe(objType).rule.find(r => r.itemprop === itemprop);
 
         if (rule === undefined) {
             throw createError('MIMP-MAPF1', {itemprop, objType});
@@ -269,9 +268,7 @@ function createMapFn(objType: OneObjectTypeNames, getFile: GetFileFn): MapFn {
             start: values[0].start,
             end: values[values.length - 1].end,
             microdata: maybeSortAndCreateString(
-                await Promise.all(
-                    values.map((v: ImploderSectionWithReference) => getFile(itemprop, v.reference))
-                ),
+                await Promise.all(values.map(v => getFile(itemprop, v.hash, v.hashLinkType))),
                 rule.list !== ORDERED_BY.APP
             )
         };
@@ -292,7 +289,7 @@ function createMapFn(objType: OneObjectTypeNames, getFile: GetFileFn): MapFn {
  */
 async function implodeMicrodata(
     microdata: string,
-    idReferenceCallback: (hash: SHA256Hash) => SHA256Hash | Promise<SHA256Hash>
+    idReferenceCallback: (idHash: SHA256IdHash) => SHA256Hash | Promise<SHA256Hash>
 ): Promise<string> {
     if (!isString(microdata) || !microdata.startsWith(MICRODATA_START)) {
         throw createError('MIMP-IMPL1');
@@ -346,7 +343,7 @@ async function implodeMicrodata(
 export async function implode(
     hash: SHA256Hash,
     idReferenceCallback: (
-        hash: SHA256Hash
+        idHash: SHA256IdHash
     ) => SHA256Hash | Promise<SHA256Hash> = defaultReferenceToIdCallback
 ): Promise<string> {
     const microdata = await readUTF8TextFile(hash);

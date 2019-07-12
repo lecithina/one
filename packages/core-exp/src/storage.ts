@@ -124,7 +124,7 @@ export interface UnversionedObjectResult<
  * set for ONE objects representable as Javascript objects.
  * @property {SHA256Hash} hash - The crypto hash of the microdata representation of the object
  * and also the filename.
- * @property {SHA256Hash} idHash - The crypto hash of the ID-object of the ONE object.
+ * @property {SHA256IdHash} idHash - The crypto hash of the ID-object of the ONE object.
  * @property {number=} timestamp - Creation date-time of the version-map entry for the object.
  * This is not the creation date-time of the object! The timestamp is only provided if a version
  * map entry was made. Version map entries can be made repeatedly for already existing objects
@@ -138,7 +138,7 @@ export interface VersionedObjectResult<
 > {
     readonly obj: T;
     hash: SHA256Hash;
-    idHash: SHA256Hash;
+    idHash: SHA256IdHash;
     status: FileCreationStatus;
     timestamp: undefined | number;
 }
@@ -149,11 +149,11 @@ export interface VersionedObjectResult<
  * @global
  * @typedef {object} HashAndIdHash
  * @property {SHA256Hash} hash
- * @property {SHA256Hash} idHash
+ * @property {SHA256IdHash} idHash
  */
 export interface HashAndIdHash {
     hash: SHA256Hash;
-    idHash: SHA256Hash;
+    idHash: SHA256IdHash;
 }
 
 /**
@@ -454,7 +454,7 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
  * @typedef {object} SetAccessParam
  * @property {Reference} [object] - A reference to the unversioned or versioned object for which
  * access rights are set
- * @property {ReferenceToId} [id] - An ID reference to the ID object of a versioned object for
+ * @property {SHA256IdHash} [id] - An ID reference to the ID object of a versioned object for
  * which access rights are set *for all current and future versions*
  * @property {('replace'|'add')} mode - If there already is an Access object, add to its list of
  * grant hashes or ignore its contents and let the new Access object exclusively use the data
@@ -462,10 +462,10 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
  * this piece of information each time access is set. This is to prevent errors when the code
  * makes an assumption but during runtime the actual behavior depends on if there is a previous
  * Access object or not.
- * @property {ReferenceToId[]} person - An array of references to Person ID objects to whom
+ * @property {SHA256IdHash[]} person - An array of references to Person ID objects to whom
  * access is granted. All versions of A reference Person ID object are granted access - versions
  * in space (Person) vs. versions in time (Group) access.
- * @property {ReferenceToId[]} group - An array of references to  Group ID objects to whom
+ * @property {SHA256IdHash[]} group - An array of references to  Group ID objects to whom
  * access is granted. Only the latest version (at the time of actual access attempt) is granted
  * access - versions in space (Person) vs. versions in time (Group) access.
  *
@@ -479,10 +479,10 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
  * the Plan's options).
  */
 export interface SetAccessParam {
-    object?: Reference;
-    id?: ReferenceToId;
-    person: ReferenceToId[];
-    group: ReferenceToId[];
+    object?: SHA256Hash;
+    id?: SHA256IdHash;
+    person: SHA256IdHash[];
+    group: SHA256IdHash[];
     mode: SetAccessMode;
 }
 
@@ -557,9 +557,8 @@ import {
     OneUnversionedObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
-    Reference,
-    ReferenceToId,
-    SHA256Hash
+    SHA256Hash,
+    SHA256IdHash
 } from '@OneCoreTypes';
 import {createError} from './errors';
 import {
@@ -761,7 +760,7 @@ export {getFileType};
  * @name listAllIdHashes
  * @async
  * @function
- * @returns {Promise<SHA256Hash[]>}
+ * @returns {Promise<SHA256IdHash[]>}
  */
 export {listAllIdHashes};
 
@@ -863,7 +862,7 @@ export {createFileReadStream};
  * @async
  * @name getObjectByIdHash
  * @function
- * @param {SHA256Hash} idHash - Hash of a ONE ID object
+ * @param {SHA256IdHash} idHash - Hash of a ONE ID object
  * @param {OneVersionedObjectTypeNames|OneVersionedObjectTypeNames[]} [type='*'] - Any one of the
  * type string constant from ONE object recipes for a versioned object. If a type name or an
  * array of type names are provided the object must be of this type or a `Error` will be

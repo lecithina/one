@@ -30,22 +30,8 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
     const v1 = await WriteStorage.storeVersionedObject({
         type: 'OneTest$Email',
         messageID: 'dummy-123.123@dummy.com',
-        from: [
-            {
-                type: 'ReferenceToId',
-                idHash: p1.idHash
-            }
-        ],
-        to: [
-            {
-                type: 'ReferenceToId',
-                idHash: p2.idHash
-            },
-            {
-                type: 'ReferenceToId',
-                idHash: p3.idHash
-            }
-        ],
+        from: [p1.idHash],
+        to: [p2.idHash, p3.idHash],
         subject: 'Dummy email',
         date: 1438418318011
     });
@@ -54,10 +40,7 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
     const v2 = await WriteStorage.storeVersionedObject({
         type: 'Instance',
         name: 'Instance Name',
-        ownerId: {
-            type: 'ReferenceToId',
-            idHash: p1.idHash
-        },
+        ownerId: p1.idHash,
         recipe: [],
         module: []
     });
@@ -72,20 +55,7 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
     const r1 = await WriteStorage.storeVersionedObject({
         type: 'OneTest$VersionedReferenceTest',
         name: 'Test',
-        versionedRef: [
-            {
-                type: 'Reference',
-                hash: p1.hash
-            },
-            {
-                type: 'Reference',
-                hash: p2.hash
-            },
-            {
-                type: 'Reference',
-                hash: p3.hash
-            }
-        ]
+        versionedRef: [p1.hash, p2.hash, p3.hash]
     });
 
     const nestedIdPropName1 = await WriteStorage.storeVersionedObject({
@@ -141,10 +111,9 @@ describe('Microdata to ID-hash tests', () => {
         expect(codeCreationResult.obj.name).to.equal('@module/TestObjsCreation');
         // @ts-ignore "requires" is not undefined
         expect(codeCreationResult.obj.requires.length).to.equal(0);
-        expect(codeCreationResult.obj.code).to.deep.equal({
-            type: 'ReferenceToClob',
-            hash: await CryptoHelpers.createCryptoHash(moduleCode)
-        });
+        expect(codeCreationResult.obj.code).to.equal(
+            await CryptoHelpers.createCryptoHash(moduleCode)
+        );
 
         testObjs = await createManyObjectsThroughPurePlan({
             module: '@module/TestObjsCreation',
@@ -157,15 +126,15 @@ describe('Microdata to ID-hash tests', () => {
         const idHashToTest = [];
 
         for (let i = 0; i < testObjs.length - 1; i++) {
-            // This does not use the microdata-to-id-hash module, but converts to ID-microdata
-            // directly from the Javascript object
+            // WE CANNOT USE testObjs[i].idHash - storeVersionedObject uses the function being
+            // tested!
             idHashOrig[i] = await ObjectUtils.calculateIdHashOfObj(testObjs[i].obj);
 
             // These are the hashes from the tested module
             idHashToTest[i] = await MicrodataToIdHash.calculateIdHash(testObjs[i].hash);
-        }
 
-        expect(idHashToTest).to.deep.equal(idHashOrig);
+            expect(idHashOrig[i]).to.equal(idHashToTest[i]);
+        }
     });
 
     it('should return undefined for unversioned objects', async () => {
@@ -173,27 +142,22 @@ describe('Microdata to ID-hash tests', () => {
         expect(idHash1).to.be.undefined;
     });
 
-    // TODO Enable in "development" build, remove from "production" build (same as in the code)
-    it.skip('should throw an error when used on imploded objects', async () => {
+    it('should throw an error when used on imploded objects', async () => {
         const imploded = [
-            /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/OneTest$IdPropIsReference">',
             // 1st ID property: must be ReferenceToId
             '<span itemprop="id1" itemscope itemtype="http://refin.io/Person">',
             '<span itemprop="email">Asomeone@somewhere.org</span>',
             '</span>',
-            // 2nd ID property: okay
-            '<span itemprop="id2">',
-            '<span itemprop="inner" itemscope itemtype="http://refin.io/Reference">',
-            '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">',
-            'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
-            '</a>',
-            '</span>',
-            '</span>',
+            // // 2nd ID property: okay TODO See recipe, property is disabled
+            // '<span itemprop="id2">',
+            // '<a itemprop="inner" data-type="id" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">',
+            // 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
+            // '</a>',
+            // '</span>',
             '<span itemprop="data">Random data</span>',
             '<span itemprop="data">More random data</span>',
             '</span>'
-            /*eslint-enabled indent*/ // @formatter:on
         ].join('');
 
         // The last test object is an unversioned one
@@ -202,40 +166,7 @@ describe('Microdata to ID-hash tests', () => {
             expect(false, 'Function should have thrown an error').to.be.true;
         } catch (error) {
             expect(error, error).to.be.instanceof(Error);
-            expect(error.message).to.include('Boo!');
-        }
-    });
-
-    // TODO Enable in "development" build, remove from "production" build (same as in the code)
-    it.skip('should throw an error when used on imploded objects with nested ID property', async () => {
-        const imploded = [
-            /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://refin.io/OneTest$IdPropIsReference">',
-            // 1st ID property: okay
-            '<span itemprop="id1" itemscope itemtype="http://refin.io/Reference">',
-            '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">',
-            'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
-            '</a>',
-            '</span>',
-            // 2nd ID property: nested inner property must be ReferenceToId
-            '<span itemprop="id2">',
-            '<span itemprop="inner" itemscope itemtype="http://refin.io/Person">',
-            '<span itemprop="email">Asomeone@somewhere.org</span>',
-            '</span>',
-            '</span>',
-            '<span itemprop="data">Random data</span>',
-            '<span itemprop="data">More random data</span>',
-            '</span>'
-            /*eslint-enabled indent*/ // @formatter:on
-        ].join('');
-
-        // The last test object is an unversioned one
-        try {
-            await MicrodataToIdHash.extractIdObject(imploded);
-            expect(false, 'Function should have thrown an error').to.be.true;
-        } catch (error) {
-            expect(error, error).to.be.instanceof(Error);
-            expect(error.message).to.include('Boo!');
+            expect(error.message).to.include('M2IH-XID1: Did not find ID property "id1"');
         }
     });
 

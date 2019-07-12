@@ -10,7 +10,7 @@
  * @module
  */
 
-import {Instance, InstanceOptions, Person, Recipe, Reference} from '@OneCoreTypes';
+import {Instance, InstanceOptions, Person, Recipe} from '@OneCoreTypes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {
@@ -80,7 +80,7 @@ export async function initInstance({
     // the same object is used to create a minimal Person object.
     OWNER_ID = {
         type: 'Person',
-        email: email
+        email
     };
 
     // Catch-22: We need the Instance ID hash to initialize storage - but we cannot call the
@@ -94,10 +94,7 @@ export async function initInstance({
     const instanceIdHash = await calculateIdHashOfObj({
         type: 'Instance',
         name: instanceName,
-        ownerId: {
-            type: 'ReferenceToId',
-            idHash: await calculateIdHashOfObj(OWNER_ID)
-        }
+        ownerId: await calculateIdHashOfObj(OWNER_ID)
     });
 
     // Throws an error if createIfMissing is falsy and the instance (and its directories)
@@ -129,9 +126,8 @@ export async function initInstance({
     // Load all registered recipes so that the instance from here on understands ONE objects of
     // those types
     await Promise.all(
-        (INSTANCE.recipe || []).map(
-            async (ref: Reference): Promise<void> =>
-                addRecipeToRuntime(await getObjectWithType(ref.hash, 'Recipe'))
+        (INSTANCE.recipe || []).map(async ref =>
+            addRecipeToRuntime(await getObjectWithType(ref, 'Recipe'))
         )
     );
 
@@ -167,7 +163,7 @@ export async function initInstance({
  *             // VERSIONED object, meaning any Mailbox object with the same account and name
  *             // will be a version of the same object, varying only in the data properties not
  *             // marked as "isID:true".
- *             { itemprop: 'account', isId: true, referenceTo: new Set(['Reference','Account']) },
+ *             { itemprop: 'account', isId: true, referenceToObj: new Set(['Reference','Account']) },
  *             { itemprop: 'name', isId: true },
  *             // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
  *             // still valid. This 32 bit integer can be fully represented by a Javascript number.

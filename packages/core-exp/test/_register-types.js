@@ -38,7 +38,7 @@ const RECIPES = [{
     itemprop: 'name'
   }, {
     itemprop: 'reference',
-    referenceTo: new Set(['*']),
+    referenceToObj: new Set(['*']),
     list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
@@ -49,7 +49,7 @@ const RECIPES = [{
       itemprop: 'name'
     }, {
       itemprop: 'nestedReference1',
-      referenceTo: new Set(['*']),
+      referenceToObj: new Set(['*']),
       list: _recipes.ORDERED_BY.ONE
     }]
   }, {
@@ -60,7 +60,7 @@ const RECIPES = [{
       itemprop: 'name'
     }, {
       itemprop: 'nestedReference2',
-      referenceTo: new Set(['*']),
+      referenceToObj: new Set(['*']),
       list: _recipes.ORDERED_BY.ONE
     }]
   }]
@@ -106,17 +106,17 @@ const RECIPES = [{
     isId: true
   }, {
     itemprop: 'from',
-    idReferenceTo: new Set(['Person']),
+    referenceToId: new Set(['Person']),
     list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'to',
-    idReferenceTo: new Set(['Person']),
+    referenceToId: new Set(['Person']),
     list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'cc',
-    idReferenceTo: new Set(['Person']),
+    referenceToId: new Set(['Person']),
     list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
@@ -128,20 +128,20 @@ const RECIPES = [{
     optional: true
   }, {
     itemprop: 'html',
-    clobReference: true,
+    referenceToClob: true,
     optional: true
   }, {
     itemprop: 'text',
-    blobReference: true,
+    referenceToBlob: true,
     optional: true
   }, {
     itemprop: 'attachment',
-    blobReference: true,
+    referenceToBlob: true,
     list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'rawEmail',
-    blobReference: true,
+    referenceToBlob: true,
     optional: true
   }]
 }, {
@@ -202,7 +202,7 @@ const RECIPES = [{
     optional: true
   }, {
     itemprop: 'mailbox',
-    idReferenceTo: new Set(['OneTest$Mailbox']),
+    referenceToId: new Set(['OneTest$Mailbox']),
     list: _recipes.ORDERED_BY.ONE,
     optional: true
   }]
@@ -220,11 +220,11 @@ const RECIPES = [{
     valueType: 'number'
   }, {
     itemprop: 'uidEmailBlobMap',
-    referenceTo: new Set(['OneTest$KeyValueMap']),
+    referenceToObj: new Set(['OneTest$KeyValueMap']),
     optional: true
   }, {
     itemprop: 'email',
-    referenceTo: new Set(['OneTest$Email']),
+    referenceToObj: new Set(['OneTest$Email']),
     list: _recipes.ORDERED_BY.ONE,
     optional: true
   }]
@@ -233,27 +233,27 @@ const RECIPES = [{
   name: 'OneTest$ReferenceTest',
   rule: [{
     itemprop: 'versionedRef',
-    referenceTo: new Set(['*']),
+    referenceToObj: new Set(['*']),
     list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'unversionedRef',
-    referenceTo: new Set(['*']),
+    referenceToObj: new Set(['*']),
     list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'idRef',
-    idReferenceTo: new Set(['*']),
+    referenceToId: new Set(['*']),
     list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'clob',
-    clobReference: true,
+    referenceToClob: true,
     list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'blob',
-    blobReference: true,
+    referenceToBlob: true,
     list: _recipes.ORDERED_BY.ONE,
     optional: true
   }]
@@ -265,27 +265,27 @@ const RECIPES = [{
     isId: true
   }, {
     itemprop: 'versionedRef',
-    referenceTo: new Set(['*']),
+    referenceToObj: new Set(['*']),
     list: _recipes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'unversionedRef',
-    referenceTo: new Set(['*']),
+    referenceToObj: new Set(['*']),
     list: _recipes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'idRef',
-    idReferenceTo: new Set(['*']),
+    referenceToId: new Set(['*']),
     list: _recipes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'clob',
-    clobReference: true,
+    referenceToClob: true,
     list: _recipes.ORDERED_BY.APP,
     optional: true
   }, {
     itemprop: 'blob',
-    blobReference: true,
+    referenceToBlob: true,
     list: _recipes.ORDERED_BY.APP,
     optional: true
   }]
@@ -297,7 +297,7 @@ const RECIPES = [{
     optional: true
   }, {
     itemprop: 'child',
-    referenceTo: new Set(['OneTest$Matryoschka']),
+    referenceToObj: new Set(['OneTest$Matryoschka']),
     list: _recipes.ORDERED_BY.ONE,
     optional: true
   }]
@@ -307,7 +307,7 @@ const RECIPES = [{
   rule: [{
     itemprop: 'id1',
     isId: true,
-    referenceTo: new Set(['Person']),
+    referenceToObj: new Set(['Person']),
     list: _recipes.ORDERED_BY.ONE
   }, {
     itemprop: 'data',
@@ -339,7 +339,7 @@ const RECIPES = [{
     valueType: 'string'
   }, {
     itemprop: 'data',
-    clobReference: true
+    referenceToClob: true
   }]
 }, {
   type: 'Recipe',
@@ -349,7 +349,7 @@ const RECIPES = [{
     valueType: 'string'
   }, {
     itemprop: 'data',
-    blobReference: true
+    referenceToBlob: true
   }]
 }, {
   type: 'Recipe',

@@ -102,8 +102,8 @@ declare module '@OneCoreTypes' {
         idProperty: string;
         someProp: string;
         someOptionalProp?: number;
-        owner: ReferenceToId;
-        rawData: ReferenceToBlob;
+        owner: SHA256IdHash;
+        rawData: SHA256Hash;
     }
 }
 ```

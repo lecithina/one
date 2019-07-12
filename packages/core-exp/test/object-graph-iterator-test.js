@@ -30,89 +30,41 @@ async function createTestObjects(WriteStorage) {
   o111.name = 'o111';
   const o11 = clone(o);
   o11.name = 'o11';
-  o11.versionedRef = [{
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o111)
-  }];
-  o11.idRef = [{
-    type: 'ReferenceToId',
-    idHash: await ObjectUtils.calculateIdHashOfObj({
-      type: 'OneTest$VersionedReferenceTest',
-      name: 'o1'
-    })
-  }];
+  o11.versionedRef = [await ObjectUtils.calculateHashOfObj(o111)];
+  o11.idRef = [await ObjectUtils.calculateIdHashOfObj({
+    type: 'OneTest$VersionedReferenceTest',
+    name: 'o1'
+  })];
   const o12 = clone(o);
   o12.name = 'o12';
   const o1 = clone(o);
   o1.name = 'o1';
-  o1.versionedRef = [{
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o11)
-  }, {
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o12)
-  }];
+  o1.versionedRef = [await ObjectUtils.calculateHashOfObj(o11), await ObjectUtils.calculateHashOfObj(o12)];
   const o21111 = clone(o);
   o21111.name = 'o21111';
-  o21111.idRef = [{
-    type: 'ReferenceToId',
-    idHash: await ObjectUtils.calculateIdHashOfObj(o1)
-  }];
+  o21111.idRef = [await ObjectUtils.calculateIdHashOfObj(o1)];
   const o2111 = clone(o);
   o2111.name = 'o2111';
-  o2111.versionedRef = [{
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o21111)
-  }];
-  o2111.idRef = [{
-    type: 'ReferenceToId',
-    idHash: await ObjectUtils.calculateIdHashOfObj(o2111)
-  }];
+  o2111.versionedRef = [await ObjectUtils.calculateHashOfObj(o21111)];
+  o2111.idRef = [await ObjectUtils.calculateIdHashOfObj(o2111)];
   const o211 = clone(o);
   o211.name = 'o211';
-  o211.versionedRef = [{
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o2111)
-  }];
+  o211.versionedRef = [await ObjectUtils.calculateHashOfObj(o2111)];
   const o21 = clone(o);
   o21.name = 'o21';
-  o21.versionedRef = [{
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o211)
-  }];
+  o21.versionedRef = [await ObjectUtils.calculateHashOfObj(o211)];
   const o22 = clone(o);
   o22.name = 'o22';
   const o23 = clone(o);
   o23.name = 'o23';
-  o23.idRef = [{
-    type: 'ReferenceToId',
-    idHash: await ObjectUtils.calculateIdHashOfObj(o21111)
-  }];
+  o23.idRef = [await ObjectUtils.calculateIdHashOfObj(o21111)];
   const o24 = clone(o);
   o24.name = 'o24';
-  o24.versionedRef = [{
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o1)
-  }];
-  o24.idRef = [{
-    type: 'ReferenceToId',
-    idHash: await ObjectUtils.calculateIdHashOfObj(o1)
-  }];
+  o24.versionedRef = [await ObjectUtils.calculateHashOfObj(o1)];
+  o24.idRef = [await ObjectUtils.calculateIdHashOfObj(o1)];
   const o2 = clone(o);
   o2.name = 'o2';
-  o2.versionedRef = [{
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o21)
-  }, {
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o22)
-  }, {
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o23)
-  }, {
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o24)
-  }];
+  o2.versionedRef = [await ObjectUtils.calculateHashOfObj(o21), await ObjectUtils.calculateHashOfObj(o22), await ObjectUtils.calculateHashOfObj(o23), await ObjectUtils.calculateHashOfObj(o24)];
   const o3111 = clone(o);
   o3111.name = 'o3111';
   const o3112 = clone(o);
@@ -121,57 +73,21 @@ async function createTestObjects(WriteStorage) {
   o3113SemiOrphan.name = 'o3113-semiOrphan';
   const o311v1 = clone(o);
   o311v1.name = 'o311';
-  o311v1.versionedRef = [{
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o3113SemiOrphan)
-  }, {
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o3111)
-  }, {
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o3112)
-  }];
+  o311v1.versionedRef = [await ObjectUtils.calculateHashOfObj(o3113SemiOrphan), await ObjectUtils.calculateHashOfObj(o3111), await ObjectUtils.calculateHashOfObj(o3112)];
   const o311v2 = clone(o311v1);
-  o311v2.versionedRef = [{
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o3111)
-  }, {
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o3112)
-  }];
+  o311v2.versionedRef = [await ObjectUtils.calculateHashOfObj(o3111), await ObjectUtils.calculateHashOfObj(o3112)];
   const o312 = clone(o);
   o312.name = 'o312';
   const o31 = clone(o);
   o31.name = 'o31';
-  o31.versionedRef = [{
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o312)
-  }];
-  o31.idRef = [{
-    type: 'ReferenceToId',
-    idHash: await ObjectUtils.calculateIdHashOfObj(o2111)
-  }, {
-    type: 'ReferenceToId',
-    idHash: await ObjectUtils.calculateIdHashOfObj(o311v1)
-  }];
+  o31.versionedRef = [await ObjectUtils.calculateHashOfObj(o312)];
+  o31.idRef = [await ObjectUtils.calculateIdHashOfObj(o2111), await ObjectUtils.calculateIdHashOfObj(o311v1)];
   const o3 = clone(o);
   o3.name = 'o3';
-  o3.versionedRef = [{
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o31)
-  }];
+  o3.versionedRef = [await ObjectUtils.calculateHashOfObj(o31)];
   const root = clone(o);
   root.name = 'root';
-  root.versionedRef = [{
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o1)
-  }, {
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o2)
-  }, {
-    type: 'Reference',
-    hash: await ObjectUtils.calculateHashOfObj(o3)
-  }];
+  root.versionedRef = [await ObjectUtils.calculateHashOfObj(o1), await ObjectUtils.calculateHashOfObj(o2), await ObjectUtils.calculateHashOfObj(o3)];
   const objs = [o3113SemiOrphan, o3111, o3112, o312, o22, o111, o12, o311v1, o311v2, o21111, o2111, o211, o21, o23, o11, o1, o24, o2, o31, o3, root];
   const results = [];
 
@@ -202,10 +118,7 @@ describe('Object graph iterator test', () => {
     (0, _chai.expect)(result.obj.type).to.equal('Module');
     (0, _chai.expect)(result.obj.name).to.equal('@module/CreateTestObjects');
     (0, _chai.expect)(result.obj.requires).to.deep.equal(['@one/util/clone-object.js', '@one/util/object.js']);
-    (0, _chai.expect)(result.obj.code).to.deep.equal({
-      type: 'ReferenceToClob',
-      hash: await (0, _cryptoHelpers.createCryptoHash)(moduleCode)
-    });
+    (0, _chai.expect)(result.obj.code).to.equal((await (0, _cryptoHelpers.createCryptoHash)(moduleCode)));
     const planResults = await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@module/CreateTestObjects',
       versionMapPolicy: {

@@ -23,53 +23,39 @@
  * @typedef {object} LinkedObjectsList
  * @property {SHA256Hash[]} references - Array of SHA-256 hashes collected from {@link Reference}
  * objects
- * @property {SHA256Hash[]} idReferences - Array of SHA-256 hashes collected from
- * {@link ReferenceToId} objects
- * @property {SHA256Hash[]} blobs - Array of SHA-256 hashes of binary files collected from
- * {@link ReferenceToBlob} objects
+ * @property {SHA256IdHash[]} idReferences - Array of SHA-256 hashes collected from ID hash links
+ * @property {SHA256Hash[]} blobs - Array of SHA-256 hashes of binary files collected from hash
+ * links to BLOB files
  * @property {SHA256Hash[]} clobs - Array of SHA-256 hashes of UTF-8 text files collected from
- * {@link ReferenceToClob} objects
+ * hash links to CLOB files
  */
 export interface LinkedObjectsList {
     references: SHA256Hash[];
-    idReferences: SHA256Hash[];
+    idReferences: SHA256IdHash[];
     blobs: SHA256Hash[];
     clobs: SHA256Hash[];
 }
 
-import {OneObjectTypes, RecipeRule, SHA256Hash} from '@OneCoreTypes';
+import {OneObjectTypes, RecipeRule, SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
 import {getRecipe, resolveRuleInheritance} from '../object-recipes';
 
 /**
- * Belongs to export findLinkedHashesInObject()
- *
- * Called when encountering an included object while iterating a ONE object to find all its
- * links (References, ID References, and hash links (CLOBs, BLOBs). Usually that is a `Reference`
- * or an `IdReference` object, unless we are dealing with an "imploded object" where references
- * have been replaced with the actual objects.
+ * Part of iterateObjectUsingRecipe
  * @private
- * @param {OneObjectTypes} subObj
- * @param {LinkedObjectsList} linkLists - MUTATED (IN-OUT PARAMETER) for efficiency
- * @returns {undefined}
+ * @param {RecipeRule} rule
+ * @returns {string|null} Returns `null` if there is no hash to collect in the property
+ * described by the given rule, the name of the list to push the hash onto otherwise
  */
-function findLinksInIncludedOneObj(
-    subObj: Readonly<OneObjectTypes>,
-    linkLists: LinkedObjectsList
-): void {
-    if (subObj.type === 'ReferenceToId') {
-        linkLists.idReferences.push(subObj.idHash);
-    } else if (subObj.type === 'Reference') {
-        linkLists.references.push(subObj.hash);
-    } else if (subObj.type === 'ReferenceToBlob') {
-        linkLists.blobs.push(subObj.hash);
-    } else if (subObj.type === 'ReferenceToClob') {
-        linkLists.clobs.push(subObj.hash);
-    } else {
-        // RECURSION: An included object that may contain its own links. If we get here it means
-        // we are dealing with an *imploded object*.
-        // "linkLists" passed through for efficiency.
-        findLinks2(subObj, linkLists);
-    }
+function getListNameFromRule(rule: RecipeRule): keyof LinkedObjectsList | null {
+    return rule.referenceToObj instanceof Set
+        ? 'references'
+        : rule.referenceToId instanceof Set
+        ? 'idReferences'
+        : rule.referenceToBlob
+        ? 'blobs'
+        : rule.referenceToClob
+        ? 'clobs'
+        : null;
 }
 
 /**
@@ -85,27 +71,22 @@ function iterateObjectUsingRecipe(
     rules: ReadonlyArray<RecipeRule>,
     linkLists: LinkedObjectsList
 ): void {
-    // Only success is reported from within this loop, failure just falls through.
     for (const rule of rules) {
         const actualRule = resolveRuleInheritance(rule);
 
         // If the expected property actually has a value in the given object:
         if (obj[actualRule.itemprop] !== undefined) {
-            // A ONE object, either directly included or a Reference object pointing to it.
-            if (
-                actualRule.referenceTo instanceof Set ||
-                actualRule.idReferenceTo instanceof Set ||
-                actualRule.blobReference ||
-                actualRule.clobReference
-            ) {
+            const listName = getListNameFromRule(actualRule);
+
+            if (listName !== null) {
+                const list = linkLists[listName];
+
+                // Only and exactly reference properties have hash links
                 if (actualRule.list === undefined) {
-                    findLinksInIncludedOneObj(
-                        obj[actualRule.itemprop] as OneObjectTypes,
-                        linkLists
-                    );
+                    list.push(obj[actualRule.itemprop]);
                 } else {
-                    for (const o of obj[actualRule.itemprop] as OneObjectTypes[]) {
-                        findLinksInIncludedOneObj(o, linkLists);
+                    for (const hash of obj[actualRule.itemprop]) {
+                        list.push(hash);
                     }
                 }
             } else if (Array.isArray(actualRule.rule)) {
@@ -127,7 +108,7 @@ function iterateObjectUsingRecipe(
 }
 
 /**
- * The inner function is used to hide the second (mutable in-out) parameter.
+ * The inner function is used to hide the second (mutable in-out) parameter .
  * @private
  * @param {OneObjectTypes} obj - A ONE object
  * @param {LinkedObjectsList} linkLists - MUTATED (IN-OUT PARAMETER) for efficiency

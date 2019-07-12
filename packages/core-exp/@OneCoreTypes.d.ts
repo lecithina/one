@@ -11,11 +11,20 @@ declare module '@OneCoreTypes' {
     type FileCreationStatus = 'new' | 'exists';
 
     /**
-     * (Simulated) opaque type name alias for strings that are SHA-256 hashes.
+     * (Simulated) opaque type name alias for strings that are SHA-256 hashes _pointing to
+     * concrete objects_.
      * @global
      * @typedef {string} SHA256Hash
      */
     export type SHA256Hash = string & {_: 'SHA256Hash'};
+
+    /**
+     * (Simulated) opaque type name alias for strings that are SHA-256 hashes _pointing to ID
+     * objects, i.e. to all past, present and future versions of a versioned object_.
+     * @global
+     * @typedef {string} SHA256IdHash
+     */
+    export type SHA256IdHash = string & {_: 'SHA256IdHash'};
 
     /**
      * The generic type "Function" was deprecated, but having a simple word is much more
@@ -73,7 +82,7 @@ declare module '@OneCoreTypes' {
         | 'Set';
 
     /**
-     * Defined in one.core's `@OneCoreTypes.d.ts` file, this is theresult of merging the
+     * Defined in one.core's `@OneCoreTypes.d.ts` file, this is the result of merging the
      * declarations of {@link OneUnversionedObjectInterfaces}, {@link OneVersionedObjectInterfaces}.
      *
      * This is a key/value map object where the keys are *all* valid ONE object type names, and the
@@ -81,7 +90,7 @@ declare module '@OneCoreTypes' {
      *
      * ID object interface definitions are not included in this map because except for in rare
      * places ID object types are not to be permitted even when the respective versioned object
-     * types are, becuase the ID object types may miss properties that are not ID properties but
+     * types are, because the ID object types may miss properties that are not ID properties but
      * still non-optional. ID objects are only used to calculate ID hashes and never written,
      * nor should they be used for processing.
      * @global
@@ -92,10 +101,9 @@ declare module '@OneCoreTypes' {
     /**
      * A meta-type defined in `one.core/@OneCoreTypes.d.ts` in module namespace `"@OneCoreTypes"`
      * that can be extended through TypeScript's
-     * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*}
-     * feature to include ONE object definitions defined through recipes of the application.
+     * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*} feature to include ONE object definitions defined through recipes of the application.
      *
-     * In order to add your own project's unversioned ONE object types create s imilar .d.ts
+     * In order to add your own project's unversioned ONE object types create similar .d.ts
      * file, declare a module namespace `@OneCoreTypes` and export an interface declaration for
      * `OneUnversionedObjectInterfaces` just as in the one.core file. If you tell `tsc`
      * (TypeScript server) via your `tsconfig.json` to include both one.core's and your own
@@ -118,19 +126,14 @@ declare module '@OneCoreTypes' {
      */
     export interface OneUnversionedObjectInterfaces {
         Plan: Plan;
-        Reference: Reference;
-        ReferenceToId: ReferenceToId;
-        ReferenceToBlob: ReferenceToBlob;
-        ReferenceToClob: ReferenceToClob;
     }
 
     /**
      * A meta-type defined in `one.core/@OneCoreTypes.d.ts` in module namespace `"@OneCoreTypes"`
      * that can be extended through TypeScript's
-     * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*}
-     * feature to include ONE object definitions defined through recipes of the application.
+     * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*} feature to include ONE object definitions defined through recipes of the application.
      *
-     * In order to add your own project's ID ONE object types create s imilar .d.ts file,
+     * In order to add your own project's ID ONE object types create similar .d.ts file,
      * declare a module namespace `@OneCoreTypes` and export an interface declaration for
      * `OneIdObjectInterfaces` just as in the one.core file. If you tell `tsc` (TypeScript
      * server) via your `tsconfig.json` to include both one.core's and your own definition files
@@ -148,7 +151,7 @@ declare module '@OneCoreTypes' {
      * **Note** that ID object interfaces are special and must be used explicitly, they are not
      * part in any of the unions or merged definitions of ONE object types.
      * Except for in rare places ID object types are not to be permitted even when the
-     * respective versioned object types are, becuase the ID object types may miss properties
+     * respective versioned object types are, because the ID object types may miss properties
      * that are not ID properties but still non-optional. ID objects are only used to calculate
      * ID hashes and never written, nor should they be used for processing.
      *
@@ -179,10 +182,9 @@ declare module '@OneCoreTypes' {
     /**
      * A meta-type defined in `one.core/@OneCoreTypes.d.ts` in module namespace `"@OneCoreTypes"`
      * that can be extended through TypeScript's
-     * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*}
-     * feature to include ONE object definitions defined through recipes of the application.
+     * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*} feature to include ONE object definitions defined through recipes of the application.
      *
-     * In order to add your own project's versioned ONE object types create s imilar .d.ts
+     * In order to add your own project's versioned ONE object types create similar .d.ts
      * file, declare a module namespace `@OneCoreTypes` and export an interface declaration for
      * `OneVersionedObjectInterfaces` just as in the one.core file. If you tell `tsc`
      * (TypeScript server) via your `tsconfig.json` to include both one.core's and your own
@@ -215,20 +217,14 @@ declare module '@OneCoreTypes' {
     /**
      * This union is obtained by extracting all keys from {@link OneUnversionedObjectInterfaces}.
      * @global
-     * @typedef {
-     *   "Plan" | "Reference" | "ReferenceToBlob" | "ReferenceToClob" | "ReferenceToId" |
-     *   AllYourUnversionedTypeNames
-     * } OneUnversionedObjectTypeNames
+     * @typedef {"Plan" | AllYourUnversionedTypeNames} OneUnversionedObjectTypeNames
      */
     export type OneUnversionedObjectTypeNames = keyof OneUnversionedObjectInterfaces;
 
     /**
      * This union is obtained by extracting all values from {@link OneUnversionedObjectInterfaces}.
      * @global
-     * @typedef {
-     *   Plan | Reference | ReferenceToId | ReferenceToBlob | ReferenceToClob | VersionMapObj |
-     *   AllYourUnversionedTypes
-     * } OneUnversionedObjectTypes
+     * @typedef {Plan | AllYourUnversionedTypes} OneUnversionedObjectTypes
      */
     export type OneUnversionedObjectTypes = OneUnversionedObjectInterfaces[keyof OneUnversionedObjectInterfaces];
 
@@ -267,7 +263,7 @@ declare module '@OneCoreTypes' {
 
     /**
      * The union of all "`name`" property values of all {@link Recipe}s used by one.core and the
-     * appliction. The type is created as union of {@link OneUnversionedObjectTypeNames} and
+     * application. The type is created as union of {@link OneUnversionedObjectTypeNames} and
      * {@link OneVersionedObjectTypeNames}.
      * @global
      * @typedef {OneUnversionedObjectTypeNames | OneVersionedObjectTypeNames} OneObjectTypeNames
@@ -288,7 +284,7 @@ declare module '@OneCoreTypes' {
     /**
      * Static strings: One of {@link OneObjectTypeNames} or "`BINARY`" or "`UTF8`" for binary (BLOB)
      * or UTF-8 (CLOB) files that are not ONE objects (which are UTF-8 too). "UTF8" is used by chum
-     * exporter and importer respectively for `clobReference` links. The storage function
+     * exporter and importer respectively for CLOB hash links. The storage function
      * `getFileType` only recognizes ONE objects and "BINARY", it does not check if a binary file is
      * "UTF8".
      * @global
@@ -297,7 +293,7 @@ declare module '@OneCoreTypes' {
     export type OneObjectTypeNamesAndBinaryAndUTF8 = OneObjectTypeNames | 'BINARY' | 'UTF8';
 
     /**
-     * The union of all interfaces of ONE object types used by one.core and the appliction. The
+     * The union of all interfaces of ONE object types used by one.core and the application. The
      * type is created as union of {@link OneUnversionedObjectTypes} and
      * {@link OneVersionedObjectTypes}.
      * @global
@@ -320,54 +316,36 @@ declare module '@OneCoreTypes' {
      * ```javascript
      * const obj = {
      *     type: 'Access',
-     *     object: {
-     *         type: 'Reference',
-     *         hash: hash
-     *     },
-     *     grant: [
-     *         {
-     *             type: 'Reference',
-     *             hash: grantHash
-     *         },
-     *         {
-     *             type: 'Reference',
-     *             hash: grantHash
-     *         }
-     *     ]
+     *     object: hash,
+     *     grant: [grantHash1, grantHash2]
      * };
      * ```
      *
      * HTML microdata representation:
      *
      * ```html
-     * <span itemprop="item" itemscope itemtype="http://refin.io/Access">
-     *   <span itemprop="object" itemscope itemtype="http://refin.io/Reference">
-     *     <a itemprop="hash" href="${hash}">${hash}</a>
-     *   </span>
-     *   <span itemprop="grant" itemscope itemtype="http://refin.io/Reference">
-     *     <a itemprop="hash" href="${grantHash}">${grantHash}</a>
-     *   </span>
-     *   <span itemprop="grant" itemscope itemtype="http://refin.io/Reference">
-     *     <a itemprop="hash" href="${grantHash}">${grantHash}</a>
-     *   </span>
+     * <span itemscope itemtype="http://refin.io/Access">
+     *   <a itemprop="object" href="${hash}">${hash}</a>
+     *   <a itemprop="grant" href="${grantHash}">${grantHash}</a>
+     *   <a itemprop="grant" href="${grantHash}">${grantHash}</a>
      * </span>
      * ```
      * @global
      * @typedef {object} Access
      * @property {('Access'|'AccessMutable')} type Fixed string 'Access' or 'AccessMutable'
      * depending on if the directed graph of ONE objects it points to contains any ID object links.
-     * @property {Reference} object A versioned or unversioned object link to a concrete
+     * @property {SHA256Hash} object A versioned or unversioned object link to a concrete
      * versioned or unversioned object that the access rights are being set for.
-     * @property {ReferenceToId[]} [person] An array of ID references to Person  objects. The
+     * @property {SHA256IdHash[]} [person] An array of ID references to Person  objects. The
      * right is granted to *all* versions of a referenced Person ID object.
-     * @property {ReferenceToId[]} [group] An array of ID references to Group objects. *Only
+     * @property {SHA256IdHash[]} [group] An array of ID references to Group objects. *Only
      * the latest version* of a group is granted access!
      */
     export interface Access {
         type: 'Access' | 'AccessMutable';
-        object: Reference;
-        person: ReferenceToId[];
-        group: ReferenceToId[];
+        object: SHA256Hash;
+        person: SHA256IdHash[];
+        group: SHA256IdHash[];
     }
 
     /**
@@ -379,18 +357,18 @@ declare module '@OneCoreTypes' {
      * @property {'IdAccess'} type Fixed string 'IdAccess' (which is mutable, since the ID reference
      * also points to any future versions of the object)
      * depending on if the directed graph of ONE objects it points to contains any ID object links.
-     * @property {ReferenceToId} id A reference to all versions of an ID object that the access
+     * @property {SHA256IdHash} id A reference to all versions of an ID object that the access
      * rights are being set for.
-     * @property {ReferenceToId[]} [person] An array of ID references to Person  objects. The
+     * @property {SHA256IdHash[]} [person] An array of ID references to Person  objects. The
      * right is granted to *all* versions of a referenced Person ID object.
-     * @property {ReferenceToId[]} [group] An array of ID references to Group objects. *Only
+     * @property {SHA256IdHash[]} [group] An array of ID references to Group objects. *Only
      * the latest version* of a group is granted access!
      */
     export interface IdAccess {
         type: 'IdAccess';
-        id: ReferenceToId;
-        person: ReferenceToId[];
-        group: ReferenceToId[];
+        id: SHA256IdHash;
+        person: SHA256IdHash[];
+        group: SHA256IdHash[];
     }
 
     /**
@@ -433,46 +411,41 @@ declare module '@OneCoreTypes' {
      * ```
      * @global
      * @typedef {object} Chum
-     * @property {'Chum'} type Fixed string 'Chum'
+     * @property {'Chum'} type - Fixed string 'Chum'
      * @property {string} name
-     * @property {string[]} instance A pair of instance names
-     * @property {SHA256Hash[]} person A pair of Person ID hashes. The first one is the one the
+     * @property {string[]} instance - A pair of instance names
+     * @property {SHA256IdHash[]} person - A pair of Person ID hashes. The first one is the one the
      * local instance (owner of the Chum object) used for authentication to the remote instance,
-     *     the
-     * second one is the one the remote instance used to do the same for the local instance.
-     * @property {number} highestRemoteTimestamp A numeric timestamp specifying a date-time on the
-     * remote system. We can be sure to have all objects accessible to us created or made
-     *     accessible
-     * to us before that time. NOTE: If older objects are made accessible to us it will be through
-     * an object created at a later time. Since this cutoff date-time specifies the root node of an
-     * accessible directed graph, which by necessity (hash links!) has to be created after all
-     * others, we get older objects linked from such a root node in any case. This timestamp is
-     *     only
-     * used to filter root nodes.
-     * @property {Reference[]} AtoBObjects Record of all transfers from A to B
-     * @property {Array<ReferenceToBlob|ReferenceToClob>} AtoBOther Record of all transfers from
-     * A to B
-     * @property {Reference[]} BtoAObjects Record of all transfers from B to A
-     * @property {Array<ReferenceToBlob|ReferenceToClob>} BtoAOther Record of all transfers from
-     * B to A
-     * @property {Error[]} errors Record of exceptions encountered while running
-     * @property {Set<SHA256Hash>} [unacknowledged] List of hashes of files sent for which we did
-     *     not receive an acknowledgement that it was successfully stored by the importer.
-     *     **NOTE:** These hashes don't cause any reverse map entries to be created - this field is
-     *     somewhat optional and "FYI". The main fields are the other transfers-recording fields.
-     * @property {WebsocketStatistics} [statistics] Data about the exchange such as bytes
-     *     sent/received
+     * the second one is the one the remote instance used to do the same for the local instance.
+     * @property {number} highestRemoteTimestamp - A numeric timestamp specifying a date-time on
+     * the remote system. We can be sure to have all objects accessible to us created or made
+     * accessible to us before that time. NOTE: If older objects are made accessible to us it
+     * will be through an object created at a later time. Since this cutoff date-time specifies
+     * the root node of an accessible directed graph, which by necessity (hash links!) has to be
+     * created after all others, we get older objects linked from such a root node in any case.
+     * This timestamp is only used to filter root nodes.
+     * @property {SHA256Hash[]} AtoBObjects - Record of all transfers from A to B
+     * @property {Array<SHA256Hash>} AtoBOther - Record of all transfers from A to B
+     * @property {SHA256Hash[]} BtoAObjects - Record of all transfers from B to A
+     * @property {Array<SHA256Hash>} BtoAOther - Record of all transfers from B to A
+     * @property {Error[]} errors - Record of exceptions encountered while running
+     * @property {Set<SHA256Hash>} [unacknowledged] - List of hashes of files sent for which we did
+     * not receive an acknowledgement that it was successfully stored by the importer.
+     * **NOTE:** These hashes don't cause any reverse map entries to be created - this field is
+     * somewhat optional and "FYI". The main fields are the other transfers-recording fields.
+     * @property {WebsocketStatistics} [statistics] - Data about the exchange such as bytes
+     * sent/received
      */
     export interface Chum {
         type: 'Chum';
         name: string;
         instance: [string, string];
-        person: [SHA256Hash, undefined | SHA256Hash];
+        person: [SHA256IdHash, undefined | SHA256IdHash];
         highestRemoteTimestamp: number;
-        AtoBObjects: Reference[];
-        BtoAObjects: Reference[];
-        AtoBOther: ReferenceToBlob[];
-        BtoAOther: ReferenceToBlob[];
+        AtoBObjects: SHA256Hash[];
+        BtoAObjects: SHA256Hash[];
+        AtoBOther: SHA256Hash[];
+        BtoAOther: SHA256Hash[];
         errors: Error[];
         unacknowledged?: Set<SHA256Hash>;
         statistics?: WebsocketStatistics;
@@ -489,16 +462,7 @@ declare module '@OneCoreTypes' {
      * const obj = {
      *     type: 'Group',
      *     name: name,
-     *     personId: [
-     *         {
-     *             type: 'ReferenceToId',
-     *             idHash: Person1-idHash
-     *         },
-     *         {
-     *             type: 'ReferenceToId',
-     *             idHash: Person2-idHash
-     *         }
-     *     ]
+     *     personId: [Person1-idHash, Person2-idHash]
      * };
      * ```
      *
@@ -507,25 +471,21 @@ declare module '@OneCoreTypes' {
      * ```html
      * <span itemprop="item" itemscope itemtype="http://refin.io/Group">
      *   <span itemprop="name">${name}</span>
-     *   <span itemprop="personId" itemscope itemtype="http://refin.io/ReferenceToId">
-     *     <span itemprop="idHash">${Person1-idHash}</span>
-     *   </span>
-     *   <span itemprop="personId" itemscope itemtype="http://refin.io/ReferenceToId">
-     *     <span itemprop="idHash">${Person2-idHash}</span>
-     *   </span>
+     *   <span itemprop="personId">${Person1-idHash}</span>
+     *   <span itemprop="personId">${Person2-idHash}</span>
      * </span>
      * ```
      * @global
      * @typedef {object} Group
      * @property {'Group'} type Fixed string 'Group'
      * @property {string} name
-     * @property {ReferenceToId[]} personId
+     * @property {SHA256IdHash[]} personId
      *
      */
     export interface Group {
         type: 'Group';
         name: string;
-        personId: ReferenceToId[];
+        personId: SHA256IdHash[];
     }
 
     /**
@@ -541,16 +501,8 @@ declare module '@OneCoreTypes' {
      * const obj = {
      *     type: 'Instance',
      *     name: 'InstanceName',
-     *     ownerId: {
-     *         type: 'ReferenceToId',
-     *         idHash: personIdHash
-     *     },
-     *     module: [
-     *         {
-     *             type: 'Reference',
-     *             hash: moduleHash
-     *         }
-     *     ]
+     *     ownerId: personIdHash,
+     *     module: [moduleHash]
      * };
      * ```
      *
@@ -559,28 +511,24 @@ declare module '@OneCoreTypes' {
      * ```html
      * <span itemscope itemtype="http://refin.io/Instance">
      *   <span itemscope="name">InstanceName</span>
-     *   <span itemprop="ownerId" itemscope itemtype="http://refin.io/ReferenceToId">
-     *     <span itemprop="idHash">${personIdHash}</span>
-     *   </span>
-     *   <span itemprop="module" itemscope itemtype="http://refin.io/Reference">
-     *     <a itemprop="hash" href="${moduleHash}">${module1-hash}</a>
-     *   </span>
+     *   <span itemprop="ownerId">${personIdHash}</span>
+     *   <a itemprop="module" href="${moduleHash}">${module1-hash}</a>
      * </span>
      * ```
      * @global
      * @typedef {object} Instance
      * @property {'Instance'} type
      * @property {string} name The name of the instance chosen by the user
-     * @property {ReferenceToId} ownerId An ID reference to all versions of a Person object
-     * @property {Reference[]} [recipe] A list of ONE object recipes
-     * @property {Reference[]} [module] A list of code modules
+     * @property {SHA256IdHash} ownerId An ID reference to all versions of a Person object
+     * @property {SHA256Hash[]} [recipe] A list of ONE object recipes
+     * @property {SHA256Hash[]} [module] A list of code modules
      */
     export interface Instance {
         type: 'Instance';
         name: string;
-        ownerId: ReferenceToId;
-        recipe: Reference[];
-        module: Reference[];
+        ownerId: SHA256IdHash;
+        recipe: SHA256Hash[];
+        module: SHA256Hash[];
     }
 
     /**
@@ -684,7 +632,7 @@ declare module '@OneCoreTypes' {
         provides?: string[];
         requires?: string[];
         version?: string;
-        code?: ReferenceToClob;
+        code?: SHA256Hash;
     }
 
     /**
@@ -741,10 +689,7 @@ declare module '@OneCoreTypes' {
      *     type: 'Plan',
      *     parameters: ['214bc57....585644c949233e'],
      *     moduleName: '@module/email-blob-parser',
-     *     moduleHash: {
-     *         type: 'Reference',
-     *         hash: hash
-     *     },
+     *     moduleHash: hash,
      *     namedDependency: ['@one/system/storage-streams.js', 'mailparser'],
      * };
      * ```
@@ -755,9 +700,7 @@ declare module '@OneCoreTypes' {
      * <span itemscope itemtype="http://refin.io/Plan">
      *   <span itemprop="parameters">["214bc57....585644c949233e"]</span>
      *   <span itemprop="moduleName">@module/email-blob-parser</span>
-     *   <span itemprop="moduleHash" itemscope itemtype="http://refin.io/Reference">
-     *     <a itemprop="hash" href="${hash}">${hash}</a>
-     *   </span>
+     *   <a itemprop="moduleHash" href="${hash}">${hash}</a>
      *   <span itemprop="namedDependency">lib/system/storage-streams.js</span>
      *   <span itemprop="namedDependency">mailparser</span>
      * </span>
@@ -776,33 +719,25 @@ declare module '@OneCoreTypes' {
      * <span itemscope itemtype="http://refin.io/Plan">
      *   <span itemprop="parameters">["214bc57....585644c949233e"]</span>
      *   <span itemprop="moduleName">@module/email-blob-parser</span>
-     *   <span itemprop="moduleHash" itemscope itemtype="http://refin.io/Reference">
-     *     <a itemprop="hash" href="${hash}">${hash}</a>
-     *   </span>
+     *   <a itemprop="moduleHash" href="${hash}">${hash}</a>
      *   <span itemprop="namedDependency">lib/system/storage-streams.js</span>
      *   <span itemprop="namedDependency">mailparser</span>
      *   <span itemprop="startTime">1498556726286</span>
      *   <span itemprop="endTime">1498556726932</span>
      *   <span itemprop="objectVersioned">
-     *     <span itemprop="object" itemscope itemtype="http://refin.io/Reference">
-     *       <a itemprop="hash" href="${hash}">${hash}</a>
-     *     </span>
+     *     <a itemprop="object" href="${hash}">${hash}</a>
      *     <span itemprop="objType">OneTest$Email</span>
      *     <span itemprop="status">new</span>
      *     <span itemprop="timestamp">1521709477991</span>
      *   </span>
      *   <span itemprop="objectVersioned">
-     *     <span itemprop="object" itemscope itemtype="http://refin.io/Reference">
-     *       <a itemprop="hash" href="${hash}">${hash}</a>
-     *     </span>
+     *     <a itemprop="object" href="${hash}">${hash}</a>
      *     <span itemprop="objType">Person</span>
      *     <span itemprop="status">exists</span>
      *     <span itemprop="timestamp">1521709477991</span>
      *   </span>
      *   <span itemprop="objectVersioned">
-     *     <span itemprop="object" itemscope itemtype="http://refin.io/Reference">
-     *       <a itemprop="hash" href="${hash}">${hash}</a>
-     *     <span itemprop="timestamp">1521709477991</span>
+     *     <a itemprop="object" href="${hash}">${hash}</a>
      *     </span>
      *     <span itemprop="objType">Person</span>
      *     <span itemprop="status">exists</span>
@@ -839,9 +774,9 @@ declare module '@OneCoreTypes' {
      * Plan module and parameters. Pure Plans, where this parameter remains undefined, instead
      * return an already existing result if the same Plan is called again.
      * @property {string} moduleName The name of the module the Plan was called to execute
-     * @property {Reference} [moduleHash] Points to the Module object representing the code. This
+     * @property {SHA256Hash} [moduleHash] Points to the Module object representing the code. This
      * is only set if the requested module is a versioned ONE module loaded from ONE storage.
-     * @property {Reference[]} moduleDependency Module dependencies loaded from
+     * @property {SHA256Hash[]} moduleDependency Module dependencies loaded from
      * {@link Module|Module} objects in ONE storage found by recursing into the modules loaded by
      * the Plan module
      * @property {string[]} namedDependency Module dependencies not loaded from ONE storage,
@@ -856,21 +791,21 @@ declare module '@OneCoreTypes' {
      *
      * @property {object} [object] - Array of objects pointing to all objects created by this Plan.
      * (*Only present finished Plans*)
-     * @property {Reference} object.reference - Instead of the actual object as in
+     * @property {SHA256Hash} object.reference - Instead of the actual object as in
      * {@link VersionedObjectResult} here we have a versioned object reference with the hash
      * and the ID hash.
      * @property {OneObjectTypeNames} object.type - Since we don't have the actual object as in
      * {@link VersionedObjectResult} object where the type is available on the `type` property the
-     *     ONE object type name of the created object is stored in this property.
+     * ONE object type name of the created object is stored in this property.
      * @property {FileCreationStatus} object.status - The object is completely new (no previous
      * version either), a new version was created, or the exact same version already existed.
-     * @property {SHA256Hash} [object.idHash] - The ID hash if it is a versioned object.
+     * @property {SHA256IdHash} [object.idHash] - The ID hash if it is a versioned object.
      * @property {number} [object.timestamp] - Timestamp of the version map entry, if this is data
-     *     for a versioned object
+     * for a versioned object
      *
      * @property {BlobCreationResult[]} [blob] - Array of hashes pointing to all BLOB files
      * created by this Plan. **Note:** The order may be randomly determined by the asynchronous
-     *     object creation. (*Only present finished Plans*)
+     * object creation. (*Only present finished Plans*)
      * @property {ClobCreationResult[]} [clob] - Array of hashes pointing to all CLOB (UTF-8)
      * text files created by this Plan. **Note:** The order may be randomly determined by the
      * asynchronous object creation. (*Only present finished Plans*)
@@ -888,14 +823,14 @@ declare module '@OneCoreTypes' {
         parameters: string;
         impureParam?: string;
         moduleName: string;
-        moduleHash?: Reference;
-        moduleDependency?: Reference[];
+        moduleHash?: SHA256Hash;
+        moduleDependency?: SHA256Hash[];
         namedDependency?: string[];
         // This property is not used to compute the Plan hash
         startTime?: number;
         // From here on all properties are only present in finished Plans
         endTime?: number;
-        child?: Reference[];
+        child?: SHA256Hash[];
         object?: ObjectCreationResult[];
         blob?: BlobCreationResult[];
         clob?: ClobCreationResult[];
@@ -909,7 +844,7 @@ declare module '@OneCoreTypes' {
      * type instead of adding this object to the {@link Plan|Plan} type.
      * @private
      * @typedef {object} ObjectCreationResult
-     * @property {Reference} reference - Instead of the actual object as in
+     * @property {SHA256Hash} reference - Instead of the actual object as in
      * {@link VersionedObjectResult} here we have a versioned object reference with the hash
      * and the ID hash
      * @property {OneObjectTypeNames} type - Since we don't have the actual object as in
@@ -917,15 +852,15 @@ declare module '@OneCoreTypes' {
      * object type name of the created object is stored in this property
      * @property {FileCreationStatus} status - The object is completely new (no previous
      * version either), a new version was created, or the exact same version already existed
-     * @property {SHA256Hash} [idHash] - The ID hash if it is a versioned object
+     * @property {SHA256IdHash} [idHash] - The ID hash if it is a versioned object
      * @property {number} [timestamp] - Timestamp of the version map entry, if this is data for a
      * versioned object
      */
     export interface ObjectCreationResult {
-        reference: Reference;
+        reference: SHA256Hash;
         type: OneObjectTypeNames;
         status: FileCreationStatus;
-        idHash?: void | SHA256Hash;
+        idHash?: void | SHA256IdHash;
         timestamp?: void | number;
     }
 
@@ -935,11 +870,11 @@ declare module '@OneCoreTypes' {
      * type instead of adding this object to the {@link Plan|Plan} type.
      * @private
      * @typedef {object} BlobCreationResult
-     * @property {ReferenceToBlob} reference- Reference to the BLOB file
+     * @property {SHA256Hash} reference - Hash-link to the BLOB file
      * @property {FileCreationStatus} status - The file is new or it already existed
      */
     export interface BlobCreationResult {
-        reference: ReferenceToBlob;
+        reference: SHA256Hash;
         status: FileCreationStatus;
     }
 
@@ -949,11 +884,11 @@ declare module '@OneCoreTypes' {
      * type instead of adding this object to the {@link Plan|Plan} type.
      * @private
      * @typedef {object} ClobCreationResult
-     * @property {ReferenceToClob} reference- Reference to the BLOB file
+     * @property {SHA256Hash} reference - Link to the BLOB file
      * @property {FileCreationStatus} status - The file is new or it already existed
      */
     export interface ClobCreationResult {
-        reference: ReferenceToClob;
+        reference: SHA256Hash;
         status: FileCreationStatus;
     }
 
@@ -986,7 +921,7 @@ declare module '@OneCoreTypes' {
      *         },
      *         {
      *             itemprop: property4-name
-     *             referenceTo: new Set(['*'])
+     *             referenceToObj: new Set(['*'])
      *         }
      *     ]
      * };
@@ -1011,7 +946,7 @@ declare module '@OneCoreTypes' {
      *   </span>
      *   <span itemprop="rule">
      *     <span itemprop="itemprop">${property4-name}</span>
-     *     <span itemprop="referenceTo">['*']</span>
+     *     <span itemprop="referenceToObj">['*']</span>
      *   </span>
      * </span>
      * ```
@@ -1037,42 +972,29 @@ declare module '@OneCoreTypes' {
      * @global
      * @typedef {object} RecipeRule
      * @property {string} itemprop - Create a microdata span tag with attribute "itemprop".
-     *     Equivalent to the "key" in a Javascript object literal. The equivalent of the "value"
-     *     is, again similar to a JS object, either another object (recursion: see "referenceTo"
-     *     below) or an actual value (string).
-     * @property {boolean} [makeHref] - If this is true, which it should be only for Reference
-     *     links, the microdata will show this property as HTML A link tag instead of as a span,
-     *     pointing to the value.
-     * @property {Set<OneObjectTypeNames>} [referenceTo] - Include another recipe as a sub-item.
-     *     Create microdata span tag for complex data with attributes itemscope and
-     *     itemtype="http://refin.io/{THIS TYPE}". The actual values are placed in inner span tags
-     *     with an itemprop attribute. This is a list of acceptable types to include. The
-     *     "itemprop" either is a "Reference" object, or in imploded microdata those objects
-     *     themselves are included. If the list includes the type string '*' the meaning is "any
-     *     type".
-     * @property {Set<OneVersionedObjectTypeNames>} [idReferenceTo] - Same as `referenceTo` but the
-     * reference points to an ID hash.
-     * @property {boolean} [clobReference] - Same as `referenceTo` but the reference points to a
+     * Equivalent to the "key" in a Javascript object literal. The equivalent of the "value"
+     * is, again similar to a JS object, either another object (recursion: see "referenceToObj"
+     * below) or an actual value (string).
+     * @property {Set<OneObjectTypeNames>} [referenceToObj] - Include another recipe as a sub-item.
+     * Create microdata span tag for complex data with attributes `itemscope` and
+     * `itemtype="http://refin.io/{THIS TYPE}"`. The actual values are placed in inner span tags
+     * with an itemprop attributeSHA256IdHash. This is a list of acceptable types to include. The `itemprop`
+     * either is a hash link, or in imploded microdata those objects themselves are included. If
+     * the list includes the type string '*' the meaning is "any type".
+     * @property {Set<OneVersionedObjectTypeNames>} [referenceToId] - Same as `referenceToObj` but the
+     * hash link points to an ID hash.
+     * @property {boolean} [referenceToClob] - Same as `referenceToObj` but the hash link points to a
      * CLOB (UTF-8) hash. It also is just a boolean value.
-     * @property {boolean} [blobReference] - Same as `referenceTo` but the reference points to a
+     * @property {boolean} [referenceToBlob] - Same as `referenceToObj` but the hash link points to a
      * BLOB hash. It also is just a boolean value.
      * @property {boolean} [isId=false] - Whether this is an ID field for this type. If not present
      * "false" is assumed.
      * @property {('orderedByONE'|'orderedByApp')} [list] - If missing the rule describes a single
      * value. If set the rule describes a list of items represented by an Array object in
-     *     Javascript. See {@link core-types.module:ts.ORDERED_BY|`object-recipes.LIST_OPTIONS`}
-     *     for details.
+     * Javascript. See {@link core-types.module:ts.ORDERED_BY|`object-recipes.LIST_OPTIONS`} for
+     * details.
      * **NOTE:** Use the exported `ORDERED_BY` object from the `core-types` module and not
      * static strings, because the actual values could change!
-     * @property {boolean} [hashLink] - If true the value or values are SHA-256 hashes pointing to
-     * a concrete ONE object in storage. **Only the built-in "Reference[...]" object types are
-     * allowed to have such a property.**
-     * @property {boolean} [idLink] - If true the value or values are SHA-256 ID(!) hashes pointing
-     *     to all versions of a versioned One object. **Only the built-in "Reference" object type
-     *     is allowed to have such a property.**
-     * @property {boolean} [blobLink] - If true this property is a hash that points to a BLOB file
-     * @property {boolean} [clobLink] - If true this property is a hash that points to a UTF-8 CLOB
-     *     file
      * @property {ValueTypeStrings} [valueType] - The Javascript type of this property: After
      * reading microdata everything is a "string". Setting this to "boolean", "number", "object"
      * (for JSON), "Map" or "Set" lets the Microdata => (JS) Object converter know that it has to
@@ -1086,7 +1008,7 @@ declare module '@OneCoreTypes' {
      * @property {boolean} [optional] - If undefined `false` is assumed, if set to `true` the
      *     property may be left out.
      * @property {RecipeRule[]} [rule] - An array of {@link RecipeRule} rules for a nested data
-     * property. It works just like including a full ONE object on a `referenceTo` enabled property
+     * property. It works just like including a full ONE object on a `referenceToObj` enabled property
      * but without using an actual ONE object, only the data.
      * @property {string} [name] Optional name for this rule. This can be used for recursion, by
      * linking to a named rule. This can be done by linking to a named parent rule from within a
@@ -1130,19 +1052,12 @@ declare module '@OneCoreTypes' {
      */
     export interface RecipeRule {
         itemprop: string;
-        makeHref?: boolean;
-        referenceTo?: Set<OneObjectTypeNames | '*'>; // Reference or included ("imploded") objects
-        idReferenceTo?: Set<OneVersionedObjectTypeNames | '*'>; // Reference to (virtual) ID
-        // objects
-        clobReference?: boolean; // Reference to CLOB file
-        blobReference?: boolean; // Reference to BLOB file
+        referenceToObj?: Set<OneObjectTypeNames | '*'>;
+        referenceToId?: Set<OneVersionedObjectTypeNames | '*'>;
+        referenceToClob?: boolean;
+        referenceToBlob?: boolean;
         isId?: boolean;
         list?: 'orderedByONE' | 'orderedByApp';
-        // The next four are used inside the four Reference types
-        hashLink?: boolean; // ONE object link (plain hash - reserved for Reference objects)
-        idLink?: boolean; // ID object link (plain hash - reserved for Reference objects)
-        blobLink?: boolean; // BLOB file link (plain hash)
-        clobLink?: boolean; // CLOB file link (plain hash)
         valueType?: ValueTypeStrings;
         regexp?: RegExp;
         optional?: boolean;
@@ -1151,165 +1066,5 @@ declare module '@OneCoreTypes' {
         // Named rules (also) allow recursion (and reuse).
         name?: string;
         inheritFromNamedRule?: string;
-    }
-
-    /**
-     * **Note:**
-     *
-     * Links to objects **must** be done using the "Reference" object type (and one of the types all
-     * representing this object for the different kinds of links).
-     *
-     * Applications should never store a hash in a normal string property. While it is of course
-     * possible ONE cannot recognize that the respective property is holding a link.
-     *
-     * ### Example
-     *
-     * Javascript representation:
-     *
-     * ```javascript
-     * const obj = {
-     *     type: 'Reference',
-     *     hash: hash
-     * };
-     * ```
-     *
-     * HTML microdata representation:
-     *
-     * Reference to an unversioned or a concrete version of a versioned object:
-     * ```html
-     * <span itemprop="..." itemscope itemtype="http://refin.io/Reference">
-     *   <a itemprop="hash" href="${hash}">${hash}</a>
-     * </span>
-     * ```
-     * @global
-     * @typedef {object} Reference
-     * @property {'Reference'} type
-     * @property {SHA256Hash} hash The hash of the unversioned object being referenced
-     */
-    export interface Reference {
-        type: 'Reference';
-        hash: SHA256Hash;
-    }
-
-    /**
-     * An ID reference is a ONE Reference object that only has an "idHash" property pointing to the
-     * version map (and thereby to all versions) of a versioned ONE object.
-     *
-     * **Note:**
-     *
-     * Links to objects **must** be done using the "Reference" object type (and one of the types
-     * all
-     * representing this object for the different kinds of links).
-     *
-     * Applications should never store a hash in a normal string property. While it is of course
-     * possible ONE cannot recognize that the respective property is holding a link.
-     *
-     * ### Example
-     *
-     * Javascript representation:
-     *
-     * ```javascript
-     * const obj = {
-     *     type: 'ReferenceToId',
-     *     idHash: idHash
-     * };
-     * ```
-     *
-     * HTML microdata representation:
-     *
-     * Reference to an ID object:
-     * ```html
-     * <span itemprop="..." itemscope itemtype="http://refin.io/ReferenceToId">
-     *   <a itemprop="idHash" href="${idHash}">${idHash}</span>
-     * </span>
-     * ```
-     * @global
-     * @typedef {object} ReferenceToId
-     * @property {'ReferenceToId'} type
-     * @property {SHA256Hash} idHash The ID hash representing all versions of the referenced
-     *     object. The
-     * {@link VersionMap} is stored under this hash and {@link ReverseMap}s for all versions of
-     *     this
-     * object are stored under a hash dependent on the ID hash.
-     */
-    export interface ReferenceToId {
-        type: 'ReferenceToId';
-        idHash: SHA256Hash;
-    }
-
-    /**
-     * **Note:**
-     *
-     * Links to objects **must** be done using the "Reference" object type (and one of the types all
-     * representing this object for the different kinds of links).
-     *
-     * Applications should never store a hash in a normal string property. While it is of course
-     * possible ONE cannot recognize that the respective property is holding a link.
-     *
-     * ### Example
-     *
-     * Javascript representation:
-     *
-     * ```javascript
-     * const obj = {
-     *     type: 'ReferenceToBlob',
-     *     hash: hash
-     * };
-     * ```
-     *
-     * HTML microdata representation:
-     *
-     * Reference to a binary BLOB file:
-     * ```html
-     * <span itemprop="..." itemscope itemtype="http://refin.io/ReferenceToBlob">
-     *   <a itemprop="hash" href="${hash}">${hash}</a>
-     * </span>
-     * ```
-     * @global
-     * @typedef {object} ReferenceToBlob
-     * @property {'ReferenceToBlob'} type
-     * @property {SHA256Hash} hash The hash of the BLOB file being referenced
-     */
-    export interface ReferenceToBlob {
-        type: 'ReferenceToBlob';
-        hash: SHA256Hash;
-    }
-
-    /**
-     * **Note:**
-     *
-     * Links to objects **must** be done using the "Reference" object type (and one of the types all
-     * representing this object for the different kinds of links).
-     *
-     * Applications should never store a hash in a normal string property. While it is of course
-     * possible ONE cannot recognize that the respective property is holding a link.
-     *
-     * ### Example
-     *
-     * Javascript representation:
-     *
-     * ```javascript
-     * const obj = {
-     *     type: 'ReferenceToClob',
-     *     hash: hash
-     * };
-     * ```
-     *
-     * HTML microdata representation:
-     *
-     * Reference to a UTF-8 encoded CLOB file:
-     * ```html
-     * <span itemprop="..." itemscope itemtype="http://refin.io/ReferenceToClob">
-     *   <a itemprop="hash" href="${hash}">${hash}</a>
-     * </span>
-     * ```
-     * @global
-     * @typedef {object} ReferenceToClob
-     * @property {'ReferenceToClob'} type
-     * @property {SHA256Hash} hash The hash of the UTF-8 CLOB file being referenced
-     */
-    export interface ReferenceToClob {
-        type: 'ReferenceToClob';
-        hash: SHA256Hash;
     }
 }

@@ -62,22 +62,22 @@
  * version map entry creation for that concrete hash.
  * @typedef {object} HashAndIdHashAndTimestamp
  * @property {SHA256Hash} hash
- * @property {SHA256Hash} idHash
+ * @property {SHA256IdHash} idHash
  * @property {number} timestamp
  */
 export interface HashAndIdHashAndTimestamp {
     hash: SHA256Hash;
-    idHash: SHA256Hash;
+    idHash: SHA256IdHash;
     timestamp: number;
 }
 
-import {SHA256Hash} from '@OneCoreTypes';
+import {SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {ReverseMapEntry} from './reverse-map-updater';
 import {readUTF8TextFile} from './system/storage-base';
 import {createArrayValueMap} from './util/function';
 import {serializeWithType} from './util/promise';
-import {ensureHash, isNumber, isString} from './util/type-checks';
+import {ensureIdHash, ensureHash, isNumber, isString} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
 
 /**
@@ -135,7 +135,7 @@ export function getAllValues(mapName: string): Promise<ReverseMapEntry[]> {
                 .map(([fromHash, toIdHash, toHash]) => ({
                     fromHash: ensureHash(fromHash),
                     toHash: ensureHash(toHash),
-                    toIdHash: toIdHash === '' ? undefined : ensureHash(toIdHash)
+                    toIdHash: toIdHash === '' ? undefined : ensureIdHash(toIdHash)
                 }))
         );
     });
@@ -163,7 +163,7 @@ async function filterNonCurrentLinks(
 
     // This Map is used to group reverse map entries by ID hash. Key: An ID hash, Value: Set of
     // hashes (versions) for the ID hash for which there are entries in the reverse map
-    const idHashesMap: Map<SHA256Hash, Set<SHA256Hash>> = new Map();
+    const idHashesMap: Map<SHA256IdHash, Set<SHA256Hash>> = new Map();
 
     values.forEach(({fromHash: ignore, toHash, toIdHash}) => {
         if (!isString(toIdHash)) {
@@ -193,7 +193,7 @@ async function filterNonCurrentLinks(
     // reverse links don't point to the latest version of the referencing versioned object
     const rawResults = await Promise.all(
         Array.from(idHashesMap.keys()).map(
-            async (idHash: SHA256Hash): Promise<void | HashAndIdHashAndTimestamp> => {
+            async (idHash: SHA256IdHash): Promise<void | HashAndIdHashAndTimestamp> => {
                 const {timestamp, hash} = await getNthVersionMapEntry(idHash);
 
                 if (!isNumber(createdAfter) || timestamp > createdAfter) {
@@ -308,7 +308,7 @@ export function getAllEntries(mapName: string): Promise<Map<SHA256Hash, ReverseM
                 from1HashToNTargets.add(fromHash, {
                     fromHash,
                     toHash: ensureHash(part3),
-                    toIdHash: part2 === '' ? undefined : ensureHash(part2)
+                    toIdHash: part2 === '' ? undefined : ensureIdHash(part2)
                 });
             });
 

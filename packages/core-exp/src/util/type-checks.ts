@@ -30,10 +30,7 @@ import {
     AnyObject,
     Recipe,
     RecipeRule,
-    Reference,
-    ReferenceToBlob,
-    ReferenceToClob,
-    ReferenceToId,
+    SHA256IdHash,
     SHA256Hash,
     ValueTypeStrings
 } from '@OneCoreTypes';
@@ -202,91 +199,19 @@ export function ensureHash(thing: unknown): SHA256Hash {
 }
 
 /**
- * @static
- * @param {*} thing - Any value
- * @returns {boolean} True if the given value is a ONE Reference object to another ONE object
- */
-export function isReferenceObject(thing: unknown): thing is Reference {
-    return (
-        isObject(thing) &&
-        countProperties(thing) === 2 &&
-        thing.type === 'Reference' &&
-        isHash(thing.hash)
-    );
-}
-
-/**
- * @static
- * @param {*} thing - Any value
- * @returns {boolean} True if the given value is a ONE ID Reference object
- */
-export function isReferenceToId(thing: unknown): thing is ReferenceToId {
-    return (
-        isObject(thing) &&
-        countProperties(thing) === 2 &&
-        thing.type === 'ReferenceToId' &&
-        isHash(thing.idHash)
-    );
-}
-
-/**
- * @static
- * @param {*} thing - Any value
- * @returns {boolean} True if the given value is a ONE Reference object to a BLOB file
- */
-export function isReferenceToBlob(thing: unknown): thing is ReferenceToBlob {
-    return (
-        isObject(thing) &&
-        countProperties(thing) === 2 &&
-        thing.type === 'ReferenceToBlob' &&
-        isHash(thing.hash)
-    );
-}
-
-/**
- * @static
- * @param {*} thing - Any value
- * @returns {boolean} True if the given value is a ONE Reference object to a CLOB file
- */
-export function isReferenceToClob(thing: unknown): thing is ReferenceToClob {
-    return (
-        isObject(thing) &&
-        countProperties(thing) === 2 &&
-        thing.type === 'ReferenceToClob' &&
-        isHash(thing.hash)
-    );
-}
-
-/**
- * The function returns the given value after making sure it is a ONE Reference object to a
- * concrete versioned or unversioned object. It throws a Error if this is not the case.
- * @static
- * @param {*} thing
- * @returns {Reference} Returns the ONE Reference object
- * @throws {Error}
- */
-export function ensureReferenceObject(thing: unknown): Reference {
-    if (isReferenceObject(thing)) {
-        return thing as Reference;
-    }
-
-    throw createError('UTC-EREF', {thing});
-}
-
-/**
- * The function returns the given value after making sure it is a ONE ID Reference object. It
+ * The function returns the given value after making sure it is a SHA-256 hexadecimal string. It
  * throws a Error if this is not the case.
  * @static
  * @param {*} thing
- * @returns {ReferenceToId} Returns the ONE ID Reference object
+ * @returns {SHA256Hash}
  * @throws {Error}
  */
-export function ensureReferenceToIdect(thing: unknown): ReferenceToId {
-    if (isReferenceToId(thing)) {
-        return thing as ReferenceToId;
+export function ensureIdHash(thing: unknown): SHA256IdHash {
+    if (isHash(thing)) {
+        return (thing as unknown) as SHA256IdHash;
     }
 
-    throw createError('UTC-EIDREF', {thing});
+    throw createError('UTC-EHASH', {thing});
 }
 
 /**
@@ -392,17 +317,13 @@ const ALLOWED_WITH_NESTED_RULES = new Set([
  *
  * Map {
  *   'itemprop' => { valueType: 'string', optional: false },
- *   'makeHref' => { valueType: 'boolean', optional: true },
- *   'referenceTo' => { valueType: 'Set', optional: true },
- *   'idReferenceTo' => { valueType: 'Set', optional: true },
- *   'blobReference' => { valueType: 'boolean', optional: true },
- *   'clobReference' => { valueType: 'boolean', optional: true },
+ *   'referenceToObj' => { valueType: 'Set', optional: true },
+ *   'referenceToId' => { valueType: 'Set', optional: true },
+ *   'referenceToClob' => { valueType: 'boolean', optional: true },
+ *   'referenceToBlob' => { valueType: 'boolean', optional: true },
+ *   'referenceToClob' => { valueType: 'boolean', optional: true },
  *   'isId' => { valueType: 'boolean', optional: true },
  *   'list' => { valueType: 'string', optional: true },
- *   'hashLink' => { valueType: 'boolean', optional: true },
- *   'idLink' => { valueType: 'boolean', optional: true },
- *   'clobLink' => { valueType: 'boolean', optional: true },
- *   'blobLink' => { valueType: 'boolean', optional: true },
  *   'valueType' => { valueType: 'string', optional: true },
  *   'regexp' => { valueType: 'regexp', optional: true },
  *   'rule' => { valueType: 'string', optional: true },
@@ -543,16 +464,18 @@ function ensureRecipeRule(
         throw createError('UTC-ERECI10');
     }
 
-    if (
-        (thing.hashLink && objType !== 'Reference') ||
-        (thing.idLink && objType !== 'ReferenceToId')
-    ) {
-        throw createError('UTC-ERECI11', {thing});
-    }
+    const referencePropCount = [
+        'referenceToObj',
+        'referenceToId',
+        'referenceToBlob',
+        'referenceToClob'
+    ].reduce(
+        (sum, prop) => (sum + thing[prop] === undefined ? 0 : 1),
+        0 // Initial value
+    );
 
-    // Checking against hashLink/idLink is unnecessary because they are disallowed above
-    if (thing.clobLink && thing.blobLink) {
-        throw createError('UTC-ERECI12');
+    if (referencePropCount > 1) {
+        throw createError('UTC-ERECI12', {thing});
     }
 
     if (thing.name !== undefined && thing.inheritFromNamedRule !== undefined) {
@@ -560,51 +483,56 @@ function ensureRecipeRule(
     }
 
     if (
-        thing.referenceTo !== undefined &&
-        (!(thing.referenceTo instanceof Set) ||
+        thing.referenceToObj !== undefined &&
+        (!(thing.referenceToObj instanceof Set) ||
             // Should be <OneObjectTypeNames | '*'> but we only test "string" to enable "lazy
             // recipe registration", when a type is mentioned that is not yet registered
-            !Array.from(thing.referenceTo).every(type => isString(type)))
+            !Array.from(thing.referenceToObj).every(type => isString(type)))
     ) {
         throw createError('UTC-ERECI14', {
             index,
-            ref: thing.referenceTo,
-            oName: getObjTypeName(thing.referenceTo)
+            ref: thing.referenceToObj,
+            oName: getObjTypeName(thing.referenceToObj)
         });
     }
 
     if (
-        thing.idReferenceTo !== undefined &&
-        (!(thing.idReferenceTo instanceof Set) ||
+        thing.referenceToId !== undefined &&
+        (!(thing.referenceToId instanceof Set) ||
             // Should be <OneVersionedObjectTypes | '*'> but we only check for string
-            !Array.from(thing.idReferenceTo).every(type => isString(type)))
+            !Array.from(thing.referenceToId).every(type => isString(type)))
     ) {
         throw createError('UTC-ERECI15', {
             index,
-            ref: thing.idReferenceTo,
-            refName: getObjTypeName(thing.idReferenceTo)
+            ref: thing.referenceToId,
+            refName: getObjTypeName(thing.referenceToId)
         });
     }
 
-    if (thing.blobReference !== undefined && typeof thing.blobReference !== 'boolean') {
+    if (thing.referenceToBlob !== undefined && typeof thing.referenceToBlob !== 'boolean') {
         throw createError('UTC-ERECI16', {
             index,
-            ref: thing.blobReference,
-            refName: getObjTypeName(thing.blobReference)
+            ref: thing.referenceToBlob,
+            refName: getObjTypeName(thing.referenceToBlob)
         });
     }
 
-    if (thing.clobReference !== undefined && typeof thing.clobReference !== 'boolean') {
+    if (thing.referenceToClob !== undefined && typeof thing.referenceToClob !== 'boolean') {
         throw createError('UTC-ERECI17', {
             index,
-            ref: thing.clobReference,
-            refName: getObjTypeName(thing.clobReference)
+            ref: thing.referenceToClob,
+            refName: getObjTypeName(thing.referenceToClob)
         });
     }
 
     let refCount = 0;
 
-    for (const refType of ['referenceTo', 'blobReference', 'clobReference', 'idReferenceTo']) {
+    for (const refType of [
+        'referenceToObj',
+        'referenceToBlob',
+        'referenceToClob',
+        'referenceToId'
+    ]) {
         if (thing[refType] !== undefined) {
             refCount += 1;
         }

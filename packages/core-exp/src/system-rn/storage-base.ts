@@ -22,7 +22,7 @@
  * platform-independent.
  */
 
-import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {OneUnversionedObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
@@ -123,7 +123,7 @@ async function wipeStorageFn(...directories: string[]): Promise<void> {
  * exist).
  * @static
  * @async
- * @param {SHA256Hash} instanceIdHash
+ * @param {SHA256IdHash} instanceIdHash
  * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
  * created, including all directories. If `false` and the instance does not exist the promise is
  * rejected with an error.
@@ -134,7 +134,7 @@ async function wipeStorageFn(...directories: string[]): Promise<void> {
  * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
 export async function initStorage(
-    instanceIdHash: SHA256Hash,
+    instanceIdHash: SHA256IdHash,
     createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     directory: string = '/storage/emulated/0/ONE/'
@@ -373,7 +373,7 @@ export async function exists(
 /**
  * @static
  * @async
- * @returns {Promise<string[]>}
+ * @returns {Promise<SHA256Hash[]>}
  */
 export async function listAllObjectHashes(): Promise<SHA256Hash[]> {
     return await ls(STORAGE_DIR.objects);
@@ -382,9 +382,9 @@ export async function listAllObjectHashes(): Promise<SHA256Hash[]> {
 /**
  * @static
  * @async
- * @returns {Promise<string[]>}
+ * @returns {Promise<SHA256IdHash[]>}
  */
-export async function listAllIdHashes(): Promise<SHA256Hash[]> {
+export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
     return await ls(STORAGE_DIR['version-maps']);
 }
 

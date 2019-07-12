@@ -21,7 +21,7 @@
  * platform-independent.
  */
 
-import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {OneUnversionedObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 // @ts-ignore
 import {File, Iterator} from 'file';
 import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
@@ -76,7 +76,7 @@ function wipeStorageFn(): void {
  * There is nothing to initialize on the "Moddable" platform. There only is a flat SPIFFS filesystem
  * @static
  * @async
- * @param {SHA256Hash} _instanceIdHash
+ * @param {SHA256IdHash} _instanceIdHash
  * @param {boolean} [_createIfMissing] - If `true` and the instance does not yet exist it is
  * created, including all directories. If `false` and the instance does not exist the promise is
  * rejected with an error.
@@ -86,7 +86,7 @@ function wipeStorageFn(): void {
  * @returns {Promise<undefined>}
  */
 export async function initStorage( // eslint-disable-line require-await
-    _instanceIdHash: SHA256Hash,
+    _instanceIdHash: SHA256IdHash,
     _createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     directory?: string
@@ -383,7 +383,7 @@ export async function exists( // eslint-disable-line require-await
 
 /**
  * @static
- * @returns {Promise<string[]>}
+ * @returns {Promise<SHA256Hash[]>}
  */
 export function listAllObjectHashes(): Promise<SHA256Hash[]> {
     return new Promise((resolve, _reject) => {
@@ -393,11 +393,11 @@ export function listAllObjectHashes(): Promise<SHA256Hash[]> {
 
 /**
  * @static
- * @returns {Promise<string[]>}
+ * @returns {Promise<SHA256IdHash[]>}
  */
-export function listAllIdHashes(): Promise<SHA256Hash[]> {
+export function listAllIdHashes(): Promise<SHA256IdHash[]> {
     return new Promise((resolve, _reject) => {
-        resolve(readdir('v') as SHA256Hash[]);
+        resolve(readdir('v') as SHA256IdHash[]);
     });
 }
 

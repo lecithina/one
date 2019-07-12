@@ -56,15 +56,15 @@
  * @typedef {object} ReverseMapEntry
  * @property {SHA256Hash} fromHash
  * @property {SHA256Hash} toHash
- * @property {SHA256Hash} [toIdHash] - Optional: Exists if the link is for a versioned object
+ * @property {SHA256IdHash} [toIdHash] - Optional: Exists if the link is for a versioned object
  */
 export interface ReverseMapEntry {
     fromHash: SHA256Hash;
     toHash: SHA256Hash;
-    toIdHash?: SHA256Hash;
+    toIdHash?: SHA256IdHash;
 }
 
-import {SHA256Hash} from '@OneCoreTypes';
+import {SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {FileCreationStatus} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
@@ -76,20 +76,6 @@ import {
 import {serializeWithType} from './util/promise';
 
 /**
- * @private
- * @param {string} mapName - The filename of the reverse map
- * @param {SHA256Hash} fromHash - **From** the target of a reference (hash, or an ID hash if the
- * object is a versioned object and the reference pointing to it is an ID reference)
- * @param {(SHA256Hash|SHA256Hash[])} toHash - **To** the object that contains the reference
- * @param {(SHA256Hash|'')} [toIdHash=''] - If the referencing object is versioned we get its ID
- * hash too, and it will also be written to the reverse map. This hash represents the version map,
- * which is useful to check if this reference comes from the most current version of the object.
- * This in turn is needed for access checks, for example, where the versioned object types
- * Access and Group determine access, but only there most current version should be used.
- * @returns {Promise<FileCreationStatus>}
- */
-
-/**
  * Atomically write a reverse map entry.
  * There are no duplicate entries. Every entry needs to exist only once.
  *
@@ -99,10 +85,10 @@ import {serializeWithType} from './util/promise';
  * @async
  * @param {string} mapName - The filename of the reverse map to append to. It is based on an ID
  * hash if the map is for a versioned object, the concrete hash if it is for an unversioned object.
- * @param {SHA256Hash} fromHash - **From** the target of a reference (a hash, or an ID hash if the
- * object is a versioned object and the reference pointing to it is an ID reference)
+ * @param {(SHA256Hash|SHA256IdHash)} fromHash - **From** the target of a reference (a hash, or an
+ * ID hash if the object is a versioned object and the reference pointing to it is an ID reference)
  * @param {SHA256Hash} toHash - **To** the object that contains the reference
- * @param {SHA256Hash} [toIdHash] - If the referencing object is versioned we get its ID hash
+ * @param {SHA256IdHash} [toIdHash] - If the referencing object is versioned we get its ID hash
  * too, and it will also be written to the reverse map. This hash represents the version map,
  * which is useful to check if this reference comes from the most current version of the object.
  * This in turn is needed for access checks, for example, where the versioned object types
@@ -113,9 +99,9 @@ import {serializeWithType} from './util/promise';
  */
 export function createReverseMapOrAppendEntryAtomic(
     mapName: string,
-    fromHash: SHA256Hash,
+    fromHash: SHA256Hash | SHA256IdHash,
     toHash: SHA256Hash,
-    toIdHash: SHA256Hash | '' = ''
+    toIdHash: SHA256IdHash | '' = ''
 ): Promise<FileCreationStatus> {
     return serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
