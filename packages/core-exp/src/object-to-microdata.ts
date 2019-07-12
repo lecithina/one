@@ -93,7 +93,7 @@ import {getObjTypeName, isHash, isObject} from './util/type-checks';
  */
 export const ID_OBJECT_ATTR = 'data-id-object="true"';
 
-const BASE_TYPES = new Set(['string', 'number', 'boolean']);
+const BASE_TYPES = new Set(['string', 'number', 'boolean']) as ReadonlySet<string>;
 
 /**
  * If we save random user/3rd party supplied strings within an HTML document we must escape
