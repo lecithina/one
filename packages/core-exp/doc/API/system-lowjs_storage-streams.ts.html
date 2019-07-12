@@ -42,11 +42,12 @@ import {SHA256Hash} from '@OneCoreTypes';
 import {createHash} from 'crypto';
 import {createReadStream, createWriteStream, rename, stat, unlink} from 'fs';
 import {join} from 'path';
+
+import {createError} from '../errors';
 import {FileCreation, FileCreationStatus} from '../storage';
 import {
     createTempFileName,
     CREATION_STATUS,
-    decorateAsFileNotFoundError,
     SimpleReadStream,
     SimpleWriteStream
 } from '../storage-base-common';
@@ -79,9 +80,8 @@ export const USE_BASE64 = undefined;
  */
 function moveFromTempToObjectSpace(oldName: string, newName: string): Promise&lt;FileCreationStatus> {
     return new Promise((resolve, reject) => {
-        // Thrown inside the promise because this could legitimately happen outside of development.
         if (oldName === undefined || newName === undefined) {
-            throw new TypeError('File name is missing (old, new, or both)');
+            throw createError('File name is missing (old, new, or both)');
         }
 
         const oldWithPath = join(getStorageDirForFileType('tmp'), oldName);
@@ -96,15 +96,17 @@ function moveFromTempToObjectSpace(oldName: string, newName: string): Promise&lt
                 // "No such file or directory" - perfect, go ahead.
                 rename(oldWithPath, newWithPath, renameErr => {
                     if (renameErr &amp;&amp; renameErr.code === 'ENOENT') {
-                        reject(decorateAsFileNotFoundError(new Error(), oldName, 'tmp'));
+                        reject(
+                            createError('SST-MV2', {name: 'FileNotFoundError', filename: oldName})
+                        );
                     } else if (renameErr) {
-                        reject(renameErr);
+                        reject(createError('SST-MV4', renameErr));
                     } else {
                         resolve(CREATION_STATUS.NEW);
                     }
                 });
             } else if (err) {
-                reject(err);
+                reject(createError('SST-MV5', err));
             } else if (stats.isFile()) {
                 // The target file already exists (and we assume it is the exact same contents)
                 unlink(oldWithPath, unlinkErr => {
@@ -112,9 +114,11 @@ function moveFromTempToObjectSpace(oldName: string, newName: string): Promise&lt
                         // The file we were supposed to rename no longer exists. While this is
                         // seemingly okay since the target already exists so that it seems we've
                         // got what we wanted the disappearance of the file is unexpected.
-                        reject(decorateAsFileNotFoundError(new Error(), oldName, 'tmp'));
+                        reject(
+                            createError('SST-MV3', {name: 'FileNotFoundError', filename: oldName})
+                        );
                     } else if (unlinkErr) {
-                        reject(unlinkErr);
+                        reject(createError('SST-MV6', unlinkErr));
                     } else {
                         resolve(CREATION_STATUS.EXISTS);
                     }
@@ -157,17 +161,16 @@ export function createFileReadStream(
  * For ONE objects and CLOBs:
  * - 'utf8': UTF-8 string stream of UTF-8 contents
  * @returns {SimpleReadStream} Returns a simple platform-independent readable stream.
- * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
- * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
- * file cannot be found
+ * @throws {Error} Throws a synchronous `Error` if no filename is given
+ * @throws {Error} Throws an Error whose name is `FileNotFoundError` if the version map does not
+ * exist
  */
 export function createFileReadStream(
     hash: SHA256Hash,
     encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream&lt;any> {
-    // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
-        throw new TypeError('No filename given');
+        throw createError('SST-CR1');
     }
 
     // node.js default highWaterMark of 64 kb; autoClose default: true
@@ -185,7 +188,7 @@ export function createFileReadStream(
         }
 
         if (newSize > 1) {
-            throw new Error('Only one event listener allowed');
+            throw createError('SST-CR2');
         }
 
         if (newSize === 0) {
@@ -218,14 +221,12 @@ export function createFileReadStream(
     // No need to close the underlying platform stream since "autoClose" is true by default
     stream.on('error', err => {
         if (err.code === 'ENOENT') {
-            streamTracker.reject(decorateAsFileNotFoundError(new Error(), hash, 'objects'));
+            streamTracker.reject(
+                createError('SST-CR3', {name: 'FileNotFoundError', filename: hash})
+            );
         } else {
-            streamTracker.reject(err);
+            streamTracker.reject(createError('SST-CR4', err));
         }
-    });
-
-    stream.on('close', () => {
-        streamTracker.reject(new Error('Stream canceled'));
     });
 
     stream.on('end', () => {
@@ -242,7 +243,7 @@ export function createFileReadStream(
             stream.resume();
         },
         cancel: () => {
-            stream.destroy(new Error('Cancel streams'));
+            stream.destroy(createError('SST-CR6'));
         },
         promise: streamTracker.promise
     };
@@ -276,7 +277,7 @@ export function createFileWriteStream&lt;E extends undefined | 'base64' | 'utf8'
     const stream = createWriteStream(join(getStorageDirForFileType('tmp'), tmpFile), {encoding});
     const streamTracker = createTrackingPromise&lt;FileCreation>();
 
-    stream.once('error', err => {
+    stream.once('error', (err: NodeJS.ErrnoException) => {
         // According to node.js 8.x API docs at
         // https://nodejs.org/dist/latest-v8.x/docs/api/stream.html#stream_event_error
         // > "The stream is not closed when the 'error' event is emitted."
@@ -290,9 +291,7 @@ export function createFileWriteStream&lt;E extends undefined | 'base64' | 'utf8'
         // Remove the temporary file and ignore errors occurring during that step - that error
         // would be secondary to the one we are already dealing with
         deleteFile(tmpFile, 'tmp')
-            .finally(() => {
-                streamTracker.reject(err);
-            })
+            .finally(() => streamTracker.reject(err))
             // Promise failure is handled elsewhere, but we need to handle
             // rejections of the new Promise created by the finally() method
             .catch(ignore => undefined);
@@ -305,25 +304,14 @@ export function createFileWriteStream&lt;E extends undefined | 'base64' | 'utf8'
             // This is a UTF-8 text file or a base64 encoded binary chunk
             if (encoding === undefined) {
                 cancelFn().catch(ignore => undefined);
-                return streamTracker.reject(
-                    new Error(
-                        'Received string chunk with encoding=undefined: ' +
-                            'Use "utf8" encoding for UTF-8 streams and "base64" for ' +
-                            'binary streams if chunks are strings'
-                    )
-                );
+                return streamTracker.reject(createError('SST-CW2'));
             }
 
             buf = Buffer.from(data, encoding);
         } else {
             if (encoding !== undefined) {
                 cancelFn().catch(ignore => undefined);
-                return streamTracker.reject(
-                    new Error(
-                        `Writing to binary file with encoding="${String(encoding)}": ` +
-                            'Use no encoding (undefined) if chunks are ArrayBuffers'
-                    )
-                );
+                return streamTracker.reject(createError('SST-CW3', {encoding}));
             }
 
             buf = Buffer.from(data);
@@ -337,13 +325,12 @@ export function createFileWriteStream&lt;E extends undefined | 'base64' | 'utf8'
     function cancelFn(): Promise&lt;void> {
         // Different points of view: For 3rd party listeners on the stream promise follow-up
         // errors don't matter, for them the cancellation of the stream itself is the error.
-        streamTracker.reject(new Error('Write stream was canceled'));
+        streamTracker.reject(createError('SST-CAN'));
 
         return new Promise((resolve, reject) => {
-            // This 'error' handler only is for the end() command. streamPromiseHooks.reject()
-            // already is called in the outer 'error' handler which remains active.
+            // This 'error' handler only is for the cancel() command's promise.
             stream.once('error', err => {
-                reject(err);
+                reject(createError('SST-CAN1', err));
             });
 
             // Orderly end: Just finish with whatever we got thus far and then remove the
@@ -351,8 +338,8 @@ export function createFileWriteStream&lt;E extends undefined | 'base64' | 'utf8'
             stream.end(() => {
                 deleteFile(tmpFile, 'tmp')
                     .then(() => resolve())
-                    .catch(err => {
-                        reject(err);
+                    .catch((err: Error) => {
+                        reject(createError('SST-CAN2', err));
                     });
             });
         });
@@ -360,11 +347,9 @@ export function createFileWriteStream&lt;E extends undefined | 'base64' | 'utf8'
 
     function endFn(): Promise&lt;FileCreation> {
         return new Promise((resolve, reject) => {
-            // This 'error' handler only is for the stream.end() command.
-            // streamPromiseHooks.reject() already is called in the global 'error' handler which
-            // remains active.
-            stream.once('error', err => {
-                reject(err);
+            // This 'error' handler only is for the stream.end() command's promise.
+            stream.once('error', (err: NodeJS.ErrnoException) => {
+                reject(createError('SST-WEND', err));
             });
 
             stream.once('finish', () => {
@@ -383,7 +368,7 @@ export function createFileWriteStream&lt;E extends undefined | 'base64' | 'utf8'
                         // Tell caller of end()
                         resolve(result);
                     })
-                    .catch(err => {
+                    .catch((err: Error) => {
                         streamTracker.reject(err);
                         reject(err);
                     });
@@ -430,9 +415,9 @@ export function storeNodeJSReadStream(readStream: NodeJS.ReadStream): Promise&lt
 
         // Each I/O operation can result in an error: the incoming stream, the write stream, and
         // at the end the renaming of the file we have just written.
-        writeStream.once('error', err => reject(err));
+        writeStream.once('error', err => reject(createError('SST-STS1', err)));
         // Second error possibility: the stream we read from.
-        readStream.once('error', err => reject(err));
+        readStream.once('error', err => reject(createError('SST-STS2', err)));
 
         // Now we can determine the crypto-hash name for the blob (file):
         writeStream.once('finish', () => {
@@ -448,7 +433,7 @@ export function storeNodeJSReadStream(readStream: NodeJS.ReadStream): Promise&lt
                         status
                     })
                 )
-                .catch(reject);
+                .catch(err => reject(err));
         });
 
         // Create two consumers for the ReadableStream, either one switches the stream to
@@ -475,7 +460,7 @@ export function storeNodeJSReadStream(readStream: NodeJS.ReadStream): Promise&lt
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="errors.module_ts.html">errors</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

@@ -70,7 +70,7 @@ export interface ImporterRequestFunctions {
     ) => Promise&lt;void>;
     sendAcknowledgement: (ackHashes: SHA256Hash[]) => Promise&lt;void>;
     sendAuthenticationRequest: (
-        personIdHash: SHA256Hash,
+        personIdHash: SHA256IdHash,
         personPasswordHash: SHA256Hash
     ) => Promise&lt;void>;
     getBLOB: (hash: SHA256Hash, clob?: boolean) => Promise&lt;FileCreation>;
@@ -82,7 +82,8 @@ export interface ImporterRequestFunctions {
     getRecipe: (type: string) => Promise&lt;VersionedObjectResult&lt;Recipe>>;
 }
 
-import {OneObjectTypes, Recipe, SHA256Hash} from '@OneCoreTypes';
+import {OneObjectTypes, Recipe, SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
+import {createError} from './errors';
 import {AccessibleObjectsRequestOptions, MESSAGE_TYPES} from './chum-base';
 import {convertMicrodataToObject} from './microdata-to-object';
 import {addRecipeToRuntime} from './object-recipes';
@@ -228,12 +229,12 @@ export function createRequestFunctions(
 
     /**
      * The Chum importer identifies itself to the Chum exporter.
-     * @param {SHA256Hash} personIdHash
+     * @param {SHA256IdHash} personIdHash
      * @param {SHA256Hash} personPasswordHash
      * @returns {Promise&lt;boolean>}
      */
     async function sendAuthenticationRequest(
-        personIdHash: SHA256Hash,
+        personIdHash: SHA256IdHash,
         personPasswordHash: SHA256Hash
     ): Promise&lt;void> {
         const response = await wsSend(MESSAGE_TYPES.AUTHENTICATE, personIdHash, personPasswordHash);
@@ -243,7 +244,7 @@ export function createRequestFunctions(
         // use that value. Since this network-crossing traffic of values cannot be caught by
         // static type checks we add a dynamic type check.
         if (response !== undefined) {
-            throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
+            throw createError('CIRF-AUTH1', {response});
         }
     }
 
@@ -259,7 +260,7 @@ export function createRequestFunctions(
         const response = await wsSend(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST, options);
 
         if (response !== undefined) {
-            throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
+            throw createError('CIRF-AOER1', {response});
         }
     }
 
@@ -272,9 +273,7 @@ export function createRequestFunctions(
         const microdata = await wsSend(MESSAGE_TYPES.RECIPE, type);
 
         if (!isString(microdata)) {
-            throw new TypeError(
-                'Expected ONE Recipe object microdata string, got ' + typeof microdata
-            );
+            throw createError('CIRF-GRR1', {type: typeof microdata});
         }
 
         // This operation throws an Error (object) if it cannot completely parse the
@@ -315,7 +314,7 @@ export function createRequestFunctions(
         const microdata = await wsSend(MESSAGE_TYPES.GET_OBJECT, hash);
 
         if (!isString(microdata)) {
-            throw new TypeError('Expected ONE object microdata string, got ' + typeof microdata);
+            throw createError('CIRF-GOR1', {type: typeof microdata});
         }
 
         // We check that we were told the correct hash. We don't use the hash that we could get back
@@ -324,9 +323,7 @@ export function createRequestFunctions(
         const calculatedHash = await createCryptoHash(microdata);
 
         if (calculatedHash !== hash) {
-            throw new Error(
-                `Microdata hash mismatch, expected: ${hash}, actual: ${calculatedHash}`
-            );
+            throw createError('CIRF-GOR2', {hash, calculatedHash});
         }
 
         // Instead of storing the string directly we convert the microdata to Javascript object
@@ -370,12 +367,12 @@ export function createRequestFunctions(
         const blobResult = await wsSend(MESSAGE_TYPES.GET_BLOB, hash, encoding);
 
         if (!isFileCreationResult(blobResult)) {
-            throw new TypeError('Expected FileCreation object, got ' + JSON.stringify(blobResult));
+            throw createError('CIRF-GBR1', {blobResult});
         }
 
         if (blobResult.hash !== hash) {
             // TODO: remove file?
-            throw new Error(`Blob hash mismatch, expected: ${hash}, actual: ${blobResult.hash}`);
+            throw createError('CIRF-GBR2', {hash, resultHash: blobResult.hash});
         }
 
         // Type cast: Force acceptance that we checked the type (thoroughly). We only
@@ -404,7 +401,7 @@ export function createRequestFunctions(
         // It may seem excessive to check "nothing", but if we get something else this is worth
         // reporting - there should not be any value.
         if (response !== undefined) {
-            throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
+            throw createError('CIRF-ACK1', {response});
         }
     }
 
@@ -428,7 +425,7 @@ export function createRequestFunctions(
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="errors.module_ts.html">errors</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

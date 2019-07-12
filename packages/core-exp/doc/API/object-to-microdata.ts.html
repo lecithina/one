@@ -87,13 +87,14 @@
  * @module
  */
 
-import {
-    OneIdObjectTypes,
-    OneObjectTypeNames,
-    OneObjectTypes,
-    RecipeRule,
-    ValueTypeStrings
-} from '@OneCoreTypes';
+/**
+ * Hash link type identifier strings returned by {@link getHashLinkTypefromRule}
+ * @typedef {'obj'|'id'|'clob'|'blob'} HashLinkTypeStrings
+ */
+export type HashLinkType = 'obj' | 'id' | 'clob' | 'blob';
+
+import {OneIdObjectTypes, OneObjectTypes, RecipeRule, ValueTypeStrings} from '@OneCoreTypes';
+import {createError} from './errors';
 import {getRecipe, resolveRuleInheritance} from './object-recipes';
 import {ORDERED_BY} from './recipes';
 import {stringify} from './util/sorted-stringify';
@@ -120,8 +121,6 @@ import {getObjTypeName, isHash, isObject} from './util/type-checks';
  */
 export const ID_OBJECT_ATTR = 'data-id-object="true"';
 
-const REFERENCE = 'Reference';
-const REFERENCE_TO_ID = 'ReferenceToId';
 const BASE_TYPES = new Set(['string', 'number', 'boolean']);
 
 /**
@@ -168,72 +167,6 @@ export function maybeSortAndCreateString(
 }
 
 /**
- * @private
- * @param {('Reference'|'ReferenceToId')} refType
- * @param {OneObjectTypeNames} type
- * @param {OneObjectTypes[]} objects
- * @returns {TypeError}
- */
-function createError(
-    refType: 'Reference' | 'ReferenceToId',
-    type: OneObjectTypeNames,
-    objects: ReadonlyArray&lt;OneObjectTypes>
-): TypeError {
-    return new TypeError(
-        `Expected "${refType}", got "${type}": ${stringify(objects)}\n` +
-            'If this is an IMPLODED OBJECT explode it first'
-    );
-}
-
-/**
- * Convert an array of ONE object(s) of the type(s) specified in rule.referenceTo (for directly
- * included objects) or in rule.referenceTo (for imploded reference objects) to microdata. Test
- * each value if it violates the types specified in the rule.
- * @private
- * @param {RecipeRule} rule - A rule **with inheritance already resolved** (property
- * `inheritFromNamedRule`)
- * @param {OneObjectTypes[]} objects
- * @returns {string} microdata (HTML)
- * @throws {Error}
- */
-function convertIncludedObject(
-    rule: Readonly&lt;RecipeRule>,
-    objects: ReadonlyArray&lt;OneObjectTypes>
-): string {
-    return maybeSortAndCreateString(
-        // Just how we sort does not matter at all, as long as it is consistent. Sorting the
-        // strings created from the value instead of the value is _far_ easier! Without sorting
-        // the same set of value can lead to different ONE objects and different crypto-hashes.
-        // MailParser, for example, delivers the list of To: addresses of an email in a
-        // different order each time it is called - on the same email. Since we can't rely on
-        // the order within arrays given to us we just sort here.
-        objects.map(obj => {
-            // Test the type of imploded-representation objects replacing a "Reference"
-            // object: Either it is the "Reference" object itself, or one of the types it
-            // can point to.
-            // !rule.referenceTo.has('*') &amp;&amp; !rule.referenceTo.has(obj.type)
-            if (rule.referenceTo instanceof Set &amp;&amp; obj.type !== REFERENCE) {
-                throw createError(REFERENCE, obj.type, objects);
-            }
-
-            // Test the type of imploded-representation objects replacing a "Reference"
-            // object: Either it is the "Reference" object itself, or one of the types it
-            // can point to.
-            // !rule.idReferenceTo.has('*') &amp;&amp; !rule.idReferenceTo.has(obj.type)
-            if (rule.idReferenceTo instanceof Set &amp;&amp; obj.type !== REFERENCE_TO_ID) {
-                throw createError(REFERENCE_TO_ID, obj.type, objects);
-            }
-
-            // Recursion: Call the function that called the function that called us for the
-            // included object. An itemprop="..." attribute will be added to its outer &lt;span>
-            // tag.
-            return convertObject(obj, rule.itemprop);
-        }),
-        rule.list !== ORDERED_BY.APP
-    );
-}
-
-/**
  * Checks that the value of an object property fits the ONE object's recipe's `valueType` property,
  * or `string` if no `valueType` was specified in the recipe.
  * @private
@@ -273,6 +206,29 @@ function isTypeCorrect(newVal: unknown, valueType: ValueTypeStrings = 'string'):
 }
 
 /**
+ * Hash link type identifier strings returned by {@link getHashLinkTypefromRule}
+ * @type {HashLinkType[]}
+ */
+export const HashLinkTypeStrings = ['obj', 'id', 'clob', 'blob'] as const;
+
+/**
+ * @static
+ * @param {RecipeRule} rule
+ * @returns {"obj" | "id" | "clob" | "blob" | void}
+ */
+export function getHashLinkTypefromRule(rule: RecipeRule): HashLinkType | void {
+    return rule.referenceToObj instanceof Set
+        ? 'obj'
+        : rule.referenceToId instanceof Set
+        ? 'id'
+        : rule.referenceToBlob === true
+        ? 'blob'
+        : rule.referenceToClob === true
+        ? 'clob'
+        : undefined;
+}
+
+/**
  * Convert basic types - i.e. everything other than included ONE objects or nested objects - to
  * microdata. If a value is an object make sure the rule expects one.
  * @private
@@ -283,18 +239,28 @@ function isTypeCorrect(newVal: unknown, valueType: ValueTypeStrings = 'string'):
  * @throws {Error}
  */
 function convertBasicType(rule: Readonly&lt;RecipeRule>, values: ReadonlyArray&lt;any>): string {
+    const hashLinkType = getHashLinkTypefromRule(rule);
+
     return maybeSortAndCreateString(
         values.map(val => {
-            // After this check we don't need to look at the actual type of the value any more,
-            // because we will already have established that they are of the type expected for
-            // the given rule (the given itemprop)
-            if (!isTypeCorrect(val, rule.valueType)) {
-                throw new TypeError(
-                    `Value for itemprop "${rule.itemprop}" should be type "` +
-                        (rule.valueType ? rule.valueType : 'string') +
-                        '", Value: ' +
-                        stringify(val)
-                );
+            if (hashLinkType) {
+                // Check hash format validity: While this is an additional cost writing a string
+                // that is not a hash would only get caught with an obscure "could not parse" error
+                // when trying to read such an object, because the microdata-to-object parser
+                // expects these links to be of exactly the fixed size of a hash (64 characters for
+                // SHA-256).
+                if (!isHash(val)) {
+                    throw createError('O2M-CBAS0', {itemprop: rule.itemprop, val});
+                }
+            } else if (!isTypeCorrect(val, rule.valueType)) {
+                // After this check we don't need to look at the actual type of the value any more,
+                // because we will already have established that they are of the type expected for
+                // the given rule (the given itemprop)
+                throw createError('O2M-CBAS1', {
+                    itemprop: rule.itemprop,
+                    type: rule.valueType ? rule.valueType : 'string',
+                    val
+                });
             }
 
             // Our policy: Keep the function parameter immutable
@@ -320,23 +286,8 @@ function convertBasicType(rule: Readonly&lt;RecipeRule>, values: ReadonlyArray&l
                         break;
 
                     default:
-                        throw new TypeError(
-                            `Unexpected object as value for itemprop "${rule.itemprop}": ` +
-                                '", Value: ' +
-                                stringify(newVal)
-                        );
+                        throw createError('O2M-CBAS2', {itemprop: rule.itemprop, val: newVal});
                 }
-            }
-
-            // Check hash format validity: While this is an additional cost writing a string that
-            // is not a hash would only get caught with an obscure "could not parse" error when
-            // trying to read such an object, because the microdata-to-object parser expects these
-            // links to be of exactly the fixed size of a hash (64 characters for SHA-256).
-            if (
-                (rule.hashLink || rule.idLink || rule.clobLink || rule.blobLink) &amp;&amp;
-                !isHash(newVal)
-            ) {
-                throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${newVal}"`);
             }
 
             if (
@@ -344,18 +295,18 @@ function convertBasicType(rule: Readonly&lt;RecipeRule>, values: ReadonlyArray&l
                 // Skip RegExp test if the value is optional and undefined
                 ((newVal === undefined &amp;&amp; rule.optional) || !rule.regexp.test(newVal))
             ) {
-                throw new TypeError(
-                    `Property "${
-                        rule.itemprop
-                    }" value "${newVal}" does not match RegExp ${rule.regexp.toString()}`
-                );
+                throw createError('O2M-CBAS4', {
+                    itemprop: rule.itemprop,
+                    val: newVal,
+                    regexp: rule.regexp
+                });
             }
 
             newVal = escapeForHtml(newVal);
 
             // Example: property "hash" in a Reference object should become a link
-            return rule.makeHref
-                ? `&lt;a itemprop="${rule.itemprop}" href="${newVal}">${newVal}&lt;/a>`
+            return hashLinkType
+                ? `&lt;a itemprop="${rule.itemprop}" data-type="${hashLinkType}" href="${newVal}">${newVal}&lt;/a>`
                 : `&lt;span itemprop="${rule.itemprop}">${newVal}&lt;/span>`;
         }),
         rule.list !== ORDERED_BY.APP
@@ -377,19 +328,18 @@ function convertValue(rule: Readonly&lt;RecipeRule>, val: unknown): string {
     if (val === undefined || val === null) {
         // Using an explicit check for clarity, the variable is "boolean | undefined".
         if (rule.isId || rule.optional !== true) {
-            throw new Error(
-                `Mandatory property "${rule.itemprop}" missing; Rule: ` +
-                    stringify(rule) +
-                    ';\nValue: ' +
-                    stringify(val)
-            );
+            throw createError('O2M-CVAL1', {itemprop: rule.itemprop, rule, val});
         }
 
         return '';
     }
 
+    if (rule.list === undefined &amp;&amp; Array.isArray(val) &amp;&amp; rule.valueType !== 'object') {
+        throw createError('O2M-CVAL2', {itemprop: rule.itemprop, rule});
+    }
+
     if (rule.list !== undefined &amp;&amp; !Array.isArray(val)) {
-        throw new Error(`property "${rule.itemprop}" should be an array`);
+        throw createError('O2M-CVAL3', {itemprop: rule.itemprop, rule});
     }
 
     // Our policy: Keep the function parameter immutable - and turn it into an array if it isn't one
@@ -407,27 +357,8 @@ function convertValue(rule: Readonly&lt;RecipeRule>, val: unknown): string {
         newValues = [newValues];
     }
 
-    // The opposite of "missing value": there are too many.  If "valueType" is "object" the
-    // "newVal" array is JSON-sorted-stringified.
-    if (rule.list === undefined &amp;&amp; newValues.length > 1 &amp;&amp; rule.valueType !== 'object') {
-        throw new Error(
-            `Property "${rule.itemprop}" should not be array; Rule: ${stringify(rule)}`
-        );
-    }
-
-    // If rule.[id]referenceTo is not a Set object just let it crash and burn - such an error of
-    // broken recipe rule-sets should only happen during development.
-    if (
-        rule.referenceTo instanceof Set ||
-        rule.idReferenceTo instanceof Set ||
-        rule.blobReference ||
-        rule.clobReference
-    ) {
-        // Include another ONE object. We expect the value to be an array of objects of the
-        // types given in the rule.
-        return convertIncludedObject(rule, newValues);
-    } else if (Array.isArray(rule.rule)) {
-        // Similar to "referenceTo", but instead of the rules of another ONE object the rules
+    if (Array.isArray(rule.rule)) {
+        // Similar to "referenceToObj", but instead of the rules of another ONE object the rules
         // are included in our own recipe, and the included object has no "type"
         return convertNestedObjects(
             newValues,
@@ -452,7 +383,7 @@ function convertValue(rule: Readonly&lt;RecipeRule>, val: unknown): string {
  * stuff, if the app guarantees that the same data will always be in the exact same order in the
  * array so that the SHA-256 hash of the microdata string representation always is the same
  * @returns {string}
- * @throws {(Error|TypeError)}
+ * @throws {(Error|Error)}
  */
 function convertNestedObjects(
     objects: ReadonlyArray&lt;Record&lt;string, any>>,
@@ -508,7 +439,7 @@ function convertNestedObjects(
  * @param {boolean} [makeIdObject=false] - If set to true only rules marked as ID-object rules are
  * used, so the resulting microdata can be used to calculate an ID hash.
  * @returns {string}
- * @throws {(Error|TypeError)}
+ * @throws {(Error|Error)}
  */
 function convertObject(
     obj: OneObjectTypes | OneIdObjectTypes,
@@ -530,36 +461,54 @@ function convertObject(
     // object type is for unversioned objects only. This is a developer error, i.e. it does not
     // depend on user data, only on the code.
     if (makeIdObject &amp;&amp; rules.length === 0) {
-        throw new TypeError(`Cannot make ID object from unversioned obj. ${stringify(obj)}`);
+        throw createError('O2M-COBJ1', {obj});
     }
 
-    return (
+    // This is used to find properties that are in the object but for which there is no rule in
+    // the recipe. Such superfluous properties are reported as errors. If we didn't report it we
+    // would just ignore those properties and users (developers)  might be surprised - much later -
+    // that data they thought was saved was indeed just ignored.
+    // When making an ID object we ignore anything but ID properties though.
+    const objProperties = makeIdObject ? new Set() : new Set(Reflect.ownKeys(obj));
+    // This ONE object meta property will always be there but never be part of the rules
+    objProperties.delete('type');
+
+    const microdata = [
         '&lt;span' +
-        // The outermost frame enclosing the ONE object does not have an "itemprop" attribute,
-        // but an included object does have this attribute in its outer frame.
-        (itemprop === '' ? '' : ` itemprop="${itemprop}"`) +
-        // What (string) we use does not really matter, but when creating microdata for an ID
-        // object we want a different result for the string compared to the microdata of an actual
-        // versioned ONE object with only ID properties. The resulting SHA-256 hash now differs
-        // from the one we get for that real object. This keeps ID objects (and hashes) "virtual".
-        (makeIdObject ? ' ' + ID_OBJECT_ATTR : '') +
-        ' itemscope itemtype="http://refin.io/' +
-        obj.type +
-        '">' +
+            // The outermost frame enclosing the ONE object does not have an "itemprop" attribute,
+            // but an included object does have this attribute in its outer frame.
+            (itemprop === '' ? '' : ` itemprop="${itemprop}"`) +
+            // What (string) we use does not really matter, but when creating microdata for an ID
+            // object we want a different result for the string compared to the microdata of an actual
+            // versioned ONE object with only ID properties. The resulting SHA-256 hash now differs
+            // from the one we get for that real object. This keeps ID objects (and hashes) "virtual".
+            (makeIdObject ? ' ' + ID_OBJECT_ATTR : '') +
+            ' itemscope itemtype="http://refin.io/' +
+            obj.type +
+            '">',
+
         // The string between the enclosing &lt;span ....>...&lt;/span> tags with the actual data.
-        // NOTE #1: Instead of iterating over the data we iterate (map) over the rules! This
-        // means any properties present in the "data" object for which there is no rule is simply
-        // ignored.
-        // NOTE #2: Each Rule-set is sorted alphabetically by "itemprop", see object-recipes.js,
-        // to ensure we get the exact same sequence of rules, leading to the exact same sequence
-        // of microdata strings, leading to the same SHA256 hash for the same data.
-        rules
-            .map(rule =>
-                convertValue(resolveRuleInheritance(rule), obj[rule.itemprop as keyof typeof obj])
-            )
-            .join('') +
+        // NOTE #1: Instead of iterating over the data we iterate over the rules. The (ordered -
+        // array of) rules determines the order of properties in the microdata string.
+        // NOTE #2: for-loops still are faster than array.map. The other reason to use an
+        // "old-fashioned" loop construct is that we can put more into it without the code appearing
+        // as "unclean".
+        ...rules.map(rule => {
+            objProperties.delete(rule.itemprop);
+            return convertValue(
+                resolveRuleInheritance(rule),
+                obj[rule.itemprop as keyof typeof obj]
+            );
+        }),
+
         '&lt;/span>'
-    );
+    ].join('');
+
+    if (objProperties.size > 0) {
+        throw createError('O2M-COBJ2', {objProperties, obj});
+    }
+
+    return microdata;
 }
 
 /**
@@ -576,14 +525,14 @@ function convertObject(
  * a different SHA-256 compared to the one we would get for the same object, with the same
  * data properties, but as a normal (non-ID) ONE object.
  * @returns {string} Microdata representation of the object
- * @throws {(Error|TypeError)} Throws a `TypeError` if the mandatory object parameter is missing
+ * @throws {(Error|Error)} Throws a `Error` if the mandatory object parameter is missing
  */
 export function convertObjToMicrodata(
     obj: Readonly&lt;OneObjectTypes | OneIdObjectTypes>,
     makeIdObject: boolean = false
 ): string {
     if (!isObject(obj)) {
-        throw new TypeError('Parameter must be an object');
+        throw createError('O2M-CONV');
     }
 
     return convertObject(obj, '', makeIdObject);
@@ -598,7 +547,7 @@ export function convertObjToMicrodata(
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="errors.module_ts.html">errors</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

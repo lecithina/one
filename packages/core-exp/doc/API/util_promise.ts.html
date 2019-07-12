@@ -100,6 +100,7 @@ export const AllSettledStatus = {
     REJECTED: 'rejected'
 } as const;
 
+import {createError} from '../errors';
 import {createMessageBus} from '../message-bus';
 import {isFunction, isObject} from './type-checks';
 
@@ -142,23 +143,22 @@ export function wait&lt;T>(delay: number, passThroughArg?: T): Promise&lt;T> {
  * resolved by then we return a rejected promise. If the value is undefined or 0 the given
  * promise will be returned right away and no timeout will be run to race against the promise.
  * @param {Promise&lt;T>} promise - The promise that the timeout (if one is given) is applied to.
- * @param {string} [txt=''] - Text to include in the Error message after a timeout
+ * @param {string} [txt='[${delay} ms]'] - Text to include in the Error message after a timeout
  * @returns {Promise&lt;T>} Returns the promise resulting from `Promise.race`-ing the received promise
  * against (or with) a timeout promise. Whichever of the two is fulfilled first wins.
  */
 export async function timeout&lt;T>(
     delay: number = 0,
     promise: Promise&lt;T>,
-    txt: string = ''
+    txt: string = `[${delay} ms]`
 ): Promise&lt;T> {
     if (delay === 0) {
         return promise;
     }
 
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await Promise.race([
         promise,
-        wait(delay).then(() => Promise.reject(new Error(`Timeout: ${txt}`)))
+        wait(delay).then(() => Promise.reject(createError('UPR-TO', {txt})))
     ]);
 }
 
@@ -205,7 +205,8 @@ export async function timeout&lt;T>(
 //                     // would we use instead? Collect them? Probably useless effort, so instead
 //                     // just create our own error message. Using this function shows errors are
 //                     // expected, so knowing the message(s) is unlikely to have any benefit.
-//                     reject(new Error('Cannot get fulfillment value from any promise'));
+//                     // ERROR TEXT 'Cannot get fulfillment value from any promise'
+//                     reject(createError('UP-ANYP1'));
 //                 }
 //             });
 //         });
@@ -235,7 +236,7 @@ function serialize&lt;T>(...functions: Array&lt;(...args: any[]) => Promise&lt;T
     const fn = functions.shift();
 
     if (fn === undefined) {
-        throw new Error('Expected functions as parameters');
+        throw createError('UP-SER1');
     }
 
     // Types: At this point Promise&lt;T>, but below we convert rejections to values, and
@@ -263,7 +264,7 @@ function serialize&lt;T>(...functions: Array&lt;(...args: any[]) => Promise&lt;T
     // rejected promises here has nothing to do with what goes on where those promises are
     // actually created and used, which is why we insert the catch() only here, internally. The
     // promises returned by the serializer remain uncaught!
-    // NOTE: However, this may lead to the system not reporting an uncaught promise
+    // TODO if the while() does nothing, do they?
     p = p.catch((err: Error) => err);
 
     while (functions.length > 0) {
@@ -311,7 +312,7 @@ export async function serializeWithType&lt;T>(
     ...functions: ReadonlyArray&lt;(...args: any[]) => Promise&lt;T>>
 ): Promise&lt;T> {
     if (functions.length === 0) {
-        throw new Error('Expected functions as parameters');
+        throw createError('UP-SERWT1');
     }
 
     let p = promiseTypes.get(type);
@@ -332,7 +333,19 @@ export async function serializeWithType&lt;T>(
     // Remember the last promise in the chain
     promiseTypes.set(type, p);
 
-    // The "await" allows a complete async. stacktrace (in V8 at least)
+    // Ensure that the Map does not grow endlessly: Each new "type" string creates a new entry.
+    // If (ID or object) hashes are used over time more and more unused entries would
+    // accumulate. To prevent that from happening, when the promise we just added is fulfilled
+    // (one way or the other) we remove it - *if and only if* it still is the last entry for the
+    // given type.
+    // This creates a new dangling promise which would cause an "uncaught promise rejection" if
+    // the original promise rejects, so we have to catch and ignore that case.
+    p.finally(() => {
+        if (promiseTypes.get(type) === p) {
+            promiseTypes.delete(type);
+        }
+    }).catch(() => undefined);
+
     return await p;
 }
 
@@ -381,13 +394,10 @@ async function retryFn&lt;T>(
     } catch (err) {
         if (retries > 0) {
             MessageBus.send('debug', 'Retries left: ' + String(retries), err);
-
             await wait(delay * delayMultiplier);
-
             return retryFn(fn, delay * delayMultiplier, delayMultiplier, retries - 1);
         }
 
-        // Async. stack trace info is added in the outer "retry" function
         throw err;
     }
 }
@@ -427,7 +437,7 @@ export async function retry&lt;T>(
     // is "static", not dependent on user data, and a forgotten catch() could lead to an error
     // raised inside the promise to be silently dropped depending on how the code was written.
     if (!isFunction(fn)) {
-        throw new TypeError(`Parameter must be a function but is ${typeof fn}`);
+        throw createError('UP-RETR1', {type: typeof fn});
     }
 
     return await retryFn(fn, delay, delayMultiplier, retries);
@@ -559,7 +569,7 @@ export function createTrackingPromise&lt;T>(): TrackingPromiseObj&lt;T> {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="errors.module_ts.html">errors</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

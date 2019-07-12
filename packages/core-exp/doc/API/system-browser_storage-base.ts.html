@@ -101,14 +101,11 @@
  * platform-independent.
  */
 
-import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {OneUnversionedObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {createError} from '../errors';
 import {convertObjToMicrodata} from '../object-to-microdata';
 import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
-import {
-    CREATION_STATUS,
-    decorateAsFileNotFoundError,
-    StorageDirTypes
-} from '../storage-base-common';
+import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
 import {isHash, isString} from '../util/type-checks';
 import {createCryptoHash} from './crypto-helpers';
@@ -124,7 +121,7 @@ const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps'];
  */
 export function getDbInstance(): IDBDatabase {
     if (database === null) {
-        throw new Error('DB not initialized');
+        throw createError('SB-NO-INIT');
     }
 
     return database;
@@ -144,19 +141,21 @@ function wipeStorageFn(): Promise&lt;void> {
             // may not be on the disk yet. At this point the browser told the OS to write the data
             // but there is no guarantee it actually happened.
             transaction.oncomplete = () => resolve();
-            transaction.onerror = () => reject(transaction.error);
+            transaction.onerror = () => reject(createError('SB-WIPE1', transaction.error));
 
             const objectStore = transaction.objectStore(type);
             const getAllKeysRequest = objectStore.getAllKeys();
 
-            getAllKeysRequest.onerror = () => reject(getAllKeysRequest.error);
+            getAllKeysRequest.onerror = () =>
+                reject(createError('SB-WIPE2', getAllKeysRequest.error));
 
             // For a read task we can resolve from the request's success handler, no need to wait
             // for the transaction's "oncomplete" handler.
             getAllKeysRequest.onsuccess = () => {
                 for (const file of getAllKeysRequest.result) {
                     const deleteRequest = objectStore.delete(file);
-                    deleteRequest.onerror = () => reject(deleteRequest.error);
+                    deleteRequest.onerror = () =>
+                        reject(createError('SB-WIPE3', deleteRequest.error));
                 }
             };
         }
@@ -165,23 +164,23 @@ function wipeStorageFn(): Promise&lt;void> {
 
 /**
  * @static
- * @param {SHA256Hash} instanceIdHash
+ * @param {SHA256IdHash} instanceIdHash
  * @param {boolean} [_createIfMissing= false] - Ignored because on this platform it has no function
  * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @param {string} [name='OneDB')]
  * @returns {Promise&lt;undefined>}
- * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
+ * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
 export function initStorage(
-    instanceIdHash: SHA256Hash,
+    instanceIdHash: SHA256IdHash,
     _createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     name: string = 'OneDB'
 ): Promise&lt;void> {
     return new Promise((resolve, reject) => {
         if (!isHash(instanceIdHash)) {
-            throw new TypeError('The first parameter is not a hash');
+            throw createError('SB-INIT2');
         }
 
         // This initStorage() call is a re-initialization of the instance: First close the old
@@ -192,10 +191,8 @@ export function initStorage(
 
         const request = window.indexedDB.open(name + '#' + instanceIdHash, 1);
 
-        request.onerror = () => reject(request.error);
-
-        request.onblocked = () =>
-            reject(new Error(`Upgrade of database "${name}" blocked by open connections`));
+        request.onerror = () => reject(createError('SB-INIT10', request.error));
+        request.onblocked = () => reject(createError('SB-INIIT11', {dbName: name}));
 
         // Create the ObjectStores. If the event handler exits successfully, the success-handler
         // of the "open database" request will then be triggered.
@@ -205,8 +202,8 @@ export function initStorage(
             const db: IDBDatabase = request.result;
 
             // See https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/onerror
-            db.onerror = () => reject(new Error(`Error opening database "${db.name}"`));
-            db.onabort = () => reject(new Error(`Opening of database "${db.name}" aborted`));
+            db.onerror = () => reject(createError('SB-INIIT12"', {dbName: name}));
+            db.onabort = () => reject(createError('SB-INIIT13', {dbName: name}));
 
             db.onclose = ignore => undefined;
 
@@ -250,7 +247,7 @@ export function initStorage(
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise&lt;string>} Resolves with a string. The promise is rejected if the file does
  * not exist.
- * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {Error} Throws a `Error` if no filename is given
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
@@ -262,17 +259,17 @@ export function readUTF8TextFile(
         if (filename === undefined) {
             // NOTE: throw synchronous errors (also prevents any further execution of the
             // function), reject() is used for ASYNCHRONOUS errors.
-            throw new TypeError('No filename given');
+            throw createError('SB-READ1');
         }
 
         const transaction = getDbInstance().transaction(type);
 
-        transaction.onerror = () => reject(transaction.error);
+        transaction.onerror = () => reject(createError('SB-READ', transaction.error));
 
         const objectStore = transaction.objectStore(type);
         const request = objectStore.get(filename);
 
-        request.onerror = () => reject(request.error);
+        request.onerror = () => reject(createError('SB-READ', request.error));
 
         // If "filename" does not exist:
         // See https://www.w3.org/TR/IndexedDB-2/#dom-idbobjectstore-get
@@ -281,13 +278,13 @@ export function readUTF8TextFile(
         // We should not have any "undefined" values for any key in the database.
         request.onsuccess = () => {
             if (request.result === undefined) {
-                reject(decorateAsFileNotFoundError(new Error(), filename, type));
+                reject(createError('SB-READ2', {name: 'FileNotFoundError', filename, type}));
             } else if (isString(request.result)) {
                 // For a read task we can resolve from the request's success handler, no need to
                 // wait for the transaction's "oncomplete" handler.
                 resolve(request.result);
             } else {
-                reject(new Error('Requested file is not a string, filename: ' + filename));
+                reject(createError('SB-READ11', {filename}));
             }
         };
     });
@@ -297,16 +294,13 @@ export function readUTF8TextFile(
  * **Note that existing files will not be overwritten!** That is because this function is
  * made for our special context, where all files are stored under their SHA-256 hash as name, so
  * overwriting a file would make no sense.
- *
- * **This function MUST be called from a "serialized" parent function that limits access to
- * the given filename to one function (promise) at a time!**
  * @static
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise&lt;FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
- * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given
  */
 export function writeUTF8TextFile(
     contents: string,
@@ -315,14 +309,11 @@ export function writeUTF8TextFile(
 ): Promise&lt;FileCreationStatus> {
     return new Promise((resolve, reject) => {
         if (contents === undefined) {
-            throw new TypeError('No contents given');
+            throw createError('SB-WRITE1');
         }
 
-        // Errors created inside the promise because this could legitimately happen in production.
-        // NOTE: throw synchronous errors (also prevents any further execution of the function),
-        // reject() is used for ASYNCHRONOUS errors.
         if (filename === undefined) {
-            throw new TypeError('No filename given');
+            throw createError('SB-WRITE2');
         }
 
         const transaction = getDbInstance().transaction(type, 'readwrite');
@@ -332,7 +323,7 @@ export function writeUTF8TextFile(
         // but there is no guarantee it actually happened.
         transaction.oncomplete = () => resolve(CREATION_STATUS.NEW);
 
-        transaction.onerror = () => reject(transaction.error);
+        transaction.onerror = () => reject(createError('SB-WRITE', transaction.error));
 
         const objectStore = transaction.objectStore(type);
 
@@ -352,7 +343,7 @@ export function writeUTF8TextFile(
                 event.stopPropagation();
                 resolve(CREATION_STATUS.EXISTS);
             } else {
-                reject(request.error);
+                reject(createError('SB-WRITE', request.error));
             }
         };
 
@@ -368,16 +359,13 @@ export function writeUTF8TextFile(
  * **Note that existing files will be overwritten!** That is because this function is made
  * for our special context, where all files are stored under their SHA-256 hash as name, so
  * overwriting a file would make no sense.
- *
- * **This function MUST be called from a "serialized" parent function that limits access to
- * the given filename to one function (promise) at a time!**
  * @static
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
  * @param {('version-maps' | 'reverse-maps')} type
  * @returns {Promise&lt;FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
- * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
 export function writeUTF8SystemMapFile(
@@ -386,19 +374,16 @@ export function writeUTF8SystemMapFile(
     type: 'version-maps' | 'reverse-maps'
 ): Promise&lt;FileCreationStatus> {
     return new Promise((resolve, reject) => {
-        // Errors created inside the promise because this could legitimately happen in production.
         if (contents === undefined) {
-            throw new TypeError('No contents given');
+            throw createError('SB-WRITEM1');
         }
 
         if (filename === undefined) {
-            throw new TypeError('No filename given');
+            throw createError('SB-WRITEM2');
         }
 
         if (type !== 'reverse-maps' &amp;&amp; type !== 'version-maps') {
-            throw new TypeError(
-                `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
-            );
+            throw createError('SB-WRITEM3', {type});
         }
 
         const transaction = getDbInstance().transaction(type, 'readwrite');
@@ -408,7 +393,7 @@ export function writeUTF8SystemMapFile(
         // but there is no guarantee it actually happened.
         transaction.oncomplete = () => resolve(CREATION_STATUS.NEW);
 
-        transaction.onerror = () => reject(transaction.error);
+        transaction.onerror = () => reject(createError('SB-WRITEM', transaction.error));
 
         const objectStore = transaction.objectStore(type);
 
@@ -422,7 +407,7 @@ export function writeUTF8SystemMapFile(
         // We report success from "oncomplete" of the transaction, but we can report failure
         // from the request event.
         request.onerror = _event => {
-            reject(request.error);
+            reject(createError('SB-WRITEM', request.error));
         };
 
         // Unused, because the write is not final yet, only when the transaction is complete.
@@ -441,7 +426,7 @@ export function writeUTF8SystemMapFile(
  * @returns {Promise&lt;FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
- * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
 export function appendUTF8SystemMapFile(
@@ -451,23 +436,21 @@ export function appendUTF8SystemMapFile(
 ): Promise&lt;FileCreationStatus> {
     return new Promise((resolve, reject) => {
         if (contents === undefined) {
-            throw new TypeError('No contents given');
+            throw createError('SB-APPEND1');
         }
 
         if (filename === undefined) {
-            throw new TypeError('No filename given');
+            throw createError('SB-APPEND2');
         }
 
         if (type !== 'reverse-maps' &amp;&amp; type !== 'version-maps') {
-            throw new TypeError(
-                `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
-            );
+            throw createError('SB-APPEND3', {type});
         }
 
         // Transaction for a read followed by a write operation
         const transaction = getDbInstance().transaction(type, 'readwrite');
 
-        transaction.onerror = () => reject(transaction.error);
+        transaction.onerror = () => reject(createError('SB-APPEND', transaction.error));
 
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data
@@ -484,7 +467,7 @@ export function appendUTF8SystemMapFile(
         // means "file not found".
         const readRequest = objectStore.get(filename);
 
-        readRequest.onerror = () => reject(readRequest.error);
+        readRequest.onerror = () => reject(createError('SB-APPEND', readRequest.error));
 
         readRequest.onsuccess = () => {
             // If the object does not exist (result === undefined) silently create it.
@@ -492,10 +475,11 @@ export function appendUTF8SystemMapFile(
             //  "The put() method of the IDBObjectStore interface updates a given record in a
             //   database, or inserts a new record if the given item does not already exist."
             const writeRequest = objectStore.put(
+                // undefined: "File not found" - that's okay
                 (readRequest.result === undefined ? '' : readRequest.result) + contents,
                 filename
             );
-            writeRequest.onerror = _event => reject(writeRequest.error);
+            writeRequest.onerror = _event => reject(createError('SB-APPEND', writeRequest.error));
             // writeRequest.onsuccess is unused because success is reported from the transaction
         };
     });
@@ -505,13 +489,17 @@ export function appendUTF8SystemMapFile(
  * This function supports the higher-level storage function that determines a stored files type.
  * By default the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
  * position as well as the number of bytes can be adjusted.
+ * If the function reads less than `length` characters it just returns what it was able to get
+ * without raising an exception. If the file was shorter so be it, in the context of our main use
+ * case, which is to get the beginning of the microdata string of a ONE object in storage to
+ * determine the type, this is not an error condition.
  * @static
  * @async
  * @param {string} filename
  * @param {number} [position=0]
  * @param {number} [length=100]
  * @returns {Promise&lt;string>} Returns length characters of the contents of the given file.
- * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {Error} Throws a `Error` if no filename is given
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
@@ -521,7 +509,7 @@ export async function getNCharacters(
     length: number = 100
 ): Promise&lt;string> {
     if (filename === undefined) {
-        throw new TypeError('No filename given');
+        throw createError('SB-GETN1');
     }
 
     const value = await readUTF8TextFile(filename);
@@ -534,22 +522,22 @@ export async function getNCharacters(
  * @param {string} filename
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise&lt;boolean>}
- * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {Error} Throws a `Error` if no filename is given
  */
 export function exists(filename: string, type: StorageDirTypes = 'objects'): Promise&lt;boolean> {
     return new Promise((resolve, reject) => {
         if (filename === undefined) {
-            throw new TypeError('No filename given');
+            throw createError('SB-EXISTS');
         }
 
         const transaction = getDbInstance().transaction(type);
 
-        transaction.onerror = () => reject(transaction.error);
+        transaction.onerror = () => reject(createError('SB-EXISTS1', transaction.error));
 
         const objectStore = transaction.objectStore(type);
         const request = objectStore.count(filename);
 
-        request.onerror = () => reject(request.error);
+        request.onerror = () => reject(createError('SB-EXISTS1', request.error));
 
         // For a read task we can resolve from the request's success handler, no need to wait
         // for the transaction's "oncomplete" handler.
@@ -559,19 +547,19 @@ export function exists(filename: string, type: StorageDirTypes = 'objects'): Pro
 
 /**
  * @static
- * @returns {Promise&lt;string[]>} Returns an array of all SHA-256 hashes representing objects
+ * @returns {Promise&lt;SHA256Hash[]>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
 export function listAllObjectHashes(): Promise&lt;SHA256Hash[]> {
     return new Promise((resolve, reject) => {
         const transaction = getDbInstance().transaction('objects');
 
-        transaction.onerror = () => reject(transaction.error);
+        transaction.onerror = () => reject(createError('SB-LH', transaction.error));
 
         const objectStore = transaction.objectStore('objects');
         const request = objectStore.getAllKeys();
 
-        request.onerror = () => reject(request.error);
+        request.onerror = () => reject(createError('SB-LH', request.error));
 
         // For a read task we can resolve from the request's success handler, no need to wait
         // for the transaction's "oncomplete" handler.
@@ -581,23 +569,23 @@ export function listAllObjectHashes(): Promise&lt;SHA256Hash[]> {
 
 /**
  * @static
- * @returns {Promise&lt;string[]>} Returns an array of all SHA-256 hashes representing objects
+ * @returns {Promise&lt;SHA256IdHash[]>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-export function listAllIdHashes(): Promise&lt;SHA256Hash[]> {
+export function listAllIdHashes(): Promise&lt;SHA256IdHash[]> {
     return new Promise((resolve, reject) => {
         const transaction = getDbInstance().transaction('version-maps');
 
-        transaction.onerror = () => reject(transaction.error);
+        transaction.onerror = () => reject(createError('SB-LIH', transaction.error));
 
         const objectStore = transaction.objectStore('version-maps');
         const request = objectStore.getAllKeys();
 
-        request.onerror = () => reject(request.error);
+        request.onerror = () => reject(createError('SB-LIH', request.error));
 
         // For a read task we can resolve from the request's success handler, no need to wait
         // for the transaction's "oncomplete" handler.
-        request.onsuccess = () => resolve(request.result as SHA256Hash[]);
+        request.onsuccess = () => resolve(request.result as SHA256IdHash[]);
     });
 }
 
@@ -610,12 +598,12 @@ export function listAllReverseMapNames(): Promise&lt;string[]> {
     return new Promise((resolve, reject) => {
         const transaction = getDbInstance().transaction('reverse-maps');
 
-        transaction.onerror = () => reject(transaction.error);
+        transaction.onerror = () => reject(createError('SB-LM', transaction.error));
 
         const objectStore = transaction.objectStore('reverse-maps');
         const request = objectStore.getAllKeys();
 
-        request.onerror = () => reject(request.error);
+        request.onerror = () => reject(createError('SB-LM', request.error));
 
         // For a read task we can resolve from the request's success handler, no need to wait
         // for the transaction's "oncomplete" handler.
@@ -652,10 +640,9 @@ export async function getFileType(hash: SHA256Hash): Promise&lt;string | 'BINARY
  */
 export async function storeUTF8Clob(str: string): Promise&lt;FileCreation> {
     if (str === undefined || str.length === 0) {
-        throw new TypeError('String undefined or it has zero length');
+        throw createError('SB-STORE');
     }
 
-    // The name for the microdata object is the crypto-hash over its text representation
     const hash = await createCryptoHash(str);
     const status = await writeUTF8TextFile(str, hash);
 
@@ -690,7 +677,7 @@ function storeObjs&lt;T extends OneUnversionedObjectTypes>(
         const objectStore = transaction.objectStore('objects');
 
         transaction.oncomplete = () => resolve(results);
-        transaction.onerror = () => reject(transaction.error);
+        transaction.onerror = () => reject(createError('SB-STOBJS', transaction.error));
 
         data.forEach(([obj, microdata, hash], index) => {
             const request = objectStore.add(microdata, hash);
@@ -705,7 +692,7 @@ function storeObjs&lt;T extends OneUnversionedObjectTypes>(
                         status: CREATION_STATUS.EXISTS
                     };
                 } else {
-                    reject(new Error(String(request.error)));
+                    reject(createError('SB-STOBJS', request.error));
                 }
             };
 
@@ -736,7 +723,7 @@ function storeObjs&lt;T extends OneUnversionedObjectTypes>(
 export async function storeUnversionedObjects&lt;T extends OneUnversionedObjectTypes>(
     objs: ReadonlyArray&lt;T>
 ): Promise&lt;Array&lt;UnversionedObjectResult&lt;T>>> {
-    return storeObjs(
+    return await storeObjs(
         await Promise.all(
             objs.map(async obj => {
                 const microdata = convertObjToMicrodata(obj);
@@ -756,7 +743,7 @@ export async function storeUnversionedObjects&lt;T extends OneUnversionedObjectT
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="errors.module_ts.html">errors</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

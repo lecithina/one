@@ -79,6 +79,7 @@ import {
 } from './system/storage-base';
 import {createFileWriteStream, storeNodeJSReadStream} from './system/storage-streams';
 import {isFunction} from './util/type-checks';
+import {createError} from './errors';
 
 /**
  * Helper function for the plan module's internal function `createPlanResult()` that creates a
@@ -124,7 +125,6 @@ export function createPlanStorageAPI(
 
         writers.objects.push(writerPromise as Promise&lt;AnyObjectCreation>);
 
-        // The "await" allows a complete async. stacktrace (in V8 at least)
         return await writerPromise;
     }
 
@@ -144,7 +144,6 @@ export function createPlanStorageAPI(
 
         writers.objectsBulk.push(writerPromise as Promise&lt;AnyObjectCreation[]>);
 
-        // The "await" allows a complete async. stacktrace (in V8 at least)
         return await writerPromise;
     }
 
@@ -164,7 +163,6 @@ export function createPlanStorageAPI(
 
         writers.objects.push(writerPromise);
 
-        // The "await" allows a complete async. stacktrace (in V8 at least)
         return await writerPromise;
     }
 
@@ -187,9 +185,7 @@ export function createPlanStorageAPI(
                 return planResult.results[0];
             }
 
-            throw Error(
-                `Plan module ${planOptions.module} returned ${nrResults} objects instead of 1`
-            );
+            throw createError('PSA-SO1', {module: planOptions.module, nrResults});
         };
     }
 
@@ -212,24 +208,24 @@ export function createPlanStorageAPI(
     }
 
     const api: WriteStorageApi = {
-        storeUTF8Clob: function(str: string): Promise&lt;FileCreation> {
+        storeUTF8Clob(str: string): Promise&lt;FileCreation> {
             const writerPromise = storeUTF8Clob(str);
             writers.clobs.push(writerPromise);
             return writerPromise;
         },
-        storeArrayBufferAsBlob: function(arrayBuffer: ArrayBuffer): Promise&lt;FileCreation> {
+        storeArrayBufferAsBlob(arrayBuffer: ArrayBuffer): Promise&lt;FileCreation> {
             const stream = createFileWriteStream();
             writers.blobs.push(stream.promise);
             stream.write(arrayBuffer);
             return stream.end();
         },
-        storeBase64StringAsBlob: function(base64Str: string): Promise&lt;FileCreation> {
+        storeBase64StringAsBlob(base64Str: string): Promise&lt;FileCreation> {
             const stream = createFileWriteStream('base64');
             writers.blobs.push(stream.promise);
             stream.write(base64Str);
             return stream.end();
         },
-        createFileWriteStream: function&lt;E extends undefined | 'base64' | 'utf8' = undefined>(
+        createFileWriteStream&lt;E extends undefined | 'base64' | 'utf8' = undefined>(
             encoding?: E
         ): SimpleWriteStream&lt;E> {
             const stream = createFileWriteStream(encoding);
@@ -246,7 +242,7 @@ export function createPlanStorageAPI(
         storeUnversionedObject,
         storeUnversionedObjects,
         storeVersionedObject,
-        storeObject: function&lt;T extends OneObjectTypes>(obj: T): Promise&lt;AnyObjectCreation> {
+        storeObject&lt;T extends OneObjectTypes>(obj: T): Promise&lt;AnyObjectCreation> {
             return isVersionedObjectType(obj.type)
                 ? storeVersionedObject(obj as OneVersionedObjectTypes)
                 : storeUnversionedObject(obj as OneUnversionedObjectTypes);
@@ -272,7 +268,7 @@ export function createPlanStorageAPI(
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="errors.module_ts.html">errors</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

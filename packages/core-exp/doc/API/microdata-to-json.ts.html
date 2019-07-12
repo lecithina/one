@@ -69,8 +69,10 @@ interface ValueAndPosition&lt;T> {
 }
 
 import {RecipeRule, ValueTypeStrings} from '@OneCoreTypes';
+import {createError} from './errors';
 import {unescapeFromHtml} from './microdata-to-object';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
+import {getHashLinkTypefromRule} from './object-to-microdata';
 import {isString} from './util/type-checks';
 
 /**
@@ -113,28 +115,6 @@ function parseValue(
     position: number,
     rule: RecipeRule
 ): ValueAndPosition&lt;undefined | string> {
-    let refType;
-
-    if (rule.referenceTo instanceof Set) {
-        refType = 'Reference';
-    } else if (rule.idReferenceTo instanceof Set) {
-        refType = 'ReferenceToId';
-    } else if (rule.blobReference) {
-        refType = 'ReferenceToBlob';
-    } else if (rule.clobReference) {
-        refType = 'ReferenceToClob';
-    }
-
-    if (refType !== undefined) {
-        // An included object.
-        const {value, position: newPosition} = parseObject(html, position, rule.itemprop);
-
-        return {
-            value,
-            position: newPosition
-        };
-    }
-
     if (Array.isArray(rule.rule)) {
         // An included object.
         const {value, position: newPosition} = parseNestedData(
@@ -154,13 +134,10 @@ function parseValue(
     let endStr: string;
     let startStrLen: number;
 
-    // A simple value. The exception is the value of a property "hash" in an included
-    // "Reference" sub-object, which uses a link tag with an href attribute.
-    // Examples:
-    // a) simple value &lt;span itemprop="name">${value}&lt;/span>
-    // b) reference value &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
-    if (rule.makeHref) {
-        startStr = `&lt;a itemprop="${rule.itemprop}" href="`; // ..."> (64 + 2 characters)
+    const hashLinkType = getHashLinkTypefromRule(rule);
+
+    if (hashLinkType) {
+        startStr = `&lt;a itemprop="${rule.itemprop}" data-type="${hashLinkType}" href="`;
         endStr = '&lt;/a>';
         startStrLen = startStr.length + 66; // + {hash}"> = 64 + 2
     } else {
@@ -188,7 +165,7 @@ function parseValue(
     if (!html.startsWith(endStr, position + startStrLen + valueStr.length)) {
         // This function does not throw an exception if it cannot find anything at all, but
         // if it finds the start string then it is clear there must be the appropriate end tag.
-        throw new Error(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
+        throw createError('M2J-PV1', {endStr, nr: position + startStrLen});
     }
 
     return {
@@ -292,9 +269,7 @@ function parseNestedData(
                   parseArray(html, newPosition, actualRule));
 
         if (value === undefined &amp;&amp; actualRule.optional !== true) {
-            throw new Error(
-                `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
-            );
+            throw createError('M2J-PND1', {itemprop: actualRule.itemprop});
         }
 
         if (value !== undefined) {
@@ -306,9 +281,7 @@ function parseNestedData(
     const endStr = '&lt;/span>';
 
     if (!html.startsWith(endStr, newPosition)) {
-        throw new Error(
-            `Expected end-tag ${endStr} not found (position: ${newPosition}), Microdata: ${html}`
-        );
+        throw createError('M2J-PND2', {endStr, pos: newPosition, html});
     }
 
     newPosition += endStr.length;
@@ -359,9 +332,7 @@ function parseData(
                   parseArray(html, newPosition, actualRule));
 
         if (value === undefined &amp;&amp; actualRule.optional !== true) {
-            throw new Error(
-                `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
-            );
+            throw createError('M2J-PD1', {itemprop: actualRule.itemprop});
         }
 
         if (value !== undefined) {
@@ -420,7 +391,7 @@ function parseObject(
         // included object (i.e. "itemprop" is a string) not finding an object is okay. However,
         // once we found the start of the expected object any further error truly is an exception.
         if (itemprop === undefined) {
-            throw new Error('Found no start and/or end tag');
+            throw createError('M2J-PO1');
         }
 
         return {
@@ -451,9 +422,7 @@ function parseObject(
     const endStr = '&lt;/span>';
 
     if (!html.startsWith(endStr, newPosition)) {
-        throw new Error(
-            `Expected end-tag ${endStr} not found (position: ${newPosition}), Microdata: ${html}`
-        );
+        throw createError('M2J-PO2', {endStr, newPosition, html});
     }
 
     return {
@@ -482,11 +451,11 @@ function parseObject(
  * @static
  * @param {string} html - One object in HTML (MicroData) representation
  * @returns {string} Returns the JSON string version of the parsed microdata
- * @throws {(Error|TypeError)}
+ * @throws {(Error|Error)}
  */
 export function convertMicrodataToJSON(html: string): string {
     if (!isString(html)) {
-        throw new TypeError('Mandatory string parameter (HTML) missing');
+        throw createError('M2J-CONV1');
     }
 
     const {value, position} = parseObject(html, 0);
@@ -496,7 +465,7 @@ export function convertMicrodataToJSON(html: string): string {
     // automatically for whatever reason, but this would make the SHA-256 hash that the given
     // type and data are expected to have invalid.
     if (value === undefined) {
-        throw new Error(`Failed to parse ${html.length - position} characters`);
+        throw createError('M2J-CONV2', {nr: html.length - position});
     }
 
     return value;
@@ -511,7 +480,7 @@ export function convertMicrodataToJSON(html: string): string {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="errors.module_ts.html">errors</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

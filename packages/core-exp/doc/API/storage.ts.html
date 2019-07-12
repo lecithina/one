@@ -152,7 +152,7 @@ export interface UnversionedObjectResult&lt;
  * set for ONE objects representable as Javascript objects.
  * @property {SHA256Hash} hash - The crypto hash of the microdata representation of the object
  * and also the filename.
- * @property {SHA256Hash} idHash - The crypto hash of the ID-object of the ONE object.
+ * @property {SHA256IdHash} idHash - The crypto hash of the ID-object of the ONE object.
  * @property {number=} timestamp - Creation date-time of the version-map entry for the object.
  * This is not the creation date-time of the object! The timestamp is only provided if a version
  * map entry was made. Version map entries can be made repeatedly for already existing objects
@@ -166,7 +166,7 @@ export interface VersionedObjectResult&lt;
 > {
     readonly obj: T;
     hash: SHA256Hash;
-    idHash: SHA256Hash;
+    idHash: SHA256IdHash;
     status: FileCreationStatus;
     timestamp: undefined | number;
 }
@@ -177,11 +177,11 @@ export interface VersionedObjectResult&lt;
  * @global
  * @typedef {object} HashAndIdHash
  * @property {SHA256Hash} hash
- * @property {SHA256Hash} idHash
+ * @property {SHA256IdHash} idHash
  */
 export interface HashAndIdHash {
     hash: SHA256Hash;
-    idHash: SHA256Hash;
+    idHash: SHA256IdHash;
 }
 
 /**
@@ -482,7 +482,7 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
  * @typedef {object} SetAccessParam
  * @property {Reference} [object] - A reference to the unversioned or versioned object for which
  * access rights are set
- * @property {ReferenceToId} [id] - An ID reference to the ID object of a versioned object for
+ * @property {SHA256IdHash} [id] - An ID reference to the ID object of a versioned object for
  * which access rights are set *for all current and future versions*
  * @property {('replace'|'add')} mode - If there already is an Access object, add to its list of
  * grant hashes or ignore its contents and let the new Access object exclusively use the data
@@ -490,10 +490,10 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
  * this piece of information each time access is set. This is to prevent errors when the code
  * makes an assumption but during runtime the actual behavior depends on if there is a previous
  * Access object or not.
- * @property {ReferenceToId[]} person - An array of references to Person ID objects to whom
+ * @property {SHA256IdHash[]} person - An array of references to Person ID objects to whom
  * access is granted. All versions of A reference Person ID object are granted access - versions
  * in space (Person) vs. versions in time (Group) access.
- * @property {ReferenceToId[]} group - An array of references to  Group ID objects to whom
+ * @property {SHA256IdHash[]} group - An array of references to  Group ID objects to whom
  * access is granted. Only the latest version (at the time of actual access attempt) is granted
  * access - versions in space (Person) vs. versions in time (Group) access.
  *
@@ -507,10 +507,10 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
  * the Plan's options).
  */
 export interface SetAccessParam {
-    object?: Reference;
-    id?: ReferenceToId;
-    person: ReferenceToId[];
-    group: ReferenceToId[];
+    object?: SHA256Hash;
+    id?: SHA256IdHash;
+    person: SHA256IdHash[];
+    group: SHA256IdHash[];
     mode: SetAccessMode;
 }
 
@@ -585,10 +585,10 @@ import {
     OneUnversionedObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
-    Reference,
-    ReferenceToId,
-    SHA256Hash
+    SHA256Hash,
+    SHA256IdHash
 } from '@OneCoreTypes';
+import {createError} from './errors';
 import {
     createManyObjectsThroughImpurePlan,
     createManyObjectsThroughPurePlan,
@@ -596,14 +596,12 @@ import {
     createSingleObjectThroughPurePlan
 } from './plan';
 import {
-    concatenateUint8Arrays,
     CREATION_STATUS,
-    readBlobAsArrayBuffer,
-    readBlobAsBase64,
     SET_ACCESS_MODE,
     SimpleWriteStream,
     VERSION_UPDATES
 } from './storage-base-common';
+import {concatenateArrayBuffers, readBlobAsArrayBuffer, readBlobAsBase64} from './storage-blob';
 import {getObject, getObjectWithType, onUnversionedObj} from './storage-unversioned-objects';
 import {
     getObjectByIdHash,
@@ -731,7 +729,7 @@ export async function getTextFile(hash: SHA256Hash): Promise&lt;string> {
     const contents = await readUTF8TextFile(hash);
 
     if (contents.startsWith(MICRODATA_START)) {
-        throw new TypeError(`File ${hash} seems to be ONE object microdata`);
+        throw createError('ST-GTF1', {hash});
     }
 
     return contents;
@@ -757,7 +755,7 @@ export async function getObjectAsMicrodata(hash: SHA256Hash): Promise&lt;string>
         return contents;
     }
 
-    throw new TypeError(`File ${hash} is not ONE object microdata`);
+    throw createError('ST-GOAMD1', {hash});
 }
 
 /**
@@ -768,7 +766,7 @@ export async function getObjectAsMicrodata(hash: SHA256Hash): Promise&lt;string>
  * @param {string} filename - With full path
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise&lt;boolean>}
- * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {Error} Throws a `Error` if no filename is given
  */
 export {exists};
 
@@ -790,7 +788,7 @@ export {getFileType};
  * @name listAllIdHashes
  * @async
  * @function
- * @returns {Promise&lt;SHA256Hash[]>}
+ * @returns {Promise&lt;SHA256IdHash[]>}
  */
 export {listAllIdHashes};
 
@@ -811,7 +809,7 @@ export {listAllObjectHashes};
  * @function
  * @param {string} filename
  * @returns {Promise&lt;string>}
- * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {Error} Throws a `Error` if no filename is given
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
@@ -848,7 +846,7 @@ export {getObject};
  * constant from ONE object recipes for any ONE object, or an array of those names.
  * @returns {Promise&lt;OneObjectTypes>} Resolves with a ONE object created from the contents of the
  * file referenced by "hash" - if possible. The promise is rejected with an Error whose name
- * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
+ * property is set to "FileNotFoundError" if the object does not exist, or with a Error if it
  * is of the wrong type.
  */
 export {getObjectWithType};
@@ -876,7 +874,7 @@ export {getObjectWithType};
  *
  * For ONE objects and CLOBs:
  * - 'utf8': UTF-8 string stream of UTF-8 contents
- * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
+ * @throws {Error} Throws a synchronous `Error` if no filename is given
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
@@ -892,10 +890,10 @@ export {createFileReadStream};
  * @async
  * @name getObjectByIdHash
  * @function
- * @param {SHA256Hash} idHash - Hash of a ONE ID object
+ * @param {SHA256IdHash} idHash - Hash of a ONE ID object
  * @param {OneVersionedObjectTypeNames|OneVersionedObjectTypeNames[]} [type='*'] - Any one of the
  * type string constant from ONE object recipes for a versioned object. If a type name or an
- * array of type names are provided the object must be of this type or a `TypeError` will be
+ * array of type names are provided the object must be of this type or a `Error` will be
  * thrown, if the parameter is left undefined or set to '*' (the default) no type check will be
  * performed.
  * @param {number} [index=-1] - An optional zero-based integer index (0, 1,...) in the version map
@@ -904,7 +902,7 @@ export {createFileReadStream};
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
  * @returns {Promise&lt;VersionedObjectResult&lt;T>>} The promise is rejected with an Error whose name
- * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
+ * property is set to "FileNotFoundError" if the object does not exist, or with a Error if it
  * is of the wrong type.
  */
 export {getObjectByIdHash};
@@ -928,7 +926,7 @@ export {getObjectByIdHash};
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
  * @returns {Promise&lt;VersionedObjectResult&lt;T>>} The promise is rejected with an Error whose name
- * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
+ * property is set to "FileNotFoundError" if the object does not exist, or with a Error if it
  * is of the wrong type.
  */
 export {getObjectByIdObj};
@@ -1003,8 +1001,6 @@ export async function listVersionsByIdObj(
     obj: Readonly&lt;OneVersionedObjectTypes>
 ): Promise&lt;VersionMapEntry[]> {
     const idHash = await calculateIdHashOfObj(obj);
-
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await getAllVersionMapEntries(idHash);
 }
 
@@ -1014,7 +1010,7 @@ export async function listVersionsByIdObj(
  * @param {ArrayBuffer[]} buffers
  * @returns {ArrayBuffer} Returns an `ArrayBuffer`
  */
-export {concatenateUint8Arrays};
+export {concatenateArrayBuffers};
 
 /**
  * Reads a binary file in object storage in its entirety and returns it as `ArrayBuffer`.
@@ -1138,7 +1134,7 @@ export {createSingleObjectThroughImpurePlan};
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="errors.module_ts.html">errors</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

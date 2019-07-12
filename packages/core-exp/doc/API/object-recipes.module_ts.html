@@ -168,7 +168,7 @@ is only one such string in the code and only one place to change it.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line30">line 30</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line31">line 31</a>
     </li></ul></dd>
     
 
@@ -244,7 +244,7 @@ to be sure there is only one such string in the code and only one place to chang
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line41">line 41</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line42">line 42</a>
     </li></ul></dd>
     
 
@@ -375,7 +375,7 @@ registered with the instance and loaded into memory, the function does not check
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line95">line 95</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line96">line 96</a>
     </li></ul></dd>
     
 
@@ -533,7 +533,7 @@ returns the string, but now tagged as &quot;OneObjectTypeNames&quot; instead of 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line108">line 108</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line109">line 109</a>
     </li></ul></dd>
     
 
@@ -742,7 +742,7 @@ object the following code</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line131">line 131</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line132">line 132</a>
     </li></ul></dd>
     
 
@@ -777,7 +777,7 @@ object the following code</p>
 
     <dt>
         <p>Type: 
-<span class="param-type">TypeError</span>
+<span class="param-type">Error</span>
 
 </p>
         
@@ -881,7 +881,7 @@ object the following code</p>
 <p>A recipe consists of an array of objects of type RecipeRule for the given type (&quot;name&quot;)
 string. The recipe's rules are checked for the property names and the corresponding types but
 no further: For example, if you forget &quot;itemprop&quot; (mandatory, a string) in a rule, or if you
-have the wrong type of item on a rule property a TypeError is thrown. However, for &quot;type&quot; and
+have the wrong type of item on a rule property a Error is thrown. However, for &quot;type&quot; and
 a rule's &quot;itemprop&quot; string property we only guard against HTML-breaking &quot;&lt;&quot; and &quot;&gt;&quot; and
 against whitespace, and we don't check if any other recipes you refer to exist and a wide
 range of conceivable problems.</p>
@@ -900,7 +900,7 @@ if (!ObjectRecipes.hasRecipe('Mailbox')) {
             // Both the account and the name are the ID attributes of this VERSIONED object,
             // meaning any Mailbox object with the same account and name will be a version of
             // the same object, varying only in the data properties not marked as &quot;isID:true&quot;.
-            { itemprop: 'account', isId: true, referenceTo: new Set(['Account']) },
+            { itemprop: 'account', isId: true, referenceToObj: new Set(['Account']) },
             { itemprop: 'name', isId: true },
             // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
             // still valid. This 32 bit integer can be fully represented by a Javascript number.
@@ -961,7 +961,7 @@ fore readability, not present in the actual microdata):</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line184">line 184</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line185">line 185</a>
     </li></ul></dd>
     
 
@@ -989,7 +989,7 @@ fore readability, not present in the actual microdata):</p>
 <dl>
     <dt>
         <div class="param-desc">
-        <p>Throws a TypeError when there is an error in the recipe that our
+        <p>Throws a Error when there is an error in the recipe that our
 (incomplete) tests detect</p>
         </div>
     </dt>
@@ -997,7 +997,7 @@ fore readability, not present in the actual microdata):</p>
 
     <dt>
         <p>Type: 
-<span class="param-type">TypeError</span>
+<span class="param-type">Error</span>
 
 </p>
         
@@ -1140,7 +1140,7 @@ throws an error, also if the given recipe does not pass a few basic tests</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line276">line 276</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line277">line 277</a>
     </li></ul></dd>
     
 
@@ -1304,7 +1304,7 @@ object the following call would return <code>true</code> and the output would be
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line291">line 291</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line292">line 292</a>
     </li></ul></dd>
     
 
@@ -1339,7 +1339,7 @@ object the following call would return <code>true</code> and the output would be
 
     <dt>
         <p>Type: 
-<span class="param-type">TypeError</span>
+<span class="param-type">Error</span>
 
 </p>
         
@@ -1482,7 +1482,7 @@ otherwise.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line322">line 322</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line323">line 323</a>
     </li></ul></dd>
     
 
@@ -1517,7 +1517,7 @@ otherwise.</p>
 
     <dt>
         <p>Type: 
-<span class="param-type">TypeError</span>
+<span class="param-type">Error</span>
 
 </p>
         
@@ -1613,7 +1613,7 @@ an instance are automatically loaded this should match the registered types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line340">line 340</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line341">line 341</a>
     </li></ul></dd>
     
 
@@ -1771,7 +1771,7 @@ rule.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line356">line 356</a>
+        <a href="object-recipes.ts.html">object-recipes.ts</a>, <a href="object-recipes.ts.html#line357">line 357</a>
     </li></ul></dd>
     
 
@@ -1834,7 +1834,7 @@ rule to inherit from, otherwise returns the source rule itself</p>
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="errors.module_ts.html">errors</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

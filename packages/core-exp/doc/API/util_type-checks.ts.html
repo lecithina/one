@@ -58,13 +58,11 @@ import {
     AnyObject,
     Recipe,
     RecipeRule,
-    Reference,
-    ReferenceToBlob,
-    ReferenceToClob,
-    ReferenceToId,
+    SHA256IdHash,
     SHA256Hash,
     ValueTypeStrings
 } from '@OneCoreTypes';
+import {createError} from '../errors';
 import {InteractivePlanApi} from '../plan';
 import {CORE_RECIPES, ORDERED_BY} from '../recipes';
 import {FileCreation} from '../storage';
@@ -214,106 +212,34 @@ export function isHash(thing: unknown): thing is SHA256Hash {
 
 /**
  * The function returns the given value after making sure it is a SHA-256 hexadecimal string. It
- * throws a TypeError if this is not the case.
+ * throws a Error if this is not the case.
  * @static
  * @param {*} thing
  * @returns {SHA256Hash}
- * @throws {TypeError}
+ * @throws {Error}
  */
 export function ensureHash(thing: unknown): SHA256Hash {
     if (isHash(thing)) {
         return thing as SHA256Hash;
     }
 
-    throw new TypeError(`Value "${stringify(thing)}" is not a SHA-256 hash`);
+    throw createError('UTC-EHASH', {thing});
 }
 
 /**
- * @static
- * @param {*} thing - Any value
- * @returns {boolean} True if the given value is a ONE Reference object to another ONE object
- */
-export function isReferenceObject(thing: unknown): thing is Reference {
-    return (
-        isObject(thing) &amp;&amp;
-        countProperties(thing) === 2 &amp;&amp;
-        thing.type === 'Reference' &amp;&amp;
-        isHash(thing.hash)
-    );
-}
-
-/**
- * @static
- * @param {*} thing - Any value
- * @returns {boolean} True if the given value is a ONE ID Reference object
- */
-export function isReferenceToId(thing: unknown): thing is ReferenceToId {
-    return (
-        isObject(thing) &amp;&amp;
-        countProperties(thing) === 2 &amp;&amp;
-        thing.type === 'ReferenceToId' &amp;&amp;
-        isHash(thing.idHash)
-    );
-}
-
-/**
- * @static
- * @param {*} thing - Any value
- * @returns {boolean} True if the given value is a ONE Reference object to a BLOB file
- */
-export function isReferenceToBlob(thing: unknown): thing is ReferenceToBlob {
-    return (
-        isObject(thing) &amp;&amp;
-        countProperties(thing) === 2 &amp;&amp;
-        thing.type === 'ReferenceToBlob' &amp;&amp;
-        isHash(thing.hash)
-    );
-}
-
-/**
- * @static
- * @param {*} thing - Any value
- * @returns {boolean} True if the given value is a ONE Reference object to a CLOB file
- */
-export function isReferenceToClob(thing: unknown): thing is ReferenceToClob {
-    return (
-        isObject(thing) &amp;&amp;
-        countProperties(thing) === 2 &amp;&amp;
-        thing.type === 'ReferenceToClob' &amp;&amp;
-        isHash(thing.hash)
-    );
-}
-
-/**
- * The function returns the given value after making sure it is a ONE Reference object to a
- * concrete versioned or unversioned object. It throws a TypeError if this is not the case.
+ * The function returns the given value after making sure it is a SHA-256 hexadecimal string. It
+ * throws a Error if this is not the case.
  * @static
  * @param {*} thing
- * @returns {Reference} Returns the ONE Reference object
- * @throws {TypeError}
+ * @returns {SHA256Hash}
+ * @throws {Error}
  */
-export function ensureReferenceObject(thing: unknown): Reference {
-    if (isReferenceObject(thing)) {
-        return thing as Reference;
+export function ensureIdHash(thing: unknown): SHA256IdHash {
+    if (isHash(thing)) {
+        return (thing as unknown) as SHA256IdHash;
     }
 
-    throw new TypeError(`Value "${stringify(thing)}" is not a ONE Reference object`);
-}
-
-/**
- * The function returns the given value after making sure it is a ONE ID Reference object. It
- * throws a TypeError if this is not the case.
- * @static
- * @param {*} thing
- * @returns {ReferenceToId} Returns the ONE ID Reference object
- * @throws {TypeError}
- */
-export function ensureReferenceToIdect(thing: unknown): ReferenceToId {
-    if (isReferenceToId(thing)) {
-        return thing as ReferenceToId;
-    }
-
-    throw new TypeError(`Value "${stringify(thing)}" is not a ONE ReferenceToId object`);
+    throw createError('UTC-EHASH', {thing});
 }
 
 /**
@@ -419,17 +345,13 @@ const ALLOWED_WITH_NESTED_RULES = new Set([
  *
  * Map {
  *   'itemprop' => { valueType: 'string', optional: false },
- *   'makeHref' => { valueType: 'boolean', optional: true },
- *   'referenceTo' => { valueType: 'Set', optional: true },
- *   'idReferenceTo' => { valueType: 'Set', optional: true },
- *   'blobReference' => { valueType: 'boolean', optional: true },
- *   'clobReference' => { valueType: 'boolean', optional: true },
+ *   'referenceToObj' => { valueType: 'Set', optional: true },
+ *   'referenceToId' => { valueType: 'Set', optional: true },
+ *   'referenceToClob' => { valueType: 'boolean', optional: true },
+ *   'referenceToBlob' => { valueType: 'boolean', optional: true },
+ *   'referenceToClob' => { valueType: 'boolean', optional: true },
  *   'isId' => { valueType: 'boolean', optional: true },
  *   'list' => { valueType: 'string', optional: true },
- *   'hashLink' => { valueType: 'boolean', optional: true },
- *   'idLink' => { valueType: 'boolean', optional: true },
- *   'clobLink' => { valueType: 'boolean', optional: true },
- *   'blobLink' => { valueType: 'boolean', optional: true },
  *   'valueType' => { valueType: 'string', optional: true },
  *   'regexp' => { valueType: 'regexp', optional: true },
  *   'rule' => { valueType: 'string', optional: true },
@@ -449,7 +371,7 @@ const RECIPE_RULE_PROPERTIES: Map&lt;string, CachedRuleProperties> = (() => {
     // For TS: We know we hard-coded that recipe in core-types.js - and if it is not there a
     // crash further down is okay anyway.
     if (recipeRecipeObj === undefined) {
-        throw new Error('No "Recipe" recipe');
+        throw createError('UTC-RRP1');
     }
 
     // "Meta": Recipes are themselves described in a "Recipe" object. It has a property called
@@ -458,7 +380,7 @@ const RECIPE_RULE_PROPERTIES: Map&lt;string, CachedRuleProperties> = (() => {
     const recipeRulesRule = recipeRecipeObj.rule.find(rule => rule.itemprop === 'rule');
 
     if (recipeRulesRule === undefined || recipeRulesRule.rule === undefined) {
-        throw new Error('Cannot find the nested RecipeRule objects array in Recipe recipe');
+        throw createError('UTC-RRP2');
     }
 
     return new Map(
@@ -473,8 +395,9 @@ const RECIPE_RULE_PROPERTIES: Map&lt;string, CachedRuleProperties> = (() => {
 })(); // IIFE
 
 /**
- * Returns the value of an object's Symbol.toStringTag
- * http://2ality.com/2015/09/well-known-symbols-es6.html#symboltostringtag-string
+ * Returns the value of an object's `Symbol.toStringTag`
+ * {@link http://2ality.com/2015/09/well-known-symbols-es6.html#symboltostringtag-string}
+ * @static
  * @param {*} o - Any object or value
  * @returns {string}
  */
@@ -491,7 +414,7 @@ export function getObjTypeName(o: unknown): string {
  * to produce more useful error messages
  * @param {boolean} [isNested]
  * @returns {RecipeRule} Returns the RecipeRule ONE object
- * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
+ * @throws {Error} Throws a Error when there is an error in the recipe that our
  * (incomplete) tests detect
  */
 function ensureRecipeRule(
@@ -501,20 +424,20 @@ function ensureRecipeRule(
     isNested: boolean = false
 ): RecipeRule {
     if (!isObject(thing)) {
-        throw new TypeError(`Not an object but "${typeof thing}"`);
+        throw createError('UTC-ERECI1', {type: thing === null ? 'null' : typeof thing});
     }
 
     // Not very flexible but since it complicates the parser, as long as this feature is not
     // urgently needed we place this restriction.
     if (isNested &amp;&amp; thing.isId !== undefined) {
-        throw new TypeError(`Rule #${index} "isId" is set but not allowed in a nested rule`);
+        throw createError('UTC-ERECI2', {index});
     }
 
     // Make sure there are no additional properties that we don't know (and therefore would not
     // otherwise check)
     for (const prop of Object.keys(thing)) {
         if (!RECIPE_RULE_PROPERTIES.has(prop)) {
-            throw new TypeError(`Rule #${index} has an unknown property ${prop}`);
+            throw createError('UTC-ERECI3', {index, prop});
         }
     }
 
@@ -526,9 +449,7 @@ function ensureRecipeRule(
             }
 
             // This only catches "itemprop", the only mandatory RecipeRule property (right now)
-            throw new TypeError(
-                `Rule #${index}: "${prop}" is missing but is not marked as optional`
-            );
+            throw createError('UTC-ERECI4', {index, prop});
         }
 
         if (
@@ -540,21 +461,15 @@ function ensureRecipeRule(
             valueType !== 'Set' &amp;&amp;
             typeof thing[prop] !== valueType
         ) {
-            throw new TypeError(
-                `Rule #${index}: "${prop}" must be ${valueType} but is ${typeof thing[prop]}`
-            );
+            throw createError('UTC-ERECI5', {index, prop, valueType, propType: typeof thing[prop]});
         }
 
         if (valueType === 'Map' &amp;&amp; getObjTypeName(thing[prop]) !== 'Map') {
-            throw new TypeError(
-                `Rule #${index}: "${prop}" must be a Map but is ${getObjTypeName(thing[prop])}`
-            );
+            throw createError('UTC-ERECI6', {index, prop, oName: getObjTypeName(thing[prop])});
         }
 
         if (valueType === 'Set' &amp;&amp; getObjTypeName(thing[prop]) !== 'Set') {
-            throw new TypeError(
-                `Rule #${index}: "${prop}" must be a Set but is ${getObjTypeName(thing[prop])}`
-            );
+            throw createError('UTC-ERECI7', {index, prop, oName: getObjTypeName(thing[prop])});
         }
     }
 
@@ -563,117 +478,108 @@ function ensureRecipeRule(
     // checker (rightly) insists on this check for existence.
     if (isString(thing.itemprop) &amp;&amp; /[&lt;>\s]+/.test(thing.itemprop)) {
         // Very basic check: We only guard against HTML-breaking characters "&lt;", ">", and whitespace
-        throw new TypeError(
-            `Rule #${index}: mandatory "itemprop" must not contain &lt;, > or whitespace`
-        );
+        throw createError('UTC-ERECI8', {index});
     }
 
     if (thing.list !== undefined &amp;&amp; !LIST_OPTIONS_VALUES.has(thing.list as any)) {
-        throw new TypeError(
-            '"list" must be one of undefined, ' +
-                String(Array.from(LIST_OPTIONS_VALUES)) +
-                ' but is ' +
-                stringify(thing.list)
-        );
+        throw createError('UTC-ERECI9', {
+            optVals: LIST_OPTIONS_VALUES,
+            thingList: thing.list
+        });
     }
 
     if (thing.isId &amp;&amp; thing.optional) {
-        throw new TypeError(
-            '"isId" and "optional" cannot both be true since ID properties are mandatory'
-        );
+        throw createError('UTC-ERECI10');
     }
 
-    if (
-        (thing.hashLink &amp;&amp; objType !== 'Reference') ||
-        (thing.idLink &amp;&amp; objType !== 'ReferenceToId')
-    ) {
-        throw new TypeError(
-            '"hashLink" and/or "idLink" is used, but links to ONE objects - versioned or' +
-                ' unversioned - must be done using the builtin "Reference" object type.\n' +
-                'rule: ' +
-                stringify(thing)
-        );
-    }
+    const referencePropCount = [
+        'referenceToObj',
+        'referenceToId',
+        'referenceToBlob',
+        'referenceToClob'
+    ].reduce(
+        (sum, prop) => (sum + thing[prop] === undefined ? 0 : 1),
+        0 // Initial value
+    );
 
-    // Checking against hashLink/idLink is unnecessary because they are disallowed above
-    if (thing.clobLink &amp;&amp; thing.blobLink) {
-        throw new TypeError('Only one of "clobLink" or "blobLink" can be true');
+    if (referencePropCount > 1) {
+        throw createError('UTC-ERECI12', {thing});
     }
 
     if (thing.name !== undefined &amp;&amp; thing.inheritFromNamedRule !== undefined) {
-        throw new TypeError('Only one of "name" or "inheritFromNamedRule" can be used in one rule');
+        throw createError('UTC-ERECI13');
     }
 
     if (
-        thing.referenceTo !== undefined &amp;&amp;
-        (!(thing.referenceTo instanceof Set) ||
+        thing.referenceToObj !== undefined &amp;&amp;
+        (!(thing.referenceToObj instanceof Set) ||
             // Should be &lt;OneObjectTypeNames | '*'> but we only test "string" to enable "lazy
             // recipe registration", when a type is mentioned that is not yet registered
-            !Array.from(thing.referenceTo).every(type => isString(type)))
+            !Array.from(thing.referenceToObj).every(type => isString(type)))
     ) {
-        throw new TypeError(
-            `Rule #${index}: "referenceTo" must be a Set of ONE object type strings or "*",\n` +
-                'but it is currently set to ' +
-                `${String(thing.referenceTo)} (${getObjTypeName(thing.referenceTo)})`
-        );
+        throw createError('UTC-ERECI14', {
+            index,
+            ref: thing.referenceToObj,
+            oName: getObjTypeName(thing.referenceToObj)
+        });
     }
 
     if (
-        thing.idReferenceTo !== undefined &amp;&amp;
-        (!(thing.idReferenceTo instanceof Set) ||
+        thing.referenceToId !== undefined &amp;&amp;
+        (!(thing.referenceToId instanceof Set) ||
             // Should be &lt;OneVersionedObjectTypes | '*'> but we only check for string
-            !Array.from(thing.idReferenceTo).every(type => isString(type)))
+            !Array.from(thing.referenceToId).every(type => isString(type)))
     ) {
-        throw new TypeError(
-            `Rule #${index}: "idReferenceTo" must be a Set of ONE object type strings or "*",\n` +
-                'but it is currently set to ' +
-                `${String(thing.idReferenceTo)} (${getObjTypeName(thing.idReferenceTo)})`
-        );
+        throw createError('UTC-ERECI15', {
+            index,
+            ref: thing.referenceToId,
+            refName: getObjTypeName(thing.referenceToId)
+        });
     }
 
-    if (thing.blobReference !== undefined &amp;&amp; typeof thing.blobReference !== 'boolean') {
-        throw new TypeError(
-            `Rule #${index}: "blobReference" must be boolean,\n` +
-                'but it is currently set to ' +
-                `${String(thing.blobReference)} (${getObjTypeName(thing.blobReference)})`
-        );
+    if (thing.referenceToBlob !== undefined &amp;&amp; typeof thing.referenceToBlob !== 'boolean') {
+        throw createError('UTC-ERECI16', {
+            index,
+            ref: thing.referenceToBlob,
+            refName: getObjTypeName(thing.referenceToBlob)
+        });
     }
 
-    if (thing.clobReference !== undefined &amp;&amp; typeof thing.clobReference !== 'boolean') {
-        throw new TypeError(
-            `Rule #${index}: "clobReference" must be boolean,\n` +
-                'but it is currently set to ' +
-                `${String(thing.clobReference)} (${getObjTypeName(thing.clobReference)})`
-        );
+    if (thing.referenceToClob !== undefined &amp;&amp; typeof thing.referenceToClob !== 'boolean') {
+        throw createError('UTC-ERECI17', {
+            index,
+            ref: thing.referenceToClob,
+            refName: getObjTypeName(thing.referenceToClob)
+        });
     }
 
     let refCount = 0;
 
-    for (const refType of ['referenceTo', 'blobReference', 'clobReference', 'idReferenceTo']) {
+    for (const refType of [
+        'referenceToObj',
+        'referenceToBlob',
+        'referenceToClob',
+        'referenceToId'
+    ]) {
         if (thing[refType] !== undefined) {
             refCount += 1;
         }
     }
 
     if (refCount > 1) {
-        throw new TypeError(
-            `Rule #${index}: Only one of "referenceTo", "blobReference", "clobReference", "idReferenceTo" can be used`
-        );
+        throw createError('UTC-ERECI18', {index});
     }
 
     if (thing.valueType !== undefined &amp;&amp; !JS_TYPE_STRINGS.has(thing.valueType as any)) {
-        throw new TypeError(
-            `Rule #${index}: optional "valueType" must be one of ` +
-                `${Array.from(JS_TYPE_STRINGS).join(',')} but is ${String(thing.valueType)}`
-        );
+        throw createError('UTC-ERECI19', {
+            index,
+            jsTypeString: JS_TYPE_STRINGS,
+            valueType: thing.valueType
+        });
     }
 
     if (thing.valueType === 'object' &amp;&amp; thing.list !== undefined) {
-        throw new TypeError(
-            `Rule #${index}: when "valueType" is "object" (i.e. JSON) also setting "list" ` +
-                'is useless: You get the entire array stored anyway, just as a single value (JSON); ' +
-                stringify(thing)
-        );
+        throw createError('UTC-ERECI20', {index, thing});
     }
 
     if (
@@ -681,14 +587,11 @@ function ensureRecipeRule(
         thing.valueType !== undefined &amp;&amp;
         thing.valueType !== 'string'
     ) {
-        throw new TypeError(
-            `Rule #${index}: "regexp" can only be used on properties with string values ` +
-                stringify(thing)
-        );
+        throw createError('UTC-ERECI21', {thing});
     }
 
     if (thing.regexp !== undefined &amp;&amp; getObjTypeName(thing.regexp) !== 'RegExp') {
-        throw new TypeError(`Rule #${index}: "regexp" is not a RegExp object` + stringify(thing));
+        throw createError('UTC-ERECI22', {index, thing});
     }
 
     // RECURSION: Rules for a nested object or an array of nested objects, depending on thing.list
@@ -702,11 +605,7 @@ function ensureRecipeRule(
             )
         )
     ) {
-        throw new TypeError(
-            `Rule #${index}: optional "rule" must be non-empty array of RecipeRule objects;\n` +
-                '  Property "rule": ' +
-                stringify(thing.rule)
-        );
+        throw createError('UTC-ERECI23', {index, rule: thing.rule});
     }
 
     // Still nested objects, but a different check to be able to give a more specific error
@@ -715,11 +614,11 @@ function ensureRecipeRule(
         Array.isArray(thing.rule) &amp;&amp;
         !Object.keys(thing).every(prop => ALLOWED_WITH_NESTED_RULES.has(prop as any))
     ) {
-        throw new TypeError(
-            `Rule #${index}: "rule" can only be combined with [${Array.from(
-                ALLOWED_WITH_NESTED_RULES
-            ).join(', ')}]; All keys: [${Object.keys(thing).join(', ')}]`
-        );
+        throw createError('UTC-ERECI24', {
+            index,
+            allowed: ALLOWED_WITH_NESTED_RULES,
+            thingKeys: Object.keys(thing)
+        });
     }
 
     return (thing as unknown) as RecipeRule;
@@ -747,7 +646,7 @@ function checkItempropsForDuplicates(rules: ReadonlyArray&lt;RecipeRule>): void 
     // anyway, and order does not matter
     for (const rule of rules) {
         if (seen.has(rule.itemprop)) {
-            throw new TypeError(`"${rule.itemprop}" found more than once in rules`);
+            throw createError('UTC-CIT1', {itemprop: rule.itemprop});
         }
 
         seen.add(rule.itemprop);
@@ -764,29 +663,27 @@ function checkItempropsForDuplicates(rules: ReadonlyArray&lt;RecipeRule>): void 
  * @static
  * @param {*} thing
  * @returns {Recipe} Returns the Recipe ONE object
- * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
+ * @throws {Error} Throws a Error when there is an error in the recipe that our
  * (incomplete) tests detect
  */
 export function ensureRecipeObj(thing: unknown): Recipe {
     if (!isObject(thing)) {
-        throw new TypeError(`Not an object but "${typeof thing}"`);
+        throw createError('UTC-ERCP1', {type: thing === null ? 'null' : typeof thing});
     }
 
     if (thing.type !== 'Recipe') {
-        throw new TypeError(`Not a "Recipe" object but "${String(thing.type)}"`);
+        throw createError('UTC-ERCP2', {type: thing.type});
     }
 
     const recipeName = thing.name;
 
     if (!isString(recipeName) || recipeName === '' || /[&lt;>\s]+/.test(recipeName)) {
         // Very basic check: We only guard against HTML-breaking characters "&lt;", ">" and whitespace
-        throw new TypeError(
-            `Type "${String(recipeName)}" must not be empty or contain &lt;, > or whitespace`
-        );
+        throw createError('UTC-ERCP3', {recipeName});
     }
 
     if (!Array.isArray(thing.rule)) {
-        throw new TypeError(`Recipe for "${recipeName}" must be array of RecipeRule`);
+        throw createError('UTC-ERCP4', {recipeName});
     }
 
     // Catch errors to add the whole recipe object to the error output. Otherwise the caller
@@ -803,6 +700,8 @@ export function ensureRecipeObj(thing: unknown): Recipe {
         checkItempropsForDuplicates(rules);
         findAllLinkedRules(rules);
     } catch (err) {
+        // No need to createError() here, this already is one and it has this function in its
+        // stack trace too. But the message thus far only has the one offending rule.
         err.message += ';\n  Recipe: ' + stringify(thing);
         throw err;
     }
@@ -814,7 +713,7 @@ export function ensureRecipeObj(thing: unknown): Recipe {
  * @static
  * @param {*} thing - Data e.g. from a network connection expected to be of format SHA256Hash[]
  * @returns {SHA256Hash[]} Returns the data now confirmed to be of type Array of SHA256Hash
- * @throws {TypeError} Throws a TypeError when the given data is not an array of (only) SHA-256
+ * @throws {Error} Throws a Error when the given data is not an array of (only) SHA-256
  * hashes
  */
 export function ensureArrayOfSHA256Hash(thing: unknown): SHA256Hash[] {
@@ -822,7 +721,7 @@ export function ensureArrayOfSHA256Hash(thing: unknown): SHA256Hash[] {
         return thing as SHA256Hash[];
     }
 
-    throw new TypeError('Expected Array&lt;{hash,boolean}>, got ' + stringify(thing));
+    throw createError('UTC-AHASH', {thing});
 }
 </code></pre>
         </article>
@@ -834,7 +733,7 @@ export function ensureArrayOfSHA256Hash(thing: unknown): SHA256Hash[] {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="errors.module_ts.html">errors</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

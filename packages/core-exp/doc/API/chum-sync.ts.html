@@ -117,7 +117,7 @@ export interface ChumSyncOptions {
     chumName: string;
     localInstanceName: string;
     remoteInstanceName: string;
-    personIdForAuthAtRemote: SHA256Hash;
+    personIdForAuthAtRemote: SHA256IdHash;
     secretForAuthAtRemote: SHA256Hash;
     keepRunning?: boolean;
     maxNotificationDelay?: number;
@@ -126,7 +126,8 @@ export interface ChumSyncOptions {
     idObjectsLatestOnly?: boolean;
 }
 
-import {Chum, Reference, ReferenceToBlob, SHA256Hash, WebsocketStatistics} from '@OneCoreTypes';
+import {AnyObject, Chum, SHA256IdHash, SHA256Hash, WebsocketStatistics} from '@OneCoreTypes';
+import {createError} from './errors';
 import {createChumExporter} from './chum-exporter';
 import {createChumImporter} from './chum-importer';
 import {createMessageBus} from './message-bus';
@@ -140,19 +141,16 @@ const MessageBus = createMessageBus('chum-sync');
 /**
  * Creates a function that lets importer and exporter and their submodules log received and sent
  * ONE objects directly to the prepared Chum object. There only are regular references since ID
- * references in objects cause the transfer of the actual object versions. The transfers need to be
- * added as "Reference" links in order to get reverse maps written from the linked objects back to
+ * references in objects cause the transfer of the actual object versions. The transfers are
+ * added as hash links in order to get reverse maps written from the linked objects back to
  * the Chum object.
  * @private
- * @param {Reference[]} objects
+ * @param {SHA256Hash[]} hashes
  * @returns {function(SHA256Hash)}
  */
-function createLogSentObjectFn(objects: Reference[]): (hash: SHA256Hash) => void {
+function createLogSentObjectFn(hashes: SHA256Hash[]): (hash: SHA256Hash) => void {
     return (hash: SHA256Hash): void => {
-        objects.push({
-            type: 'Reference',
-            hash
-        });
+        hashes.push(hash);
     };
 }
 
@@ -160,15 +158,12 @@ function createLogSentObjectFn(objects: Reference[]): (hash: SHA256Hash) => void
  * Creates a function that lets importer and exporter and their submodules log received and sent
  * BLOBs directly to the prepared Chum object.
  * @private
- * @param {ReferenceToBlob[]} blobs
+ * @param {SHA256Hash[]} blobs
  * @returns {function(SHA256Hash)}
  */
-function createLogSentBlobFn(blobs: ReferenceToBlob[]): (hash: SHA256Hash) => void {
+function createLogSentBlobFn(blobs: SHA256Hash[]): (hash: SHA256Hash) => void {
     return (hash: SHA256Hash): void => {
-        blobs.push({
-            type: 'ReferenceToBlob',
-            hash
-        });
+        blobs.push(hash);
     };
 }
 
@@ -179,8 +174,7 @@ function createLogSentBlobFn(blobs: ReferenceToBlob[]): (hash: SHA256Hash) => vo
  */
 function nrOfTotalLoggedTransfers(chumObj: Readonly&lt;Chum>): number {
     return ['AtoBObjects', 'BtoAObjects', 'AtoBOther', 'BtoAOther'].reduce(
-        // @ts-ignore - chumObj[prop] "Chum has no index signature"
-        (sum: number, prop: string): number => sum + chumObj[prop].length,
+        (sum, prop) => sum + (chumObj as AnyObject)[prop].length,
         0 // Initial value
     );
 }
@@ -216,7 +210,7 @@ export async function createObjects(
     }: ChumSyncOptions
 ): Promise&lt;VersionedObjectResult&lt;Chum>> {
     if (keepRunning &amp;&amp; !isFunction(getStopFunction)) {
-        throw new Error('Missing parameter getStopFunction (required when keepRunning=true)');
+        throw createError('CS-CRO1');
     }
 
     MessageBus.send(
@@ -287,7 +281,7 @@ export async function createObjects(
     // Result of the authentication service. The reason we want to get this right away instead
     // of letting the exporter return it at the end is in case of an error in the exporter
     // between now and then we already have that piece of data.
-    function logRemotePersonIdHash(idHash: SHA256Hash): void {
+    function logRemotePersonIdHash(idHash: SHA256IdHash): void {
         chumObj.person[1] = idHash;
     }
 
@@ -343,9 +337,6 @@ export async function createObjects(
         chumObj.highestRemoteTimestamp = highestRemoteTimestamp;
         chumObj.unacknowledged = exporterStats.sentWaitingForImporterAck;
     } catch (err) {
-        // For callbacks called after this point by still running asynchronous code
-        chumEnded = true;
-
         // POLICY DECISION
         // If nothing was transferred yet we don't bother writing a Chum object. As soon as
         // something was transferred we have to log it though, i.e. we write a Chum object and
@@ -359,6 +350,9 @@ export async function createObjects(
         // exporter but not both, if they both fail.
     } finally {
         MessageBus.send('log', 'ALMOST END of chum-sync, closing websocket');
+
+        // For callbacks called after this point by still running asynchronous code
+        chumEnded = true;
 
         // If it is not closed yet, close it. We expect to need this for the case when
         // keepRunning is false and we complete a full synchronization on both sides, i.e. both
@@ -383,9 +377,6 @@ export async function createObjects(
 
     MessageBus.send('log', 'END of chum-sync, writing new Chum object: ' + JSON.stringify(chumObj));
 
-    chumEnded = true;
-
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await WriteStorage.storeVersionedObject(chumObj);
 }
 </code></pre>
@@ -398,7 +389,7 @@ export async function createObjects(
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="errors.module_ts.html">errors</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
