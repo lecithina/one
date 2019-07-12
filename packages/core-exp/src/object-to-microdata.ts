@@ -195,8 +195,9 @@ export function getHashLinkTypefromRule(rule: RecipeRule): HashLinkType | void {
 }
 
 /**
- * Convert basic types - i.e. everything other than included ONE objects or nested objects - to
- * microdata. If a value is an object make sure the rule expects one.
+ * Called at the end of convertValue if the value is a basic type. It converts basic types - i.e.
+ * everything other than included ONE objects or nested objects - to microdata. If a value is an
+ * object make sure the rule expects one.
  * @private
  * @param {RecipeRule} rule - A rule **with inheritance already resolved** (property
  * `inheritFromNamedRule`)
@@ -229,7 +230,7 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: ReadonlyArray<any>
                 });
             }
 
-            // Our policy: Keep the function parameter immutable
+            // Our policy: Keep the function parameter immutable. Kind of cosmetic in this case.
             let newVal = val;
 
             // The rule must say this is an object (or the isTypeCorrect check above failed) -
@@ -280,6 +281,9 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: ReadonlyArray<any>
 }
 
 /**
+ * Called by convertObject and convertedNestedObject for each "itemprop" for which there is a
+ * rule. There may be such a property in the given object or not, here we deal with whatever we
+ * find, using the information in the recipe-rule which tells us what we are supposed to find.
  * @private
  * @param {RecipeRule} rule - Link to the recipe to use (defined in this module above). The rule
  * is expected to **have inheritance already resolved** (property `inheritFromNamedRule`)
@@ -340,6 +344,9 @@ function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
 }
 
 /**
+ * Nested objects are (plain JS) objects or arrays of objects on a property of the parent
+ * object. They are described by an array of {@link RecipeRule} objects in a recipe-rule for a
+ * given "itemprop" (object property).
  * @private
  * @param {OneObjectTypes} objects
  * @param {string} itemprop - This property is set for included objects assigned to a property
@@ -403,7 +410,9 @@ function convertNestedObjects(
  * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
  * @param {boolean} [makeIdObject=false] - If set to true only rules marked as ID-object rules are
- * used, so the resulting microdata can be used to calculate an ID hash.
+ * used and the special attribute "data-id-object="true"" us added to he object microdata's outer
+ * span tag, so the resulting microdata can be used to calculate an ID hash (it is not supposed
+ * to ever be saved, it is a purely ephemeral construct).
  * @returns {string}
  * @throws {(Error|Error)}
  */
