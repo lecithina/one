@@ -178,12 +178,6 @@ function isTypeCorrect(newVal: unknown, valueType: ValueTypeStrings = 'string'):
 }
 
 /**
- * Hash link type identifier strings returned by {@link getHashLinkTypefromRule}
- * @type {HashLinkType[]}
- */
-export const HashLinkTypeStrings = ['obj', 'id', 'clob', 'blob'] as const;
-
-/**
  * @static
  * @param {RecipeRule} rule
  * @returns {"obj" | "id" | "clob" | "blob" | void}
