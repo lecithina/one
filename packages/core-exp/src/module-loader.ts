@@ -284,7 +284,7 @@ async function loadModuleFromOneStorage(name: string): Promise<LoadModule> {
         throw createError('ML-LMFS1', {moduleObj});
     }
 
-    const {exports: moduleExports} = await loadScript(moduleObj.code.hash, name);
+    const {exports: moduleExports} = await loadScript(moduleObj.code, name);
 
     const result: LoadModule = {
         name,

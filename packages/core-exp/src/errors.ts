@@ -87,21 +87,23 @@ const ERRORS = {
     'M2J-PV1': 'Expected end tag $endStr not found at $nr',
     'M2J-PND1': 'Value for property "$itemprop" is missing but "optional" flag is not set',
     'M2J-PND2': 'Expected end-tag $endStr not found (position: $pos), Microdata: $html',
-    'M2J-PD1': 'Value for property "itemprop" is missing but "optional" flag is not set',
+    'M2J-PD1': 'Value for property "$itemprop" is missing but "optional" flag is not set',
     'M2J-PO1': 'Found no start and/or end tag',
     'M2J-PO2': 'Expected end-tag $endStr not found (position: $newPosition), Microdata: $html',
     'M2J-CONV1': 'Mandatory string parameter (HTML) missing',
     'M2J-CONV2': 'Failed to parse $nr characters',
 
     'M2IH-FET1': 'Did not find end tag; Starting from position $position in $html',
-    'M2IH-XID1': 'Did not find ID property "$actualRule.itemprop" in $microdata',
+    'M2IH-XID1': 'Did not find ID property "$itemprop" in $microdata',
 
     'M2O-PV1': 'Property "$itemprop" is not a valid hash: "$valueStr"',
     'M2O-PV2': 'Expected end tag $endStr not found at $position',
     'M2O-PV3': 'Value "$value" does not match RegExp $regexp',
     'M2O-PND1': 'Value for property "$itemprop" is missing, but there is no "optional" flag',
-    'M2O-PND2': 'Expected end-tag $endStr not found (position: $position), Microdata: $html',
-    'M2O-PD1': 'Value for property "$itemprop" is missing but there is no "optional" flag',
+    'M2O-PND2': 'Expected end-tag $endStr not found (position: $position); Microdata: $html',
+    'M2O-PD1':
+        'Value for property "$itemprop" is missing but there is no "optional" flag;\n' +
+        'Microdata: $html',
     'M2O-PHM1': 'Expected type $expectedType, got $type;\nMicrodata: $html',
     'M2O-PIH1': 'Parameter "itemprop" is undefined, html: $html',
     'M2O-PH1': 'This does not look like valid ONE microdata: $html',
@@ -113,7 +115,6 @@ const ERRORS = {
     'MB-CRMB1': 'Required parameter "moduleId"" missing',
     'MB-CRMBID1': 'Required parameter "moduleId"" missing',
 
-    'MEX-PV1': 'Property "$itemprop" is not a valid hash: "$val"',
     'MEX-PV2': 'Expected end tag $endStr not found at $pos',
     'MEX-PV3': 'Value "$value" does not match RegExp $regexp',
     'MEX-PND1': 'Value for property "$itemprop" is missing but "optional" flag is not set',
@@ -131,7 +132,12 @@ const ERRORS = {
     'MEX-PO2': 'Failed to parse $nr characters',
     'MEX-PEXPL1': 'Mandatory string parameter (HTML) missing',
 
-    'MIMP-FRH1': 'Parsing of included object at itemprop "$itemprop" ($pos) failed',
+    'MIMP-FRH1':
+        'Failed matching the data-type attribute of the "a" HTML tag for a hash link;\n' +
+        'itemprop: $itemprop, position: $position, microdata: $microdata"',
+    'MIMP-FRH5':
+        'Failed to parse a hash in the "a" HTML tag for a hash link;\n' +
+        'itemprop: $itemprop", position: $position, microdata: $microdata',
     'MIMP-GF10':
         'Impossible - This is not supposied to ever happen. Something is very wrong' +
         ' with the (micro)data the microdata-imploder or both. itemprop: $itemprop, reference:' +
@@ -152,7 +158,10 @@ const ERRORS = {
     'O2M-INCLOB':
         'Expected "$refType", got "$type": $objects\n' +
         'If this is an IMPLODED OBJECT explode it first',
-    'O2M-CBAS1': 'Value for itemprop "$itemprop" should be type "$type", Value: $val',
+    'O2M-CBAS0':
+        'Value for hash-link itemprop "$itemprop" should be SHA-256 hash (lower case hex 64 ' +
+        'characters), Value: $val',
+    'O2M-CBAS1': 'Value for itemprop "$itemprop" should be of type "$type", Value: $val',
     'O2M-CBAS2': 'Unexpected object as value for itemprop "$itemprop": ", Value: $val',
     'O2M-CBAS3': 'Property "$itemprop" is not a valid hash: "$val"',
     'O2M-CBAS4': 'Property "$itemprop" value "$val" does not match RegExp $regexp',
@@ -322,7 +331,6 @@ const ERRORS = {
 
     'UTC-EHASH': 'Value "$thing" is not a SHA-256 hash',
     'UTC-EREF': 'Value "$thing" is not a ONE Reference object',
-    'UTC-EIDREF': 'Value "$thing" is not a ONE ReferenceToId object',
     'UTC-RRP1': 'No "Recipe" recipe',
     'UTC-RRP2': 'Cannot find the nested RecipeRule objects array in Recipe recipe',
     'UTC-ERECI1': 'Not an object but "$type"',
@@ -335,27 +343,25 @@ const ERRORS = {
     'UTC-ERECI8': 'Rule #$index: mandatory "itemprop" must not contain <, > or whitespace',
     'UTC-ERECI9': '"list" must be one of undefined, $optVals but is $thingList',
     'UTC-ERECI10': '"isId" and "optional" cannot both be true since ID properties are mandatory',
-    'UTC-ERECI11':
-        '"hashLink" and/or "idLink" is used, but links to ONE objects - versioned' +
-        ' or unversioned - must be done using the builtin "Reference" object type.\n' +
-        'Rule: $thing',
-    'UTC-ERECI12': 'Only one of "clobLink" or "blobLink" can be true',
+    'UTC-ERECI12':
+        'Only one of "referenceToObj", "referenceToId", "referenceToBlob" or "referenceToClob" ' +
+        'can be used in one rule. Rule: $rule',
     'UTC-ERECI13': 'Only one of "name" or "inheritFromNamedRule" can be used in one rule',
     'UTC-ERECI14':
-        'Rule #$index: "referenceTo" must be a Set of ONE object type strings or "*",\n' +
+        'Rule #$index: "referenceToObj" must be a Set of ONE object type strings or "*",\n' +
         'but it is currently set to $ref ($oName)',
     'UTC-ERECI15':
-        'Rule #$index: "idReferenceTo" must be a Set of ONE object type strings or "*",\n' +
+        'Rule #$index: "referenceToId" must be a Set of ONE object type strings or "*",\n' +
         'but it is currently set to $ref ($refName)',
     'UTC-ERECI16':
-        'Rule #$index: "blobReference" must be boolean,\n' +
+        'Rule #$index: "referenceToBlob" must be boolean,\n' +
         'but it is currently set to  $ref ($refName)',
     'UTC-ERECI17':
-        'Rule #$index: "clobReference" must be boolean,\n' +
+        'Rule #$index: "referenceToClob" must be boolean,\n' +
         'but it is currently set to  $ref ($refName)',
     'UTC-ERECI18':
-        'Rule #$index: Only one of "referenceTo", "blobReference", "clobReference", ' +
-        '"idReferenceTo" can be used',
+        'Rule #$index: Only one of "referenceToObj", "referenceToBlob", "referenceToClob", ' +
+        '"referenceToId" can be used',
     'UTC-ERECI19':
         'Rule #$index: optional "valueType" must be one of $jsTypeStrings but is $valueType',
     'UTC-ERECI20':
@@ -400,10 +406,12 @@ export type ERROR_CODES = keyof typeof ERRORS;
  * @returns {string}
  */
 function txtReplace(msg: string, additionalProps: Readonly<Record<string, any>>): string {
-    return msg.replace(/\$([A-Za-z_0-9]+)/g, ($item, item) =>
+    return msg.replace(/\$([A-Za-z_0-9]+)/g, (_$item, item) =>
         isObject(additionalProps[item])
             ? stringify(additionalProps[item])
-            : additionalProps[item] || $item
+            : additionalProps[item] === undefined
+            ? 'undefined'
+            : additionalProps[item]
     );
 }
 

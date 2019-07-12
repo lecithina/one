@@ -10,7 +10,7 @@
  * @module
  */
 
-import {Access, IdAccess, ReferenceToId, SHA256Hash} from '@OneCoreTypes';
+import {Access, IdAccess, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {concatArrays, flat} from './util/function';
 import {getAllValuesLinkingMostCurrent, HashAndIdHashAndTimestamp} from './reverse-map-query';
@@ -23,16 +23,16 @@ import {isHash} from './util/type-checks';
  * Access object.
  * @static
  * @async
- * @param {SHA256Hash} personIdHash
+ * @param {SHA256IdHash} personIdHash
  * @param {(Access|IdAccess)} accessObj
  * @returns {Promise<boolean>} Returns `true` if the given Access object grants access to the
  * given Person ID, `false` otherwise
  */
 export async function isAccessObjectForPerson(
-    personIdHash: SHA256Hash,
+    personIdHash: SHA256IdHash,
     accessObj: Readonly<Access | IdAccess>
 ): Promise<boolean> {
-    if (accessObj.person.some((idRef: ReferenceToId): boolean => idRef.idHash === personIdHash)) {
+    if (accessObj.person.some(idRef => idRef === personIdHash)) {
         return true;
     }
 
@@ -41,7 +41,7 @@ export async function isAccessObjectForPerson(
     );
 
     for (const {idHash} of groupHashes) {
-        if (accessObj.group.some((idRef: ReferenceToId): boolean => idRef.idHash === idHash)) {
+        if (accessObj.group.some(idRef => idRef === idHash)) {
             return true;
         }
     }
@@ -59,7 +59,9 @@ export async function isAccessObjectForPerson(
  * @returns {Promise<HashAndIdHashAndTimestamp[]>} Array of `{hash, idHash, timestamp}`
  * objects
  */
-export async function findForGroup(groupIdHash: SHA256Hash): Promise<HashAndIdHashAndTimestamp[]> {
+export async function findForGroup(
+    groupIdHash: SHA256IdHash
+): Promise<HashAndIdHashAndTimestamp[]> {
     return concatArrays(
         await getAllValuesLinkingMostCurrent(groupIdHash + '.I.to.Access'),
         await getAllValuesLinkingMostCurrent(groupIdHash + '.I.to.AccessMutable'),
@@ -75,7 +77,7 @@ export async function findForGroup(groupIdHash: SHA256Hash): Promise<HashAndIdHa
  * in the Access object's version map).
  * @static
  * @async
- * @param {SHA256Hash} personIdHash - The ID hash of a Person object
+ * @param {SHA256IdHash} personIdHash - The ID hash of a Person object
  * @param {number} [createdAfter] - Optional numeric timestamp to only list Access objects created
  * later than this if they are of type `Access`, i.e. they point to an immutable graph without
  * ID object links. The timestamp is not used for access objects of type 'AccessMutable', since
@@ -85,7 +87,7 @@ export async function findForGroup(groupIdHash: SHA256Hash): Promise<HashAndIdHa
  * objects
  */
 export async function findForPerson(
-    personIdHash: SHA256Hash,
+    personIdHash: SHA256IdHash,
     createdAfter?: number
 ): Promise<HashAndIdHashAndTimestamp[]> {
     if (!isHash(personIdHash)) {

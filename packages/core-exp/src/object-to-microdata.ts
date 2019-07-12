@@ -59,6 +59,12 @@
  * @module
  */
 
+/**
+ * Hash link type identifier strings returned by {@link getHashLinkTypefromRule}
+ * @typedef {'obj'|'id'|'clob'|'blob'} HashLinkTypeStrings
+ */
+export type HashLinkType = 'obj' | 'id' | 'clob' | 'blob';
+
 import {OneIdObjectTypes, OneObjectTypes, RecipeRule, ValueTypeStrings} from '@OneCoreTypes';
 import {createError} from './errors';
 import {getRecipe, resolveRuleInheritance} from './object-recipes';
@@ -87,8 +93,6 @@ import {getObjTypeName, isHash, isObject} from './util/type-checks';
  */
 export const ID_OBJECT_ATTR = 'data-id-object="true"';
 
-const REFERENCE = 'Reference';
-const REFERENCE_TO_ID = 'ReferenceToId';
 const BASE_TYPES = new Set(['string', 'number', 'boolean']);
 
 /**
@@ -135,58 +139,6 @@ export function maybeSortAndCreateString(
 }
 
 /**
- * Convert an array of ONE object(s) of the type(s) specified in rule.referenceTo (for directly
- * included objects) or in rule.referenceTo (for imploded reference objects) to microdata. Test
- * each value if it violates the types specified in the rule.
- * @private
- * @param {RecipeRule} rule - A rule **with inheritance already resolved** (property
- * `inheritFromNamedRule`)
- * @param {OneObjectTypes[]} objects
- * @returns {string} microdata (HTML)
- * @throws {Error}
- */
-function convertIncludedObject(
-    rule: Readonly<RecipeRule>,
-    objects: ReadonlyArray<OneObjectTypes>
-): string {
-    return maybeSortAndCreateString(
-        // Just how we sort does not matter at all, as long as it is consistent. Sorting the
-        // strings created from the value instead of the value is _far_ easier! Without sorting
-        // the same set of value can lead to different ONE objects and different crypto-hashes.
-        // MailParser, for example, delivers the list of To: addresses of an email in a
-        // different order each time it is called - on the same email. Since we can't rely on
-        // the order within arrays given to us we just sort here.
-        objects.map(obj => {
-            // Test the type of imploded-representation objects replacing a "Reference"
-            // object: Either it is the "Reference" object itself, or one of the types it
-            // can point to.
-            // !rule.referenceTo.has('*') && !rule.referenceTo.has(obj.type)
-            if (rule.referenceTo instanceof Set && obj.type !== REFERENCE) {
-                throw createError('O2M-INCLOB', {refType: REFERENCE, type: obj.type, objects});
-            }
-
-            // Test the type of imploded-representation objects replacing a "Reference"
-            // object: Either it is the "Reference" object itself, or one of the types it
-            // can point to.
-            // !rule.idReferenceTo.has('*') && !rule.idReferenceTo.has(obj.type)
-            if (rule.idReferenceTo instanceof Set && obj.type !== REFERENCE_TO_ID) {
-                throw createError('O2M-INCLOB', {
-                    refType: REFERENCE_TO_ID,
-                    type: obj.type,
-                    objects
-                });
-            }
-
-            // Recursion: Call the function that called the function that called us for the
-            // included object. An itemprop="..." attribute will be added to its outer <span>
-            // tag.
-            return convertObject(obj, rule.itemprop);
-        }),
-        rule.list !== ORDERED_BY.APP
-    );
-}
-
-/**
  * Checks that the value of an object property fits the ONE object's recipe's `valueType` property,
  * or `string` if no `valueType` was specified in the recipe.
  * @private
@@ -226,6 +178,29 @@ function isTypeCorrect(newVal: unknown, valueType: ValueTypeStrings = 'string'):
 }
 
 /**
+ * Hash link type identifier strings returned by {@link getHashLinkTypefromRule}
+ * @type {HashLinkType[]}
+ */
+export const HashLinkTypeStrings = ['obj', 'id', 'clob', 'blob'] as const;
+
+/**
+ * @static
+ * @param {RecipeRule} rule
+ * @returns {"obj" | "id" | "clob" | "blob" | void}
+ */
+export function getHashLinkTypefromRule(rule: RecipeRule): HashLinkType | void {
+    return rule.referenceToObj instanceof Set
+        ? 'obj'
+        : rule.referenceToId instanceof Set
+        ? 'id'
+        : rule.referenceToBlob === true
+        ? 'blob'
+        : rule.referenceToClob === true
+        ? 'clob'
+        : undefined;
+}
+
+/**
  * Convert basic types - i.e. everything other than included ONE objects or nested objects - to
  * microdata. If a value is an object make sure the rule expects one.
  * @private
@@ -236,12 +211,23 @@ function isTypeCorrect(newVal: unknown, valueType: ValueTypeStrings = 'string'):
  * @throws {Error}
  */
 function convertBasicType(rule: Readonly<RecipeRule>, values: ReadonlyArray<any>): string {
+    const hashLinkType = getHashLinkTypefromRule(rule);
+
     return maybeSortAndCreateString(
         values.map(val => {
-            // After this check we don't need to look at the actual type of the value any more,
-            // because we will already have established that they are of the type expected for
-            // the given rule (the given itemprop)
-            if (!isTypeCorrect(val, rule.valueType)) {
+            if (hashLinkType) {
+                // Check hash format validity: While this is an additional cost writing a string
+                // that is not a hash would only get caught with an obscure "could not parse" error
+                // when trying to read such an object, because the microdata-to-object parser
+                // expects these links to be of exactly the fixed size of a hash (64 characters for
+                // SHA-256).
+                if (!isHash(val)) {
+                    throw createError('O2M-CBAS0', {itemprop: rule.itemprop, val});
+                }
+            } else if (!isTypeCorrect(val, rule.valueType)) {
+                // After this check we don't need to look at the actual type of the value any more,
+                // because we will already have established that they are of the type expected for
+                // the given rule (the given itemprop)
                 throw createError('O2M-CBAS1', {
                     itemprop: rule.itemprop,
                     type: rule.valueType ? rule.valueType : 'string',
@@ -276,20 +262,6 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: ReadonlyArray<any>
                 }
             }
 
-            // Check hash format validity: While this is an additional cost writing a string that
-            // is not a hash would only get caught with an obscure "could not parse" error when
-            // trying to read such an object, because the microdata-to-object parser expects these
-            // links to be of exactly the fixed size of a hash (64 characters for SHA-256).
-            if (
-                (rule.hashLink || rule.idLink || rule.clobLink || rule.blobLink) &&
-                !isHash(newVal)
-            ) {
-                throw createError('O2M-CBAS3', {
-                    itemprop: rule.itemprop,
-                    val: newVal
-                });
-            }
-
             if (
                 rule.regexp !== undefined &&
                 // Skip RegExp test if the value is optional and undefined
@@ -305,8 +277,8 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: ReadonlyArray<any>
             newVal = escapeForHtml(newVal);
 
             // Example: property "hash" in a Reference object should become a link
-            return rule.makeHref
-                ? `<a itemprop="${rule.itemprop}" href="${newVal}">${newVal}</a>`
+            return hashLinkType
+                ? `<a itemprop="${rule.itemprop}" data-type="${hashLinkType}" href="${newVal}">${newVal}</a>`
                 : `<span itemprop="${rule.itemprop}">${newVal}</span>`;
         }),
         rule.list !== ORDERED_BY.APP
@@ -357,21 +329,8 @@ function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
         newValues = [newValues];
     }
 
-    // If rule.[id]referenceTo is not a Set object just let it crash and burn - such an error of
-    // broken recipe rule-sets should only happen during development.
-    if (
-        rule.referenceTo instanceof Set ||
-        rule.idReferenceTo instanceof Set ||
-        rule.blobReference ||
-        rule.clobReference
-    ) {
-        // Include another ONE object. We expect the value to be an array of objects of the
-        // types given in the rule.
-        return convertIncludedObject(rule, newValues);
-    }
-
     if (Array.isArray(rule.rule)) {
-        // Similar to "referenceTo", but instead of the rules of another ONE object the rules
+        // Similar to "referenceToObj", but instead of the rules of another ONE object the rules
         // are included in our own recipe, and the included object has no "type"
         return convertNestedObjects(
             newValues,

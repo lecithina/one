@@ -43,7 +43,7 @@ export const RECIPES: ReadonlyArray<Recipe> = [
             },
             {
                 itemprop: 'reference',
-                referenceTo: new Set(['*']),
+                referenceToObj: new Set(['*']),
                 list: ORDERED_BY.ONE,
                 optional: true
             },
@@ -59,7 +59,7 @@ export const RECIPES: ReadonlyArray<Recipe> = [
                     },
                     {
                         itemprop: 'nestedReference1',
-                        referenceTo: new Set(['*']),
+                        referenceToObj: new Set(['*']),
                         list: ORDERED_BY.ONE
                     }
                 ]
@@ -74,7 +74,7 @@ export const RECIPES: ReadonlyArray<Recipe> = [
                     },
                     {
                         itemprop: 'nestedReference2',
-                        referenceTo: new Set(['*']),
+                        referenceToObj: new Set(['*']),
                         list: ORDERED_BY.ONE
                     }
                 ]
@@ -135,20 +135,20 @@ export const RECIPES: ReadonlyArray<Recipe> = [
             },
             {
                 itemprop: 'from',
-                idReferenceTo: new Set(['Person']),
+                referenceToId: new Set(['Person']),
                 // It is indeed possible for an email to have more than one From address.
                 list: ORDERED_BY.ONE,
                 optional: true
             },
             {
                 itemprop: 'to',
-                idReferenceTo: new Set(['Person']),
+                referenceToId: new Set(['Person']),
                 list: ORDERED_BY.ONE,
                 optional: true
             },
             {
                 itemprop: 'cc',
-                idReferenceTo: new Set(['Person']),
+                referenceToId: new Set(['Person']),
                 list: ORDERED_BY.ONE,
                 optional: true
             },
@@ -163,23 +163,23 @@ export const RECIPES: ReadonlyArray<Recipe> = [
             },
             {
                 itemprop: 'html',
-                clobReference: true,
+                referenceToClob: true,
                 optional: true
             },
             {
                 itemprop: 'text',
-                blobReference: true,
+                referenceToBlob: true,
                 optional: true
             },
             {
                 itemprop: 'attachment',
-                blobReference: true,
+                referenceToBlob: true,
                 list: ORDERED_BY.ONE,
                 optional: true
             },
             {
                 itemprop: 'rawEmail',
-                blobReference: true,
+                referenceToBlob: true,
                 optional: true
             }
         ]
@@ -259,7 +259,7 @@ export const RECIPES: ReadonlyArray<Recipe> = [
             },
             {
                 itemprop: 'mailbox',
-                idReferenceTo: new Set(['OneTest$Mailbox']),
+                referenceToId: new Set(['OneTest$Mailbox']),
                 list: ORDERED_BY.ONE,
                 optional: true
             }
@@ -283,12 +283,12 @@ export const RECIPES: ReadonlyArray<Recipe> = [
             },
             {
                 itemprop: 'uidEmailBlobMap',
-                referenceTo: new Set(['OneTest$KeyValueMap']),
+                referenceToObj: new Set(['OneTest$KeyValueMap']),
                 optional: true
             },
             {
                 itemprop: 'email',
-                referenceTo: new Set(['OneTest$Email']),
+                referenceToObj: new Set(['OneTest$Email']),
                 list: ORDERED_BY.ONE,
                 optional: true
             }
@@ -300,31 +300,31 @@ export const RECIPES: ReadonlyArray<Recipe> = [
         rule: [
             {
                 itemprop: 'versionedRef',
-                referenceTo: new Set(['*']),
+                referenceToObj: new Set(['*']),
                 list: ORDERED_BY.ONE,
                 optional: true
             },
             {
                 itemprop: 'unversionedRef',
-                referenceTo: new Set(['*']),
+                referenceToObj: new Set(['*']),
                 list: ORDERED_BY.ONE,
                 optional: true
             },
             {
                 itemprop: 'idRef',
-                idReferenceTo: new Set(['*']),
+                referenceToId: new Set(['*']),
                 list: ORDERED_BY.ONE,
                 optional: true
             },
             {
                 itemprop: 'clob',
-                clobReference: true,
+                referenceToClob: true,
                 list: ORDERED_BY.ONE,
                 optional: true
             },
             {
                 itemprop: 'blob',
-                blobReference: true,
+                referenceToBlob: true,
                 list: ORDERED_BY.ONE,
                 optional: true
             }
@@ -340,31 +340,31 @@ export const RECIPES: ReadonlyArray<Recipe> = [
             },
             {
                 itemprop: 'versionedRef',
-                referenceTo: new Set(['*']),
+                referenceToObj: new Set(['*']),
                 list: ORDERED_BY.APP,
                 optional: true
             },
             {
                 itemprop: 'unversionedRef',
-                referenceTo: new Set(['*']),
+                referenceToObj: new Set(['*']),
                 list: ORDERED_BY.APP,
                 optional: true
             },
             {
                 itemprop: 'idRef',
-                idReferenceTo: new Set(['*']),
+                referenceToId: new Set(['*']),
                 list: ORDERED_BY.APP,
                 optional: true
             },
             {
                 itemprop: 'clob',
-                clobReference: true,
+                referenceToClob: true,
                 list: ORDERED_BY.APP,
                 optional: true
             },
             {
                 itemprop: 'blob',
-                blobReference: true,
+                referenceToBlob: true,
                 list: ORDERED_BY.APP,
                 optional: true
             }
@@ -380,7 +380,7 @@ export const RECIPES: ReadonlyArray<Recipe> = [
             },
             {
                 itemprop: 'child',
-                referenceTo: new Set(['OneTest$Matryoschka']),
+                referenceToObj: new Set(['OneTest$Matryoschka']),
                 list: ORDERED_BY.ONE,
                 optional: true
             }
@@ -394,7 +394,7 @@ export const RECIPES: ReadonlyArray<Recipe> = [
             {
                 itemprop: 'id1',
                 isId: true,
-                referenceTo: new Set(['Person']),
+                referenceToObj: new Set(['Person']),
                 list: ORDERED_BY.ONE
             },
             // To be able to test references hidden in nested objects
@@ -405,7 +405,7 @@ export const RECIPES: ReadonlyArray<Recipe> = [
             //     rule: [
             //         {
             //             itemprop: 'inner',
-            //             referenceTo: new Set(['Person']),
+            //             referenceToObj: new Set(['Person']),
             //             list: ORDERED_BY.ONE
             //         }
             //     ]
@@ -452,7 +452,7 @@ export const RECIPES: ReadonlyArray<Recipe> = [
             },
             {
                 itemprop: 'data',
-                clobReference: true
+                referenceToClob: true
             }
         ]
     },
@@ -466,7 +466,7 @@ export const RECIPES: ReadonlyArray<Recipe> = [
             },
             {
                 itemprop: 'data',
-                blobReference: true
+                referenceToBlob: true
             }
         ]
     },

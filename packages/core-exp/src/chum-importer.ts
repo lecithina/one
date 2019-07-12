@@ -10,7 +10,7 @@
  * @module
  */
 
-import {Recipe, SHA256Hash} from '@OneCoreTypes';
+import {Recipe, SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {AccessibleObjectsEventData, MESSAGE_TYPES} from './chum-base';
 import {createRequestFunctions, ImporterRequestFunctions} from './chum-importer-request-functions';
@@ -173,7 +173,7 @@ export async function createChumImporter({
     logSavedObject: (hash: SHA256Hash) => void;
     logSavedBlob: (hash: SHA256Hash) => void;
     logError: (err: Error) => void;
-    personIdForAuthAtRemote: SHA256Hash;
+    personIdForAuthAtRemote: SHA256IdHash;
     secretForAuthAtRemote: SHA256Hash;
     highestRemoteTimestamp?: number;
     keepRunning?: boolean;

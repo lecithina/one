@@ -18,7 +18,7 @@
 export type ChumOnAuthenticatedOpts = {
     WebsocketObj: WebsocketPromisifierAPI;
     exporterTracker: TrackingPromiseObj<void>;
-    authenticationTracker: TrackingPromiseObj<SHA256Hash>;
+    authenticationTracker: TrackingPromiseObj<SHA256IdHash>;
     findObjectsTracker: TrackingPromiseObj<void>;
     exporterStats: ExporterStats;
     logSentObject: (hash: SHA256Hash) => void;
@@ -27,7 +27,7 @@ export type ChumOnAuthenticatedOpts = {
     localKeepRunningSetting: boolean;
 };
 
-import {AnyFunction, SHA256Hash} from '@OneCoreTypes';
+import {AnyFunction, SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
 import {MESSAGE_TYPES} from './chum-base';
 import {ExporterStats} from './chum-exporter';
 import {createFindAccessibleObjects} from './chum-exporter-find-objects';
@@ -72,8 +72,8 @@ export function createOnAuthenticatedFn({
     logSentBlob,
     logError,
     localKeepRunningSetting
-}: ChumOnAuthenticatedOpts): (hash: SHA256Hash) => void {
-    return (remotePersonIdHash: SHA256Hash): void => {
+}: ChumOnAuthenticatedOpts): (hash: SHA256IdHash) => void {
+    return (remotePersonIdHash: SHA256IdHash): void => {
         MessageBus.send('log', 'onAuthenticated: ' + remotePersonIdHash);
 
         // The remote instance gets only one chance to call the authentication service

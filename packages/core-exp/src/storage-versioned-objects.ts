@@ -15,7 +15,8 @@ import {
     OneVersionedObjectInterfaces,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
-    SHA256Hash
+    SHA256Hash,
+    SHA256IdHash
 } from '@OneCoreTypes';
 import {createError} from './errors';
 import {extractIdObject} from './microdata-to-id-hash';
@@ -110,10 +111,10 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 
     // This is the ID hash of the object, not the hash of the object. The version map that
     // stores the hashes of all versions of this object is stored using this hash as map name.
-    const objId = await createCryptoHash(
+    const objId = ((await createCryptoHash(
         // This is a string: We know we have a versioned object so we will not get undefined
         extractIdObject(objMicrodata) as string
-    );
+    )) as unknown) as SHA256IdHash;
 
     // THE MAIN STEP. If this object already exists the promise will be *rejected* with an
     // error, so subsequent "then()" steps chained to this one below are not executed. We don't
@@ -156,19 +157,19 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 }
 
 // OVERLOADED DEFINITIONS for this functions different parameter options
-export function getObjectByIdHash(idHash: SHA256Hash): Promise<VersionedObjectResult>;
+export function getObjectByIdHash(idHash: SHA256IdHash): Promise<VersionedObjectResult>;
 export function getObjectByIdHash(
-    idHash: SHA256Hash,
+    idHash: SHA256IdHash,
     type: '*',
     index?: number
 ): Promise<VersionedObjectResult>;
 export function getObjectByIdHash<K extends OneVersionedObjectTypeNames>(
-    idHash: SHA256Hash,
+    idHash: SHA256IdHash,
     type: K,
     index?: number
 ): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[K]>>;
 export function getObjectByIdHash<K extends OneVersionedObjectTypeNames>(
-    idHash: SHA256Hash,
+    idHash: SHA256IdHash,
     type: K[],
     index?: number
 ): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[K]>>;
@@ -194,7 +195,7 @@ export function getObjectByIdHash<K extends OneVersionedObjectTypeNames>(
  * is of the wrong type.
  */
 export async function getObjectByIdHash(
-    idHash: SHA256Hash,
+    idHash: SHA256IdHash,
     type: any | any[] = '*',
     index: number = -1
 ): Promise<VersionedObjectResult> {

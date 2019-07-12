@@ -26,7 +26,7 @@
  * Follow https://bugs.chromium.org/p/v8/issues/detail?id=9443
  */
 
-import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {OneUnversionedObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {constants, promises} from 'fs';
 import {join} from 'path';
 
@@ -139,7 +139,7 @@ async function fileExists(file: string): Promise<boolean> {
  * check anyway.
  * @static
  * @async
- * @param {SHA256Hash} instanceIdHash
+ * @param {SHA256IdHash} instanceIdHash
  * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
  * created, including all directories. If `false` and the instance does not exist the promise is
  * rejected with an error.
@@ -151,7 +151,7 @@ async function fileExists(file: string): Promise<boolean> {
  * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
 export async function initStorage(
-    instanceIdHash: SHA256Hash,
+    instanceIdHash: SHA256IdHash,
     createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     directory?: string
@@ -429,7 +429,7 @@ export async function exists(
 /**
  * @static
  * @async
- * @returns {Promise<string[]>}
+ * @returns {Promise<SHA256Hash[]>}
  */
 export async function listAllObjectHashes(): Promise<SHA256Hash[]> {
     // See the note at the top about the use of .catch()
@@ -441,13 +441,13 @@ export async function listAllObjectHashes(): Promise<SHA256Hash[]> {
 /**
  * @static
  * @async
- * @returns {Promise<string[]>}
+ * @returns {Promise<SHA256IdHash[]>}
  */
-export async function listAllIdHashes(): Promise<SHA256Hash[]> {
+export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
     // See the note at the top about the use of .catch()
     return (await readdir(STORAGE_DIR['version-maps']).catch((err: NodeJS.ErrnoException) => {
         throw createError('SB-LIH', err);
-    })) as SHA256Hash[];
+    })) as SHA256IdHash[];
 }
 
 /**

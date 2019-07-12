@@ -11,13 +11,13 @@
  */
 
 /**
- * Pair of arrays of ID object references `[ReferenceToId[], ReferenceToId[]]`
+ * Pair of arrays of ID object hash links `[SHA256IdHash[], SHA256IdHash[]]`
  * @private
- * @typedef {ReferenceToId[][]} PersonAndGroupIdRefs
+ * @typedef {SHA256IdHash[][]} PersonAndGroupIdRefs
  */
-type PersonAndGroupIdRefs = [ReferenceToId[], ReferenceToId[]];
+type PersonAndGroupIdRefs = [SHA256IdHash[], SHA256IdHash[]];
 
-import {Access, IdAccess, ReferenceToId, SHA256Hash} from '@OneCoreTypes';
+import {Access, IdAccess, SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {
     createStopIteratorError,
@@ -27,7 +27,7 @@ import {
 import {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage';
 import {SET_ACCESS_MODE} from './storage-base-common';
 import {getObjectByIdObj} from './storage-versioned-objects';
-import {ensureReferenceObject, ensureReferenceToIdect, isReferenceToId} from './util/type-checks';
+import {ensureHash, isHash} from './util/type-checks';
 
 /**
  * @private
@@ -45,7 +45,7 @@ function stopIteratorIfIdLinkFound({links}: IteratorCbParam): void {
 /**
  * @private
  * @param {SetAccessParam} accessRequest
- * @returns {PersonAndGroupIdRefs} Returns a *pair* of `ReferenceToId[]` for person and
+ * @returns {PersonAndGroupIdRefs} Returns a *pair* of `SHA256IdHash[]` for person and
  * group, defaulting to an empty array if they are missing from the given input parameters
  * @throws {Error} If there are missing oir conflicting parameters a `Error` is thrown
  */
@@ -66,17 +66,17 @@ function checkParams(accessRequest: SetAccessParam): PersonAndGroupIdRefs {
     }
 
     if (accessRequest.object !== undefined) {
-        ensureReferenceObject(accessRequest.object);
+        ensureHash(accessRequest.object);
     }
 
     if (accessRequest.id !== undefined) {
-        ensureReferenceToIdect(accessRequest.id);
+        ensureHash(accessRequest.id);
     }
 
-    const personIdRefs: ReferenceToId[] =
+    const personIdRefs: SHA256IdHash[] =
         accessRequest.person === undefined ? [] : accessRequest.person;
 
-    const groupIdRefs: ReferenceToId[] =
+    const groupIdRefs: SHA256IdHash[] =
         accessRequest.group === undefined ? [] : accessRequest.group;
 
     // NOTE: An empty array is allowed! This creates an Access objects without any grants, which
@@ -88,7 +88,7 @@ function checkParams(accessRequest: SetAccessParam): PersonAndGroupIdRefs {
     if (
         !Array.isArray(personIdRefs) ||
         !Array.isArray(groupIdRefs) ||
-        !personIdRefs.concat(groupIdRefs).every((item: unknown): boolean => isReferenceToId(item))
+        !personIdRefs.concat(groupIdRefs).every((item: unknown): boolean => isHash(item))
     ) {
         throw createError('ACC-CP4', {accessRequest});
     }
@@ -146,7 +146,7 @@ async function setAccessForOneObject(
 
     if (accessRequest.object !== undefined) {
         accessObj = {
-            type: (await graphHasIdLinks(accessRequest.object.hash)) ? 'AccessMutable' : 'Access',
+            type: (await graphHasIdLinks(accessRequest.object)) ? 'AccessMutable' : 'Access',
             object: accessRequest.object,
             person: personIdRefs,
             group: groupIdRefs
@@ -199,34 +199,14 @@ async function setAccessForOneObject(
  *     },
  *     [
  *         {
- *             object: {
- *                 type: 'Reference',
- *                 hash: objectHash
- *             },
- *             person: [
- *                 {
- *                     type: 'ReferenceToId',
- *                     id: personIdHash
- *                 },
- *                 {
- *                     type: 'ReferenceToId',
- *                     id: anotherPersonIdHash
- *                 }
- *             ],
+ *             object: objectHash,
+ *             person: [personIdHash, anotherPersonIdHash],
  *             group: [],
  *             mode: Storage.SET_ACCESS_MODE.ADD
  *         },
  *         {
- *             object: {
- *                 type: 'Reference',
- *                 hash: objectHash
- *             },
- *             person: [
- *                 {
- *                     type: 'ReferenceToId',
- *                     id: personIdHash
- *                 }
- *             ],
+ *             object: objectHash,
+ *             person: personIdHash,
  *             group: [],
  *             mode: Storage.SET_ACCESS_MODE.REPLACE
  *         }

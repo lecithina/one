@@ -21,7 +21,7 @@
  * platform-independent.
  */
 
-import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {OneUnversionedObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from '../errors';
 import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
 import {
@@ -169,7 +169,7 @@ function fileExists(file: string): Promise<boolean> {
  * check anyway.
  * @static
  * @async
- * @param {SHA256Hash} instanceIdHash
+ * @param {SHA256IdHash} instanceIdHash
  * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
  * created, including all directories. If `false` and the instance does not exist the promise is
  * rejected with an error.
@@ -180,7 +180,7 @@ function fileExists(file: string): Promise<boolean> {
  * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
 export async function initStorage(
-    instanceIdHash: SHA256Hash,
+    instanceIdHash: SHA256IdHash,
     createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     directory?: string
@@ -489,7 +489,7 @@ export function exists(filename: string, type: StorageDirTypes = 'objects'): Pro
 
 /**
  * @static
- * @returns {Promise<string[]>}
+ * @returns {Promise<SHA256Hash[]>}
  */
 export function listAllObjectHashes(): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject) => {
@@ -508,9 +508,9 @@ export function listAllObjectHashes(): Promise<SHA256Hash[]> {
 
 /**
  * @static
- * @returns {Promise<string[]>}
+ * @returns {Promise<SHA256IdHash[]>}
  */
-export function listAllIdHashes(): Promise<SHA256Hash[]> {
+export function listAllIdHashes(): Promise<SHA256IdHash[]> {
     return new Promise((resolve, reject) => {
         readdir(STORAGE_DIR['version-maps'], (err, files) => {
             if (err) {
@@ -518,7 +518,7 @@ export function listAllIdHashes(): Promise<SHA256Hash[]> {
             } else {
                 resolve(
                     // No checks: We assume the storage state to be normal.
-                    files as SHA256Hash[]
+                    files as SHA256IdHash[]
                 );
             }
         });

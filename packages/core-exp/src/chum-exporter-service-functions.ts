@@ -34,7 +34,7 @@ export type SendBlobFn = (data: unknown, encoding?: unknown) => Promise<SimpleRe
 export type SendObjectFn = (data: unknown) => Promise<string>;
 export type AcknowledgeFn = (data: unknown) => void;
 
-import {SHA256Hash} from '@OneCoreTypes';
+import {SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {FindAccessibleObjectsFn} from './chum-exporter-find-objects';
 import {createMessageBus} from './message-bus';
@@ -48,6 +48,7 @@ import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
 import {
     ensureArrayOfSHA256Hash,
     ensureHash,
+    ensureIdHash,
     isEncoding,
     isNumber,
     isObject,
@@ -70,7 +71,7 @@ const MessageBus = createMessageBus('chum-exporter-service-functions');
  * authentication of the remote Chum importer
  */
 export function createAuthenticateFn(
-    onAuthenticated: (personIdHash: SHA256Hash) => void
+    onAuthenticated: (personIdHash: SHA256IdHash) => void
 ): AuthenticateFn {
     return async (
         data: unknown, // expecting SHA256Hash (Person ID hash)
@@ -78,7 +79,7 @@ export function createAuthenticateFn(
     ): Promise<void> => {
         // RECEIVES NETWORK DATA
         // No need to check "passwordHash" because we compare it to the secret
-        const personIdHash = ensureHash(data);
+        const personIdHash = ensureIdHash(data);
 
         MessageBus.send('log', 'AUTHENTICATE: ' + personIdHash + ' with ' + String(secret));
 
@@ -179,9 +180,7 @@ export function createRunFindAccessibleObjectsFn(
  * @returns {function(string):string} Returns a function that takes a ONE object type string
  * and returns a ONE Recipe object in microdata form
  */
-export function createSendRecipeFn(
-    logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void
-): SendRecipeFn {
+export function createSendRecipeFn(logSentObject: (hash: SHA256Hash) => void): SendRecipeFn {
     return async (type: unknown): Promise<string> => {
         MessageBus.send('log', 'SEND-RECIPE: ' + JSON.stringify(type));
 
@@ -208,7 +207,7 @@ export function createSendRecipeFn(
         const recipeHash = await getNthVersionMapHash(recipeIdHash);
         const microdata = await readUTF8TextFile(recipeHash);
 
-        logSentObject(recipeHash, recipeIdHash);
+        logSentObject(recipeHash);
 
         return microdata;
     };

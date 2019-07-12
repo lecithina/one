@@ -89,7 +89,7 @@ export interface ChumSyncOptions {
     chumName: string;
     localInstanceName: string;
     remoteInstanceName: string;
-    personIdForAuthAtRemote: SHA256Hash;
+    personIdForAuthAtRemote: SHA256IdHash;
     secretForAuthAtRemote: SHA256Hash;
     keepRunning?: boolean;
     maxNotificationDelay?: number;
@@ -98,7 +98,7 @@ export interface ChumSyncOptions {
     idObjectsLatestOnly?: boolean;
 }
 
-import {Chum, Reference, ReferenceToBlob, SHA256Hash, WebsocketStatistics} from '@OneCoreTypes';
+import {AnyObject, Chum, SHA256IdHash, SHA256Hash, WebsocketStatistics} from '@OneCoreTypes';
 import {createError} from './errors';
 import {createChumExporter} from './chum-exporter';
 import {createChumImporter} from './chum-importer';
@@ -113,19 +113,16 @@ const MessageBus = createMessageBus('chum-sync');
 /**
  * Creates a function that lets importer and exporter and their submodules log received and sent
  * ONE objects directly to the prepared Chum object. There only are regular references since ID
- * references in objects cause the transfer of the actual object versions. The transfers need to be
- * added as "Reference" links in order to get reverse maps written from the linked objects back to
+ * references in objects cause the transfer of the actual object versions. The transfers are
+ * added as hash links in order to get reverse maps written from the linked objects back to
  * the Chum object.
  * @private
- * @param {Reference[]} objects
+ * @param {SHA256Hash[]} hashes
  * @returns {function(SHA256Hash)}
  */
-function createLogSentObjectFn(objects: Reference[]): (hash: SHA256Hash) => void {
+function createLogSentObjectFn(hashes: SHA256Hash[]): (hash: SHA256Hash) => void {
     return (hash: SHA256Hash): void => {
-        objects.push({
-            type: 'Reference',
-            hash
-        });
+        hashes.push(hash);
     };
 }
 
@@ -133,15 +130,12 @@ function createLogSentObjectFn(objects: Reference[]): (hash: SHA256Hash) => void
  * Creates a function that lets importer and exporter and their submodules log received and sent
  * BLOBs directly to the prepared Chum object.
  * @private
- * @param {ReferenceToBlob[]} blobs
+ * @param {SHA256Hash[]} blobs
  * @returns {function(SHA256Hash)}
  */
-function createLogSentBlobFn(blobs: ReferenceToBlob[]): (hash: SHA256Hash) => void {
+function createLogSentBlobFn(blobs: SHA256Hash[]): (hash: SHA256Hash) => void {
     return (hash: SHA256Hash): void => {
-        blobs.push({
-            type: 'ReferenceToBlob',
-            hash
-        });
+        blobs.push(hash);
     };
 }
 
@@ -152,8 +146,7 @@ function createLogSentBlobFn(blobs: ReferenceToBlob[]): (hash: SHA256Hash) => vo
  */
 function nrOfTotalLoggedTransfers(chumObj: Readonly<Chum>): number {
     return ['AtoBObjects', 'BtoAObjects', 'AtoBOther', 'BtoAOther'].reduce(
-        // @ts-ignore - chumObj[prop] "Chum has no index signature"
-        (sum: number, prop: string): number => sum + chumObj[prop].length,
+        (sum, prop) => sum + (chumObj as AnyObject)[prop].length,
         0 // Initial value
     );
 }
@@ -260,7 +253,7 @@ export async function createObjects(
     // Result of the authentication service. The reason we want to get this right away instead
     // of letting the exporter return it at the end is in case of an error in the exporter
     // between now and then we already have that piece of data.
-    function logRemotePersonIdHash(idHash: SHA256Hash): void {
+    function logRemotePersonIdHash(idHash: SHA256IdHash): void {
         chumObj.person[1] = idHash;
     }
 

@@ -16,7 +16,8 @@
  * @private
  * @typedef {object} ChumExporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj - Websocket-promisifier API object
- * @property {function(SHA256Hash)} logRemotePersonIdHash - Report ID hash used for authentication
+ * @property {function(SHA256IdfHash)} logRemotePersonIdHash - Report ID hash used for
+ * authentication
  * @property {function(SHA256Hash)} logSentObject - Log ONE object transfers
  * @property {function(SHA256Hash)} logSentBlob - Log BLOB transfers
  * @property {function(Error)} logError - Log Errors
@@ -24,7 +25,7 @@
  */
 export interface ChumExporterOptions {
     WebsocketObj: WebsocketPromisifierAPI;
-    logRemotePersonIdHash: (hash: SHA256Hash) => void;
+    logRemotePersonIdHash: (idHash: SHA256IdHash) => void;
     logSentObject: (hash: SHA256Hash) => void;
     logSentBlob: (hash: SHA256Hash) => void;
     logError: (error: Error) => void;
@@ -46,13 +47,13 @@ export interface ChumExporterOptions {
  * the remote instance. This should be the same as `nrOfAccessible` at the end of the exchange.
  */
 export interface ExporterStats {
-    remotePersonId: undefined | SHA256Hash;
+    remotePersonId: undefined | SHA256IdHash;
     sentWaitingForImporterAck: Set<SHA256Hash>;
     nrOfAccessible: number;
     nrOfAcknowledged: number;
 }
 
-import {SHA256Hash} from '@OneCoreTypes';
+import {SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 import {MESSAGE_TYPES} from './chum-base';
 import {createOnAuthenticatedFn} from './chum-exporter-authenticator';
@@ -132,7 +133,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
 
     // Tracks the results of the authentication service function called by the remote instance.
     // The authentication either ends in failure or with an authenticated Person ID hash.
-    const authenticationTracker = createTrackingPromise<SHA256Hash>();
+    const authenticationTracker = createTrackingPromise<SHA256IdHash>();
 
     // End conditions #1 or #4 - Authentication errors are exporter errors
     authenticationTracker.promise.catch((err: Error): void => {

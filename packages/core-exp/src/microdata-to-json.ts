@@ -44,6 +44,7 @@ import {RecipeRule, ValueTypeStrings} from '@OneCoreTypes';
 import {createError} from './errors';
 import {unescapeFromHtml} from './microdata-to-object';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
+import {getHashLinkTypefromRule} from './object-to-microdata';
 import {isString} from './util/type-checks';
 
 /**
@@ -86,28 +87,6 @@ function parseValue(
     position: number,
     rule: RecipeRule
 ): ValueAndPosition<undefined | string> {
-    let refType;
-
-    if (rule.referenceTo instanceof Set) {
-        refType = 'Reference';
-    } else if (rule.idReferenceTo instanceof Set) {
-        refType = 'ReferenceToId';
-    } else if (rule.blobReference) {
-        refType = 'ReferenceToBlob';
-    } else if (rule.clobReference) {
-        refType = 'ReferenceToClob';
-    }
-
-    if (refType !== undefined) {
-        // An included object.
-        const {value, position: newPosition} = parseObject(html, position, rule.itemprop);
-
-        return {
-            value,
-            position: newPosition
-        };
-    }
-
     if (Array.isArray(rule.rule)) {
         // An included object.
         const {value, position: newPosition} = parseNestedData(
@@ -127,13 +106,10 @@ function parseValue(
     let endStr: string;
     let startStrLen: number;
 
-    // A simple value. The exception is the value of a property "hash" in an included
-    // "Reference" sub-object, which uses a link tag with an href attribute.
-    // Examples:
-    // a) simple value <span itemprop="name">${value}</span>
-    // b) reference value <a itemprop="hash" href="${hash}">${hash}</a>
-    if (rule.makeHref) {
-        startStr = `<a itemprop="${rule.itemprop}" href="`; // ..."> (64 + 2 characters)
+    const hashLinkType = getHashLinkTypefromRule(rule);
+
+    if (hashLinkType) {
+        startStr = `<a itemprop="${rule.itemprop}" data-type="${hashLinkType}" href="`;
         endStr = '</a>';
         startStrLen = startStr.length + 66; // + {hash}"> = 64 + 2
     } else {

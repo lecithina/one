@@ -39,7 +39,7 @@
  * @module
  */
 
-import {SHA256Hash} from '@OneCoreTypes';
+import {SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {FileCreationStatus, VersionUpdatePolicyValues} from './storage';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
@@ -69,14 +69,14 @@ function looksLikeHash(s: unknown): boolean {
  * checks since this is only called from other ONE code so its pretty static and errors
  * unlikely, c) these are the core parameters with meta data ending up in critical system files
  * @private
- * @param {SHA256Hash} idHash - The filename of the version map, which is an ID hash
+ * @param {SHA256IdHash} idHash - The filename of the version map, which is an ID hash
  * @param {SHA256Hash} planHash
  * @param {SHA256Hash} objectHash
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws a `Error` if a parameter is missing or wrong
  */
 function checkHashParameters(
-    idHash: SHA256Hash,
+    idHash: SHA256IdHash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash
 ): void {
@@ -89,7 +89,7 @@ function checkHashParameters(
  * This is a method to append to internal version maps.
  * @static
  * @async
- * @param {SHA256Hash} idHash - The filename of the version map to append to, which should be an
+ * @param {SHA256IdHash} idHash - The filename of the version map to append to, which should be an
  * ID hash
  * @param {SHA256Hash} planHash - Hash of the Plan (object) that created the object
  * @param {SHA256Hash} objectHash - The hash of the object itself
@@ -100,7 +100,7 @@ function checkHashParameters(
  * @throws {Error} Throws a `Error` if any of the three required parameters are missing
  */
 export function createVersionMapOrAppendEntryAtomic(
-    idHash: SHA256Hash,
+    idHash: SHA256IdHash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash,
     status: FileCreationStatus,
@@ -220,7 +220,7 @@ export function createVersionMapOrAppendEntryAtomic(
  * the object that is about to be removed.
  * @static
  * @async
- * @param {SHA256Hash} idHash - The filename of the version map to remove the entry from, which
+ * @param {SHA256IdHash} idHash - The filename of the version map to remove the entry from, which
  * should be an ID hash.
  * @param {SHA256Hash} planHash - A key already converted to a string.
  * @param {SHA256Hash} objectHash - A value already converted to a string.
@@ -231,7 +231,7 @@ export function createVersionMapOrAppendEntryAtomic(
  * exist
  */
 export function removeVersionMapEntryAtomic(
-    idHash: SHA256Hash,
+    idHash: SHA256IdHash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash
 ): Promise<boolean> {

@@ -36,7 +36,7 @@
  * @module
  */
 
-import {SHA256Hash} from '@OneCoreTypes';
+import {SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
 import {calculateIdHash} from './microdata-to-id-hash';
 import {createLruMap, LruMapObj} from './util/lru-map';
 
@@ -47,9 +47,11 @@ const ID_HASH_CACHE_MAX_SIZE = 500;
  * use `undefined` since that would be in conflict with the `undefined` returned for "no entry".
  * @private
  * @static
- * @type {LruMapObj<SHA256Hash, null|SHA256Hash>}
+ * @type {LruMapObj<SHA256Hash, null|SHA256IdHash>}
  */
-const idHashCache: LruMapObj<SHA256Hash, null | SHA256Hash> = createLruMap(ID_HASH_CACHE_MAX_SIZE);
+const idHashCache: LruMapObj<SHA256Hash, null | SHA256IdHash> = createLruMap(
+    ID_HASH_CACHE_MAX_SIZE
+);
 
 /**
  * Add an ID hash to the ID hash cache (LRU).
@@ -59,10 +61,10 @@ const idHashCache: LruMapObj<SHA256Hash, null | SHA256Hash> = createLruMap(ID_HA
  * with negatives, i.e. "no ID hash for this hash", too).
  * @static
  * @param {SHA256Hash} hash
- * @param {(null|SHA256Hash)} idHash
+ * @param {(null|SHA256IdHash)} idHash
  * @returns {undefined}
  */
-export function setIdHash(hash: SHA256Hash, idHash: null | SHA256Hash): void {
+export function setIdHash(hash: SHA256Hash, idHash: null | SHA256IdHash): void {
     idHashCache.set(hash, idHash);
 }
 
@@ -79,11 +81,11 @@ export function setIdHash(hash: SHA256Hash, idHash: null | SHA256Hash): void {
  * @static
  * @async
  * @param {SHA256Hash} hash - Hash of a ONE object
- * @returns {Promise<undefined | SHA256Hash>} Returns undefined if the hash points to an
+ * @returns {Promise<undefined | SHA256IdHash>} Returns undefined if the hash points to an
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
  * hash if it is a versioned object.
  */
-export async function getIdHash(hash: SHA256Hash): Promise<undefined | SHA256Hash> {
+export async function getIdHash(hash: SHA256Hash): Promise<undefined | SHA256IdHash> {
     const cachedIdHash = idHashCache.get(hash);
 
     if (cachedIdHash !== undefined) {

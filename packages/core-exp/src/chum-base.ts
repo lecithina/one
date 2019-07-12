@@ -94,11 +94,11 @@ export interface AccessibleObjectsEventData {
  * @property {SHA256Hash[]} hashes
  */
 export interface ChumListOfTransfers {
-    objects: Reference[];
+    objects: SHA256Hash[];
     hashes: SHA256Hash[];
 }
 
-import {OneObjectTypeNamesAndBinaryAndUTF8, Reference, SHA256Hash} from '@OneCoreTypes';
+import {OneObjectTypeNamesAndBinaryAndUTF8, SHA256Hash} from '@OneCoreTypes';
 
 /**
  * @static

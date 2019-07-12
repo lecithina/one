@@ -16,8 +16,8 @@
  * @typedef {object} StorageMonitorOptions
  * @property {boolean} keepRunning
  * @property {function(Error)} onError
- * @property {SHA256Hash} personIdUsedByRemote
- * @property {function(SHA256Hash):boolean} hasIdLinkHash
+ * @property {SHA256IdHash} personIdUsedByRemote
+ * @property {function(SHA256IdHash):boolean} isMonitoredIdHash
  * @property {ProcessAccessObjsDataFn} processAccessObjData
  * @property {HashesCollectorFn} onIteratorObject
  * @property {boolean} idObjectsLatestOnly
@@ -25,8 +25,8 @@
 export interface StorageMonitorOptions {
     keepRunning: boolean;
     onError: (err: Error) => void;
-    personIdUsedByRemote: SHA256Hash;
-    hasIdLinkHash: (hash: SHA256Hash) => boolean;
+    personIdUsedByRemote: SHA256IdHash;
+    isMonitoredIdHash: (hash: SHA256IdHash) => boolean;
     processAccessObjData: ProcessAccessObjsDataFn;
     onIteratorObject: HashesCollectorFn;
     idObjectsLatestOnly: boolean;
@@ -60,7 +60,7 @@ export type ProcessNewAccessObjFn = (
     newObjResult: Readonly<VersionedObjectResult<Access | IdAccess>>
 ) => Promise<void>;
 
-import {Access, Group, IdAccess, SHA256Hash} from '@OneCoreTypes';
+import {Access, Group, IdAccess, SHA256IdHash} from '@OneCoreTypes';
 import {
     GraphIteratorFn,
     HashesCollectorFn,
@@ -78,19 +78,19 @@ const MessageBus = createMessageBus('chum-exporter-find-objects');
 
 /**
  * @private
- * @param {SHA256Hash} personIdUsedByRemote
+ * @param {SHA256IdHash} personIdUsedByRemote
  * @param {ProcessAccessObjsDataFn} processAccessObjData
  * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
  * updates
  */
 function createOnNewGroupObjectFn(
-    personIdUsedByRemote: SHA256Hash,
+    personIdUsedByRemote: SHA256IdHash,
     processAccessObjData: ProcessAccessObjsDataFn
 ): ProcessNewGroupObjFn {
     return async (newGroupObjectData: Readonly<VersionedObjectResult<Group>>): Promise<void> => {
         MessageBus.send('log', 'onNewGroupObjectFn: ' + JSON.stringify(newGroupObjectData));
 
-        if (!newGroupObjectData.obj.personId.some(idRef => idRef.idHash === personIdUsedByRemote)) {
+        if (!newGroupObjectData.obj.personId.some(idRef => idRef === personIdUsedByRemote)) {
             return;
         }
 
@@ -104,13 +104,13 @@ function createOnNewGroupObjectFn(
 
 /**
  * @private
- * @param {SHA256Hash} personIdUsedByRemote
+ * @param {SHA256IdHash} personIdUsedByRemote
  * @param {ProcessAccessObjsDataFn} processAccessObjData
  * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
  * updates
  */
 function createOnNewAccessObjectFn(
-    personIdUsedByRemote: SHA256Hash,
+    personIdUsedByRemote: SHA256IdHash,
     processAccessObjData: ProcessAccessObjsDataFn
 ): ProcessNewAccessObjFn {
     return async (
@@ -189,7 +189,7 @@ function createIterateOverNewObjectVersionFn(
  * @param {ProcessNewGroupObjFn} onNewGroupObjFn
  * @param {ProcessNewAccessObjFn} onNewAccessObjFn
  * @param {GraphIteratorFn} iterateOverAccessibleGraph
- * @param {function(SHA256Hash):boolean} hasIdLinkHash
+ * @param {function(SHA256IdHash):boolean} isMonitoredIdHash
  * @param {number} [createdAfter=Date.now()-1] - Only include objects created after the given
  * timestamp - by default that is the time when the storage monitor is initialized
  * @returns {function(VersionMapUpdateInfo):Promise<boolean>} Returns a function used to
@@ -199,7 +199,7 @@ function createOnNewVersionedObjectFn(
     onNewGroupObjFn: ProcessNewGroupObjFn,
     onNewAccessObjFn: ProcessNewAccessObjFn,
     iterateOverAccessibleGraph: GraphIteratorFn,
-    hasIdLinkHash: (hash: SHA256Hash) => boolean,
+    isMonitoredIdHash: (hash: SHA256IdHash) => boolean,
     createdAfter: number = Date.now() - 1
 ): ProcessNewObjFn {
     return async (newObjectData: Readonly<VersionedObjectResult>): Promise<void> => {
@@ -228,7 +228,7 @@ function createOnNewVersionedObjectFn(
                 break;
 
             default: {
-                if (hasIdLinkHash(newObjectData.idHash)) {
+                if (isMonitoredIdHash(newObjectData.idHash)) {
                     await iterateOverAccessibleGraph({
                         hash: newObjectData.hash,
                         idHash: newObjectData.idHash,
@@ -248,7 +248,7 @@ function createOnNewVersionedObjectFn(
  * @param {boolean} options.keepRunning
  * @param {function(Error)} options.onError
  * @param {SHA256Hash} options.personIdUsedByRemote
- * @param {function(SHA256Hash):boolean} options.hasIdLinkHash
+ * @param {function(SHA256IdHash):boolean} options.isMonitoredIdHash
  * @param {ProcessAccessObjsDataFn} options.processAccessObjData
  * @param {HashesCollectorFn} options.onIteratorObject
  * @param {boolean} options.idObjectsLatestOnly
@@ -258,7 +258,7 @@ export function initStorageMonitor({
     keepRunning,
     onError,
     personIdUsedByRemote,
-    hasIdLinkHash,
+    isMonitoredIdHash,
     processAccessObjData,
     onIteratorObject,
     idObjectsLatestOnly
@@ -290,7 +290,7 @@ export function initStorageMonitor({
             onNewGroupObject,
             onNewAccessObject,
             iterateOverAccessibleGraph,
-            hasIdLinkHash
+            isMonitoredIdHash
         )
     );
 

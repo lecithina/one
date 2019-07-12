@@ -16,6 +16,7 @@ import {
     OneObjectTypes,
     OneIdObjectTypes,
     OneVersionedObjectTypes,
+    SHA256IdHash,
     SHA256Hash
 } from '@OneCoreTypes';
 import {createError} from '../errors';
@@ -74,12 +75,12 @@ export function calculateHashOfObj(
  * @async
  * @param {(OneVersionedObjectTypes|OneIdObjectTypes)} obj - A versioned ONE object or an ID
  * object for such an object
- * @returns {Promise<SHA256Hash>} ID hash of the given versioned ONE object
+ * @returns {Promise<SHA256IdHash>} ID hash of the given versioned ONE object
  */
 export function calculateIdHashOfObj(
     obj: OneVersionedObjectTypes | OneIdObjectTypes
-): Promise<SHA256Hash> {
-    return calculateHashOfObj(obj, true);
+): Promise<SHA256IdHash> {
+    return (calculateHashOfObj(obj, true) as unknown) as Promise<SHA256IdHash>;
 }
 
 /**

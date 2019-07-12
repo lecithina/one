@@ -10,7 +10,7 @@
  * @module
  */
 
-import {OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {OneObjectTypes, SHA256IdHash} from '@OneCoreTypes';
 import {createReverseMapOrAppendEntryAtomic} from './reverse-map-updater';
 import {FileCreation} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
@@ -39,18 +39,18 @@ import {findLinkedHashesInObject} from './util/object-find-links';
  * @param {FileCreation} writeResult - Hash and creation status ("new", "exists"). When the object
  * is new we create a reverse map entry (back) to(!) this hash, from each of the references in
  * the object.
- * @param {SHA256Hash} [objIdHash] - **Note: This relies on the caller acting responsibly!** If the
- * referencing object `obj` is versioned we get its ID hash too, and it will also be written to the
- * reverse map. This hash represents the version map, which is useful to check if this reference
- * comes from the most current version of the object. This in turn is needed for access checks,
- * for example, where the versioned object types Access and Group determine access, but only
- * there most current version should be used.
+ * @param {SHA256IdHash} [objIdHash] - **Note: This relies on the caller acting responsibly!**
+ * If the referencing object `obj` is versioned we get its ID hash too, and it will also be
+ * written to the reverse map. This hash represents the version map, which is useful to check if
+ * this reference comes from the most current version of the object. This in turn is needed for
+ * access checks, for example, where the versioned object types Access and Group determine
+ * access, but only there most current version should be used.
  * @returns {Promise<undefined>}
  */
 export async function referenceObjectsHandler(
     obj: Readonly<OneObjectTypes>,
     writeResult: FileCreation,
-    objIdHash?: SHA256Hash
+    objIdHash?: SHA256IdHash
 ): Promise<void> {
     if (writeResult.status === CREATION_STATUS.EXISTS) {
         // No change in the references

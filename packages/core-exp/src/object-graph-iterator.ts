@@ -95,7 +95,7 @@ export interface StopIteratorError extends Error {
     name: 'StopIteratorError';
 }
 
-import {OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {OneObjectTypes, SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {getObject} from './storage-unversioned-objects';
@@ -146,14 +146,14 @@ export function createStopIteratorError(): StopIteratorError {
  * on the concrete version. We do this for all versions of the ID object.
  *
  * @private
- * @param {SHA256Hash[]} idHashes
+ * @param {SHA256IdHash[]} idHashes
  * @param {boolean} idObjectsLatestOnly
  * @returns {Promise<HashAndIdHashAndTimestamp[]>} Returns an object with hash, ID hash
  * and object creation timestamp. There is one hash for one ID hash if `idObjectsLatestOnly ===
  * true`, otherwise there may be many hashes for each ID hash.
  */
 async function getHashesForIdHashes(
-    idHashes: ReadonlyArray<SHA256Hash>,
+    idHashes: ReadonlyArray<SHA256IdHash>,
     idObjectsLatestOnly: boolean = false
 ): Promise<HashAndIdHashAndTimestamp[]> {
     return idObjectsLatestOnly
@@ -385,7 +385,7 @@ export async function iterateGraphFromObject(
  * iterator for each version of the ID object.
  * @static
  * @async
- * @param {SHA256Hash} idHash - A SHA-256 ID hash of a versioned object
+ * @param {SHA256IdHash} idHash - A SHA-256 ID hash of a versioned object
  * @param {function(IteratorCbParam):undefined|Promise<undefined>} cb - Callback function called
  * for each ONE object node. It receives the ONE object and an object with lists of hash links
  * found in the object as arguments. If the callback function returns a promise the iteration
@@ -397,7 +397,7 @@ export async function iterateGraphFromObject(
  * whose name property is `StopIteratorError`.
  */
 export async function iterateGraphFromAllVersionsOfIdObject(
-    idHash: SHA256Hash,
+    idHash: SHA256IdHash,
     cb: (param: IteratorCbParam) => void | Promise<void>,
     {idObjectsLatestOnly = false, topDown = false}: ObjectGraphIteratorOptions = {}
 ): Promise<boolean> {

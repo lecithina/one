@@ -15,42 +15,18 @@ describe('Microdata to Object conversion tests', () => {
     TestTypes.addTestTypes();
   });
   it('should convert microdata of type "OneTest$Email" to a JS object', () => {
-    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$Email">', '<span itemprop="messageID">dummy-123.123@dummy.com</span>', '<span itemprop="from" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '</span>', '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '</span>', '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' + 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' + '</a>', '</span>', '<span itemprop="date">1438418318000</span>', '<span itemprop="subject">Zwei Anhänge</span>', '<span itemprop="html" itemscope itemtype="http://refin.io/ReferenceToClob">', '<a itemprop="hash" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' + '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' + '</a>', '</span>', '<span itemprop="text" itemscope itemtype="http://refin.io/ReferenceToBlob">', '<a itemprop="hash" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '</span>', '<span itemprop="attachment" itemscope itemtype="http://refin.io/ReferenceToBlob">', '<a itemprop="hash" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' + '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' + '</a>', '</span>', '<span itemprop="attachment" itemscope itemtype="http://refin.io/ReferenceToBlob">', '<a itemprop="hash" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' + 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' + '</a>', '</span>', '<span itemprop="rawEmail" itemscope itemtype="http://refin.io/ReferenceToBlob">', '<a itemprop="hash" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' + '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' + '</a>', '</span>', '</span>'].join(''));
+    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$Email">', '<span itemprop="messageID">dummy-123.123@dummy.com</span>', '<a itemprop="from" data-type="id" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '<a itemprop="to" data-type="id" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '<a itemprop="to" data-type="id" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' + 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' + '</a>', '<span itemprop="date">1438418318000</span>', '<span itemprop="subject">Zwei Anhänge</span>', '<a itemprop="html" data-type="clob" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' + '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' + '</a>', '<a itemprop="text" data-type="blob" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '<a itemprop="attachment" data-type="blob" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' + '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' + '</a>', '<a itemprop="attachment" data-type="blob" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' + 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' + '</a>', '<a itemprop="rawEmail" data-type="blob" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' + '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' + '</a>', '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
       type: 'OneTest$Email',
       messageID: 'dummy-123.123@dummy.com',
-      from: [{
-        type: 'ReferenceToId',
-        idHash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
-      }],
-      to: [{
-        type: 'ReferenceToId',
-        idHash: '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
-      }, {
-        type: 'ReferenceToId',
-        idHash: 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208'
-      }],
+      from: ['cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'],
+      to: ['1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184', 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208'],
       subject: 'Zwei Anhänge',
       date: 1438418318000,
-      rawEmail: {
-        type: 'ReferenceToBlob',
-        hash: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
-      },
-      html: {
-        type: 'ReferenceToClob',
-        hash: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4'
-      },
-      text: {
-        type: 'ReferenceToBlob',
-        hash: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
-      },
-      attachment: [{
-        type: 'ReferenceToBlob',
-        hash: '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'
-      }, {
-        type: 'ReferenceToBlob',
-        hash: 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
-      }]
+      rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
+      html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
+      text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+      attachment: ['7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71', 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965']
     });
   });
   it('should convert microdata of type "Person" to a JS object', () => {
@@ -67,43 +43,34 @@ describe('Microdata to Object conversion tests', () => {
       return (0, _microdataToObject.convertMicrodataToObject)(microdata);
     }
 
-    (0, _chai.expect)(fn).to.throw(Error, 'Expected type ["Reference"], got OneTest$Email;\nMicrodata: ' + microdata);
+    (0, _chai.expect)(fn).to.throw(Error, 'M2O-PD1: Value for property "object" is missing but there is no "optional" flag;\nMicrodata: ' + microdata);
   });
   it('should convert microdata with reference type', () => {
-    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/Access">', '<span itemprop="object" itemscope itemtype="http://refin.io/Reference">', '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '</span>', '<span itemprop="person" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e">' + '111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e' + '</a>', '</span>', '</span>'].join(''));
+    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/Access">', '<a itemprop="object" data-type="obj" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '<a itemprop="person" data-type="id" href="111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e">' + '111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e' + '</a>', '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
       type: 'Access',
-      object: {
-        type: 'Reference',
-        hash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
-      },
-      person: [{
-        type: 'ReferenceToId',
-        idHash: '111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e'
-      }],
+      object: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
+      person: ['111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e'],
       group: []
     });
   });
   it('should convert microdata with empty array field to an empty array', () => {
-    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/Access">', '<span itemprop="object" itemscope itemtype="http://refin.io/Reference">', '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '</span>', '</span>'].join(''));
+    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/Access">', '<a itemprop="object" data-type="obj" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
       type: 'Access',
-      object: {
-        type: 'Reference',
-        hash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
-      },
+      object: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
       person: [],
       group: []
     });
   });
   it('should FAIL to convert imploded microdata with incorrect reference type', () => {
-    const microdata = ['<span itemscope itemtype="http://refin.io/Access">', '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">', '<a itemprop="id" href="3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '</span>', '</span>'].join('');
+    const microdata = ['<span itemscope itemtype="http://refin.io/Access">', '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">', '<a itemprop="id" data-type="id" href="3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '</span>', '</span>'].join('');
 
     function objFn() {
       return (0, _microdataToObject.convertMicrodataToObject)(microdata);
     }
 
-    (0, _chai.expect)(objFn).to.throw(Error, 'Expected type ["Reference"], got OneTest$Email;\nMicrodata: ' + microdata);
+    (0, _chai.expect)(objFn).to.throw(Error, 'M2O-PD1: Value for property "object" is missing but there is no "optional" flag;');
   });
   it('should FAIL to convert microdata of type "UNKNOWN" to a JS object', () => {
     function objFn() {
@@ -121,14 +88,14 @@ describe('Microdata to Object conversion tests', () => {
   });
   it('should FAIL to convert broken HTML in a microdata "OneTest$Email" object to a JS object', () => {
     function objFn() {
-      return (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$Email"', '<span itemprop="messageID">dummy-123.123@dummy.com</span>', '<span itemprop="from" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '</span>', '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '</span>', '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' + 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' + '</a>', '</span>', '<span itemprop="date">1438418318001</span>', '<span itemprop="subject">Zwei Anhänge</span>', '<span itemprop="html" itemscope itemtype="http://refin.io/ReferenceToClob">', '<a itemprop="hash" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' + '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' + '</a>', '</span>', '<span itemprop="text" itemscope itemtype="http://refin.io/ReferenceToBlob">', '<a itemprop="hash" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '</span>', '<span itemprop="attachment" itemscope itemtype="http://refin.io/ReferenceToBlob">', '<a itemprop="hash" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' + '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' + '</a>', '</span>', '<span itemprop="attachment" itemscope itemtype="http://refin.io/ReferenceToBlob">', '<a itemprop="hash" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' + 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' + '</a>', '</span>', '<span itemprop="rawEmail" itemscope itemtype="http://refin.io/ReferenceToBlob">', '<a itemprop="hash" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' + '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' + '</a>', '</span>', '</span>'].join(''));
+      return (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$Email"', '<span itemprop="messageID">dummy-123.123@dummy.com</span>', '<a itemprop="from" data-type="id" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '<a itemprop="to" data-type="id" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '<a itemprop="to" data-type="id" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' + 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' + '</a>', '<span itemprop="date">1438418318001</span>', '<span itemprop="subject">Zwei Anhänge</span>', '<a itemprop="html" data-type="clob" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' + '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' + '</a>', '<a itemprop="text" data-type="blob" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '<a itemprop="attachment" data-type="blob" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' + '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' + '</a>', '<a itemprop="attachment" data-type="blob" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' + 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' + '</a>', '<a itemprop="rawEmail" data-type="blob" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' + '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' + '</a>', '</span>'].join(''));
     }
 
     (0, _chai.expect)(objFn).to.throw(Error, 'Type "OneTest$Email"<span itemprop="messageID" not found in recipes');
   });
   it('should FAIL to convert an "OneTest$Email" object with an unknown tag to a JS object', () => {
     function objFn() {
-      return (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$Email">', '<span itemprop="messageID">dummy-123.123@dummy.com</span>', '<span itemprop="fake">UNKNOWN TAG</span>', '<span itemprop="from" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '</span>', '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '</span>', '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' + 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' + '</a>', '</span>', '<span itemprop="date">1438418318001</span>', '<span itemprop="subject">Zwei Anhänge</span>', '<span itemprop="html" itemscope itemtype="http://refin.io/ReferenceToClob">', '<a itemprop="hash" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' + '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' + '</a>', '</span>', '<span itemprop="text" itemscope itemtype="http://refin.io/ReferenceToBlob">', '<a itemprop="hash" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '</span>', '<span itemprop="attachment" itemscope itemtype="http://refin.io/ReferenceToBlob">', '<a itemprop="hash" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' + '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' + '</a>', '</span>', '<span itemprop="attachment" itemscope itemtype="http://refin.io/ReferenceToBlob">', '<a itemprop="hash" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' + 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' + '</a>', '</span>', '<span itemprop="rawEmail" itemscope itemtype="http://refin.io/ReferenceToBlob">', '<a itemprop="hash" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' + '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' + '</a>', '</span>', '</span>'].join(''));
+      return (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$Email">', '<span itemprop="messageID">dummy-123.123@dummy.com</span>', '<span itemprop="fake">UNKNOWN TAG</span>', '<a itemprop="from" data-type="id" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '<a itemprop="to" data-type="id" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '<a itemprop="to" data-type="id" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' + 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' + '</a>', '<span itemprop="date">1438418318001</span>', '<span itemprop="subject">Zwei Anhänge</span>', '<a itemprop="html" data-type="clob" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' + '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' + '</a>', '<a itemprop="text" data-type="blob" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '<a itemprop="attachment" data-type="blob" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' + '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' + '</a>', '<a itemprop="attachment" data-type="blob" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' + 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' + '</a>', '<a itemprop="rawEmail" data-type="blob" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' + '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' + '</a>', '</span>'].join(''));
     }
 
     (0, _chai.expect)(objFn).to.throw(Error, 'Expected end-tag </span> not found (position: 114)');
@@ -151,7 +118,7 @@ describe('Microdata to Object conversion tests', () => {
       account: imapAcctIdHash,
       name: 'Sent'
     });
-    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$ImapAccount">', '<span itemprop="email">tester@demo.org</span>', `<span itemprop="host">${host}</span>`, `<span itemprop="user">${user}</span>`, '<span itemprop="password">topsekret</span>', '<span itemprop="port">993</span>', '<span itemprop="tls">true</span>', '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>', '<span itemprop="delimiter">/</span>', '<span itemprop="mailbox" itemscope itemtype="http://refin.io/ReferenceToId">', `<a itemprop="idHash" href="${inboxIdHash}">${inboxIdHash}</a>`, '</span>', '<span itemprop="mailbox" itemscope itemtype="http://refin.io/ReferenceToId">', `<a itemprop="idHash" href="${sentIdHash}">${sentIdHash}</a>`, '</span>', '</span>'].join(''));
+    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$ImapAccount">', '<span itemprop="email">tester@demo.org</span>', `<span itemprop="host">${host}</span>`, `<span itemprop="user">${user}</span>`, '<span itemprop="password">topsekret</span>', '<span itemprop="port">993</span>', '<span itemprop="tls">true</span>', '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>', '<span itemprop="delimiter">/</span>', `<a itemprop="mailbox" data-type="id" href="${inboxIdHash}">${inboxIdHash}</a>`, `<a itemprop="mailbox" data-type="id" href="${sentIdHash}">${sentIdHash}</a>`, '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
       type: 'OneTest$ImapAccount',
       email: 'tester@demo.org',
@@ -164,13 +131,7 @@ describe('Microdata to Object conversion tests', () => {
         rejectUnauthorized: false
       },
       delimiter: '/',
-      mailbox: [{
-        type: 'ReferenceToId',
-        idHash: inboxIdHash
-      }, {
-        type: 'ReferenceToId',
-        idHash: sentIdHash
-      }]
+      mailbox: [inboxIdHash, sentIdHash]
     });
   });
   it('should convert "OneTest$TypeTest" microdata to object', () => {
@@ -233,31 +194,22 @@ describe('Microdata to Object conversion tests', () => {
   });
   it('should FAIL to convert microdata with an invalid hash string in a link property', () => {
     function objFn() {
-      return (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$ImapAccount">', '<span itemprop="email">foo@bar.com</span>', '<span itemprop="host">foo.bar.com</span>', '<span itemprop="user">foobar</span>', '<span itemprop="password">topsekret</span>', '<span itemprop="port">993</span>', '<span itemprop="tls">true</span>', '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>', '<span itemprop="delimiter">/</span>', '<span itemprop="mailbox" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="NOT A HASH">NOT A HASH</a>', '</span>', '</span>'].join(''));
+      return (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$ImapAccount">', '<span itemprop="email">foo@bar.com</span>', '<span itemprop="host">foo.bar.com</span>', '<span itemprop="user">foobar</span>', '<span itemprop="password">topsekret</span>', '<span itemprop="port">993</span>', '<span itemprop="tls">true</span>', '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>', '<span itemprop="delimiter">/</span>', '<a itemprop="mailbox" data-type="id" href="NOT A HASH">NOT A HASH</a>', '</span>'].join(''));
     }
 
-    (0, _chai.expect)(objFn).to.throw(Error, 'Property "idHash" is not a valid hash');
+    (0, _chai.expect)(objFn).to.throw(Error, 'M2O-PV1: Property "mailbox" is not a valid hash: ""');
   });
-  it('should to convert microdata all three Reference types', () => {
-    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$ReferenceTest">', '<span itemprop="versionedRef" itemscope itemtype="http://refin.io/Reference">', '<a itemprop="hash" href="96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544">', '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544', '</a>', '</span>', '<span itemprop="unversionedRef" itemscope itemtype="http://refin.io/Reference">', '<a itemprop="hash" href="5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e">', '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e', '</a>', '</span>', '<span itemprop="idRef" itemscope itemtype="http://refin.io/ReferenceToId">', '<a itemprop="idHash" href="7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3">' + '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3' + '</a>', '</span>', '</span>'].join(''));
+  it('should convert microdata all three hash ONE object link types', () => {
+    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$ReferenceTest">', '<a itemprop="versionedRef" data-type="obj" href="96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544">', '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544', '</a>', '<a itemprop="unversionedRef" data-type="obj" href="5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e">', '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e', '</a>', '<a itemprop="idRef" data-type="id" href="7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3">' + '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3' + '</a>', '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
       type: 'OneTest$ReferenceTest',
-      idRef: [{
-        type: 'ReferenceToId',
-        idHash: '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'
-      }],
-      unversionedRef: [{
-        type: 'Reference',
-        hash: '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'
-      }],
-      versionedRef: [{
-        type: 'Reference',
-        hash: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544'
-      }]
+      idRef: ['7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'],
+      unversionedRef: ['5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'],
+      versionedRef: ['96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544']
     });
   });
   it('should convert Recipe object to microdata', () => {
-    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/Recipe">', '<span itemprop="name">Demo</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop1</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop2</span>', '<span itemprop="makeHref">true</span>', '<span itemprop="isId">true</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop3</span>', '<span itemprop="list">' + _recipes.ORDERED_BY.APP + '</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop4</span>', '<span itemprop="valueType">object</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop5</span>', '<span itemprop="referenceTo">["OneTest$Email","OneTest$Mailbox"]</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop6</span>', '<span itemprop="blobLink">true</span>', '</span>', '</span>'].join(''));
+    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/Recipe">', '<span itemprop="name">Demo</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop1</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop2</span>', '<span itemprop="isId">true</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop3</span>', '<span itemprop="list">' + _recipes.ORDERED_BY.APP + '</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop4</span>', '<span itemprop="valueType">object</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop5</span>', '<span itemprop="referenceToObj">["OneTest$Email","OneTest$Mailbox"]</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop6</span>', '<span itemprop="referenceToBlob">true</span>', '</span>', '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
       type: 'Recipe',
       name: 'Demo',
@@ -265,8 +217,7 @@ describe('Microdata to Object conversion tests', () => {
         itemprop: 'prop1'
       }, {
         itemprop: 'prop2',
-        isId: true,
-        makeHref: true
+        isId: true
       }, {
         itemprop: 'prop3',
         list: _recipes.ORDERED_BY.APP
@@ -275,10 +226,10 @@ describe('Microdata to Object conversion tests', () => {
         valueType: 'object'
       }, {
         itemprop: 'prop5',
-        referenceTo: new Set(['OneTest$Email', 'OneTest$Mailbox'])
+        referenceToObj: new Set(['OneTest$Email', 'OneTest$Mailbox'])
       }, {
         itemprop: 'prop6',
-        blobLink: true
+        referenceToBlob: true
       }]
     });
   });

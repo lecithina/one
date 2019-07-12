@@ -42,18 +42,14 @@ export function calculatePlanHash(plan: Plan): Promise<SHA256Hash> {
             // Calculated from moduleName
             (plan.moduleHash === undefined
                 ? ''
-                : '<span itemprop="moduleHash" itemscope itemtype="http://refin.io/Reference">' +
-                  `<a itemprop="hash" href="${plan.moduleHash.hash}">${plan.moduleHash.hash}</a>` +
-                  '</span>') +
+                : `<a itemprop="moduleHash" data-type="obj" href="${plan.moduleHash}">${plan.moduleHash}</a>`) +
             // Indirect input parameters derived from the module
             (plan.moduleDependency === undefined
                 ? ''
                 : plan.moduleDependency
                       .map(
-                          ({hash}) =>
-                              '<span itemprop="moduleDependency" itemscope itemtype="http://refin.io/Reference">' +
-                              `<a itemprop="hash" href="${hash}">${hash}</a>` +
-                              '</span>'
+                          hash =>
+                              `<a itemprop="moduleDependency" data-type="obj" href="${hash}">${hash}</a>`
                       )
                       .join('')) +
             (plan.namedDependency === undefined

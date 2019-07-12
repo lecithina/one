@@ -65,13 +65,13 @@ declare module '@OneCoreTypes' {
         type: 'OneTest$Email';
         messageID: string;
         subject?: string;
-        from?: Array<ReferenceToId>;
-        to?: Array<ReferenceToId>;
+        from?: Array<SHA256IdHash>;
+        to?: Array<SHA256IdHash>;
         date?: number;
-        html?: ReferenceToClob;
-        text?: ReferenceToBlob;
-        rawEmail?: ReferenceToBlob;
-        attachment?: Array<ReferenceToBlob>;
+        html?: SHA256Hash;
+        text?: SHA256Hash;
+        rawEmail?: SHA256Hash;
+        attachment?: Array<SHA256Hash>;
     }
 
     export interface OneTest$ImapAccount extends AnyObject {
@@ -89,19 +89,19 @@ declare module '@OneCoreTypes' {
 
     export interface OneTest$ReferenceTest {
         type: 'OneTest$ReferenceTest';
-        versionedRef?: Reference[];
-        unversionedRef?: Reference[];
-        idRef?: ReferenceToId[];
-        clob?: ReferenceToClob[];
-        blob?: ReferenceToBlob[];
+        versionedRef?: SHA256Hash[];
+        unversionedRef?: SHA256Hash[];
+        idRef?: SHA256IdHash[];
+        clob?: SHA256Hash[];
+        blob?: SHA256Hash[];
     }
 
     export interface OneTest$VersionedReferenceTest {
         type: 'OneTest$VersionedReferenceTest';
         name: string;
-        versionedRef?: Array<{type: 'Reference'; hash: string}>;
-        unversionedRef?: Array<{type: 'Reference'; hash: string}>;
-        idRef?: Array<{type: 'ReferenceToId'; idHash: string}>;
+        versionedRef?: SHA256Hash[];
+        unversionedRef?: SHA256Hash[];
+        idRef?: SHA256IdHash[];
         clob?: string[];
         blob?: string[];
     }
@@ -109,14 +109,14 @@ declare module '@OneCoreTypes' {
     export interface OneTest$Matryoschka {
         type: 'OneTest$Matryoschka';
         name?: string;
-        child?: Array<{type: 'Reference'; hash: string} | OneTest$Matryoschka>;
+        child?: Array<SHA256Hash | OneTest$Matryoschka>;
     }
 
     export interface OneTest$IdPropIsReference {
         type: 'OneTest$IdPropIsReference';
-        id1: Array<{type: 'Reference'; hash: string} | {type: 'Person'; email: string}>;
+        id1: Array<SHA256Hash | {type: 'Person'; email: string}>;
         /*
-        id2: Array<{inner: {type: 'Reference', hash: string} | {type: 'Person', email: string}}>;
+        id2: Array<{inner: SHA256Hash | {type: 'Person', email: string}}>;
          */
         data: string[];
     }
@@ -138,13 +138,13 @@ declare module '@OneCoreTypes' {
     export interface OneTest$ClobAttachment {
         type: 'OneTest$ClobAttachment';
         dataType: string;
-        data: {type: 'ReferenceToClob'; hash: string};
+        data: SHA256Hash;
     }
 
     export interface OneTest$BlobAttachment {
         type: 'OneTest$BlobAttachment';
         dataType: string;
-        data: {type: 'ReferenceToBlob'; hash: string};
+        data: SHA256Hash;
     }
 
     export interface OneTest$IdPropNestedNames {

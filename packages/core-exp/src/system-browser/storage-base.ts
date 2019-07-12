@@ -73,7 +73,7 @@
  * platform-independent.
  */
 
-import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {OneUnversionedObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from '../errors';
 import {convertObjToMicrodata} from '../object-to-microdata';
 import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
@@ -136,7 +136,7 @@ function wipeStorageFn(): Promise<void> {
 
 /**
  * @static
- * @param {SHA256Hash} instanceIdHash
+ * @param {SHA256IdHash} instanceIdHash
  * @param {boolean} [_createIfMissing= false] - Ignored because on this platform it has no function
  * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
@@ -145,7 +145,7 @@ function wipeStorageFn(): Promise<void> {
  * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
 export function initStorage(
-    instanceIdHash: SHA256Hash,
+    instanceIdHash: SHA256IdHash,
     _createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     name: string = 'OneDB'
@@ -519,7 +519,7 @@ export function exists(filename: string, type: StorageDirTypes = 'objects'): Pro
 
 /**
  * @static
- * @returns {Promise<string[]>} Returns an array of all SHA-256 hashes representing objects
+ * @returns {Promise<SHA256Hash[]>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
 export function listAllObjectHashes(): Promise<SHA256Hash[]> {
@@ -541,10 +541,10 @@ export function listAllObjectHashes(): Promise<SHA256Hash[]> {
 
 /**
  * @static
- * @returns {Promise<string[]>} Returns an array of all SHA-256 hashes representing objects
+ * @returns {Promise<SHA256IdHash[]>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-export function listAllIdHashes(): Promise<SHA256Hash[]> {
+export function listAllIdHashes(): Promise<SHA256IdHash[]> {
     return new Promise((resolve, reject) => {
         const transaction = getDbInstance().transaction('version-maps');
 
@@ -557,7 +557,7 @@ export function listAllIdHashes(): Promise<SHA256Hash[]> {
 
         // For a read task we can resolve from the request's success handler, no need to wait
         // for the transaction's "oncomplete" handler.
-        request.onsuccess = () => resolve(request.result as SHA256Hash[]);
+        request.onsuccess = () => resolve(request.result as SHA256IdHash[]);
     });
 }
 

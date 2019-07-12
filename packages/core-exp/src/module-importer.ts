@@ -171,10 +171,7 @@ export async function createObjects(
         provides: [],
         requires: extractRequires(code),
         version,
-        code: {
-            type: 'ReferenceToClob',
-            hash: clobResult.hash
-        }
+        code: clobResult.hash
     };
 
     // Note: Nothing is written if the object already exists and is the latest version of this

@@ -12,7 +12,7 @@ import {
     OneTest$BlobAttachment,
     OneTest$Email,
     Person,
-    ReferenceToId
+    SHA256IdHash
 } from '@OneCoreTypes';
 
 import {expect} from 'chai';
@@ -57,8 +57,8 @@ let Conf: any;
 describe('ChumSync Alice tests', () => {
     let defaultInitialChumObj: AnyObject;
     let BobsProcess: ChildProcess;
-    let bobIdRef: ReferenceToId;
-    let aliceIdRef: ReferenceToId;
+    let bobIdRef: SHA256IdHash;
+    let aliceIdRef: SHA256IdHash;
     // let instance;
 
     const requests: Map<number, [Function, Function]> = new Map();
@@ -125,15 +125,8 @@ describe('ChumSync Alice tests', () => {
             maxNotificationDelay: 20
         } as const;
 
-        bobIdRef = {
-            type: 'ReferenceToId',
-            idHash: bob.idHash
-        };
-
-        aliceIdRef = {
-            type: 'ReferenceToId',
-            idHash: alice.idHash
-        };
+        bobIdRef = bob.idHash;
+        aliceIdRef = alice.idHash;
     });
 
     before(async () => {
@@ -247,10 +240,7 @@ describe('ChumSync Alice tests', () => {
         })) as VersionedObjectResult<Person>;
 
         await grantAccess({
-            object: {
-                type: 'Reference',
-                hash: testRes.hash
-            },
+            object: testRes.hash,
             person: [bobIdRef],
             group: [],
             mode: SET_ACCESS_MODE.REPLACE
@@ -295,10 +285,7 @@ describe('ChumSync Alice tests', () => {
         })) as VersionedObjectResult<Person>;
 
         await grantAccess({
-            id: {
-                type: 'ReferenceToId',
-                idHash: testRes.idHash
-            },
+            id: testRes.idHash,
             person: [bobIdRef],
             group: [],
             mode: SET_ACCESS_MODE.REPLACE
@@ -351,10 +338,7 @@ describe('ChumSync Alice tests', () => {
         // Create new Access object for the person ID "Bob" is logged in on "Alice"
         // NOTE: ID hash link so that "new version" updates can be tested
         await grantAccess({
-            id: {
-                type: 'ReferenceToId',
-                idHash: testPersonObjResult.idHash
-            },
+            id: testPersonObjResult.idHash,
             person: [bobIdRef],
             group: [],
             mode: SET_ACCESS_MODE.REPLACE
@@ -378,18 +362,8 @@ describe('ChumSync Alice tests', () => {
             {
                 type: 'OneTest$Email',
                 messageID: '1-dummy-123.123@dummy.com',
-                from: [
-                    {
-                        type: 'ReferenceToId',
-                        idHash: person1Result.idHash
-                    }
-                ],
-                to: [
-                    {
-                        type: 'ReferenceToId',
-                        idHash: person1Result.idHash
-                    }
-                ],
+                from: [person1Result.idHash],
+                to: [person1Result.idHash],
                 cc: [],
                 date: 1438418318010,
                 subject: 'Nothing'
@@ -403,10 +377,7 @@ describe('ChumSync Alice tests', () => {
         // GRANTS ACCESS TO THREE OBJECTS: OneTest$Email (direct), Person, Person (through
         // OneTest$Email) Type: Array<VersionedObjectResult<Access>>
         await sendToBob(FUNCTION.grantAccess, {
-            id: {
-                type: 'ReferenceToId',
-                idHash: email1Result.idHash
-            },
+            id: email1Result.idHash,
             person: [aliceIdRef],
             group: [],
             mode: SET_ACCESS_MODE.REPLACE
@@ -481,11 +452,8 @@ describe('ChumSync Alice tests', () => {
             {
                 type: 'OneTest$Email',
                 messageID: '2-dummy-123.123@dummy.com',
-                from: [{type: 'ReferenceToId', idHash: person1Result.idHash}],
-                to: [
-                    {type: 'ReferenceToId', idHash: person1Result.idHash},
-                    {type: 'ReferenceToId', idHash: person2Result.idHash}
-                ],
+                from: [person1Result.idHash],
+                to: [person1Result.idHash, person2Result.idHash],
                 cc: [],
                 date: 1438418318011,
                 subject: 'Zwei Anhänge'
@@ -519,10 +487,7 @@ describe('ChumSync Alice tests', () => {
         // ##################################################################################
 
         await sendToBob(FUNCTION.grantAccess, {
-            object: {
-                type: 'Reference',
-                hash: email2Result.hash
-            },
+            object: email2Result.hash,
             person: [bobIdRef, aliceIdRef],
             group: [],
             mode: SET_ACCESS_MODE.REPLACE
@@ -596,10 +561,7 @@ describe('ChumSync Alice tests', () => {
         // Create new Access object for the person ID "Bob" is logged in on "Alice"
         // NOTE: ID hash link so that "new version" updates can be tested
         await grantAccess({
-            id: {
-                type: 'ReferenceToId',
-                idHash: testPersonObjResult.idHash
-            },
+            id: testPersonObjResult.idHash,
             person: [bobIdRef],
             group: [],
             mode: SET_ACCESS_MODE.REPLACE
@@ -663,17 +625,11 @@ describe('ChumSync Alice tests', () => {
         const clobAttachmentRes = await createObj({
             type: 'OneTest$ClobAttachment',
             dataType: 'utf8',
-            data: {
-                type: 'ReferenceToClob',
-                hash: clobRes.hash
-            }
+            data: clobRes.hash
         });
 
         await grantAccess({
-            object: {
-                type: 'Reference',
-                hash: clobAttachmentRes.hash
-            },
+            object: clobAttachmentRes.hash,
             person: [bobIdRef],
             group: [],
             mode: SET_ACCESS_MODE.REPLACE
@@ -699,19 +655,13 @@ describe('ChumSync Alice tests', () => {
         const blobAttachment: OneTest$BlobAttachment = {
             type: 'OneTest$BlobAttachment',
             dataType: 'html',
-            data: {
-                type: 'ReferenceToBlob',
-                hash: blobRes.hash
-            }
+            data: blobRes.hash
         };
 
         const blobAttachmentRes = await createObj(blobAttachment);
 
         await grantAccess({
-            object: {
-                type: 'Reference',
-                hash: blobAttachmentRes.hash
-            },
+            object: blobAttachmentRes.hash,
             person: [bobIdRef],
             group: [],
             mode: SET_ACCESS_MODE.REPLACE
@@ -737,19 +687,13 @@ describe('ChumSync Alice tests', () => {
         const bigBlobAttachment: OneTest$BlobAttachment = {
             type: 'OneTest$BlobAttachment',
             dataType: 'image',
-            data: {
-                type: 'ReferenceToBlob',
-                hash: bigBlobRes.hash
-            }
+            data: bigBlobRes.hash
         };
 
         const bigBlobAttachmentRes = await createObj(bigBlobAttachment);
 
         await grantAccess({
-            object: {
-                type: 'Reference',
-                hash: bigBlobAttachmentRes.hash
-            },
+            object: bigBlobAttachmentRes.hash,
             person: [bobIdRef],
             group: [],
             mode: SET_ACCESS_MODE.REPLACE
@@ -936,10 +880,7 @@ describe('ChumSync Alice tests', () => {
         })) as VersionedObjectResult<Person>;
 
         await grantAccess({
-            id: {
-                type: 'ReferenceToId',
-                idHash: testPersonObjResult.idHash
-            },
+            id: testPersonObjResult.idHash,
             person: [bobIdRef],
             group: [],
             mode: SET_ACCESS_MODE.REPLACE
@@ -1008,10 +949,7 @@ describe('ChumSync Alice tests', () => {
             {moduleName, code}
         );
         await grantAccess({
-            id: {
-                type: 'ReferenceToId',
-                idHash: moduleRes.idHash
-            },
+            id: moduleRes.idHash,
             person: [bobIdRef],
             group: [],
             mode: SET_ACCESS_MODE.REPLACE
@@ -1025,10 +963,7 @@ describe('ChumSync Alice tests', () => {
 
         // share it with bob
         await grantAccess({
-            object: {
-                type: 'Reference',
-                hash: moduleRes.hash
-            },
+            object: moduleRes.hash,
             person: [bobIdRef],
             group: [],
             mode: SET_ACCESS_MODE.REPLACE

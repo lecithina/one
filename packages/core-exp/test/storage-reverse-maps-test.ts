@@ -1,6 +1,6 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
-import {Module, Person, Reference, SHA256Hash} from '@OneCoreTypes';
+import {Module, OneObjectTypeNames, Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 
 import {expect} from 'chai';
 // Load the logger module - it will listen on the MessageBus and log certain events
@@ -22,13 +22,6 @@ import * as StorageBase from '../lib/system/storage-base';
 import * as StorageTestInit from './_storage-helpers';
 
 start({types: ['error']});
-
-function createRefObj(o: AnyObjectCreation): Reference {
-    return {
-        type: 'Reference',
-        hash: o.hash
-    };
-}
 
 // Shortcut to call the identity Plan module
 const identity = {
@@ -124,40 +117,11 @@ receptive fields are required.</p>
 
     const refParent = await WriteStorage.storeUnversionedObject({
         type: 'OneTest$ReferenceTest',
-        versionedRef: [
-            {
-                type: 'Reference',
-                hash: person.hash
-            }
-        ],
-        unversionedRef: [
-            {
-                type: 'Reference',
-                hash: kvMap.hash
-            }
-        ],
-        idRef: [
-            {
-                type: 'ReferenceToId',
-                idHash: person.idHash
-            }
-        ],
-        clob: [
-            {
-                type: 'ReferenceToClob',
-                hash: clobResult.hash
-            }
-        ],
-        blob: [
-            {
-                type: 'ReferenceToBlob',
-                hash: blob1Result.hash
-            },
-            {
-                type: 'ReferenceToBlob',
-                hash: blob2Result.hash
-            }
-        ]
+        versionedRef: [person.hash],
+        unversionedRef: [kvMap.hash],
+        idRef: [person.idHash],
+        clob: [clobResult.hash],
+        blob: [blob1Result.hash, blob2Result.hash]
     });
 
     return [kvMap, person, refParent];
@@ -181,10 +145,9 @@ describe('Storage reverse map test', () => {
         expect(codeCreationResult.obj.name).to.equal('@module/ReferenceTestPlan');
         // @ts-ignore - "requires" is not undefined
         expect(codeCreationResult.obj.requires.length).to.equal(0);
-        expect(codeCreationResult.obj.code).to.deep.equal({
-            type: 'ReferenceToClob',
-            hash: await CryptoHelpers.createCryptoHash(moduleCodeForReferenceTestPlan)
-        });
+        expect(codeCreationResult.obj.code).to.equal(
+            await CryptoHelpers.createCryptoHash(moduleCodeForReferenceTestPlan)
+        );
 
         const filesBeforePlan = new Set(await StorageBase.listAllObjectHashes());
 
@@ -263,8 +226,7 @@ describe('Storage reverse map test', () => {
 
         // The sequence of the two BLOB references in the ReferenceTest object depends on
         // their actual string values.
-        const [idx1, idx2] =
-            refParent.obj.blob[0].hash < refParent.obj.blob[1].hash ? [0, 1] : [1, 0];
+        const [idx1, idx2] = refParent.obj.blob[0] < refParent.obj.blob[1] ? [0, 1] : [1, 0];
 
         // =============================================================================
         // Checking the results
@@ -281,18 +243,15 @@ describe('Storage reverse map test', () => {
             type: 'Plan',
             parameters: '[]',
             moduleName: '@module/ReferenceTestPlan',
-            moduleHash: {
-                type: 'Reference',
-                hash: codeCreationResult.hash
-            }
+            moduleHash: codeCreationResult.hash
         });
 
         // =============================================================================
         // 2 OneTest$KeyValueMap
         // =============================================================================
 
-        const expectedKeyValueMapObj = // @formatter:off
-            /*eslint-disable indent*/ '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">' +
+        const expectedKeyValueMapObj =
+            '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">' +
             '<span itemprop="name">Demo Map</span>' +
             '<span itemprop="keyJsType">string</span>' +
             '<span itemprop="valueJsType">string</span>' +
@@ -308,8 +267,7 @@ describe('Storage reverse map test', () => {
             '<span itemprop="key">key 3</span>' +
             '<span itemprop="value">value 3</span>' +
             '</span>' +
-            '</span>'; // @formatter:on
-        /*eslint-enabled indent*/
+            '</span>';
         const expectedKeyValueMapObjHash = await CryptoHelpers.createCryptoHash(
             expectedKeyValueMapObj
         );
@@ -322,12 +280,12 @@ describe('Storage reverse map test', () => {
         // 3 Person
         // =============================================================================
 
-        const expectedPersonObj = // @formatter:off
-            /*eslint-disable indent*/ '<span itemscope itemtype="http://refin.io/Person">' +
+        const expectedPersonObj =
+            '<span itemscope itemtype="http://refin.io/Person">' +
             '<span itemprop="email">reference-test@plan.com</span>' +
             '<span itemprop="name">Mr. Reference Test</span>' +
-            '</span>'; // @formatter:on
-        /*eslint-enabled indent*/
+            '</span>';
+
         const expectedPersonObjHash = await CryptoHelpers.createCryptoHash(expectedPersonObj);
 
         expect(actualObjects.get(expectedPersonObjHash)).to.equal(expectedPersonObj);
@@ -338,13 +296,11 @@ describe('Storage reverse map test', () => {
         // 4 VersionMap (Person)
         // =============================================================================
 
-        const expectedPersonIdHash = await CryptoHelpers.createCryptoHash(
-            /*eslint-disable indent*/ // @formatter:off
+        const expectedPersonIdHash = ((await CryptoHelpers.createCryptoHash(
             '<span data-id-object="true" itemscope itemtype="http://refin.io/Person">' +
                 '<span itemprop="email">reference-test@plan.com</span>' +
                 '</span>'
-            /*eslint-enabled indent*/ // @formatter:on
-        );
+        )) as unknown) as SHA256IdHash;
 
         // stored under expectedPersonIdHash
         const expectedPersonVersionMapObj =
@@ -361,52 +317,28 @@ describe('Storage reverse map test', () => {
         // 5 OneTest$ReferenceTest
         // =============================================================================
 
-        const expectedReferenceTestObj = // @formatter:off
-            /*eslint-disable indent*/ '<span itemscope itemtype="http://refin.io/OneTest$ReferenceTest">' +
-            '<span itemprop="versionedRef" itemscope itemtype="http://refin.io/Reference">' +
-            '<a itemprop="hash" href="' +
-            expectedPersonObjHash +
-            '">' +
+        const expectedReferenceTestObj =
+            '<span itemscope itemtype="http://refin.io/OneTest$ReferenceTest">' +
+            `<a itemprop="versionedRef" data-type="obj" href="${expectedPersonObjHash}">` +
             expectedPersonObjHash +
             '</a>' +
-            '</span>' +
-            '<span itemprop="unversionedRef" itemscope itemtype="http://refin.io/Reference">' +
-            '<a itemprop="hash" href="' +
-            expectedKeyValueMapObjHash +
-            '">' +
+            `<a itemprop="unversionedRef" data-type="obj" href="${expectedKeyValueMapObjHash}">` +
             expectedKeyValueMapObjHash +
             '</a>' +
-            '</span>' +
-            '<span itemprop="idRef" itemscope itemtype="http://refin.io/ReferenceToId">' +
-            '<a itemprop="idHash" href="' +
-            expectedPersonIdHash +
-            '">' +
+            `<a itemprop="idRef" data-type="id" href="${expectedPersonIdHash}">` +
             expectedPersonIdHash +
             '</a>' +
-            '</span>' +
-            '<span itemprop="clob" itemscope itemtype="http://refin.io/ReferenceToClob">' +
-            '<a itemprop="hash" href="' +
-            refParent.obj.clob[0].hash +
-            '">' +
-            refParent.obj.clob[0].hash +
+            `<a itemprop="clob" data-type="clob" href="${refParent.obj.clob[0]}">` +
+            refParent.obj.clob[0] +
             '</a>' +
-            '</span>' +
-            '<span itemprop="blob" itemscope itemtype="http://refin.io/ReferenceToBlob">' +
-            '<a itemprop="hash" href="' +
-            refParent.obj.blob[idx1].hash +
-            '">' +
-            refParent.obj.blob[idx1].hash +
+            `<a itemprop="blob" data-type="blob" href="${refParent.obj.blob[idx1]}">` +
+            refParent.obj.blob[idx1] +
             '</a>' +
-            '</span>' +
-            '<span itemprop="blob" itemscope itemtype="http://refin.io/ReferenceToBlob">' +
-            '<a itemprop="hash" href="' +
-            refParent.obj.blob[idx2].hash +
-            '">' +
-            refParent.obj.blob[idx2].hash +
+            `<a itemprop="blob" data-type="blob" href="${refParent.obj.blob[idx2]}">` +
+            refParent.obj.blob[idx2] +
             '</a>' +
-            '</span>' +
-            '</span>'; // @formatter:on
-        /*eslint-enabled indent*/
+            '</span>';
+
         const expectedReferenceTestObjHash = await CryptoHelpers.createCryptoHash(
             expectedReferenceTestObj
         );
@@ -421,22 +353,22 @@ describe('Storage reverse map test', () => {
         // 5.1. OneTest$ReferenceTest: 1 CLOB and 2 BLOB files
         // =============================================================================
 
-        expect(actualObjects.get(refParent.obj.clob[0].hash)).to.equal(
-            await StorageBase.readUTF8TextFile(refParent.obj.clob[0].hash)
+        expect(actualObjects.get(refParent.obj.clob[0])).to.equal(
+            await StorageBase.readUTF8TextFile(refParent.obj.clob[0])
         );
 
-        if (!actualObjects.delete(refParent.obj.clob[0].hash)) {
+        if (!actualObjects.delete(refParent.obj.clob[0])) {
             console.log('Could not delete CLOB');
         }
 
         // Don't check the BLOB files. For one, they were read into actualObjects as text, but
         // they are not important either, because this test is about the reverse maps not
         // the files.
-        if (!actualObjects.delete(refParent.obj.blob[0].hash)) {
+        if (!actualObjects.delete(refParent.obj.blob[0])) {
             console.log('Could not delete BLOB0');
         }
 
-        if (!actualObjects.delete(refParent.obj.blob[1].hash)) {
+        if (!actualObjects.delete(refParent.obj.blob[1])) {
             console.log('Could not delete BLOB1');
         }
 
@@ -483,106 +415,62 @@ describe('Storage reverse map test', () => {
             'Plan'
         );
 
+        if (!actualPlanObj.object) {
+            throw new Error();
+        }
+
+        const personObjIdx = actualPlanObj.object.findIndex(r => r.type === 'Person');
+
         // SHA-256 variable - depends on startTime/endTime timestamps
-        const expectedPlanObj = // @formatter:off
-            /*eslint-disable indent*/ '<span itemscope itemtype="http://refin.io/Plan">' +
+        const expectedPlanObj =
+            '<span itemscope itemtype="http://refin.io/Plan">' +
             '<span itemprop="parameters">[]</span>' +
             '<span itemprop="moduleName">@module/ReferenceTestPlan</span>' +
-            '<span itemprop="moduleHash" itemscope itemtype="http://refin.io/Reference">' +
-            '<a itemprop="hash" href="' +
-            codeCreationResult.hash +
-            '">' +
+            `<a itemprop="moduleHash" data-type="obj" href="${codeCreationResult.hash}">` +
             codeCreationResult.hash +
             '</a>' +
-            '</span>' +
-            '<span itemprop="startTime">' +
-            actualPlanObj.startTime +
-            '</span>' +
-            '<span itemprop="endTime">' +
-            actualPlanObj.endTime +
-            '</span>' +
+            `<span itemprop="startTime">${actualPlanObj.startTime}</span>` +
+            `<span itemprop="endTime">${actualPlanObj.endTime}</span>` +
             '<span itemprop="object">' +
-            '<span itemprop="reference" itemscope itemtype="http://refin.io/Reference">' +
-            '<a itemprop="hash" href="' +
-            expectedReferenceTestObjHash +
-            '">' +
-            expectedReferenceTestObjHash +
-            '</a>' +
-            '</span>' +
-            '<span itemprop="type">OneTest$ReferenceTest</span>' +
-            '<span itemprop="status">new</span>' +
-            '</span>' +
-            '<span itemprop="object">' +
-            '<span itemprop="reference" itemscope itemtype="http://refin.io/Reference">' +
-            '<a itemprop="hash" href="' +
-            expectedKeyValueMapObjHash +
-            '">' +
+            `<a itemprop="reference" data-type="obj" href="${expectedKeyValueMapObjHash}">` +
             expectedKeyValueMapObjHash +
             '</a>' +
-            '</span>' +
             '<span itemprop="type">OneTest$KeyValueMap</span>' +
             '<span itemprop="status">new</span>' +
             '</span>' +
             '<span itemprop="object">' +
-            '<span itemprop="reference" itemscope itemtype="http://refin.io/Reference">' +
-            '<a itemprop="hash" href="' +
-            expectedPersonObjHash +
-            '">' +
+            `<a itemprop="reference" data-type="obj" href="${expectedPersonObjHash}">` +
             expectedPersonObjHash +
             '</a>' +
-            '</span>' +
             '<span itemprop="type">Person</span>' +
             '<span itemprop="status">new</span>' +
-            '<span itemprop="idHash">' +
-            // @ts-ignore
-            actualPlanObj.object[2].idHash +
+            `<span itemprop="idHash">${actualPlanObj.object[personObjIdx].idHash}</span>` +
+            `<span itemprop="timestamp">${actualPlanObj.object[personObjIdx].timestamp}</span>` +
             '</span>' +
-            '<span itemprop="timestamp">' +
-            // @ts-ignore
-            actualPlanObj.object[2].timestamp +
-            '</span>' +
-            '</span>' +
-            '<span itemprop="blob">' +
-            '<span itemprop="reference" itemscope itemtype="http://refin.io/ReferenceToBlob">' +
-            '<a itemprop="hash" href="' +
-            refParent.obj.blob[idx1].hash +
-            '">' +
-            refParent.obj.blob[idx1].hash +
+            '<span itemprop="object">' +
+            `<a itemprop="reference" data-type="obj" href="${expectedReferenceTestObjHash}">` +
+            expectedReferenceTestObjHash +
             '</a>' +
-            '</span>' +
+            '<span itemprop="type">OneTest$ReferenceTest</span>' +
             '<span itemprop="status">new</span>' +
             '</span>' +
             '<span itemprop="blob">' +
-            '<span itemprop="reference" itemscope itemtype="http://refin.io/ReferenceToBlob">' +
-            '<a itemprop="hash" href="' +
-            refParent.obj.blob[idx2].hash +
-            '">' +
-            refParent.obj.blob[idx2].hash +
-            '</a>' +
+            `<a itemprop="reference" data-type="blob" href="${refParent.obj.blob[idx1]}">${refParent.obj.blob[idx1]}</a>` +
+            '<span itemprop="status">new</span>' +
             '</span>' +
+            '<span itemprop="blob">' +
+            `<a itemprop="reference" data-type="blob" href="${refParent.obj.blob[idx2]}">${refParent.obj.blob[idx2]}</a>` +
             '<span itemprop="status">new</span>' +
             '</span>' +
             '<span itemprop="clob">' +
-            '<span itemprop="reference" itemscope itemtype="http://refin.io/ReferenceToClob">' +
-            '<a itemprop="hash" href="' +
-            refParent.obj.clob[0].hash +
-            '">' +
-            refParent.obj.clob[0].hash +
-            '</a>' +
-            '</span>' +
+            `<a itemprop="reference" data-type="clob" href="${refParent.obj.clob[0]}">${refParent.obj.clob[0]}</a>` +
             '<span itemprop="status">new</span>' +
             '</span>' +
-            '<span itemprop="returns">' +
-            kvMap.hash +
-            '</span>' +
-            '<span itemprop="returns">' +
-            expectedPersonObjHash +
-            '</span>' +
-            '<span itemprop="returns">' +
-            refParent.hash +
-            '</span>' +
-            '</span>'; // @formatter:on
-        /*eslint-enabled indent*/
+            `<span itemprop="returns">${kvMap.hash}</span>` +
+            `<span itemprop="returns">${expectedPersonObjHash}</span>` +
+            `<span itemprop="returns">${refParent.hash}</span>` +
+            '</span>';
+
         expect(actualObjects.get(expectedPlanObjHash)).to.equal(expectedPlanObj);
 
         actualObjects.delete(expectedPlanObjHash);
@@ -631,10 +519,9 @@ describe('Storage reverse map test', () => {
         // 12 Reverse map (CLOB => Plan)
         // =============================================================================
 
-        const expectedReverseMap6Obj =
-            refParent.obj.clob[0].hash + ',,' + expectedPlanObjHash + '\n';
+        const expectedReverseMap6Obj = refParent.obj.clob[0] + ',,' + expectedPlanObjHash + '\n';
 
-        const expectedReverseMap6ObjHash = refParent.obj.clob[0].hash + '.H.to.Plan';
+        const expectedReverseMap6ObjHash = refParent.obj.clob[0] + '.H.to.Plan';
 
         expect(actualReverseMaps.get(expectedReverseMap6ObjHash)).to.equal(expectedReverseMap6Obj);
 
@@ -644,10 +531,9 @@ describe('Storage reverse map test', () => {
         // 13 Reverse map (BLOB-0 => Plan)
         // =============================================================================
 
-        const expectedReverseMap7Obj =
-            refParent.obj.blob[0].hash + ',,' + expectedPlanObjHash + '\n';
+        const expectedReverseMap7Obj = refParent.obj.blob[0] + ',,' + expectedPlanObjHash + '\n';
 
-        const expectedReverseMap7ObjHash = refParent.obj.blob[0].hash + '.H.to.Plan';
+        const expectedReverseMap7ObjHash = refParent.obj.blob[0] + '.H.to.Plan';
 
         expect(actualReverseMaps.get(expectedReverseMap7ObjHash)).to.equal(expectedReverseMap7Obj);
 
@@ -657,10 +543,9 @@ describe('Storage reverse map test', () => {
         // 14 Reverse map (BLOB-1 => Plan)
         // =============================================================================
 
-        const expectedReverseMap8Obj =
-            refParent.obj.blob[1].hash + ',,' + expectedPlanObjHash + '\n';
+        const expectedReverseMap8Obj = refParent.obj.blob[1] + ',,' + expectedPlanObjHash + '\n';
 
-        const expectedReverseMap8ObjHash = refParent.obj.blob[1].hash + '.H.to.Plan';
+        const expectedReverseMap8ObjHash = refParent.obj.blob[1] + '.H.to.Plan';
 
         expect(actualReverseMaps.get(expectedReverseMap8ObjHash)).to.equal(expectedReverseMap8Obj);
 
@@ -671,10 +556,9 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedReverseMap9Obj =
-            refParent.obj.clob[0].hash + ',,' + expectedReferenceTestObjHash + '\n';
+            refParent.obj.clob[0] + ',,' + expectedReferenceTestObjHash + '\n';
 
-        const expectedReverseMap9ObjHash =
-            refParent.obj.clob[0].hash + '.H.to.OneTest$ReferenceTest';
+        const expectedReverseMap9ObjHash = refParent.obj.clob[0] + '.H.to.OneTest$ReferenceTest';
 
         expect(actualReverseMaps.get(expectedReverseMap9ObjHash)).to.equal(expectedReverseMap9Obj);
 
@@ -685,10 +569,9 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedReverseMap10Obj =
-            refParent.obj.blob[0].hash + ',,' + expectedReferenceTestObjHash + '\n';
+            refParent.obj.blob[0] + ',,' + expectedReferenceTestObjHash + '\n';
 
-        const expectedReverseMap10ObjHash =
-            refParent.obj.blob[0].hash + '.H.to.OneTest$ReferenceTest';
+        const expectedReverseMap10ObjHash = refParent.obj.blob[0] + '.H.to.OneTest$ReferenceTest';
 
         expect(actualReverseMaps.get(expectedReverseMap10ObjHash)).to.equal(
             expectedReverseMap10Obj
@@ -701,10 +584,9 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedReverseMap11Obj =
-            refParent.obj.blob[1].hash + ',,' + expectedReferenceTestObjHash + '\n';
+            refParent.obj.blob[1] + ',,' + expectedReferenceTestObjHash + '\n';
 
-        const expectedReverseMap11ObjHash =
-            refParent.obj.blob[1].hash + '.H.to.OneTest$ReferenceTest';
+        const expectedReverseMap11ObjHash = refParent.obj.blob[1] + '.H.to.OneTest$ReferenceTest';
 
         expect(actualReverseMaps.get(expectedReverseMap11ObjHash)).to.equal(
             expectedReverseMap11Obj
@@ -770,14 +652,15 @@ describe('Storage reverse map test', () => {
         await createManyObjectsThroughPurePlan(identity, {
             type: 'OneTest$VersionedReferenceTest',
             name: 'Test',
-            versionedRef: [createRefObj(person1), createRefObj(person2), createRefObj(person3)]
+            versionedRef: [person1.hash, person2.hash, person3.hash]
         });
 
         const reverseMapFiles = new Set(await StorageBase.listAllReverseMapNames());
 
         for (const name of reverseMapFiles.keys()) {
-            // @ts-ignore
-            if (versionedTypes.has(name.split('.').pop())) {
+            const type = name.split('.').pop() as OneObjectTypeNames;
+
+            if (type && versionedTypes.has(type)) {
                 // eslint-disable-next-line no-await-in-loop
                 const onlyToLatest = await ReverseMapQuery.getAllValuesLinkingMostCurrent(name);
                 // TODO well, no error is a good start
