@@ -44,8 +44,8 @@
  * @typedef {object} StorageMonitorOptions
  * @property {boolean} keepRunning
  * @property {function(Error)} onError
- * @property {SHA256Hash} personIdUsedByRemote
- * @property {function(SHA256Hash):boolean} hasIdLinkHash
+ * @property {SHA256IdHash} personIdUsedByRemote
+ * @property {function(SHA256IdHash):boolean} isMonitoredIdHash
  * @property {ProcessAccessObjsDataFn} processAccessObjData
  * @property {HashesCollectorFn} onIteratorObject
  * @property {boolean} idObjectsLatestOnly
@@ -53,8 +53,8 @@
 export interface StorageMonitorOptions {
     keepRunning: boolean;
     onError: (err: Error) => void;
-    personIdUsedByRemote: SHA256Hash;
-    hasIdLinkHash: (hash: SHA256Hash) => boolean;
+    personIdUsedByRemote: SHA256IdHash;
+    isMonitoredIdHash: (hash: SHA256IdHash) => boolean;
     processAccessObjData: ProcessAccessObjsDataFn;
     onIteratorObject: HashesCollectorFn;
     idObjectsLatestOnly: boolean;
@@ -88,7 +88,7 @@ export type ProcessNewAccessObjFn = (
     newObjResult: Readonly&lt;VersionedObjectResult&lt;Access | IdAccess>>
 ) => Promise&lt;void>;
 
-import {Access, Group, IdAccess, SHA256Hash} from '@OneCoreTypes';
+import {Access, Group, IdAccess, SHA256IdHash} from '@OneCoreTypes';
 import {
     GraphIteratorFn,
     HashesCollectorFn,
@@ -106,19 +106,19 @@ const MessageBus = createMessageBus('chum-exporter-find-objects');
 
 /**
  * @private
- * @param {SHA256Hash} personIdUsedByRemote
+ * @param {SHA256IdHash} personIdUsedByRemote
  * @param {ProcessAccessObjsDataFn} processAccessObjData
  * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
  * updates
  */
 function createOnNewGroupObjectFn(
-    personIdUsedByRemote: SHA256Hash,
+    personIdUsedByRemote: SHA256IdHash,
     processAccessObjData: ProcessAccessObjsDataFn
 ): ProcessNewGroupObjFn {
     return async (newGroupObjectData: Readonly&lt;VersionedObjectResult&lt;Group>>): Promise&lt;void> => {
         MessageBus.send('log', 'onNewGroupObjectFn: ' + JSON.stringify(newGroupObjectData));
 
-        if (!newGroupObjectData.obj.personId.some(idRef => idRef.idHash === personIdUsedByRemote)) {
+        if (!newGroupObjectData.obj.personId.some(idRef => idRef === personIdUsedByRemote)) {
             return;
         }
 
@@ -132,13 +132,13 @@ function createOnNewGroupObjectFn(
 
 /**
  * @private
- * @param {SHA256Hash} personIdUsedByRemote
+ * @param {SHA256IdHash} personIdUsedByRemote
  * @param {ProcessAccessObjsDataFn} processAccessObjData
  * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
  * updates
  */
 function createOnNewAccessObjectFn(
-    personIdUsedByRemote: SHA256Hash,
+    personIdUsedByRemote: SHA256IdHash,
     processAccessObjData: ProcessAccessObjsDataFn
 ): ProcessNewAccessObjFn {
     return async (
@@ -194,7 +194,6 @@ function createIterateOverNewObjectVersionFn(
     idObjectsLatestOnly: boolean
 ): GraphIteratorFn {
     return async ({hash, timestamp}: HashAndIdHashAndTimestamp): Promise&lt;boolean> => {
-        // The "await" allows a complete async. stacktrace (in V8 at least)
         return await iterateGraphFromObject(hash, collector, {
             // IMPORTANT - leave nodes first. This means that the remote importer that asks for
             // a ONE object can be sure that it already received at least all the hashes of all
@@ -218,7 +217,7 @@ function createIterateOverNewObjectVersionFn(
  * @param {ProcessNewGroupObjFn} onNewGroupObjFn
  * @param {ProcessNewAccessObjFn} onNewAccessObjFn
  * @param {GraphIteratorFn} iterateOverAccessibleGraph
- * @param {function(SHA256Hash):boolean} hasIdLinkHash
+ * @param {function(SHA256IdHash):boolean} isMonitoredIdHash
  * @param {number} [createdAfter=Date.now()-1] - Only include objects created after the given
  * timestamp - by default that is the time when the storage monitor is initialized
  * @returns {function(VersionMapUpdateInfo):Promise&lt;boolean>} Returns a function used to
@@ -228,7 +227,7 @@ function createOnNewVersionedObjectFn(
     onNewGroupObjFn: ProcessNewGroupObjFn,
     onNewAccessObjFn: ProcessNewAccessObjFn,
     iterateOverAccessibleGraph: GraphIteratorFn,
-    hasIdLinkHash: (hash: SHA256Hash) => boolean,
+    isMonitoredIdHash: (hash: SHA256IdHash) => boolean,
     createdAfter: number = Date.now() - 1
 ): ProcessNewObjFn {
     return async (newObjectData: Readonly&lt;VersionedObjectResult>): Promise&lt;void> => {
@@ -257,7 +256,7 @@ function createOnNewVersionedObjectFn(
                 break;
 
             default: {
-                if (hasIdLinkHash(newObjectData.idHash)) {
+                if (isMonitoredIdHash(newObjectData.idHash)) {
                     await iterateOverAccessibleGraph({
                         hash: newObjectData.hash,
                         idHash: newObjectData.idHash,
@@ -277,7 +276,7 @@ function createOnNewVersionedObjectFn(
  * @param {boolean} options.keepRunning
  * @param {function(Error)} options.onError
  * @param {SHA256Hash} options.personIdUsedByRemote
- * @param {function(SHA256Hash):boolean} options.hasIdLinkHash
+ * @param {function(SHA256IdHash):boolean} options.isMonitoredIdHash
  * @param {ProcessAccessObjsDataFn} options.processAccessObjData
  * @param {HashesCollectorFn} options.onIteratorObject
  * @param {boolean} options.idObjectsLatestOnly
@@ -287,7 +286,7 @@ export function initStorageMonitor({
     keepRunning,
     onError,
     personIdUsedByRemote,
-    hasIdLinkHash,
+    isMonitoredIdHash,
     processAccessObjData,
     onIteratorObject,
     idObjectsLatestOnly
@@ -319,7 +318,7 @@ export function initStorageMonitor({
             onNewGroupObject,
             onNewAccessObject,
             iterateOverAccessibleGraph,
-            hasIdLinkHash
+            isMonitoredIdHash
         )
     );
 
@@ -341,7 +340,7 @@ export function initStorageMonitor({
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="errors.module_ts.html">errors</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

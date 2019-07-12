@@ -51,53 +51,39 @@
  * @typedef {object} LinkedObjectsList
  * @property {SHA256Hash[]} references - Array of SHA-256 hashes collected from {@link Reference}
  * objects
- * @property {SHA256Hash[]} idReferences - Array of SHA-256 hashes collected from
- * {@link ReferenceToId} objects
- * @property {SHA256Hash[]} blobs - Array of SHA-256 hashes of binary files collected from
- * {@link ReferenceToBlob} objects
+ * @property {SHA256IdHash[]} idReferences - Array of SHA-256 hashes collected from ID hash links
+ * @property {SHA256Hash[]} blobs - Array of SHA-256 hashes of binary files collected from hash
+ * links to BLOB files
  * @property {SHA256Hash[]} clobs - Array of SHA-256 hashes of UTF-8 text files collected from
- * {@link ReferenceToClob} objects
+ * hash links to CLOB files
  */
 export interface LinkedObjectsList {
     references: SHA256Hash[];
-    idReferences: SHA256Hash[];
+    idReferences: SHA256IdHash[];
     blobs: SHA256Hash[];
     clobs: SHA256Hash[];
 }
 
-import {OneObjectTypes, RecipeRule, SHA256Hash} from '@OneCoreTypes';
+import {OneObjectTypes, RecipeRule, SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
 import {getRecipe, resolveRuleInheritance} from '../object-recipes';
 
 /**
- * Belongs to export findLinkedHashesInObject()
- *
- * Called when encountering an included object while iterating a ONE object to find all its
- * links (References, ID References, and hash links (CLOBs, BLOBs). Usually that is a `Reference`
- * or an `IdReference` object, unless we are dealing with an "imploded object" where references
- * have been replaced with the actual objects.
+ * Part of iterateObjectUsingRecipe
  * @private
- * @param {OneObjectTypes} subObj
- * @param {LinkedObjectsList} linkLists - MUTATED (IN-OUT PARAMETER) for efficiency
- * @returns {undefined}
+ * @param {RecipeRule} rule
+ * @returns {string|null} Returns `null` if there is no hash to collect in the property
+ * described by the given rule, the name of the list to push the hash onto otherwise
  */
-function findLinksInIncludedOneObj(
-    subObj: Readonly&lt;OneObjectTypes>,
-    linkLists: LinkedObjectsList
-): void {
-    if (subObj.type === 'ReferenceToId') {
-        linkLists.idReferences.push(subObj.idHash);
-    } else if (subObj.type === 'Reference') {
-        linkLists.references.push(subObj.hash);
-    } else if (subObj.type === 'ReferenceToBlob') {
-        linkLists.blobs.push(subObj.hash);
-    } else if (subObj.type === 'ReferenceToClob') {
-        linkLists.clobs.push(subObj.hash);
-    } else {
-        // RECURSION: An included object that may contain its own links. If we get here it means
-        // we are dealing with an *imploded object*.
-        // "linkLists" passed through for efficiency.
-        findLinks2(subObj, linkLists);
-    }
+function getListNameFromRule(rule: RecipeRule): keyof LinkedObjectsList | null {
+    return rule.referenceToObj instanceof Set
+        ? 'references'
+        : rule.referenceToId instanceof Set
+        ? 'idReferences'
+        : rule.referenceToBlob
+        ? 'blobs'
+        : rule.referenceToClob
+        ? 'clobs'
+        : null;
 }
 
 /**
@@ -113,27 +99,22 @@ function iterateObjectUsingRecipe(
     rules: ReadonlyArray&lt;RecipeRule>,
     linkLists: LinkedObjectsList
 ): void {
-    // Only success is reported from within this loop, failure just falls through.
     for (const rule of rules) {
         const actualRule = resolveRuleInheritance(rule);
 
         // If the expected property actually has a value in the given object:
         if (obj[actualRule.itemprop] !== undefined) {
-            // A ONE object, either directly included or a Reference object pointing to it.
-            if (
-                actualRule.referenceTo instanceof Set ||
-                actualRule.idReferenceTo instanceof Set ||
-                actualRule.blobReference ||
-                actualRule.clobReference
-            ) {
+            const listName = getListNameFromRule(actualRule);
+
+            if (listName !== null) {
+                const list = linkLists[listName];
+
+                // Only and exactly reference properties have hash links
                 if (actualRule.list === undefined) {
-                    findLinksInIncludedOneObj(
-                        obj[actualRule.itemprop] as OneObjectTypes,
-                        linkLists
-                    );
+                    list.push(obj[actualRule.itemprop]);
                 } else {
-                    for (const o of obj[actualRule.itemprop] as OneObjectTypes[]) {
-                        findLinksInIncludedOneObj(o, linkLists);
+                    for (const hash of obj[actualRule.itemprop]) {
+                        list.push(hash);
                     }
                 }
             } else if (Array.isArray(actualRule.rule)) {
@@ -155,7 +136,7 @@ function iterateObjectUsingRecipe(
 }
 
 /**
- * The inner function is used to hide the second (mutable in-out) parameter.
+ * The inner function is used to hide the second (mutable in-out) parameter .
  * @private
  * @param {OneObjectTypes} obj - A ONE object
  * @param {LinkedObjectsList} linkLists - MUTATED (IN-OUT PARAMETER) for efficiency
@@ -199,7 +180,7 @@ export function findLinkedHashesInObject(obj: Readonly&lt;OneObjectTypes>): Link
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="errors.module_ts.html">errors</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

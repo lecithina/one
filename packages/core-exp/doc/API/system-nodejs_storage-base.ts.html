@@ -39,41 +39,33 @@
  */
 
 /*
- * NOTE ABOUT ERRORS
+ * NOTE ABOUT ERRORS AND PROMISE STYLE (promise.catch instead of try/catch)
  *
- * Low-level functions for file-access don't throw standard Javascript errors, they throw SYSTEM
- * errors: see https://nodejs.org/api/errors.html#errors_system_errors for details.
+ * Low-level functions for file-access don't throw standard Javascript errors, they throw
+ * node.js SYSTEM errors. Ref.: https://nodejs.org/api/errors.html#errors_system_errors
  *
- * General errors are just passed through as-is with the current function added to the stacktrace.
- * Some errors, at this point FileNotFoundError, are "normalized" - created new and they will be
- * platform-independent.
+ * When calling node.js fs methods we use .catch() instead of try/catch because
+ *
+ * 1. Only the former manages to enable async. stack trace creation (a feature available in
+ *    recent node.js/V8)
+ * 2. We also need to throw a createError(err) to get the stack trace. The one we get from node.js
+ *    does not have it. Our createError() method always creates a createError.
+ *
+ * Follow https://bugs.chromium.org/p/v8/issues/detail?id=9443
  */
 
-import {OneUnversionedObjectTypes, SHA256Hash} from '@OneCoreTypes';
-import {
-    access,
-    appendFile,
-    BinaryData,
-    close,
-    constants,
-    mkdir,
-    open,
-    read,
-    readdir,
-    readFile,
-    unlink,
-    writeFile
-} from 'fs';
+import {OneUnversionedObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {constants, promises} from 'fs';
 import {join} from 'path';
+
+import {createError} from '../errors';
 import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
-import {
-    CREATION_STATUS,
-    decorateAsFileNotFoundError,
-    StorageDirTypes
-} from '../storage-base-common';
+import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
 import {isHash} from '../util/type-checks';
 import {createCryptoHash} from './crypto-helpers';
+
+const {access, appendFile, mkdir, open, readFile, readdir, unlink, writeFile} = promises;
 
 /**
  * Points to the sub-directories used to store data. The initStorage() method sets the concrete
@@ -96,7 +88,7 @@ const STORAGE_DIR: Record&lt;string, string> = {
  */
 export function getStorageDirForFileType(type: StorageDirTypes): string {
     if (STORAGE_DIR.objects === '') {
-        throw new Error('Storage not initialized');
+        throw createError('SB-NO-INIT');
     }
 
     return STORAGE_DIR[type];
@@ -111,36 +103,19 @@ export function getStorageDirForFileType(type: StorageDirTypes): string {
  * @param {string} dir
  * @returns {Promise&lt;undefined>}
  */
-function wipeFilesFromDir(dir: string): Promise&lt;void> {
-    return new Promise((resolve, reject) => {
-        readdir(dir, (err, files) => {
-            if (err) {
-                return reject(err);
-            }
-
-            let counter = files.length;
-
-            if (counter === 0) {
-                resolve();
-            }
-
+async function wipeFilesFromDir(dir: string): Promise&lt;void> {
+    // See the note at the top about the use of .catch()
+    await readdir(dir)
+        .then(files =>
             // Note that regardless of error all "fs.unlink" operations will run to completion
             // (successful or not). The promise will be rejected by the first error though,
             // while it won't be resolved until the last unlink() completes and not a single
             // error was encountered.
-            files.forEach(file => {
-                unlink(join(STORAGE_DIR.tmp, file), unlinkErr => {
-                    counter -= 1;
-
-                    if (unlinkErr) {
-                        reject(unlinkErr);
-                    } else if (counter === 0) {
-                        resolve();
-                    }
-                });
-            });
+            Promise.all(files.map(file => unlink(join(STORAGE_DIR.tmp, file))))
+        )
+        .catch((err: NodeJS.ErrnoException) => {
+            throw createError('SB-WIPE', err);
         });
-    });
 }
 
 /**
@@ -148,24 +123,17 @@ function wipeFilesFromDir(dir: string): Promise&lt;void> {
  * @param {...string} directories
  * @returns {Promise&lt;undefined>}
  */
-function mkDirs(...directories: string[]): Promise&lt;void> {
-    return new Promise((resolve, reject) => {
-        let count = directories.length;
-
-        for (const directory of directories) {
-            mkdir(directory, err => {
-                count -= 1;
-
-                if (err &amp;&amp; err.code !== 'EEXIST') {
-                    return reject(err);
+async function mkDirs(...directories: string[]): Promise&lt;void> {
+    // See the note at the top about the use of .catch()
+    await Promise.all(
+        directories.map(dir =>
+            mkdir(dir).catch((err: NodeJS.ErrnoException) => {
+                if (err.code !== 'EEXIST') {
+                    throw createError('SB-MKDIRS', err);
                 }
-
-                if (count === 0) {
-                    resolve();
-                }
-            });
-        }
-    });
+            })
+        )
+    );
 }
 
 /**
@@ -173,18 +141,17 @@ function mkDirs(...directories: string[]): Promise&lt;void> {
  * @param {string} file - The file with the full path
  * @returns {Promise&lt;boolean>}
  */
-function fileExists(file: string): Promise&lt;boolean> {
-    return new Promise((resolve, reject) => {
-        access(file, constants.F_OK, err => {
-            if (err &amp;&amp; err.code === 'ENOENT') {
-                resolve(false);
-            } else if (err) {
-                reject(err);
-            } else {
-                resolve(true);
+async function fileExists(file: string): Promise&lt;boolean> {
+    // See the note at the top about the use of .catch()
+    return await access(file, constants.F_OK)
+        .then(() => true)
+        .catch((err: NodeJS.ErrnoException) => {
+            if (err.code === 'ENOENT') {
+                return false;
             }
+
+            throw createError('SB-EXISTS', err);
         });
-    });
 }
 
 /**
@@ -200,7 +167,7 @@ function fileExists(file: string): Promise&lt;boolean> {
  * check anyway.
  * @static
  * @async
- * @param {SHA256Hash} instanceIdHash
+ * @param {SHA256IdHash} instanceIdHash
  * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
  * created, including all directories. If `false` and the instance does not exist the promise is
  * rejected with an error.
@@ -209,20 +176,20 @@ function fileExists(file: string): Promise&lt;boolean> {
  * @param {string} [directory] - The directory, **independent of the platform always with "/" as
  * path component separator**
  * @returns {Promise&lt;undefined>}
- * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
+ * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
 export async function initStorage(
-    instanceIdHash: SHA256Hash,
+    instanceIdHash: SHA256IdHash,
     createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     directory?: string
 ): Promise&lt;void> {
     if (directory === undefined) {
-        throw new TypeError('Required parameter "directory" is missing');
+        throw createError('SB-INIT1');
     }
 
     if (!isHash(instanceIdHash)) {
-        throw new TypeError('The first parameter is not a hash');
+        throw createError('SB-INIT2');
     }
 
     // In case we get a slash-using path string, normalize for the current platform
@@ -231,7 +198,7 @@ export async function initStorage(
     const instanceExists = await fileExists(join(normalizedBaseDir, instanceIdHash));
 
     if (!instanceExists &amp;&amp; !createIfMissing) {
-        throw new Error('Instance with ID hash ' + instanceIdHash + ' does not exist');
+        throw createError('SB-INIT3', {hash: instanceIdHash});
     }
 
     // Prepend the given directory to the already chosen sub-directory names. The storage space
@@ -249,96 +216,80 @@ export async function initStorage(
     await mkDirs(...Object.keys(STORAGE_DIR).map(key => STORAGE_DIR[key]));
 
     if (wipeStorage) {
-        await Promise.all(
-            Object.keys(STORAGE_DIR)
-                .map(key => STORAGE_DIR[key])
-                .map(dir => wipeFilesFromDir(dir))
-        );
+        await Promise.all(Object.keys(STORAGE_DIR).map(key => wipeFilesFromDir(STORAGE_DIR[key])));
     }
 }
 
 /**
  * Promisified version of node.js method fs.readFile()
  * @static
+ * @async
  * @param {string} filename
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise&lt;string>} Resolves with a string. The promise is rejected if the file does
  * not exist.
- * @throws {TypeError} Rejects with a `TypeError` if no filename is given
+ * @throws {Error} Rejects with a `Error` if no filename is given
  * @throws {Error} Rejects with an Error object whose name property is set to `FileNotFoundError`
  * if the file cannot be found
  */
-export function readUTF8TextFile(
+export async function readUTF8TextFile(
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise&lt;string> {
-    return new Promise((resolve, reject): void => {
-        // Thrown inside the promise because this could legitimately happen outside of development.
-        if (filename === undefined) {
-            throw new TypeError('No filename given');
-        }
+    if (filename === undefined) {
+        throw createError('SB-READ1');
+    }
 
-        // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
-        readFile(join(STORAGE_DIR[type], filename), 'utf8', (err, contents) => {
-            // Create a new error (with stacktrace - albeit a limited one), because these
-            // node.js functions don't send one. Then copy (only) the error code to the new
-            // error.
-            if (err &amp;&amp; err.code === 'ENOENT') {
-                reject(decorateAsFileNotFoundError(new Error(), filename, type));
-            } else if (err) {
-                reject(err);
-            } else {
-                resolve(contents);
+    // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
+    // See the note at the top about the use of .catch()
+    return await readFile(join(STORAGE_DIR[type], filename), 'utf8').catch(
+        (err: NodeJS.ErrnoException) => {
+            if (err.code === 'ENOENT') {
+                throw createError('SB-READ2', {name: 'FileNotFoundError', filename, type});
             }
-        });
-    });
+
+            throw createError('SB-READ', err);
+        }
+    );
 }
 
 /**
  * **Note that existing files will NOT be overwritten!** That is because this function is
  * made for our special context, where all files are stored under their SHA-256 hash as name, so
  * overwriting a file would make no sense.
- *
- * **This function MUST be called from a "serialized" parent function that limits access to
- * the given filename to one function (promise) at a time!**
  * @static
+ * @async
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise&lt;FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
- * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given
  */
-export function writeUTF8TextFile(
+export async function writeUTF8TextFile(
     contents: string,
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise&lt;FileCreationStatus> {
-    return new Promise((resolve, reject) => {
-        // Errors created inside the promise because this could legitimately happen in production.
-        if (contents === undefined) {
-            throw new TypeError('No contents given');
-        }
+    if (contents === undefined) {
+        throw createError('SB-WRITE1');
+    }
 
-        if (filename === undefined) {
-            throw new TypeError('No filename given');
-        }
+    if (filename === undefined) {
+        throw createError('SB-WRITE2');
+    }
 
-        writeFile(
-            join(STORAGE_DIR[type], filename),
-            contents,
-            {flag: 'wx'}, // 'wx' - Like 'w' but fails if path exists
-            err => {
-                if (err &amp;&amp; err.code === 'EEXIST') {
-                    resolve(CREATION_STATUS.EXISTS);
-                } else if (err) {
-                    reject(err);
-                } else {
-                    resolve(CREATION_STATUS.NEW);
-                }
+    // Flag 'wx' - Like 'w' but fails if path exists
+    // See the note at the top about the use of .catch()
+    return await writeFile(join(STORAGE_DIR[type], filename), contents, {flag: 'wx'})
+        .then(() => CREATION_STATUS.NEW)
+        .catch((err: NodeJS.ErrnoException) => {
+            if (err.code === 'EEXIST') {
+                return CREATION_STATUS.EXISTS;
             }
-        );
-    });
+
+            throw createError('SB-WRITE', err);
+        });
 }
 
 /**
@@ -348,52 +299,40 @@ export function writeUTF8TextFile(
  * **Note that existing files will be overwritten!** That is because this function is made
  * for our special context, where all files are stored under their SHA-256 hash as name, so
  * overwriting a file would make no sense.
- *
- * **This function MUST be called from a "serialized" parent function that limits access to
- * the given filename to one function (promise) at a time!**
  * @static
+ * @async
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR
  * @param {('version-maps' | 'reverse-maps')} type
  * @returns {Promise&lt;FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
- * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-export function writeUTF8SystemMapFile(
+export async function writeUTF8SystemMapFile(
     contents: string,
     filename: string,
     type: 'version-maps' | 'reverse-maps'
 ): Promise&lt;FileCreationStatus> {
-    return new Promise((resolve, reject) => {
-        // Errors created inside the promise because this could legitimately happen in production.
-        if (contents === undefined) {
-            throw new TypeError('No contents given');
-        }
+    if (contents === undefined) {
+        throw createError('SB-WRITEM1');
+    }
 
-        if (filename === undefined) {
-            throw new TypeError('No filename given');
-        }
+    if (filename === undefined) {
+        throw createError('SB-WRITEM2');
+    }
 
-        if (type !== 'reverse-maps' &amp;&amp; type !== 'version-maps') {
-            throw new TypeError(
-                `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
-            );
-        }
+    if (type !== 'reverse-maps' &amp;&amp; type !== 'version-maps') {
+        throw createError('SB-WRITEM3', {type});
+    }
 
-        writeFile(
-            join(STORAGE_DIR[type], filename),
-            contents,
-            {flag: 'w'}, // 'w' - Override existing file
-            err => {
-                if (err) {
-                    reject(err);
-                } else {
-                    resolve(CREATION_STATUS.NEW);
-                }
-            }
-        );
-    });
+    // 'w' - Override existing file
+    // See the note at the top about the use of .catch()
+    return await writeFile(join(STORAGE_DIR[type], filename), contents)
+        .then(() => CREATION_STATUS.NEW)
+        .catch((err: NodeJS.ErrnoException) => {
+            throw createError('SB-WRITEM', err);
+        });
 }
 
 /**
@@ -403,174 +342,151 @@ export function writeUTF8SystemMapFile(
  * @see {@link
  *     system/storage-base.module:ts.writeUTF8TextFile|system/storage-base.writeUTF8TextFile}
  * @static
+ * @async
  * @param {string} contents
  * @param {string} filename - Plain filename without directory
  * @param {('reverse-maps'|'version-maps')} type
  * @returns {Promise&lt;FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
- * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-export function appendUTF8SystemMapFile(
+export async function appendUTF8SystemMapFile(
     contents: string,
     filename: string,
     type: 'reverse-maps' | 'version-maps'
 ): Promise&lt;FileCreationStatus> {
-    return new Promise((resolve, reject) => {
-        // Errors created inside the promise because this could legitimately happen in production.
-        if (contents === undefined) {
-            throw new TypeError('No contents given');
-        }
+    if (contents === undefined) {
+        throw createError('SB-APPEND1');
+    }
 
-        if (filename === undefined) {
-            throw new TypeError('No filename given');
-        }
+    if (filename === undefined) {
+        throw createError('SB-APPEND2');
+    }
 
-        if (type !== 'reverse-maps' &amp;&amp; type !== 'version-maps') {
-            throw new TypeError(
-                `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
-            );
-        }
+    if (type !== 'reverse-maps' &amp;&amp; type !== 'version-maps') {
+        throw createError('SB-APPEND3', {type});
+    }
 
-        // Silently creates the file if it does not exist
-        appendFile(join(STORAGE_DIR[type], filename), contents, err => {
-            if (err) {
-                reject(err);
-            } else {
-                resolve(CREATION_STATUS.NEW);
-            }
+    // Silently creates the file if it does not exist
+    // See the note at the top about the use of .catch()
+    return await appendFile(join(STORAGE_DIR[type], filename), contents)
+        .then(() => CREATION_STATUS.NEW)
+        .catch((err: NodeJS.ErrnoException) => {
+            throw createError('SB-APPEND', err);
         });
-    });
 }
 
 /**
  * This function supports the higher-level storage function that determines a stored files type.
  * By default the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
  * position as well as the number of bytes can be adjusted.
+ * If the function reads less than `length` characters it just returns what it was able to get
+ * without raising an exception. If the file was shorter so be it, in the context of our main use
+ * case, which is to get the beginning of the microdata string of a ONE object in storage to
+ * determine the type, this is not an error condition.
  * @static
+ * @async
  * @param {string} filename
  * @param {number} [position=0]
  * @param {number} [length=100]
  * @returns {Promise&lt;string>} Returns length characters of the contents of the given file.
- * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {Error} Throws a `Error` if no filename is given
  * @throws {Error} Throws an Error object whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  */
-export function getNCharacters(
+export async function getNCharacters(
     filename: string,
     position: number = 0,
     length: number = 100
 ): Promise&lt;string> {
-    return new Promise((resolve, reject) => {
-        if (filename === undefined) {
-            throw new TypeError('No filename given');
-        }
+    if (filename === undefined) {
+        throw createError('SB-GETN1');
+    }
 
-        function createOnRead(fd: number): Parameters&lt;typeof read>[5] {
-            return &lt;TBuffer extends BinaryData>(
-                _err: null | NodeJS.ErrnoException,
-                _read: number,
-                buf: TBuffer
-            ): void => {
-                close(fd, err => {
-                    if (err) {
-                        reject(err);
-                    } else {
-                        resolve(buf.toString('utf8'));
-                    }
-                });
-            };
-        }
-
-        function onOpen(err: null | NodeJS.ErrnoException, fd: number): void {
-            // Only one of "err" or "fd" is set
-            if (err &amp;&amp; err.code === 'EEXIST') {
-                reject(decorateAsFileNotFoundError(new Error(), filename, 'objects'));
-            } else if (err) {
-                reject(err);
-            } else {
-                read(
-                    fd,
-                    Buffer.alloc(length),
-                    0, // the offset in the buffer to start writing at
-                    length, // an integer specifying the number of bytes to read.
-                    position, // an integer specifying where to begin reading from in the file
-                    createOnRead(fd)
-                );
+    // See the note at the top about the use of .catch()
+    const fd = await open(join(STORAGE_DIR.objects, filename), 'r').catch(
+        (err: NodeJS.ErrnoException) => {
+            if (err.code === 'EEXIST') {
+                throw createError('SB-GETN2', {name: 'FileNotFoundError', filename});
             }
-        }
 
-        open(join(STORAGE_DIR.objects, filename), 'r', onOpen);
+            throw createError('SB-GETN3', err);
+        }
+    );
+
+    // See the note at the top about the use of .catch()
+    const buf = await fd
+        .read(
+            Buffer.alloc(length),
+            0, // the offset in the buffer to start writing at
+            length, // an integer specifying the number of bytes to read.
+            position // an integer specifying where to begin reading from in the file
+        )
+        .catch(err => {
+            throw createError('SB-GETN4', err);
+        });
+
+    await fd.close().catch(err => {
+        throw createError('SB-GETN5', err);
     });
+
+    return buf.buffer.toString('utf8');
 }
 
 /**
  * @static
+ * @async
  * @param {string} filename - With full path
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise&lt;boolean>}
- * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {Error} Throws a `Error` if no filename is given
  */
-export function exists(filename: string, type: StorageDirTypes = 'objects'): Promise&lt;boolean> {
+export async function exists(
+    filename: string,
+    type: StorageDirTypes = 'objects'
+): Promise&lt;boolean> {
     if (filename === undefined) {
-        return Promise.reject(new TypeError('No filename given'));
+        throw createError('SB-EXISTS');
     }
 
-    return fileExists(join(STORAGE_DIR[type], filename));
+    return await fileExists(join(STORAGE_DIR[type], filename));
 }
 
 /**
  * @static
- * @returns {Promise&lt;string[]>}
+ * @async
+ * @returns {Promise&lt;SHA256Hash[]>}
  */
-export function listAllObjectHashes(): Promise&lt;SHA256Hash[]> {
-    return new Promise((resolve, reject): void => {
-        readdir(STORAGE_DIR.objects, (err, files) => {
-            if (err) {
-                reject(err);
-            } else {
-                resolve(
-                    // No checks: We assume the storage state to be normal.
-                    files as SHA256Hash[]
-                );
-            }
-        });
-    });
+export async function listAllObjectHashes(): Promise&lt;SHA256Hash[]> {
+    // See the note at the top about the use of .catch()
+    return (await readdir(STORAGE_DIR.objects).catch((err: NodeJS.ErrnoException) => {
+        throw createError('SB-LH', err);
+    })) as SHA256Hash[];
 }
 
 /**
  * @static
- * @returns {Promise&lt;string[]>}
+ * @async
+ * @returns {Promise&lt;SHA256IdHash[]>}
  */
-export function listAllIdHashes(): Promise&lt;SHA256Hash[]> {
-    return new Promise((resolve, reject): void => {
-        readdir(STORAGE_DIR['version-maps'], (err, files) => {
-            if (err) {
-                reject(err);
-            } else {
-                resolve(
-                    // No checks: We assume the storage state to be normal.
-                    files as SHA256Hash[]
-                );
-            }
-        });
-    });
+export async function listAllIdHashes(): Promise&lt;SHA256IdHash[]> {
+    // See the note at the top about the use of .catch()
+    return (await readdir(STORAGE_DIR['version-maps']).catch((err: NodeJS.ErrnoException) => {
+        throw createError('SB-LIH', err);
+    })) as SHA256IdHash[];
 }
 
 /**
  * @static
+ * @async
  * @returns {Promise&lt;string[]>}
  */
-export function listAllReverseMapNames(): Promise&lt;string[]> {
-    return new Promise((resolve, reject): void => {
-        readdir(STORAGE_DIR['reverse-maps'], (err, files) => {
-            if (err) {
-                reject(err);
-            } else {
-                resolve(files);
-            }
-        });
+export async function listAllReverseMapNames(): Promise&lt;string[]> {
+    // See the note at the top about the use of .catch()
+    return await readdir(STORAGE_DIR['reverse-maps']).catch((err: NodeJS.ErrnoException) => {
+        throw createError('SB-LM', err);
     });
 }
 
@@ -603,10 +519,9 @@ export async function getFileType(hash: SHA256Hash): Promise&lt;string | 'BINARY
  */
 export async function storeUTF8Clob(str: string): Promise&lt;FileCreation> {
     if (str === undefined || str.length === 0) {
-        throw new TypeError('String undefined or it has zero length');
+        throw createError('SB-STORE');
     }
 
-    // The name for the microdata object is the crypto-hash over its text representation
     const hash = await createCryptoHash(str);
     const status = await writeUTF8TextFile(str, hash);
 
@@ -623,6 +538,7 @@ export async function storeUTF8Clob(str: string): Promise&lt;FileCreation> {
  *
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
  * @static
+ * @async
  * @param {OneUnversionedObjectTypes[]} _objs - Ignored because on this platform this
  * function has not been implemented
  * @returns {Promise&lt;UnversionedObjectResult[]>} A promise with the result of the object
@@ -631,7 +547,7 @@ export async function storeUTF8Clob(str: string): Promise&lt;FileCreation> {
 export function storeUnversionedObjects&lt;T extends OneUnversionedObjectTypes>(
     _objs: ReadonlyArray&lt;T>
 ): Promise&lt;Array&lt;UnversionedObjectResult&lt;T>>> {
-    return Promise.reject(new Error('Not implemented'));
+    return Promise.reject(createError('SB-STUV'));
 }
 </code></pre>
         </article>
@@ -643,7 +559,7 @@ export function storeUnversionedObjects&lt;T extends OneUnversionedObjectTypes>(
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="errors.module_ts.html">errors</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

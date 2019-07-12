@@ -38,7 +38,8 @@
  * @module
  */
 
-import {Instance, InstanceOptions, Person, Recipe, Reference} from '@OneCoreTypes';
+import {Instance, InstanceOptions, Person, Recipe} from '@OneCoreTypes';
+import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {
     addRecipeToRuntime,
@@ -98,7 +99,7 @@ export async function initInstance({
     // instance. It is not possible to have two different ONE instances in the same Javascript
     // environment.
     if (INSTANCE !== undefined) {
-        throw new Error(`Instance "${INSTANCE.name}" is already active`);
+        throw createError('IN-INIT1', {iName: INSTANCE.name});
     }
 
     MessageBus.send('log', `Initializing ${instanceName}`);
@@ -107,7 +108,7 @@ export async function initInstance({
     // the same object is used to create a minimal Person object.
     OWNER_ID = {
         type: 'Person',
-        email: email
+        email
     };
 
     // Catch-22: We need the Instance ID hash to initialize storage - but we cannot call the
@@ -121,10 +122,7 @@ export async function initInstance({
     const instanceIdHash = await calculateIdHashOfObj({
         type: 'Instance',
         name: instanceName,
-        ownerId: {
-            type: 'ReferenceToId',
-            idHash: await calculateIdHashOfObj(OWNER_ID)
-        }
+        ownerId: await calculateIdHashOfObj(OWNER_ID)
     });
 
     // Throws an error if createIfMissing is falsy and the instance (and its directories)
@@ -156,9 +154,8 @@ export async function initInstance({
     // Load all registered recipes so that the instance from here on understands ONE objects of
     // those types
     await Promise.all(
-        (INSTANCE.recipe || []).map(
-            async (ref: Reference): Promise&lt;void> =>
-                addRecipeToRuntime(await getObjectWithType(ref.hash, 'Recipe'))
+        (INSTANCE.recipe || []).map(async ref =>
+            addRecipeToRuntime(await getObjectWithType(ref, 'Recipe'))
         )
     );
 
@@ -169,7 +166,7 @@ export async function initInstance({
  * Adds a recipe consisting of an array of objects of type RecipeRule for the given type
  * string. The recipe's rules are checked for the property names and the corresponding types but
  * no further: For example, if you forget "itemprop" (mandatory, a string) in a rule, or if you
- * have the wrong type of item on a rule property a TypeError is thrown. However, for "type" and
+ * have the wrong type of item on a rule property a Error is thrown. However, for "type" and
  * a rule's "itemprop" string property we only guard against HTML-breaking "&lt;" and ">" and
  * against whitespace, and we don't check if any other recipes you refer to exist and a wide
  * range of conceivable problems.
@@ -194,7 +191,7 @@ export async function initInstance({
  *             // VERSIONED object, meaning any Mailbox object with the same account and name
  *             // will be a version of the same object, varying only in the data properties not
  *             // marked as "isID:true".
- *             { itemprop: 'account', isId: true, referenceTo: new Set(['Reference','Account']) },
+ *             { itemprop: 'account', isId: true, referenceToObj: new Set(['Reference','Account']) },
  *             { itemprop: 'name', isId: true },
  *             // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
  *             // still valid. This 32 bit integer can be fully represented by a Javascript number.
@@ -232,7 +229,7 @@ export async function registerRecipes(
     WriteAPI?: WriteStorageApi
 ): Promise&lt;Array&lt;VersionedObjectResult&lt;Instance | Recipe | Person>>> {
     if (!INSTANCE || !INSTANCE.recipe) {
-        throw new Error('Initialize instance first');
+        throw createError('IN-RRCP1');
     }
 
     // Add the recipes (if any) to the runtime so that they are available in this runtime.
@@ -248,7 +245,6 @@ export async function registerRecipes(
         ? WriteAPI.createManyObjectsThroughPureSubPlan
         : createManyObjectsThroughPurePlan;
 
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return (await planFn(
         {
             module: '@one/instance-updater',
@@ -284,7 +280,7 @@ export function closeInstance(): void {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="errors.module_ts.html">errors</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

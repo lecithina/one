@@ -39,13 +39,14 @@
  */
 
 /**
- * Pair of arrays of ID object references `[ReferenceToId[], ReferenceToId[]]`
+ * Pair of arrays of ID object hash links `[SHA256IdHash[], SHA256IdHash[]]`
  * @private
- * @typedef {ReferenceToId[][]} PersonAndGroupIdRefs
+ * @typedef {SHA256IdHash[][]} PersonAndGroupIdRefs
  */
-type PersonAndGroupIdRefs = [ReferenceToId[], ReferenceToId[]];
+type PersonAndGroupIdRefs = [SHA256IdHash[], SHA256IdHash[]];
 
-import {Access, IdAccess, ReferenceToId, SHA256Hash} from '@OneCoreTypes';
+import {Access, IdAccess, SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
+import {createError} from './errors';
 import {
     createStopIteratorError,
     iterateGraphFromObject,
@@ -54,7 +55,7 @@ import {
 import {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage';
 import {SET_ACCESS_MODE} from './storage-base-common';
 import {getObjectByIdObj} from './storage-versioned-objects';
-import {ensureReferenceObject, ensureReferenceToIdect, isReferenceToId} from './util/type-checks';
+import {ensureHash, isHash} from './util/type-checks';
 
 /**
  * @private
@@ -72,42 +73,38 @@ function stopIteratorIfIdLinkFound({links}: IteratorCbParam): void {
 /**
  * @private
  * @param {SetAccessParam} accessRequest
- * @returns {PersonAndGroupIdRefs} Returns a *pair* of `ReferenceToId[]` for person and
+ * @returns {PersonAndGroupIdRefs} Returns a *pair* of `SHA256IdHash[]` for person and
  * group, defaulting to an empty array if they are missing from the given input parameters
- * @throws {TypeError} If there are missing oir conflicting parameters a `TypeError` is thrown
+ * @throws {Error} If there are missing oir conflicting parameters a `Error` is thrown
  */
 function checkParams(accessRequest: SetAccessParam): PersonAndGroupIdRefs {
     if (
         accessRequest.mode !== SET_ACCESS_MODE.ADD &amp;&amp;
         accessRequest.mode !== SET_ACCESS_MODE.REPLACE
     ) {
-        throw new TypeError(
-            '"mode" must be set and have value Storage.SET_ACCESS_MODE.[ADD|REPLACE]; ' +
-                'Set-Access request: ' +
-                JSON.stringify(accessRequest)
-        );
+        throw createError('ACC-CP1', {accessRequest});
     }
 
     if (accessRequest.object === undefined &amp;&amp; accessRequest.id === undefined) {
-        throw new TypeError('No object or ID reference is provided');
+        throw createError('ACC-CP2');
     }
 
     if (accessRequest.object !== undefined &amp;&amp; accessRequest.id !== undefined) {
-        throw new TypeError('Only one of object or ID reference can be provided');
+        throw createError('ACC-CP3');
     }
 
     if (accessRequest.object !== undefined) {
-        ensureReferenceObject(accessRequest.object);
+        ensureHash(accessRequest.object);
     }
 
     if (accessRequest.id !== undefined) {
-        ensureReferenceToIdect(accessRequest.id);
+        ensureHash(accessRequest.id);
     }
 
-    const personIdRefs: ReferenceToId[] =
+    const personIdRefs: SHA256IdHash[] =
         accessRequest.person === undefined ? [] : accessRequest.person;
 
-    const groupIdRefs: ReferenceToId[] =
+    const groupIdRefs: SHA256IdHash[] =
         accessRequest.group === undefined ? [] : accessRequest.group;
 
     // NOTE: An empty array is allowed! This creates an Access objects without any grants, which
@@ -119,13 +116,9 @@ function checkParams(accessRequest: SetAccessParam): PersonAndGroupIdRefs {
     if (
         !Array.isArray(personIdRefs) ||
         !Array.isArray(groupIdRefs) ||
-        !personIdRefs.concat(groupIdRefs).every((item: unknown): boolean => isReferenceToId(item))
+        !personIdRefs.concat(groupIdRefs).every((item: unknown): boolean => isHash(item))
     ) {
-        throw new TypeError(
-            '"person" and "group" parameters must be arrays of ID reference objects; ' +
-                'Set-Access request: ' +
-                JSON.stringify(accessRequest)
-        );
+        throw createError('ACC-CP4', {accessRequest});
     }
 
     return [personIdRefs, groupIdRefs];
@@ -156,7 +149,7 @@ async function graphHasIdLinks(hash: SHA256Hash): Promise&lt;boolean> {
  * @param {WriteStorageApi} WriteStorage
  * @param {SetAccessParam} accessRequest
  * @returns {Promise&lt;VersionedObjectResult>}
- * @throws {TypeError} If there are missing oir conflicting parameters a `TypeError` is thrown
+ * @throws {Error} If there are missing oir conflicting parameters a `Error` is thrown
  */
 async function setAccessForOneObject(
     WriteStorage: WriteStorageApi,
@@ -167,10 +160,7 @@ async function setAccessForOneObject(
     let accessObj: undefined | IdAccess | Access;
 
     if (accessRequest.object !== undefined &amp;&amp; accessRequest.id !== undefined) {
-        throw new Error(
-            'SetAccessParam: Only and exactly one of "object" or "id" must be set; ' +
-                JSON.stringify(accessRequest)
-        );
+        throw createError('ACC-SA1', {accessRequest});
     }
 
     if (accessRequest.id !== undefined) {
@@ -184,7 +174,7 @@ async function setAccessForOneObject(
 
     if (accessRequest.object !== undefined) {
         accessObj = {
-            type: (await graphHasIdLinks(accessRequest.object.hash)) ? 'AccessMutable' : 'Access',
+            type: (await graphHasIdLinks(accessRequest.object)) ? 'AccessMutable' : 'Access',
             object: accessRequest.object,
             person: personIdRefs,
             group: groupIdRefs
@@ -192,7 +182,7 @@ async function setAccessForOneObject(
     }
 
     if (accessObj === undefined) {
-        throw new Error('SetAccessParam param: neither "object" nor "id" are set');
+        throw createError('ACC-SA2');
     }
 
     if (accessRequest.mode === SET_ACCESS_MODE.ADD) {
@@ -209,7 +199,6 @@ async function setAccessForOneObject(
         }
     }
 
-    // The "await" allows a complete async. stacktrace (in V8 at least)
     return await WriteStorage.storeVersionedObject(accessObj);
 }
 
@@ -238,34 +227,14 @@ async function setAccessForOneObject(
  *     },
  *     [
  *         {
- *             object: {
- *                 type: 'Reference',
- *                 hash: objectHash
- *             },
- *             person: [
- *                 {
- *                     type: 'ReferenceToId',
- *                     id: personIdHash
- *                 },
- *                 {
- *                     type: 'ReferenceToId',
- *                     id: anotherPersonIdHash
- *                 }
- *             ],
+ *             object: objectHash,
+ *             person: [personIdHash, anotherPersonIdHash],
  *             group: [],
  *             mode: Storage.SET_ACCESS_MODE.ADD
  *         },
  *         {
- *             object: {
- *                 type: 'Reference',
- *                 hash: objectHash
- *             },
- *             person: [
- *                 {
- *                     type: 'ReferenceToId',
- *                     id: personIdHash
- *                 }
- *             ],
+ *             object: objectHash,
+ *             person: personIdHash,
  *             group: [],
  *             mode: Storage.SET_ACCESS_MODE.REPLACE
  *         }
@@ -280,12 +249,11 @@ async function setAccessForOneObject(
  * @returns {Promise&lt;VersionedObjectResult[]>} Returns the result of writing the Access
  * object.
  */
-export function createObjects(
+export async function createObjects(
     WriteStorage: WriteStorageApi,
     accessRequests: SetAccessParam[]
 ): Promise&lt;Array&lt;VersionedObjectResult&lt;Access | IdAccess>>> {
-    // The "await" allows a complete async. stacktrace (in V8 at least)
-    return Promise.all(
+    return await Promise.all(
         accessRequests.map(
             (accessRequest: SetAccessParam): Promise&lt;VersionedObjectResult&lt;Access | IdAccess>> =>
                 setAccessForOneObject(WriteStorage, accessRequest)
@@ -302,7 +270,7 @@ export function createObjects(
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-find-linked-rules.module_ts.html">util/recipe-find-linked-rules</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="errors.module_ts.html">errors</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
