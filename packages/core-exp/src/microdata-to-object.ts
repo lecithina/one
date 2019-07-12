@@ -450,7 +450,7 @@ export function parseArrayOfValues(rule: RecipeRule, CONTEXT: ParseContext): voi
  * object type from ONE object recipes
  * @param {string} itemprop
  * @param {ParseContext} CONTEXT
- * @returns {undefined}
+ * @returns {undefined|object}
  * @throws {Error}
  */
 function parseNestedData(
@@ -523,7 +523,7 @@ function parseNestedData(
  * @param {RecipeRule[]} rules - An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
  * @param {ParseContext} CONTEXT
- * @returns {undefined}
+ * @returns {OneObjectTypes}
  * @throws {Error}
  */
 export function parseData<K extends OneObjectTypeNames>(
@@ -566,7 +566,7 @@ export function parseData<K extends OneObjectTypeNames>(
  * sub-objects this is set to the Set object of the recipe rule, for top-level objects this is
  * set by the caller.
  * @param {ParseContext} CONTEXT
- * @returns {undefined}
+ * @returns {OneObjectTypeNames}
  * @throws {Error}
  */
 function parseHeaderMain<K extends OneObjectTypeNames>(
@@ -602,7 +602,7 @@ function parseHeaderMain<K extends OneObjectTypeNames>(
  * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
  * @param {ParseContext} CONTEXT
- * @returns {undefined}
+ * @returns {void|OneObjectTypeNames}
  * @throws {Error}
  */
 function parseInnerHeader<K extends OneObjectTypeNames>(
@@ -654,7 +654,7 @@ function parseInnerHeader<K extends OneObjectTypeNames>(
  * should accept any ONE object type that we have a recipe for. For included sub-objects this is
  * set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {ParseContext} CONTEXT
- * @returns {undefined}
+ * @returns {OneObjectTypeNames}
  * @throws {Error} Throws errors if the HTML could not be parsed, and also if the parsed type
  * string is not a known ONE object type name
  */
@@ -685,7 +685,7 @@ export function parseHeader<K extends OneObjectTypeNames>(
  * @private
  * @param {OneObjectTypeNames} type - The already detected type of the object
  * @param {ParseContext} CONTEXT
- * @returns {undefined}
+ * @returns {OneObjectTypes}
  * @throws {Error}
  */
 function parseObjectMain<K extends OneObjectTypeNames>(
@@ -731,7 +731,7 @@ function parseObjectMain<K extends OneObjectTypeNames>(
  * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
  * @param {ParseContext} CONTEXT
- * @returns {undefined}
+ * @returns {void|OneObjectTypes}
  */
 export function parseInnerObject<K extends OneObjectTypeNames>(
     expectedType: Set<K | '*'>,
@@ -770,7 +770,7 @@ export function parseInnerObject<K extends OneObjectTypeNames>(
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {ParseContext} CONTEXT
- * @returns {undefined}
+ * @returns {void|OneObjectTypes}
  * @throws {Error}
  */
 export function parseObject(
