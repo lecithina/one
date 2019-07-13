@@ -8020,7 +8020,7 @@ below) or an actual value (string).</p></td>
             <td class="type">
             
                 
-<span class="param-type">Set.&lt;<a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a>></span>
+<span class="param-type">Set.&lt;(<a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a>|'*')></span>
 
 
             
@@ -8042,7 +8042,8 @@ below) or an actual value (string).</p></td>
                 </td>
             
 
-            <td class="description last"><p>Include another recipe as a sub-item.
+            <td class="description last"><p>Include another recipe as a
+sub-item.
 Create microdata span tag for complex data with attributes <code>itemscope</code> and
 <code>itemtype=&quot;http://refin.io/{THIS TYPE}&quot;</code>. The actual values are placed in inner span tags
 with an itemprop attributeSHA256IdHash. This is a list of acceptable types to include. The <code>itemprop</code>
@@ -8060,7 +8061,7 @@ the list includes the type string '*' the meaning is &quot;any type&quot;.</p></
             <td class="type">
             
                 
-<span class="param-type">Set.&lt;<a href="global.html#OneVersionedObjectTypeNames">OneVersionedObjectTypeNames</a>></span>
+<span class="param-type">Set.&lt;(<a href="global.html#OneVersionedObjectTypeNames">OneVersionedObjectTypeNames</a>|'*')></span>
 
 
             
@@ -8082,8 +8083,8 @@ the list includes the type string '*' the meaning is &quot;any type&quot;.</p></
                 </td>
             
 
-            <td class="description last"><p>Same as <code>referenceToObj</code> but the
-hash link points to an ID hash.</p></td>
+            <td class="description last"><p>Same as <code>referenceToObj</code>
+but the hash link points to an ID hash.</p></td>
         </tr>
 
     
@@ -8233,7 +8234,7 @@ BLOB hash. It also is just a boolean value.</p></td>
 
             <td class="description last"><p>If missing the rule describes a single
 value. If set the rule describes a list of items represented by an Array object in
-Javascript. See <code>object-recipes.LIST_OPTIONS</code> for
+Javascript. See <a href="recipes.module_ts.html#.ORDERED_BY"><code>recipes.ORDERED_BY</code></a> for
 details.
 <strong>NOTE:</strong> Use the exported <code>ORDERED_BY</code> object from the <code>core-types</code> module and not
 static strings, because the actual values could change!</p></td>
