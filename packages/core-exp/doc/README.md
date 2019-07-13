@@ -12,16 +12,18 @@ basic structure always looks like this simple example object with just one prope
 
 ONE microdata objects are described by *recipes*. A recipe describes the type name as well as the 
 names and types of all properties. Recipes are stored in
-[`./src/object-recipes.ts`](object-recipes.module_ts.html).
+[`./src/recipes.ts`](recipes.ts.html) (scroll down to the definition of `export const
+ CORE_RECIPES`).
 
 While the microdata string is how ONE objects are stored, and the SHA-256 identifying the content
-is derived from it, in applications we use a native Javascript object representation since 
-microdata (basically an HTML string) would be unwieldy and impractical.
+is derived from it, in applications we use a native object representation since microdata
+(basically an HTML string) would be unwieldy and impractical.
 
 #### Javascript
 
-ONE objects as Javascript objects are of interest only to programmers. Any exchange with external
-parties including other ONE instances is done using microdata.
+ONE objects as Javascript objects are of interest only to programmers of an app working with the
+local data in memory. Any exchange with external parties including other ONE instances is done
+using microdata.
 
 In Javascript the object for the microdata example from above looks like this:
 
@@ -78,37 +80,50 @@ inside the microdata string.
 
 ### Object values
 
-Using the ordered sequence of rules only solves the problem of non-deterministic microdata strings 
-(and resulting difference in SHA 256 hashes for the same raw data) for single value properties. 
-We also have properties with a rule flag `multiple: true` where one property can have multiple 
-values.
+Using the ordered sequence of [rules](global.html#RecipeRule) only solves the problem of non
+-deterministic microdata strings (and resulting difference in SHA 256 hashes for the same raw
+data) for single value properties. We also have properties with a rule property called
+`list` where one property can have multiple values.
 
-By default *individual* (array-value) microdata property strings are ordered alphabetically 
-(after conversion to pieces of microdata, when everything is a UTF-8 string).
+#### Multi-value properties
 
-However, the recipe 
-for a property (in [`./src/object-recipes.ts`](object-recipes.module_ts.html)) can get a boolean flag 
-`sequenceMatters` that is set to `true`. In this case the enforcement of the order is up to the
-application. For example, the core ONE code uses this flag for the key/value pairs in KeyValueMap 
-ONE objects, which are always written and read in insertion order, so that the array index of their 
-position is meaningful. On the other hand, as an example for why this matters, we found that the 
-`mailparser` that we use in the IMAP-mirror demo app to parse email BLOBs returns the To/Cc 
-addresses in a random order, so that when we write Email objects the exact same email ended up 
-producing different Email objects depending on the order of the addresses in emails with more 
-than one address in To and/or Cc header fields. This is why we decided **not** to rely on the 
-order of data in array-properties and instead sort them by default.
+This `list` property can take one of two string constant values, which are provided through [an
+ _enum_ `ORDERED_BY`exported by `recipes`](recipes.module_ts.html#.ORDERED_BY):
+ 
+ - `ORDERED_BY.ONE` - Your data is like an unordered "bag" rather than an ordered array (but we
+  only have ordered arrays in Javascript, unlike e.g.  in Java) 
+ - `ORDERED_BY.APP` - Your data is ordered and the sequence matters to you
 
-**TODO:** *For clarity it might be better to have MultiSet (Bag) and Array objects in the 
-Javascript representation of ONE objects instead of Array objects that are treated differently 
-depending  on an extra parameter. This may be unexpected and/or confusing, since arrays are 
-inherently ordered.*
+You should ignore the actual string constants being used and always use that exported object. 
 
-One option for values is "JSON": In the recipes a property can be marked as storing this type, 
-which means that any data handed to the object-to-microdata converter converts whatever value it 
-finds on this particular property to JSON. Since the native `JSON.stringify` method is 
-inconsistent - it iterates over an object's properties in insertion order - we use our own method 
-implemented in module [`./src/sorted-stringify.ts`](util_sorted-stringify.module_ts.html). It guarantees
-that the order inside the JSON string always is the same.
+As the names indicate, if you set `ORDERED_BY.ONE` as the value for the `list` property in a
+[recipe-rule](global.html#RecipeRule) describing a property that is going to accept an array of
+values that array will be sorted by ONE *after conversion of each array item to a microdata
+`<span>` tag containing the (HTML-escaped) value of the item. That means your array of data is
+not mutated, only the ephemeral internal array of mcirodata strings before being added to the
+final microdata string for the object. The sorting will be done alphabetically but it could
+really be any order.
+
+The point is that if your data is a *bag of unordered data*, e.g. a list of email addresses
+collected from parsing documents and if the parsing was done in parallel the order of the collected
+emails might be random, or even if it was not random that a different sequence of those addresses
+would still be the same "data" to you. Your algorithm, if run again, mught produce a different
+sequence, which would produce a ONE object with a different hash unless a reproducible order is
+enforced.
+
+If on the other hand _your application_ takes care of of producing an _ordered_ array set
+`list: ORDERED_BY.APP` in the [recipe-rule](global.html#RecipeRule) and ONE will not do any
+sorting but convert the array to microdata exactly in the given order.  
+
+#### JSON-encoded data properties
+
+One option for values is to be stored as "object": In the recipes a property can be marked as
+storing this type. This means that any data handed to the object-to-microdata converter simply is
+converted to JSON. Since the native `JSON.stringify` method is inconsistent - it iterates over an
+object's properties in insertion order - we use our own method implemented in module
+[`./src/sorted-stringify.ts`](util_sorted-stringify.module_ts.html). It guarantees that the order
+inside the JSON string always is the same. It also converts `Set` and `Map` properties and stores
+them in an array representation.
 
 Data created by ONE's modules is guaranteed to have the correct format. Saving the same data (in 
 the form of a Javascript object) will always create the exact same microdata.
@@ -253,7 +268,8 @@ hash than an ID object, because a string ` data-id-object="true"` is added to th
 identifying `<span>` tag.
 
 An ID object is created by using only properties marked as `isId: true` in
-[`./src/object-recipes.ts`](object-recipes.module_ts.html).
+[`./src/recipes.ts`](recipes.module_ts.html) (or in your own recipes for your own data).
+
 For example, the only ID property in a Person object is `email`. All other properties are
 optional for ONE - the application may have other ideas because it knows more about what the 
 object actually represents. If an application requires a property it is up to the app to make sure
@@ -264,6 +280,11 @@ ID objects are only created temporarily in RAM for the sole purpose to create an
 their microdata representation. They are never written. This ID hash identifies all versions 
 of a given ONE object because *it is used to store the version map*, which is an internal ONE 
 object that lists all hashes of all objects representing different versions of this object.
+
+ID objects and therefore ID hashes can be produced from any concrete version of the object.
+Internally this is done simply by omitting any non-ID properties, converting the resulting object 
+to microdata - and then also adding a special `data-id-object="true"` to the outer `<span>` tag of
+the object before calculating the SHA-256 of the microdata string.
 
 Here is an example of an ID object for the "Person" ONE object type, which has only one ID 
 property "email":
