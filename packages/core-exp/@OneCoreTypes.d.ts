@@ -975,14 +975,15 @@ declare module '@OneCoreTypes' {
      * Equivalent to the "key" in a Javascript object literal. The equivalent of the "value"
      * is, again similar to a JS object, either another object (recursion: see "referenceToObj"
      * below) or an actual value (string).
-     * @property {Set<OneObjectTypeNames>} [referenceToObj] - Include another recipe as a sub-item.
+     * @property {Set<OneObjectTypeNames|'*'>} [referenceToObj] - Include another recipe as a
+     * sub-item.
      * Create microdata span tag for complex data with attributes `itemscope` and
      * `itemtype="http://refin.io/{THIS TYPE}"`. The actual values are placed in inner span tags
      * with an itemprop attributeSHA256IdHash. This is a list of acceptable types to include. The `itemprop`
      * either is a hash link, or in imploded microdata those objects themselves are included. If
      * the list includes the type string '*' the meaning is "any type".
-     * @property {Set<OneVersionedObjectTypeNames>} [referenceToId] - Same as `referenceToObj` but the
-     * hash link points to an ID hash.
+     * @property {Set<OneVersionedObjectTypeNames|'*'>} [referenceToId] - Same as `referenceToObj`
+     * but the hash link points to an ID hash.
      * @property {boolean} [referenceToClob] - Same as `referenceToObj` but the hash link points to a
      * CLOB (UTF-8) hash. It also is just a boolean value.
      * @property {boolean} [referenceToBlob] - Same as `referenceToObj` but the hash link points to a
@@ -991,7 +992,7 @@ declare module '@OneCoreTypes' {
      * "false" is assumed.
      * @property {('orderedByONE'|'orderedByApp')} [list] - If missing the rule describes a single
      * value. If set the rule describes a list of items represented by an Array object in
-     * Javascript. See {@link core-types.module:ts.ORDERED_BY|`object-recipes.LIST_OPTIONS`} for
+     * Javascript. See {@link recipes.module:ts.ORDERED_BY|`recipes.ORDERED_BY`} for
      * details.
      * **NOTE:** Use the exported `ORDERED_BY` object from the `core-types` module and not
      * static strings, because the actual values could change!
