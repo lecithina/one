@@ -26,22 +26,26 @@ module.exports = {
         'jsdoc/check-examples': 'off',
         'jsdoc/check-indentation': 'off',
         'jsdoc/check-param-names': 'error',
-        'jsdoc/check-syntax': 'off',
+        'jsdoc/check-syntax': 'error',
         'jsdoc/check-tag-names': 'error',
         'jsdoc/check-types': 'error',
+        'jsdoc/implements-on-classes': 'error',
+        'jsdoc/match-description': 'off',
         'jsdoc/newline-after-description': 'off',
+        'jsdoc/no-types': 'off',
         'jsdoc/no-undefined-types': 'off',
         'jsdoc/require-description-complete-sentence': 'off',
         'jsdoc/require-description': 'off',
         'jsdoc/require-example': 'off',
         'jsdoc/require-hyphen-before-param-description': 'error',
+        'jsdoc/require-jsdoc': ['error', {publicOnly: true}],
         'jsdoc/require-param-description': 'off',
         'jsdoc/require-param-name': 'error',
         'jsdoc/require-param-type': 'error',
         'jsdoc/require-param': 'error',
+        'jsdoc/require-returns-check': 'error',
         'jsdoc/require-returns-description': 'off',
         'jsdoc/require-returns-type': 'error',
-        'jsdoc/require-returns-check': 'off',
         'jsdoc/require-returns': 'error',
         'jsdoc/valid-types': 'error',
 
@@ -354,6 +358,9 @@ module.exports = {
                 throws: 'throws',
                 param: 'param',
                 returns: 'returns'
+            },
+            preferredTypes: {
+                '.<>': '<>'
             }
         }
     }

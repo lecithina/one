@@ -32,7 +32,7 @@ let waitedForInit = false;
 
 /**
  * @param {ProcessComResponse} obj
- * @returns {boolean}
+ * @returns {void}
  */
 function send(obj: AnyObject): void {
     if (!isFunction(process.send)) {
