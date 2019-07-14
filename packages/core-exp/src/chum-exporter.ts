@@ -35,7 +35,7 @@ export interface ChumExporterOptions {
 /**
  * @private
  * @typedef {object} ExporterStats
- * @property {SHA256Hash=} remotePersonId - The Person object ID hash used by the remote instance
+ * @property {SHA256Hash} [remotePersonId] - The Person object ID hash used by the remote instance
  * for authentication. If the authentication was unsuccessful the value will remain undefined.
  * @property {Set<SHA256Hash>} sentWaitingForImporterAck - Collect hashes for files we sent and
  * when we get the importer's acknowledgement that they were successfully stored on the remote

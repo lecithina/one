@@ -5,7 +5,7 @@
  * @version 0.0.1
  */
 
-/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-unused-vars, jsdoc/require-returns-check */
 
 /**
  * @module
@@ -21,7 +21,7 @@ import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
  * requested. This flag is `true` on React Native and not set (i.e. undefined) on all other
  * platforms.
  * @static
- * @type {boolean=}
+ * @type {(boolean|undefined)}
  */
 export const USE_BASE64 = undefined;
 

@@ -98,10 +98,18 @@ function readStringOrBuffer(filename: string): Promise<string | ArrayBuffer> {
  * function. When it exists and is true requests can are made for base64 streams when BLOBs are
  * requested. Unlike React Native browsers can handle binary data so this flag is unused here.
  * @static
- * @type {boolean=}
+ * @type {(boolean|undefined)}
  */
 export const USE_BASE64 = undefined;
 
+/**
+ * @private
+ * @param {SHA256Hash} hash
+ * @param {("base64"|"utf8"|undefined)} encoding
+ * @param {TrackingPromiseObj<void>} streamTracker
+ * @param {Function} dispatch - A function: `(param: string | ArrayBuffer) => void`
+ * @returns {Promise<void>}
+ */
 async function emitFileInSingleChunk(
     hash: SHA256Hash,
     encoding: undefined | 'base64' | 'utf8',

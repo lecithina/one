@@ -125,7 +125,7 @@ export interface UnversionedObjectResult<
  * @property {SHA256Hash} hash - The crypto hash of the microdata representation of the object
  * and also the filename.
  * @property {SHA256IdHash} idHash - The crypto hash of the ID-object of the ONE object.
- * @property {number=} timestamp - Creation date-time of the version-map entry for the object.
+ * @property {number} [timestamp] - Creation date-time of the version-map entry for the object.
  * This is not the creation date-time of the object! The timestamp is only provided if a version
  * map entry was made. Version map entries can be made repeatedly for already existing objects
  * to make an already existing object the most current version without creating it (since it

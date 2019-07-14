@@ -5,7 +5,7 @@
  * @version 0.0.1
  */
 
-/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-unused-vars, jsdoc/require-returns-check */
 
 /**
  * @private

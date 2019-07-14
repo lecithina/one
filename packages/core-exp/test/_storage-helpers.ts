@@ -120,6 +120,11 @@ export const deleteTestDB = isBrowser
           );
       };
 
+/**
+ * @param {string} name
+ * @param {string} code
+ * @returns {Promise<VersionedObjectResult<Module>>}
+ */
 export function createCodeModule(
     name: string,
     code: string
@@ -137,6 +142,15 @@ export function createCodeModule(
     );
 }
 
+/**
+ * @param {string} email
+ * @param {string} instanceName
+ * @param {string} dbKey
+ * @param {boolean} createIfMissing
+ * @param {boolean} addTypes
+ * @param {boolean} deleteDb
+ * @returns {Promise<Instance>}
+ */
 export async function init(
     email: string = 'test@test.com',
     instanceName: string = 'test',
@@ -164,6 +178,10 @@ export async function init(
     return instanceObj;
 }
 
+/**
+ * @param {string} type
+ * @returns {Promise<SHA256Hash[]>}
+ */
 export async function getAllFileHashesOfType(type: string): Promise<Array<SHA256Hash>> {
     const hashes = await StorageBase.listAllObjectHashes();
     const types = await Promise.all(hashes.map(StorageBase.getFileType));
