@@ -376,6 +376,7 @@ declare module '@OneCoreTypes' {
      * The numbers are without network overhead. The number of sent requests always includes the
      * connect request, so after communication finished both parties will have sent one more request
      * than they themselves received, since the connect request is to the communication server!
+     * @global
      * @typedef {object} WebsocketStatistics
      * @property {number} sent Total number of application bytes sent thus far
      * @property {number} received Total number of application bytes received thus far
