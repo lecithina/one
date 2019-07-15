@@ -9,6 +9,7 @@
  * A module for centralized Error object creation. This allows reporting of errors to an error
  * tracking service as well as easy maintenance of error messages (e.g. for translations)
  * usually operated by the owner of the application.
+ * @private
  * @module
  */
 
@@ -384,6 +385,7 @@ const ERRORS = {
 } as const;
 
 /**
+ * @private
  * @typedef {string[]} ERROR_CODES
  */
 export type ERROR_CODES = keyof typeof ERRORS;
