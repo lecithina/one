@@ -11,9 +11,9 @@
  * @module
  */
 
-import {OneUnversionedObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from '../errors';
-import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
+import {FileCreation, FileCreationStatus} from '../storage';
 import {StorageDirTypes} from '../storage-base-common';
 
 /**
@@ -235,25 +235,5 @@ export async function getFileType(hash: SHA256Hash): Promise<string | 'BINARY'> 
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
 export async function storeUTF8Clob(str: string): Promise<FileCreation> {
-    throw createError('DUMMY');
-}
-
-/**
- * **TESTING ONLY** (that's why it is declared as private by JSDoc tag)
- *
- * **No reverse map updates**
- *
- * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
- * @private
- * @static
- * @async
- * @param {OneUnversionedObjectTypes[]} objs - Unversioned ONE objects in Javascript object
- * form.
- * @returns {Promise<UnversionedObjectResult[]>} A promise with the result of the object
- * creation.
- */
-export async function storeUnversionedObjects<T extends OneUnversionedObjectTypes>(
-    objs: ReadonlyArray<T>
-): Promise<Array<UnversionedObjectResult<T>>> {
     throw createError('DUMMY');
 }

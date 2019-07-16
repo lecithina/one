@@ -73,10 +73,9 @@
  * platform-independent.
  */
 
-import {OneUnversionedObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from '../errors';
-import {convertObjToMicrodata} from '../object-to-microdata';
-import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
+import {FileCreation, FileCreationStatus} from '../storage';
 import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
 import {isHash, isString} from '../util/type-checks';
@@ -622,86 +621,4 @@ export async function storeUTF8Clob(str: string): Promise<FileCreation> {
         hash,
         status
     };
-}
-
-/**
- * Three items as triple in an array structure: `[OneUnversionedObjectTypes, string, SHA256Hash]`
- *
- * This type is used to send data from the outer storeUnversionedObjects function which can use
- * promises to the inner one which had to be created because IndexedDB operations have to be
- * translated into a promise result.
- * @private
- * @typedef {Array} StoreObjTriple
- */
-type StoreObjTriple<T extends OneUnversionedObjectTypes> = [T, string, SHA256Hash];
-
-/**
- * @private
- * @param {Array<*>} data
- * @returns {Promise<UnversionedObjectResult>}
- */
-function storeObjs<T extends OneUnversionedObjectTypes>(
-    data: StoreObjTriple<T>[]
-): Promise<Array<UnversionedObjectResult<T>>> {
-    return new Promise((resolve, reject) => {
-        const results: UnversionedObjectResult<T>[] = [];
-        const transaction = getDbInstance().transaction('objects', 'readwrite');
-        const objectStore = transaction.objectStore('objects');
-
-        transaction.oncomplete = () => resolve(results);
-        transaction.onerror = () => reject(createError('SB-STOBJS', transaction.error));
-
-        data.forEach(([obj, microdata, hash], index) => {
-            const request = objectStore.add(microdata, hash);
-
-            request.onerror = event => {
-                if ((request.error as DOMException).name === 'ConstraintError') {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    results[index] = {
-                        obj,
-                        hash,
-                        status: CREATION_STATUS.EXISTS
-                    };
-                } else {
-                    reject(createError('SB-STOBJS', request.error));
-                }
-            };
-
-            request.onsuccess = () => {
-                results[index] = {
-                    obj,
-                    hash,
-                    status: CREATION_STATUS.NEW
-                };
-            };
-        });
-    });
-}
-
-/**
- * **TESTING ONLY**
- *
- * **No reverse map updates**
- *
- * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
- * @static
- * @async
- * @param {OneUnversionedObjectTypes[]} objs - Unversioned ONE objects in Javascript object
- * form.
- * @returns {Promise<UnversionedObjectResult[]>} A promise with the result of the object
- * creation.
- */
-export async function storeUnversionedObjects<T extends OneUnversionedObjectTypes>(
-    objs: ReadonlyArray<T>
-): Promise<Array<UnversionedObjectResult<T>>> {
-    return await storeObjs(
-        await Promise.all(
-            objs.map(async obj => {
-                const microdata = convertObjToMicrodata(obj);
-                const hash = await createCryptoHash(microdata);
-                return [obj, microdata, hash] as StoreObjTriple<T>;
-            })
-        )
-    );
 }

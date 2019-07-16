@@ -45,10 +45,7 @@ import {
 import {SimpleWriteStream} from './storage-base-common';
 import {storeUnversionedObject as internalStoreUnversionedObjectFn} from './storage-unversioned-objects';
 import {storeVersionedObject as internalStoreVersionedObjectFn} from './storage-versioned-objects';
-import {
-    storeUnversionedObjects as internalStoreUnversionedObjectsFn,
-    storeUTF8Clob
-} from './system/storage-base';
+import {storeUTF8Clob} from './system/storage-base';
 import {createFileWriteStream, storeNodeJSReadStream} from './system/storage-streams';
 import {isFunction} from './util/type-checks';
 import {createError} from './errors';
@@ -75,7 +72,6 @@ export function createPlanStorageAPI(
     // module. To be used when creating the Plan object at the end of the Plan.
     const writers: PlanWritersPromises = {
         objects: [],
-        objectsBulk: [],
         clobs: [],
         blobs: [],
         subPlans: []
@@ -96,25 +92,6 @@ export function createPlanStorageAPI(
         const writerPromise = internalStoreUnversionedObjectFn(obj);
 
         writers.objects.push(writerPromise as Promise<AnyObjectCreation>);
-
-        return await writerPromise;
-    }
-
-    /**
-     * @param {OneUnversionedObjectTypes} objs
-     * @returns {Promise<UnversionedObjectResult[]>}
-     */
-    async function storeUnversionedObjects<T extends OneUnversionedObjectTypes>(
-        objs: ReadonlyArray<T>
-    ): Promise<Array<UnversionedObjectResult<T>>> {
-        // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
-        // outside-facing API method does NOT allow the specification of a filename! This
-        // is a feature reserved for writing certain internal ONE objects like system maps
-        // or Plan objects that are stored under a fixed hash different from the one of
-        // their actual content.
-        const writerPromise = internalStoreUnversionedObjectsFn(objs);
-
-        writers.objectsBulk.push(writerPromise as Promise<AnyObjectCreation[]>);
 
         return await writerPromise;
     }
@@ -212,7 +189,6 @@ export function createPlanStorageAPI(
               }
             : undefined,
         storeUnversionedObject,
-        storeUnversionedObjects,
         storeVersionedObject,
         storeObject<T extends OneObjectTypes>(obj: T): Promise<AnyObjectCreation> {
             return isVersionedObjectType(obj.type)

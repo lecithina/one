@@ -22,13 +22,13 @@
  * platform-independent.
  */
 
-import {OneUnversionedObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
 
 import {createError} from '../errors';
-import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
+import {FileCreation, FileCreationStatus} from '../storage';
 import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
 import {isHash} from '../util/type-checks';
@@ -436,22 +436,4 @@ export async function storeUTF8Clob(str: string): Promise<FileCreation> {
         hash,
         status
     };
-}
-
-/**
- * **TESTING ONLY**
- *
- * **No reverse map updates**
- *
- * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
- * @static
- * @param {OneUnversionedObjectTypes[]} _objs - Ignored on this platform (RN) because the
- * function has not been implemented
- * @returns {Promise<UnversionedObjectResult[]>} A promise with the result of the object
- * creation.
- */
-export function storeUnversionedObjects<T extends OneUnversionedObjectTypes>(
-    _objs: ReadonlyArray<T>
-): Promise<Array<UnversionedObjectResult<T>>> {
-    return Promise.reject(createError('SB-STUV'));
 }

@@ -546,10 +546,6 @@ export interface WriteStorageApi {
         planOptions: PlanOptions,
         ...args: ReadonlyArray<any>
     ) => Promise<Array<VersionedObjectResult<any>>>;
-    // TODO: Just a test
-    storeUnversionedObjects: <T extends OneUnversionedObjectTypes>(
-        objs: ReadonlyArray<T>
-    ) => Promise<Array<UnversionedObjectResult<T>>>;
 }
 
 import {
