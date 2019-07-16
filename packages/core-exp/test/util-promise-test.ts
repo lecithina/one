@@ -22,43 +22,77 @@ describe('Promise helpers tests', () => {
     // });
 
     it('should timeout a promise that takes too long to produce a result', async () => {
-        function makeDelayedResolvingPromise(): Promise<42> {
+        function makeDelayedResolvingPromise(n = 5): Promise<42> {
             return new Promise(resolve => {
-                setTimeout(() => resolve(42), 5);
+                setTimeout(() => resolve(42), n);
             });
         }
 
-        function makeDelayedRejectingPromise(): Promise<void> {
+        function makeDelayedRejectingPromise(n = 5): Promise<void> {
             return new Promise((_resolve, reject) => {
-                setTimeout(() => reject(new Error('Aborted')), 5);
+                setTimeout(() => reject(new Error('Aborted')), n);
             });
         }
 
         let result;
 
-        // NO TIMEOUT - PASS THE PROMISE THROUGH
-
-        result = await PromiseUtils.timeout(undefined, makeDelayedResolvingPromise());
+        // ZERO DELAY (promise wins)
+        result = await PromiseUtils.timeout(undefined, makeDelayedResolvingPromise(0)).catch(
+            err => ({isError: err instanceof Error, name: err.name, msg: err.message})
+        );
         expect(result).to.equal(42);
 
-        result = await PromiseUtils.timeout(undefined, makeDelayedRejectingPromise()).catch(
-            err => ({isError: err instanceof Error, msg: err.message})
+        result = await PromiseUtils.timeout(undefined, makeDelayedRejectingPromise(0)).catch(
+            err => ({isError: err instanceof Error, name: err.name, msg: err.message})
         );
-        expect(result).to.deep.equal({isError: true, msg: 'Aborted'});
+        expect(result).to.deep.equal({
+            isError: true,
+            name: 'Error',
+            msg: 'Aborted'
+        });
+
+        // SOME DELAY (timeout wins)
+        result = await PromiseUtils.timeout(undefined, makeDelayedResolvingPromise()).catch(
+            err => ({isError: err instanceof Error, name: err.name, msg: err.message})
+        );
+        expect(result).to.deep.equal({
+            isError: true,
+            name: 'TimeoutError',
+            msg: 'UPR-TO: Timeout: [0 ms]'
+        });
+
+        result = await PromiseUtils.timeout(undefined, makeDelayedRejectingPromise()).catch(
+            err => ({isError: err instanceof Error, name: err.name, msg: err.message})
+        );
+        expect(result).to.deep.equal({
+            isError: true,
+            name: 'TimeoutError',
+            msg: 'UPR-TO: Timeout: [0 ms]'
+        });
 
         // TIMEOUT
 
         result = await PromiseUtils.timeout(1, makeDelayedResolvingPromise(), 'TXT').catch(err => ({
             isError: err instanceof Error,
+            name: err.name,
             msg: err.message
         }));
-        expect(result).to.deep.equal({isError: true, msg: 'UPR-TO: Timeout: TXT'});
+        expect(result).to.deep.equal({
+            isError: true,
+            name: 'TimeoutError',
+            msg: 'UPR-TO: Timeout: TXT'
+        });
 
         result = await PromiseUtils.timeout(1, makeDelayedRejectingPromise(), 'MSG').catch(err => ({
             isError: err instanceof Error,
+            name: err.name,
             msg: err.message
         }));
-        expect(result).to.deep.equal({isError: true, msg: 'UPR-TO: Timeout: MSG'});
+        expect(result).to.deep.equal({
+            isError: true,
+            name: 'TimeoutError',
+            msg: 'UPR-TO: Timeout: MSG'
+        });
     });
 
     it('should serialize sequentially added functions', async () => {
