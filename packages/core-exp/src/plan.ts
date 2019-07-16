@@ -42,14 +42,12 @@ export interface InteractivePlanApi extends Record<string, any> {
  * @private
  * @typedef {object} PlanWritersPromises
  * @property {Array<Promise<AnyObjectCreation>>} objects
- * @property {Array<Promise<AnyObjectCreation[]>>} objectsBulk
  * @property {Array<Promise<FileCreation>>} blobs
  * @property {Array<Promise<FileCreation>>} clobs
  * @property {Array<Promise<PlanResult>>} subPlans
  */
 export interface PlanWritersPromises {
     objects: Array<Promise<AnyObjectCreation>>;
-    objectsBulk: Array<Promise<AnyObjectCreation[]>>;
     blobs: Array<Promise<FileCreation>>;
     clobs: Array<Promise<FileCreation>>;
     subPlans: Array<Promise<PlanResult>>;
@@ -114,34 +112,14 @@ import {isFunction, isObject, isString} from './util/type-checks';
  * @returns {WritersResults}
  */
 async function collectWriterResults(writers: PlanWritersPromises): Promise<WritersResults> {
-    const [
-        objectsResults,
-        objectsBulkResults,
-        blobsResults,
-        clobsResults,
-        subPlansResults
-    ] = await Promise.all([
+    const [objectsResults, blobsResults, clobsResults, subPlansResults] = await Promise.all([
         allSettled(writers.objects),
-        allSettled(writers.objectsBulk),
         allSettled(writers.blobs),
         allSettled(writers.clobs),
         allSettled(writers.subPlans)
     ]);
 
     const errors: any = [];
-
-    objectsBulkResults.forEach(o => {
-        if (o.status === AllSettledStatus.FULFILLED) {
-            o.value.forEach(o2 =>
-                objectsResults.push({
-                    value: o2,
-                    status: o.status
-                })
-            );
-        } else {
-            errors.push(o.reason);
-        }
-    });
 
     // NOTE: Since we don't handle the errors - we are a 3rd party only listening in to the
     // object creation - we don't need to have catch-handlers.

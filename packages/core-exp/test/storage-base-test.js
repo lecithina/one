@@ -697,36 +697,5 @@ module.exports.createObjects = function (WriteStorage, name) {
     });
     console.log('Done, duration ' + String((Date.now() - startTime) / 1000) + 's');
   });
-
-  const moduleCodeForPerfTestBulk = '"use strict;"\nmodule.exports.createObjects = ' + function (WriteStorage) {
-    const objs = new Array(1000);
-
-    for (let i = 0; i < objs.length; i++) {
-      objs[i] = {
-        type: 'OneTest$TestUnversioned',
-        data: ['Getting it to work with higher values\n' + 'Although most common Unicode values can be represented with one 16-bit' + ' number (as expected early on during JavaScript standardization) and' + ' fromCharCode() can be used to return a single character for the most' + ' common values (i.e., UCS-2 values which are the subset of UTF-16 with' + ' the most common characters), in order to deal with ALL legal Unicode' + ' values (up to 21 bits), fromCharCode() alone is inadequate. Since the' + ' higher code point characters use two (lower value) "surrogate" numbers' + ' to form a single character, String.fromCodePoint() (part of the ES2015' + ' standard) can be used to return such a pair and thus adequately' + ' represent these higher valued characters.']
-      };
-    }
-
-    return WriteStorage.storeUnversionedObjects(objs);
-  }.toString();
-
-  it.skip('should create objects in bulk and measure the time it takes', async function () {
-    this.timeout(250000);
-    const result = await StorageTestInit.createCodeModule('CreateUnversionedBulkTest', moduleCodeForPerfTestBulk);
-    (0, _chai.expect)(result.obj.type).to.equal('Module');
-    (0, _chai.expect)(result.obj.name).to.equal('@module/CreateUnversionedBulkTest');
-    (0, _chai.expect)(result.obj.requires.length).to.equal(0);
-    (0, _chai.expect)(result.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCodeForPerfTestBulk)));
-    const startTime = Date.now();
-    console.log('Start bulk unversioned obj. creation... (this may take a while)');
-    await (0, _storage.createManyObjectsThroughPurePlan)({
-      module: '@module/CreateUnversionedBulkTest',
-      versionMapPolicy: {
-        '*': _storage.VERSION_UPDATES.NONE
-      }
-    });
-    console.log('Done, duration ' + String((Date.now() - startTime) / 1000) + 's');
-  });
   after(() => StorageTestInit.deleteTestDB());
 });

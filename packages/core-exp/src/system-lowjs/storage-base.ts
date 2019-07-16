@@ -21,9 +21,9 @@
  * platform-independent.
  */
 
-import {OneUnversionedObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from '../errors';
-import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
+import {FileCreation, FileCreationStatus} from '../storage';
 import {
     access,
     appendFile,
@@ -580,22 +580,4 @@ export async function storeUTF8Clob(str: string): Promise<FileCreation> {
         hash,
         status
     };
-}
-
-/**
- * **TESTING ONLY**
- *
- * **No reverse map updates**
- *
- * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
- * @static
- * @param {OneUnversionedObjectTypes[]} _objs - Ignored because on this platform this
- * function jas not been implemented
- * @returns {Promise<UnversionedObjectResult[]>} A promise with the result of the object
- * creation.
- */
-export function storeUnversionedObjects<T extends OneUnversionedObjectTypes>(
-    _objs: ReadonlyArray<T>
-): Promise<Array<UnversionedObjectResult<T>>> {
-    return Promise.reject(createError('SB-STUV'));
 }
