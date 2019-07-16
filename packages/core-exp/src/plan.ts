@@ -39,12 +39,20 @@ export interface InteractivePlanApi extends Record<string, any> {
 }
 
 /**
+ * The raw object/file creation results intercepted from write calls for objects (both versioned
+ * and unversioned), CLOBs and BLOBs, and calls of sub-plans. This is the input to
+ * {@link collectWriterResults} which processes the raw results and sorts any rejected promises
+ * into an extra key &mdash; see {@link WritersResults} for the final result.
  * @private
  * @typedef {object} PlanWritersPromises
- * @property {Array<Promise<AnyObjectCreation>>} objects
- * @property {Array<Promise<FileCreation>>} blobs
- * @property {Array<Promise<FileCreation>>} clobs
- * @property {Array<Promise<PlanResult>>} subPlans
+ * @property {Array<Promise<AnyObjectCreation>>} objects - Versioned and unversioned object
+ * creations (pending, fulfilled and rejected promises)
+ * @property {Array<Promise<FileCreation>>} blobs - BLOB file creations (pending, fulfilled and
+ * rejected promises)
+ * @property {Array<Promise<FileCreation>>} clobs - CLOB file creations (pending, fulfilled and
+ * rejected promises)
+ * @property {Array<Promise<PlanResult>>} subPlans - Calls to Plan creation from within the
+ * current Plan (pending, fulfilled and rejected promises)
  */
 export interface PlanWritersPromises {
     objects: Array<Promise<AnyObjectCreation>>;
@@ -54,13 +62,19 @@ export interface PlanWritersPromises {
 }
 
 /**
+ * An object with **never-rejecting promises** of {@link allSettled} results. All promise
+ * rejections are sorted into the "`errors`" property. The arrays of write results on the other
+ * keys contain all the successful write results.
+ * By the time this object is returned _all_ promises will be either fulfilled or rejected, none
+ * will be _pending_.
  * @private
  * @typedef {object} WritersResults
- * @property {ObjectCreationResult[]} objects
- * @property {BlobCreationResult[]} blobs
- * @property {ClobCreationResult[]} clobs
- * @property {SHA256Hash[]} subPlans
- * @property {Error[]} errors
+ * @property {ObjectCreationResult[]} objects - Versioned and unversioned object creations
+ * (only fulfilled promises)
+ * @property {BlobCreationResult[]} blobs - BLOB file creations (only fulfilled promises)
+ * @property {ClobCreationResult[]} clobs - CLOB file creations (only fulfilled promises)
+ * @property {SHA256Hash[]} subPlans - Sub-Plans (only fulfilled promises)
+ * @property {Error[]} errors - Rejected promises (all types)
  */
 export interface WritersResults {
     objects: ObjectCreationResult[];
@@ -109,7 +123,8 @@ import {isFunction, isObject, isString} from './util/type-checks';
  *
  * @private
  * @param {PlanWritersPromises} writers
- * @returns {WritersResults}
+ * @returns {WritersResults} - Returns an object with **never-rejecting** promises, and one
+ * `errors`key with any errors (instead of rejected promises)
  */
 async function collectWriterResults(writers: PlanWritersPromises): Promise<WritersResults> {
     const [objectsResults, blobsResults, clobsResults, subPlansResults] = await Promise.all([
