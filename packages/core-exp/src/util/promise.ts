@@ -86,12 +86,15 @@ const MessageBus = createMessageBus('util/promise');
  * too many and too frequent connections.
  * @static
  * @async
- * @param {number} delay - Delay in milliseconds before the returned promise resolves
+ * @param {number} [delay=0] - Delay in milliseconds before the returned promise resolves. If this
+ * parameter is omitted, a value of 0 is used, meaning execute "immediately", or more
+ * accurately, as soon as possible. Note that in either case, the actual delay may be longer
+ * than intended (it uses `setTimeout` which does not make any guarantees).
  * @param {T} [passThroughArg] - Pass-through argument to resolve with, can be used to insert
  * "wait()" in a chain to pass through a value to the next promise function.
  * @returns {Promise<T>}
  */
-export function wait<T>(delay: number, passThroughArg?: T): Promise<T> {
+export function wait<T>(delay: number = 0, passThroughArg?: T): Promise<T> {
     return new Promise(resolve => {
         setTimeout(resolve, delay, passThroughArg);
     });
@@ -112,25 +115,25 @@ export function wait<T>(delay: number, passThroughArg?: T): Promise<T> {
  * @static
  * @async
  * @param {number} [delay=0] - Timeout in milliseconds. If the promise from the function has not
- * resolved by then we return a rejected promise. If the value is undefined or 0 the given
- * promise will be returned right away and no timeout will be run to race against the promise.
+ * resolved by then we return a rejected promise. If this parameter is omitted, a value of 0 is
+ * used, meaning execute "immediately", or more accurately, as soon as possible. Note that in
+ * either case, the actual delay may be longer than intended (it uses `setTimeout` which does
+ * not make any guarantees).
  * @param {Promise<T>} promise - The promise that the timeout (if one is given) is applied to.
  * @param {string} [txt='[${delay} ms]'] - Text to include in the Error message after a timeout
  * @returns {Promise<T>} Returns the promise resulting from `Promise.race`-ing the received promise
- * against (or with) a timeout promise. Whichever of the two is fulfilled first wins.
+ * against (or with) a timeout promise. Whichever of the two is fulfilled first wins. If the
+ * timeout promise wins the returned promise is rejected with an `Error` whose `name` is
+ * "TimeoutError".
  */
 export async function timeout<T>(
     delay: number = 0,
     promise: Promise<T>,
     txt: string = `[${delay} ms]`
 ): Promise<T> {
-    if (delay === 0) {
-        return promise;
-    }
-
     return await Promise.race([
         promise,
-        wait(delay).then(() => Promise.reject(createError('UPR-TO', {txt})))
+        wait(delay).then(() => Promise.reject(createError('UPR-TO', {name: 'TimeoutError', txt})))
     ]);
 }
 
