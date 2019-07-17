@@ -52,10 +52,10 @@ export interface TrackingPromiseObj<T> {
  * @global
  * @typedef {object} AllSettled
  * @property {*} [value] - The value of the individual settled promise if it was fulfilled
- * @property {*} [reason] - Should be an `Error` object as a *best practice*, but not mandatory
+ * @property {Error} [reason] - Should be an `Error` object as a *best practice*, but not mandatory
  * @property {('fulfilled'|'rejected')} status
  */
-export type AllSettled<T> = {value: T; status: 'fulfilled'} | {reason: unknown; status: 'rejected'};
+export type AllSettled<T> = {value: T; status: 'fulfilled'} | {reason: Error; status: 'rejected'};
 
 /**
  * The possible string constant values of {@link AllSettled|`Promise.allSettled` results}.
@@ -328,6 +328,11 @@ export async function serializeWithType<T>(
  * Implementation of [`Promise.allSettled`](https://github.com/tc39/proposal-promise-allSettled).
  * This function never rejects and all promises fulfill, the fulfilled/rejected status is
  * instead supplied in a meta object of the always-fulfilled promise.
+ * **NOTE:** Unlike the proposed function our implementation *guarantees* that rejection values
+ * are instances of `Error`. By invoking our centralized `createError()` when the value is not
+ * an `Error` we have a special error (with unique code) to get notified of such issues -
+ * rejections *should* really always be in the form of errors, for consistency and also for the
+ * stack trace.
  * @static
  * @async
  * @param {Array<Promise<T>>} promises - An array of Promise objects
@@ -342,7 +347,7 @@ export function allSettled<T>(promises: ReadonlyArray<Promise<T>>): Promise<Arra
                     status: AllSettledStatus.FULFILLED
                 }),
                 reason => ({
-                    reason,
+                    reason: reason instanceof Error ? reason : createError('UP-SETTL1', {reason}),
                     status: AllSettledStatus.REJECTED
                 })
             )
