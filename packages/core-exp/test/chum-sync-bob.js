@@ -57,15 +57,9 @@ async function emptyChum() {
     getStopFunction: ignore => undefined,
     keepRunning: false
   };
-
-  try {
-    return (0, _storage.createSingleObjectThroughImpurePlan)({
-      module: '@one/chum-sync'
-    }, initialChumObj, Conf.bob.instance.name);
-  } catch (err) {
-    err.stack += new Error().stack;
-    throw err;
-  }
+  return (0, _storage.createSingleObjectThroughImpurePlan)({
+    module: '@one/chum-sync'
+  }, initialChumObj, Conf.bob.instance.name);
 }
 
 async function onGoingChum() {
