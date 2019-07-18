@@ -35,8 +35,7 @@ import {
     readFile,
     readdir,
     unlink,
-    writeFile,
-    BinaryData
+    writeFile
 } from 'fs';
 import {join} from 'path';
 import {createCryptoHash} from './crypto-helpers';
@@ -429,46 +428,36 @@ export function getNCharacters(
             throw createError('SB-GETN1');
         }
 
-        function createOnRead(fd: number): Parameters<typeof read>[5] {
-            return <TBuffer extends BinaryData>(
-                err: null | NodeJS.ErrnoException,
-                _read: number,
-                buf: TBuffer
-            ): void => {
-                if (err) {
-                    // Reject - but without "return" to execute the close()
-                    reject(createError('SB-GETN4', err));
-                }
-
-                close(fd, closeErr => {
-                    if (closeErr) {
-                        reject(createError('SB-GETN5', closeErr));
-                    } else {
-                        resolve(buf.toString('utf8'));
-                    }
-                });
-            };
-        }
-
-        function onOpen(err: null | NodeJS.ErrnoException, fd: number): void {
+        open(join(STORAGE_DIR.objects, filename), 'r', (openErr, fd): void => {
             // Only one of "err" or "fd" is set
-            if (err && err.code === 'EEXIST') {
-                reject(createError('SB-GETN2', {name: 'FileNotFoundError', filename}));
-            } else if (err) {
-                reject(createError('SB-GETN3', err));
-            } else {
-                read(
-                    fd,
-                    Buffer.alloc(length),
-                    0, // the offset in the buffer to start writing at
-                    length, // an integer specifying the number of bytes to read.
-                    position, // an integer specifying where to begin reading from in the file
-                    createOnRead(fd)
-                );
+            if (openErr && openErr.code === 'EEXIST') {
+                return reject(createError('SB-GETN2', {name: 'FileNotFoundError', filename}));
+            } else if (openErr) {
+                return reject(createError('SB-GETN3', openErr));
             }
-        }
 
-        open(join(STORAGE_DIR.objects, filename), 'r', onOpen);
+            read(
+                fd,
+                Buffer.alloc(length),
+                0, // the offset in the buffer to start writing at
+                length, // an integer specifying the number of bytes to read.
+                position, // an integer specifying where to begin reading from in the file
+                (readErr, _read, buf) => {
+                    if (readErr) {
+                        // Reject - but without "return" to execute the close() below
+                        reject(createError('SB-GETN4', readErr));
+                    }
+
+                    close(fd, closeErr => {
+                        if (closeErr) {
+                            reject(createError('SB-GETN5', closeErr));
+                        } else {
+                            resolve(buf.toString('utf8'));
+                        }
+                    });
+                }
+            );
+        });
     });
 }
 
