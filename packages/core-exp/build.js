@@ -56,7 +56,7 @@ const BABEL_MODULE_TARGETS = {
 /**
  * @type {{
  *   presets: string[],
- *   plugins: Array<any>,
+ *   plugins: any[],
  *   comments: boolean,
  *   filename: string
  * }}
@@ -192,7 +192,7 @@ function transform(code, options) {
     return new Promise((resolve, reject) => {
         // See https://babeljs.io/docs/en/babel-core
         // result: {code, map, ast}
-        babel.transform(code, options, (/** @type Error*/ err, /** @type Object*/ result) => {
+        babel.transform(code, options, (/** @type Error*/ err, /** @type object*/ result) => {
             if (err) {
                 return reject(err);
             }
@@ -272,18 +272,42 @@ async function processAllFiles(srcDir, targetDir, system) {
  * @returns {Promise<void>}
  */
 async function createDeclarationFiles(targetDir) {
+    // HACK @OneCoreTypes.d.ts: Replace the imports - which would fail at this point - by generic
+    // interface definitions
+    const OneCoreTypesFile = join(__dirname, '@OneCoreTypes.d.ts');
+    const origCode = await readFile(OneCoreTypesFile, 'utf8');
+    const tmpCode = origCode.replace(
+        /import {(.+)} from ['"][^'"]+['"];/g,
+        (_match, /** @type string[] */ p1, _offset, _string) => {
+            const items = p1.replace(/ /g, '').split(',');
+            return items.map(item => `interface ${item} {\n    [key: string]: any;\n}`).join('\n');
+        }
+    );
+    await writeFile(OneCoreTypesFile, tmpCode, {flag: 'w'});
+    console.log(tmpCode.substring(0, 1000));
+
     console.log('Calling tsc to create declaration and map files...');
 
     try {
-        execSync('tsc -p tsconfig.declarations.json --outDir ' + targetDir, {stdio: 'inherit'});
+        execSync(
+            `tsc -p tsconfig.declarations.json --outDir ${targetDir}`,
+            {stdio: 'inherit'}
+        );
     } catch (err) {
-        console.error('tsc failed with ' + err.message);
+        console.error(
+            '\ntsc failed with ' +
+                err.message +
+                '   ERRORS CAN BE IGNORED if the declaration files were creasted.\n'
+        );
     } finally {
         // Remove extraneous system folders, the target platform's code has been written to system/
         for (const p of Object.keys(PLATFORMS)) {
             await deleteDirectory(join(targetDir, `system-${p}`));
         }
     }
+
+    // REVERT THE HACK and restore the original @OneCoreTypes.d.ts
+    await writeFile(OneCoreTypesFile, origCode, {flag: 'w'});
 }
 
 /**
