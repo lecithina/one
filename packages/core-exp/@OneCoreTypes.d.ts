@@ -5,7 +5,7 @@
  * @version 0.0.1
  */
 
-import {FileCreationStatus, AnyObjectCreation, VersionedObjectResult} from 'lib/storage';
+import {FileCreationStatus, AnyObjectCreation, VersionedObjectResult} from './lib/storage';
 
 declare module '@OneCoreTypes' {
     /**
@@ -98,23 +98,23 @@ declare module '@OneCoreTypes' {
     export interface PlanResultTypes {
         access: {
             args: any;
-            result: VersionedObjectResult<Access | IdAccess>
+            result: VersionedObjectResult<Access | IdAccess>;
         };
         'chum-sync': {
             args: any;
-            result: VersionedObjectResult<Chum>
+            result: VersionedObjectResult<Chum>;
         };
         'instance-updater': {
             args: any;
-            result: Array<VersionedObjectResult<Instance | Module | Recipe | Person>>
+            result: Array<VersionedObjectResult<Instance | Module | Recipe | Person>>;
         };
         'module-importer': {
             args: any;
-            result: VersionedObjectResult<Module>
+            result: VersionedObjectResult<Module>;
         };
         [module: string]: {
             args: any;
-            result: AnyObjectCreation | AnyObjectCreation[]
+            result: AnyObjectCreation | AnyObjectCreation[];
         };
     }
 
