@@ -268,6 +268,23 @@ async function processAllFiles(srcDir, targetDir, system) {
 }
 
 /**
+ * Used by createDeclarationFiles when it temporarily rewrites the file
+ * <PROJECT_ROOT>/@OneCoreTypes.d.ts. There is no way for the code below to know what an
+ * imported type _is_. Here I hard-code those names and what to replace them with during the
+ * declaration file creation par of the build.
+ * @type {object}
+ */
+const IMPORTED_TYPES = {
+    VersionedObjectResult: `interface VersionedObjectResult<O> {
+    [key: string]: any;
+}`,
+    AnyObjectCreation: `interface AnyObjectCreation {
+    [key: string]: any;
+}`,
+    FileCreationStatus: 'type FileCreationStatus = string;'
+};
+
+/**
  * @param {string} targetDir
  * @returns {Promise<void>}
  */
@@ -280,7 +297,7 @@ async function createDeclarationFiles(targetDir) {
         /import {(.+)} from ['"][^'"]+['"];/g,
         (_match, /** @type string */ p1, _offset, _string) => {
             const items = p1.replace(/ /g, '').split(',');
-            return items.map(item => `interface ${item} {\n    [key: string]: any;\n}`).join('\n');
+            return items.map(item => IMPORTED_TYPES[item]).join('\n');
         }
     );
     await writeFile(OneCoreTypesFile, tmpCode, {flag: 'w'});
