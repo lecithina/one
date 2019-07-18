@@ -35,7 +35,6 @@ export async function importJsModulesFromFs(
 ): Promise<Array<VersionedObjectResult<Module>>> {
     const files = await readdir(directory);
 
-    // The "await" enables the try/catch for "Promise.all()"
     return await Promise.all(
         files
             .filter(filename => filename.endsWith('.js'))

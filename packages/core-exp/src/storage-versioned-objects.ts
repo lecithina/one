@@ -20,7 +20,7 @@ import {
 } from '@OneCoreTypes';
 import {createError} from './errors';
 import {extractIdObject} from './microdata-to-id-hash';
-import {isVersionedObjectType} from './object-recipes';
+import {isVersionedObject} from './object-recipes';
 import {convertObjToMicrodata} from './object-to-microdata';
 import {VersionedObjectResult, VersionUpdatePolicyValues} from './storage';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
@@ -95,8 +95,8 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
         throw createError('SVO-SO1', {type: obj === null ? 'null' : typeof obj, obj});
     }
 
-    if (!isVersionedObjectType(obj.type)) {
-        throw createError('SVO-SO2', {type: obj.type, obj});
+    if (!isVersionedObject(obj)) {
+        throw createError('SVO-SO2', {obj});
     }
 
     // Trading (mostly memory-) efficiency for correctness: Insurance against mutation
@@ -270,8 +270,8 @@ export async function getObjectByIdObj<T extends OneVersionedObjectTypes | OneId
 export async function getVersionedObjectByHash(hash: SHA256Hash): Promise<OneVersionedObjectTypes> {
     const obj = await getObject(hash);
 
-    if (isVersionedObjectType(obj.type)) {
-        return obj as OneVersionedObjectTypes;
+    if (isVersionedObject(obj)) {
+        return obj;
     }
 
     throw createError('SVO-GET1', {hash, type: obj.type});

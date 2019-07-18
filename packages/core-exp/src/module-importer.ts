@@ -175,6 +175,6 @@ export async function createObjects(
     };
 
     // Note: Nothing is written if the object already exists and is the latest version of this
-    // module (by ID hash). The "await" allows a complete async. stacktrace (in V8 at least)
+    // module (by ID hash).
     return await WriteStorage.storeVersionedObject(module);
 }
