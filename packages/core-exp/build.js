@@ -278,7 +278,7 @@ async function createDeclarationFiles(targetDir) {
     const origCode = await readFile(OneCoreTypesFile, 'utf8');
     const tmpCode = origCode.replace(
         /import {(.+)} from ['"][^'"]+['"];/g,
-        (_match, /** @type string[] */ p1, _offset, _string) => {
+        (_match, /** @type string */ p1, _offset, _string) => {
             const items = p1.replace(/ /g, '').split(',');
             return items.map(item => `interface ${item} {\n    [key: string]: any;\n}`).join('\n');
         }
