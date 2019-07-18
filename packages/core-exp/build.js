@@ -284,7 +284,6 @@ async function createDeclarationFiles(targetDir) {
         }
     );
     await writeFile(OneCoreTypesFile, tmpCode, {flag: 'w'});
-    console.log(tmpCode.substring(0, 1000));
 
     console.log('Calling tsc to create declaration and map files...');
 
