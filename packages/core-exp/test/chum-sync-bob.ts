@@ -70,7 +70,7 @@ async function init(): Promise<void> {
 /**
  * @returns {Promise<VersionedObjectResult<Chum>>}
  */
-async function emptyChum(): Promise<void> {
+async function emptyChum(): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send('log', 'Running "emptyChum"');
 
     if (!waitedForInit) {
@@ -90,16 +90,11 @@ async function emptyChum(): Promise<void> {
         keepRunning: false
     };
 
-    try {
-        return createSingleObjectThroughImpurePlan(
-            {module: '@one/chum-sync'},
-            initialChumObj,
-            Conf.bob.instance.name
-        );
-    } catch (err) {
-        err.stack += new Error().stack;
-        throw err;
-    }
+    return createSingleObjectThroughImpurePlan(
+        {module: '@one/chum-sync'},
+        initialChumObj,
+        Conf.bob.instance.name
+    );
 }
 
 /**
