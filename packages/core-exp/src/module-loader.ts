@@ -212,8 +212,6 @@ async function loadScript(
 
     scriptLoaderCache.set(moduleCodeHash, loaderPromise);
 
-    // The "await" enables the try/catch for the loader promise. It is important that we wait
-    // AFTER putting the loader promise into the cache.
     return await loaderPromise;
 }
 

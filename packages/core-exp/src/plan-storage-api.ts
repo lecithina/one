@@ -31,8 +31,8 @@ import {
     OneVersionedObjectTypes,
     SHA256Hash
 } from '@OneCoreTypes';
-import {isVersionedObjectType} from './object-recipes';
-import {PlanResult, PlanWritersPromises} from './plan';
+import {isVersionedObject} from './object-recipes';
+import {PlanResult, PlanWritersPromises, PlanReturnType} from './plan';
 import {
     AnyObjectCreation,
     FileCreation,
@@ -190,10 +190,12 @@ export function createPlanStorageAPI(
             : undefined,
         storeUnversionedObject,
         storeVersionedObject,
-        storeObject<T extends OneObjectTypes>(obj: T): Promise<AnyObjectCreation> {
-            return isVersionedObjectType(obj.type)
-                ? storeVersionedObject(obj as OneVersionedObjectTypes)
-                : storeUnversionedObject(obj as OneUnversionedObjectTypes);
+        storeObject<T extends OneObjectTypes>(obj: T): Promise<StoreObjectReturnType<T>> {
+            if (isVersionedObject(obj)) {
+                return storeVersionedObject(obj) as Promise<StoreObjectReturnType<T>>;
+            } else {
+                return storeUnversionedObject(obj as any) as Promise<StoreObjectReturnType<T>>;
+            }
         },
         createSingleObjectThroughPureSubPlan: createSingleObjectFn(true),
         createManyObjectsThroughPureSubPlan: createManyObjectsFn(true),

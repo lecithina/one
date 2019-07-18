@@ -19,7 +19,7 @@ import {
 } from '@OneCoreTypes';
 import {createError} from './errors';
 import {convertMicrodataToObject} from './microdata-to-object';
-import {isVersionedObjectType} from './object-recipes';
+import {isVersionedObject} from './object-recipes';
 import {convertObjToMicrodata} from './object-to-microdata';
 import {UnversionedObjectResult} from './storage';
 import {setIdHash} from './storage-id-hash-cache';
@@ -60,7 +60,7 @@ export const onUnversionedObj = unversionedObjEvent.consumer;
 export async function storeUnversionedObject<T extends OneUnversionedObjectTypes>(
     obj: T
 ): Promise<UnversionedObjectResult<T>> {
-    if (isVersionedObjectType(obj.type)) {
+    if (isVersionedObject(obj)) {
         throw createError('SUO-SO1', {type: obj.type, obj});
     }
 

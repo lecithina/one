@@ -54,7 +54,6 @@ export async function importJsModulesFromFs(
         throw createError('MI-IMP1', err);
     });
 
-    // The "await" enables the try/catch for "Promise.all()"
     return await Promise.all(
         files
             .filter(filename => filename.endsWith('.js'))
@@ -65,8 +64,7 @@ export async function importJsModulesFromFs(
                     }
                 );
 
-                // Async. error stacktrace creation is handled by the outer function
-                return await createSingleObjectThroughPurePlan(
+                return createSingleObjectThroughPurePlan(
                     {
                         module: '@one/module-importer'
                     },

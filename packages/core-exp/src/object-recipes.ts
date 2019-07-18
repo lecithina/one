@@ -19,7 +19,14 @@
  * @module
  */
 
-import {OneObjectTypeNames, OneVersionedObjectTypeNames, Recipe, RecipeRule} from '@OneCoreTypes';
+import {
+    OneObjectTypeNames,
+    OneObjectTypes,
+    OneVersionedObjectTypeNames,
+    OneVersionedObjectTypes,
+    Recipe,
+    RecipeRule
+} from '@OneCoreTypes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {CORE_RECIPES} from './recipes';
@@ -307,17 +314,24 @@ export function removeRecipeFromRuntime(type: OneObjectTypeNames): boolean {
  * ```
  * @static
  * @param {string} type - A ONE object type string (or any string really)
- * @returns {boolean} True if the given type is the type name of a versioned ONE object, false
- * otherwise.
- * @throws {Error} If the given type is unknown
+ * @returns {boolean} Returns `true` and a type refinement to {@link OneVersionedObjectTypeNames}
+ * if the given type is the type name of a versioned ONE object, false 8and no type refinement
+ * from `string`) otherwise.
  */
-export function isVersionedObjectType(type: string): boolean {
-    // ADDITIONAL CHECK: First make sure the type is actually known at all
-    if (recipes.has(type)) {
-        return versioneObjects.has(type);
-    }
+export function isVersionedObjectType(type: string): type is OneVersionedObjectTypeNames {
+    return versioneObjects.has(type);
+}
 
-    throw createError('OR-ISVO1', {type});
+/**
+ * This function checks the "`type`" property of the given ONE object against a `Set` of type
+ * names of versioned object types currently registered in the running instance.
+ * @static
+ * @param {OneObjectTypes} obj - A versioned or an unversioned ONE object
+ * @returns {boolean} Returns `true` and a type refinement to {@link OneVersionedObjectTypes} if
+ * the given object is a versioned object type
+ */
+export function isVersionedObject(obj: OneObjectTypes): obj is OneVersionedObjectTypes {
+    return versioneObjects.has(obj.type);
 }
 
 /**
