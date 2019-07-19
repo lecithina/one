@@ -37,6 +37,7 @@
     "react-native-get-random-values": "*",
     "react-native-sha256": "github:lll000111/react-native-sha256",
     "systemjs": "^0.21.5",
+    "tweetnacl": "*",
     "typescript": "*",
     "ws": "*"
   },
