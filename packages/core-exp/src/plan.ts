@@ -115,7 +115,6 @@ import {deleteFile} from './system/storage-base-delete-file';
 import {allSettled, AllSettledStatus, timeout} from './util/promise';
 import {stringify} from './util/sorted-stringify';
 import {isFunction, isObject, isString} from './util/type-checks';
-import {rollback} from './plan-rollback';
 
 // import {createMessageBus} from './message-bus';
 // const MessageBus = createMessageBus('plan');
@@ -324,8 +323,7 @@ async function createNewPlanResult<M extends string>(
             // reported by the outer code. In either case we can ignore this inner error.
         }
 
-        // TODO At this point only the Plan object is removed
-        await rollback(planHash);
+        await deleteFile(planHash, 'tmp');
 
         err.planHash = planHash;
         err.planObjectCretions = returnedResults;
