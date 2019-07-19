@@ -209,7 +209,9 @@ describe('Promise helpers tests', () => {
             expect(await promises[2]).to.equal(2),
             expect(await promises[3]).to.equal(3),
             expect((await promises[4].catch(err => err)) instanceof Error).to.equal(true),
-            expect((await promises[4].then(() => ({})).catch(err => err)).message).to.equal('foo2'),
+            expect((await promises[4].then(() => ({})).catch(err => err)).message).to.equal(
+                'Error: foo2'
+            ),
             expect(await promises[5]).to.equal(4),
             expect(await promises[6]).to.equal(5),
             expect(await Promise.all(morePromisesA)).to.deep.equal([1, 3, 5, 7, 9]),
