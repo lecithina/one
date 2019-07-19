@@ -344,7 +344,15 @@ async function loadModule(pathAndName: string): Promise<LoadModule> {
             break;
 
         case '@module':
-            result = await loadModuleFromOneStorage(pathAndNameWithoutJsEnding);
+            try {
+                result = await loadModuleFromOneStorage(pathAndNameWithoutJsEnding);
+            } catch (err) {
+                if (err.name === 'FileNotFoundError') {
+                    err.message = `module-loader: Module "${pathAndName}" not found\n${err.message}`;
+                }
+
+                throw err;
+            }
             break;
 
         default:
