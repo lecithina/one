@@ -40,10 +40,9 @@ import {
     createObj,
     errObjConverter,
     FUNCTION,
-    getConfiguration,
-    grantAccess
+    getConfiguration
 } from './_chum-sync-common';
-import {deleteTestDB, init} from './_storage-helpers';
+import {createCodeModule, deleteTestDB, init} from './_storage-helpers';
 
 // import {start} from '../lib/logger';
 // start({includeInstanceName: true, types: ['error', 'alert']});
@@ -239,18 +238,20 @@ describe('ChumSync Alice tests', () => {
             secret: await createCryptoHash('hashedAndSaltedPassword')
         })) as VersionedObjectResult<Person>;
 
-        await grantAccess({
-            object: testRes.hash,
-            person: [bobIdRef],
-            group: [],
-            mode: SET_ACCESS_MODE.REPLACE
-        });
+        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
+            {
+                object: testRes.hash,
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            }
+        ]);
 
         const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
 
         bobPromise.catch(e => console.log('BOB:', e));
 
-        const alice: VersionedObjectResult<Chum> = await createSingleObjectThroughImpurePlan(
+        const alice = await createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},
             defaultInitialChumObj,
             Conf.alice.instance.name
@@ -284,18 +285,20 @@ describe('ChumSync Alice tests', () => {
             secret: await createCryptoHash('hashedAndSaltedPassword')
         })) as VersionedObjectResult<Person>;
 
-        await grantAccess({
-            id: testRes.idHash,
-            person: [bobIdRef],
-            group: [],
-            mode: SET_ACCESS_MODE.REPLACE
-        });
+        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
+            {
+                id: testRes.idHash,
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            }
+        ]);
 
         const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
 
         bobPromise.catch((e: any) => console.log('BOB:', e));
 
-        const alice: VersionedObjectResult<Chum> = await createSingleObjectThroughImpurePlan(
+        const alice = await createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},
             defaultInitialChumObj,
             Conf.alice.instance.name
@@ -337,12 +340,14 @@ describe('ChumSync Alice tests', () => {
 
         // Create new Access object for the person ID "Bob" is logged in on "Alice"
         // NOTE: ID hash link so that "new version" updates can be tested
-        await grantAccess({
-            id: testPersonObjResult.idHash,
-            person: [bobIdRef],
-            group: [],
-            mode: SET_ACCESS_MODE.REPLACE
-        });
+        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
+            {
+                id: testPersonObjResult.idHash,
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            }
+        ]);
 
         // ##################################################################################
         // Create initial objects on Bob (for the full sync. part)
@@ -387,9 +392,7 @@ describe('ChumSync Alice tests', () => {
         // START CHUMS on both Alice and Bob
         // ##################################################################################
 
-        const alicePromise: Promise<
-            VersionedObjectResult<Chum>
-        > = createSingleObjectThroughImpurePlan(
+        const alicePromise = createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},
             Object.assign({}, defaultInitialChumObj, {
                 keepRunning: true,
@@ -560,12 +563,14 @@ describe('ChumSync Alice tests', () => {
 
         // Create new Access object for the person ID "Bob" is logged in on "Alice"
         // NOTE: ID hash link so that "new version" updates can be tested
-        await grantAccess({
-            id: testPersonObjResult.idHash,
-            person: [bobIdRef],
-            group: [],
-            mode: SET_ACCESS_MODE.REPLACE
-        });
+        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
+            {
+                id: testPersonObjResult.idHash,
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            }
+        ]);
 
         // ##################################################################################
         // Create initial objects on Bob (for the full sync. part)
@@ -582,9 +587,7 @@ describe('ChumSync Alice tests', () => {
         // START CHUMS on both Alice and Bob
         // ##################################################################################
 
-        const alicePromise: Promise<
-            VersionedObjectResult<Chum>
-        > = createSingleObjectThroughImpurePlan(
+        const alicePromise = createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},
             Object.assign({}, defaultInitialChumObj, {
                 keepRunning: true,
@@ -628,12 +631,14 @@ describe('ChumSync Alice tests', () => {
             data: clobRes.hash
         });
 
-        await grantAccess({
-            object: clobAttachmentRes.hash,
-            person: [bobIdRef],
-            group: [],
-            mode: SET_ACCESS_MODE.REPLACE
-        });
+        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
+            {
+                object: clobAttachmentRes.hash,
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            }
+        ]);
 
         // ##################################################################################
         // CREATE BLOB
@@ -660,12 +665,14 @@ describe('ChumSync Alice tests', () => {
 
         const blobAttachmentRes = await createObj(blobAttachment);
 
-        await grantAccess({
-            object: blobAttachmentRes.hash,
-            person: [bobIdRef],
-            group: [],
-            mode: SET_ACCESS_MODE.REPLACE
-        });
+        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
+            {
+                object: blobAttachmentRes.hash,
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            }
+        ]);
 
         // ##################################################################################
         // CREATE BIG (13.9MB) BLOB
@@ -692,12 +699,14 @@ describe('ChumSync Alice tests', () => {
 
         const bigBlobAttachmentRes = await createObj(bigBlobAttachment);
 
-        await grantAccess({
-            object: bigBlobAttachmentRes.hash,
-            person: [bobIdRef],
-            group: [],
-            mode: SET_ACCESS_MODE.REPLACE
-        });
+        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
+            {
+                object: bigBlobAttachmentRes.hash,
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            }
+        ]);
 
         // ##################################################################################
         // Give the chum sync some time to find and transfer the altVersionObjRes
@@ -879,12 +888,14 @@ describe('ChumSync Alice tests', () => {
             secret: await createCryptoHash('hashedAndSaltedPassword')
         })) as VersionedObjectResult<Person>;
 
-        await grantAccess({
-            id: testPersonObjResult.idHash,
-            person: [bobIdRef],
-            group: [],
-            mode: SET_ACCESS_MODE.REPLACE
-        });
+        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
+            {
+                id: testPersonObjResult.idHash,
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            }
+        ]);
 
         // ##################################################################################
         // Do NOT allow any time to pass before closing the connection!
@@ -941,40 +952,33 @@ describe('ChumSync Alice tests', () => {
 
         const fnName = 'someFunction';
         const code = `module.exports.${fnName} = msg => console.log(msg);`;
-        const moduleName = 'test';
+        const moduleName = 'ChumSyncAliceTest';
         const moduleRef = `@module/${moduleName}`;
 
-        const moduleRes = await createSingleObjectThroughImpurePlan(
-            {module: '@one/module-importer'},
-            {moduleName, code}
-        );
-        await grantAccess({
-            id: moduleRes.idHash,
-            person: [bobIdRef],
-            group: [],
-            mode: SET_ACCESS_MODE.REPLACE
-        });
+        const moduleRes = await createCodeModule(moduleName, code);
 
         await load(moduleRef);
 
-        const requiredModule: any = requireModule(moduleRef);
+        const requiredModule = requireModule(moduleRef);
 
         expect(Object.prototype.hasOwnProperty.call(requiredModule, fnName)).to.be.true;
 
         // share it with bob
-        await grantAccess({
-            object: moduleRes.hash,
-            person: [bobIdRef],
-            group: [],
-            mode: SET_ACCESS_MODE.REPLACE
-        });
+        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
+            {
+                object: moduleRes.hash,
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            }
+        ]);
 
         // Run a chum sync
         const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
 
         bobPromise.catch((e: any) => console.log('BOB:', e));
 
-        const alice: VersionedObjectResult<Chum> = await createSingleObjectThroughImpurePlan(
+        const alice = await createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},
             defaultInitialChumObj,
             Conf.alice.instance.name

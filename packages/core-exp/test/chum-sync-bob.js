@@ -149,7 +149,9 @@ process.on('message', msg => {
       case _chumSyncCommon.FUNCTION.grantAccess:
         {
           MessageBus.send('log', 'Running "grantAccess"');
-          (0, _chumSyncCommon.grantAccess)(msg.data).then(result => send({
+          (0, _storage.createManyObjectsThroughPurePlan)({
+            module: '@one/access'
+          }, [msg.data]).then(result => send({
             id: msg.id,
             data: result
           })).catch(err => {
