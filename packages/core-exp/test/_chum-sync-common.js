@@ -4,7 +4,6 @@ Object.defineProperty(exports, "__esModule", {
   value: true
 });
 exports.errObjConverter = errObjConverter;
-exports.grantAccess = grantAccess;
 exports.checkExistence = checkExistence;
 exports.createObj = createObj;
 exports.getConfiguration = getConfiguration;
@@ -37,17 +36,6 @@ function errObjConverter(_key, value) {
   }
 
   return value;
-}
-
-async function grantAccess(o) {
-  try {
-    return await (0, _storage.createManyObjectsThroughPurePlan)({
-      module: '@one/access'
-    }, [o]);
-  } catch (err) {
-    err.stack += new Error().stack;
-    throw err;
-  }
 }
 
 async function checkExistence(hash) {

@@ -17,8 +17,7 @@ import {
     createObj,
     errObjConverter,
     FUNCTION,
-    getConfiguration,
-    grantAccess
+    getConfiguration
 } from './_chum-sync-common';
 import * as StorageHelpers from './_storage-helpers';
 
@@ -172,7 +171,7 @@ process.on('message', msg => {
             case FUNCTION.grantAccess: {
                 MessageBus.send('log', 'Running "grantAccess"');
 
-                grantAccess(msg.data)
+                createManyObjectsThroughPurePlan({module: '@one/access'}, [msg.data])
                     .then(result => send({id: msg.id, data: result}))
                     .catch(err => {
                         MessageBus.send('error', err);

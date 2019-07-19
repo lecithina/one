@@ -3,7 +3,6 @@
 import {AnyObject, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
 import {
     AnyObjectCreation,
-    createManyObjectsThroughPurePlan,
     createSingleObjectThroughPurePlan,
     exists,
     VERSION_UPDATES
@@ -42,20 +41,6 @@ export function errObjConverter(_key: string, value: any): AnyObject {
     }
 
     return value;
-}
-
-/**
- * @param {SetAccessParam} o
- * @returns {Promise<Array<AnyObjectCreation>>}
- */
-export async function grantAccess(o: AnyObject): Promise<Array<AnyObjectCreation>> {
-    try {
-        // const result =
-        return await createManyObjectsThroughPurePlan({module: '@one/access'}, [o]);
-    } catch (err) {
-        err.stack += new Error().stack;
-        throw err;
-    }
 }
 
 /**

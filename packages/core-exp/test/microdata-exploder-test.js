@@ -180,15 +180,15 @@ describe('Microdata Exploder tests', () => {
       child: [tascha.hash]
     });
     const moduleCode = '"use strict;"\n' + "const MicrodataExploder = require('@one/microdata-exploder.js');\n" + "const ObjectToMicrodata = require('@one/object-to-microdata.js');;\n" + 'module.exports.createObjects = ' + (await explode.toString());
-    codeCreationResult = await StorageTestInit.createCodeModule('ExplodeObj', moduleCode);
+    codeCreationResult = await StorageTestInit.createCodeModule('ExploderExplodeObj', moduleCode);
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
-    (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/ExplodeObj');
+    (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/ExploderExplodeObj');
     (0, _chai.expect)(codeCreationResult.obj.requires).to.deep.equal(['@one/microdata-exploder.js', '@one/object-to-microdata.js']);
     (0, _chai.expect)(codeCreationResult.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCode)));
   });
   it('should explode a OneTest$Email microdata ONE object', async () => {
     const planResults = await (0, _storage.createSingleObjectThroughPurePlan)({
-      module: '@module/ExplodeObj',
+      module: '@module/ExploderExplodeObj',
       versionMapPolicy: {
         '*': _storage.VERSION_UPDATES.NONE
       }
@@ -197,7 +197,7 @@ describe('Microdata Exploder tests', () => {
     const expectedPlanObj = {
       type: 'Plan',
       parameters: (0, _sortedStringify.stringify)([emailImploded]),
-      moduleName: '@module/ExplodeObj',
+      moduleName: '@module/ExploderExplodeObj',
       moduleHash: codeCreationResult.hash,
       namedDependency: ['@one/microdata-exploder', '@one/object-to-microdata']
     };
@@ -212,9 +212,9 @@ describe('Microdata Exploder tests', () => {
     (0, _chai.expect)(planObj.clob.length).to.equal(1);
     (0, _chai.expect)(planObj.blob.length).to.equal(2);
   });
-  it('should explode an object AND recurse to to save included objects', async () => {
+  it('should explode an object AND recurse to to save included objects', async function testFn() {
     const planResults = await (0, _storage.createSingleObjectThroughPurePlan)({
-      module: '@module/ExplodeObj',
+      module: '@module/ExploderExplodeObj',
       versionMapPolicy: {
         '*': _storage.VERSION_UPDATES.NONE
       }
@@ -223,7 +223,7 @@ describe('Microdata Exploder tests', () => {
     const expectedPlanObj = {
       type: 'Plan',
       parameters: (0, _sortedStringify.stringify)([createNaschaImploded(tascha, sascha, wascha, mascha)]),
-      moduleName: '@module/ExplodeObj',
+      moduleName: '@module/ExploderExplodeObj',
       moduleHash: codeCreationResult.hash,
       namedDependency: ['@one/microdata-exploder', '@one/object-to-microdata']
     };
