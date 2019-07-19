@@ -38,7 +38,7 @@ export function calculatePlanHash(plan: Plan): Promise<SHA256Hash> {
             (plan.impureParam === undefined
                 ? ''
                 : `<span itemprop="impureParam">${plan.impureParam}</span>`) +
-            `<span itemprop="moduleName">${plan.parameters}</span>` +
+            `<span itemprop="moduleName">${plan.moduleName}</span>` +
             // Calculated from moduleName
             (plan.moduleHash === undefined
                 ? ''
