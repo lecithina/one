@@ -114,13 +114,13 @@ describe('Object graph iterator test', () => {
   before(() => (0, _storageHelpers.init)());
   it('Should create test object graph', async () => {
     const moduleCode = '"use strict;"\n' + "const {clone} = require('@one/util/clone-object.js');\n" + "const ObjectUtils = require('@one/util/object.js');\n" + 'module.exports.createObjects = ' + (await createTestObjects.toString());
-    const result = await (0, _storageHelpers.createCodeModule)('CreateTestObjects', moduleCode);
+    const result = await (0, _storageHelpers.createCodeModule)('CreateObjGraphIteratorTestObjs', moduleCode);
     (0, _chai.expect)(result.obj.type).to.equal('Module');
-    (0, _chai.expect)(result.obj.name).to.equal('@module/CreateTestObjects');
+    (0, _chai.expect)(result.obj.name).to.equal('@module/CreateObjGraphIteratorTestObjs');
     (0, _chai.expect)(result.obj.requires).to.deep.equal(['@one/util/clone-object.js', '@one/util/object.js']);
     (0, _chai.expect)(result.obj.code).to.equal((await (0, _cryptoHelpers.createCryptoHash)(moduleCode)));
     const planResults = await (0, _storage.createManyObjectsThroughPurePlan)({
-      module: '@module/CreateTestObjects',
+      module: '@module/CreateObjGraphIteratorTestObjs',
       versionMapPolicy: {
         '*': _storage.VERSION_UPDATES.NONE
       }

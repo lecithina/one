@@ -5,9 +5,28 @@
  * @version 0.0.1
  */
 
-import {FileCreationStatus, AnyObjectCreation, VersionedObjectResult} from './lib/storage';
-
 declare module '@OneCoreTypes' {
+    type AnyObjectCreation = UnversionedObjectResult | VersionedObjectResult;
+    type FileCreationStatus = 'new' | 'exists';
+    interface UnversionedObjectResult<
+        T extends OneUnversionedObjectTypes = OneUnversionedObjectTypes
+        > {
+        readonly obj: T;
+        hash: SHA256Hash;
+        idHash?: void;
+        status: FileCreationStatus;
+        timestamp?: void;
+    }
+    interface VersionedObjectResult<
+        T extends OneVersionedObjectTypes = OneVersionedObjectTypes
+        > {
+        readonly obj: T;
+        hash: SHA256Hash;
+        idHash: SHA256IdHash;
+        status: FileCreationStatus;
+        timestamp: undefined | number;
+    }
+
     /**
      * (Simulated) opaque type name alias for strings that are SHA-256 hashes _pointing to
      * concrete objects_.
@@ -87,34 +106,57 @@ declare module '@OneCoreTypes' {
      * However, by adding to this global helper type using the same namespace and declaration
      * merging, same as adding to the ONE object types, users of this library can define the
      * inputs and outputs of their Plan modules in a central place. Those types have to be
-     * carfefully created, checked and maintained, because TypeScript has no way of detecting if
+     * carefully created, checked and maintained, because TypeScript has no way of detecting if
      * they are correct. However, this has to be done only once which is still vastly superior
      * over not having any types at all (apart from the lower bound).
      * @global
-     * @typedef {object} PlanResultTypes
+     * @typedef {object} PlanArrayResultTypes
      * @property {AnyObjectCreation} Plan-module-name - Key is the name of a Plan module. The
      * corresponding value is the return type of that module's `createObjects()` function.
      */
-    export interface PlanResultTypes {
-        access: {
+    export interface PlanArrayResultTypes {
+        '@one/access': {
             args: any;
-            result: VersionedObjectResult<Access | IdAccess>;
+            result: VersionedObjectResult<Access | IdAccess>[];
         };
-        'chum-sync': {
+        '@one/instance-updater': {
+            args: any;
+            result: VersionedObjectResult<Instance | Module | Recipe | Person>[];
+        };
+        [module: string]: {
+            args: any;
+            result: any[];
+        };
+    }
+
+    /**
+     * This interface is a helper type to allow adding types to calls to Plan modules. Since
+     * Plan modules are resolved and called dynamically those calls normally are untyped, or
+     * only have a lower bound type {@link AnyObjectCreation} (or {@link AnyObjectCreation[]}.
+     *
+     * However, by adding to this global helper type using the same namespace and declaration
+     * merging, same as adding to the ONE object types, users of this library can define the
+     * inputs and outputs of their Plan modules in a central place. Those types have to be
+     * carefully created, checked and maintained, because TypeScript has no way of detecting if
+     * they are correct. However, this has to be done only once which is still vastly superior
+     * over not having any types at all (apart from the lower bound).
+     * @global
+     * @typedef {object} PlanNonarrayResultTypes
+     * @property {AnyObjectCreation} Plan-module-name - Key is the name of a Plan module. The
+     * corresponding value is the return type of that module's `createObjects()` function.
+     */
+    export interface PlanNonarrayResultTypes {
+        '@one/chum-sync': {
             args: any;
             result: VersionedObjectResult<Chum>;
         };
-        'instance-updater': {
-            args: any;
-            result: Array<VersionedObjectResult<Instance | Module | Recipe | Person>>;
-        };
-        'module-importer': {
+        '@one/module-importer': {
             args: any;
             result: VersionedObjectResult<Module>;
         };
         [module: string]: {
             args: any;
-            result: AnyObjectCreation | AnyObjectCreation[];
+            result: any;
         };
     }
 
@@ -1017,15 +1059,15 @@ declare module '@OneCoreTypes' {
      * sub-item.
      * Create microdata span tag for complex data with attributes `itemscope` and
      * `itemtype="http://refin.io/{THIS TYPE}"`. The actual values are placed in inner span tags
-     * with an itemprop attributeSHA256IdHash. This is a list of acceptable types to include. The `itemprop`
-     * either is a hash link, or in imploded microdata those objects themselves are included. If
-     * the list includes the type string '*' the meaning is "any type".
+     * with an itemprop attributeSHA256IdHash. This is a list of acceptable types to include. The
+     *     `itemprop` either is a hash link, or in imploded microdata those objects themselves are
+     *     included. If the list includes the type string '*' the meaning is "any type".
      * @property {Set<OneVersionedObjectTypeNames|'*'>} [referenceToId] - Same as `referenceToObj`
      * but the hash link points to an ID hash.
-     * @property {boolean} [referenceToClob] - Same as `referenceToObj` but the hash link points to a
-     * CLOB (UTF-8) hash. It also is just a boolean value.
-     * @property {boolean} [referenceToBlob] - Same as `referenceToObj` but the hash link points to a
-     * BLOB hash. It also is just a boolean value.
+     * @property {boolean} [referenceToClob] - Same as `referenceToObj` but the hash link points to
+     *     a CLOB (UTF-8) hash. It also is just a boolean value.
+     * @property {boolean} [referenceToBlob] - Same as `referenceToObj` but the hash link points to
+     *     a BLOB hash. It also is just a boolean value.
      * @property {boolean} [isId=false] - Whether this is an ID field for this type. If not present
      * "false" is assumed.
      * @property {('orderedByONE'|'orderedByApp')} [list] - If missing the rule describes a single
@@ -1047,8 +1089,8 @@ declare module '@OneCoreTypes' {
      * @property {boolean} [optional] - If undefined `false` is assumed, if set to `true` the
      *     property may be left out.
      * @property {RecipeRule[]} [rule] - An array of {@link RecipeRule} rules for a nested data
-     * property. It works just like including a full ONE object on a `referenceToObj` enabled property
-     * but without using an actual ONE object, only the data.
+     * property. It works just like including a full ONE object on a `referenceToObj` enabled
+     *     property but without using an actual ONE object, only the data.
      * @property {string} [name] Optional name for this rule. This can be used for recursion, by
      * linking to a named rule. This can be done by linking to a named parent rule from within a
      * nested object array of rules.

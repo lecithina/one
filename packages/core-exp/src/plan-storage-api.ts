@@ -29,14 +29,17 @@ import {
     OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
+    PlanArrayResultTypes,
+    PlanNonarrayResultTypes,
     SHA256Hash
 } from '@OneCoreTypes';
 import {isVersionedObject} from './object-recipes';
-import {PlanResult, PlanWritersPromises, PlanReturnType} from './plan';
+import {PlanResult, PlanWritersPromises} from './plan';
 import {
     AnyObjectCreation,
     FileCreation,
     PlanOptions,
+    StoreObjectReturnType,
     UnversionedObjectResult,
     VersionedObjectResult,
     VersionMapUpdatePolicy,
@@ -65,8 +68,14 @@ export function createPlanStorageAPI(
     {versionMapPolicy = {} as VersionMapUpdatePolicy}: PlanOptions,
     planHash: SHA256Hash,
     checkPlanParams: (opt: PlanOptions) => void,
-    createObjectsWithPurePlan: (opt: PlanOptions, args: ReadonlyArray<any>) => Promise<PlanResult>,
-    createObjectsWithImpurePlan: (opt: PlanOptions, args: ReadonlyArray<any>) => Promise<PlanResult>
+    createObjectsWithPurePlan: <M extends string>(
+        opt: PlanOptions<M>,
+        args: ReadonlyArray<any>
+    ) => Promise<PlanResult<M>>,
+    createObjectsWithImpurePlan: <M extends string>(
+        opt: PlanOptions<M>,
+        args: ReadonlyArray<any>
+    ) => Promise<PlanResult<M>>
 ): PlanStorageApiAndWriters {
     // Containers to collect all promises for the respective object type writers created by the
     // module. To be used when creating the Plan object at the end of the Plan.
@@ -115,10 +124,16 @@ export function createPlanStorageAPI(
         return await writerPromise;
     }
 
-    function createSingleObjectFn(
+    function createSingleObjectFn<M extends string>(
         pure: boolean
-    ): (opt: PlanOptions, ...args: ReadonlyArray<any>) => Promise<any> {
-        return async (planOptions: PlanOptions, ...args: ReadonlyArray<any>): Promise<any> => {
+    ): (
+        opt: PlanOptions<M>,
+        ...args: ReadonlyArray<any>
+    ) => Promise<PlanNonarrayResultTypes[M]['result']> {
+        return async (
+            planOptions: PlanOptions<M>,
+            ...args: ReadonlyArray<any>
+        ): Promise<PlanNonarrayResultTypes[M]['result']> => {
             checkPlanParams(planOptions);
 
             const plan = pure
@@ -138,10 +153,16 @@ export function createPlanStorageAPI(
         };
     }
 
-    function createManyObjectsFn(
+    function createManyObjectsFn<M extends string>(
         pure: boolean
-    ): (opt: PlanOptions, ...args: ReadonlyArray<any>) => Promise<any[]> {
-        return async (planOptions: PlanOptions, ...args: ReadonlyArray<any>): Promise<any[]> => {
+    ): (
+        opt: PlanOptions<M>,
+        ...args: ReadonlyArray<any>
+    ) => Promise<PlanArrayResultTypes[M]['result']> {
+        return async (
+            planOptions: PlanOptions<M>,
+            ...args: ReadonlyArray<any>
+        ): Promise<PlanArrayResultTypes[M]['result']> => {
             checkPlanParams(planOptions);
 
             const plan = pure
@@ -191,6 +212,7 @@ export function createPlanStorageAPI(
         storeUnversionedObject,
         storeVersionedObject,
         storeObject<T extends OneObjectTypes>(obj: T): Promise<StoreObjectReturnType<T>> {
+            // Type cast because of TS issue https://github.com/Microsoft/TypeScript/issues/13995
             if (isVersionedObject(obj)) {
                 return storeVersionedObject(obj) as Promise<StoreObjectReturnType<T>>;
             } else {

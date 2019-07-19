@@ -137,12 +137,12 @@ describe('Storage reverse map test', () => {
         const codeCreationResult: VersionedObjectResult<
             Module
         > = await StorageTestInit.createCodeModule(
-            'ReferenceTestPlan',
+            'StorageReverseMapReferenceTestPlan',
             moduleCodeForReferenceTestPlan
         );
 
         expect(codeCreationResult.obj.type).to.equal('Module');
-        expect(codeCreationResult.obj.name).to.equal('@module/ReferenceTestPlan');
+        expect(codeCreationResult.obj.name).to.equal('@module/StorageReverseMapReferenceTestPlan');
         // @ts-ignore - "requires" is not undefined
         expect(codeCreationResult.obj.requires.length).to.equal(0);
         expect(codeCreationResult.obj.code).to.equal(
@@ -163,10 +163,14 @@ describe('Storage reverse map test', () => {
         // - 2 reverse maps OneTest$KeyValueMap, Person => OneTest$ReferenceTest
         // - 2 reverse maps OneTest$KeyValueMap, Person => Plan
         // - 1 Plan object (final version in object storage)
-        const [kvMap /* person*/, , refParent] = await createManyObjectsThroughPurePlan({
-            module: '@module/ReferenceTestPlan',
+        const [kvMap, , refParent] = await createManyObjectsThroughPurePlan({
+            module: '@module/StorageReverseMapReferenceTestPlan',
             versionMapPolicy: {'*': VERSION_UPDATES.NONE}
         });
+
+        if (!Array.isArray(refParent.obj.blob) || !Array.isArray(refParent.obj.clob)) {
+            throw new Error('Object creation must have failed');
+        }
 
         // Find the difference
         const filesAfterPlan = await (async () => {
@@ -242,7 +246,7 @@ describe('Storage reverse map test', () => {
         const expectedPlanObjHash = await calculatePlanHash({
             type: 'Plan',
             parameters: '[]',
-            moduleName: '@module/ReferenceTestPlan',
+            moduleName: '@module/StorageReverseMapReferenceTestPlan',
             moduleHash: codeCreationResult.hash
         });
 
@@ -425,7 +429,7 @@ describe('Storage reverse map test', () => {
         const expectedPlanObj =
             '<span itemscope itemtype="http://refin.io/Plan">' +
             '<span itemprop="parameters">[]</span>' +
-            '<span itemprop="moduleName">@module/ReferenceTestPlan</span>' +
+            '<span itemprop="moduleName">@module/StorageReverseMapReferenceTestPlan</span>' +
             `<a itemprop="moduleHash" data-type="obj" href="${codeCreationResult.hash}">` +
             codeCreationResult.hash +
             '</a>' +
@@ -466,6 +470,7 @@ describe('Storage reverse map test', () => {
             `<a itemprop="reference" data-type="clob" href="${refParent.obj.clob[0]}">${refParent.obj.clob[0]}</a>` +
             '<span itemprop="status">new</span>' +
             '</span>' +
+            '<span itemprop="errors">[]</span>' +
             `<span itemprop="returns">${kvMap.hash}</span>` +
             `<span itemprop="returns">${expectedPersonObjHash}</span>` +
             `<span itemprop="returns">${refParent.hash}</span>` +

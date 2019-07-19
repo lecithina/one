@@ -1,12 +1,13 @@
 /* eslint-disable no-console, no-await-in-loop, arrow-parens, @typescript-eslint/no-var-requires,quotes */
 
-import {OneTest$VersionedReferenceTest, SHA256Hash} from '@OneCoreTypes';
+import {OneTest$VersionedReferenceTest, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 
 import {expect} from 'chai';
 
 import {start} from '../lib/logger';
 import {iterateGraphFromObject} from '../lib/object-graph-iterator';
 import {
+    AnyObjectCreation,
     createManyObjectsThroughPurePlan,
     getHashByIdHash,
     VERSION_UPDATES,
@@ -16,7 +17,6 @@ import {createCryptoHash} from '../lib/system/crypto-helpers';
 // "util/object must be an "all as object" import for the createTestObjects() function to be able
 // to access the functions
 import * as ObjectUtils from '../lib/util/object';
-import {AnyObjectCreation} from '../src/storage';
 
 import {createCodeModule, deleteTestDB, init} from './_storage-helpers';
 
@@ -265,7 +265,7 @@ async function createTestObjects(WriteStorage: WriteStorageApi): Promise<AnyObje
 }
 
 describe('Object graph iterator test', () => {
-    const testObjsByName: Map<string, Array<{hash: SHA256Hash; idHash?: SHA256Hash}>> = new Map();
+    const testObjsByName: Map<string, Array<{hash: SHA256Hash; idHash?: SHA256IdHash}>> = new Map();
     const testObjsByHash: Map<SHA256Hash, string> = new Map();
 
     function getHash(name: string, idx: number = 0): null | SHA256Hash {
@@ -288,9 +288,9 @@ describe('Object graph iterator test', () => {
             'module.exports.createObjects = ' +
             (await createTestObjects.toString());
 
-        const result = await createCodeModule('CreateTestObjects', moduleCode);
+        const result = await createCodeModule('CreateObjGraphIteratorTestObjs', moduleCode);
         expect(result.obj.type).to.equal('Module');
-        expect(result.obj.name).to.equal('@module/CreateTestObjects');
+        expect(result.obj.name).to.equal('@module/CreateObjGraphIteratorTestObjs');
         expect(result.obj.requires).to.deep.equal([
             '@one/util/clone-object.js',
             '@one/util/object.js'
@@ -298,7 +298,7 @@ describe('Object graph iterator test', () => {
         expect(result.obj.code).to.equal(await createCryptoHash(moduleCode));
 
         const planResults = await createManyObjectsThroughPurePlan({
-            module: '@module/CreateTestObjects',
+            module: '@module/CreateObjGraphIteratorTestObjs',
             versionMapPolicy: {'*': VERSION_UPDATES.NONE}
         });
 

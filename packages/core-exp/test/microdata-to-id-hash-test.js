@@ -83,13 +83,13 @@ describe('Microdata to ID-hash tests', () => {
     await StorageTestInit.init();
     const moduleCode = `'use strict;'
             module.exports.createObjects = ${fn.toString()}`;
-    const codeCreationResult = await StorageTestInit.createCodeModule('TestObjsCreation', moduleCode);
+    const codeCreationResult = await StorageTestInit.createCodeModule('MicrodataToIdHashTestObjsCreation', moduleCode);
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
-    (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/TestObjsCreation');
+    (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/MicrodataToIdHashTestObjsCreation');
     (0, _chai.expect)(codeCreationResult.obj.requires.length).to.equal(0);
     (0, _chai.expect)(codeCreationResult.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCode)));
     testObjs = await (0, _storage.createManyObjectsThroughPurePlan)({
-      module: '@module/TestObjsCreation',
+      module: '@module/MicrodataToIdHashTestObjsCreation',
       versionMapPolicy: {
         '*': _storage.VERSION_UPDATES.NONE
       }

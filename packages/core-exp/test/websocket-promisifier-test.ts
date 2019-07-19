@@ -98,6 +98,23 @@ receptive fields are required.
         });
     }.toString();
 
+/**
+ * The purpose of this function is to silence TypeScript without using "@ts-ignore"
+ * @param {*} obj
+ * @returns {SHA256Hash}
+ */
+function getHashFromResult(obj: any): SHA256Hash {
+    if (!Array.isArray(obj)) {
+        throw new Error('Not an array');
+    }
+
+    if (typeof obj[0] === undefined) {
+        throw new Error('No such index #0');
+    }
+
+    return obj[0];
+}
+
 const MESSAGE_TYPES = {
     GET_OBJECT: 2,
     DO_MATH: 3,
@@ -146,12 +163,12 @@ describe('WebSocket promisifier and Streams tests', () => {
         await StorageTestInit.init();
 
         await StorageTestInit.createCodeModule(
-            'WsTestFileCreation',
+            'WebsocketPromisifierTestFileCreation',
             moduleCodeForWsTestFileCreation
         );
 
         fileCreationResult = await createSingleObjectThroughPurePlan({
-            module: '@module/WsTestFileCreation',
+            module: '@module/WebsocketPromisifierTestFileCreation',
             versionMapPolicy: {'*': VERSION_UPDATES.NONE}
         });
     });
@@ -257,13 +274,11 @@ describe('WebSocket promisifier and Streams tests', () => {
     it('should get utf8 text file through a stream from the remote site', async () => {
         const result = await WS1.send(
             MESSAGE_TYPES.GET_OBJECT,
-            // @ts-ignore - clob is not undefined
-            fileCreationResult.obj.clob[0],
+            getHashFromResult(fileCreationResult.obj.clob),
             'utf8'
         );
         expect(result).to.deep.equal({
-            // @ts-ignore - clob is not undefined
-            hash: fileCreationResult.obj.clob[0],
+            hash: getHashFromResult(fileCreationResult.obj.clob),
             status: 'exists'
         });
     });
@@ -271,13 +286,11 @@ describe('WebSocket promisifier and Streams tests', () => {
     it('should get binary file through a stream from the remote site', async () => {
         const result = await WS1.send(
             MESSAGE_TYPES.GET_OBJECT,
-            // @ts-ignore - blob is not undefined
-            fileCreationResult.obj.blob[0]
+            getHashFromResult(fileCreationResult.obj.blob)
         );
 
         expect(result).to.deep.equal({
-            // @ts-ignore - blob is not undefined
-            hash: fileCreationResult.obj.blob[0],
+            hash: getHashFromResult(fileCreationResult.obj.blob),
             status: 'exists'
         });
     });
@@ -285,13 +298,11 @@ describe('WebSocket promisifier and Streams tests', () => {
     it('should get binary file through a base64 stream from the remote site', async () => {
         const result = await WS1.send(
             MESSAGE_TYPES.GET_OBJECT,
-            // @ts-ignore - blob is not undefined
-            fileCreationResult.obj.blob[0],
+            getHashFromResult(fileCreationResult.obj.blob),
             'base64'
         );
         expect(result).to.deep.equal({
-            // @ts-ignore - blob is not undefined
-            hash: fileCreationResult.obj.blob[0],
+            hash: getHashFromResult(fileCreationResult.obj.blob),
             status: 'exists'
         });
     });
@@ -314,15 +325,13 @@ describe('WebSocket promisifier and Streams tests', () => {
             fileStreams.push(
                 WS1.send(
                     MESSAGE_TYPES.GET_OBJECT,
-                    // @ts-ignore - blob is not undefined
-                    fileCreationResult.obj.blob[0]
+                    getHashFromResult(fileCreationResult.obj.blob)
                 ).catch(err => err)
             );
             fileStreams.push(
                 WS1.send(
                     MESSAGE_TYPES.GET_OBJECT,
-                    // @ts-ignore - blob is not undefined
-                    fileCreationResult.obj.blob[0],
+                    getHashFromResult(fileCreationResult.obj.blob),
                     'base64'
                 ).catch(err => err)
             );
@@ -333,8 +342,7 @@ describe('WebSocket promisifier and Streams tests', () => {
 
         fileStreamResults.forEach(result => {
             expect(result).to.deep.equal({
-                // @ts-ignore - blob is not undefined
-                hash: fileCreationResult.obj.blob[0],
+                hash: getHashFromResult(fileCreationResult.obj.blob),
                 status: 'exists'
             });
         });

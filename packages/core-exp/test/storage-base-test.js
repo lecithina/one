@@ -125,9 +125,10 @@ describe('Storage base test', () => {
         idHash: ownerIdHash,
         timestamp: planObj.object[1].timestamp
       }],
+      errors: [],
       returns: [instanceObjVersionMap[0].hash, ownerObjVersionMap[0].hash]
     });
-    (0, _chai.expect)((await StorageBase.listAllObjectHashes()).sort()).to.deep.equal(['090ec33b3146f929a6d908c3c514df5cab85be16b81003e5424a28048c55c4c1', '3380ed8340b996b177d2517dc2728b0df5f07df7e29eb4e18e9d84174fddc192', '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b']);
+    (0, _chai.expect)((await StorageBase.listAllObjectHashes()).sort()).to.deep.equal(['28cf2e0b8f149f4e93546df7cf3068feacd9823c38b5bfd5dd680470cd2378de', '3380ed8340b996b177d2517dc2728b0df5f07df7e29eb4e18e9d84174fddc192', '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b']);
     (0, _chai.expect)((await StorageBase.listAllIdHashes()).sort()).to.deep.equal(['7ebe2f5c338dfa407de786081a77bfe139c82fd2418336bb795bf8e7336bc175', 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d']);
   });
   it('should detect file types of the startup files', async () => {
@@ -195,13 +196,13 @@ describe('Storage base test', () => {
 
   async function createTestObjects() {
     const moduleCode = '"use strict;"\n' + 'module.exports.createObjects = ' + (await objectCreationModule.toString());
-    const codeCreationResult = await StorageTestInit.createCodeModule('CreateVariousObjects', moduleCode);
+    const codeCreationResult = await StorageTestInit.createCodeModule('StorageBaseTestCreateTestObjects', moduleCode);
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
-    (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/CreateVariousObjects');
+    (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/StorageBaseTestCreateTestObjects');
     (0, _chai.expect)(codeCreationResult.obj.requires || []).to.deep.equal([]);
     (0, _chai.expect)(codeCreationResult.obj.code || []).to.equal((await CryptoHelpers.createCryptoHash(moduleCode)));
     return await (0, _storage.createManyObjectsThroughPurePlan)({
-      module: '@module/CreateVariousObjects',
+      module: '@module/StorageBaseTestCreateTestObjects',
       versionMapPolicy: {
         '*': _storage.VERSION_UPDATES.NONE
       }
@@ -233,15 +234,15 @@ describe('Storage base test', () => {
     }
 
     const moduleCode = '"use strict;"\n' + 'module.exports.createObjects = ' + (await objectCreationFAILModule.toString());
-    const codeCreationResult = await StorageTestInit.createCodeModule('FAILtoCreateVersionedObject', moduleCode);
+    const codeCreationResult = await StorageTestInit.createCodeModule('StorageBaseTestFAILtoCreateVersionedObject', moduleCode);
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
-    (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/FAILtoCreateVersionedObject');
+    (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/StorageBaseTestFAILtoCreateVersionedObject');
     (0, _chai.expect)(codeCreationResult.obj.requires).to.deep.equal([]);
     (0, _chai.expect)(codeCreationResult.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCode)));
 
     try {
       await (0, _storage.createSingleObjectThroughPurePlan)({
-        module: '@module/FAILtoCreateVersionedObject',
+        module: '@module/StorageBaseTestFAILtoCreateVersionedObject',
         versionMapPolicy: {
           '*': _storage.VERSION_UPDATES.NONE
         }
@@ -266,22 +267,22 @@ describe('Storage base test', () => {
     }
 
     const moduleCode = '"use strict;"\n' + 'module.exports.createObjects = ' + (await objectCreationFAILModule.toString());
-    const codeCreationResult = await StorageTestInit.createCodeModule('FAILtoCreateUnversionedObject', moduleCode);
+    const codeCreationResult = await StorageTestInit.createCodeModule('StorageBaseTestFAILtoCreateUnversionedObject', moduleCode);
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
-    (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/FAILtoCreateUnversionedObject');
+    (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/StorageBaseTestFAILtoCreateUnversionedObject');
     (0, _chai.expect)(codeCreationResult.obj.requires).to.deep.equal([]);
     (0, _chai.expect)(codeCreationResult.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCode)));
 
     try {
       await (0, _storage.createSingleObjectThroughPurePlan)({
-        module: '@module/FAILtoCreateUnversionedObject',
+        module: '@module/StorageBaseTestFAILtoCreateUnversionedObject',
         versionMapPolicy: {
           '*': _storage.VERSION_UPDATES.NONE
         }
       });
     } catch (err) {
       (0, _chai.expect)(err).to.be.instanceof(Error);
-      (0, _chai.expect)(err.message).to.include('OneTest$KeyValueMap is not a versioned object type');
+      (0, _chai.expect)(err.message).to.include('SVO-SO2: The given object is not a versioned object type.');
     }
   });
   const finalPlanObj = {
@@ -385,7 +386,7 @@ describe('Storage base test', () => {
       }, obj)]);
     } catch (err) {
       (0, _chai.expect)(err.name).to.equal('Error');
-      (0, _chai.expect)(err.message).to.include('PL-NP1: Previous tmp. Plan' + ' ceff31f390220b1128059896a0cb9250bcff8e0a891a6df10684d771b1f73c20 module @one/identity already exists');
+      (0, _chai.expect)(err.message).to.include('PL-NP1: Previous tmp. Plan' + ' 87c01ef6da40c63407fbf82c59a394f66498ffcfcca40c254be590265066391a module @one/identity already exists');
     }
   });
   it.skip('should handle the same Plan being started more than once simultaneously', async () => {
@@ -578,9 +579,9 @@ module.exports.createObjects = function (WriteStorage, name) {
 };
 `;
   it('should create a Module object and code CLOB using Plan module "lib/module-importer"', async () => {
-    const result = await StorageTestInit.createCodeModule('CreateRandomPerson', moduleCodeForRandomPersonObj);
+    const result = await StorageTestInit.createCodeModule('StorageBaseTestCreateRandomPerson', moduleCodeForRandomPersonObj);
     (0, _chai.expect)(result.obj.type).to.equal('Module');
-    (0, _chai.expect)(result.obj.name).to.equal('@module/CreateRandomPerson');
+    (0, _chai.expect)(result.obj.name).to.equal('@module/StorageBaseTestCreateRandomPerson');
     (0, _chai.expect)(result.obj.requires).to.deep.equal(['@one/system/crypto-helpers.js']);
     (0, _chai.expect)(result.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCodeForRandomPersonObj)));
   });
@@ -607,9 +608,9 @@ module.exports.createObjects = function (WriteStorage, name) {
       return Promise.reject(new Error('CRASH'));
     }.toString();
 
-    const result = await StorageTestInit.createCodeModule('CrashingPlan', moduleCodeForCrashingPlan);
+    const result = await StorageTestInit.createCodeModule('StorageBaseTestCrashingPlan', moduleCodeForCrashingPlan);
     (0, _chai.expect)(result.obj.type).to.equal('Module');
-    (0, _chai.expect)(result.obj.name).to.equal('@module/CrashingPlan');
+    (0, _chai.expect)(result.obj.name).to.equal('@module/StorageBaseTestCrashingPlan');
     (0, _chai.expect)(result.obj.requires.length).to.equal(0);
     (0, _chai.expect)(result.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCodeForCrashingPlan)));
     await (0, _storage.createSingleObjectThroughPurePlan)({
@@ -623,7 +624,7 @@ module.exports.createObjects = function (WriteStorage, name) {
     const versionMapsBeforePlan = new Set((await StorageBase.listAllIdHashes()));
     const reverseMapsBeforePlan = new Set((await StorageBase.listAllReverseMapNames()));
     const failure = await (0, _storage.createSingleObjectThroughPurePlan)({
-      module: '@module/CrashingPlan',
+      module: '@module/StorageBaseTestCrashingPlan',
       versionMapPolicy: {
         '*': _storage.VERSION_UPDATES.NONE
       }
@@ -682,15 +683,15 @@ module.exports.createObjects = function (WriteStorage, name) {
 
   it.skip('should create objects in one by one and measure the time it takes', async function () {
     this.timeout(250000);
-    const result = await StorageTestInit.createCodeModule('CreateUnversionedSingleTest', moduleCodeForPerfTestSingle);
+    const result = await StorageTestInit.createCodeModule('StorageBaseTestCreateUnversionedSingleTest', moduleCodeForPerfTestSingle);
     (0, _chai.expect)(result.obj.type).to.equal('Module');
-    (0, _chai.expect)(result.obj.name).to.equal('@module/CreateUnversionedSingleTest');
+    (0, _chai.expect)(result.obj.name).to.equal('@module/StorageBaseTestCreateUnversionedSingleTest');
     (0, _chai.expect)(result.obj.requires.length).to.equal(0);
     (0, _chai.expect)(result.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCodeForPerfTestSingle)));
     const startTime = Date.now();
     console.log('Start one-by-one unversioned obj. creation... (this may take a while)');
     await (0, _storage.createManyObjectsThroughPurePlan)({
-      module: '@module/CreateUnversionedSingleTest',
+      module: '@module/StorageBaseTestCreateUnversionedSingleTest',
       versionMapPolicy: {
         '*': _storage.VERSION_UPDATES.NONE
       }
