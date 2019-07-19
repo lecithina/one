@@ -329,6 +329,9 @@ const ERRORS = {
     'USS-STR2': 'Function cannot be stringified: function name "$objName"',
     'USS-STR4': 'Promise, Function or Symbol are not allowed: $obj',
 
+    'UPR-TO1':
+        'A timeout delay of 0 is hard to predict and therefore not allowed. Does it mean ' +
+        'the timeout should occur right away without waiting for the promise?',
     'UPR-TO': 'Timeout: $txt',
 
     'UTC-EHASH': 'Value "$thing" is not a SHA-256 hash',
