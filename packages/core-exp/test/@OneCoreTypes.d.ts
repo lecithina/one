@@ -1,5 +1,85 @@
 /* eslint-disable @typescript-eslint/class-name-casing */
+
 declare module '@OneCoreTypes' {
+    export interface PlanArrayResultTypes {
+        '@module/CreateObjGraphIteratorTestObjs': {
+            args: any;
+            result: VersionedObjectResult<OneTest$VersionedReferenceTest>[];
+        };
+        '@module/ImploderTestFileCreation': {
+            args: any;
+            result: [
+                VersionedObjectResult<Person>,
+                VersionedObjectResult<Person>,
+                VersionedObjectResult<Person>,
+                VersionedObjectResult<OneTest$Email>
+            ];
+        };
+        '@module/MicrodataToIdHashTestObjsCreation': {
+            args: any;
+            result: [
+                VersionedObjectResult<Person>,
+                VersionedObjectResult<Person>,
+                VersionedObjectResult<Person>,
+                VersionedObjectResult<OneTest$Email>,
+                VersionedObjectResult<Instance>,
+                VersionedObjectResult<OneTest$TestVersioned>,
+                VersionedObjectResult<OneTest$VersionedReferenceTest>,
+                VersionedObjectResult<OneTest$IdPropNestedNames>,
+                VersionedObjectResult<OneTest$IdPropNestedNames>,
+                UnversionedObjectResult<OneTest$TestUnversioned>
+            ];
+        };
+        '@module/StorageBaseTestCreateTestObjects': {
+            args: any;
+            result: [
+                UnversionedObjectResult<OneTest$KeyValueMap>,
+                VersionedObjectResult<OneTest$Email>,
+                UnversionedObjectResult<OneTest$ReferenceTest>
+            ];
+        };
+        '@module/StorageBaseTestCreateUnversionedSingleTest': {
+            args: any;
+            result: UnversionedObjectResult<OneTest$TestUnversioned>[];
+        };
+        '@module/StorageReverseMapReferenceTestPlan': {
+            args: any;
+            result: [
+                UnversionedObjectResult<OneTest$KeyValueMap>,
+                VersionedObjectResult<Person>,
+                UnversionedObjectResult<OneTest$ReferenceTest>
+            ];
+        };
+        '@module/ExploderTestFileCreation': {
+            args: any;
+            result: [
+                VersionedObjectResult<Person>,
+                VersionedObjectResult<Person>,
+                VersionedObjectResult<Person>,
+                VersionedObjectResult<OneTest$Email>
+            ];
+        };
+    }
+
+    export interface PlanNonarrayResultTypes {
+        '@module/ChumSyncAliceTest': {
+            args: any;
+            result: void;
+        };
+        '@module/StorageBaseTestCreateRandomPerson': {
+            args: any;
+            result: VersionedObjectResult<Person>;
+        };
+        '@module/WebsocketPromisifierTestFileCreation': {
+            args: any;
+            result: UnversionedObjectResult<OneTest$ReferenceTest>;
+        };
+        '@module/ExploderExplodeObj': {
+            args: any;
+            result: AnyObjectCreation;
+        };
+    }
+
     export interface OneUnversionedObjectInterfaces {
         OneTest$KeyValueMap: OneTest$KeyValueMap;
         OneTest$NestedKeyValueMap: OneTest$NestedKeyValueMap;

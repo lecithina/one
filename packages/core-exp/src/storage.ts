@@ -417,6 +417,9 @@ export type VersionMapUpdatePolicy = {
  * objects in ONE storage. The Plan options specify which module is to be loaded and several
  * parameters for Plan execution and version map control, when versioned objects are created by
  * the module.
+ * This is a type with a generic parameter for the module name used to set types for the
+ * respective Plan module. See {@link PlanResultTypes} for a description. The "module" property
+ * parameter is used as key into an interface type declared in the "@OneCoreTypes" namespace.
  * @global
  * @typedef {object} PlanOptions
  * @property {string} module - The module whose createObjects() function is to be called
@@ -425,7 +428,7 @@ export type VersionMapUpdatePolicy = {
  * stopped by ONE though, the respective application has to implement that itself. That is not a
  * ONE issue, this is why cancelable promises were rejected for Javascript. Only the
  * application knows what kind of asynchronous operation it started and how to stop it - and
- * what to do when it has been canceled.
+ * what to do when it has been canceled. The default is to wait forever.
  * @property {VersionMapUpdatePolicy} [versionMapPolicy] - These options can be used to influence
  * how or if the version map is updated *if the object already exists*. This option is
  * provided as a Javascript object where the keys are ONE object type names or '*' for "any ONE
@@ -433,8 +436,8 @@ export type VersionMapUpdatePolicy = {
  * type. Make sure you read and understand {@link VersionMapUpdatePolicy|the detailed
  * description and example}.
  */
-export interface PlanOptions {
-    module: string;
+export interface PlanOptions<M extends string = string> {
+    module: M;
     timeout?: number;
     versionMapPolicy?: VersionMapUpdatePolicy;
 }
@@ -486,6 +489,12 @@ export interface SetAccessParam {
     mode: SetAccessMode;
 }
 
+export type StoreObjectReturnType<T> = T extends OneVersionedObjectTypes
+    ? VersionedObjectResult<T>
+    : T extends OneUnversionedObjectTypes
+    ? UnversionedObjectResult<T>
+    : never;
+
 /**
  * This API object is given to createObjects() functions of modules called through Plans to get
  * write access through the Plan. The regular storage API only has read functions, and two
@@ -529,23 +538,23 @@ export interface WriteStorageApi {
     storeVersionedObject: <T extends OneVersionedObjectTypes>(
         obj: T
     ) => Promise<VersionedObjectResult<T>>;
-    storeObject: <T extends OneObjectTypes>(obj: T) => Promise<AnyObjectCreation>;
-    createSingleObjectThroughPureSubPlan: (
-        planOptions: PlanOptions,
+    storeObject: <T extends OneObjectTypes>(obj: T) => Promise<StoreObjectReturnType<T>>;
+    createSingleObjectThroughPureSubPlan: <M extends string>(
+        planOptions: PlanOptions<M>,
         ...args: ReadonlyArray<any>
-    ) => Promise<VersionedObjectResult<any>>;
-    createManyObjectsThroughPureSubPlan: (
-        planOptions: PlanOptions,
+    ) => Promise<PlanNonarrayResultTypes[M]['result']>;
+    createManyObjectsThroughPureSubPlan: <M extends string>(
+        planOptions: PlanOptions<M>,
         ...args: ReadonlyArray<any>
-    ) => Promise<Array<VersionedObjectResult<any>>>;
-    createSingleObjectThroughImpureSubPlan: (
-        planOptions: PlanOptions,
+    ) => Promise<PlanArrayResultTypes[M]['result']>;
+    createSingleObjectThroughImpureSubPlan: <M extends string>(
+        planOptions: PlanOptions<M>,
         ...args: ReadonlyArray<any>
-    ) => Promise<VersionedObjectResult<any>>;
-    createManyObjectsThroughImpureSubPlan: (
-        planOptions: PlanOptions,
+    ) => Promise<PlanNonarrayResultTypes[M]['result']>;
+    createManyObjectsThroughImpureSubPlan: <M extends string>(
+        planOptions: PlanOptions<M>,
         ...args: ReadonlyArray<any>
-    ) => Promise<Array<VersionedObjectResult<any>>>;
+    ) => Promise<PlanArrayResultTypes[M]['result']>;
 }
 
 import {
@@ -553,6 +562,8 @@ import {
     OneUnversionedObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
+    PlanArrayResultTypes,
+    PlanNonarrayResultTypes,
     SHA256Hash,
     SHA256IdHash
 } from '@OneCoreTypes';

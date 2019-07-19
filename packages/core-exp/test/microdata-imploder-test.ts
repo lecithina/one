@@ -22,7 +22,7 @@ import {
     WriteStorageApi
 } from '../lib/storage';
 import {createFileReadStream} from '../lib/system/storage-streams';
-import * as StorageTestInit from './_storage-helpers';
+import {createCodeModule, deleteTestDB, init} from './_storage-helpers';
 
 start({includeInstanceName: true, types: ['error']});
 
@@ -113,13 +113,13 @@ receptive fields are required.</p>
         const objCreationResults = [];
 
         for (const p of [
-            {type: 'Person', email: 'Asomeone@somewhere.org'},
-            {type: 'Person', email: 'Bsomeother@someother.com'},
-            {type: 'Person', email: 'Cyetanother@somewhereelse.com'}
+            {type: 'Person', email: 'Asomeone@somewhere.org'} as const,
+            {type: 'Person', email: 'Bsomeother@someother.com'} as const,
+            {type: 'Person', email: 'Cyetanother@somewhereelse.com'} as const
         ]) {
             objCreationResults.push(
                 // eslint-disable-next-line no-await-in-loop
-                await WriteStorage.storeVersionedObject(p as Person)
+                await WriteStorage.storeVersionedObject(p)
             );
         }
 
@@ -192,12 +192,9 @@ describe('Microdata Imploder tests', () => {
     // to storage. Replace the replacement with the original in after().
     // eslint-disable-next-line no-console
     before(async () => {
-        await StorageTestInit.init();
+        await init();
 
-        await StorageTestInit.createCodeModule(
-            'ImploderTestFileCreation',
-            moduleCodeForImploderTestFileCreation
-        );
+        await createCodeModule('ImploderTestFileCreation', moduleCodeForImploderTestFileCreation);
 
         [person1, person2, person3, email] = await createManyObjectsThroughPurePlan({
             module: '@module/ImploderTestFileCreation',
@@ -451,5 +448,5 @@ describe('Microdata Imploder tests', () => {
         }
     });
 
-    after(() => StorageTestInit.deleteTestDB());
+    after(() => deleteTestDB());
 });

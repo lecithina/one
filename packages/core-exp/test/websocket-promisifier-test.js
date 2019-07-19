@@ -68,6 +68,18 @@ receptive fields are required.
   });
 }.toString();
 
+function getHashFromResult(obj) {
+  if (!Array.isArray(obj)) {
+    throw new Error('Not an array');
+  }
+
+  if (typeof obj[0] === undefined) {
+    throw new Error('No such index #0');
+  }
+
+  return obj[0];
+}
+
 const MESSAGE_TYPES = {
   GET_OBJECT: 2,
   DO_MATH: 3,
@@ -109,9 +121,9 @@ describe('WebSocket promisifier and Streams tests', () => {
     }
 
     await StorageTestInit.init();
-    await StorageTestInit.createCodeModule('WsTestFileCreation', moduleCodeForWsTestFileCreation);
+    await StorageTestInit.createCodeModule('WebsocketPromisifierTestFileCreation', moduleCodeForWsTestFileCreation);
     fileCreationResult = await (0, _storage.createSingleObjectThroughPurePlan)({
-      module: '@module/WsTestFileCreation',
+      module: '@module/WebsocketPromisifierTestFileCreation',
       versionMapPolicy: {
         '*': _storage.VERSION_UPDATES.NONE
       }
@@ -188,23 +200,23 @@ describe('WebSocket promisifier and Streams tests', () => {
     (0, _chai.expect)(result).to.equal(144);
   });
   it('should get utf8 text file through a stream from the remote site', async () => {
-    const result = await WS1.send(MESSAGE_TYPES.GET_OBJECT, fileCreationResult.obj.clob[0], 'utf8');
+    const result = await WS1.send(MESSAGE_TYPES.GET_OBJECT, getHashFromResult(fileCreationResult.obj.clob), 'utf8');
     (0, _chai.expect)(result).to.deep.equal({
-      hash: fileCreationResult.obj.clob[0],
+      hash: getHashFromResult(fileCreationResult.obj.clob),
       status: 'exists'
     });
   });
   it('should get binary file through a stream from the remote site', async () => {
-    const result = await WS1.send(MESSAGE_TYPES.GET_OBJECT, fileCreationResult.obj.blob[0]);
+    const result = await WS1.send(MESSAGE_TYPES.GET_OBJECT, getHashFromResult(fileCreationResult.obj.blob));
     (0, _chai.expect)(result).to.deep.equal({
-      hash: fileCreationResult.obj.blob[0],
+      hash: getHashFromResult(fileCreationResult.obj.blob),
       status: 'exists'
     });
   });
   it('should get binary file through a base64 stream from the remote site', async () => {
-    const result = await WS1.send(MESSAGE_TYPES.GET_OBJECT, fileCreationResult.obj.blob[0], 'base64');
+    const result = await WS1.send(MESSAGE_TYPES.GET_OBJECT, getHashFromResult(fileCreationResult.obj.blob), 'base64');
     (0, _chai.expect)(result).to.deep.equal({
-      hash: fileCreationResult.obj.blob[0],
+      hash: getHashFromResult(fileCreationResult.obj.blob),
       status: 'exists'
     });
   });
@@ -219,15 +231,15 @@ describe('WebSocket promisifier and Streams tests', () => {
     const maths = [];
 
     for (let i = 0; i < NR_TESTS; i++) {
-      fileStreams.push(WS1.send(MESSAGE_TYPES.GET_OBJECT, fileCreationResult.obj.blob[0]).catch(err => err));
-      fileStreams.push(WS1.send(MESSAGE_TYPES.GET_OBJECT, fileCreationResult.obj.blob[0], 'base64').catch(err => err));
+      fileStreams.push(WS1.send(MESSAGE_TYPES.GET_OBJECT, getHashFromResult(fileCreationResult.obj.blob)).catch(err => err));
+      fileStreams.push(WS1.send(MESSAGE_TYPES.GET_OBJECT, getHashFromResult(fileCreationResult.obj.blob), 'base64').catch(err => err));
       maths.push(WS1.send(MESSAGE_TYPES.DO_MATH, i).catch(err => err));
     }
 
     const fileStreamResults = await Promise.all(fileStreams);
     fileStreamResults.forEach(result => {
       (0, _chai.expect)(result).to.deep.equal({
-        hash: fileCreationResult.obj.blob[0],
+        hash: getHashFromResult(fileCreationResult.obj.blob),
         status: 'exists'
       });
     });

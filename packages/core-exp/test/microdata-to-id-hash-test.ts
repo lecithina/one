@@ -1,8 +1,23 @@
 /* eslint-disable no-await-in-loop, @typescript-eslint/no-var-requires */
 
+import {
+    OneTest$Email,
+    OneTest$IdPropNestedNames,
+    OneTest$TestUnversioned,
+    OneTest$TestVersioned,
+    OneTest$VersionedReferenceTest,
+    Instance,
+    Person
+} from '@OneCoreTypes';
 import {expect} from 'chai';
 import * as MicrodataToIdHash from '../lib/microdata-to-id-hash';
-import {createManyObjectsThroughPurePlan, VERSION_UPDATES, WriteStorageApi} from '../lib/storage';
+import {
+    createManyObjectsThroughPurePlan,
+    VERSION_UPDATES,
+    WriteStorageApi,
+    UnversionedObjectResult,
+    VersionedObjectResult
+} from '../lib/storage';
 
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectUtils from '../lib/util/object';
@@ -94,7 +109,18 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
 }
 
 describe('Microdata to ID-hash tests', () => {
-    let testObjs: any;
+    let testObjs: [
+        VersionedObjectResult<Person>,
+        VersionedObjectResult<Person>,
+        VersionedObjectResult<Person>,
+        VersionedObjectResult<OneTest$Email>,
+        VersionedObjectResult<Instance>,
+        VersionedObjectResult<OneTest$TestVersioned>,
+        VersionedObjectResult<OneTest$VersionedReferenceTest>,
+        VersionedObjectResult<OneTest$IdPropNestedNames>,
+        VersionedObjectResult<OneTest$IdPropNestedNames>,
+        UnversionedObjectResult<OneTest$TestUnversioned>
+    ];
 
     before(async () => {
         await StorageTestInit.init();
@@ -103,12 +129,12 @@ describe('Microdata to ID-hash tests', () => {
             module.exports.createObjects = ${fn.toString()}`;
 
         const codeCreationResult = await StorageTestInit.createCodeModule(
-            'TestObjsCreation',
+            'MicrodataToIdHashTestObjsCreation',
             moduleCode
         );
 
         expect(codeCreationResult.obj.type).to.equal('Module');
-        expect(codeCreationResult.obj.name).to.equal('@module/TestObjsCreation');
+        expect(codeCreationResult.obj.name).to.equal('@module/MicrodataToIdHashTestObjsCreation');
         // @ts-ignore "requires" is not undefined
         expect(codeCreationResult.obj.requires.length).to.equal(0);
         expect(codeCreationResult.obj.code).to.equal(
@@ -116,7 +142,7 @@ describe('Microdata to ID-hash tests', () => {
         );
 
         testObjs = await createManyObjectsThroughPurePlan({
-            module: '@module/TestObjsCreation',
+            module: '@module/MicrodataToIdHashTestObjsCreation',
             versionMapPolicy: {'*': VERSION_UPDATES.NONE}
         });
     });
@@ -128,7 +154,7 @@ describe('Microdata to ID-hash tests', () => {
         for (let i = 0; i < testObjs.length - 1; i++) {
             // WE CANNOT USE testObjs[i].idHash - storeVersionedObject uses the function being
             // tested!
-            idHashOrig[i] = await ObjectUtils.calculateIdHashOfObj(testObjs[i].obj);
+            idHashOrig[i] = await ObjectUtils.calculateIdHashOfObj(testObjs[i].obj as any);
 
             // These are the hashes from the tested module
             idHashToTest[i] = await MicrodataToIdHash.calculateIdHash(testObjs[i].hash);

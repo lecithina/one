@@ -114,20 +114,25 @@ describe('Storage reverse map test', () => {
   it('should create cross-referencing versioned and unversioned objects and reverse maps"', async () => {
     const moduleCodeForReferenceTestPlan = `'use strict;'
             module.exports.createObjects = ${fn.toString()}`;
-    const codeCreationResult = await StorageTestInit.createCodeModule('ReferenceTestPlan', moduleCodeForReferenceTestPlan);
+    const codeCreationResult = await StorageTestInit.createCodeModule('StorageReverseMapReferenceTestPlan', moduleCodeForReferenceTestPlan);
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
-    (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/ReferenceTestPlan');
+    (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/StorageReverseMapReferenceTestPlan');
     (0, _chai.expect)(codeCreationResult.obj.requires.length).to.equal(0);
     (0, _chai.expect)(codeCreationResult.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCodeForReferenceTestPlan)));
     const filesBeforePlan = new Set((await StorageBase.listAllObjectHashes()));
     const versionMapFilesBeforePlan = new Set((await StorageBase.listAllIdHashes()));
     const reverseMapFilesBeforePlan = new Set((await StorageBase.listAllReverseMapNames()));
     const [kvMap,, refParent] = await (0, _storage.createManyObjectsThroughPurePlan)({
-      module: '@module/ReferenceTestPlan',
+      module: '@module/StorageReverseMapReferenceTestPlan',
       versionMapPolicy: {
         '*': _storage.VERSION_UPDATES.NONE
       }
     });
+
+    if (!Array.isArray(refParent.obj.blob) || !Array.isArray(refParent.obj.clob)) {
+      throw new Error('Object creation must have failed');
+    }
+
     const filesAfterPlan = await (async () => {
       const s = new Set((await StorageBase.listAllObjectHashes()));
       filesBeforePlan.forEach(file => s.delete(file));
@@ -160,7 +165,7 @@ describe('Storage reverse map test', () => {
     const expectedPlanObjHash = await (0, _planHash.calculatePlanHash)({
       type: 'Plan',
       parameters: '[]',
-      moduleName: '@module/ReferenceTestPlan',
+      moduleName: '@module/StorageReverseMapReferenceTestPlan',
       moduleHash: codeCreationResult.hash
     });
     const expectedKeyValueMapObj = '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">' + '<span itemprop="name">Demo Map</span>' + '<span itemprop="keyJsType">string</span>' + '<span itemprop="valueJsType">string</span>' + '<span itemprop="item">' + '<span itemprop="key">key 1</span>' + '<span itemprop="value">value 1</span>' + '</span>' + '<span itemprop="item">' + '<span itemprop="key">key 2</span>' + '<span itemprop="value">value 2</span>' + '</span>' + '<span itemprop="item">' + '<span itemprop="key">key 3</span>' + '<span itemprop="value">value 3</span>' + '</span>' + '</span>';
@@ -212,7 +217,7 @@ describe('Storage reverse map test', () => {
     }
 
     const personObjIdx = actualPlanObj.object.findIndex(r => r.type === 'Person');
-    const expectedPlanObj = '<span itemscope itemtype="http://refin.io/Plan">' + '<span itemprop="parameters">[]</span>' + '<span itemprop="moduleName">@module/ReferenceTestPlan</span>' + `<a itemprop="moduleHash" data-type="obj" href="${codeCreationResult.hash}">` + codeCreationResult.hash + '</a>' + `<span itemprop="startTime">${actualPlanObj.startTime}</span>` + `<span itemprop="endTime">${actualPlanObj.endTime}</span>` + '<span itemprop="object">' + `<a itemprop="reference" data-type="obj" href="${expectedKeyValueMapObjHash}">` + expectedKeyValueMapObjHash + '</a>' + '<span itemprop="type">OneTest$KeyValueMap</span>' + '<span itemprop="status">new</span>' + '</span>' + '<span itemprop="object">' + `<a itemprop="reference" data-type="obj" href="${expectedPersonObjHash}">` + expectedPersonObjHash + '</a>' + '<span itemprop="type">Person</span>' + '<span itemprop="status">new</span>' + `<span itemprop="idHash">${actualPlanObj.object[personObjIdx].idHash}</span>` + `<span itemprop="timestamp">${actualPlanObj.object[personObjIdx].timestamp}</span>` + '</span>' + '<span itemprop="object">' + `<a itemprop="reference" data-type="obj" href="${expectedReferenceTestObjHash}">` + expectedReferenceTestObjHash + '</a>' + '<span itemprop="type">OneTest$ReferenceTest</span>' + '<span itemprop="status">new</span>' + '</span>' + '<span itemprop="blob">' + `<a itemprop="reference" data-type="blob" href="${refParent.obj.blob[idx1]}">${refParent.obj.blob[idx1]}</a>` + '<span itemprop="status">new</span>' + '</span>' + '<span itemprop="blob">' + `<a itemprop="reference" data-type="blob" href="${refParent.obj.blob[idx2]}">${refParent.obj.blob[idx2]}</a>` + '<span itemprop="status">new</span>' + '</span>' + '<span itemprop="clob">' + `<a itemprop="reference" data-type="clob" href="${refParent.obj.clob[0]}">${refParent.obj.clob[0]}</a>` + '<span itemprop="status">new</span>' + '</span>' + `<span itemprop="returns">${kvMap.hash}</span>` + `<span itemprop="returns">${expectedPersonObjHash}</span>` + `<span itemprop="returns">${refParent.hash}</span>` + '</span>';
+    const expectedPlanObj = '<span itemscope itemtype="http://refin.io/Plan">' + '<span itemprop="parameters">[]</span>' + '<span itemprop="moduleName">@module/StorageReverseMapReferenceTestPlan</span>' + `<a itemprop="moduleHash" data-type="obj" href="${codeCreationResult.hash}">` + codeCreationResult.hash + '</a>' + `<span itemprop="startTime">${actualPlanObj.startTime}</span>` + `<span itemprop="endTime">${actualPlanObj.endTime}</span>` + '<span itemprop="object">' + `<a itemprop="reference" data-type="obj" href="${expectedKeyValueMapObjHash}">` + expectedKeyValueMapObjHash + '</a>' + '<span itemprop="type">OneTest$KeyValueMap</span>' + '<span itemprop="status">new</span>' + '</span>' + '<span itemprop="object">' + `<a itemprop="reference" data-type="obj" href="${expectedPersonObjHash}">` + expectedPersonObjHash + '</a>' + '<span itemprop="type">Person</span>' + '<span itemprop="status">new</span>' + `<span itemprop="idHash">${actualPlanObj.object[personObjIdx].idHash}</span>` + `<span itemprop="timestamp">${actualPlanObj.object[personObjIdx].timestamp}</span>` + '</span>' + '<span itemprop="object">' + `<a itemprop="reference" data-type="obj" href="${expectedReferenceTestObjHash}">` + expectedReferenceTestObjHash + '</a>' + '<span itemprop="type">OneTest$ReferenceTest</span>' + '<span itemprop="status">new</span>' + '</span>' + '<span itemprop="blob">' + `<a itemprop="reference" data-type="blob" href="${refParent.obj.blob[idx1]}">${refParent.obj.blob[idx1]}</a>` + '<span itemprop="status">new</span>' + '</span>' + '<span itemprop="blob">' + `<a itemprop="reference" data-type="blob" href="${refParent.obj.blob[idx2]}">${refParent.obj.blob[idx2]}</a>` + '<span itemprop="status">new</span>' + '</span>' + '<span itemprop="clob">' + `<a itemprop="reference" data-type="clob" href="${refParent.obj.clob[0]}">${refParent.obj.clob[0]}</a>` + '<span itemprop="status">new</span>' + '</span>' + '<span itemprop="errors">[]</span>' + `<span itemprop="returns">${kvMap.hash}</span>` + `<span itemprop="returns">${expectedPersonObjHash}</span>` + `<span itemprop="returns">${refParent.hash}</span>` + '</span>';
     (0, _chai.expect)(actualObjects.get(expectedPlanObjHash)).to.equal(expectedPlanObj);
     actualObjects.delete(expectedPlanObjHash);
     const expectedReverseMap3Obj = expectedReferenceTestObjHash + ',,' + expectedPlanObjHash + '\n';

@@ -12,7 +12,7 @@ var _storage = require("../lib/storage");
 
 var _storageStreams = require("../lib/system/storage-streams");
 
-var StorageTestInit = require("./_storage-helpers");
+var _storageHelpers = require("./_storage-helpers");
 
 (0, _logger.start)({
   includeInstanceName: true,
@@ -124,8 +124,8 @@ describe('Microdata Imploder tests', () => {
   };
   let person1, person2, person3, email, nascha, mascha, wascha, sascha, tascha, nestedTestObj;
   before(async () => {
-    await StorageTestInit.init();
-    await StorageTestInit.createCodeModule('ImploderTestFileCreation', moduleCodeForImploderTestFileCreation);
+    await (0, _storageHelpers.init)();
+    await (0, _storageHelpers.createCodeModule)('ImploderTestFileCreation', moduleCodeForImploderTestFileCreation);
     [person1, person2, person3, email] = await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@module/ImploderTestFileCreation',
       versionMapPolicy: {
@@ -320,5 +320,5 @@ describe('Microdata Imploder tests', () => {
       (0, _chai.expect)(err.message).to.include('File not found: 000000000000000000000000000000000fffffffffffffffffffffffffffffff [objects]');
     }
   });
-  after(() => StorageTestInit.deleteTestDB());
+  after(() => (0, _storageHelpers.deleteTestDB)());
 });
