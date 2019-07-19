@@ -114,11 +114,17 @@ export function wait<T>(delay: number = 0, passThroughArg?: T): Promise<T> {
  * returns the rejection from the timeout instead of waiting for the result of the original promise.
  * @static
  * @async
- * @param {number} [delay=0] - Timeout in milliseconds. If the promise from the function has not
- * resolved by then we return a rejected promise. If this parameter is omitted, a value of 0 is
- * used, meaning execute "immediately", or more accurately, as soon as possible. Note that in
- * either case, the actual delay may be longer than intended (it uses `setTimeout` which does
- * not make any guarantees).
+ * @param {number} [delay=Infinity] - Timeout in milliseconds. If the promise from the function
+ * has not resolved by then we return a rejected promise. If this parameter is omitted the
+ * promise is returned as-is because we assume "Infinity" as default delay value so that it is
+ * useless to even start the timer.<br>
+ * **Note #1:** A timeout of 0 is not allowed and will result in an error because that value is
+ * unpredictable. Does it mean to fail right away? If it really does is not certain because it
+ * depends on which task is in front in the JS runtime internal microtask or in the event loop
+ * queue. We don't know where the promise we received will end up, it may already be resolved or
+ * it may be scheduled later in the event queue.<br>
+ * **Note #2:** The actual delay may be longer than intended (it uses `setTimeout` which does not
+ * make any guarantees).
  * @param {Promise<T>} promise - The promise that the timeout (if one is given) is applied to.
  * @param {string} [txt='[${delay} ms]'] - Text to include in the Error message after a timeout
  * @returns {Promise<T>} Returns the promise resulting from `Promise.race`-ing the received promise
@@ -127,10 +133,24 @@ export function wait<T>(delay: number = 0, passThroughArg?: T): Promise<T> {
  * "TimeoutError".
  */
 export async function timeout<T>(
-    delay: number = 0,
+    delay: number = Infinity,
     promise: Promise<T>,
     txt: string = `[${delay} ms]`
 ): Promise<T> {
+    if (delay === 0) {
+        // If the given promise fails we would end up with an uncaught promise rejection since
+        // this function is supposed to do the error-catching (Promise.race does that even if
+        // the timeout wins). We ignore any promise error because 1) we don't have to the to
+        // wait for it (this local error here is immediate, the promise may take an
+        // indeterminate amount of time), and 2) the local error has precedence.
+        promise.catch(ignore => undefined);
+        throw createError('UPR-TO1');
+    }
+
+    if (delay === Infinity) {
+        return await promise;
+    }
+
     return await Promise.race([
         promise,
         wait(delay).then(() => Promise.reject(createError('UPR-TO', {name: 'TimeoutError', txt})))
