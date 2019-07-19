@@ -7,7 +7,6 @@
 
 import {SHA256Hash} from '@OneCoreTypes';
 import {createMessageBus} from './message-bus';
-import {WritersResults} from './plan';
 // import * as PromiseUtils from './promise';
 // import * as VersionMapQuery from './version-map-query';
 // import * as ReverseMapQuery from './reverse-map-query';
@@ -145,14 +144,10 @@ const MessageBus = createMessageBus('plan-rollback');
  * @static
  * @async
  * @param {SHA256Hash} planHash
- * @param {WritersResults} _writersResults - TODO
  * @returns {Promise<undefined>} Returns nothing, the rollback either succeeds of it does not.
  * If it does not the promise is rejected with the error.
  */
-export async function rollback(
-    planHash: SHA256Hash,
-    _writersResults: WritersResults
-): Promise<void> {
+export async function rollback(planHash: SHA256Hash): Promise<void> {
     MessageBus.send('log', `ROLLBACK: Delete Plan ${planHash}`);
 
     // We don't look at the returns of any of the following specific rollback/delete functions
@@ -209,31 +204,3 @@ export async function rollback(
     // '\n\n' +  // subPlans: SHA256Hash[] '- Sub-Plans (rolled back):\n' + '  ' +
     // writersResults.subPlans.map((planHash: SHA256Hash) => planHash).join(', ') + '\n' );
 }
-
-/**
- * Rollback by deleting all files and objects created by this {@link Plan|Plan} (provided
- * they did not already exist previously) and by removing all {@link ReverseMapObj|ReverseMap} and
- * {@link VersionMapObj|VersionMap} entries caused by this Plan.
- *
- * Results of Plans including a full record of every file they created or modified (in the case
- * of ReverseMap and VersionMap system files) are stored in the {@link Plan|Plan} object
- * for the given Plan.
- * @static
- * @async
- * @param {SHA256Hash} planHash - The hash of the Plan that is to be rolled back, i.e. deleted
- * @returns {Promise<undefined>} Returns nothing, the rollback either succeeds of it does not.
- * If it does not the promise is rejected with the error.
- */
-// export async function rollbackFinishedPlan (planHash: SHA256Hash): Promise<void> {
-// MessageBus.send('log', 'ROLLBACK ' + planHash + ' (Rollback functionality disabled, W.I.P.)');
-// let planObj: Plan;
-//
-//     planObj = await StorageUnversionedObjects.getObjectWithType(planHash);
-//
-//     // This call can now use exactly the same API as the one for aborted Plans from the
-// function // that runs Plans in plan.  // The "await" enables the
-// try/catch for this promise return await rollback( planHash, { versionedObjs:
-// planObj.objectVersioned, unversionedObjs: planObj.objectUnversioned || [], clobs:
-// planObj.clob || [], blobs: planObj.blob || [], subPlans: (planObj.child ||
-// []).map((child: UnversionedReferenceObj) => child.hash) } );
-// }
