@@ -542,19 +542,19 @@ export interface WriteStorageApi {
     createSingleObjectThroughPureSubPlan: <M extends string>(
         planOptions: PlanOptions<M>,
         ...args: ReadonlyArray<any>
-    ) => Promise<PlanNonarrayResultTypes[M]['result']>;
+    ) => Promise<PlanReturnTypeSingle<M>>;
     createManyObjectsThroughPureSubPlan: <M extends string>(
         planOptions: PlanOptions<M>,
         ...args: ReadonlyArray<any>
-    ) => Promise<PlanArrayResultTypes[M]['result']>;
+    ) => Promise<PlanReturnType<M>>;
     createSingleObjectThroughImpureSubPlan: <M extends string>(
         planOptions: PlanOptions<M>,
         ...args: ReadonlyArray<any>
-    ) => Promise<PlanNonarrayResultTypes[M]['result']>;
+    ) => Promise<PlanReturnTypeSingle<M>>;
     createManyObjectsThroughImpureSubPlan: <M extends string>(
         planOptions: PlanOptions<M>,
         ...args: ReadonlyArray<any>
-    ) => Promise<PlanArrayResultTypes[M]['result']>;
+    ) => Promise<PlanReturnType<M>>;
 }
 
 import {
@@ -562,8 +562,6 @@ import {
     OneUnversionedObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
-    PlanArrayResultTypes,
-    PlanNonarrayResultTypes,
     SHA256Hash,
     SHA256IdHash
 } from '@OneCoreTypes';
@@ -572,7 +570,9 @@ import {
     createManyObjectsThroughImpurePlan,
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughImpurePlan,
-    createSingleObjectThroughPurePlan
+    createSingleObjectThroughPurePlan,
+    PlanReturnType,
+    PlanReturnTypeSingle
 } from './plan';
 import {
     CREATION_STATUS,

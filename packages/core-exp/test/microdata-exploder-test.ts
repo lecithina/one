@@ -35,7 +35,7 @@ start({includeInstanceName: true, types: ['error']});
 const identity = {
     module: '@one/identity',
     versionMapPolicy: {Person: VERSION_UPDATES.NONE}
-};
+} as const;
 
 /**
  * Reads a binary file in its entirety and returns it as Base64 encoded string.

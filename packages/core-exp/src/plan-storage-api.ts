@@ -29,12 +29,10 @@ import {
     OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
-    PlanArrayResultTypes,
-    PlanNonarrayResultTypes,
     SHA256Hash
 } from '@OneCoreTypes';
 import {isVersionedObject} from './object-recipes';
-import {PlanResult, PlanWritersPromises} from './plan';
+import {PlanResult, PlanReturnType, PlanReturnTypeSingle, PlanWritersPromises} from './plan';
 import {
     AnyObjectCreation,
     FileCreation,
@@ -126,14 +124,11 @@ export function createPlanStorageAPI(
 
     function createSingleObjectFn<M extends string>(
         pure: boolean
-    ): (
-        opt: PlanOptions<M>,
-        ...args: ReadonlyArray<any>
-    ) => Promise<PlanNonarrayResultTypes[M]['result']> {
+    ): (opt: PlanOptions<M>, ...args: ReadonlyArray<any>) => Promise<PlanReturnTypeSingle<M>> {
         return async (
             planOptions: PlanOptions<M>,
             ...args: ReadonlyArray<any>
-        ): Promise<PlanNonarrayResultTypes[M]['result']> => {
+        ): Promise<PlanReturnTypeSingle<M>> => {
             checkPlanParams(planOptions);
 
             const plan = pure
@@ -146,7 +141,7 @@ export function createPlanStorageAPI(
             const nrResults = planResult.results.length;
 
             if (nrResults === 1) {
-                return planResult.results[0];
+                return planResult.results[0] as PlanReturnTypeSingle<M>;
             }
 
             throw createError('PSA-SO1', {module: planOptions.module, nrResults});
@@ -155,14 +150,11 @@ export function createPlanStorageAPI(
 
     function createManyObjectsFn<M extends string>(
         pure: boolean
-    ): (
-        opt: PlanOptions<M>,
-        ...args: ReadonlyArray<any>
-    ) => Promise<PlanArrayResultTypes[M]['result']> {
+    ): (opt: PlanOptions<M>, ...args: ReadonlyArray<any>) => Promise<PlanReturnType<M>> {
         return async (
             planOptions: PlanOptions<M>,
             ...args: ReadonlyArray<any>
-        ): Promise<PlanArrayResultTypes[M]['result']> => {
+        ): Promise<PlanReturnType<M>> => {
             checkPlanParams(planOptions);
 
             const plan = pure

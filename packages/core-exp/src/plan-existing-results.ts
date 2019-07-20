@@ -13,7 +13,7 @@
 import {ObjectCreationResult, OneUnversionedObjectTypes, Plan, SHA256Hash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {ensureVersionedObjectTypeName, isVersionedObjectType} from './object-recipes';
-import {PlanResult} from './plan';
+import {InternalPlanReturnType, PlanResult} from './plan';
 import {
     AnyObjectCreation,
     PlanOptions,
@@ -133,46 +133,37 @@ async function createPreviousVersionedObjectCreation(
  * @param {PlanOptions} planOptions
  * @returns {Promise<PlanResult>}
  */
-export async function handleExistingPurePlan(
+export async function handleExistingPurePlan<M extends string>(
     planHash: SHA256Hash,
     planObj: Plan,
     {versionMapPolicy = {}}: PlanOptions
-): Promise<PlanResult> {
+): Promise<PlanResult<M>> {
     if (!Array.isArray(planObj.returns)) {
         throw createError('PER-EPP1', {planHash});
     }
 
-    // The "await" statements enable the try/catch for these promises
-    const results = await Promise.all(
-        planObj.returns.map(
-            (objHash): Promise<AnyObjectCreation> => {
-                if (!Array.isArray(planObj.object)) {
-                    throw createError('PER-EPP2', {planHash});
-                }
+    const restoredReturns: Promise<AnyObjectCreation>[] = planObj.returns.map(objHash => {
+        if (!Array.isArray(planObj.object)) {
+            throw createError('PER-EPP2', {planHash});
+        }
 
-                const previousResult = planObj.object.find(r => r.reference === objHash);
+        const previousResult = planObj.object.find(r => r.reference === objHash);
 
-                if (previousResult) {
-                    // Transform stored previous result into the appropriate format
-                    return isVersionedObjectType(previousResult.type)
-                        ? // The 2nd and 3rd parameter are used to also update the version map
-                          // if the policy says that it should be updated.
-                          createPreviousVersionedObjectCreation(
-                              previousResult,
-                              planHash,
-                              versionMapPolicy
-                          )
-                        : createPreviousUnversionedObjectResult(previousResult);
-                }
+        if (previousResult) {
+            // Transform stored previous result into the appropriate format
+            return isVersionedObjectType(previousResult.type)
+                ? // The 2nd and 3rd parameter are used to also update the version map
+                  // if the policy says that it should be updated.
+                  createPreviousVersionedObjectCreation(previousResult, planHash, versionMapPolicy)
+                : createPreviousUnversionedObjectResult(previousResult);
+        }
 
-                throw createError('PER-EPP3', {planHash, objHash});
-            }
-        )
-    );
+        throw createError('PER-EPP3', {planHash, objHash});
+    });
 
     return {
         plan: planObj,
         planHash,
-        results
+        results: (await Promise.all(restoredReturns)) as InternalPlanReturnType<M>
     };
 }

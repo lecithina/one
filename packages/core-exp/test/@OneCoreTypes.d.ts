@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/class-name-casing */
 
 declare module '@OneCoreTypes' {
-    export interface PlanArrayResultTypes {
+    export interface PlanResultTypes {
         '@module/CreateObjGraphIteratorTestObjs': {
             args: any;
             result: VersionedObjectResult<OneTest$VersionedReferenceTest>[];
@@ -59,9 +59,6 @@ declare module '@OneCoreTypes' {
                 VersionedObjectResult<OneTest$Email>
             ];
         };
-    }
-
-    export interface PlanNonarrayResultTypes {
         '@module/ChumSyncAliceTest': {
             args: any;
             result: void;

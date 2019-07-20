@@ -22,6 +22,8 @@ var ObjectUtils = require("../lib/util/object");
 
 var PromiseUtils = require("../lib/util/promise");
 
+var _typeChecks = require("../lib/util/type-checks");
+
 var _versionMapQuery = require("../lib/version-map-query");
 
 var _registerTypes = require("./_register-types");
@@ -570,10 +572,10 @@ describe('Storage base test', () => {
 
 const createRandomString = require('@one/system/crypto-helpers.js').createRandomString;
 
-module.exports.createObjects = function (WriteStorage, name) {
+module.exports.createObjects = async function (WriteStorage, name) {
     return WriteStorage.storeVersionedObject({
         type: 'Person',
-        email: createRandomString(15) + '@' + createRandomString(15) + '.com',
+        email: await createRandomString(15) + '@' + await createRandomString(15) + '.com',
         name
     });
 };
@@ -584,6 +586,17 @@ module.exports.createObjects = function (WriteStorage, name) {
     (0, _chai.expect)(result.obj.name).to.equal('@module/StorageBaseTestCreateRandomPerson');
     (0, _chai.expect)(result.obj.requires).to.deep.equal(['@one/system/crypto-helpers.js']);
     (0, _chai.expect)(result.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCodeForRandomPersonObj)));
+    const planResult = await (0, _storage.createSingleObjectThroughPurePlan)({
+      module: '@module/StorageBaseTestCreateRandomPerson'
+    }, 'Guy');
+    (0, _chai.expect)(planResult.obj.type).to.equal('Person');
+    (0, _chai.expect)(typeof planResult.obj.email).to.equal('string');
+    (0, _chai.expect)(planResult.obj.email.length).to.equal(35);
+    (0, _chai.expect)(planResult.obj.name).to.equal('Guy');
+    (0, _chai.expect)((0, _typeChecks.isHash)(planResult.hash)).to.be.true;
+    (0, _chai.expect)((0, _typeChecks.isHash)(planResult.idHash)).to.be.true;
+    (0, _chai.expect)(planResult.status).to.equal('new');
+    (0, _chai.expect)(typeof planResult.timestamp).to.equal('number');
   });
   it('should rollback a Plan that crashes after creating versioned objects', async () => {
     const moduleCodeForCrashingPlan = '"use strict;"\nmodule.exports.createObjects = ' + async function (WriteStorage) {

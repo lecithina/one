@@ -2,14 +2,14 @@
 
 import {
     Instance,
+    OneTest$Email,
+    OneTest$KeyValueMap,
+    OneTest$ReferenceTest,
+    OneTest$TestUnversioned,
     Person,
     Plan,
     Recipe,
-    SHA256Hash,
-    OneTest$KeyValueMap,
-    OneTest$Email,
-    OneTest$ReferenceTest,
-    OneTest$TestUnversioned
+    SHA256Hash
 } from '@OneCoreTypes';
 
 import {expect} from 'chai';
@@ -19,6 +19,7 @@ import {closeInstance, registerRecipes} from '../lib/instance';
 import {start} from '../lib/logger';
 import * as ObjectRecipes from '../lib/object-recipes';
 import {convertObjToMicrodata} from '../lib/object-to-microdata';
+import {PlanReturnType} from '../lib/plan';
 import {calculatePlanHash} from '../lib/plan-hash';
 import {
     createManyObjectsThroughPurePlan,
@@ -31,19 +32,19 @@ import {
     listVersionsByIdObj,
     readBlobAsArrayBuffer,
     readBlobAsBase64,
+    UnversionedObjectResult,
     VERSION_UPDATES,
     VersionedObjectResult,
     VersionMapEntry,
-    WriteStorageApi,
-    UnversionedObjectResult
+    WriteStorageApi
 } from '../lib/storage';
 
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as StorageBase from '../lib/system/storage-base';
 import * as ObjectUtils from '../lib/util/object';
 import * as PromiseUtils from '../lib/util/promise';
+import {isHash} from '../lib/util/type-checks';
 import {getAllVersionMapEntries} from '../lib/version-map-query';
-import {PlanReturnType} from '../lib/plan';
 import {RECIPES as TEST_RECIPES} from './_register-types';
 
 import * as StorageTestInit from './_storage-helpers';
@@ -832,10 +833,10 @@ describe('Storage base test', () => {
 
 const createRandomString = require('@one/system/crypto-helpers.js').createRandomString;
 
-module.exports.createObjects = function (WriteStorage, name) {
+module.exports.createObjects = async function (WriteStorage, name) {
     return WriteStorage.storeVersionedObject({
         type: 'Person',
-        email: createRandomString(15) + '@' + createRandomString(15) + '.com',
+        email: await createRandomString(15) + '@' + await createRandomString(15) + '.com',
         name
     });
 };
@@ -853,6 +854,22 @@ module.exports.createObjects = function (WriteStorage, name) {
         expect(result.obj.code).to.equal(
             await CryptoHelpers.createCryptoHash(moduleCodeForRandomPersonObj)
         );
+
+        const planResult = await createSingleObjectThroughPurePlan(
+            {
+                module: '@module/StorageBaseTestCreateRandomPerson'
+            },
+            'Guy'
+        );
+
+        expect(planResult.obj.type).to.equal('Person');
+        expect(typeof planResult.obj.email).to.equal('string');
+        expect(planResult.obj.email.length).to.equal(35);
+        expect(planResult.obj.name).to.equal('Guy');
+        expect(isHash(planResult.hash)).to.be.true;
+        expect(isHash(planResult.idHash)).to.be.true;
+        expect(planResult.status).to.equal('new');
+        expect(typeof planResult.timestamp).to.equal('number');
     });
 
     it('should rollback a Plan that crashes after creating versioned objects', async () => {
