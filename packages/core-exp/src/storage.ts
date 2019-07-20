@@ -489,6 +489,15 @@ export interface SetAccessParam {
     mode: SetAccessMode;
 }
 
+/**
+ * Helper type to determine the specific return type of the {@link WriteStorageApi} function
+ * `storeObject`. This function calls either `storeVersionedObject` or `storeUnversionedObject`
+ * so it has two possible return types based on the given object. Using a generic parameter for
+ * that object this helper returns the correct and specific return type, if it has a specific
+ * ONE object to start from.
+ * @private
+ * @typedef {(VersionedObjectResult|UnversionedObjectResult)} StoreObjectReturnType
+ */
 export type StoreObjectReturnType<T> = T extends OneVersionedObjectTypes
     ? VersionedObjectResult<T>
     : T extends OneUnversionedObjectTypes
@@ -515,14 +524,14 @@ export type StoreObjectReturnType<T> = T extends OneVersionedObjectTypes
  * @property {Function} storeObject - `(obj:OneObjectTypes) => Promise<ObjectCreation>` This
  * function automatically detects whether the object is versioned or unversioned and selects
  * either `storeUnversionedObject` or `storeVersionedObject`
- * @property {Function} createSingleObjectThroughPureSubPlan -
- * `(planOptions:PlanOptions, ...args:Array) => Promise<VersionedObjectResult>`
- * @property {Function} createManyObjectsThroughPureSubPlan -
- * `(planOptions:PlanOptions, ...args:Array<*>) => Promise<VersionedObjectResult[]>`
- * @property {Function} createSingleObjectThroughImpureSubPlan -
- * `(planOptions:PlanOptions, ...args:Array) => Promise<VersionedObjectResult>`
- * @property {Function} createManyObjectsThroughImpureSubPlan -
- * `(planOptions:PlanOptions, ...args:Array<*>) => Promise<VersionedObjectResult[]>`
+ * @property {Function} createSingleObjectThroughPureSubPlan - Create a sub-Plan under the
+ * current one: `(planOptions:PlanOptions, ...args:Array) => Promise<AnyObjectCreation>`
+ * @property {Function} createManyObjectsThroughPureSubPlan - Create a sub-Plan under the
+ * current one: `(planOptions:PlanOptions, ...args:Array<*>) => Promise<AnyObjectCreation[]>`
+ * @property {Function} createSingleObjectThroughImpureSubPlan - Create a sub-Plan under the
+ * current one: `(planOptions:PlanOptions, ...args:Array) => Promise<AnyObjectCreation>`
+ * @property {Function} createManyObjectsThroughImpureSubPlan - Create a sub-Plan under the
+ * current one: `(planOptions:PlanOptions, ...args:Array<*>) => Promise<AnyObjectCreation[]>`
  */
 export interface WriteStorageApi {
     storeUTF8Clob: (str: string) => Promise<FileCreation>;

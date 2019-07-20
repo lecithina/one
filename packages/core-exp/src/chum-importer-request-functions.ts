@@ -12,7 +12,7 @@
 
 /**
  * Type for transfer functions used to request an item from the remote instance. The first
- * argument always is the hash of teh object to be retrieved, the second parameter, if it
+ * argument always is the hash of the object to be retrieved, the second parameter, if it
  * exists, is different depending on the object that is requested.
  * @private
  * @typedef {Function} MemoizedTransferFn
