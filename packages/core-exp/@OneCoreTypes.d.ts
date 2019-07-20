@@ -121,8 +121,8 @@ declare module '@OneCoreTypes' {
         };
         '@one/identity': {
             args: any;
-            result: any[]
-        }
+            result: any[];
+        };
         '@one/instance-updater': {
             args: any;
             result: VersionedObjectResult<Instance | Module | Recipe | Person>[];
