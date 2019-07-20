@@ -307,7 +307,7 @@ function stringToSet(val: string): Set<any> {
  * individual object (see map object definitions in the recipes).
  *
  * Programmer note: The advantage of this vs. one big function with a switch/case statement is
- * that the latter cannot be optimized by teh JS runtime (compiled) because the types it returns
+ * that the latter cannot be optimized by the JS runtime (compiled) because the types it returns
  * keep changing all the time. The type signatures of these short functions on the other hand
  * are stable.
  *

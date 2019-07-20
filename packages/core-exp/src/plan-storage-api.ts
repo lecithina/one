@@ -31,6 +31,7 @@ import {
     OneVersionedObjectTypes,
     SHA256Hash
 } from '@OneCoreTypes';
+import {createError} from './errors';
 import {isVersionedObject} from './object-recipes';
 import {PlanResult, PlanReturnTypeMany, PlanReturnTypeSingle, PlanWritersPromises} from './plan';
 import {
@@ -49,7 +50,6 @@ import {storeVersionedObject as internalStoreVersionedObjectFn} from './storage-
 import {storeUTF8Clob} from './system/storage-base';
 import {createFileWriteStream, storeNodeJSReadStream} from './system/storage-streams';
 import {isFunction} from './util/type-checks';
-import {createError} from './errors';
 
 /**
  * Helper function for the plan module's internal function `createPlanResult()` that creates a

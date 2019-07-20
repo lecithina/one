@@ -242,7 +242,7 @@ export function stringify<T extends void | unknown>(obj: unknown): T extends voi
         return undefined as T extends void ? void : string;
     }
 
-    // Use an inner function to hide the internal circle detection array parameter and for teh
+    // Use an inner function to hide the internal circle detection array parameter and for the
     // special undefined value return that is only used for the parent value.
     return actualStringify(obj, isObject(obj) ? new Set() : null) as T extends void ? void : string;
 }

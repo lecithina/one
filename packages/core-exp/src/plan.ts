@@ -12,20 +12,38 @@
  */
 
 /**
- * A shortcut to the "result" property in @OneCoreType.d.ts virtual interface `PlanResultTypes`
- * for the given key, which is a Plan module name (string).<br>
+ * A shortcut to the "result" property in @OneCoreType.d.ts virtual interface
+ * `{@link PlanResultTypes}`
+ * for the given key, which is a Plan module name (string). **You probably never need to use
+ * this type directly yourself.** It is used "under the hood" in the plan module.<br>
  *
  * **This is the raw return type of the Plan module.** Since the Plan module internally wraps
  * single values in an array one can use either the single-value or the array-value returning
  * Plan-creation function for any module:
+ *
  * - Plan module returns single value, called with createSingleValue Plan function: Returns that
- * value
+ * value (internally wrapped in an array, but it is unwrapped before it is returned)
  * - Plan module returns single value, called with createManyValues Plan function: Returns that
  * value wrapped in an array
  * - Plan module returns array of values, called with createSingleValue Plan function: Returns the
- * first value in the array
+ * first value in the array (after checking that there only was one value or an error is thrown)
  * - Plan module returns array of values, called with createManyValues Plan function: Returns that
  * array
+ *
+ * Special case:
+ * - Plan returns nothing (`void`): Returns `void` if called through createSingleValue or an
+ * empty array when called through createManyValues. Note that Plans may create objects without
+ * returning those results, so this return value says nothing about whether or not any objects
+ * were created. If there were they are all registered in the final {@link Plan} object though.
+ *
+ * If a Plan module creates more than one value but the createSingleValue Plan function is used
+ * an error is thrown during runtime. That means we do not enforce a match during static type
+ * checks but wait until runtime to see what the Plan module actually does.
+ * This is useful if a Plan module _may_ create more than one objects, so it's return type is an
+ * array, but when you call it you know because of the parameters that there will be only a
+ * single object. In that case this mechanism lets you use the more convenient single value
+ * returning function despite the module being typed as having an array return.
+ * @global
  * @typedef {(AnyObjectCreation|AnyObjectCreation[]|void)} PlanReturnType
  */
 export type PlanReturnType<M extends string> = PlanResultTypes[M]['result'];
@@ -35,6 +53,8 @@ export type PlanReturnType<M extends string> = PlanResultTypes[M]['result'];
  * `PlanResultTypes` for the given key, which is a Plan module name (string).
  * If the type written there is an array value this becomes the returned type, if it is a single
  * value (of AnyObjectCreation) an array-version of the type is returned
+ * Also see {@link PlanReturnType}
+ * @private
  * @typedef {(AnyObjectCreation|AnyObjectCreation[]|void)} PlanReturnTypeSingle
  */
 export type PlanReturnTypeMany<
@@ -52,6 +72,8 @@ export type PlanReturnTypeMany<
  * `PlanResultTypes` for the given key, which is a Plan module name (string).
  * If the type written there is a single value this becomes the returned type, if it is an array
  * (of AnyObjectCreation) the first item's type is returned.
+ * Also see {@link PlanReturnType}
+ * @private
  * @typedef {(AnyObjectCreation|AnyObjectCreation[]|void)} PlanReturnTypeSingle
  */
 export type PlanReturnTypeSingle<M extends string> = PlanResultTypes[M]['result'] extends any[]
@@ -65,7 +87,7 @@ export type PlanReturnTypeSingle<M extends string> = PlanResultTypes[M]['result'
  * @typedef {object} PlanResult
  * @property {Plan} plan - A Plan object containing the results
  * @property {SHA256Hash} planHash - The hash of the final Plan object
- * @property {AnyObjectCreation[]} results - The results _actually returned_ by the Plan
+ * @property {PlanReturnTypeMany} results - The results _actually returned_ by the Plan
  * function (not all file creation results, or any, need to be returned). Internally this
  * _always_ is an array (if the Plan returns a single item it is wrapped in an array).
  */
@@ -501,6 +523,26 @@ async function buildInitialPlanObj(
 }
 
 /**
+ * @private
+ * @param {PlanOptions} planOptions - Plan options passed through from the Plan API function
+ * @returns {undefined} Returns `undefined`
+ * @throws {Error} Throws a `Error` if a problem is detected with a Plan function argument
+ */
+function checkPlanParams(planOptions: PlanOptions): void {
+    if (!isObject(planOptions)) {
+        throw createError('PL-CPLP1');
+    }
+
+    if (
+        planOptions.versionMapPolicy !== undefined &&
+        (!isObject(planOptions.versionMapPolicy) ||
+            Object.keys(planOptions.versionMapPolicy).some(key => key !== '*' && !hasRecipe(key)))
+    ) {
+        throw createError('PL-CPLP2', {policy: planOptions.versionMapPolicy});
+    }
+}
+
+/**
  * Internal Plan creation function that returns the Plan object and the results of only the
  * versioned objects that were created. There are two public API Plan-creating functions that
  * extract exactly one or many (array) VersionedObjectResult objects from the Plan object
@@ -515,6 +557,8 @@ async function createObjectsWithPurePlan<M extends string>(
     planOptions: PlanOptions<M>,
     args: ReadonlyArray<any>
 ): Promise<PlanResult<M>> {
+    checkPlanParams(planOptions);
+
     const planObj = await buildInitialPlanObj(planOptions, true, args);
     const planHash = await calculatePlanHash(planObj);
 
@@ -555,30 +599,12 @@ async function createObjectsWithImpurePlan<M extends string>(
     planOptions: PlanOptions<M>,
     args: ReadonlyArray<any>
 ): Promise<PlanResult<M>> {
+    checkPlanParams(planOptions);
+
     const planObj = await buildInitialPlanObj(planOptions, false, args);
     const planHash = await calculatePlanHash(planObj);
 
     return await createNewPlanResult(planOptions, planHash, planObj, args);
-}
-
-/**
- * @private
- * @param {PlanOptions} planOptions - Plan options passed through from the Plan API function
- * @returns {undefined} Returns `undefined`
- * @throws {Error} Throws a `Error` if a problem is detected with a Plan function argument
- */
-function checkPlanParams(planOptions: PlanOptions): void {
-    if (!isObject(planOptions)) {
-        throw createError('PL-CPLP1');
-    }
-
-    if (
-        planOptions.versionMapPolicy !== undefined &&
-        (!isObject(planOptions.versionMapPolicy) ||
-            Object.keys(planOptions.versionMapPolicy).some(key => key !== '*' && !hasRecipe(key)))
-    ) {
-        throw createError('PL-CPLP2', {policy: planOptions.versionMapPolicy});
-    }
 }
 
 /**
@@ -593,11 +619,7 @@ export async function createManyObjectsThroughPurePlan<M extends string>(
     planOptions: PlanOptions<M>,
     ...args: ReadonlyArray<any>
 ): Promise<PlanReturnTypeMany<M>> {
-    checkPlanParams(planOptions);
-
     const planResult = await createObjectsWithPurePlan(planOptions, args);
-
-    // Throw away the Plan object which is there for internal uses.
     return planResult.results;
 }
 
@@ -613,12 +635,9 @@ export async function createSingleObjectThroughPurePlan<M extends string>(
     planOptions: PlanOptions<M>,
     ...args: ReadonlyArray<any>
 ): Promise<PlanReturnTypeSingle<M>> {
-    checkPlanParams(planOptions);
-
     const planResult = await createObjectsWithPurePlan(planOptions, args);
 
     if (planResult.results.length === 1) {
-        // Throw away the Plan object which is there for internal uses.
         return planResult.results[0] as PlanReturnTypeSingle<M>;
     }
 
@@ -637,11 +656,7 @@ export async function createManyObjectsThroughImpurePlan<M extends string>(
     planOptions: PlanOptions<M>,
     ...args: ReadonlyArray<any>
 ): Promise<PlanReturnTypeMany<M>> {
-    checkPlanParams(planOptions);
-
     const planResult = await createObjectsWithImpurePlan(planOptions, args);
-
-    // Throw away the Plan object which is there for internal uses.
     return planResult.results;
 }
 
@@ -657,12 +672,9 @@ export async function createSingleObjectThroughImpurePlan<M extends string>(
     planOptions: PlanOptions<M>,
     ...args: ReadonlyArray<any>
 ): Promise<PlanReturnTypeSingle<M>> {
-    checkPlanParams(planOptions);
-
     const planResult = await createObjectsWithImpurePlan(planOptions, args);
 
     if (planResult.results.length === 1) {
-        // Throw away the Plan object which is there for internal uses.
         return planResult.results[0] as PlanReturnTypeSingle<M>;
     }
 
