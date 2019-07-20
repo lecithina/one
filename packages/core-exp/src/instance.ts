@@ -19,7 +19,7 @@ import {
     hasRecipe,
     removeRecipeFromRuntime
 } from './object-recipes';
-import {createManyObjectsThroughPurePlan} from './plan';
+import {createManyObjectsThroughPurePlan, PlanReturnTypeMany} from './plan';
 import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {VERSION_UPDATES} from './storage-base-common';
 import {getObjectWithType} from './storage-unversioned-objects';
@@ -199,7 +199,7 @@ export async function initInstance({
 export async function registerRecipes(
     recipes: ReadonlyArray<Recipe>,
     WriteAPI?: WriteStorageApi
-): Promise<Array<VersionedObjectResult<Instance | Recipe | Person>>> {
+): Promise<PlanReturnTypeMany<'@one/instance-updater'>> {
     if (!INSTANCE || !INSTANCE.recipe) {
         throw createError('IN-RRCP1');
     }
@@ -217,7 +217,7 @@ export async function registerRecipes(
         ? WriteAPI.createManyObjectsThroughPureSubPlan
         : createManyObjectsThroughPurePlan;
 
-    return (await planFn(
+    return await planFn(
         {
             module: '@one/instance-updater',
             versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
@@ -225,7 +225,7 @@ export async function registerRecipes(
         INSTANCE.name,
         OWNER_ID,
         recipes
-    )) as Array<VersionedObjectResult<Instance | Recipe | Person>>;
+    );
 }
 
 /**

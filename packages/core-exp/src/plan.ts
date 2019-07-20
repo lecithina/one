@@ -11,12 +11,33 @@
  * @module
  */
 
+/**
+ * A shortcut to the "result" property in @OneCoreType.d.ts virtual interface `PlanResultTypes`
+ * for the given key, which is a Plan module name (string).<br>
+ *
+ * **This is the raw return type of the Plan module.** Since the Plan module internally wraps
+ * single values in an array one can use either the single-value or the array-value returning
+ * Plan-creation function for any module:
+ * - Plan module returns single value, called with createSingleValue Plan function: Returns that
+ * value
+ * - Plan module returns single value, called with createManyValues Plan function: Returns that
+ * value wrapped in an array
+ * - Plan module returns array of values, called with createSingleValue Plan function: Returns the
+ * first value in the array
+ * - Plan module returns array of values, called with createManyValues Plan function: Returns that
+ * array
+ * @typedef {(AnyObjectCreation|AnyObjectCreation[]|void)} PlanReturnType
+ */
 export type PlanReturnType<M extends string> = PlanResultTypes[M]['result'];
-export type PlanReturnTypeSingle<M extends string> = PlanResultTypes[M]['result'] extends any[]
-    ? PlanResultTypes[M]['result'][0]
-    : PlanResultTypes[M]['result'];
 
-export type InternalPlanReturnType<
+/**
+ * An _array value_ shortcut to the "result" property in @OneCoreType.d.ts virtual interface
+ * `PlanResultTypes` for the given key, which is a Plan module name (string).
+ * If the type written there is an array value this becomes the returned type, if it is a single
+ * value (of AnyObjectCreation) an array-version of the type is returned
+ * @typedef {(AnyObjectCreation|AnyObjectCreation[]|void)} PlanReturnTypeSingle
+ */
+export type PlanReturnTypeMany<
     M extends string
 > = PlanResultTypes[M]['result'] extends AnyObjectCreation[]
     ? PlanResultTypes[M]['result']
@@ -27,6 +48,17 @@ export type InternalPlanReturnType<
     : never;
 
 /**
+ * A _single value_ shortcut to the "result" property in @OneCoreType.d.ts virtual interface
+ * `PlanResultTypes` for the given key, which is a Plan module name (string).
+ * If the type written there is a single value this becomes the returned type, if it is an array
+ * (of AnyObjectCreation) the first item's type is returned.
+ * @typedef {(AnyObjectCreation|AnyObjectCreation[]|void)} PlanReturnTypeSingle
+ */
+export type PlanReturnTypeSingle<M extends string> = PlanResultTypes[M]['result'] extends any[]
+    ? PlanResultTypes[M]['result'][0]
+    : PlanResultTypes[M]['result'];
+
+/**
  * The result of a "Plan" is returned in this form from the helper methods so that the Plan
  * object can be included. The public API only gets to see the VersionedObjectResult array.
  * @private
@@ -34,12 +66,13 @@ export type InternalPlanReturnType<
  * @property {Plan} plan - A Plan object containing the results
  * @property {SHA256Hash} planHash - The hash of the final Plan object
  * @property {AnyObjectCreation[]} results - The results _actually returned_ by the Plan
- * function (not all file creation results, or any, need to be returned)
+ * function (not all file creation results, or any, need to be returned). Internally this
+ * _always_ is an array (if the Plan returns a single item it is wrapped in an array).
  */
 export interface PlanResult<M extends string = string> {
     plan: Plan;
     planHash: SHA256Hash;
-    results: InternalPlanReturnType<M>;
+    results: PlanReturnTypeMany<M>;
 }
 
 /**
@@ -281,7 +314,7 @@ async function createNewPlanResult<M extends string>(
     // choose to only return a/the top level object of a tree it creates.
     // INITIALIZE WITH EMPTY ARRAY: Makes after-processing easier because it always is an array,
     // even if there was Plan failure (remains empty) or if the Plan only created a single object.
-    let returnedResults: InternalPlanReturnType<M> | undefined;
+    let returnedResults: PlanReturnTypeMany<M> | undefined;
 
     // This returns the Plan promise if there is no timeout.
     // NOTE: A timeout does not cancel the object creating function! It merely returns the
@@ -297,7 +330,7 @@ async function createNewPlanResult<M extends string>(
             ? planReturns
             : planReturns === undefined
             ? []
-            : [planReturns]) as InternalPlanReturnType<M>;
+            : [planReturns]) as PlanReturnTypeMany<M>;
     } catch (err) {
         // PLAN ABORTED (either timeout or a rejected Plan promise from within the Plan function)
         try {
@@ -559,7 +592,7 @@ function checkPlanParams(planOptions: PlanOptions): void {
 export async function createManyObjectsThroughPurePlan<M extends string>(
     planOptions: PlanOptions<M>,
     ...args: ReadonlyArray<any>
-): Promise<PlanReturnType<M>> {
+): Promise<PlanReturnTypeMany<M>> {
     checkPlanParams(planOptions);
 
     const planResult = await createObjectsWithPurePlan(planOptions, args);
@@ -603,7 +636,7 @@ export async function createSingleObjectThroughPurePlan<M extends string>(
 export async function createManyObjectsThroughImpurePlan<M extends string>(
     planOptions: PlanOptions<M>,
     ...args: ReadonlyArray<any>
-): Promise<PlanReturnType<M>> {
+): Promise<PlanReturnTypeMany<M>> {
     checkPlanParams(planOptions);
 
     const planResult = await createObjectsWithImpurePlan(planOptions, args);
