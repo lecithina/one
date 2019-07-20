@@ -359,19 +359,23 @@ async function createNewPlanResult<M extends string>(
     // NOTE: We assume that unlike the collected results above the order of the results
     // actually returned by the object-creating function matters. This property has
     // "list:'orderedByApp'" set in the Plan recipe (i.e. it is ordered).
-    function extractHashFromCreationResult(o: AnyObjectCreation): SHA256Hash {
-        // A quick and _incomplete_ check for presence of the key properties should suffice. This is
-        // not meant to protect against malice, but against errors of module developers. We don't
-        // even check the hashes with type-checks.js's isHash function because all we check is if it is
-        // there, if this looks like a(n) (Un)VersionedObjectResult return type.
-        if (isObject(o) && isObject(o.obj) && isString(o.hash) && isString(o.status)) {
+    planObj.returns = (returnedResults as AnyObjectCreation[]).map(o => {
+        // A quick and _incomplete_ check for presence of the key properties should suffice. This
+        // is not meant to protect against malice, but against errors of module developers. We don't
+        // even check the hashes with type-checks.js's isHash function because all we check is if
+        // it is there, if this looks like a(n) (Un)VersionedObjectResult return type.
+        if (
+            isObject(o) &&
+            isObject(o.obj) &&
+            isString(o.hash) &&
+            isString(o.status) &&
+            writerResults.objects.find(objs => objs.reference === o.hash) !== undefined
+        ) {
             return o.hash;
         }
 
         throw createError('PL-NP3', {planHash, returnedResults});
-    }
-
-    planObj.returns = (returnedResults as AnyObjectCreation[]).map(extractHashFromCreationResult);
+    });
 
     // We cannot use the storeUnversionedObject method because that method does not allow
     // setting a different name (hash) for the object/file.
