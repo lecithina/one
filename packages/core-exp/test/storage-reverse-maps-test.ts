@@ -27,7 +27,7 @@ start({types: ['error']});
 const identity = {
     module: '@one/identity',
     versionMapPolicy: {Person: VERSION_UPDATES.NONE}
-};
+} as const;
 
 /**
  * @param {WriteStorageApi} WriteStorage

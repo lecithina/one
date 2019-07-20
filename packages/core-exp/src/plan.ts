@@ -11,10 +11,19 @@
  * @module
  */
 
-export type PlanReturnType<M> = M extends keyof PlanArrayResultTypes
-    ? PlanArrayResultTypes[M]['result']
-    : M extends keyof PlanNonarrayResultTypes
-    ? PlanNonarrayResultTypes[M]['result']
+export type PlanReturnType<M extends string> = PlanResultTypes[M]['result'];
+export type PlanReturnTypeSingle<M extends string> = PlanResultTypes[M]['result'] extends any[]
+    ? PlanResultTypes[M]['result'][0]
+    : PlanResultTypes[M]['result'];
+
+export type InternalPlanReturnType<
+    M extends string
+> = PlanResultTypes[M]['result'] extends AnyObjectCreation[]
+    ? PlanResultTypes[M]['result']
+    : PlanResultTypes[M]['result'] extends void
+    ? AnyObjectCreation[]
+    : PlanResultTypes[M]['result'] extends AnyObjectCreation
+    ? PlanResultTypes[M]['result'][]
     : never;
 
 /**
@@ -30,19 +39,7 @@ export type PlanReturnType<M> = M extends keyof PlanArrayResultTypes
 export interface PlanResult<M extends string = string> {
     plan: Plan;
     planHash: SHA256Hash;
-    results: PlanReturnType<M>;
-}
-
-/**
- * An API object with methods to control a ONE object creating module run by a Plan. The object
- * needs to have a property `promise` which is used to signal when the module is done running
- * and creating objects. All other properties are up to the module and the code using it.
- * @private
- * @typedef {object} InteractivePlanApi
- * @property {Promise<AnyObjectCreation[]>} promise
- */
-export interface InteractivePlanApi extends Record<string, any> {
-    promise: Promise<AnyObjectCreation[]>;
+    results: InternalPlanReturnType<M>;
 }
 
 /**
@@ -96,8 +93,7 @@ import {
     ClobCreationResult,
     ObjectCreationResult,
     Plan,
-    PlanArrayResultTypes,
-    PlanNonarrayResultTypes,
+    PlanResultTypes,
     SHA256Hash
 } from '@OneCoreTypes';
 import {createError} from './errors';
@@ -285,21 +281,23 @@ async function createNewPlanResult<M extends string>(
     // choose to only return a/the top level object of a tree it creates.
     // INITIALIZE WITH EMPTY ARRAY: Makes after-processing easier because it always is an array,
     // even if there was Plan failure (remains empty) or if the Plan only created a single object.
-    const returnedResults = [];
+    let returnedResults: InternalPlanReturnType<M> | undefined;
 
     // This returns the Plan promise if there is no timeout.
     // NOTE: A timeout does not cancel the object creating function! It merely returns the
     // rejection from the timeout instead of waiting for the result of the original promise.
     try {
-        const objCreations = await timeout(
+        const planReturns = await timeout(
             planOptions.timeout,
             objectCreatingPromise,
             `Plan ${planHash} (${planOptions.module}) timed out`
         );
 
-        Array.isArray(objCreations)
-            ? returnedResults.push(...objCreations)
-            : returnedResults.push(objCreations);
+        returnedResults = (Array.isArray(planReturns)
+            ? planReturns
+            : planReturns === undefined
+            ? []
+            : [planReturns]) as InternalPlanReturnType<M>;
     } catch (err) {
         // PLAN ABORTED (either timeout or a rejected Plan promise from within the Plan function)
         try {
@@ -326,7 +324,6 @@ async function createNewPlanResult<M extends string>(
         await deleteFile(planHash, 'tmp');
 
         err.planHash = planHash;
-        err.planObjectCretions = returnedResults;
 
         // - Error from the rejected promise of the Plan's createObjects() function
         // - Error from the timeout() function
@@ -334,22 +331,6 @@ async function createNewPlanResult<M extends string>(
         // NOTE: Errors of the Plan are independent of errors in the intercepted storage write
         // functions, unless the Plan's code let's them bubble up and cause this Plan failure.
         throw err;
-    }
-
-    // A quick and _incomplete_ check for presence of the key properties should suffice. This is
-    // not meant to protect against malice, but against errors of module developers. We don't
-    // even check the hashes with type-checks.js's isHash function because all we check is if it is
-    // there, if this looks like a(n) (Un)VersionedObjectResult return type.
-    const everyResultIsOkay = returnedResults.every(
-        result =>
-            isObject(result) &&
-            isObject(result.obj) &&
-            isString(result.hash) &&
-            isString(result.status)
-    );
-
-    if (!everyResultIsOkay) {
-        throw createError('PL-NP3', {planHash, returnedResults});
     }
 
     const writerResults = await collectWriterResults(writers);
@@ -378,7 +359,19 @@ async function createNewPlanResult<M extends string>(
     // NOTE: We assume that unlike the collected results above the order of the results
     // actually returned by the object-creating function matters. This property has
     // "list:'orderedByApp'" set in the Plan recipe (i.e. it is ordered).
-    planObj.returns = returnedResults.map(o => o.hash);
+    function extractHashFromCreationResult(o: AnyObjectCreation): SHA256Hash {
+        // A quick and _incomplete_ check for presence of the key properties should suffice. This is
+        // not meant to protect against malice, but against errors of module developers. We don't
+        // even check the hashes with type-checks.js's isHash function because all we check is if it is
+        // there, if this looks like a(n) (Un)VersionedObjectResult return type.
+        if (isObject(o) && isObject(o.obj) && isString(o.hash) && isString(o.status)) {
+            return o.hash;
+        }
+
+        throw createError('PL-NP3', {planHash, returnedResults});
+    }
+
+    planObj.returns = (returnedResults as AnyObjectCreation[]).map(extractHashFromCreationResult);
 
     // We cannot use the storeUnversionedObject method because that method does not allow
     // setting a different name (hash) for the object/file.
@@ -407,7 +400,7 @@ async function createNewPlanResult<M extends string>(
     return {
         plan: planObj,
         planHash,
-        results: returnedResults as PlanReturnType<M>
+        results: returnedResults
     };
 }
 
@@ -562,7 +555,7 @@ function checkPlanParams(planOptions: PlanOptions): void {
 export async function createManyObjectsThroughPurePlan<M extends string>(
     planOptions: PlanOptions<M>,
     ...args: ReadonlyArray<any>
-): Promise<PlanArrayResultTypes[M]['result']> {
+): Promise<PlanReturnType<M>> {
     checkPlanParams(planOptions);
 
     const planResult = await createObjectsWithPurePlan(planOptions, args);
@@ -582,14 +575,14 @@ export async function createManyObjectsThroughPurePlan<M extends string>(
 export async function createSingleObjectThroughPurePlan<M extends string>(
     planOptions: PlanOptions<M>,
     ...args: ReadonlyArray<any>
-): Promise<PlanNonarrayResultTypes[M]['result']> {
+): Promise<PlanReturnTypeSingle<M>> {
     checkPlanParams(planOptions);
 
     const planResult = await createObjectsWithPurePlan(planOptions, args);
 
     if (planResult.results.length === 1) {
         // Throw away the Plan object which is there for internal uses.
-        return planResult.results[0] as PlanReturnType<M>;
+        return planResult.results[0] as PlanReturnTypeSingle<M>;
     }
 
     throw createError('PL-SOPP1', {module: planOptions.module, nr: planResult.results.length});
@@ -606,7 +599,7 @@ export async function createSingleObjectThroughPurePlan<M extends string>(
 export async function createManyObjectsThroughImpurePlan<M extends string>(
     planOptions: PlanOptions<M>,
     ...args: ReadonlyArray<any>
-): Promise<PlanArrayResultTypes[M]['result']> {
+): Promise<PlanReturnType<M>> {
     checkPlanParams(planOptions);
 
     const planResult = await createObjectsWithImpurePlan(planOptions, args);
@@ -626,14 +619,14 @@ export async function createManyObjectsThroughImpurePlan<M extends string>(
 export async function createSingleObjectThroughImpurePlan<M extends string>(
     planOptions: PlanOptions<M>,
     ...args: ReadonlyArray<any>
-): Promise<PlanNonarrayResultTypes[M]['result']> {
+): Promise<PlanReturnTypeSingle<M>> {
     checkPlanParams(planOptions);
 
     const planResult = await createObjectsWithImpurePlan(planOptions, args);
 
     if (planResult.results.length === 1) {
         // Throw away the Plan object which is there for internal uses.
-        return planResult.results[0] as PlanReturnType<M>;
+        return planResult.results[0] as PlanReturnTypeSingle<M>;
     }
 
     throw createError('PL-SOIP1', {module: planOptions.module, nr: planResult.results.length});

@@ -397,13 +397,13 @@ describe('Find accessible objects test', () => {
             personId: [person2IdHash]
         };
 
-        const groupResult: VersionedObjectResult<Group> = await createSingleObjectThroughPurePlan(
+        const groupResult = (await createSingleObjectThroughPurePlan(
             {
                 module: '@one/identity',
                 versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
             },
             group
-        );
+        )) as VersionedObjectResult<Group>;
 
         expect(typeof groupResult.timestamp).to.equal('number');
         expect(groupResult).to.deep.equal({
