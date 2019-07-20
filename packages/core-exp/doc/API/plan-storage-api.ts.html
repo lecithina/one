@@ -59,12 +59,14 @@ import {
     OneVersionedObjectTypes,
     SHA256Hash
 } from '@OneCoreTypes';
-import {isVersionedObjectType} from './object-recipes';
-import {PlanResult, PlanWritersPromises} from './plan';
+import {createError} from './errors';
+import {isVersionedObject} from './object-recipes';
+import {PlanResult, PlanReturnTypeMany, PlanReturnTypeSingle, PlanWritersPromises} from './plan';
 import {
     AnyObjectCreation,
     FileCreation,
     PlanOptions,
+    StoreObjectReturnType,
     UnversionedObjectResult,
     VersionedObjectResult,
     VersionMapUpdatePolicy,
@@ -73,13 +75,9 @@ import {
 import {SimpleWriteStream} from './storage-base-common';
 import {storeUnversionedObject as internalStoreUnversionedObjectFn} from './storage-unversioned-objects';
 import {storeVersionedObject as internalStoreVersionedObjectFn} from './storage-versioned-objects';
-import {
-    storeUnversionedObjects as internalStoreUnversionedObjectsFn,
-    storeUTF8Clob
-} from './system/storage-base';
+import {storeUTF8Clob} from './system/storage-base';
 import {createFileWriteStream, storeNodeJSReadStream} from './system/storage-streams';
 import {isFunction} from './util/type-checks';
-import {createError} from './errors';
 
 /**
  * Helper function for the plan module's internal function `createPlanResult()` that creates a
@@ -96,14 +94,19 @@ export function createPlanStorageAPI(
     {versionMapPolicy = {} as VersionMapUpdatePolicy}: PlanOptions,
     planHash: SHA256Hash,
     checkPlanParams: (opt: PlanOptions) => void,
-    createObjectsWithPurePlan: (opt: PlanOptions, args: ReadonlyArray&lt;any>) => Promise&lt;PlanResult>,
-    createObjectsWithImpurePlan: (opt: PlanOptions, args: ReadonlyArray&lt;any>) => Promise&lt;PlanResult>
+    createObjectsWithPurePlan: &lt;M extends string>(
+        opt: PlanOptions&lt;M>,
+        args: ReadonlyArray&lt;any>
+    ) => Promise&lt;PlanResult&lt;M>>,
+    createObjectsWithImpurePlan: &lt;M extends string>(
+        opt: PlanOptions&lt;M>,
+        args: ReadonlyArray&lt;any>
+    ) => Promise&lt;PlanResult&lt;M>>
 ): PlanStorageApiAndWriters {
     // Containers to collect all promises for the respective object type writers created by the
     // module. To be used when creating the Plan object at the end of the Plan.
     const writers: PlanWritersPromises = {
         objects: [],
-        objectsBulk: [],
         clobs: [],
         blobs: [],
         subPlans: []
@@ -129,25 +132,6 @@ export function createPlanStorageAPI(
     }
 
     /**
-     * @param {OneUnversionedObjectTypes} objs
-     * @returns {Promise&lt;UnversionedObjectResult[]>}
-     */
-    async function storeUnversionedObjects&lt;T extends OneUnversionedObjectTypes>(
-        objs: ReadonlyArray&lt;T>
-    ): Promise&lt;Array&lt;UnversionedObjectResult&lt;T>>> {
-        // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
-        // outside-facing API method does NOT allow the specification of a filename! This
-        // is a feature reserved for writing certain internal ONE objects like system maps
-        // or Plan objects that are stored under a fixed hash different from the one of
-        // their actual content.
-        const writerPromise = internalStoreUnversionedObjectsFn(objs);
-
-        writers.objectsBulk.push(writerPromise as Promise&lt;AnyObjectCreation[]>);
-
-        return await writerPromise;
-    }
-
-    /**
      * @param {OneVersionedObjectTypes} obj
      * @returns {Promise&lt;VersionedObjectResult>}
      */
@@ -166,10 +150,13 @@ export function createPlanStorageAPI(
         return await writerPromise;
     }
 
-    function createSingleObjectFn(
+    function createSingleObjectFn&lt;M extends string>(
         pure: boolean
-    ): (opt: PlanOptions, ...args: ReadonlyArray&lt;any>) => Promise&lt;any> {
-        return async (planOptions: PlanOptions, ...args: ReadonlyArray&lt;any>): Promise&lt;any> => {
+    ): (opt: PlanOptions&lt;M>, ...args: ReadonlyArray&lt;any>) => Promise&lt;PlanReturnTypeSingle&lt;M>> {
+        return async (
+            planOptions: PlanOptions&lt;M>,
+            ...args: ReadonlyArray&lt;any>
+        ): Promise&lt;PlanReturnTypeSingle&lt;M>> => {
             checkPlanParams(planOptions);
 
             const plan = pure
@@ -182,17 +169,20 @@ export function createPlanStorageAPI(
             const nrResults = planResult.results.length;
 
             if (nrResults === 1) {
-                return planResult.results[0];
+                return planResult.results[0] as PlanReturnTypeSingle&lt;M>;
             }
 
             throw createError('PSA-SO1', {module: planOptions.module, nrResults});
         };
     }
 
-    function createManyObjectsFn(
+    function createManyObjectsFn&lt;M extends string>(
         pure: boolean
-    ): (opt: PlanOptions, ...args: ReadonlyArray&lt;any>) => Promise&lt;any[]> {
-        return async (planOptions: PlanOptions, ...args: ReadonlyArray&lt;any>): Promise&lt;any[]> => {
+    ): (opt: PlanOptions&lt;M>, ...args: ReadonlyArray&lt;any>) => Promise&lt;PlanReturnTypeMany&lt;M>> {
+        return async (
+            planOptions: PlanOptions&lt;M>,
+            ...args: ReadonlyArray&lt;any>
+        ): Promise&lt;PlanReturnTypeMany&lt;M>> => {
             checkPlanParams(planOptions);
 
             const plan = pure
@@ -240,12 +230,14 @@ export function createPlanStorageAPI(
               }
             : undefined,
         storeUnversionedObject,
-        storeUnversionedObjects,
         storeVersionedObject,
-        storeObject&lt;T extends OneObjectTypes>(obj: T): Promise&lt;AnyObjectCreation> {
-            return isVersionedObjectType(obj.type)
-                ? storeVersionedObject(obj as OneVersionedObjectTypes)
-                : storeUnversionedObject(obj as OneUnversionedObjectTypes);
+        storeObject&lt;T extends OneObjectTypes>(obj: T): Promise&lt;StoreObjectReturnType&lt;T>> {
+            // Type cast because of TS issue https://github.com/Microsoft/TypeScript/issues/13995
+            if (isVersionedObject(obj)) {
+                return storeVersionedObject(obj) as Promise&lt;StoreObjectReturnType&lt;T>>;
+            } else {
+                return storeUnversionedObject(obj as any) as Promise&lt;StoreObjectReturnType&lt;T>>;
+            }
         },
         createSingleObjectThroughPureSubPlan: createSingleObjectFn(true),
         createManyObjectsThroughPureSubPlan: createManyObjectsFn(true),

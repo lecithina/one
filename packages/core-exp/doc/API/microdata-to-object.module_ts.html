@@ -244,7 +244,7 @@ The function is exported to be used by other modules. For example, the map-helpe
 it to convert dynamic types. Those are not set in the rule-sets but stored with the actual
 individual object (see map object definitions in the recipes).</p>
 <p>Programmer note: The advantage of this vs. one big function with a switch/case statement is
-that the latter cannot be optimized by teh JS runtime (compiled) because the types it returns
+that the latter cannot be optimized by the JS runtime (compiled) because the types it returns
 keep changing all the time. The type signatures of these short functions on the other hand
 are stable.</p>
 <p>The conversion functions each take one string argument of unescaped microdata (i.e. &quot;&lt;&quot;, &quot;&gt;&quot;

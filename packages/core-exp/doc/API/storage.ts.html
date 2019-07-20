@@ -445,6 +445,9 @@ export type VersionMapUpdatePolicy = {
  * objects in ONE storage. The Plan options specify which module is to be loaded and several
  * parameters for Plan execution and version map control, when versioned objects are created by
  * the module.
+ * This is a type with a generic parameter for the module name used to set types for the
+ * respective Plan module. See {@link PlanResultTypes} for a description. The "module" property
+ * parameter is used as key into an interface type declared in the "@OneCoreTypes" namespace.
  * @global
  * @typedef {object} PlanOptions
  * @property {string} module - The module whose createObjects() function is to be called
@@ -453,7 +456,7 @@ export type VersionMapUpdatePolicy = {
  * stopped by ONE though, the respective application has to implement that itself. That is not a
  * ONE issue, this is why cancelable promises were rejected for Javascript. Only the
  * application knows what kind of asynchronous operation it started and how to stop it - and
- * what to do when it has been canceled.
+ * what to do when it has been canceled. The default is to wait forever.
  * @property {VersionMapUpdatePolicy} [versionMapPolicy] - These options can be used to influence
  * how or if the version map is updated *if the object already exists*. This option is
  * provided as a Javascript object where the keys are ONE object type names or '*' for "any ONE
@@ -461,8 +464,8 @@ export type VersionMapUpdatePolicy = {
  * type. Make sure you read and understand {@link VersionMapUpdatePolicy|the detailed
  * description and example}.
  */
-export interface PlanOptions {
-    module: string;
+export interface PlanOptions&lt;M extends string = string> {
+    module: M;
     timeout?: number;
     versionMapPolicy?: VersionMapUpdatePolicy;
 }
@@ -515,6 +518,21 @@ export interface SetAccessParam {
 }
 
 /**
+ * Helper type to determine the specific return type of the {@link WriteStorageApi} function
+ * `storeObject`. This function calls either `storeVersionedObject` or `storeUnversionedObject`
+ * so it has two possible return types based on the given object. Using a generic parameter for
+ * that object this helper returns the correct and specific return type, if it has a specific
+ * ONE object to start from.
+ * @private
+ * @typedef {(VersionedObjectResult|UnversionedObjectResult)} StoreObjectReturnType
+ */
+export type StoreObjectReturnType&lt;T> = T extends OneVersionedObjectTypes
+    ? VersionedObjectResult&lt;T>
+    : T extends OneUnversionedObjectTypes
+    ? UnversionedObjectResult&lt;T>
+    : never;
+
+/**
  * This API object is given to createObjects() functions of modules called through Plans to get
  * write access through the Plan. The regular storage API only has read functions, and two
  * versions of the Plan creation function. Those functions are used to call modules that create
@@ -534,14 +552,14 @@ export interface SetAccessParam {
  * @property {Function} storeObject - `(obj:OneObjectTypes) => Promise&lt;ObjectCreation>` This
  * function automatically detects whether the object is versioned or unversioned and selects
  * either `storeUnversionedObject` or `storeVersionedObject`
- * @property {Function} createSingleObjectThroughPureSubPlan -
- * `(planOptions:PlanOptions, ...args:Array) => Promise&lt;VersionedObjectResult>`
- * @property {Function} createManyObjectsThroughPureSubPlan -
- * `(planOptions:PlanOptions, ...args:Array&lt;*>) => Promise&lt;VersionedObjectResult[]>`
- * @property {Function} createSingleObjectThroughImpureSubPlan -
- * `(planOptions:PlanOptions, ...args:Array) => Promise&lt;VersionedObjectResult>`
- * @property {Function} createManyObjectsThroughImpureSubPlan -
- * `(planOptions:PlanOptions, ...args:Array&lt;*>) => Promise&lt;VersionedObjectResult[]>`
+ * @property {Function} createSingleObjectThroughPureSubPlan - Create a sub-Plan under the
+ * current one: `(planOptions:PlanOptions, ...args:Array) => Promise&lt;AnyObjectCreation>`
+ * @property {Function} createManyObjectsThroughPureSubPlan - Create a sub-Plan under the
+ * current one: `(planOptions:PlanOptions, ...args:Array&lt;*>) => Promise&lt;AnyObjectCreation[]>`
+ * @property {Function} createSingleObjectThroughImpureSubPlan - Create a sub-Plan under the
+ * current one: `(planOptions:PlanOptions, ...args:Array) => Promise&lt;AnyObjectCreation>`
+ * @property {Function} createManyObjectsThroughImpureSubPlan - Create a sub-Plan under the
+ * current one: `(planOptions:PlanOptions, ...args:Array&lt;*>) => Promise&lt;AnyObjectCreation[]>`
  */
 export interface WriteStorageApi {
     storeUTF8Clob: (str: string) => Promise&lt;FileCreation>;
@@ -557,27 +575,23 @@ export interface WriteStorageApi {
     storeVersionedObject: &lt;T extends OneVersionedObjectTypes>(
         obj: T
     ) => Promise&lt;VersionedObjectResult&lt;T>>;
-    storeObject: &lt;T extends OneObjectTypes>(obj: T) => Promise&lt;AnyObjectCreation>;
-    createSingleObjectThroughPureSubPlan: (
-        planOptions: PlanOptions,
+    storeObject: &lt;T extends OneObjectTypes>(obj: T) => Promise&lt;StoreObjectReturnType&lt;T>>;
+    createSingleObjectThroughPureSubPlan: &lt;M extends string>(
+        planOptions: PlanOptions&lt;M>,
         ...args: ReadonlyArray&lt;any>
-    ) => Promise&lt;VersionedObjectResult&lt;any>>;
-    createManyObjectsThroughPureSubPlan: (
-        planOptions: PlanOptions,
+    ) => Promise&lt;PlanReturnTypeSingle&lt;M>>;
+    createManyObjectsThroughPureSubPlan: &lt;M extends string>(
+        planOptions: PlanOptions&lt;M>,
         ...args: ReadonlyArray&lt;any>
-    ) => Promise&lt;Array&lt;VersionedObjectResult&lt;any>>>;
-    createSingleObjectThroughImpureSubPlan: (
-        planOptions: PlanOptions,
+    ) => Promise&lt;PlanReturnTypeMany&lt;M>>;
+    createSingleObjectThroughImpureSubPlan: &lt;M extends string>(
+        planOptions: PlanOptions&lt;M>,
         ...args: ReadonlyArray&lt;any>
-    ) => Promise&lt;VersionedObjectResult&lt;any>>;
-    createManyObjectsThroughImpureSubPlan: (
-        planOptions: PlanOptions,
+    ) => Promise&lt;PlanReturnTypeSingle&lt;M>>;
+    createManyObjectsThroughImpureSubPlan: &lt;M extends string>(
+        planOptions: PlanOptions&lt;M>,
         ...args: ReadonlyArray&lt;any>
-    ) => Promise&lt;Array&lt;VersionedObjectResult&lt;any>>>;
-    // TODO: Just a test
-    storeUnversionedObjects: &lt;T extends OneUnversionedObjectTypes>(
-        objs: ReadonlyArray&lt;T>
-    ) => Promise&lt;Array&lt;UnversionedObjectResult&lt;T>>>;
+    ) => Promise&lt;PlanReturnTypeMany&lt;M>>;
 }
 
 import {
@@ -593,7 +607,9 @@ import {
     createManyObjectsThroughImpurePlan,
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughImpurePlan,
-    createSingleObjectThroughPurePlan
+    createSingleObjectThroughPurePlan,
+    PlanReturnTypeMany,
+    PlanReturnTypeSingle
 } from './plan';
 import {
     CREATION_STATUS,

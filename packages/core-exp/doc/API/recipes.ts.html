@@ -114,6 +114,66 @@ export type ValueTypeStrings =
     | 'Set';
 
 /**
+ * This interface is a helper type is defined in `@OneCoreTypes.d.ts` to allow adding types to
+ * calls to Plan modules. Since Plan modules are resolved and called dynamically those calls
+ * normally are untyped, or only have a lower bound type {@link AnyObjectCreation} (or
+ * {@link AnyObjectCreation[]}).
+ *
+ * However, by adding to this global helper type using the same namespace and declaration
+ * merging, same as adding to the ONE object types, users of this library can define the
+ * inputs and outputs of their Plan modules in a central place. Those types have to be
+ * carefully created, checked and maintained, because TypeScript has no way of detecting if
+ * they are correct. However, this has to be done only once which is still vastly superior
+ * over not having any types at all (apart from the lower bound).
+ *
+ * Example for an entry:
+ *
+ * ```
+ * '@one/access': {
+ *     args: any;
+ *     result: VersionedObjectResult&lt;Access | IdAccess>[];
+ *  };
+ * ```
+ *
+ * This says that when the "`module`" Plan option selecting the module to execute is set to
+ * "`@one/access`" the Plan's return type will be based on the type
+ * `VersionedObjectResult&lt;Access | IdAccess>[]`. Only "based on" because depending on
+ * whether you use the single-value or the array-value returning Plan creation function you
+ * may get the created array or the element inside of that array (only if there was only
+ * one!) returned.
+ * @global
+ * @typedef {object} PlanResultTypes
+ * @property {AnyObjectCreation} Plan-module-name - Key is the name of a Plan module. The
+ * corresponding value is the return type of that module's `createObjects()` function.
+ */
+export interface PlanResultTypes {
+    '@one/access': {
+        args: any;
+        result: VersionedObjectResult&lt;Access | IdAccess>[];
+    };
+    '@one/identity': {
+        args: any;
+        result: any[];
+    };
+    '@one/instance-updater': {
+        args: any;
+        result: VersionedObjectResult&lt;Instance | Module | Recipe | Person>[];
+    };
+    '@one/chum-sync': {
+        args: any;
+        result: VersionedObjectResult&lt;Chum>;
+    };
+    '@one/module-importer': {
+        args: any;
+        result: VersionedObjectResult&lt;Module>;
+    };
+    [module: string]: {
+        args: any;
+        result: AnyObjectCreation | AnyObjectCreation[] | void;
+    };
+}
+
+/**
  * Defined in one.core's `@OneCoreTypes.d.ts` file, this is the result of merging the
  * declarations of {@link OneUnversionedObjectInterfaces}, {@link OneVersionedObjectInterfaces}.
  *
@@ -1012,15 +1072,15 @@ export interface Recipe {
  * sub-item.
  * Create microdata span tag for complex data with attributes `itemscope` and
  * `itemtype="http://refin.io/{THIS TYPE}"`. The actual values are placed in inner span tags
- * with an itemprop attributeSHA256IdHash. This is a list of acceptable types to include. The `itemprop`
- * either is a hash link, or in imploded microdata those objects themselves are included. If
- * the list includes the type string '*' the meaning is "any type".
+ * with an itemprop attributeSHA256IdHash. This is a list of acceptable types to include. The
+ *     `itemprop` either is a hash link, or in imploded microdata those objects themselves are
+ *     included. If the list includes the type string '*' the meaning is "any type".
  * @property {Set&lt;OneVersionedObjectTypeNames|'*'>} [referenceToId] - Same as `referenceToObj`
  * but the hash link points to an ID hash.
- * @property {boolean} [referenceToClob] - Same as `referenceToObj` but the hash link points to a
- * CLOB (UTF-8) hash. It also is just a boolean value.
- * @property {boolean} [referenceToBlob] - Same as `referenceToObj` but the hash link points to a
- * BLOB hash. It also is just a boolean value.
+ * @property {boolean} [referenceToClob] - Same as `referenceToObj` but the hash link points to
+ *     a CLOB (UTF-8) hash. It also is just a boolean value.
+ * @property {boolean} [referenceToBlob] - Same as `referenceToObj` but the hash link points to
+ *     a BLOB hash. It also is just a boolean value.
  * @property {boolean} [isId=false] - Whether this is an ID field for this type. If not present
  * "false" is assumed.
  * @property {('orderedByONE'|'orderedByApp')} [list] - If missing the rule describes a single
@@ -1042,8 +1102,8 @@ export interface Recipe {
  * @property {boolean} [optional] - If undefined `false` is assumed, if set to `true` the
  *     property may be left out.
  * @property {RecipeRule[]} [rule] - An array of {@link RecipeRule} rules for a nested data
- * property. It works just like including a full ONE object on a `referenceToObj` enabled property
- * but without using an actual ONE object, only the data.
+ * property. It works just like including a full ONE object on a `referenceToObj` enabled
+ *     property but without using an actual ONE object, only the data.
  * @property {string} [name] Optional name for this rule. This can be used for recursion, by
  * linking to a named rule. This can be done by linking to a named parent rule from within a
  * nested object array of rules.
@@ -1102,7 +1162,7 @@ export interface RecipeRule {
     inheritFromNamedRule?: string;
 }
 
-import {FileCreationStatus, Recipe} from '@OneCoreTypes';
+import {AnyObjectCreation, FileCreationStatus, Recipe, VersionedObjectResult} from '@OneCoreTypes';
 
 /**
  * The allowed values for {@link RecipeRule}'s property `list` for list properties (i.e. more

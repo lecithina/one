@@ -50,13 +50,13 @@
  * platform-independent.
  */
 
-import {OneUnversionedObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
 
 import {createError} from '../errors';
-import {FileCreation, FileCreationStatus, UnversionedObjectResult} from '../storage';
+import {FileCreation, FileCreationStatus} from '../storage';
 import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
 import {isHash} from '../util/type-checks';
@@ -114,12 +114,7 @@ async function mkDirs(...directories: string[]): Promise&lt;void> {
     // the promised (no pun intended) undefined (void) for success
     await Promise.all(
         directories.map(async directory => {
-            // try/catch instead of using normal promise.catch(err => ...) because it creates
-            // the better stack trace in case of failure, plus overall Javascript development
-            // seems to go in a direction where the original promise syntax will be used less
             try {
-                // In case of success this function's promise resolves with boolean "true", which
-                // we can ignore
                 await mkdir(directory);
             } catch (err) {
                 if (err.code !== 'EEXIST') {
@@ -464,24 +459,6 @@ export async function storeUTF8Clob(str: string): Promise&lt;FileCreation> {
         hash,
         status
     };
-}
-
-/**
- * **TESTING ONLY**
- *
- * **No reverse map updates**
- *
- * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
- * @static
- * @param {OneUnversionedObjectTypes[]} _objs - Ignored on this platform (RN) because the
- * function has not been implemented
- * @returns {Promise&lt;UnversionedObjectResult[]>} A promise with the result of the object
- * creation.
- */
-export function storeUnversionedObjects&lt;T extends OneUnversionedObjectTypes>(
-    _objs: ReadonlyArray&lt;T>
-): Promise&lt;Array&lt;UnversionedObjectResult&lt;T>>> {
-    return Promise.reject(createError('SB-STUV'));
 }
 </code></pre>
         </article>

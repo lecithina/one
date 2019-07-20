@@ -85,7 +85,7 @@ const LINE_LENGTH = 147;
  * map. THERE ARE NO SANITY CHECKS: We expect this data loaded from storage to be correct.
  */
 function getNthLineSerialized(idHash: SHA256IdHash, index: number = -1): Promise&lt;string> {
-    return serializeWithType('VersionMap ' + idHash, async () => {
+    return serializeWithType('VersionMap ' + idHash, async function getNthLineSerializedCb() {
         // Our policy: Keep the function parameter immutable
         let newIndex = index;
 

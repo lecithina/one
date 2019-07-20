@@ -106,7 +106,7 @@
     
 
     
-    <h4 class="name" id=".wait"><span class="type-signature">(async, static) </span>wait<span class="signature">(delay, passThroughArg<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;T>}</span></h4>
+    <h4 class="name" id=".wait"><span class="type-signature">(async, static) </span>wait<span class="signature">(delay<span class="signature-attributes">opt</span>, passThroughArg<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;T>}</span></h4>
     
 
     
@@ -129,6 +129,8 @@
         <th>Attributes</th>
         
 
+        
+        <th>Default</th>
         
 
         <th class="last">Description</th>
@@ -155,6 +157,8 @@
             
                 <td class="attributes">
                 
+                    &lt;optional><br>
+                
 
                 
 
@@ -163,8 +167,17 @@
             
 
             
+                <td class="default">
+                
+                    0
+                
+                </td>
+            
 
-            <td class="description last"><p>Delay in milliseconds before the returned promise resolves</p></td>
+            <td class="description last"><p>Delay in milliseconds before the returned promise resolves. If this
+parameter is omitted, a value of 0 is used, meaning execute &quot;immediately&quot;, or more
+accurately, as soon as possible. Note that in either case, the actual delay may be longer
+than intended (it uses <code>setTimeout</code> which does not make any guarantees).</p></td>
         </tr>
 
     
@@ -195,6 +208,10 @@
                 </td>
             
 
+            
+                <td class="default">
+                
+                </td>
             
 
             <td class="description last"><p>Pass-through argument to resolve with, can be used to insert
@@ -366,14 +383,22 @@ too many and too frequent connections.</p>
             
                 <td class="default">
                 
-                    0
+                    Infinity
                 
                 </td>
             
 
-            <td class="description last"><p>Timeout in milliseconds. If the promise from the function has not
-resolved by then we return a rejected promise. If the value is undefined or 0 the given
-promise will be returned right away and no timeout will be run to race against the promise.</p></td>
+            <td class="description last"><p>Timeout in milliseconds. If the promise from the function
+has not resolved by then we return a rejected promise. If this parameter is omitted the
+promise is returned as-is because we assume &quot;Infinity&quot; as default delay value so that it is
+useless to even start the timer.<br>
+<strong>Note #1:</strong> A timeout of 0 is not allowed and will result in an error because that value is
+unpredictable. Does it mean to fail right away? If it really does is not certain because it
+depends on which task is in front in the JS runtime internal microtask or in the event loop
+queue. We don't know where the promise we received will end up, it may already be resolved or
+it may be scheduled later in the event queue.<br>
+<strong>Note #2:</strong> The actual delay may be longer than intended (it uses <code>setTimeout</code> which does not
+make any guarantees).</p></td>
         </tr>
 
     
@@ -509,7 +534,7 @@ returns the rejection from the timeout instead of waiting for the result of the 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line100">line 100</a>
+        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line103">line 103</a>
     </li></ul></dd>
     
 
@@ -537,7 +562,9 @@ returns the rejection from the timeout instead of waiting for the result of the 
         
 <div class="param-desc">
     <p>Returns the promise resulting from <code>Promise.race</code>-ing the received promise
-against (or with) a timeout promise. Whichever of the two is fulfilled first wins.</p>
+against (or with) a timeout promise. Whichever of the two is fulfilled first wins. If the
+timeout promise wins the returned promise is rejected with an <code>Error</code> whose <code>name</code> is
+&quot;TimeoutError&quot;.</p>
 </div>
 
 
@@ -717,7 +744,7 @@ merely is to ensure that none of the given functions are ever being executed at 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line262">line 262</a>
+        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line283">line 283</a>
     </li></ul></dd>
     
 
@@ -831,7 +858,12 @@ merely is to ensure that none of the given functions are ever being executed at 
 <div class="description">
     <p>Implementation of <a href="https://github.com/tc39/proposal-promise-allSettled"><code>Promise.allSettled</code></a>.
 This function never rejects and all promises fulfill, the fulfilled/rejected status is
-instead supplied in a meta object of the always-fulfilled promise.</p>
+instead supplied in a meta object of the always-fulfilled promise.
+<strong>NOTE:</strong> Unlike the proposed function our implementation <em>guarantees</em> that rejection values
+are instances of <code>Error</code>. By invoking our centralized <code>createError()</code> when the value is not
+an <code>Error</code> we have a special error (with unique code) to get notified of such issues -
+rejections <em>should</em> really always be in the form of errors, for consistency and also for the
+stack trace.</p>
 </div>
 
 
@@ -873,7 +905,7 @@ instead supplied in a meta object of the always-fulfilled promise.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line324">line 324</a>
+        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line385">line 385</a>
     </li></ul></dd>
     
 
@@ -1214,7 +1246,7 @@ resolves or the maximum number of retries is reached.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line377">line 377</a>
+        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line445">line 445</a>
     </li></ul></dd>
     
 
@@ -1390,7 +1422,7 @@ asynchronous process. In that case it should use the actual constructs (e.g. eve
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line418">line 418</a>
+        <a href="util_promise.ts.html">util/promise.ts</a>, <a href="util_promise.ts.html#line486">line 486</a>
     </li></ul></dd>
     
 
