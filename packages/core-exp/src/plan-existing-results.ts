@@ -13,7 +13,7 @@
 import {ObjectCreationResult, OneUnversionedObjectTypes, Plan, SHA256Hash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {ensureVersionedObjectTypeName, isVersionedObjectType} from './object-recipes';
-import {InternalPlanReturnType, PlanResult} from './plan';
+import {PlanReturnTypeMany, PlanResult} from './plan';
 import {
     AnyObjectCreation,
     PlanOptions,
@@ -164,6 +164,6 @@ export async function handleExistingPurePlan<M extends string>(
     return {
         plan: planObj,
         planHash,
-        results: (await Promise.all(restoredReturns)) as InternalPlanReturnType<M>
+        results: (await Promise.all(restoredReturns)) as PlanReturnTypeMany<M>
     };
 }

@@ -546,7 +546,7 @@ export interface WriteStorageApi {
     createManyObjectsThroughPureSubPlan: <M extends string>(
         planOptions: PlanOptions<M>,
         ...args: ReadonlyArray<any>
-    ) => Promise<PlanReturnType<M>>;
+    ) => Promise<PlanReturnTypeMany<M>>;
     createSingleObjectThroughImpureSubPlan: <M extends string>(
         planOptions: PlanOptions<M>,
         ...args: ReadonlyArray<any>
@@ -554,7 +554,7 @@ export interface WriteStorageApi {
     createManyObjectsThroughImpureSubPlan: <M extends string>(
         planOptions: PlanOptions<M>,
         ...args: ReadonlyArray<any>
-    ) => Promise<PlanReturnType<M>>;
+    ) => Promise<PlanReturnTypeMany<M>>;
 }
 
 import {
@@ -571,7 +571,7 @@ import {
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughImpurePlan,
     createSingleObjectThroughPurePlan,
-    PlanReturnType,
+    PlanReturnTypeMany,
     PlanReturnTypeSingle
 } from './plan';
 import {

@@ -32,7 +32,7 @@ import {
     SHA256Hash
 } from '@OneCoreTypes';
 import {isVersionedObject} from './object-recipes';
-import {PlanResult, PlanReturnType, PlanReturnTypeSingle, PlanWritersPromises} from './plan';
+import {PlanResult, PlanReturnTypeMany, PlanReturnTypeSingle, PlanWritersPromises} from './plan';
 import {
     AnyObjectCreation,
     FileCreation,
@@ -150,11 +150,11 @@ export function createPlanStorageAPI(
 
     function createManyObjectsFn<M extends string>(
         pure: boolean
-    ): (opt: PlanOptions<M>, ...args: ReadonlyArray<any>) => Promise<PlanReturnType<M>> {
+    ): (opt: PlanOptions<M>, ...args: ReadonlyArray<any>) => Promise<PlanReturnTypeMany<M>> {
         return async (
             planOptions: PlanOptions<M>,
             ...args: ReadonlyArray<any>
-        ): Promise<PlanReturnType<M>> => {
+        ): Promise<PlanReturnTypeMany<M>> => {
             checkPlanParams(planOptions);
 
             const plan = pure
