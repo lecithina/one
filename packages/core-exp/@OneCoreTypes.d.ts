@@ -110,42 +110,23 @@ declare module '@OneCoreTypes' {
      * they are correct. However, this has to be done only once which is still vastly superior
      * over not having any types at all (apart from the lower bound).
      * @global
-     * @typedef {object} PlanArrayResultTypes
+     * @typedef {object} PlanResultTypes
      * @property {AnyObjectCreation} Plan-module-name - Key is the name of a Plan module. The
      * corresponding value is the return type of that module's `createObjects()` function.
      */
-    export interface PlanArrayResultTypes {
+    export interface PlanResultTypes {
         '@one/access': {
             args: any;
             result: VersionedObjectResult<Access | IdAccess>[];
         };
+        '@one/identity': {
+            args: any;
+            result: any[]
+        }
         '@one/instance-updater': {
             args: any;
             result: VersionedObjectResult<Instance | Module | Recipe | Person>[];
         };
-        [module: string]: {
-            args: any;
-            result: any[];
-        };
-    }
-
-    /**
-     * This interface is a helper type to allow adding types to calls to Plan modules. Since
-     * Plan modules are resolved and called dynamically those calls normally are untyped, or
-     * only have a lower bound type {@link AnyObjectCreation} (or {@link AnyObjectCreation[]}.
-     *
-     * However, by adding to this global helper type using the same namespace and declaration
-     * merging, same as adding to the ONE object types, users of this library can define the
-     * inputs and outputs of their Plan modules in a central place. Those types have to be
-     * carefully created, checked and maintained, because TypeScript has no way of detecting if
-     * they are correct. However, this has to be done only once which is still vastly superior
-     * over not having any types at all (apart from the lower bound).
-     * @global
-     * @typedef {object} PlanNonarrayResultTypes
-     * @property {AnyObjectCreation} Plan-module-name - Key is the name of a Plan module. The
-     * corresponding value is the return type of that module's `createObjects()` function.
-     */
-    export interface PlanNonarrayResultTypes {
         '@one/chum-sync': {
             args: any;
             result: VersionedObjectResult<Chum>;
@@ -156,7 +137,7 @@ declare module '@OneCoreTypes' {
         };
         [module: string]: {
             args: any;
-            result: any;
+            result: AnyObjectCreation | AnyObjectCreation[] | void;
         };
     }
 
