@@ -6,6 +6,17 @@
  */
 
 declare module '@OneCoreTypes' {
+    // =====================================================================================
+    //
+    //  HACK ALERT
+    //
+    // These types should be imported from ./lib/storage but since that file imports from
+    // this file there is a circular import issue. I don't want to think about how to
+    // untangle the cirularity right now so I just copy those type defs here for now.
+    // I _could_ of course define them here, or move a lot more types here, but before
+    // forcing everybody to change their project imports of these types I'll wait to see
+    // which ideas present themselves.
+    // =====================================================================================
     type AnyObjectCreation = UnversionedObjectResult | VersionedObjectResult;
     type FileCreationStatus = 'new' | 'exists';
     interface UnversionedObjectResult<
