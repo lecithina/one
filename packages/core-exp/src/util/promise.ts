@@ -396,9 +396,11 @@ export async function serializeWithType<T>(
  * @param {Array<Promise<T>>} promises - An array of Promise objects
  * @returns {Promise<AllSettled<T>>}
  */
-export function allSettled<T>(promises: ReadonlyArray<Promise<T>>): Promise<Array<AllSettled<T>>> {
+export function allSettled<T>(promises: Iterable<Promise<T>>): Promise<Array<AllSettled<T>>> {
     return Promise.all(
-        promises.map(promise =>
+        // Array.isArray refinement loses the array's type
+        // TypeScript issue https://github.com/microsoft/TypeScript/issues/32497
+        (Array.isArray(promises) ? promises : [...promises]).map((promise: Promise<T>) =>
             promise.then(
                 value => ({
                     value,
