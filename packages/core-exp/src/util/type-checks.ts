@@ -35,7 +35,6 @@ import {
     ValueTypeStrings
 } from '@OneCoreTypes';
 import {createError} from '../errors';
-import {InteractivePlanApi} from '../plan';
 import {CORE_RECIPES, ORDERED_BY} from '../recipes';
 import {FileCreation} from '../storage';
 import {CREATION_STATUS, SimpleReadStream} from '../storage-base-common';
@@ -234,21 +233,6 @@ export function isEventSourceConsumer(thing: unknown): thing is EventSourceConsu
  */
 export function isEventSource(thing: unknown): thing is EventSource<unknown> {
     return isObject(thing) && isEventSourceConsumer(thing.consumer);
-}
-
-/**
- * Checks if a given object is {@link InteractivePlanApi|an API object of an interactive Plan}.
- * Such an object is returned by `createObjects` functions of modules called through Plan function
- * `createManyObjectsThroughInteractivePlan`. Such objects must not be a promise, which is what
- * `createObjects` functions of regular Plans return and which is why we check it to guard
- * against a mix-up. They must include a `promise` property that resolves with the result
- * of the object creation, like any other Plan module promise.
- * @static
- * @param {*} thing
- * @returns {boolean}
- */
-export function isInteractivePlanApi(thing: unknown): thing is InteractivePlanApi {
-    return isObject(thing) && !(thing instanceof Promise) && thing.promise instanceof Promise;
 }
 
 /**

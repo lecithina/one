@@ -103,10 +103,6 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     // TODO Get rid of "obj" in the creation result object so that we can stop worrying about
     //  mutability of the object to which we only got a pointer
     const clonedObj = clone(obj);
-
-    // We have an extra variable to keep this outside the try/catch below because this
-    // synchronous method already produces a full stacktrace if/when it throws, and we don't
-    // want to add anything in that case.
     const objMicrodata = convertObjToMicrodata(clonedObj);
 
     // This is the ID hash of the object, not the hash of the object. The version map that

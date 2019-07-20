@@ -86,12 +86,7 @@ async function mkDirs(...directories: string[]): Promise<void> {
     // the promised (no pun intended) undefined (void) for success
     await Promise.all(
         directories.map(async directory => {
-            // try/catch instead of using normal promise.catch(err => ...) because it creates
-            // the better stack trace in case of failure, plus overall Javascript development
-            // seems to go in a direction where the original promise syntax will be used less
             try {
-                // In case of success this function's promise resolves with boolean "true", which
-                // we can ignore
                 await mkdir(directory);
             } catch (err) {
                 if (err.code !== 'EEXIST') {

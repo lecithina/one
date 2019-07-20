@@ -70,9 +70,6 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
     // TODO Get rid of "obj" in the creation result object
     const clonedObj = clone(obj);
 
-    // We have an extra variable to keep this outside the try/catch below because this
-    // synchronous method already produces a full stacktrace if/when it throws, and we don't
-    // want to add anything in that case.
     const objMicrodata = convertObjToMicrodata(clonedObj);
     const objFileWriteResult = await storeUTF8Clob(objMicrodata);
 

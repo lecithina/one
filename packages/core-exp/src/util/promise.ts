@@ -226,8 +226,6 @@ export async function timeout<T>(
 function serialize<T>(...functions: Array<(...args: any[]) => Promise<T>>): Promise<T> {
     // Get and EXECUTE the first function to make it the start of the chain. If it does not return
     // a promise the returned value will be turned into one below.
-    // No try/catch plus "await" here even though we expect this to be an async function: This
-    // function is only called by "serializeWithType" so the call hierarchy is clear anyway.
     const fn = functions.shift();
 
     if (fn === undefined) {
