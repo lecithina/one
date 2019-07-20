@@ -221,7 +221,8 @@ const ERRORS = {
         'failed and was aborted, or it is already being run',
     'PL-NP2': 'In Plan $planHash module $module has no createObjects() function',
     'PL-NP3':
-        'Result of Plan $planHash not of type AnyObjectCreation[], Plan result: $returnedResults',
+        'Result of Plan $planHash not of type AnyObjectCreation[] and/or not found in the ' +
+        'recorded object writes\nPlan result: $returnedResults',
     'PL-CPLP1': 'Mandatory paremeter "planOptions" (object) is missing',
     'PL-CPLP2':
         'Invalid version map policy $policy.\n' +
@@ -305,7 +306,7 @@ const ERRORS = {
         'objects. Versioned objects require updating their version map. Object: $obj',
 
     'SVO-SO1': 'Parameter must be an object but is "$type", value: $obj',
-    'SVO-SO2': '$type is not a versioned object type. Object $obj',
+    'SVO-SO2': 'The given object is not a versioned object type. Object $obj',
     'SVO-GET1': 'Object $hash of type $type is not a versioned object',
 
     'VMQ-GNTH1': 'Index $newIndex is too $sOrL, nr. of entries $total',
@@ -345,6 +346,7 @@ const ERRORS = {
     'UO-TRACKP1': 'Access to "$key" denied: Reference to a mutable object',
     'UO-TRACKP2': 'Write access to "$key" denied',
 
+    'UP-SETTL1': 'A promise handled by allSettled() rejected with a non-Error value: $reason',
     'UP-RETR1': 'Parameter must be a function but is $type',
     'UP-SER1': 'Expected functions as parameters',
     'UP-SERWT1': 'Expected functions as parameters',
@@ -356,6 +358,9 @@ const ERRORS = {
     'USS-STR2': 'Function cannot be stringified: function name "$objName"',
     'USS-STR4': 'Promise, Function or Symbol are not allowed: $obj',
 
+    'UPR-TO1':
+        'A timeout delay of 0 is hard to predict and therefore not allowed. Does it mean ' +
+        'the timeout should occur right away without waiting for the promise?',
     'UPR-TO': 'Timeout: $txt',
 
     'UTC-EHASH': 'Value "$thing" is not a SHA-256 hash',

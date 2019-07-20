@@ -135,8 +135,7 @@ function checkParams(accessRequest: SetAccessParam): PersonAndGroupIdRefs {
 async function graphHasIdLinks(hash: SHA256Hash): Promise&lt;boolean> {
     // The callback stops the iterator if it encounters any ID link, which causes it to
     // stop the iteration and return `false`. If there is no ID link in any object in the
-    // graph the iterator will finish and return `true`. The "await" enables the try/catch
-    // for this promise.
+    // graph the iterator will finish and return `true`.
     return !(await iterateGraphFromObject(hash, stopIteratorIfIdLinkFound, {
         topDown: false,
         idObjectsLatestOnly: false

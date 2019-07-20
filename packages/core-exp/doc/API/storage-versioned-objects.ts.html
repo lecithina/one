@@ -48,7 +48,7 @@ import {
 } from '@OneCoreTypes';
 import {createError} from './errors';
 import {extractIdObject} from './microdata-to-id-hash';
-import {isVersionedObjectType} from './object-recipes';
+import {isVersionedObject} from './object-recipes';
 import {convertObjToMicrodata} from './object-to-microdata';
 import {VersionedObjectResult, VersionUpdatePolicyValues} from './storage';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
@@ -123,18 +123,14 @@ export async function storeVersionedObject&lt;T extends OneVersionedObjectTypes>
         throw createError('SVO-SO1', {type: obj === null ? 'null' : typeof obj, obj});
     }
 
-    if (!isVersionedObjectType(obj.type)) {
-        throw createError('SVO-SO2', {type: obj.type, obj});
+    if (!isVersionedObject(obj)) {
+        throw createError('SVO-SO2', {obj});
     }
 
     // Trading (mostly memory-) efficiency for correctness: Insurance against mutation
     // TODO Get rid of "obj" in the creation result object so that we can stop worrying about
     //  mutability of the object to which we only got a pointer
     const clonedObj = clone(obj);
-
-    // We have an extra variable to keep this outside the try/catch below because this
-    // synchronous method already produces a full stacktrace if/when it throws, and we don't
-    // want to add anything in that case.
     const objMicrodata = convertObjToMicrodata(clonedObj);
 
     // This is the ID hash of the object, not the hash of the object. The version map that
@@ -298,8 +294,8 @@ export async function getObjectByIdObj&lt;T extends OneVersionedObjectTypes | On
 export async function getVersionedObjectByHash(hash: SHA256Hash): Promise&lt;OneVersionedObjectTypes> {
     const obj = await getObject(hash);
 
-    if (isVersionedObjectType(obj.type)) {
-        return obj as OneVersionedObjectTypes;
+    if (isVersionedObject(obj)) {
+        return obj;
     }
 
     throw createError('SVO-GET1', {hash, type: obj.type});

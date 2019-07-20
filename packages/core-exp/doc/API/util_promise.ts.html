@@ -80,10 +80,10 @@ export interface TrackingPromiseObj&lt;T> {
  * @global
  * @typedef {object} AllSettled
  * @property {*} [value] - The value of the individual settled promise if it was fulfilled
- * @property {*} [reason] - Should be an `Error` object as a *best practice*, but not mandatory
+ * @property {Error} [reason] - Should be an `Error` object as a *best practice*, but not mandatory
  * @property {('fulfilled'|'rejected')} status
  */
-export type AllSettled&lt;T> = {value: T; status: 'fulfilled'} | {reason: unknown; status: 'rejected'};
+export type AllSettled&lt;T> = {value: T; status: 'fulfilled'} | {reason: Error; status: 'rejected'};
 
 /**
  * The possible string constant values of {@link AllSettled|`Promise.allSettled` results}.
@@ -114,12 +114,15 @@ const MessageBus = createMessageBus('util/promise');
  * too many and too frequent connections.
  * @static
  * @async
- * @param {number} delay - Delay in milliseconds before the returned promise resolves
+ * @param {number} [delay=0] - Delay in milliseconds before the returned promise resolves. If this
+ * parameter is omitted, a value of 0 is used, meaning execute "immediately", or more
+ * accurately, as soon as possible. Note that in either case, the actual delay may be longer
+ * than intended (it uses `setTimeout` which does not make any guarantees).
  * @param {T} [passThroughArg] - Pass-through argument to resolve with, can be used to insert
  * "wait()" in a chain to pass through a value to the next promise function.
  * @returns {Promise&lt;T>}
  */
-export function wait&lt;T>(delay: number, passThroughArg?: T): Promise&lt;T> {
+export function wait&lt;T>(delay: number = 0, passThroughArg?: T): Promise&lt;T> {
     return new Promise(resolve => {
         setTimeout(resolve, delay, passThroughArg);
     });
@@ -139,26 +142,46 @@ export function wait&lt;T>(delay: number, passThroughArg?: T): Promise&lt;T> {
  * returns the rejection from the timeout instead of waiting for the result of the original promise.
  * @static
  * @async
- * @param {number} [delay=0] - Timeout in milliseconds. If the promise from the function has not
- * resolved by then we return a rejected promise. If the value is undefined or 0 the given
- * promise will be returned right away and no timeout will be run to race against the promise.
+ * @param {number} [delay=Infinity] - Timeout in milliseconds. If the promise from the function
+ * has not resolved by then we return a rejected promise. If this parameter is omitted the
+ * promise is returned as-is because we assume "Infinity" as default delay value so that it is
+ * useless to even start the timer.&lt;br>
+ * **Note #1:** A timeout of 0 is not allowed and will result in an error because that value is
+ * unpredictable. Does it mean to fail right away? If it really does is not certain because it
+ * depends on which task is in front in the JS runtime internal microtask or in the event loop
+ * queue. We don't know where the promise we received will end up, it may already be resolved or
+ * it may be scheduled later in the event queue.&lt;br>
+ * **Note #2:** The actual delay may be longer than intended (it uses `setTimeout` which does not
+ * make any guarantees).
  * @param {Promise&lt;T>} promise - The promise that the timeout (if one is given) is applied to.
  * @param {string} [txt='[${delay} ms]'] - Text to include in the Error message after a timeout
  * @returns {Promise&lt;T>} Returns the promise resulting from `Promise.race`-ing the received promise
- * against (or with) a timeout promise. Whichever of the two is fulfilled first wins.
+ * against (or with) a timeout promise. Whichever of the two is fulfilled first wins. If the
+ * timeout promise wins the returned promise is rejected with an `Error` whose `name` is
+ * "TimeoutError".
  */
 export async function timeout&lt;T>(
-    delay: number = 0,
+    delay: number = Infinity,
     promise: Promise&lt;T>,
     txt: string = `[${delay} ms]`
 ): Promise&lt;T> {
     if (delay === 0) {
-        return promise;
+        // If the given promise fails we would end up with an uncaught promise rejection since
+        // this function is supposed to do the error-catching (Promise.race does that even if
+        // the timeout wins). We ignore any promise error because 1) we don't have to the to
+        // wait for it (this local error here is immediate, the promise may take an
+        // indeterminate amount of time), and 2) the local error has precedence.
+        promise.catch(ignore => undefined);
+        throw createError('UPR-TO1');
+    }
+
+    if (delay === Infinity) {
+        return await promise;
     }
 
     return await Promise.race([
         promise,
-        wait(delay).then(() => Promise.reject(createError('UPR-TO', {txt})))
+        wait(delay).then(() => Promise.reject(createError('UPR-TO', {name: 'TimeoutError', txt})))
     ]);
 }
 
@@ -231,8 +254,6 @@ export async function timeout&lt;T>(
 function serialize&lt;T>(...functions: Array&lt;(...args: any[]) => Promise&lt;T>>): Promise&lt;T> {
     // Get and EXECUTE the first function to make it the start of the chain. If it does not return
     // a promise the returned value will be turned into one below.
-    // No try/catch plus "await" here even though we expect this to be an async function: This
-    // function is only called by "serializeWithType" so the call hierarchy is clear anyway.
     const fn = functions.shift();
 
     if (fn === undefined) {
@@ -346,28 +367,75 @@ export async function serializeWithType&lt;T>(
         }
     }).catch(() => undefined);
 
-    return await p;
+    return await p.catch(err => {
+        // ENABLE ASYNC. STACK TRACE (esp. V8 runtime)
+        // In those runtimes that support zero-cost async stack traces with async/await, the
+        // serializer interrupts the chain. Since it's really cheap and easy and with no cost
+        // for the happy path we help this process along. This might end up being called
+        // multiple times, for example when a test runs a plan which loads modules and that
+        // module does not exist the serializer will be called twice (one for the module loader,
+        // one for the version map access). The stack trace in each case will consist of the
+        // section of the call chain that lies between the original call and the call to the
+        // serializer. Here we assemble them into one stack trace.
+        // Example for the scenario I just described:
+        //
+        // FileNotFoundError: SB-READ2: File not found: 5e93...06d8 [version-maps]
+        // at createError (lib/errors.js:264:15)
+        // at /home/mha/Projects/core/lib/system/storage-base.js:127:37
+        // at async readUTF8TextFile (lib/system/storage-base.js:125:10)
+        // at async getNthLineSerializedCb (lib/version-map-query.js:29:21)
+        // Error: FileNotFoundError: SB-READ2: File not found: 5e93...06d8 [version-maps]
+        // at /home/mha/Projects/core/lib/util/promise.js:102:15
+        // at async serializeWithType (lib/util/promise.js:101:10)
+        // at async getNthVersionMapEntry (lib/version-map-query.js:54:17)
+        // at async getObjectByIdHash (lib/storage-versioned-objects.js:90:7)
+        // at async getObjectByIdObj (lib/storage-versioned-objects.js:103:10)
+        // at async loadModuleFromOneStorage (lib/module-loader.js:79:7)
+        // at async loadModule (lib/module-loader.js:150:16)
+        // Error: FileNotFoundError: SB-READ2: File not found: 5e93...06d8 [version-maps]
+        // at /home/mha/Projects/core/lib/util/promise.js:102:15
+        // at async serializeWithType (lib/util/promise.js:101:10)
+        // at async load (lib/module-loader.js:177:10)
+        // at async buildInitialPlanObj (lib/plan.js:175:24)
+        // at async createObjectsWithPurePlan (lib/plan.js:189:19)
+        // at async createSingleObjectThroughPurePlan (lib/plan.js:234:22)
+        // at async Context.testFn (test/microdata-exploder-test.js:216:25)
+        const e = new Error(err);
+
+        Object.assign(e, err, {
+            stack: `${err.stack}\n${e.stack}`
+        });
+
+        throw e;
+    });
 }
 
 /**
  * Implementation of [`Promise.allSettled`](https://github.com/tc39/proposal-promise-allSettled).
  * This function never rejects and all promises fulfill, the fulfilled/rejected status is
  * instead supplied in a meta object of the always-fulfilled promise.
+ * **NOTE:** Unlike the proposed function our implementation *guarantees* that rejection values
+ * are instances of `Error`. By invoking our centralized `createError()` when the value is not
+ * an `Error` we have a special error (with unique code) to get notified of such issues -
+ * rejections *should* really always be in the form of errors, for consistency and also for the
+ * stack trace.
  * @static
  * @async
  * @param {Array&lt;Promise&lt;T>>} promises - An array of Promise objects
  * @returns {Promise&lt;AllSettled&lt;T>>}
  */
-export function allSettled&lt;T>(promises: ReadonlyArray&lt;Promise&lt;T>>): Promise&lt;Array&lt;AllSettled&lt;T>>> {
+export function allSettled&lt;T>(promises: Iterable&lt;Promise&lt;T>>): Promise&lt;Array&lt;AllSettled&lt;T>>> {
     return Promise.all(
-        promises.map(promise =>
+        // Array.isArray refinement loses the array's type
+        // TypeScript issue https://github.com/microsoft/TypeScript/issues/32497
+        (Array.isArray(promises) ? promises : [...promises]).map((promise: Promise&lt;T>) =>
             promise.then(
                 value => ({
                     value,
                     status: AllSettledStatus.FULFILLED
                 }),
                 reason => ({
-                    reason,
+                    reason: reason instanceof Error ? reason : createError('UP-SETTL1', {reason}),
                     status: AllSettledStatus.REJECTED
                 })
             )
