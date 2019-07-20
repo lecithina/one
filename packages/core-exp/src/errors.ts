@@ -193,7 +193,8 @@ const ERRORS = {
         'failed and was aborted, or it is already being run',
     'PL-NP2': 'In Plan $planHash module $module has no createObjects() function',
     'PL-NP3':
-        'Result of Plan $planHash not of type AnyObjectCreation[], Plan result: $returnedResults',
+        'Result of Plan $planHash not of type AnyObjectCreation[] and/or not found in the ' +
+        'recorded object writes\nPlan result: $returnedResults',
     'PL-CPLP1': 'Mandatory paremeter "planOptions" (object) is missing',
     'PL-CPLP2':
         'Invalid version map policy $policy.\n' +
