@@ -463,6 +463,8 @@ async function createNewPlanResult<M extends string>(
     };
 }
 
+let counterForPurePlanDummyParam = 0;
+
 /**
  * Loads the Plan module and builds the initial (temporary) Plan object as JS object in memory,
  * it does not save it.
@@ -495,7 +497,7 @@ async function buildInitialPlanObj(
         // Dummy parameter for impure code that depends on external state because it is not
         // idempotent. This parameter leads to creation of a different Plan object for otherwise
         // equal Plan parameters. Its value does not matter as long as it serves that purpose.
-        impureParam: pure ? undefined : planStartTime.toString() + Math.random().toString(),
+        impureParam: pure ? undefined : `${planStartTime}-${counterForPurePlanDummyParam++}`,
         // Modules loaded from ONE storage will have both name and hash, system modules and
         // core ONE library modules will only have a name and no code hash.
         moduleName: moduleLoader.name,
