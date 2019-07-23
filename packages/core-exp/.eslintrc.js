@@ -1,10 +1,7 @@
 module.exports = {
     root: true,
     // eslint recommended defaults can be found in [INSTALL_DIR]/eslint/conf/eslint.json
-    extends: [
-        'eslint:recommended',
-        'plugin:@typescript-eslint/recommended'
-    ],
+    extends: ['eslint:recommended', 'plugin:@typescript-eslint/recommended'],
     parser: '@typescript-eslint/parser',
     parserOptions: {
         ecmaVersion: 2018,
@@ -17,10 +14,7 @@ module.exports = {
         node: true,
         browser: true
     },
-    plugins: [
-        '@typescript-eslint',
-        'jsdoc'
-    ],
+    plugins: ['@typescript-eslint', 'jsdoc'],
     rules: {
         'jsdoc/check-alignment': 'error',
         'jsdoc/check-examples': 'off',
@@ -49,11 +43,11 @@ module.exports = {
         'jsdoc/require-returns': 'error',
         'jsdoc/valid-types': 'error',
 
-        'camelcase': 'off',  // OVERRIDE BY TYPESCRIPT RULE
-        '@typescript-eslint/camelcase': ['error', { properties: 'never' }],
+        camelcase: 'off', // OVERRIDE BY TYPESCRIPT RULE
+        '@typescript-eslint/camelcase': ['error', {properties: 'never'}],
 
         'no-extra-parens': 'off', // OVERRIDE BY TYPESCRIPT RULE
-        '@typescript-eslint/no-extra-parens': 'off',  // 'all',{'nestedBinaryExpressions': false}
+        '@typescript-eslint/no-extra-parens': 'off', // 'all',{'nestedBinaryExpressions': false}
 
         '@typescript-eslint/array-type': 'off',
         '@typescript-eslint/explicit-function-return-type': [
@@ -84,7 +78,7 @@ module.exports = {
         '@typescript-eslint/no-use-before-define': 'off',
         '@typescript-eslint/prefer-interface': 'off',
 
-        'semi': 'off',  // OVERRIDE BY TYPESCRIPT RULE
+        semi: 'off', // OVERRIDE BY TYPESCRIPT RULE
         // '@typescript-eslint/semi': ['error', 'always'],
 
         // -------------------------------------------------------------------------
@@ -97,7 +91,7 @@ module.exports = {
                 selector: 'ExportDefaultDeclaration',
                 message: 'Prefer named exports'
             },
-            "WithStatement",
+            'WithStatement',
             "BinaryExpression[operator='in']"
         ],
         // enforce line breaks after opening and before closing array brackets
@@ -126,14 +120,14 @@ module.exports = {
         'comma-style': ['error', 'last'],
         // Require optional curly braces when a block contains only one statement after if,
         // else, while, etc.
-        'curly': ['error', 'all'],
+        curly: ['error', 'all'],
         // Enforce newline before and after dot
         'dot-location': ['error', 'property'],
         // 'allowPattern': '^[a-z]+(_[a-z]+)+$'
         'dot-notation': ['warn', {allowKeywords: true}],
         'eol-last': 'error',
         // Require === and !==
-        'eqeqeq': 'error',
+        eqeqeq: 'error',
         // Enforce “for” loop update clause moving the counter in the right direction
         'for-direction': 'error',
         'func-style': ['error', 'declaration'],
@@ -142,7 +136,7 @@ module.exports = {
         'generator-star-spacing': ['error', {before: false, after: true}],
         // Disallow require() outside of the top-level module scope
         'global-require': 'error',
-        'indent': 'off',  // OVERRIDE BY TYPESCRIPT RULE
+        indent: 'off', // OVERRIDE BY TYPESCRIPT RULE
         'key-spacing': ['error', {beforeColon: false, afterColon: true}],
         'keyword-spacing': 'error',
         'max-nested-callbacks': ['warn', 4],
@@ -218,8 +212,10 @@ module.exports = {
         'no-param-reassign': 'off',
         // Disallow string concatenation when using _dirname and _filename
         'no-path-concat': 'error',
+        // Disallow the unary operators ++ and --
+        'no-plusplus': ['off', {allowForLoopAfterthoughts: true}],
         // Disallow redeclaring variables
-        'no-redeclare': ['error', {'builtinGlobals': true}],
+        'no-redeclare': ['error', {builtinGlobals: true}],
         // Disallows "return await" -- THIS RULE IS STUPID, in current versions of V8 using
         // "return awiat promise;" is MANDATORY - it enables free ("zero cost") asynchrous stack
         // traces that include the calling function. If it returns the promise instead of waiting
@@ -249,7 +245,7 @@ module.exports = {
         'no-unsafe-finally': 'error',
         // Disallow negating the left operand of relational operators
         'no-unsafe-negation': 'error',
-        'no-unused-vars': 'off',  // OVERRIDE BY TYPESCRIPT RULE
+        'no-unused-vars': 'off', // OVERRIDE BY TYPESCRIPT RULE
         // Disallow unnecessary .call() and .apply()
         'no-useless-call': 'warn',
         // Disallow unnecessary catch claus
@@ -270,19 +266,19 @@ module.exports = {
         'padded-blocks': ['off', 'never'],
         'padding-line-between-statements': [
             'error',
-            {blankLine: 'always', 'prev': 'directive', 'next': 'import'},
-            {blankLine: 'always', 'prev': 'import', 'next': '*'},
-            {blankLine: 'any', 'prev': 'import', 'next': 'import'},
-            {blankLine: 'any', 'prev': 'case', 'next': '*'},
-            {blankLine: 'always', 'prev': '*', 'next': ['export', 'cjs-export']},
-            {blankLine: 'always', 'prev': ['export', 'cjs-export'], 'next': '*'},
-            {blankLine: 'any', 'prev': ['export', 'cjs-export'], 'next': ['export', 'cjs-export']},
-            {blankLine: 'always', 'prev': '*', 'next': ['while', 'switch', 'for', 'if', 'try']},
-            {blankLine: 'always', 'prev': '*', 'next': ['block', 'block-like']},
-            {blankLine: 'any', 'prev': 'case', 'next': ['block', 'block-like']},
-            {blankLine: 'always', 'prev': ['block', 'block-like'], 'next': 'return'},
-            {blankLine: 'always', 'prev': '*', 'next': ['const', 'let']},
-            {blankLine: 'any', 'prev': ['const', 'let'], 'next': ['const', 'let']}
+            {blankLine: 'always', prev: 'directive', next: 'import'},
+            {blankLine: 'always', prev: 'import', next: '*'},
+            {blankLine: 'any', prev: 'import', next: 'import'},
+            {blankLine: 'any', prev: 'case', next: '*'},
+            {blankLine: 'always', prev: '*', next: ['export', 'cjs-export']},
+            {blankLine: 'always', prev: ['export', 'cjs-export'], next: '*'},
+            {blankLine: 'any', prev: ['export', 'cjs-export'], next: ['export', 'cjs-export']},
+            {blankLine: 'always', prev: '*', next: ['while', 'switch', 'for', 'if', 'try']},
+            {blankLine: 'always', prev: '*', next: ['block', 'block-like']},
+            {blankLine: 'any', prev: 'case', next: ['block', 'block-like']},
+            {blankLine: 'always', prev: ['block', 'block-like'], next: 'return'},
+            {blankLine: 'always', prev: '*', next: ['const', 'let']},
+            {blankLine: 'any', prev: ['const', 'let'], next: ['const', 'let']}
         ],
         // Suggest using arrow functions as callbacks
         // DISADVANTAGE:No name in stack traces
@@ -298,8 +294,8 @@ module.exports = {
         // Suggest using of the spread operator instead of .apply()
         'prefer-spread': 'error',
         // Use single quotes except when it conflicts with prettier's escape-avoidance feature
-        'quotes': ['error', 'single', { avoidEscape: true }],
-        'radix': 'error',
+        quotes: ['error', 'single', {avoidEscape: true}],
+        radix: 'error',
         // Disallow assignments that can lead to race conditions due to usage of await or yield
         // Turned off because of https://github.com/eslint/eslint/issues/11723#issuecomment-504649390
         'require-atomic-updates': 'off',
@@ -331,18 +327,21 @@ module.exports = {
             }
         ],
         'space-before-blocks': ['error', 'always'],
-        'space-before-function-paren': ['error', {
-            anonymous: 'never',
-            named: 'never',
-            asyncArrow: 'always'
-        }],
+        'space-before-function-paren': [
+            'error',
+            {
+                anonymous: 'never',
+                named: 'never',
+                asyncArrow: 'always'
+            }
+        ],
         'space-in-parens': ['error', 'never'],
         // Require spaces around infix operators
         'space-infix-ops': 'error',
-        'space-unary-ops': ['error', {'words': true, 'nonwords': false}],
+        'space-unary-ops': ['error', {words: true, nonwords: false}],
         // Turned off to make it work in the Flow context
-        'strict': ['off', 'global'],
-        'switch-colon-spacing': ['error', {'after': true, 'before': false}],
+        strict: ['off', 'global'],
+        'switch-colon-spacing': ['error', {after: true, before: false}],
         // Enforce Usage of Spacing in Template Strings
         'template-curly-spacing': 'error',
         // Require or disallow the Unicode Byte Order Mark
