@@ -230,7 +230,7 @@ export const SET_ACCESS_MODE = {
 } as const;
 
 /**
- * Used to ensure createTempFileName() DEFINITELY creates unique names
+ * Used to ensure createTempFileName() creates unique names.
  * @private
  * @type {number}
  */
@@ -250,7 +250,13 @@ let tempFileNameCounter = 0;
 export function createTempFileName(): string {
     // Using only the counter is sufficient because each instance, identified by its ID hash,
     // has its own storage space and in it its own "tmp" area. One would have to run two
-    // versions of the same instance at the same time to get conflicts.
-    // noinspection IncrementDecrementResultUsedJS
-    return `tmp-${tempFileNameCounter++}`;
+    // versions of the same instance at the same time to get conflicts. Still, in case of
+    // conflict with leftover files from a previous run we also use a timestamp. Also using the
+    // counter avoids conflicts for multiple calls to this function within the same millisecond.
+    // While there should not be any leftover tmp files from previous runs that is a higher
+    // level issue that in this function we don't want to rely on, because that might very well
+    // change. So let's just create a name that will still work if name conflicts across
+    // multiple runs are possible, since it is so easy to avoid and since it removes a very
+    // low-level dependency on high-level design decisions.
+    return `tmp-${Date.now}-${tempFileNameCounter++}`;
 }
