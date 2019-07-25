@@ -488,6 +488,8 @@ export function memoize<T extends AnyFunction>(
  * @static
  * @param {function(*)} fn - The function whose calls are to be throttled but with fixed delay
  * execution guarantee. Its return values, if there are any, are lost.
+ * **NOTE:** If there is no `onError` function make sure the function does not throw or returns
+ * a rejected promise. The function must completely handle all its errors in that case.
  * @param {number} delay - The fixed "best effort" delay in milliseconds. It is only as accurate
  * as a Javascript timer can be, so slight deviations are to be expected (also depends on how
  * full the Javascript event loop is at the time).
@@ -517,6 +519,7 @@ export function throttleWithFixedDelay(
             return;
         }
 
+        // MAY CAUSE "UNHANDLED PROMISE REJECTION" ERROR - DELIBERATELY
         timeoutId = setTimeout(async function throttledFunc() {
             timeoutId = undefined;
 
