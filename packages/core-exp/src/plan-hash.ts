@@ -39,11 +39,13 @@ export function calculatePlanHash(plan: Plan): Promise<SHA256Hash> {
                 ? ''
                 : `<span itemprop="impureParam">${plan.impureParam}</span>`) +
             `<span itemprop="moduleName">${plan.moduleName}</span>` +
-            // Calculated from moduleName
+            // The concrete version of the Module object identified by Module ID property "name"
+            // ("plan.moduleName" above) to be able to identify which version of the code was run.
             (plan.moduleHash === undefined
                 ? ''
                 : `<a itemprop="moduleHash" data-type="obj" href="${plan.moduleHash}">${plan.moduleHash}</a>`) +
-            // Indirect input parameters derived from the module
+            // Indirect input parameters derived from the module. Just like above, those will be
+            // hashes of the concrete versions of the Module objects.
             (plan.moduleDependency === undefined
                 ? ''
                 : plan.moduleDependency

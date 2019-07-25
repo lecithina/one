@@ -63,6 +63,7 @@ module.exports = {
         '@typescript-eslint/no-floating-promises': 'error',
         '@typescript-eslint/no-namespace': 'error',
         '@typescript-eslint/no-object-literal-type-assertion': 'off',
+        '@typescript-eslint/no-misused-promises': ['error', {checksVoidReturn: false}],
         '@typescript-eslint/no-require-imports': 'off',
         '@typescript-eslint/no-unused-vars': [
             'warn',
@@ -77,6 +78,10 @@ module.exports = {
         ],
         '@typescript-eslint/no-use-before-define': 'off',
         '@typescript-eslint/prefer-interface': 'off',
+
+        // Disallow async functions which have no await expression
+        'require-await': 'off',
+        '@typescript-eslint/require-await': 'error',
 
         semi: 'off', // OVERRIDE BY TYPESCRIPT RULE
         // '@typescript-eslint/semi': ['error', 'always'],
@@ -299,8 +304,6 @@ module.exports = {
         // Disallow assignments that can lead to race conditions due to usage of await or yield
         // Turned off because of https://github.com/eslint/eslint/issues/11723#issuecomment-504649390
         'require-atomic-updates': 'off',
-        // Disallow async functions which have no await expression
-        'require-await': 'warn',
         'require-yield': 'error',
         'sort-imports': [
             'off',

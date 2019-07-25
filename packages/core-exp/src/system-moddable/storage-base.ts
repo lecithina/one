@@ -5,6 +5,8 @@
  * @version 0.0.1
  */
 
+/* eslint-disable @typescript-eslint/require-await */
+
 /**
  * @private
  * @module
@@ -87,7 +89,7 @@ function wipeStorageFn(): void {
  * @param {string} [directory]
  * @returns {Promise<undefined>}
  */
-export async function initStorage( // eslint-disable-line require-await
+export async function initStorage(
     _instanceIdHash: SHA256IdHash,
     _createIfMissing: boolean = false,
     wipeStorage: boolean = false,
@@ -372,7 +374,7 @@ export function getNCharacters(
  * @returns {Promise<boolean>}
  * @throws {Error} Throws a `Error` if no filename is given
  */
-export async function exists( // eslint-disable-line require-await
+export async function exists(
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise<boolean> {

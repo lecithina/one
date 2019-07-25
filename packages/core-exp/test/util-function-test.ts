@@ -1,4 +1,5 @@
-/* eslint-disable no-console, no-await-in-loop, arrow-parens, require-jsdoc, @typescript-eslint/no-var-requires */
+/* eslint-disable no-console, no-await-in-loop, arrow-parens, require-jsdoc,
+ @typescript-eslint/no-var-requires, @typescript-eslint/require-await */
 
 import {expect} from 'chai';
 
@@ -292,7 +293,6 @@ describe('Function helpers tests', () => {
     it('Should throttle an asynchronous function whose promise is rejected', async () => {
         const DELAY = 5;
 
-        // eslint-disable-next-line require-await
         async function testFn(): Promise<void> {
             throw new Error('An asynchronous error');
         }

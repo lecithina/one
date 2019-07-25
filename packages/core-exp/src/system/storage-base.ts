@@ -5,7 +5,7 @@
  * @version 0.0.1
  */
 
-/* eslint-disable @typescript-eslint/no-unused-vars, require-await */
+/* eslint-disable @typescript-eslint/no-unused-vars, @typescript-eslint/require-await */
 
 /**
  * @module

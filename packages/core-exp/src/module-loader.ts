@@ -219,7 +219,7 @@ async function loadScript(
  * ONE dynamic module (loaded from ONE storage using our own mechanism)
  * @private
  * @static
- * @param {string} name
+ * @param {string} name - Path and (actual) name without ".js" ending
  * @returns {Promise<ModuleCreationObj>}
  */
 async function loadModuleFromOneStorage(name: string): Promise<LoadModule> {
