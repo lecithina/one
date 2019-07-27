@@ -73,8 +73,8 @@ export type FileCreationStatus = typeof CREATION_STATUS[keyof typeof CREATION_ST
  * @property {FileCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created.
  */
-export interface FileCreation {
-    hash: SHA256Hash;
+export interface FileCreation<T extends HashTypeNames = any> {
+    hash: SHA256Hash<T>;
     status: FileCreationStatus;
 }
 
@@ -101,7 +101,7 @@ export interface UnversionedObjectResult<
     T extends OneUnversionedObjectTypes = OneUnversionedObjectTypes
 > {
     readonly obj: T;
-    hash: SHA256Hash;
+    hash: SHA256Hash<T['type']>;
     idHash?: void;
     status: FileCreationStatus;
     timestamp?: void;
@@ -137,8 +137,8 @@ export interface VersionedObjectResult<
     T extends OneVersionedObjectTypes = OneVersionedObjectTypes
 > {
     readonly obj: T;
-    hash: SHA256Hash;
-    idHash: SHA256IdHash;
+    hash: SHA256Hash<T['type']>;
+    idHash: SHA256IdHash<T['type']>;
     status: FileCreationStatus;
     timestamp: undefined | number;
 }
@@ -151,9 +151,9 @@ export interface VersionedObjectResult<
  * @property {SHA256Hash} hash
  * @property {SHA256IdHash} idHash
  */
-export interface HashAndIdHash {
-    hash: SHA256Hash;
-    idHash: SHA256IdHash;
+export interface HashAndIdHash<T extends OneVersionedObjectTypeNames = any> {
+    hash: SHA256Hash<T>;
+    idHash: SHA256IdHash<T>;
 }
 
 /**
@@ -173,10 +173,10 @@ export interface HashAndIdHash {
  * @property {SHA256Hash} planHash
  * @property {SHA256Hash} hash
  */
-export interface VersionMapEntry {
+export interface VersionMapEntry<T extends OneVersionedObjectTypeNames = any> {
     timestamp: number;
-    planHash: SHA256Hash;
-    hash: SHA256Hash;
+    planHash: SHA256Hash<'Plan'>;
+    hash: SHA256Hash<T>;
 }
 
 /**
@@ -484,8 +484,8 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
 export interface SetAccessParam {
     object?: SHA256Hash;
     id?: SHA256IdHash;
-    person: SHA256IdHash[];
-    group: SHA256IdHash[];
+    person: SHA256IdHash<'Person'>[];
+    group: SHA256IdHash<'Group'>[];
     mode: SetAccessMode;
 }
 
@@ -535,7 +535,7 @@ export type StoreObjectReturnType<T> = T extends OneVersionedObjectTypes
  */
 export interface WriteStorageApi {
     storeUTF8Clob: (str: string) => Promise<FileCreation>;
-    storeArrayBufferAsBlob: (aBuf: ArrayBuffer) => Promise<FileCreation>;
+    storeArrayBufferAsBlob: (aBuf: ArrayBuffer) => Promise<FileCreation<'BLOB'>>;
     storeBase64StringAsBlob: (base64Str: string) => Promise<FileCreation>;
     createFileWriteStream: <E extends undefined | 'base64' | 'utf8' = undefined>(
         encoding?: E
@@ -567,6 +567,8 @@ export interface WriteStorageApi {
 }
 
 import {
+    HashTypeNames,
+    OneObjectTypeNames,
     OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypeNames,
@@ -713,7 +715,7 @@ export {onVersionedObj};
  * @param {SHA256Hash} hash - Hash of a text file in storage
  * @returns {Promise<string>} The content of the text file with the given hash
  */
-export async function getTextFile(hash: SHA256Hash): Promise<string> {
+export async function getTextFile(hash: SHA256Hash<'CLOB'>): Promise<string> {
     const contents = await readUTF8TextFile(hash);
 
     if (contents.startsWith(MICRODATA_START)) {
@@ -733,10 +735,10 @@ export async function getTextFile(hash: SHA256Hash): Promise<string> {
  * which returns all text files *but* ONE microdata.
  * @static
  * @async
- * @param {SHA256Hash} hash - Hash of a ONE object in storage
+ * @param {SHA256Hash} hash - Hash of a ONE object in storage ( no BLOB or CLOB hash)
  * @returns {Promise<string>} The microdata of the ONE object with the given hash
  */
-export async function getObjectAsMicrodata(hash: SHA256Hash): Promise<string> {
+export async function getObjectAsMicrodata(hash: SHA256Hash<OneObjectTypeNames>): Promise<string> {
     const contents = await readUTF8TextFile(hash);
 
     if (contents.startsWith(MICRODATA_START)) {
@@ -760,14 +762,14 @@ export {exists};
 
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
- * object it simply returns "BINARY".
+ * object it simply returns "BLOB".
  * @static
  * @name getFileType
  * @async
  * @function
  * @param {SHA256Hash} hash - Hash identifying a ONE object in storage
- * @returns {Promise<string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
- * if the given string does not look like ONE object microdata
+ * @returns {Promise<string|'BLOB'>} The type string of the given microdata object, or 'BLOB' if
+ * the given string does not look like ONE object microdata
  */
 export {getFileType};
 

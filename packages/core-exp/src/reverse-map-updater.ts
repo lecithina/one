@@ -28,44 +28,53 @@
  * ```
  *
  * The naming of reverse maps is handled by the module that calls them, but our convention is to
- * use an extra storage space just for them, and use a schema of `${hash}.H.to.${type}` for
- * reverse maps for unversioned objects, and `${ID-hash}.I.to.${type}` for reverse maps for
+ * use an extra storage space just for them, and use a schema of `${hash}.H.${type}` for
+ * reverse maps for unversioned objects, and `${ID-hash}.I.${type}` for reverse maps for
  * versioned objects.
  *
  * The `hash` can be an ID hash or a hash, depending on if the reverse map is for a versioned or
  * for an unversioned object. The `type` is the type of object referencing the object the map is
  * for. For example, if an Email references a Person object the reverse map of the Person object
- * will be stored under `${ID-hash-of-Person}.H.to.Email`, since Person is a versioned object.
+ * will be stored under `${ID-hash-of-Person}.I.Email`, since Person is a versioned object.
  *
  * The first column "from" hash is the same one for all entries in reverse maps for unversioned
  * objects (since there is only one version - one hash). In reverse maps for versioned objects
  * the from-hash can be any hash of an object that is a version of the ID object identified by
  * the ID hash.
  *
- * Also see module map-query.
+ * Also see module reverse-map-query.
  * @private
  * @module
  */
 
 /**
- * A hash and an ID hash. The hash is the concrete object containing the reference linking to
- * the object the reverse map containing this entry belongs to. The second value is undefined if
- * that first hash is of an unversioned object, but if it is of a versioned object it is the ID
- * hash of that object.
+ * A from-hash, and a hash and an ID hash of the object linking to the object owning the
+ * reverse map. The hash is the concrete object containing the reference linking to the object
+ * the reverse map containing this entry belongs to. The second value is undefined if that first
+ * hash is of an unversioned object, but if it is of a versioned object it is the ID hash of
+ * that object.
  * @global
  * @typedef {object} ReverseMapEntry
- * @property {SHA256Hash} fromHash
- * @property {SHA256Hash} toHash
- * @property {SHA256IdHash} [toIdHash] - Optional: Exists if the link is for a versioned object
+ * @property {SHA256Hash} fromHash - The object owning the reverse map, i.e. the target of hash
+ * links from other objects
+ * @property {SHA256Hash} toHash - The object that has a hash link to the `fromHash` object that
+ * we point back to ("reverse")
+ * @property {SHA256IdHash} [toIdHash] - Optional: Exists if `toHash` is a versioned object
  */
-export interface ReverseMapEntry {
+export interface ReverseMapEntry<T extends OneObjectTypeNames> {
     fromHash: SHA256Hash;
-    toHash: SHA256Hash;
-    toIdHash?: SHA256IdHash;
+    toHash: SHA256Hash<T>;
+    toIdHash?: SHA256IdHash<T extends OneVersionedObjectTypeNames ? T : any>;
 }
 
-import {SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {
+    OneObjectTypeNames,
+    OneVersionedObjectTypeNames,
+    SHA256Hash,
+    SHA256IdHash
+} from '@OneCoreTypes';
 import {createError} from './errors';
+import {isVersionedObjectType} from './object-recipes';
 import {FileCreationStatus} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
 import {
@@ -83,10 +92,12 @@ import {serializeWithType} from './util/promise';
  * functions accessing the file use the serializer and the same key.
  * @static
  * @async
- * @param {string} mapName - The filename of the reverse map to append to. It is based on an ID
- * hash if the map is for a versioned object, the concrete hash if it is for an unversioned object.
- * @param {(SHA256Hash|SHA256IdHash)} fromHash - **From** the target of a reference (a hash, or an
- * ID hash if the object is a versioned object and the reference pointing to it is an ID reference)
+ * @param {SHA256Hash|undefined} fromHash - Object that is being referenced and is the source of the
+ * *reverse link* back up the tree. If the reference is to an ID hash this will be undefined.
+ * @param {SHA256IdHash|undefined} fromIdHash - For versioned objects this should be an ID hash,
+ * otherwise it is `undefined`
+ * @param {OneObjectTypeNames} toType - The specific reverse map from `idHash` back to any
+ * object of this type with a hash link to `idHash` or one of the concrete versions
  * @param {SHA256Hash} toHash - **To** the object that contains the reference
  * @param {SHA256IdHash} [toIdHash] - If the referencing object is versioned we get its ID hash
  * too, and it will also be written to the reverse map. This hash represents the version map,
@@ -97,12 +108,27 @@ import {serializeWithType} from './util/promise';
  * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
  * write (the key/value pair to be added is already present in the map).
  */
-export function createReverseMapOrAppendEntryAtomic(
-    mapName: string,
-    fromHash: SHA256Hash | SHA256IdHash,
+export function createReverseMapOrAppendEntry(
+    // FROM - This is the target of the reference
+    // fromHash is undefined for ID references
+    // fromIdHash is undefined for references to unversioned objects, CLOBs, BLOBs
+    fromHash: SHA256Hash | undefined,
+    fromIdHash: SHA256IdHash | undefined,
+    // TO - This is the object that has the reference
+    toType: OneObjectTypeNames,
     toHash: SHA256Hash,
     toIdHash: SHA256IdHash | '' = ''
 ): Promise<FileCreationStatus> {
+    if ((fromHash === undefined && fromIdHash === undefined) || toHash === undefined) {
+        return Promise.reject(createError('RMU-CE1', {fromHash, fromIdHash, toType, toHash}));
+    }
+
+    if (isVersionedObjectType(toType) && toIdHash === undefined) {
+        return Promise.reject(createError('RMU-CE2', {fromHash, fromIdHash, toType, toHash}));
+    }
+
+    const mapName = (fromIdHash === undefined ? fromHash + '.H.' : fromIdHash + '.I.') + toType;
+
     return serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
@@ -111,11 +137,16 @@ export function createReverseMapOrAppendEntryAtomic(
         // to operations on one and the same map file.
         'ReverseMap ' + mapName,
         async () => {
-            if (fromHash === undefined || toHash === undefined) {
-                throw createError('RMU-CE1', {fromHash, toHash});
-            }
-
-            const newEntry = fromHash + ',' + toIdHash + ',' + toHash + '\n';
+            const newEntry =
+                // fromHash is undefined if it is an ID reference, and the first column always
+                // is the exact target (value) of the reference so in that case it must be the ID
+                // hash
+                (fromHash === undefined ? fromIdHash : fromHash) +
+                ',' +
+                toIdHash +
+                ',' +
+                toHash +
+                '\n';
 
             let mapContents = '';
 

@@ -64,7 +64,7 @@ import {isFunction} from './util/type-checks';
  */
 export function createPlanStorageAPI(
     {versionMapPolicy = {} as VersionMapUpdatePolicy}: PlanOptions,
-    planHash: SHA256Hash,
+    planHash: SHA256Hash<'Plan'>,
     checkPlanParams: (opt: PlanOptions) => void,
     createObjectsWithPurePlan: <M extends string>(
         opt: PlanOptions<M>,

@@ -75,8 +75,6 @@ const ERRORS = {
     'EVS-CR1': 'Function is already subscribed',
     'EVS-CR2': 'Function is not subscribed',
 
-    'FAO-FP1': 'Invalid "personIdHash" parameter: $personIdHash',
-
     'ID-CO1':
         'Argument is an array but creation of multiple objects requires spreading; argument: $objs',
 
@@ -205,11 +203,17 @@ const ERRORS = {
 
     'PSA-SO1': 'Plan module $module returned $nrResults objects instead of 1',
 
+    'RMQ-AVMC1': 'The given type is not a versioned object type. ID hash: $hash, Type: $type',
     'RMQ-AV1': 'The given map filename "$mapName" is an invalid reverse map name',
     'RMQ-FL1': 'This reverse map is not for a versioned object',
     'RMQ-AE1': 'The given map filename "$mapName" is an invalid reverse map name',
 
-    'RMU-CE1': 'Missing required parameters, fromHash: $fromHash, toHash: $toHash',
+    'RMU-CE1':
+        'Missing (one or more of the) required parameters, fromHash: $fromHash, fromIdHash: ' +
+        '$fromIdHash, toHash: $toHash ($toType)',
+    'RMU-CE2':
+        'Type "$toType" is a versioned object but (5th param) toIdHash is undefined ' +
+        'fromHash: $fromHash, fromIdHash: $fromIdHash, toHash: $toHash',
     'RMU-RE1': 'Missing required parameters, mapName: $mapName, toHash: $toHash',
 
     'SB-NO-INIT': 'Storage not initialized',

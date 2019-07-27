@@ -33,7 +33,7 @@
  *
  * Map name pattern:
  *
- *     ${id-hash}.[H|I].to.${type}
+ *     ${id-hash}.${type}
  *
  * The "H" (for "Hash") indicates that this is a map for an unversioned (single) object, the "I"
  * (for "ID hash") shows it is for a versioned object (with many objects).
@@ -65,19 +65,25 @@
  * @property {SHA256IdHash} idHash
  * @property {number} timestamp
  */
-export interface HashAndIdHashAndTimestamp {
-    hash: SHA256Hash;
-    idHash: SHA256IdHash;
+export interface HashAndIdHashAndTimestamp<T extends OneVersionedObjectTypeNames = any> {
+    hash: SHA256Hash<T>;
+    idHash: SHA256IdHash<T>;
     timestamp: number;
 }
 
-import {SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
+import {
+    OneObjectTypeNames,
+    OneVersionedObjectTypeNames,
+    SHA256Hash,
+    SHA256IdHash
+} from '@OneCoreTypes';
 import {createError} from './errors';
+import {isVersionedObjectType} from './object-recipes';
 import {ReverseMapEntry} from './reverse-map-updater';
 import {readUTF8TextFile} from './system/storage-base';
 import {createArrayValueMap} from './util/function';
 import {serializeWithType} from './util/promise';
-import {ensureIdHash, ensureHash, isNumber, isString} from './util/type-checks';
+import {ensureHash, ensureIdHash, isNumber, isString} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
 
 /**
@@ -91,18 +97,29 @@ import {getNthVersionMapEntry} from './version-map-query';
  * given reverse map is for.
  *
  * The given reverse map filename is checked against the expected pattern for these files, which is
- *   Hash-of-object-the-map-is-for.[H|I].to.ReferencingOneObjectTypeName
+ *   Hash-of-object-the-map-is-for.[H|I].ReferencingOneObjectTypeName
  * and a `Error` is thrown if the pattern does not fit.
  * @static
  * @async
- * @param {string} mapName - The filename of the reverse map
+ * @param {SHA256Hash|SHA256IdHash} fromHash - Object owning the reverse map to query. **For
+ * versioned objects this must be an ID hash.**
+ * @param {boolean} fromHashIsIdHash - The name of the reverse map file includes an identifier
+ * letter depending on if the reverse map belongs to a versioned object ("I") or not ("H").
+ * @param {OneVersionedObjectTypeNames} toType - The specific reverse map from `idHash` back to
+ * any object of this type with a hash link to `idHash` or one of the concrete versions
  * @returns {Promise<ReverseMapEntry[]>} Returns an array of pairs of hashes and ID
  * hashes (undefined for unversioned object hashes) of objects referencing the object(s) the
  * reverse map is for. If the map file does not exist an empty array is returned.
  */
-export function getAllValues(mapName: string): Promise<ReverseMapEntry[]> {
+export function getAllValues<T extends OneObjectTypeNames>(
+    fromHash: SHA256Hash | SHA256IdHash,
+    fromHashIsIdHash: boolean,
+    toType: T
+): Promise<ReverseMapEntry<T>[]> {
+    const mapName = `${fromHash}.${fromHashIsIdHash ? 'I' : 'H'}.${toType}`;
+
     return serializeWithType('ReverseMap ' + mapName, async () => {
-        if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
+        if (!/[0-9a-f]{64}\.[I|H]\.\w+/.test(mapName)) {
             throw createError('RMQ-AV1', {mapName});
         }
 
@@ -132,9 +149,12 @@ export function getAllValues(mapName: string): Promise<ReverseMapEntry[]> {
                 .split('\n')
                 // Exactly three hashes, 2nd can be '' for undefined
                 .map(line => line.split(','))
-                .map(([fromHash, toIdHash, toHash]) => ({
-                    fromHash: ensureHash(fromHash),
-                    toHash: ensureHash(toHash),
+                // actualFromHash: For versioned objects, any version of ID hash depending on
+                // where the referencing object (toHash) linked to or an ID hash for ID
+                // references, a concrete hash for all other reference types
+                .map(([actualFromHash, toIdHash, toHash]) => ({
+                    fromHash: ensureHash(actualFromHash),
+                    toHash: ensureHash<T>(toHash),
                     toIdHash: toIdHash === '' ? undefined : ensureIdHash(toIdHash)
                 }))
         );
@@ -155,17 +175,17 @@ export function getAllValues(mapName: string): Promise<ReverseMapEntry[]> {
  * timestamp. Both the hashes as well as the ID hashes will be unique by themselves, because
  * there will be only and exactly one concrete object hash for any given ID hash.
  */
-async function filterNonCurrentLinks(
-    values: ReadonlyArray<ReverseMapEntry>,
+async function filterNonCurrentLinks<T extends OneVersionedObjectTypeNames>(
+    values: ReadonlyArray<ReverseMapEntry<T>>,
     createdAfter?: number
-): Promise<HashAndIdHashAndTimestamp[]> {
+): Promise<HashAndIdHashAndTimestamp<T>[]> {
     // STEP 1 -- Preparation: Transform the array of reverse map entries to get a Map
 
     // This Map is used to group reverse map entries by ID hash. Key: An ID hash, Value: Set of
     // hashes (versions) for the ID hash for which there are entries in the reverse map
     const idHashesMap: Map<SHA256IdHash, Set<SHA256Hash>> = new Map();
 
-    values.forEach(({fromHash: ignore, toHash, toIdHash}) => {
+    values.forEach(({toHash, toIdHash}) => {
         if (!isString(toIdHash)) {
             throw createError('RMQ-FL1');
         }
@@ -193,7 +213,7 @@ async function filterNonCurrentLinks(
     // reverse links don't point to the latest version of the referencing versioned object
     const rawResults = await Promise.all(
         Array.from(idHashesMap.keys()).map(
-            async (idHash: SHA256IdHash): Promise<void | HashAndIdHashAndTimestamp> => {
+            async (idHash: SHA256IdHash): Promise<void | HashAndIdHashAndTimestamp<T>> => {
                 const {timestamp, hash} = await getNthVersionMapEntry(idHash);
 
                 if (!isNumber(createdAfter) || timestamp > createdAfter) {
@@ -204,7 +224,7 @@ async function filterNonCurrentLinks(
                             hash,
                             idHash,
                             timestamp
-                        } as HashAndIdHashAndTimestamp;
+                        } as HashAndIdHashAndTimestamp<T>;
                     }
                 }
             }
@@ -213,7 +233,7 @@ async function filterNonCurrentLinks(
 
     // Filter all reverse map entries for ID hashes where that ID object's latest version does
     // not link to the object the current reverse map is for.
-    return rawResults.filter(Boolean) as HashAndIdHashAndTimestamp[];
+    return rawResults.filter(Boolean) as HashAndIdHashAndTimestamp<T>[];
 }
 
 /**
@@ -238,20 +258,33 @@ async function filterNonCurrentLinks(
  * Similar for Access objects which revoke a previously granted right.
  * @static
  * @async
- * @param {string} mapName - The filename of the reverse map
+ * @param {SHA256Hash|SHA256IdHash} fromHash - Object owning the reverse map to query. **For
+ * versioned objects this must be an ID hash.**
+ * @param {boolean} fromHashIsIdHash - The name of the reverse map file includes an identifier
+ * letter depending on if the reverse map belongs to a versioned object ("I") or not ("H").
+ * @param {OneVersionedObjectTypeNames} toType - The specific reverse map from `idHash` back to
+ * any object of this type with a hash link to `idHash` or one of the concrete versions
  * @param {number} [createdAfter] - Optional timestamp: The most current object is included
  * into the final result only if it has a version map timestamp *after* this time
- * @returns {Promise<HashAndIdHashAndTimestamp[]>} Returns an array of pairs of hashes and
- * ID hashes of versioned objects referencing the object(s) the reverse map is for. Note that this
- * function guarantees that there always are ID hashes, since it throws a `Error` if invoked
- * for unversioned object type reverse maps.
+ * @returns {Promise<HashAndIdHashAndTimestamp[]>} Returns an array of triples of hash, ID hash
+ * and timestamp of the latest version of versioned objects referencing the object the reverse
+ * map is for. **Note** that this function guarantees that there always are ID hashes, since it
+ * throws a `Error` if invoked for unversioned object type reverse maps.
+ * @throws {Error} Throws an error if the given 2nd parameter `toType` is not a versioned object
+ * type (only versioned objects can have a "most current" version)
  */
-export async function getAllValuesLinkingMostCurrent(
-    mapName: string,
+export async function getAllValuesLinkingMostCurrent<T extends OneVersionedObjectTypeNames>(
+    fromHash: SHA256Hash | SHA256IdHash,
+    fromHashIsIdHash: boolean,
+    toType: T,
     createdAfter?: number
-): Promise<HashAndIdHashAndTimestamp[]> {
-    const values = await getAllValues(mapName);
-    return await filterNonCurrentLinks(values, createdAfter);
+): Promise<HashAndIdHashAndTimestamp<T>[]> {
+    if (!isVersionedObjectType(toType)) {
+        throw createError('RMQ-AVMC1', {fromHash, toType});
+    }
+
+    const values = await getAllValues(fromHash, fromHashIsIdHash, toType);
+    return await filterNonCurrentLinks<T>(values, createdAfter);
 }
 
 /**
@@ -265,19 +298,30 @@ export async function getAllValuesLinkingMostCurrent(
  * given reverse map is for.
  *
  * The given reverse map filename is checked against the expected pattern for these files, which is
- *   Hash-of-object-the-map-is-for.[H|I].to.ReferencingOneObjectTypeName
+ *   Hash-of-object-the-map-is-for.[H|I].ReferencingOneObjectTypeName
  * and a `Error` is thrown if the pattern does not fit.
  * @static
  * @async
- * @param {string} mapName - The filename of the reverse map to be loaded
+ * @param {SHA256Hash|SHA256IdHash} fromHash - Object owning the reverse map to query. **For
+ * versioned objects this must be an ID hash.**
+ * @param {boolean} fromHashIsIdHash - The name of the reverse map file includes an identifier
+ * letter depending on if the reverse map belongs to a versioned object ("I") or not ("H").
+ * @param {OneVersionedObjectTypeNames} toType - The specific reverse map from `idHash` back to
+ * any object of this type with a hash link to `idHash` or one of the concrete versions
  * @returns {Promise<Map<SHA256Hash, ReverseMapEntry[]>>} Returns a Map object where the
  * keys are object hashes of all object versions the given map is for (exactly one for the reverse
  * map for an unversioned object). The values are arrays of pairs of {@link ReverseMapEntry}
  * objects.
  */
-export function getAllEntries(mapName: string): Promise<Map<SHA256Hash, ReverseMapEntry[]>> {
+export function getAllEntries<T extends OneObjectTypeNames>(
+    fromHash: SHA256Hash | SHA256IdHash,
+    fromHashIsIdHash: boolean,
+    toType: T
+): Promise<Map<SHA256Hash, ReverseMapEntry<T>[]>> {
+    const mapName = `${fromHash}.${fromHashIsIdHash ? 'I' : 'H'}.${toType}`;
+
     return serializeWithType('ReverseMap ' + mapName, async () => {
-        if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
+        if (!/[0-9a-f]{64}\.[I|H]\.\w+/.test(mapName)) {
             throw createError('RMQ-AE1', {mapName});
         }
 
@@ -293,7 +337,7 @@ export function getAllEntries(mapName: string): Promise<Map<SHA256Hash, ReverseM
             throw err;
         }
 
-        const from1HashToNTargets = createArrayValueMap<SHA256Hash, ReverseMapEntry>();
+        const from1HashToNTargets = createArrayValueMap<SHA256Hash, ReverseMapEntry<T>>();
 
         mapData
             .slice(0, -1) // Remove the final newline character
@@ -303,11 +347,15 @@ export function getAllEntries(mapName: string): Promise<Map<SHA256Hash, ReverseM
                 // The 2nd hash (ID hash) can be '' for undefined
                 const [part1, part2, part3] = line.split(',');
 
-                const fromHash = ensureHash(part1);
+                // For versioned objects this can be the ID hash or any of the hashes of the
+                // concrete versions, depending on what the referencing object linked to. For
+                // unversioned objects this will always be the same as the "fromHash" given to
+                // the function.
+                const actualFromHash = ensureHash(part1);
 
-                from1HashToNTargets.add(fromHash, {
-                    fromHash,
-                    toHash: ensureHash(part3),
+                from1HashToNTargets.add(actualFromHash, {
+                    fromHash: actualFromHash,
+                    toHash: ensureHash<T>(part3),
                     toIdHash: part2 === '' ? undefined : ensureIdHash(part2)
                 });
             });

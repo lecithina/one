@@ -153,6 +153,7 @@ export function extractIdObject<T extends OneObjectTypes>(
         html: microdata,
         position: 0
     };
+
     // This throws an error if there is no valid ONE microdata header (the rest is ignored)
     const type = parseHeader(
         new Set(Array.isArray(expectedType) ? expectedType : [expectedType]),

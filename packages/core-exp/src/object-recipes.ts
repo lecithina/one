@@ -42,9 +42,9 @@ const MessageBus = createMessageBus('object-recipes');
  * transfer) to obtain the file. We define it as a string constant in one place to be sure there
  * is only one such string in the code and only one place to change it.
  * @static
- * @type {'BINARY'}
+ * @type {'BLOB'}
  */
-export const BINARY = 'BINARY';
+export const BINARY = 'BLOB';
 
 /**
  * In addition to ONE object type names declared in recipes we have one type with the meaning of
@@ -53,9 +53,9 @@ export const BINARY = 'BINARY';
  * websocket stream transfer) to obtain the file. We define it as a string constant in one place
  * to be sure there is only one such string in the code and only one place to change it.
  * @static
- * @type {'UTF8'}
+ * @type {'CLOB'}
  */
-export const UTF8 = 'UTF8';
+export const UTF8 = 'CLOB';
 
 /**
  * The storage for all recipes known to the runtime.

@@ -142,13 +142,13 @@ declare module '@OneCoreTypes' {
         type: 'OneTest$Email';
         messageID: string;
         subject?: string;
-        from?: Array<SHA256IdHash>;
-        to?: Array<SHA256IdHash>;
+        from?: Array<SHA256IdHash<'Person'>>;
+        to?: Array<SHA256IdHash<'Person'>>;
         date?: number;
-        html?: SHA256Hash;
-        text?: SHA256Hash;
-        rawEmail?: SHA256Hash;
-        attachment?: Array<SHA256Hash>;
+        html?: SHA256Hash<'CLOB'>;
+        text?: SHA256Hash<'BLOB'>;
+        rawEmail?: SHA256Hash<'BLOB'>;
+        attachment?: Array<SHA256Hash<'BLOB'>>;
     }
 
     export interface OneTest$ImapAccount extends AnyObject {
@@ -169,8 +169,8 @@ declare module '@OneCoreTypes' {
         versionedRef?: SHA256Hash[];
         unversionedRef?: SHA256Hash[];
         idRef?: SHA256IdHash[];
-        clob?: SHA256Hash[];
-        blob?: SHA256Hash[];
+        clob?: SHA256Hash<'CLOB'>[];
+        blob?: SHA256Hash<'BLOB'>[];
     }
 
     export interface OneTest$VersionedReferenceTest {
@@ -215,13 +215,13 @@ declare module '@OneCoreTypes' {
     export interface OneTest$ClobAttachment {
         type: 'OneTest$ClobAttachment';
         dataType: string;
-        data: SHA256Hash;
+        data: SHA256Hash<'CLOB'>;
     }
 
     export interface OneTest$BlobAttachment {
         type: 'OneTest$BlobAttachment';
         dataType: string;
-        data: SHA256Hash;
+        data: SHA256Hash<'BLOB'>;
     }
 
     export interface OneTest$IdPropNestedNames {

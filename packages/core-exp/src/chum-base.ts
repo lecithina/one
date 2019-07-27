@@ -43,7 +43,7 @@ export interface AccessibleObjectsRequestOptions {
 
 /**
  * An array of these objects is the "list" property of AccessibleObjectsEventData.
- * A triplet `[SHA256Hash, OneObjectTypeNamesAndBinaryAndUTF8, SHA256Hash[]]` of object
+ * A triplet `[SHA256Hash, HashTypeNames, SHA256Hash[]]` of object
  * hash, object type and a list of hashes from the resolution of ID links - if the object has
  * any. Those hashes are direct dependencies of the object which the importer could not
  * determine on its own because it has no way to know how ID references resolve into versioned
@@ -53,14 +53,10 @@ export interface AccessibleObjectsRequestOptions {
  * The data is stored using an array instead of an object with named properties because the data
  * will be JSON.stringified and sent over a network, and repeating string literals for the property
  * names for every single item wastes space needlessly.
- * @typedef {Array<SHA256Hash,OneObjectTypeNamesAndBinaryAndUTF8,null|SHA256Hash[]>}
+ * @typedef {Array<SHA256Hash,HashTypeNames,null|SHA256Hash[]>}
  *     AccessibleObjectsList
  */
-export type AccessibleObjectsList = [
-    SHA256Hash,
-    OneObjectTypeNamesAndBinaryAndUTF8,
-    null | SHA256Hash[]
-];
+export type AccessibleObjectsList = [SHA256Hash, HashTypeNames, null | SHA256Hash[]];
 
 /**
  * @typedef {object} AccessibleObjectsEventData
@@ -69,7 +65,7 @@ export type AccessibleObjectsList = [
  * {@link chum-exporter.ts|chum-exporter} to send events about accessible objects to the
  * connected ONE instance's {@link chum-importer.ts|chum-importer}. The importer uses the
  * type information to select the right method to request the hash: ONE objects are transferred
- * as microdata strings, everything else (type "BINARY") as a binary stream.
+ * as microdata strings, everything else (type "BLOB") as a binary stream.
  * @property {number} timestamp - When a timestamp is sent it indicates that the hashes of all
  * accessible objects created up to this point in time have been sent. If the importer manages
  * to process all those hashes (obtain them or find that it already has the file) it can use the
@@ -98,7 +94,7 @@ export interface ChumListOfTransfers {
     hashes: SHA256Hash[];
 }
 
-import {OneObjectTypeNamesAndBinaryAndUTF8, SHA256Hash} from '@OneCoreTypes';
+import {HashTypeNames, SHA256Hash} from '@OneCoreTypes';
 
 /**
  * @static

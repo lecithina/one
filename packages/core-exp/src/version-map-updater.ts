@@ -77,7 +77,7 @@ function looksLikeHash(s: unknown): boolean {
  */
 function checkHashParameters(
     idHash: SHA256IdHash,
-    planHash: SHA256Hash,
+    planHash: SHA256Hash<'Plan'>,
     objectHash: SHA256Hash
 ): void {
     if (!looksLikeHash(idHash) || !looksLikeHash(planHash) || !looksLikeHash(objectHash)) {
@@ -99,9 +99,9 @@ function checkHashParameters(
  * no entry was added
  * @throws {Error} Throws a `Error` if any of the three required parameters are missing
  */
-export function createVersionMapOrAppendEntryAtomic(
+export function createVersionMapOrAppendEntry(
     idHash: SHA256IdHash,
-    planHash: SHA256Hash,
+    planHash: SHA256Hash<'Plan'>,
     objectHash: SHA256Hash,
     status: FileCreationStatus,
     versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
@@ -109,7 +109,7 @@ export function createVersionMapOrAppendEntryAtomic(
     return serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
-        // there were two createVersionMapOrAppendEntryAtomic() calls one might load the file, then
+        // there were two createVersionMapOrAppendEntry() calls one might load the file, then
         // the other, then one writes the new file, then the other. We can also limit
         // serialization to operations on one and the same map file.
         'VersionMap ' + idHash,
@@ -230,15 +230,15 @@ export function createVersionMapOrAppendEntryAtomic(
  * @throws {Error} Throws an Error whose name is `FileNotFoundError` if the version map does not
  * exist
  */
-export function removeVersionMapEntryAtomic(
+export function removeVersionMapEntry(
     idHash: SHA256IdHash,
-    planHash: SHA256Hash,
+    planHash: SHA256Hash<'Plan'>,
     objectHash: SHA256Hash
 ): Promise<boolean> {
     return serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
-        // there were two createVersionMapOrAppendEntryAtomic() calls one might load the file, then
+        // there were two createVersionMapOrAppendEntry() calls one might load the file, then
         // the other, then one writes the new file, then the other. We can also limit
         // serialization to operations on one and the same map file.
         'VersionMap ' + idHash,

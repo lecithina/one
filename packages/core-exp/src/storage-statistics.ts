@@ -19,7 +19,7 @@
 export interface StorageObjectsOverview {
     nrFiles: number;
     unfinishedPlans: SHA256Hash[];
-    typeCounts: Record<string | 'BINARY', number>;
+    typeCounts: Record<string | 'BLOB', number>;
 }
 
 import {SHA256Hash} from '@OneCoreTypes';
@@ -45,7 +45,7 @@ export async function storageObjectsOverview(): Promise<StorageObjectsOverview> 
         allHashes.map(hash => getFileType(hash))
     );
 
-    // The key (string) is a ONE object type name or 'BINARY'
+    // The key (string) is a ONE object type name or 'BLOB'
     const typeCounts = types.reduce(
         (counts, type) => {
             if (counts[type]) {
@@ -56,7 +56,7 @@ export async function storageObjectsOverview(): Promise<StorageObjectsOverview> 
 
             return counts;
         },
-        {} as Record<string | 'BINARY', number>
+        {} as Record<string | 'BLOB', number>
     );
 
     // COMBINE INFORMATION FROM "allHashes" AND "types":

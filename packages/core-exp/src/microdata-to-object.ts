@@ -201,6 +201,7 @@ import {
 import {createError} from './errors';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {getHashLinkTypefromRule} from './object-to-microdata';
+import {MICRODATA_START} from './util/object';
 import {isHash, isString} from './util/type-checks';
 
 /**
@@ -662,16 +663,12 @@ export function parseHeader<K extends OneObjectTypeNames>(
     expectedType: undefined | Set<K | '*'>,
     CONTEXT: ParseContext
 ): K {
-    // The type is the last word in the URL value of attribute "itemtype":
-    // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
-    const startStr = '<span itemscope itemtype="http://refin.io/'; // +'">'
-
-    if (!CONTEXT.html.startsWith(startStr, 0)) {
+    if (!CONTEXT.html.startsWith(MICRODATA_START, 0)) {
         // This is the outermost span tag, no excuses...
         throw createError('M2O-PH1', {html: CONTEXT.html});
     }
 
-    CONTEXT.position += startStr.length;
+    CONTEXT.position += MICRODATA_START.length;
 
     return parseHeaderMain(expectedType, CONTEXT);
 }
