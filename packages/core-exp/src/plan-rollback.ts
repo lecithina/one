@@ -35,7 +35,7 @@ const MessageBus = createMessageBus('plan-rollback');
 //     // TODO: this can be limited severely if object-recipes parses all recipes to see who CAN
 //     //   actually reference whom
 //     return ObjectRecipes.getKnownTypes()
-//     .map((type: OneObjectTypeNames): string => hash + '.I.to.' + type);
+//     .map((type: OneObjectTypeNames): string => hash + '.I.' + type);
 // };
 
 // /*

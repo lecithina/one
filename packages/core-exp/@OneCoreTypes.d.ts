@@ -19,18 +19,18 @@ declare module '@OneCoreTypes' {
     // =====================================================================================
     type AnyObjectCreation = UnversionedObjectResult | VersionedObjectResult;
     type FileCreationStatus = 'new' | 'exists';
+
     interface UnversionedObjectResult<
         T extends OneUnversionedObjectTypes = OneUnversionedObjectTypes
-        > {
+    > {
         readonly obj: T;
         hash: SHA256Hash;
         idHash?: void;
         status: FileCreationStatus;
         timestamp?: void;
     }
-    interface VersionedObjectResult<
-        T extends OneVersionedObjectTypes = OneVersionedObjectTypes
-        > {
+
+    interface VersionedObjectResult<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> {
         readonly obj: T;
         hash: SHA256Hash;
         idHash: SHA256IdHash;
@@ -44,7 +44,7 @@ declare module '@OneCoreTypes' {
      * @global
      * @typedef {string} SHA256Hash
      */
-    export type SHA256Hash = string & {_: 'SHA256Hash'};
+    export type SHA256Hash<T extends HashTypeNames = any> = string & {_: 'SHA256Hash'; type: T};
 
     /**
      * (Simulated) opaque type name alias for strings that are SHA-256 hashes _pointing to ID
@@ -52,7 +52,12 @@ declare module '@OneCoreTypes' {
      * @global
      * @typedef {string} SHA256IdHash
      */
-    export type SHA256IdHash = string & {_: 'SHA256IdHash'};
+    export type SHA256IdHash<
+        T extends OneVersionedObjectTypeNames = any
+    > = string & {
+        _: 'SHA256IdHash';
+        type: T;
+    };
 
     /**
      * The generic type "Function" was deprecated, but having a simple word is much more
@@ -163,6 +168,7 @@ declare module '@OneCoreTypes' {
             args: any;
             result: VersionedObjectResult<Module>;
         };
+
         [module: string]: {
             args: any;
             result: AnyObjectCreation | AnyObjectCreation[] | void;
@@ -256,15 +262,15 @@ declare module '@OneCoreTypes' {
      * name as the value
      */
     export interface OneIdObjectInterfaces {
-        AccessId: Pick<Access, 'type' | 'object'>;
-        ChumId: Pick<Chum, 'type' | 'name' | 'instance' | 'person'>;
-        GroupId: Pick<Group, 'type' | 'name'>;
-        IdAccessId: Pick<IdAccess, 'type' | 'id'>;
-        InstanceId: Pick<Instance, 'type' | 'name' | 'ownerId'>;
-        InstanceOptionsId: Pick<InstanceOptions, 'type' | 'email' | 'instanceName'>;
-        ModuleId: Pick<Module, 'type' | 'name'>;
-        PersonId: Pick<Person, 'type' | 'email'>;
-        RecipeId: Pick<Recipe, 'type' | 'name'>;
+        Access: Pick<Access, 'type' | 'object'>;
+        Chum: Pick<Chum, 'type' | 'name' | 'instance' | 'person'>;
+        Group: Pick<Group, 'type' | 'name'>;
+        IdAccess: Pick<IdAccess, 'type' | 'id'>;
+        Instance: Pick<Instance, 'type' | 'name' | 'ownerId'>;
+        InstanceOptions: Pick<InstanceOptions, 'type' | 'email' | 'instanceName'>;
+        Module: Pick<Module, 'type' | 'name'>;
+        Person: Pick<Person, 'type' | 'email'>;
+        Recipe: Pick<Recipe, 'type' | 'name'>;
     }
 
     /**
@@ -354,9 +360,17 @@ declare module '@OneCoreTypes' {
      * application. The type is created as union of {@link OneUnversionedObjectTypeNames} and
      * {@link OneVersionedObjectTypeNames}.
      * @global
-     * @typedef {OneUnversionedObjectTypeNames | OneVersionedObjectTypeNames} OneObjectTypeNames
+     * @typedef {OneUnversionedObjectTypeNames|OneVersionedObjectTypeNames} OneObjectTypeNames
      */
     export type OneObjectTypeNames = OneUnversionedObjectTypeNames | OneVersionedObjectTypeNames;
+
+    /**
+     * The union of all "`name`" property values of all {@link Recipe}s used by one.core and the
+     * application plus 'BLOB' for binary objects and 'CLOB' for UTF-8 objects.
+     * @global
+     * @typedef {OneObjectTypeNames|'BLOB'|'CLOB'} HashTypeNames
+     */
+    export type HashTypeNames = OneObjectTypeNames | 'BLOB' | 'CLOB';
 
     /**
      * Static strings: One of {@link OneObjectTypeNames} or "`BINARY`" for binary (BLOB) files that
@@ -367,18 +381,7 @@ declare module '@OneCoreTypes' {
      * @global
      * @typedef {(OneObjectTypeNames|'BINARY')} OneObjectTypeNamesAndBinary
      */
-    export type OneObjectTypeNamesAndBinary = OneObjectTypeNames | 'BINARY';
-
-    /**
-     * Static strings: One of {@link OneObjectTypeNames} or "`BINARY`" or "`UTF8`" for binary (BLOB)
-     * or UTF-8 (CLOB) files that are not ONE objects (which are UTF-8 too). "UTF8" is used by chum
-     * exporter and importer respectively for CLOB hash links. The storage function
-     * `getFileType` only recognizes ONE objects and "BINARY", it does not check if a binary file is
-     * "UTF8".
-     * @global
-     * @typedef {(OneObjectTypeNames|'BINARY'|'UTF8')} OneObjectTypeNamesAndBinaryAndUTF8
-     */
-    export type OneObjectTypeNamesAndBinaryAndUTF8 = OneObjectTypeNames | 'BINARY' | 'UTF8';
+    export type OneObjectTypeNamesAndBinary = OneObjectTypeNames | 'BLOB';
 
     /**
      * The union of all interfaces of ONE object types used by one.core and the application. The
@@ -429,11 +432,11 @@ declare module '@OneCoreTypes' {
      * @property {SHA256IdHash[]} [group] An array of ID references to Group objects. *Only
      * the latest version* of a group is granted access!
      */
-    export interface Access {
+    export interface Access<T extends HashTypeNames = any> {
         type: 'Access' | 'AccessMutable';
-        object: SHA256Hash;
-        person: SHA256IdHash[];
-        group: SHA256IdHash[];
+        object: SHA256Hash<T>;
+        person: SHA256IdHash<'Person'>[];
+        group: SHA256IdHash<'Group'>[];
     }
 
     /**
@@ -452,11 +455,11 @@ declare module '@OneCoreTypes' {
      * @property {SHA256IdHash[]} [group] An array of ID references to Group objects. *Only
      * the latest version* of a group is granted access!
      */
-    export interface IdAccess {
+    export interface IdAccess<T extends OneVersionedObjectTypeNames = any> {
         type: 'IdAccess';
-        id: SHA256IdHash;
-        person: SHA256IdHash[];
-        group: SHA256IdHash[];
+        id: SHA256IdHash<T>;
+        person: SHA256IdHash<'Person'>[];
+        group: SHA256IdHash<'Group'>[];
     }
 
     /**
@@ -529,7 +532,7 @@ declare module '@OneCoreTypes' {
         type: 'Chum';
         name: string;
         instance: [string, string];
-        person: [SHA256IdHash, undefined | SHA256IdHash];
+        person: [SHA256IdHash<'Person'>, undefined | SHA256IdHash<'Person'>];
         highestRemoteTimestamp: number;
         AtoBObjects: SHA256Hash[];
         BtoAObjects: SHA256Hash[];
@@ -574,7 +577,7 @@ declare module '@OneCoreTypes' {
     export interface Group {
         type: 'Group';
         name: string;
-        personId: SHA256IdHash[];
+        personId: SHA256IdHash<'Person'>[];
     }
 
     /**
@@ -615,9 +618,9 @@ declare module '@OneCoreTypes' {
     export interface Instance {
         type: 'Instance';
         name: string;
-        ownerId: SHA256IdHash;
-        recipe: SHA256Hash[];
-        module: SHA256Hash[];
+        ownerId: SHA256IdHash<'Person'>;
+        recipe: SHA256Hash<'Recipe'>[];
+        module: SHA256Hash<'Module'>[];
     }
 
     /**
@@ -721,7 +724,7 @@ declare module '@OneCoreTypes' {
         provides?: string[];
         requires?: string[];
         version?: string;
-        code?: SHA256Hash;
+        code?: SHA256Hash<'CLOB'>;
     }
 
     /**
@@ -912,14 +915,14 @@ declare module '@OneCoreTypes' {
         parameters: string;
         impureParam?: string;
         moduleName: string;
-        moduleHash?: SHA256Hash;
-        moduleDependency?: SHA256Hash[];
+        moduleHash?: SHA256Hash<'Module'>;
+        moduleDependency?: SHA256Hash<'Module'>[];
         namedDependency?: string[];
         // This property is not used to compute the Plan hash
         startTime?: number;
         // From here on all properties are only present in finished Plans
         endTime?: number;
-        child?: SHA256Hash[];
+        child?: SHA256Hash<'Plan'>[];
         object?: ObjectCreationResult[];
         blob?: BlobCreationResult[];
         clob?: ClobCreationResult[];
@@ -963,7 +966,7 @@ declare module '@OneCoreTypes' {
      * @property {FileCreationStatus} status - The file is new or it already existed
      */
     export interface BlobCreationResult {
-        reference: SHA256Hash;
+        reference: SHA256Hash<'BLOB'>;
         status: FileCreationStatus;
     }
 
@@ -977,7 +980,7 @@ declare module '@OneCoreTypes' {
      * @property {FileCreationStatus} status - The file is new or it already existed
      */
     export interface ClobCreationResult {
-        reference: SHA256Hash;
+        reference: SHA256Hash<'CLOB'>;
         status: FileCreationStatus;
     }
 

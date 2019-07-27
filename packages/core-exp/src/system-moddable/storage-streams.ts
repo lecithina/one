@@ -21,7 +21,7 @@ import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
  * function. When it exists and is true requests can are made for base64 streams when BLOBs are
  * requested. Unlike React Native node.js can handle binary data so this flag is unused here.
  * @static
- * @type {(boolean|undefined)}
+ * @type {boolean|undefined}
  */
 export const USE_BASE64 = undefined;
 

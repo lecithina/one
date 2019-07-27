@@ -13,16 +13,16 @@
 
 import {
     AnyObject,
-    OneObjectTypes,
     OneIdObjectTypes,
+    OneObjectTypes,
     OneVersionedObjectTypes,
-    SHA256IdHash,
-    SHA256Hash
+    SHA256Hash,
+    SHA256IdHash
 } from '@OneCoreTypes';
 import {createError} from '../errors';
-import {createCryptoHash} from '../system/crypto-helpers';
 import {BINARY} from '../object-recipes';
 import {convertObjToMicrodata} from '../object-to-microdata';
+import {createCryptoHash} from '../system/crypto-helpers';
 
 /**
  * A string constant containing the string any ONE microdata object would start with.
@@ -30,20 +30,6 @@ import {convertObjToMicrodata} from '../object-to-microdata';
  * @type {'<span itemscope itemtype="http://refin.io/'}
  */
 export const MICRODATA_START = '<span itemscope itemtype="http://refin.io/';
-
-// SPECIAL CASE: OneIdObjectTypes are allowed only when explicitly told to create the hash of an
-// ID object. That is the only case when we allow an ID object as input. The reason is that there
-// may be properties that are required on the actual object but are no ID properties, but when
-// calculating an ID hash they should be optional. However, when not calculating an ID hash the
-// given object should have all required properties and allowing an ID object would be a mistake.
-export function calculateHashOfObj(
-    obj: Readonly<OneObjectTypes | OneIdObjectTypes>,
-    makeIdObject: true
-): Promise<SHA256Hash>;
-export function calculateHashOfObj(
-    obj: Readonly<OneObjectTypes>,
-    makeIdObject?: false
-): Promise<SHA256Hash>;
 
 /**
  * Given a ONE object in JS object notation, this function converts the object to microdata
@@ -53,17 +39,14 @@ export function calculateHashOfObj(
  * @param {OneObjectTypes} obj - A ONE object in Javascript object format (if it was microdata
  * format one could calculate the hash directly). If `makeIdObject` is `true` the given object
  * can also be of type {@link OneIdObjectTypes}.
- * @param {boolean} [makeIdObject] - If set to true only rules marked as ID-object rules are
- * used, so the resulting microdata can be used to calculate an ID hash.
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash
  */
-export function calculateHashOfObj(
-    obj: Readonly<OneObjectTypes | OneIdObjectTypes>,
-    makeIdObject: boolean = false
-): Promise<SHA256Hash> {
+export function calculateHashOfObj<T extends OneObjectTypes>(
+    obj: T
+): Promise<SHA256Hash<T['type']>> {
     // This function will do the Error throwing for us if the object is not a valid ONE object
-    const microdata = convertObjToMicrodata(obj, makeIdObject);
-    return createCryptoHash(microdata);
+    const microdata = convertObjToMicrodata(obj);
+    return createCryptoHash(microdata) as Promise<SHA256Hash<T['type']>>;
 }
 
 /**
@@ -77,10 +60,12 @@ export function calculateHashOfObj(
  * object for such an object
  * @returns {Promise<SHA256IdHash>} ID hash of the given versioned ONE object
  */
-export function calculateIdHashOfObj(
-    obj: OneVersionedObjectTypes | OneIdObjectTypes
-): Promise<SHA256IdHash> {
-    return (calculateHashOfObj(obj, true) as unknown) as Promise<SHA256IdHash>;
+export function calculateIdHashOfObj<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
+    obj: T
+): Promise<SHA256IdHash<T['type']>> {
+    // This function will do the Error throwing for us if the object is not a valid ONE object
+    const microdata = convertObjToMicrodata(obj, true);
+    return (createCryptoHash(microdata) as unknown) as Promise<SHA256IdHash<T['type']>>;
 }
 
 /**
@@ -91,10 +76,10 @@ export function calculateIdHashOfObj(
  * @static
  * @param {string} microdata - A ONE microdata object, or the part of it at the beginning. Only
  * the full opening <span> tag up to and including its ">" closing character are needed and used.
- * @returns {(string|'BINARY')} The type string of the given microdata object, or 'BINARY' if the
+ * @returns {(string|'BLOB')} The type string of the given microdata object, or 'BLOB' if the
  * given string does not look like ONE object microdata
  */
-export function getTypeFromMicrodata(microdata: string): string | 'BINARY' {
+export function getTypeFromMicrodata(microdata: string): string | 'BLOB' {
     if (!microdata.startsWith(MICRODATA_START)) {
         return BINARY;
     }

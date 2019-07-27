@@ -584,14 +584,14 @@ export function listAllReverseMapNames(): Promise<string[]> {
 
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
- * object it simply returns "BINARY".
+ * object it simply returns "BLOB".
  * @static
  * @async
  * @param {SHA256Hash} hash - Hash identifying a ONE object in storage
- * @returns {Promise<string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
+ * @returns {Promise<string|'BLOB'>} The type string of the given microdata object, or 'BLOB'
  * if the given string does not look like ONE object microdata
  */
-export async function getFileType(hash: SHA256Hash): Promise<string | 'BINARY'> {
+export async function getFileType(hash: SHA256Hash): Promise<string | 'BLOB'> {
     const firstChars = await getNCharacters(hash);
     return getTypeFromMicrodata(firstChars);
 }

@@ -19,6 +19,10 @@
  * {@link util/object-find-links.module:ts.findLinkedHashesInObject|`findLinkedHashesInObject`}, the
  * Chum-sync modules
  * using this type list only those links that had to be transferred from the remote instance.
+ *
+ * **Note** that if a hash is referenced more than once it will also be included in the array
+ * for its type more than once. We decided not to filter duplicates because that would mean
+ * hiding information (how many links to the same hash there are).
  * @global
  * @typedef {object} LinkedObjectsList
  * @property {SHA256Hash[]} references - Array of SHA-256 hashes collected from {@link Reference}
@@ -32,8 +36,8 @@
 export interface LinkedObjectsList {
     references: SHA256Hash[];
     idReferences: SHA256IdHash[];
-    blobs: SHA256Hash[];
-    clobs: SHA256Hash[];
+    blobs: SHA256Hash<'BLOB'>[];
+    clobs: SHA256Hash<'CLOB'>[];
 }
 
 import {OneObjectTypes, RecipeRule, SHA256IdHash, SHA256Hash} from '@OneCoreTypes';

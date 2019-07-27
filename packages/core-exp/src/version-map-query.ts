@@ -28,7 +28,7 @@
  * @module
  */
 
-import {SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {OneVersionedObjectTypeNames, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {VersionMapEntry} from './storage';
 import {readUTF8TextFile} from './system/storage-base';
@@ -95,10 +95,10 @@ function getNthLineSerialized(idHash: SHA256IdHash, index: number = -1): Promise
  * @returns {Promise<SHA256Hash>} Returns a promise resolving with the SHA-256 object hash stored
  * for the given index
  */
-export async function getNthVersionMapHash(
-    idHash: SHA256IdHash,
+export async function getNthVersionMapHash<T extends OneVersionedObjectTypeNames>(
+    idHash: SHA256IdHash<T>,
     index: number = -1
-): Promise<SHA256Hash> {
+): Promise<SHA256Hash<T>> {
     // timestamp,Plan-hash,object-hash\n
     const entry = await getNthLineSerialized(idHash, index);
 
@@ -118,10 +118,10 @@ export async function getNthVersionMapHash(
  * version.
  * @returns {Promise<VersionMapEntry>} Returns a VersionMapEntry object
  */
-export async function getNthVersionMapEntry(
-    idHash: SHA256IdHash,
+export async function getNthVersionMapEntry<T extends OneVersionedObjectTypeNames>(
+    idHash: SHA256IdHash<T>,
     index: number = -1
-): Promise<VersionMapEntry> {
+): Promise<VersionMapEntry<T>> {
     // timestamp,Plan-hash,object-hash\n
     const entry = await getNthLineSerialized(idHash, index);
 
@@ -141,7 +141,9 @@ export async function getNthVersionMapEntry(
  * @returns {Promise<VersionMapEntry[]>} Returns a promise resolving with an array
  * of {@link VersionMapEntry} objects
  */
-export function getAllVersionMapEntries(idHash: SHA256IdHash): Promise<VersionMapEntry[]> {
+export function getAllVersionMapEntries<T extends OneVersionedObjectTypeNames>(
+    idHash: SHA256IdHash<T>
+): Promise<VersionMapEntry<T>[]> {
     return serializeWithType('VersionMap ' + idHash, async () => {
         const mapData = await readUTF8TextFile(idHash, 'version-maps');
 

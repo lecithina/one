@@ -21,7 +21,7 @@ import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
  * requested. This flag is `true` on React Native and not set (i.e. undefined) on all other
  * platforms.
  * @static
- * @type {(boolean|undefined)}
+ * @type {boolean|undefined}
  */
 export const USE_BASE64 = undefined;
 

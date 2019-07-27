@@ -34,7 +34,7 @@ import {createEventSource} from './util/event-source';
 import {calculateIdHashOfObj} from './util/object';
 import {isObject} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
-import {createVersionMapOrAppendEntryAtomic} from './version-map-updater';
+import {createVersionMapOrAppendEntry} from './version-map-updater';
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created
@@ -130,7 +130,7 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     // The reverse and version map updates are independent and can be run in parallel.
     const [, timestamp] = await Promise.all([
         referenceObjectsHandler(clonedObj, objFileWriteResult, objId),
-        createVersionMapOrAppendEntryAtomic(
+        createVersionMapOrAppendEntry(
             objId, // map filename
             planHash, // key
             objFileWriteResult.hash, // value

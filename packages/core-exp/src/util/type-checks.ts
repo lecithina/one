@@ -28,10 +28,12 @@ interface CachedRuleProperties {
 
 import {
     AnyObject,
+    HashTypeNames,
+    OneVersionedObjectTypeNames,
     Recipe,
     RecipeRule,
-    SHA256IdHash,
     SHA256Hash,
+    SHA256IdHash,
     ValueTypeStrings
 } from '@OneCoreTypes';
 import {createError} from '../errors';
@@ -177,7 +179,7 @@ export function isEncoding(thing: unknown): thing is undefined | 'base64' | 'utf
  * @param {*} thing - An argument that can be of any type
  * @returns {boolean} True if the argument is a SHA-256 lowercase hexadecimal string, false if not
  */
-export function isHash(thing: unknown): thing is SHA256Hash {
+export function isHash(thing: unknown): thing is SHA256Hash | SHA256IdHash {
     return isString(thing) && CRYPTO_HASH_RE.test(thing as string);
 }
 
@@ -189,9 +191,9 @@ export function isHash(thing: unknown): thing is SHA256Hash {
  * @returns {SHA256Hash}
  * @throws {Error}
  */
-export function ensureHash(thing: unknown): SHA256Hash {
+export function ensureHash<T extends HashTypeNames = any>(thing: unknown): SHA256Hash<T> {
     if (isHash(thing)) {
-        return thing as SHA256Hash;
+        return thing as SHA256Hash<T>;
     }
 
     throw createError('UTC-EHASH', {thing});
@@ -205,9 +207,11 @@ export function ensureHash(thing: unknown): SHA256Hash {
  * @returns {SHA256Hash}
  * @throws {Error}
  */
-export function ensureIdHash(thing: unknown): SHA256IdHash {
+export function ensureIdHash<T extends OneVersionedObjectTypeNames = any>(
+    thing: unknown
+): SHA256IdHash<T> {
     if (isHash(thing)) {
-        return (thing as unknown) as SHA256IdHash;
+        return (thing as unknown) as SHA256IdHash<T>;
     }
 
     throw createError('UTC-EHASH', {thing});

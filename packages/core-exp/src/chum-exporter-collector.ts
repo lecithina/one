@@ -54,7 +54,7 @@ export interface HashesCollectionApi {
  */
 type AccessibleObjectsEventFn = (data: AccessibleObjectsEventData) => Promise<void>;
 
-import {OneObjectTypeNamesAndBinaryAndUTF8, SHA256Hash} from '@OneCoreTypes';
+import {SHA256Hash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {AccessibleObjectsEventData, AccessibleObjectsList, MESSAGE_TYPES} from './chum-base';
 import {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects';
@@ -276,11 +276,7 @@ export function createChumExporterCollector(
             return;
         }
 
-        collectedHashes.push([
-            data.hash,
-            data.obj.type as OneObjectTypeNamesAndBinaryAndUTF8,
-            data.hashesForIdReferences
-        ]);
+        collectedHashes.push([data.hash, data.obj.type, data.hashesForIdReferences]);
 
         // The iterator does not (cannot) descend into BLOB/CLOB links and the version map updates
         // also only yield the object itself. That means BLOB links (i.e. everything that is not
