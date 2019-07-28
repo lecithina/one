@@ -47,7 +47,7 @@ const testMicrodata = [
     '</span>'
 ].join('');
 
-let testMicrodataHash: SHA256Hash;
+let testMicrodataHash: SHA256Hash<'OneTest$Email'>;
 
 const refTestObj: OneTest$ReferenceTest = {
     type: 'OneTest$ReferenceTest',
@@ -83,7 +83,7 @@ describe('Object find references tests', () => {
 
         addTestTypes();
 
-        testMicrodataHash = await createCryptoHash(testMicrodata);
+        testMicrodataHash = (await createCryptoHash(testMicrodata)) as SHA256Hash<'OneTest$Email'>;
 
         files[testMicrodataHash] = testMicrodata;
     });

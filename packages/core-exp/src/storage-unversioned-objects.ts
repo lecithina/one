@@ -107,12 +107,14 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
  * file referenced by "hash" - if possible. The promise is rejected with an Error whose name
  * property is set to "FileNotFoundError" if the object does not exist.
  */
-export async function getObject(hash: SHA256Hash): Promise<OneObjectTypes> {
+export async function getObject<T extends OneObjectTypeNames>(
+    hash: SHA256Hash<T>
+): Promise<OneObjectInterfaces[T]> {
     // Only the asynchronous function is inside the try block, convertObjToMicrodata() is
     // not because it is synchronous and if function throws it already produces a full stack
     // trace that we don't want to add anything to.
     const microdata = await readUTF8TextFile(hash);
-    return convertMicrodataToObject(microdata);
+    return convertMicrodataToObject(microdata) as OneObjectInterfaces[T];
 }
 
 // OVERLOADED DEFINITIONS for this functions different parameter options
@@ -146,7 +148,10 @@ export function getObjectWithType<K extends OneObjectTypeNames>(
  * property is set to "FileNotFoundError" if the object does not exist, or with a Error if it
  * is of the wrong type.
  */
-export async function getObjectWithType(hash: SHA256Hash, type: any | any[] = '*'): Promise<any> {
+export async function getObjectWithType<T extends OneObjectTypeNames>(
+    hash: SHA256Hash<T>,
+    type: T | T[] | '*' = '*'
+): Promise<any> {
     // Only the asynchronous function is inside the try block, microdata-to-object.js's
     // convertMicrodataToObject() is not because it is synchronous and if function throws it
     // already produces a full stack trace that we don't want to add anything to.

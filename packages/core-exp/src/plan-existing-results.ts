@@ -10,7 +10,13 @@
  * @module
  */
 
-import {ObjectCreationResult, OneUnversionedObjectTypes, Plan, SHA256Hash} from '@OneCoreTypes';
+import {
+    ObjectCreationResult,
+    Plan,
+    SHA256Hash,
+    OneUnversionedObjectTypeNames,
+    OneVersionedObjectTypeNames
+} from '@OneCoreTypes';
 import {createError} from './errors';
 import {ensureVersionedObjectTypeName, isVersionedObjectType} from './object-recipes';
 import {PlanReturnTypeMany, PlanResult} from './plan';
@@ -36,12 +42,12 @@ import {createVersionMapOrAppendEntry} from './version-map-updater';
  * the object instead of the object itself
  * @returns {Promise<UnversionedObjectResult>}
  */
-async function createPreviousUnversionedObjectResult(
-    previousResult: ObjectCreationResult
+async function createPreviousUnversionedObjectResult<T extends OneUnversionedObjectTypeNames>(
+    previousResult: ObjectCreationResult<T>
 ): Promise<UnversionedObjectResult> {
     // Type cast: We presume without check that this is an unversioned object, because we got
     // the hash from the list of unversioned results in the Plan object
-    const obj = (await getObject(previousResult.reference)) as OneUnversionedObjectTypes;
+    const obj = await getObject(previousResult.reference);
 
     const objCreationResult: UnversionedObjectResult = {
         obj,
@@ -71,9 +77,9 @@ async function createPreviousUnversionedObjectResult(
  * @param {VersionMapUpdatePolicy} versionMapPolicy
  * @returns {Promise<VersionedObjectResult>}
  */
-async function createPreviousVersionedObjectCreation(
-    previousResult: ObjectCreationResult,
-    planHash: SHA256Hash,
+async function createPreviousVersionedObjectCreation<T extends OneVersionedObjectTypeNames>(
+    previousResult: ObjectCreationResult<T>,
+    planHash: SHA256Hash<'Plan'>,
     versionMapPolicy: VersionMapUpdatePolicy
 ): Promise<VersionedObjectResult> {
     // For static type analysis, which assumes the "previousResult" object could be mutated by the
@@ -134,7 +140,7 @@ async function createPreviousVersionedObjectCreation(
  * @returns {Promise<PlanResult>}
  */
 export async function handleExistingPurePlan<M extends string>(
-    planHash: SHA256Hash,
+    planHash: SHA256Hash<'Plan'>,
     planObj: Plan,
     {versionMapPolicy = {}}: PlanOptions
 ): Promise<PlanResult<M>> {
@@ -154,8 +160,14 @@ export async function handleExistingPurePlan<M extends string>(
             return isVersionedObjectType(previousResult.type)
                 ? // The 2nd and 3rd parameter are used to also update the version map
                   // if the policy says that it should be updated.
-                  createPreviousVersionedObjectCreation(previousResult, planHash, versionMapPolicy)
-                : createPreviousUnversionedObjectResult(previousResult);
+                  createPreviousVersionedObjectCreation(
+                      previousResult as ObjectCreationResult<OneVersionedObjectTypeNames>,
+                      planHash,
+                      versionMapPolicy
+                  )
+                : createPreviousUnversionedObjectResult(previousResult as ObjectCreationResult<
+                      OneUnversionedObjectTypeNames
+                  >);
         }
 
         throw createError('PER-EPP3', {planHash, objHash});

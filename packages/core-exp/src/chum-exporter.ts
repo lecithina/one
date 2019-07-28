@@ -25,7 +25,7 @@
  */
 export interface ChumExporterOptions {
     WebsocketObj: WebsocketPromisifierAPI;
-    logRemotePersonIdHash: (idHash: SHA256IdHash) => void;
+    logRemotePersonIdHash: (idHash: SHA256IdHash<'Person'>) => void;
     logSentObject: (hash: SHA256Hash) => void;
     logSentBlob: (hash: SHA256Hash) => void;
     logError: (error: Error) => void;
@@ -133,7 +133,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
 
     // Tracks the results of the authentication service function called by the remote instance.
     // The authentication either ends in failure or with an authenticated Person ID hash.
-    const authenticationTracker = createTrackingPromise<SHA256IdHash>();
+    const authenticationTracker = createTrackingPromise<SHA256IdHash<'Person'>>();
 
     // End conditions #1 or #4 - Authentication errors are exporter errors
     authenticationTracker.promise.catch((err: Error): void => {

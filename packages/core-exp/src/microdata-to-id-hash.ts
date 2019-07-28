@@ -11,7 +11,12 @@
  * @module
  */
 
-import {OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {
+    OneObjectTypeNames,
+    OneVersionedObjectTypeNames,
+    SHA256Hash,
+    SHA256IdHash
+} from '@OneCoreTypes';
 import {createError} from './errors';
 import {ParseContext, parseHeader} from './microdata-to-object';
 import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
@@ -145,9 +150,9 @@ function findLastArrayIdPropItem(
  * @returns {(undefined|string)} Returns the ONE object microdata string of the ID object or
  * `undefined` if the object is not a versioned object and no ID object can be built
  */
-export function extractIdObject<T extends OneObjectTypes>(
+export function extractIdObject<T extends OneObjectTypeNames>(
     microdata: string,
-    expectedType: T['type'] | '*' | Array<T['type']> = '*'
+    expectedType: T | '*' | T[] = '*'
 ): void | string {
     const parseContext: ParseContext = {
         html: microdata,
@@ -264,18 +269,18 @@ export function extractIdObject<T extends OneObjectTypes>(
  * @static
  * @async
  * @param {SHA256Hash} hash
- * @param {(OneObjectTypeNames|ypeNames[])} [expectedType] - An optional expected
- * type or an array of expected type names which if not matched by the microdata leads to a
- * `Error` when attempting to parse the microdata. Leaving this parameter undefined or
- * setting it to '*' disables the type check.
+ * @param {(OneObjectTypeNames|ypeNames[])} [expectedType] - An optional expected type or an
+ * array of expected type names which if not matched by the microdata leads to a `Error` when
+ * attempting to parse the microdata. Leaving this parameter undefined or setting it to '*'
+ * disables the type check.
  * @returns {Promise<undefined|SHA256Hash>} Returns undefined if the hash points to an
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
  * hash if it is a versioned object.
  */
-export async function calculateIdHash<T extends OneObjectTypes>(
-    hash: SHA256Hash,
-    expectedType: T['type'] | '*' | Array<T['type']> = '*'
-): Promise<undefined | SHA256IdHash> {
+export async function calculateIdHash<T extends OneVersionedObjectTypeNames>(
+    hash: SHA256Hash<T>,
+    expectedType: T | '*' | T[] = '*'
+): Promise<undefined | SHA256IdHash<T>> {
     const microdata = await readUTF8TextFile(hash);
 
     // Note that this function has a cheap early exit if the detected type is not a versioned object
@@ -285,5 +290,5 @@ export async function calculateIdHash<T extends OneObjectTypes>(
         return;
     }
 
-    return ((await createCryptoHash(idObjectMicrodata)) as unknown) as SHA256IdHash;
+    return ((await createCryptoHash(idObjectMicrodata)) as unknown) as SHA256IdHash<T>;
 }

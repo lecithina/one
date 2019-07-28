@@ -7,7 +7,8 @@ import {
     OneTest$TestVersioned,
     OneTest$VersionedReferenceTest,
     Instance,
-    Person
+    Person,
+    SHA256Hash
 } from '@OneCoreTypes';
 import {expect} from 'chai';
 import * as MicrodataToIdHash from '../lib/microdata-to-id-hash';
@@ -157,14 +158,16 @@ describe('Microdata to ID-hash tests', () => {
             idHashOrig[i] = await ObjectUtils.calculateIdHashOfObj(testObjs[i].obj as any);
 
             // These are the hashes from the tested module
-            idHashToTest[i] = await MicrodataToIdHash.calculateIdHash(testObjs[i].hash);
+            idHashToTest[i] = await MicrodataToIdHash.calculateIdHash(testObjs[i]
+                .hash as SHA256Hash<any>);
 
             expect(idHashOrig[i]).to.equal(idHashToTest[i]);
         }
     });
 
     it('should return undefined for unversioned objects', async () => {
-        const idHash1 = await MicrodataToIdHash.calculateIdHash(testObjs[testObjs.length - 1].hash);
+        const idHash1 = await MicrodataToIdHash.calculateIdHash(testObjs[testObjs.length - 1]
+            .hash as SHA256Hash<any>);
         expect(idHash1).to.be.undefined;
     });
 

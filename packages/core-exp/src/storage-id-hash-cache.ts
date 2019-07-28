@@ -85,7 +85,7 @@ export function setIdHash(hash: SHA256Hash, idHash: null | SHA256IdHash): void {
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
  * hash if it is a versioned object.
  */
-export async function getIdHash(hash: SHA256Hash): Promise<undefined | SHA256IdHash> {
+export async function getIdHash(hash: SHA256Hash<any>): Promise<undefined | SHA256IdHash> {
     const cachedIdHash = idHashCache.get(hash);
 
     if (cachedIdHash !== undefined) {

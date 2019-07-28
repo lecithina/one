@@ -34,13 +34,20 @@
  * hash links to CLOB files
  */
 export interface LinkedObjectsList {
-    references: SHA256Hash[];
-    idReferences: SHA256IdHash[];
+    references: SHA256Hash<OneObjectTypeNames>[];
+    idReferences: SHA256IdHash<OneVersionedObjectTypeNames>[];
     blobs: SHA256Hash<'BLOB'>[];
     clobs: SHA256Hash<'CLOB'>[];
 }
 
-import {OneObjectTypes, RecipeRule, SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
+import {
+    OneObjectTypes,
+    RecipeRule,
+    SHA256IdHash,
+    SHA256Hash,
+    OneObjectTypeNames,
+    OneVersionedObjectTypeNames
+} from '@OneCoreTypes';
 import {getRecipe, resolveRuleInheritance} from '../object-recipes';
 
 /**
