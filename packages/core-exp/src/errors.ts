@@ -31,17 +31,7 @@ const ERRORS = {
         'Actual error message below:\n\n' +
         '$msg`;\n',
 
-    'ACC-CP1':
-        '"mode" must be set and have value Storage.SET_ACCESS_MODE.[ADD|REPLACE]; ' +
-        'Set-Access request: $accessRequest',
-    'ACC-CP2': 'No object or ID reference is provided',
-    'ACC-CP3': 'Only one of object or ID reference can be provided',
-    'ACC-CP4':
-        ' "person" and "group" parameters must be arrays of ID reference objects; ' +
-        'Set-Access request: $accessRequest',
-    'ACC-SA1':
-        'SetAccessParam: Only and exactly one of "object" or "id" must be set; $accessRequest',
-    'ACC-SA2': 'SetAccessParam param: neither "object" nor "id" are set',
+    'ACC-CP1': 'Invalid Set-Access request parameters: $accessRequest',
 
     'CEC-SAOE1': 'Expected undefined, got $response',
     'CES-AUTH': 'Cannot authenticate $personIdHash because $reason',

@@ -394,7 +394,9 @@ describe('Object to Microdata conversion tests', () => {
         const microdata = convertObjToMicrodata({
             type: 'Instance',
             name: 'test',
-            ownerId: 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' as SHA256IdHash,
+            ownerId: 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' as SHA256IdHash<
+                any
+            >,
             module: [],
             recipe: []
         });

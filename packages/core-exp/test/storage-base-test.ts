@@ -461,7 +461,9 @@ describe('Storage base test', () => {
         object: [
             {
                 type: 'Person',
-                reference: '2222222222222222222222222222222222222222222222222222222222222222' as SHA256Hash,
+                reference: '2222222222222222222222222222222222222222222222222222222222222222' as SHA256Hash<
+                    any
+                >,
                 status: 'new',
                 timestamp: 0
             }
@@ -489,7 +491,7 @@ describe('Storage base test', () => {
 
     it('should FAIL to load a non-existing object', async () => {
         expect(
-            await getObject('INVALID HASH' as SHA256Hash).catch((err: any) => ({
+            await getObject('INVALID HASH' as SHA256Hash<any>).catch((err: any) => ({
                 isFileNotFoundError: err.name === 'FileNotFoundError'
             }))
         ).to.deep.equal({isFileNotFoundError: true});

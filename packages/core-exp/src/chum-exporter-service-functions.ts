@@ -71,7 +71,7 @@ const MessageBus = createMessageBus('chum-exporter-service-functions');
  * authentication of the remote Chum importer
  */
 export function createAuthenticateFn(
-    onAuthenticated: (personIdHash: SHA256IdHash) => void
+    onAuthenticated: (personIdHash: SHA256IdHash<'Person'>) => void
 ): AuthenticateFn {
     return async (
         data: unknown, // expecting SHA256Hash (Person ID hash)

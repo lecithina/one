@@ -340,7 +340,7 @@ export function createFindAccessibleObjects(
     WebsocketObj: WebsocketPromisifierAPI,
     addAccessibleHashToCache: (hash: SHA256Hash) => boolean,
     subscribeToOnAcknowledgeMsg: (fn: (a: number, b: number) => void) => void,
-    personIdUsedByRemote: SHA256IdHash,
+    personIdUsedByRemote: SHA256IdHash<'Person'>,
     exporterTracker: TrackingPromiseObj<void>,
     findObjectsTracker: TrackingPromiseObj<void>,
     logError: (error: Error) => void

@@ -130,7 +130,7 @@ receptive fields are required.</p>
 
         const [idx1, idx2] = blob1Result.hash < blob2Result.hash ? [0, 1] : [1, 0];
 
-        const attachments: SHA256Hash[] = [blob1Result.hash, blob2Result.hash];
+        const attachments = [blob1Result.hash, blob2Result.hash];
 
         objCreationResults.push(
             await WriteStorage.storeVersionedObject({

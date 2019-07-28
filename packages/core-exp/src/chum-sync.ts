@@ -89,7 +89,7 @@ export interface ChumSyncOptions {
     chumName: string;
     localInstanceName: string;
     remoteInstanceName: string;
-    personIdForAuthAtRemote: SHA256IdHash;
+    personIdForAuthAtRemote: SHA256IdHash<'Person'>;
     secretForAuthAtRemote: SHA256Hash;
     keepRunning?: boolean;
     maxNotificationDelay?: number;
@@ -253,7 +253,7 @@ export async function createObjects(
     // Result of the authentication service. The reason we want to get this right away instead
     // of letting the exporter return it at the end is in case of an error in the exporter
     // between now and then we already have that piece of data.
-    function logRemotePersonIdHash(idHash: SHA256IdHash): void {
+    function logRemotePersonIdHash(idHash: SHA256IdHash<'Person'>): void {
         chumObj.person[1] = idHash;
     }
 

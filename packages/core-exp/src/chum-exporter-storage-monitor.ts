@@ -25,7 +25,7 @@
 export interface StorageMonitorOptions {
     keepRunning: boolean;
     onError: (err: Error) => void;
-    personIdUsedByRemote: SHA256IdHash;
+    personIdUsedByRemote: SHA256IdHash<'Person'>;
     isMonitoredIdHash: (hash: SHA256IdHash) => boolean;
     processAccessObjData: ProcessAccessObjsDataFn;
     onIteratorObject: HashesCollectorFn;
@@ -84,7 +84,7 @@ const MessageBus = createMessageBus('chum-exporter-find-objects');
  * updates
  */
 function createOnNewGroupObjectFn(
-    personIdUsedByRemote: SHA256IdHash,
+    personIdUsedByRemote: SHA256IdHash<'Person'>,
     processAccessObjData: ProcessAccessObjsDataFn
 ): ProcessNewGroupObjFn {
     return async (newGroupObjectData: Readonly<VersionedObjectResult<Group>>): Promise<void> => {
@@ -110,7 +110,7 @@ function createOnNewGroupObjectFn(
  * updates
  */
 function createOnNewAccessObjectFn(
-    personIdUsedByRemote: SHA256IdHash,
+    personIdUsedByRemote: SHA256IdHash<'Person'>,
     processAccessObjData: ProcessAccessObjsDataFn
 ): ProcessNewAccessObjFn {
     return async (

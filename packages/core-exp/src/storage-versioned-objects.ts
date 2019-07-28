@@ -11,6 +11,7 @@
  */
 
 import {
+    OneIdObjectInterfaces,
     OneIdObjectTypes,
     OneVersionedObjectInterfaces,
     OneVersionedObjectTypeNames,
@@ -88,7 +89,7 @@ export const onVersionedObj = versionedObjEvent.consumer;
  */
 export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     obj: T,
-    planHash: SHA256Hash,
+    planHash: SHA256Hash<'Plan'>,
     versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
 ): Promise<VersionedObjectResult<T>> {
     if (!isObject(obj)) {
@@ -155,20 +156,20 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 // OVERLOADED DEFINITIONS for this functions different parameter options
 export function getObjectByIdHash(idHash: SHA256IdHash): Promise<VersionedObjectResult>;
 export function getObjectByIdHash(
-    idHash: SHA256IdHash,
+    idHash: SHA256IdHash<OneVersionedObjectTypeNames>,
     type: '*',
     index?: number
 ): Promise<VersionedObjectResult>;
-export function getObjectByIdHash<K extends OneVersionedObjectTypeNames>(
-    idHash: SHA256IdHash,
-    type: K,
+export function getObjectByIdHash<T extends OneVersionedObjectTypeNames>(
+    idHash: SHA256IdHash<T>,
+    type: T,
     index?: number
-): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[K]>>;
-export function getObjectByIdHash<K extends OneVersionedObjectTypeNames>(
-    idHash: SHA256IdHash,
-    type: K[],
+): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T]>>;
+export function getObjectByIdHash<T extends OneVersionedObjectTypeNames>(
+    idHash: SHA256IdHash<T>,
+    type: T[],
     index?: number
-): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[K]>>;
+): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T]>>;
 
 /**
  * Returns the latest version of the object specified by the ID hash or the version specified by
@@ -240,12 +241,14 @@ export async function getObjectByIdObj<T extends OneIdObjectTypes>(
  * property is set to "FileNotFoundError" if the object does not exist, or with a Error if it
  * is of the wrong type.
  */
-export async function getObjectByIdObj<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
-    obj: T,
+export async function getObjectByIdObj<
+    T extends OneVersionedObjectTypeNames & keyof OneIdObjectInterfaces
+>(
+    obj: OneVersionedObjectInterfaces[T] | OneIdObjectInterfaces[T],
     index: number = -1
-): Promise<VersionedObjectResult> {
-    const idHash = await calculateIdHashOfObj(obj);
-    return await getObjectByIdHash(idHash, obj.type, index);
+): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T]>> {
+    const idHash = (await calculateIdHashOfObj(obj)) as SHA256IdHash<T>;
+    return await getObjectByIdHash(idHash, obj.type as T, index);
 }
 
 /**
@@ -263,12 +266,14 @@ export async function getObjectByIdObj<T extends OneVersionedObjectTypes | OneId
  * from the contents of the file referenced by "hash" - if possible. The promise is rejected with
  * an Error whose name property is set to "FileNotFoundError" if the object does not exist.
  */
-export async function getVersionedObjectByHash(hash: SHA256Hash): Promise<OneVersionedObjectTypes> {
+export async function getVersionedObjectByHash<T extends OneVersionedObjectTypeNames>(
+    hash: SHA256Hash<T>
+): Promise<OneVersionedObjectInterfaces[T]> {
     const obj = await getObject(hash);
 
     if (isVersionedObject(obj)) {
         return obj;
     }
 
-    throw createError('SVO-GET1', {hash, type: obj.type});
+    throw createError('SVO-GET1', {hash, type: (obj as any).type});
 }

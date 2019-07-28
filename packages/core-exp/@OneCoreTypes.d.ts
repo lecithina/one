@@ -24,7 +24,7 @@ declare module '@OneCoreTypes' {
         T extends OneUnversionedObjectTypes = OneUnversionedObjectTypes
     > {
         readonly obj: T;
-        hash: SHA256Hash;
+        hash: SHA256Hash<T['type']>;
         idHash?: void;
         status: FileCreationStatus;
         timestamp?: void;
@@ -32,8 +32,8 @@ declare module '@OneCoreTypes' {
 
     interface VersionedObjectResult<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> {
         readonly obj: T;
-        hash: SHA256Hash;
-        idHash: SHA256IdHash;
+        hash: SHA256Hash<T['type']>;
+        idHash: SHA256IdHash<T['type']>;
         status: FileCreationStatus;
         timestamp: undefined | number;
     }
@@ -44,7 +44,7 @@ declare module '@OneCoreTypes' {
      * @global
      * @typedef {string} SHA256Hash
      */
-    export type SHA256Hash<T extends HashTypeNames = any> = string & {_: 'SHA256Hash'; type: T};
+    export type SHA256Hash<T extends HashTypeNames = HashTypeNames> = string & {_: 'SHA256Hash'; type: T};
 
     /**
      * (Simulated) opaque type name alias for strings that are SHA-256 hashes _pointing to ID
@@ -53,7 +53,7 @@ declare module '@OneCoreTypes' {
      * @typedef {string} SHA256IdHash
      */
     export type SHA256IdHash<
-        T extends OneVersionedObjectTypeNames = any
+        T extends OneVersionedObjectTypeNames = OneVersionedObjectTypeNames
     > = string & {
         _: 'SHA256IdHash';
         type: T;
@@ -432,7 +432,7 @@ declare module '@OneCoreTypes' {
      * @property {SHA256IdHash[]} [group] An array of ID references to Group objects. *Only
      * the latest version* of a group is granted access!
      */
-    export interface Access<T extends HashTypeNames = any> {
+    export interface Access<T extends OneObjectTypeNames = OneObjectTypeNames> {
         type: 'Access' | 'AccessMutable';
         object: SHA256Hash<T>;
         person: SHA256IdHash<'Person'>[];
@@ -455,7 +455,7 @@ declare module '@OneCoreTypes' {
      * @property {SHA256IdHash[]} [group] An array of ID references to Group objects. *Only
      * the latest version* of a group is granted access!
      */
-    export interface IdAccess<T extends OneVersionedObjectTypeNames = any> {
+    export interface IdAccess<T extends OneVersionedObjectTypeNames = OneVersionedObjectTypeNames> {
         type: 'IdAccess';
         id: SHA256IdHash<T>;
         person: SHA256IdHash<'Person'>[];
@@ -948,8 +948,8 @@ declare module '@OneCoreTypes' {
      * @property {number} [timestamp] - Timestamp of the version map entry, if this is data for a
      * versioned object
      */
-    export interface ObjectCreationResult {
-        reference: SHA256Hash;
+    export interface ObjectCreationResult<T extends OneObjectTypeNames = OneObjectTypeNames> {
+        reference: SHA256Hash<T>;
         type: OneObjectTypeNames;
         status: FileCreationStatus;
         idHash?: void | SHA256IdHash;

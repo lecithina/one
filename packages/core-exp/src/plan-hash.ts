@@ -30,7 +30,7 @@ import {createCryptoHash} from './system/crypto-helpers';
  * @param {Plan} plan
  * @returns {Promise<SHA256Hash>} Hash under which a Plan object is stored
  */
-export function calculatePlanHash(plan: Plan): Promise<SHA256Hash> {
+export function calculatePlanHash(plan: Plan): Promise<SHA256Hash<'Plan'>> {
     return createCryptoHash(
         '<span itemscope itemtype="http://refin.io/Plan">' +
             // INPUT PARAMETERS
@@ -60,5 +60,5 @@ export function calculatePlanHash(plan: Plan): Promise<SHA256Hash> {
                       .map(dep => `<span itemprop="namedDependency">${dep}</span>`)
                       .join('')) +
             '</span>'
-    );
+    ) as Promise<SHA256Hash<'Plan'>>;
 }

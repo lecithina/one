@@ -780,15 +780,18 @@ export function parseObject(
 
 // OVERLOADED DEFINITIONS for this functions different parameter options
 export function convertMicrodataToObject(html: string): OneObjectTypes;
-export function convertMicrodataToObject(html: string, expectedType: '*'): OneObjectTypes;
-export function convertMicrodataToObject<K extends OneObjectTypeNames>(
+export function convertMicrodataToObject<T extends OneObjectTypeNames>(
     html: string,
-    expectedType: K
-): OneObjectInterfaces[K];
-export function convertMicrodataToObject<K extends OneObjectTypeNames>(
+    expectedType: T
+): OneObjectInterfaces[T];
+export function convertMicrodataToObject<T extends OneObjectTypeNames>(
     html: string,
-    expectedType: K[]
-): OneObjectInterfaces[K];
+    expectedType: T[]
+): OneObjectInterfaces[T];
+export function convertMicrodataToObject<T extends OneObjectTypeNames>(
+    html: string,
+    expectedType: T | T[] | '*'
+): OneObjectTypes;
 
 /**
  * Convert the microdata representation of a ONE object to Javascript using the rules in
