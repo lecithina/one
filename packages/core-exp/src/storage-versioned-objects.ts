@@ -119,7 +119,7 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     // adding a useless I/O call when we get the exact same information when we try to write to
     // it anyway. We don't tell storeUTF8Clob() to ignore EEXIST errors because when an object
     // already exists we don't want to update the version map, but we simply do nothing.
-    const objFileWriteResult = await storeUTF8Clob(objMicrodata);
+    const objFileWriteResult = await storeUTF8Clob<T['type']>(objMicrodata);
 
     // Optional, an optimization. If we don't put it into the cache and it is queried it would
     // have to be loaded from storage and calculated. We assume that there is a significant

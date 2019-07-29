@@ -14,13 +14,12 @@ import {
     createSingleObjectThroughPurePlan,
     readUTF8TextFile,
     AnyObjectCreation,
-    FileCreation,
     UnversionedObjectResult,
     VERSION_UPDATES,
     VersionedObjectResult,
     WriteStorageApi
 } from '../lib/storage';
-import {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common';
+import {SimpleReadStream} from '../lib/storage-base-common';
 
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as StorageBase from '../lib/system/storage-base';
@@ -43,7 +42,7 @@ const identity = {
  * @param {SHA256Hash} hash
  * @returns {Promise<string>}
  */
-function readBlobAsBase64(hash: SHA256Hash): Promise<string> {
+function readBlobAsBase64(hash: SHA256Hash<'BLOB'>): Promise<string> {
     return new Promise((resolve, reject) => {
         const stream: SimpleReadStream<'base64'> = createFileReadStream(hash, 'base64');
 
@@ -63,7 +62,7 @@ const moduleCodeForExploderTestFileCreation =
 
 module.exports.createObjects = ` +
     async function(WriteStorage: WriteStorageApi) {
-        const clobResult: FileCreation = await WriteStorage.storeUTF8Clob(
+        const clobResult = await WriteStorage.storeUTF8Clob(
             `
 <h2>5.3 Somatosensory Neurons have Receptive Fields</h2>h2>
 
@@ -87,7 +86,7 @@ receptive fields are required.</p>
 `.repeat(5)
         );
 
-        const blob1Stream: SimpleWriteStream = WriteStorage.createFileWriteStream();
+        const blob1Stream = WriteStorage.createFileWriteStream();
         blob1Stream.promise.catch(err => console.log(err));
 
         for (let i = 0; i < 10; i++) {

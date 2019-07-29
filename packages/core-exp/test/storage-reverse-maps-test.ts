@@ -194,22 +194,22 @@ describe('Storage reverse map test', () => {
 
         const actualObjects = new Map(
             (await Promise.all(
-                filesAfterPlan.map(
-                    async (file: SHA256Hash): Promise<string | ArrayBuffer> => {
-                        // This also reads the two BLOB objects as text, which on the browser
-                        // platform leads to an error because there BLOBs are stored as
-                        // ArrayBuffers in IndexedDB, so we won't get a string back.
-                        try {
-                            return await StorageBase.readUTF8TextFile(file);
-                        } catch (err) {
-                            if (err.message.startsWith('Requested file is not a string')) {
-                                return readBlobAsArrayBuffer(file);
-                            }
-
-                            throw err;
+                filesAfterPlan.map(async file => {
+                    // This also reads the two BLOB objects as text, which on the browser
+                    // platform leads to an error because there BLOBs are stored as
+                    // ArrayBuffers in IndexedDB, so we won't get a string back.
+                    try {
+                        return await StorageBase.readUTF8TextFile(file);
+                    } catch (err) {
+                        // On browsers with files stored in IndexedDB as either string or
+                        // ArrayBuffer
+                        if (err.message.startsWith('Requested file is not a string')) {
+                            return readBlobAsArrayBuffer(file as SHA256Hash<'BLOB'>);
                         }
+
+                        throw err;
                     }
-                )
+                })
             )).map((obj, index) => [filesAfterPlan[index], obj])
         );
 

@@ -21,13 +21,19 @@ export type ChumOnAuthenticatedOpts = {
     authenticationTracker: TrackingPromiseObj<SHA256IdHash<'Person'>>;
     findObjectsTracker: TrackingPromiseObj<void>;
     exporterStats: ExporterStats;
-    logSentObject: (hash: SHA256Hash) => void;
-    logSentBlob: (hash: SHA256Hash) => void;
+    logSentObject: (hash: SHA256Hash<OneObjectTypeNames>) => void;
+    logSentBlob: (hash: SHA256Hash<'BLOB' | 'CLOB'>) => void;
     logError: (error: Error) => void;
     localKeepRunningSetting: boolean;
 };
 
-import {AnyFunction, SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
+import {
+    AnyFunction,
+    SHA256IdHash,
+    SHA256Hash,
+    OneObjectTypeNames,
+    HashTypeNames
+} from '@OneCoreTypes';
 import {MESSAGE_TYPES} from './chum-base';
 import {ExporterStats} from './chum-exporter';
 import {createFindAccessibleObjects} from './chum-exporter-find-objects';
@@ -85,10 +91,10 @@ export function createOnAuthenticatedFn({
         // actual core function, to determine if a given has is accessible (Map's has(hash)
         // function is used). 2. The boolean value is set to false initially and indicates whether
         // the remote instance acknowledged processing this hash.
-        const accessibleHashes: Map<SHA256Hash, boolean> = new Map();
+        const accessibleHashes: Map<SHA256Hash<HashTypeNames>, boolean> = new Map();
 
         // Returns a boolean indicating whether or not the hash was added
-        function addAccessible(hash: SHA256Hash): boolean {
+        function addAccessible(hash: SHA256Hash<HashTypeNames>): boolean {
             // Duplicates are possible because the object graph iterator only prevents duplicates
             // within each graph, but a new iterator is created for each Access[Mutable] object, and
             // the object graphs they point to may overlap
@@ -101,11 +107,11 @@ export function createOnAuthenticatedFn({
             return true; // Hash was added
         }
 
-        function getAccessibleHashStatus(hash: SHA256Hash): void | boolean {
+        function getAccessibleHashStatus(hash: SHA256Hash<HashTypeNames>): void | boolean {
             return accessibleHashes.get(hash);
         }
 
-        function addUnacknowledged(hash: SHA256Hash): void {
+        function addUnacknowledged(hash: SHA256Hash<HashTypeNames>): void {
             exporterStats.sentWaitingForImporterAck.add(hash);
         }
 
@@ -128,20 +134,20 @@ export function createOnAuthenticatedFn({
             onAckSubscribers.add(fn);
         }
 
-        function onAcknowledgeMsg(hashesAcknowledgedByRemote: ReadonlyArray<SHA256Hash>): void {
+        function onAcknowledgeMsg(hashesAcknowledgedByRemote: SHA256Hash<HashTypeNames>[]): void {
             MessageBus.send(
                 'log',
                 'onAcknowledgeMsg: [' + hashesAcknowledgedByRemote.join(',') + ']'
             );
 
-            hashesAcknowledgedByRemote.forEach((hash: SHA256Hash): void => {
+            hashesAcknowledgedByRemote.forEach(hash => {
                 exporterStats.sentWaitingForImporterAck.delete(hash);
                 accessibleHashes.set(hash, true);
 
                 exporterStats.nrOfAcknowledged += 1;
 
                 // Inform subscribers about how many entries there still are
-                onAckSubscribers.forEach((fn: (a: number, b: number) => void): void =>
+                onAckSubscribers.forEach(fn =>
                     fn(
                         exporterStats.nrOfAccessible - exporterStats.nrOfAcknowledged,
                         exporterStats.sentWaitingForImporterAck.size

@@ -197,7 +197,7 @@ export async function initInstance({
  * and the new Recipe objects
  */
 export async function registerRecipes(
-    recipes: ReadonlyArray<Recipe>,
+    recipes: Recipe[],
     WriteAPI?: WriteStorageApi
 ): Promise<PlanReturnTypeMany<'@one/instance-updater'>> {
     if (!INSTANCE || !INSTANCE.recipe) {

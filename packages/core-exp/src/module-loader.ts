@@ -73,7 +73,7 @@ const MessageBus = createMessageBus('module-loader');
  * @private
  * @type {Map<SHA256Hash,Promise<ModuleCreationObj>>}
  */
-const scriptLoaderCache: Map<SHA256Hash, Promise<ModuleCreationObj>> = new Map();
+const scriptLoaderCache: Map<SHA256Hash<'CLOB'>, Promise<ModuleCreationObj>> = new Map();
 
 /**
  * @private
@@ -138,7 +138,7 @@ export function requireModule(name: string): unknown {
  * @returns {Promise<ModuleCreationObj>}
  */
 async function loadAndCompile(
-    moduleCodeHash: SHA256Hash,
+    moduleCodeHash: SHA256Hash<'CLOB'>,
     moduleName: string
 ): Promise<ModuleCreationObj> {
     const code = await readUTF8TextFile(moduleCodeHash);
@@ -198,7 +198,7 @@ async function loadAndCompile(
  * @returns {Promise<ModuleCreationObj>} Returns a promise that resolves with the Module object
  */
 async function loadScript(
-    moduleCodeHash: SHA256Hash,
+    moduleCodeHash: SHA256Hash<'CLOB'>,
     moduleName: string
 ): Promise<ModuleCreationObj> {
     const cached = scriptLoaderCache.get(moduleCodeHash);

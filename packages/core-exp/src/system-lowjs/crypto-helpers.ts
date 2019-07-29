@@ -10,7 +10,7 @@
  * @module
  */
 
-import {SHA256Hash} from '@OneCoreTypes';
+import {OneObjectTypeNames, SHA256Hash} from '@OneCoreTypes';
 import {createHash, randomBytes} from 'crypto';
 import {createError} from '../errors';
 
@@ -23,10 +23,12 @@ import {createError} from '../errors';
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
  * input string
  */
-export function createCryptoHash(s: string): Promise<SHA256Hash> {
+export function createCryptoHash<T extends OneObjectTypeNames | 'CLOB'>(
+    s: string
+): Promise<SHA256Hash<T>> {
     return Promise.resolve(createHash('sha256')
         .update(s, 'utf8')
-        .digest('hex') as SHA256Hash);
+        .digest('hex') as SHA256Hash<T>);
 }
 
 /**
@@ -95,6 +97,6 @@ export function createRandomString(length: number = 64, hex: boolean = false): P
  * SHA-256 hash.
  * @returns {Promise<SHA256Hash>}
  */
-export function createRandomSHA256Hash(): Promise<SHA256Hash> {
-    return createRandomString(64, true) as Promise<SHA256Hash>;
+export function createRandomSHA256Hash(): Promise<SHA256Hash<any>> {
+    return createRandomString(64, true) as Promise<SHA256Hash<any>>;
 }

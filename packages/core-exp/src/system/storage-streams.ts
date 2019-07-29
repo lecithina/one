@@ -11,7 +11,7 @@
  * @module
  */
 
-import {SHA256Hash} from '@OneCoreTypes';
+import {HashTypeNames, SHA256Hash} from '@OneCoreTypes';
 import {createError} from '../errors';
 import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 
@@ -27,17 +27,21 @@ export const USE_BASE64 = undefined;
 
 // OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
 // depending on the value of "encoding"
+export function createFileReadStream(hash: SHA256Hash<HashTypeNames>): SimpleReadStream<undefined>;
 export function createFileReadStream(
-    hash: SHA256Hash,
-    encoding?: undefined
+    hash: SHA256Hash<HashTypeNames>,
+    encoding: undefined
 ): SimpleReadStream<undefined>;
 export function createFileReadStream(
-    hash: SHA256Hash,
+    hash: SHA256Hash<HashTypeNames>,
     encoding: 'base64'
 ): SimpleReadStream<'base64'>;
-export function createFileReadStream(hash: SHA256Hash, encoding: 'utf8'): SimpleReadStream<'utf8'>;
 export function createFileReadStream(
-    hash: SHA256Hash,
+    hash: SHA256Hash<HashTypeNames>,
+    encoding: 'utf8'
+): SimpleReadStream<'utf8'>;
+export function createFileReadStream(
+    hash: SHA256Hash<HashTypeNames>,
     encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream<undefined | 'base64' | 'utf8'>;
 
@@ -64,9 +68,20 @@ export function createFileReadStream(
  * file cannot be found
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  */
-export function createFileReadStream(hash: SHA256Hash, encoding?: any): SimpleReadStream<any> {
+export function createFileReadStream(
+    hash: SHA256Hash<HashTypeNames>,
+    encoding?: undefined | 'base64' | 'utf8'
+): SimpleReadStream<undefined | 'base64' | 'utf8'> {
     throw createError('DUMMY');
 }
+
+export function createFileWriteStream(): SimpleWriteStream<undefined>;
+export function createFileWriteStream(encoding: undefined): SimpleWriteStream<undefined>;
+export function createFileWriteStream(encoding: 'base64'): SimpleWriteStream<'base64'>;
+export function createFileWriteStream(encoding: 'utf8'): SimpleWriteStream<'utf8'>;
+export function createFileWriteStream(
+    encoding?: undefined | 'base64' | 'utf8'
+): SimpleWriteStream<undefined | 'base64' | 'utf8'>;
 
 /**
  * This method should not be called directly except for through the Plan, which wraps it to
@@ -79,9 +94,10 @@ export function createFileReadStream(hash: SHA256Hash, encoding?: any): SimpleRe
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = undefined>(
+export function createFileWriteStream<E extends 'base64' | 'utf8'>(
     encoding?: E
 ): SimpleWriteStream<E> {
+    // Generate a random name for the temporary file by creating a random number sequence of
     throw createError('DUMMY');
 }
 

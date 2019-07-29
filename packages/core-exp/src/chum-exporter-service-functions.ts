@@ -30,11 +30,11 @@
 export type AuthenticateFn = (data: unknown, secret: unknown) => Promise<void>;
 export type RunFindAccessibleObjectsFn = (options: unknown) => void;
 export type SendRecipeFn = (type: unknown) => Promise<string>;
-export type SendBlobFn = (data: unknown, encoding?: unknown) => Promise<SimpleReadStream<any>>;
+export type SendBlobFn = (data: unknown, encoding?: unknown) => Promise<SimpleReadStream>;
 export type SendObjectFn = (data: unknown) => Promise<string>;
 export type AcknowledgeFn = (data: unknown) => void;
 
-import {SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
+import {SHA256IdHash, SHA256Hash, HashTypeNames, OneObjectTypeNames} from '@OneCoreTypes';
 import {createError} from './errors';
 import {FindAccessibleObjectsFn} from './chum-exporter-find-objects';
 import {createMessageBus} from './message-bus';
@@ -180,7 +180,9 @@ export function createRunFindAccessibleObjectsFn(
  * @returns {function(string):string} Returns a function that takes a ONE object type string
  * and returns a ONE Recipe object in microdata form
  */
-export function createSendRecipeFn(logSentObject: (hash: SHA256Hash) => void): SendRecipeFn {
+export function createSendRecipeFn(
+    logSentObject: (hash: SHA256Hash<OneObjectTypeNames>) => void
+): SendRecipeFn {
     return async (type: unknown): Promise<string> => {
         MessageBus.send('log', 'SEND-RECIPE: ' + JSON.stringify(type));
 
@@ -234,15 +236,15 @@ export function createSendRecipeFn(logSentObject: (hash: SHA256Hash) => void): S
  * asynchronous function that handles a Chum importer's request to send a BLOB as a stream
  */
 export function createSendBlobFn(
-    logSentBlob: (hash: SHA256Hash) => void,
-    getAccessibleHashStatus: (hash: SHA256Hash) => void | boolean,
-    addToUnacknowledgedList: (hash: SHA256Hash) => void
+    logSentBlob: (hash: SHA256Hash<'BLOB' | 'CLOB'>) => void,
+    getAccessibleHashStatus: (hash: SHA256Hash<HashTypeNames>) => void | boolean,
+    addToUnacknowledgedList: (hash: SHA256Hash<HashTypeNames>) => void
 ): SendBlobFn {
     return async (data: unknown, encoding?: unknown): Promise<SimpleReadStream> => {
         MessageBus.send('log', 'SEND-BLOB: ' + JSON.stringify(data));
 
         // RECEIVES NETWORK DATA
-        const hash = ensureHash(data);
+        const hash = ensureHash<'BLOB'>(data);
 
         // Requests for BLOBs: undefined (normal case) or base64 (React Native client)
         // Requests for CLOBs and ONE objects: utf8
@@ -274,7 +276,7 @@ export function createSendBlobFn(
             })
             // stream promise failure is handled elsewhere, but we need to handle
             // rejections of the new Promise created by the finally() method
-            .catch(ignore => undefined);
+            .catch((ignore: any) => undefined);
 
         return stream;
     };
@@ -300,15 +302,15 @@ export function createSendBlobFn(
  * microdata string of the ONE object identified by the given SHA-256 hash
  */
 export function createSendObjectFn(
-    logSentObject: (hash: SHA256Hash) => void,
-    getAccessibleHashStatus: (hash: SHA256Hash) => void | boolean,
-    addToUnacknowledgedList: (hash: SHA256Hash) => void
+    logSentObject: (hash: SHA256Hash<OneObjectTypeNames>) => void,
+    getAccessibleHashStatus: (hash: SHA256Hash<HashTypeNames>) => void | boolean,
+    addToUnacknowledgedList: (hash: SHA256Hash<HashTypeNames>) => void
 ): SendObjectFn {
     return async (data: unknown): Promise<string> => {
         MessageBus.send('log', 'SEND-OBJECT: ' + JSON.stringify(data));
 
-        // RECEIVES NETWORK DATA
-        const hash = ensureHash(data);
+        // RECEIVES NETWORK DATA (type enforced below)
+        const hash = ensureHash<OneObjectTypeNames>(data);
 
         const status = getAccessibleHashStatus(hash);
 
@@ -358,7 +360,7 @@ export function createSendObjectFn(
  * @returns {function(SHA256Hash[])} Returns a function that handles ACKNOWLEDGE requests
  */
 export function createAcknowledgeFn(
-    onAcknowledgeMsg: (hashes: SHA256Hash[]) => void
+    onAcknowledgeMsg: (hashes: SHA256Hash<HashTypeNames>[]) => void
 ): AcknowledgeFn {
     return (data: unknown): void => {
         MessageBus.send('log', 'ACKNOWLEDGE: ' + JSON.stringify(data));

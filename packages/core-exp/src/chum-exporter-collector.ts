@@ -54,7 +54,7 @@ export interface HashesCollectionApi {
  */
 type AccessibleObjectsEventFn = (data: AccessibleObjectsEventData) => Promise<void>;
 
-import {SHA256Hash} from '@OneCoreTypes';
+import {HashTypeNames, SHA256Hash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {AccessibleObjectsEventData, AccessibleObjectsList, MESSAGE_TYPES} from './chum-base';
 import {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects';
@@ -199,7 +199,7 @@ function createWaitForRemoteToCatchUpFn(
 export function createChumExporterCollector(
     wsSend: WebsocketPromisifierAPI['send'],
     onSendError: (err: Error) => void,
-    addAccessibleHashToCache: (hash: SHA256Hash) => boolean,
+    addAccessibleHashToCache: (hash: SHA256Hash<HashTypeNames>) => boolean,
     subscribeToOnAcknowledgeMsg: (fn: (a: number, b: number) => void) => void,
     maxNotificationDelay: number
 ): HashesCollectionApi {
@@ -282,12 +282,12 @@ export function createChumExporterCollector(
         // also only yield the object itself. That means BLOB links (i.e. everything that is not
         // a Reference object link to another ONE object) have to be added here too.
 
-        data.links.blobs.forEach((blobHash: SHA256Hash): void => {
+        data.links.blobs.forEach(blobHash => {
             addAccessibleHashToCache(blobHash);
             collectedHashes.push([blobHash, BINARY, null]);
         });
 
-        data.links.clobs.forEach((clobHash: SHA256Hash): void => {
+        data.links.clobs.forEach(clobHash => {
             addAccessibleHashToCache(clobHash);
             collectedHashes.push([clobHash, UTF8, null]);
         });

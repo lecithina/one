@@ -292,3 +292,10 @@ export async function calculateIdHash<T extends OneVersionedObjectTypeNames>(
 
     return ((await createCryptoHash(idObjectMicrodata)) as unknown) as SHA256IdHash<T>;
 }
+
+// function demo(hash: SHA256Hash<'Person'>): void {
+//     const id: SHA256Hash<'Access'> = calculateIdHash(hash);
+//     console.log(id);
+// }
+
+// demo('' as SHA256Hash<'Person'>);

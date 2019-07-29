@@ -10,7 +10,7 @@
  * @module
  */
 
-import {SHA256Hash} from '@OneCoreTypes';
+import {OneObjectTypeNames, SHA256Hash} from '@OneCoreTypes';
 // @ts-ignore
 import {sha256} from 'react-native-sha256';
 
@@ -28,8 +28,10 @@ import 'react-native-get-random-values';
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
  * input string
  */
-export function createCryptoHash(s: string): Promise<SHA256Hash> {
-    return sha256(s) as Promise<SHA256Hash>;
+export function createCryptoHash<T extends OneObjectTypeNames | 'CLOB'>(
+    s: string
+): Promise<SHA256Hash<T>> {
+    return sha256(s) as Promise<SHA256Hash<T>>;
 }
 
 /**
@@ -92,6 +94,6 @@ export function createRandomString(length: number = 64, hex: boolean = false): P
  * SHA-256 hash.
  * @returns {Promise<SHA256Hash>}
  */
-export function createRandomSHA256Hash(): Promise<SHA256Hash> {
-    return createRandomString(64, true) as Promise<SHA256Hash>;
+export function createRandomSHA256Hash(): Promise<SHA256Hash<any>> {
+    return createRandomString(64, true) as Promise<SHA256Hash<any>>;
 }

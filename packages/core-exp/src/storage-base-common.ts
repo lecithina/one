@@ -49,10 +49,10 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
  * for 3rd parties to get the result when the stream ends (stream completed or error)
  */
 export interface SimpleReadStream<
-    T extends undefined | 'base64' | 'utf8' = undefined | 'base64' | 'utf8'
+    E extends undefined | 'base64' | 'utf8' = undefined | 'base64' | 'utf8'
 > {
-    encoding: T;
-    onData: EventSourceConsumer<T extends undefined ? ArrayBuffer : string>;
+    encoding: E;
+    onData: EventSourceConsumer<E extends undefined ? ArrayBuffer : string>;
     pause: () => void;
     resume: () => void;
     cancel: () => void;
@@ -113,23 +113,17 @@ export interface SimpleReadStream<
  * depending on the encoding.
  * @property {function():Promise<undefined>} cancel - Cancel stream and remove temporary file(s)
  * @property {function():Promise<FileCreation>} end - Finish the stream, return final result
- * @property {Promise<FileCreation>} promise - A
+ * @property {Promise<FileCreation<'BLOB'>>} promise - A
  * {@link util/promise.module:ts.createTrackingPromise|tracking promise}
  * for 3rd parties to get the result when the stream ends (stream completed or error)
  */
 export interface SimpleWriteStream<
     E extends undefined | 'base64' | 'utf8' = undefined | 'base64' | 'utf8'
 > {
-    write: (
-        data: E extends undefined | 'base64' | 'utf8'
-            ? string | ArrayBuffer
-            : E extends undefined
-            ? ArrayBuffer
-            : string
-    ) => void;
+    write: (data: E extends undefined ? ArrayBuffer : string) => void;
     cancel: () => Promise<void>;
-    end: () => Promise<FileCreation>;
-    promise: Promise<FileCreation>;
+    end: () => Promise<FileCreation<E extends 'utf8' ? 'CLOB' : 'BLOB'>>;
+    promise: Promise<FileCreation<E extends 'utf8' ? 'CLOB' : 'BLOB'>>;
 }
 
 /**

@@ -73,7 +73,7 @@ export type FileCreationStatus = typeof CREATION_STATUS[keyof typeof CREATION_ST
  * @property {FileCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created.
  */
-export interface FileCreation<T extends HashTypeNames = any> {
+export interface FileCreation<T extends HashTypeNames> {
     hash: SHA256Hash<T>;
     status: FileCreationStatus;
 }
@@ -144,19 +144,6 @@ export interface VersionedObjectResult<
 }
 
 /**
- * An object with a hash and an ID hash pointing to a versioned object. This object is used in
- * several places where functions return or require such data.
- * @global
- * @typedef {object} HashAndIdHash
- * @property {SHA256Hash} hash
- * @property {SHA256IdHash} idHash
- */
-export interface HashAndIdHash<T extends OneVersionedObjectTypeNames = any> {
-    hash: SHA256Hash<T>;
-    idHash: SHA256IdHash<T>;
-}
-
-/**
  * Result of listing all versions of a versioned ONE object. The version map that describes all
  * versions of a ONE object contains the millisecond timestamp of when the version map was
  * updated, the hash of the Plan that created it and the hash of the actual object. Using the
@@ -185,7 +172,13 @@ export interface VersionMapEntry<T extends OneVersionedObjectTypeNames = any> {
  * @global
  * @typedef {(UnversionedObjectResult|VersionedObjectResult)} AnyObjectCreation
  */
-export type AnyObjectCreation = UnversionedObjectResult | VersionedObjectResult;
+export type AnyObjectCreation<
+    T extends OneObjectTypes = OneObjectTypes
+> = T extends OneUnversionedObjectTypes
+    ? UnversionedObjectResult<T>
+    : T extends OneVersionedObjectTypes
+    ? VersionedObjectResult<T>
+    : never;
 
 // ===========================================================================================
 // Plans
@@ -482,27 +475,12 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
  * the Plan's options).
  */
 export interface SetAccessParam {
-    object?: SHA256Hash;
+    object?: SHA256Hash<OneObjectTypeNames>;
     id?: SHA256IdHash;
     person: SHA256IdHash<'Person'>[];
     group: SHA256IdHash<'Group'>[];
     mode: SetAccessMode;
 }
-
-/**
- * Helper type to determine the specific return type of the {@link WriteStorageApi} function
- * `storeObject`. This function calls either `storeVersionedObject` or `storeUnversionedObject`
- * so it has two possible return types based on the given object. Using a generic parameter for
- * that object this helper returns the correct and specific return type, if it has a specific
- * ONE object to start from.
- * @private
- * @typedef {(VersionedObjectResult|UnversionedObjectResult)} StoreObjectReturnType
- */
-export type StoreObjectReturnType<T> = T extends OneVersionedObjectTypes
-    ? VersionedObjectResult<T>
-    : T extends OneUnversionedObjectTypes
-    ? UnversionedObjectResult<T>
-    : never;
 
 /**
  * This API object is given to createObjects() functions of modules called through Plans to get
@@ -515,8 +493,6 @@ export type StoreObjectReturnType<T> = T extends OneVersionedObjectTypes
  * @property {Function} storeArrayBufferAsBlob - `(aBuf:ArrayBuffer) => Promise<FileCreation>`
  * @property {Function} storeBase64AsBlob - `(base64Str: string) => Promise<FileCreation>`
  * @property {Function} createFileWriteStream - `(encoding?:'base64'|'utf8') => SimpleWriteStream`
- * @property {Function} storeNodeJSReadStream - `(NodeJsReadStream) => Promise<FileCreation>`
- *   **AVAILABLE ONLY ON NODE.JS**
  * @property {Function} storeUnversionedObject -
  *   `(obj:OneObjectTypes) => Promise<UnversionedObjectResult>`
  * @property {Function} storeVersionedObject -
@@ -532,38 +508,59 @@ export type StoreObjectReturnType<T> = T extends OneVersionedObjectTypes
  * current one: `(planOptions:PlanOptions, ...args:Array) => Promise<AnyObjectCreation>`
  * @property {Function} createManyObjectsThroughImpureSubPlan - Create a sub-Plan under the
  * current one: `(planOptions:PlanOptions, ...args:Array<*>) => Promise<AnyObjectCreation[]>`
+ * @property {Function} storeNodeJSReadStream - `(NodeJsReadStream) => Promise<FileCreation>`
+ *   **AVAILABLE ONLY ON NODE.JS**
  */
 export interface WriteStorageApi {
-    storeUTF8Clob: (str: string) => Promise<FileCreation>;
-    storeArrayBufferAsBlob: (aBuf: ArrayBuffer) => Promise<FileCreation<'BLOB'>>;
-    storeBase64StringAsBlob: (base64Str: string) => Promise<FileCreation>;
-    createFileWriteStream: <E extends undefined | 'base64' | 'utf8' = undefined>(
-        encoding?: E
-    ) => SimpleWriteStream<E>;
-    storeNodeJSReadStream?: (readStream: NodeJS.ReadStream) => Promise<FileCreation>;
-    storeUnversionedObject: <T extends OneUnversionedObjectTypes>(
+    storeNodeJSReadStream?: (readStream: NodeJS.ReadStream) => Promise<FileCreation<'BLOB'>>;
+
+    storeUTF8Clob(str: string): Promise<FileCreation<'CLOB'>>;
+
+    storeArrayBufferAsBlob(aBuf: ArrayBuffer): Promise<FileCreation<'BLOB'>>;
+
+    storeBase64StringAsBlob(base64Str: string): Promise<FileCreation<'BLOB'>>;
+
+    createFileWriteStream(): SimpleWriteStream<undefined>;
+
+    createFileWriteStream(encoding: undefined): SimpleWriteStream<undefined>;
+
+    createFileWriteStream(encoding: 'base64'): SimpleWriteStream<'base64'>;
+
+    createFileWriteStream(encoding: 'utf8'): SimpleWriteStream<'utf8'>;
+
+    createFileWriteStream(
+        encoding?: undefined | 'base64' | 'utf8'
+    ): SimpleWriteStream<undefined | 'base64' | 'utf8'>;
+
+    storeUnversionedObject<T extends OneUnversionedObjectTypes>(
         obj: T
-    ) => Promise<UnversionedObjectResult<T>>;
-    storeVersionedObject: <T extends OneVersionedObjectTypes>(
+    ): Promise<UnversionedObjectResult<T>>;
+
+    storeVersionedObject<T extends OneVersionedObjectTypes>(
         obj: T
-    ) => Promise<VersionedObjectResult<T>>;
-    storeObject: <T extends OneObjectTypes>(obj: T) => Promise<StoreObjectReturnType<T>>;
-    createSingleObjectThroughPureSubPlan: <M extends string>(
+    ): Promise<VersionedObjectResult<T>>;
+
+    storeObject<T extends OneObjectTypes>(obj: T): Promise<AnyObjectCreation<T>>;
+
+    createSingleObjectThroughPureSubPlan<M extends string>(
         planOptions: PlanOptions<M>,
         ...args: ReadonlyArray<any>
-    ) => Promise<PlanReturnTypeSingle<M>>;
-    createManyObjectsThroughPureSubPlan: <M extends string>(
+    ): Promise<PlanReturnTypeSingle<M>>;
+
+    createManyObjectsThroughPureSubPlan<M extends string>(
         planOptions: PlanOptions<M>,
         ...args: ReadonlyArray<any>
-    ) => Promise<PlanReturnTypeMany<M>>;
-    createSingleObjectThroughImpureSubPlan: <M extends string>(
+    ): Promise<PlanReturnTypeMany<M>>;
+
+    createSingleObjectThroughImpureSubPlan<M extends string>(
         planOptions: PlanOptions<M>,
         ...args: ReadonlyArray<any>
-    ) => Promise<PlanReturnTypeSingle<M>>;
-    createManyObjectsThroughImpureSubPlan: <M extends string>(
+    ): Promise<PlanReturnTypeSingle<M>>;
+
+    createManyObjectsThroughImpureSubPlan<M extends string>(
         planOptions: PlanOptions<M>,
         ...args: ReadonlyArray<any>
-    ) => Promise<PlanReturnTypeMany<M>>;
+    ): Promise<PlanReturnTypeMany<M>>;
 }
 
 import {

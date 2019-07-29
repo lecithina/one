@@ -16,7 +16,8 @@
  *
  * The way this type is used the lists may include all or only a subset of the links found in a ONE
  * object. All links are present in the lists returned by
- * {@link util/object-find-links.module:ts.findLinkedHashesInObject|`findLinkedHashesInObject`}, the
+ * {@link util/object-find-links.module:ts.findLinkedHashesInObject|`findLinkedHashesInObject`},
+ * the
  * Chum-sync modules
  * using this type list only those links that had to be transferred from the remote instance.
  *
@@ -25,13 +26,14 @@
  * hiding information (how many links to the same hash there are).
  * @global
  * @typedef {object} LinkedObjectsList
- * @property {SHA256Hash[]} references - Array of SHA-256 hashes collected from {@link Reference}
- * objects
- * @property {SHA256IdHash[]} idReferences - Array of SHA-256 hashes collected from ID hash links
- * @property {SHA256Hash[]} blobs - Array of SHA-256 hashes of binary files collected from hash
- * links to BLOB files
- * @property {SHA256Hash[]} clobs - Array of SHA-256 hashes of UTF-8 text files collected from
- * hash links to CLOB files
+ * @property {SHA256Hash<OneObjectTypeNames>[]} references - Array of SHA-256 hashes collected from
+ * {@link Reference} objects
+ * @property {SHA256IdHash<OneVersionedObjectTypeNames>[]} idReferences - Array of SHA-256 hashes
+ * collected from ID hash links
+ * @property {SHA256Hash<'BLOB'>[]} blobs - Array of SHA-256 hashes of binary files collected from
+ * hash links to BLOB files
+ * @property {SHA256Hash<'CLOB'>[]} clobs - Array of SHA-256 hashes of UTF-8 text files
+ * collected from hash links to CLOB files
  */
 export interface LinkedObjectsList {
     references: SHA256Hash<OneObjectTypeNames>[];
@@ -41,12 +43,12 @@ export interface LinkedObjectsList {
 }
 
 import {
-    OneObjectTypes,
-    RecipeRule,
-    SHA256IdHash,
-    SHA256Hash,
     OneObjectTypeNames,
-    OneVersionedObjectTypeNames
+    OneObjectTypes,
+    OneVersionedObjectTypeNames,
+    RecipeRule,
+    SHA256Hash,
+    SHA256IdHash
 } from '@OneCoreTypes';
 import {getRecipe, resolveRuleInheritance} from '../object-recipes';
 

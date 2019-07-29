@@ -10,7 +10,7 @@
  * @module
  */
 
-import {SHA256Hash} from '@OneCoreTypes';
+import {HashTypeNames, SHA256Hash} from '@OneCoreTypes';
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
 import {FileCreation} from '../storage';
@@ -43,17 +43,21 @@ export const USE_BASE64 = true;
 
 // OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
 // depending on the value of "encoding"
+export function createFileReadStream(hash: SHA256Hash<HashTypeNames>): SimpleReadStream<undefined>;
 export function createFileReadStream(
-    hash: SHA256Hash,
-    encoding?: undefined
+    hash: SHA256Hash<HashTypeNames>,
+    encoding: undefined
 ): SimpleReadStream<undefined>;
 export function createFileReadStream(
-    hash: SHA256Hash,
+    hash: SHA256Hash<HashTypeNames>,
     encoding: 'base64'
 ): SimpleReadStream<'base64'>;
-export function createFileReadStream(hash: SHA256Hash, encoding: 'utf8'): SimpleReadStream<'utf8'>;
 export function createFileReadStream(
-    hash: SHA256Hash,
+    hash: SHA256Hash<HashTypeNames>,
+    encoding: 'utf8'
+): SimpleReadStream<'utf8'>;
+export function createFileReadStream(
+    hash: SHA256Hash<HashTypeNames>,
     encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream<undefined | 'base64' | 'utf8'>;
 
@@ -82,9 +86,9 @@ export function createFileReadStream(
  * file cannot be found
  */
 export function createFileReadStream(
-    hash: SHA256Hash,
+    hash: SHA256Hash<HashTypeNames>,
     encoding?: undefined | 'base64' | 'utf8' // This platform has no true binary streams
-): SimpleReadStream<any> {
+): SimpleReadStream {
     if (hash === undefined) {
         throw createError('SST-CR1');
     }
@@ -150,6 +154,14 @@ export function createFileReadStream(
     };
 }
 
+export function createFileWriteStream(): SimpleWriteStream<undefined>;
+export function createFileWriteStream(encoding: undefined): SimpleWriteStream<undefined>;
+export function createFileWriteStream(encoding: 'base64'): SimpleWriteStream<'base64'>;
+export function createFileWriteStream(encoding: 'utf8'): SimpleWriteStream<'utf8'>;
+export function createFileWriteStream(
+    encoding?: undefined | 'base64' | 'utf8'
+): SimpleWriteStream<undefined | 'base64' | 'utf8'>;
+
 /**
  * This method should not be called directly except for through the Plan, which wraps it to
  * intercept the result (error or success) to put it into the PlanEnd object logging the Plan's
@@ -165,7 +177,7 @@ export function createFileReadStream(
  * across the Javascript-Android/iOS native bridge.
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = undefined>(
+export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
     encoding?: E
 ): SimpleWriteStream<E> {
     if (encoding === undefined) {
@@ -186,7 +198,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker = createTrackingPromise<FileCreation>();
+    const streamTracker = createTrackingPromise<FileCreation<E extends 'utf8' ? 'CLOB' : 'BLOB'>>();
 
     // This function may look a little strange - but that is because the platform-independent
     // behavior choice for the write method, based on node.js write stream behavior, was that
@@ -224,7 +236,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
         await unlink(getStorageDirForFileType('tmp') + '/' + tmpFile);
     }
 
-    async function endFn(): Promise<FileCreation> {
+    async function endFn(): Promise<FileCreation<E extends 'utf8' ? 'CLOB' : 'BLOB'>> {
         try {
             await stream.close();
 
@@ -247,7 +259,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
                 );
             }
 
-            const result: FileCreation = {
+            const result: FileCreation<E extends 'utf8' ? 'CLOB' : 'BLOB'> = {
                 hash,
                 status: exists ? CREATION_STATUS.EXISTS : CREATION_STATUS.NEW
             };

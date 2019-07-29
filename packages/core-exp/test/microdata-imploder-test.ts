@@ -21,7 +21,7 @@ import {
     VersionedObjectResult,
     WriteStorageApi
 } from '../lib/storage';
-import {createFileReadStream} from '../lib/system/storage-streams';
+import {readBlobAsBase64} from '../lib/storage-blob';
 import {createCodeModule, deleteTestDB, init} from './_storage-helpers';
 
 start({includeInstanceName: true, types: ['error']});
@@ -31,26 +31,6 @@ const identity = {
     module: '@one/identity',
     versionMapPolicy: {Person: VERSION_UPDATES.NONE}
 } as const;
-
-/**
- * Reads a binary file in its entirety and returns it as Base64 encoded string.
- * @private
- * @param {SHA256Hash} hash
- * @returns {Promise<string>}
- */
-function readBlobAsBase64(hash: SHA256Hash): Promise<string> {
-    return new Promise((resolve, reject) => {
-        const stream = createFileReadStream(hash, 'base64');
-
-        let data = '';
-
-        stream.onData.addListener(chunk => {
-            data += chunk; // We know it is a string
-        });
-
-        stream.promise.then(() => resolve(data)).catch(err => reject(err));
-    });
-}
 
 const moduleCodeForImploderTestFileCreation =
     `
