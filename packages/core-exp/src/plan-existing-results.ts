@@ -148,7 +148,7 @@ export async function handleExistingPurePlan<M extends string>(
         throw createError('PER-EPP1', {planHash});
     }
 
-    const restoredReturns: Promise<AnyObjectCreation>[] = planObj.returns.map(objHash => {
+    const restoredReturns: Promise<AnyObjectCreation<any>>[] = planObj.returns.map(objHash => {
         if (!Array.isArray(planObj.object)) {
             throw createError('PER-EPP2', {planHash});
         }

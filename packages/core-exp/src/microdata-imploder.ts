@@ -22,7 +22,7 @@
 interface ImploderSectionWithReference {
     start: number;
     end: number;
-    hash: SHA256Hash | SHA256IdHash;
+    hash: SHA256Hash<OneObjectTypeNames> | SHA256IdHash;
     hashLinkType: HashLinkType;
 }
 
@@ -47,7 +47,7 @@ interface ImploderSectionWithMicrodata {
  */
 type GetFileFn = (
     itemprop: string,
-    reference: SHA256Hash | SHA256IdHash,
+    reference: SHA256Hash<OneObjectTypeNames> | SHA256IdHash,
     hashLinkType: HashLinkType
 ) => Promise<string>;
 
@@ -57,10 +57,10 @@ type GetFileFn = (
  */
 type MapFn = (
     itemprop: string,
-    values: ReadonlyArray<ImploderSectionWithReference>
+    values: ImploderSectionWithReference[]
 ) => Promise<ImploderSectionWithMicrodata>;
 
-import {OneObjectTypeNames, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {HashTypeNames, OneObjectTypeNames, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {parseHeader} from './microdata-to-object';
 import {getRecipe} from './object-recipes';
@@ -163,7 +163,7 @@ export function findAllReferenceHashes(
         position = hrefHashStart + 134;
 
         returns.add(itemprop, {
-            start: start,
+            start,
             end: position,
             hash,
             hashLinkType
@@ -200,14 +200,14 @@ function createGetFile(
 ): GetFileFn {
     return async function getFile(
         itemprop: string,
-        reference: SHA256Hash | SHA256IdHash,
+        reference: SHA256Hash<OneObjectTypeNames> | SHA256IdHash,
         hashLinkType: HashLinkType
     ): Promise<string> {
         // If it is an ID reference one concrete version has to be chosen
         const hash =
             hashLinkType === 'id'
                 ? await idReferenceCallback(reference as SHA256IdHash)
-                : (reference as SHA256Hash);
+                : (reference as SHA256Hash<HashTypeNames>);
 
         if (hashLinkType === 'obj' || hashLinkType === 'id') {
             // Recursion: implode the included object itself before including it
@@ -236,7 +236,7 @@ function createGetFile(
         } else if (hashLinkType === 'blob') {
             return (
                 `<span itemprop="${itemprop}" data-hash="${hash}">` +
-                (await readBlobAsBase64(hash)) +
+                (await readBlobAsBase64(hash as SHA256Hash<'BLOB'>)) +
                 '</span>'
             );
         } else {
@@ -341,7 +341,7 @@ async function implodeMicrodata(
  * the options filtered out the existing references.
  */
 export async function implode(
-    hash: SHA256Hash,
+    hash: SHA256Hash<OneObjectTypeNames>,
     idReferenceCallback: (
         idHash: SHA256IdHash
     ) => SHA256Hash | Promise<SHA256Hash> = defaultReferenceToIdCallback

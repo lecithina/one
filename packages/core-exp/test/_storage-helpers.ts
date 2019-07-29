@@ -1,6 +1,6 @@
 /* eslint-disable no-console, @typescript-eslint/no-var-requires, @typescript-eslint/no-use-before-define,global-require */
 
-import {Instance, Module, SHA256Hash} from '@OneCoreTypes';
+import {Instance, Module, OneObjectTypeNames, SHA256Hash} from '@OneCoreTypes';
 import {closeInstance, initInstance} from '../lib/instance';
 import {
     createSingleObjectThroughPurePlan,
@@ -182,8 +182,12 @@ export async function init(
  * @param {string} type
  * @returns {Promise<SHA256Hash[]>}
  */
-export async function getAllFileHashesOfType(type: string): Promise<Array<SHA256Hash>> {
+export async function getAllFileHashesOfType(
+    type: string
+): Promise<SHA256Hash<OneObjectTypeNames>[]> {
     const hashes = await StorageBase.listAllObjectHashes();
     const types = await Promise.all(hashes.map(StorageBase.getFileType));
-    return hashes.filter((_hash, index) => types[index] === type);
+    return hashes.filter((_hash, index) => types[index] === type) as SHA256Hash<
+        OneObjectTypeNames
+    >[];
 }

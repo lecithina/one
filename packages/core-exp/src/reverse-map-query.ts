@@ -65,13 +65,21 @@
  * @property {SHA256IdHash} idHash
  * @property {number} timestamp
  */
-export interface HashAndIdHashAndTimestamp<T extends OneVersionedObjectTypeNames = any> {
+export interface HashAndIdHashAndTimestamp<
+    T extends OneVersionedObjectTypeNames = OneVersionedObjectTypeNames
+> {
+    // NOTE: Typescript does NOT check or enforce the two "T" to be equal - usually it is a
+    // UNION TYPE and only those unions are equal. The actual name used can be any from the
+    // union for either hash. We would have to "infer" a second type param by extracting the "T"
+    // from one of the hashes and use the inferred name for the second hash. Now they are the
+    // same but this interface becomes too complex.
     hash: SHA256Hash<T>;
     idHash: SHA256IdHash<T>;
     timestamp: number;
 }
 
 import {
+    HashTypeNames,
     OneObjectTypeNames,
     OneVersionedObjectTypeNames,
     SHA256Hash,
@@ -112,7 +120,7 @@ import {getNthVersionMapEntry} from './version-map-query';
  * reverse map is for. If the map file does not exist an empty array is returned.
  */
 export function getAllValues<T extends OneObjectTypeNames>(
-    fromHash: SHA256Hash | SHA256IdHash,
+    fromHash: SHA256Hash<HashTypeNames> | SHA256IdHash,
     fromHashIsIdHash: boolean,
     toType: T
 ): Promise<ReverseMapEntry<T>[]> {
@@ -183,7 +191,7 @@ async function filterNonCurrentLinks<T extends OneVersionedObjectTypeNames>(
 
     // This Map is used to group reverse map entries by ID hash. Key: An ID hash, Value: Set of
     // hashes (versions) for the ID hash for which there are entries in the reverse map
-    const idHashesMap: Map<SHA256IdHash, Set<SHA256Hash>> = new Map();
+    const idHashesMap: Map<SHA256IdHash, Set<SHA256Hash<OneVersionedObjectTypeNames>>> = new Map();
 
     values.forEach(({toHash, toIdHash}) => {
         if (!isString(toIdHash)) {
@@ -274,7 +282,7 @@ async function filterNonCurrentLinks<T extends OneVersionedObjectTypeNames>(
  * type (only versioned objects can have a "most current" version)
  */
 export async function getAllValuesLinkingMostCurrent<T extends OneVersionedObjectTypeNames>(
-    fromHash: SHA256Hash | SHA256IdHash,
+    fromHash: SHA256Hash<HashTypeNames> | SHA256IdHash,
     fromHashIsIdHash: boolean,
     toType: T,
     createdAfter?: number
@@ -314,10 +322,10 @@ export async function getAllValuesLinkingMostCurrent<T extends OneVersionedObjec
  * objects.
  */
 export function getAllEntries<T extends OneObjectTypeNames>(
-    fromHash: SHA256Hash | SHA256IdHash,
+    fromHash: SHA256Hash<HashTypeNames> | SHA256IdHash,
     fromHashIsIdHash: boolean,
     toType: T
-): Promise<Map<SHA256Hash, ReverseMapEntry<T>[]>> {
+): Promise<Map<SHA256Hash<HashTypeNames>, ReverseMapEntry<T>[]>> {
     const mapName = `${fromHash}.${fromHashIsIdHash ? 'I' : 'H'}.${toType}`;
 
     return serializeWithType('ReverseMap ' + mapName, async () => {
@@ -337,7 +345,10 @@ export function getAllEntries<T extends OneObjectTypeNames>(
             throw err;
         }
 
-        const from1HashToNTargets = createArrayValueMap<SHA256Hash, ReverseMapEntry<T>>();
+        const from1HashToNTargets = createArrayValueMap<
+            SHA256Hash<HashTypeNames>,
+            ReverseMapEntry<T>
+        >();
 
         mapData
             .slice(0, -1) // Remove the final newline character

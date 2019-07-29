@@ -71,7 +71,7 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
     const clonedObj = clone(obj);
 
     const objMicrodata = convertObjToMicrodata(clonedObj);
-    const objFileWriteResult = await storeUTF8Clob(objMicrodata);
+    const objFileWriteResult = await storeUTF8Clob<T['type']>(objMicrodata);
 
     // Optional, an optimization. Useful when the object written is referenced by another one
     // and the referenceObjectsHandler then attempts to find the ID hash because it does not

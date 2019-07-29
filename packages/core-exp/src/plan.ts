@@ -57,13 +57,11 @@ export type PlanReturnType<M extends string> = PlanResultTypes[M]['result'];
  * @private
  * @typedef {(AnyObjectCreation|AnyObjectCreation[]|void)} PlanReturnTypeSingle
  */
-export type PlanReturnTypeMany<
-    M extends string
-> = PlanResultTypes[M]['result'] extends AnyObjectCreation[]
+export type PlanReturnTypeMany<M extends string> = PlanResultTypes[M]['result'] extends any[]
     ? PlanResultTypes[M]['result']
     : PlanResultTypes[M]['result'] extends void
     ? AnyObjectCreation[]
-    : PlanResultTypes[M]['result'] extends AnyObjectCreation
+    : PlanResultTypes[M]['result'] extends VersionedObjectResult | UnversionedObjectResult
     ? PlanResultTypes[M]['result'][]
     : never;
 
@@ -114,7 +112,7 @@ export interface PlanResult<M extends string = string> {
  * current Plan (pending, fulfilled and rejected promises)
  */
 export interface PlanWritersPromises {
-    objects: Array<Promise<AnyObjectCreation>>;
+    objects: Array<Promise<AnyObjectCreation<any>>>;
     blobs: Array<Promise<FileCreation<'BLOB'>>>;
     clobs: Array<Promise<FileCreation<'CLOB'>>>;
     subPlans: Array<Promise<PlanResult<any>>>;
@@ -149,7 +147,8 @@ import {
     ObjectCreationResult,
     Plan,
     PlanResultTypes,
-    SHA256Hash
+    SHA256Hash,
+    VersionedObjectResult
 } from '@OneCoreTypes';
 import {createError} from './errors';
 import {load as loadModule, requireModule} from './module-loader';
@@ -158,7 +157,13 @@ import {convertObjToMicrodata} from './object-to-microdata';
 import {handleExistingPurePlan} from './plan-existing-results';
 import {calculatePlanHash} from './plan-hash';
 import {createPlanStorageAPI} from './plan-storage-api';
-import {AnyObjectCreation, FileCreation, getObjectWithType, PlanOptions} from './storage';
+import {
+    AnyObjectCreation,
+    FileCreation,
+    getObjectWithType,
+    PlanOptions,
+    UnversionedObjectResult
+} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
 import {referenceObjectsHandler} from './storage-references-handler';
 import {writeUTF8TextFile} from './system/storage-base';

@@ -56,7 +56,11 @@ export interface AccessibleObjectsRequestOptions {
  * @typedef {Array<SHA256Hash,HashTypeNames,null|SHA256Hash[]>}
  *     AccessibleObjectsList
  */
-export type AccessibleObjectsList = [SHA256Hash, HashTypeNames, null | SHA256Hash[]];
+export type AccessibleObjectsList = [
+    SHA256Hash<HashTypeNames>,
+    HashTypeNames,
+    null | SHA256Hash<HashTypeNames>[]
+];
 
 /**
  * @typedef {object} AccessibleObjectsEventData
@@ -75,23 +79,6 @@ export type AccessibleObjectsList = [SHA256Hash, HashTypeNames, null | SHA256Has
 export interface AccessibleObjectsEventData {
     list: ReadonlyArray<AccessibleObjectsList>;
     timestamp?: number;
-}
-
-/**
- * Chum exporter and importer both keep a log of all files sent or received. At the end of a
- * Chum synchronization those lists are written into the Chum object to get a permanent log of
- * what was exchanged. The Chum exporter log of each instance is sent to the respective other
- * instance, so that both sides can have the exact same log, and so that they can compare that
- * what was sent by one instance was successfully imported by the other. There are different
- * entries for different kinds of objects because in the Chum object links to ONE objects will
- * be written as "Reference".
- * @typedef {object} ChumListOfTransfers
- * @property {Array<UnversionedReferenceObj|VersionedReferenceObj>} objects
- * @property {SHA256Hash[]} hashes
- */
-export interface ChumListOfTransfers {
-    objects: SHA256Hash[];
-    hashes: SHA256Hash[];
 }
 
 import {HashTypeNames, SHA256Hash} from '@OneCoreTypes';

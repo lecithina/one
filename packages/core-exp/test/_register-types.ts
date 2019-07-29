@@ -2,7 +2,7 @@ import {Recipe} from '@OneCoreTypes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {ORDERED_BY} from '../lib/recipes';
 
-export const RECIPES: ReadonlyArray<Recipe> = [
+export const RECIPES: Recipe[] = [
     {
         type: 'Recipe',
         name: 'OneTest$KeyValueMap',

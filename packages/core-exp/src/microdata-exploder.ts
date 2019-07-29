@@ -103,7 +103,7 @@ async function parseInnerBlob(
     html: string,
     position: number,
     rule: RecipeRule
-): Promise<ValueAndPosition<undefined | SHA256Hash>> {
+): Promise<ValueAndPosition<undefined | SHA256Hash<'BLOB'>>> {
     if (!html.substr(position).startsWith('<span itemprop="' + rule.itemprop + '" data-hash=')) {
         return {
             value: undefined,
@@ -142,7 +142,7 @@ async function parseInnerClob(
     html: string,
     position: number,
     rule: RecipeRule
-): Promise<ValueAndPosition<undefined | SHA256Hash>> {
+): Promise<ValueAndPosition<undefined | SHA256Hash<'CLOB'>>> {
     if (!html.substr(position).startsWith('<span itemprop="' + rule.itemprop + '" data-hash=')) {
         return {
             value: undefined,

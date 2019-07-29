@@ -62,12 +62,13 @@
  * @property {SHA256IdHash} [toIdHash] - Optional: Exists if `toHash` is a versioned object
  */
 export interface ReverseMapEntry<T extends OneObjectTypeNames> {
-    fromHash: SHA256Hash;
+    fromHash: SHA256Hash<HashTypeNames>;
     toHash: SHA256Hash<T>;
-    toIdHash?: SHA256IdHash<T extends OneVersionedObjectTypeNames ? T : any>;
+    toIdHash?: SHA256IdHash<T extends OneVersionedObjectTypeNames ? T : never>;
 }
 
 import {
+    HashTypeNames,
     OneObjectTypeNames,
     OneVersionedObjectTypeNames,
     SHA256Hash,
@@ -112,11 +113,11 @@ export function createReverseMapOrAppendEntry(
     // FROM - This is the target of the reference
     // fromHash is undefined for ID references
     // fromIdHash is undefined for references to unversioned objects, CLOBs, BLOBs
-    fromHash: SHA256Hash | undefined,
+    fromHash: SHA256Hash<HashTypeNames> | undefined,
     fromIdHash: SHA256IdHash | undefined,
     // TO - This is the object that has the reference
     toType: OneObjectTypeNames,
-    toHash: SHA256Hash,
+    toHash: SHA256Hash<OneObjectTypeNames>,
     toIdHash: SHA256IdHash | '' = ''
 ): Promise<FileCreationStatus> {
     if ((fromHash === undefined && fromIdHash === undefined) || toHash === undefined) {
@@ -183,12 +184,36 @@ export function createReverseMapOrAppendEntry(
  * the object that is about to be removed.
  * @static
  * @async
- * @param {string} mapName - The filename of the (system) map to append to
- * @param {SHA256Hash} toHash
+ * @param {SHA256Hash|undefined} fromHash - Object that is being referenced and is the source of the
+ * *reverse link* back up the tree. If the reference is to an ID hash this will be undefined.
+ * @param {SHA256IdHash|undefined} fromIdHash - For versioned objects this should be an ID hash,
+ * otherwise it is `undefined`
+ * @param {OneObjectTypeNames} toType - The specific reverse map from `idHash` back to any
+ * object of this type with a hash link to `idHash` or one of the concrete versions
+ * @param {SHA256Hash} toHash - **To** the object that contains the reference
  * @returns {Promise<boolean>} A promise that resolves with `true` if the given entry was
  * removed and with `false` if it could not be found and therefore not be removed.
  */
-export function removeReverseMapEntryAtomic(mapName: string, toHash: SHA256Hash): Promise<boolean> {
+export function removeReverseMapEntryAtomic(
+    // FROM - This is the target of the reference
+    // fromHash is undefined for ID references
+    // fromIdHash is undefined for references to unversioned objects, CLOBs, BLOBs
+    fromHash: SHA256Hash<HashTypeNames> | undefined,
+    fromIdHash: SHA256IdHash | undefined,
+    // TO - This is the object that has the reference
+    toType: OneObjectTypeNames,
+    toHash: SHA256Hash<OneObjectTypeNames>
+): Promise<boolean> {
+    if (
+        (fromHash === undefined && fromIdHash === undefined) ||
+        toHash === undefined ||
+        toType === undefined
+    ) {
+        return Promise.reject(createError('RMU-CE1', {fromHash, fromIdHash, toType, toHash}));
+    }
+
+    const mapName = (fromIdHash === undefined ? fromHash + '.H.' : fromIdHash + '.I.') + toType;
+
     return serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
@@ -197,10 +222,6 @@ export function removeReverseMapEntryAtomic(mapName: string, toHash: SHA256Hash)
         // operations on one and the same map file.
         'ReverseMap ' + mapName,
         async () => {
-            if (mapName === undefined || toHash === undefined) {
-                throw createError('RMU-RE1', {mapName, toHash});
-            }
-
             const mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
             const newMapContents = mapContents.replace(
                 // Match any SHA-256 hash + ',' separator plus optional ID hash plus the given "to"

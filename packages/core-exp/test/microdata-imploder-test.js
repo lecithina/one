@@ -10,7 +10,7 @@ var _objectToMicrodata = require("../lib/object-to-microdata");
 
 var _storage = require("../lib/storage");
 
-var _storageStreams = require("../lib/system/storage-streams");
+var _storageBlob = require("../lib/storage-blob");
 
 var _storageHelpers = require("./_storage-helpers");
 
@@ -24,17 +24,6 @@ const identity = {
     Person: _storage.VERSION_UPDATES.NONE
   }
 };
-
-function readBlobAsBase64(hash) {
-  return new Promise((resolve, reject) => {
-    const stream = (0, _storageStreams.createFileReadStream)(hash, 'base64');
-    let data = '';
-    stream.onData.addListener(chunk => {
-      data += chunk;
-    });
-    stream.promise.then(() => resolve(data)).catch(err => reject(err));
-  });
-}
 
 const moduleCodeForImploderTestFileCreation = `
 'use strict;'
@@ -303,7 +292,7 @@ describe('Microdata Imploder tests', () => {
 
     const [idx1, idx2] = email.obj.attachment[0] < email.obj.attachment[1] ? [0, 1] : [1, 0];
     const result = await MicrodataImploder.implode(email.hash);
-    (0, _chai.expect)(result).to.equal('<span itemscope itemtype="http://refin.io/OneTest$Email">' + '<span itemprop="messageID">dummy-123.123@dummy.com</span>' + `<span itemprop="from" data-hash="${person1.hash}" data-id-hash="${person1.idHash}` + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Asomeone@somewhere.org</span>' + '</span>' + `<span itemprop="to" data-hash="${person2.hash}" data-id-hash="${person2.idHash}` + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Bsomeother@someother.com</span>' + '</span>' + `<span itemprop="to" data-hash="${person3.hash}" data-id-hash="${person3.idHash}` + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Cyetanother@somewhereelse.com</span>' + '</span>' + '<span itemprop="date">1438418318011</span>' + '<span itemprop="subject">' + 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' + '</span>' + `<span itemprop="html" data-hash="${email.obj.html}">` + (0, _objectToMicrodata.escapeForHtml)((await (0, _storage.readUTF8TextFile)(email.obj.html))) + '</span>' + `<span itemprop="attachment" data-hash="${email.obj.attachment[idx1]}">` + (await readBlobAsBase64(email.obj.attachment[idx1])) + '</span>' + `<span itemprop="attachment" data-hash="${email.obj.attachment[idx2]}">` + (await readBlobAsBase64(email.obj.attachment[idx2])) + '</span>' + '</span>');
+    (0, _chai.expect)(result).to.equal('<span itemscope itemtype="http://refin.io/OneTest$Email">' + '<span itemprop="messageID">dummy-123.123@dummy.com</span>' + `<span itemprop="from" data-hash="${person1.hash}" data-id-hash="${person1.idHash}` + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Asomeone@somewhere.org</span>' + '</span>' + `<span itemprop="to" data-hash="${person2.hash}" data-id-hash="${person2.idHash}` + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Bsomeother@someother.com</span>' + '</span>' + `<span itemprop="to" data-hash="${person3.hash}" data-id-hash="${person3.idHash}` + '" itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Cyetanother@somewhereelse.com</span>' + '</span>' + '<span itemprop="date">1438418318011</span>' + '<span itemprop="subject">' + 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' + '</span>' + `<span itemprop="html" data-hash="${email.obj.html}">` + (0, _objectToMicrodata.escapeForHtml)((await (0, _storage.readUTF8TextFile)(email.obj.html))) + '</span>' + `<span itemprop="attachment" data-hash="${email.obj.attachment[idx1]}">` + (await (0, _storageBlob.readBlobAsBase64)(email.obj.attachment[idx1])) + '</span>' + `<span itemprop="attachment" data-hash="${email.obj.attachment[idx2]}">` + (await (0, _storageBlob.readBlobAsBase64)(email.obj.attachment[idx2])) + '</span>' + '</span>');
   });
   it('should implode an object AND recurse to include an object referenced by an included object', async () => {
     (0, _chai.expect)((await MicrodataImploder.implode(nascha.hash))).to.equal('<span itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Nascha</span>' + '<span itemprop="child" data-hash="' + tascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Tascha</span>' + '<span itemprop="child" data-hash="' + sascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Sascha</span>' + [`<span itemprop="child" data-hash="${mascha.hash}` + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Mascha</span>' + '</span>', `<span itemprop="child" data-hash="${wascha.hash}` + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Wascha</span>' + '</span>'].sort().join('') + '</span>' + '</span>' + '</span>');

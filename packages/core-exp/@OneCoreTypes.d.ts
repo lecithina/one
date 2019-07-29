@@ -44,7 +44,10 @@ declare module '@OneCoreTypes' {
      * @global
      * @typedef {string} SHA256Hash
      */
-    export type SHA256Hash<T extends HashTypeNames = HashTypeNames> = string & {_: 'SHA256Hash'; type: T};
+    export type SHA256Hash<T extends HashTypeNames = OneObjectTypeNames> = string & {
+        _: 'SHA256Hash';
+        type: T;
+    };
 
     /**
      * (Simulated) opaque type name alias for strings that are SHA-256 hashes _pointing to ID
@@ -534,12 +537,12 @@ declare module '@OneCoreTypes' {
         instance: [string, string];
         person: [SHA256IdHash<'Person'>, undefined | SHA256IdHash<'Person'>];
         highestRemoteTimestamp: number;
-        AtoBObjects: SHA256Hash[];
-        BtoAObjects: SHA256Hash[];
-        AtoBOther: SHA256Hash[];
-        BtoAOther: SHA256Hash[];
+        AtoBObjects: SHA256Hash<OneObjectTypeNames>[];
+        BtoAObjects: SHA256Hash<OneObjectTypeNames>[];
+        AtoBOther: SHA256Hash<'BLOB'|'CLOB'>[];
+        BtoAOther: SHA256Hash<'BLOB'|'CLOB'>[];
         errors: Error[];
-        unacknowledged?: Set<SHA256Hash>;
+        unacknowledged?: Set<SHA256Hash<HashTypeNames>>;
         statistics?: WebsocketStatistics;
     }
 

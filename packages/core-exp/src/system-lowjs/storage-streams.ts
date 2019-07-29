@@ -10,7 +10,7 @@
  * @module
  */
 
-import {SHA256Hash} from '@OneCoreTypes';
+import {HashTypeNames, SHA256Hash} from '@OneCoreTypes';
 import {createHash} from 'crypto';
 import {createReadStream, createWriteStream, rename, stat, unlink} from 'fs';
 import {join} from 'path';
@@ -102,17 +102,21 @@ function moveFromTempToObjectSpace(oldName: string, newName: string): Promise<Fi
 
 // OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
 // depending on the value of "encoding"
+export function createFileReadStream(hash: SHA256Hash<HashTypeNames>): SimpleReadStream<undefined>;
 export function createFileReadStream(
-    hash: SHA256Hash,
-    encoding?: undefined
+    hash: SHA256Hash<HashTypeNames>,
+    encoding: undefined
 ): SimpleReadStream<undefined>;
 export function createFileReadStream(
-    hash: SHA256Hash,
+    hash: SHA256Hash<HashTypeNames>,
     encoding: 'base64'
 ): SimpleReadStream<'base64'>;
-export function createFileReadStream(hash: SHA256Hash, encoding: 'utf8'): SimpleReadStream<'utf8'>;
 export function createFileReadStream(
-    hash: SHA256Hash,
+    hash: SHA256Hash<HashTypeNames>,
+    encoding: 'utf8'
+): SimpleReadStream<'utf8'>;
+export function createFileReadStream(
+    hash: SHA256Hash<HashTypeNames>,
     encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream<undefined | 'base64' | 'utf8'>;
 
@@ -138,9 +142,9 @@ export function createFileReadStream(
  * exist
  */
 export function createFileReadStream(
-    hash: SHA256Hash,
+    hash: SHA256Hash<HashTypeNames>,
     encoding?: undefined | 'base64' | 'utf8'
-): SimpleReadStream<any> {
+): SimpleReadStream<undefined | 'base64' | 'utf8'> {
     if (hash === undefined) {
         throw createError('SST-CR1');
     }
@@ -221,6 +225,14 @@ export function createFileReadStream(
     };
 }
 
+export function createFileWriteStream(): SimpleWriteStream<undefined>;
+export function createFileWriteStream(encoding: undefined): SimpleWriteStream<undefined>;
+export function createFileWriteStream(encoding: 'base64'): SimpleWriteStream<'base64'>;
+export function createFileWriteStream(encoding: 'utf8'): SimpleWriteStream<'utf8'>;
+export function createFileWriteStream(
+    encoding?: undefined | 'base64' | 'utf8'
+): SimpleWriteStream<undefined | 'base64' | 'utf8'>;
+
 /**
  * This method should not be called directly except for through the Plan, which wraps it to
  * intercept the result (error or success) to put it into the Plan object logging the Plan's
@@ -233,7 +245,7 @@ export function createFileReadStream(
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = undefined>(
+export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
     encoding?: E
 ): SimpleWriteStream<E> {
     // Generate a random name for the temporary file by creating a random number sequence of
@@ -247,7 +259,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
     const cryptoHashObj = createHash('sha256');
 
     const stream = createWriteStream(join(getStorageDirForFileType('tmp'), tmpFile), {encoding});
-    const streamTracker = createTrackingPromise<FileCreation>();
+    const streamTracker = createTrackingPromise<FileCreation<E extends 'utf8' ? 'CLOB' : 'BLOB'>>();
 
     stream.once('error', (err: NodeJS.ErrnoException) => {
         // According to node.js 8.x API docs at
@@ -317,7 +329,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
         });
     }
 
-    function endFn(): Promise<FileCreation> {
+    function endFn(): Promise<FileCreation<E extends 'utf8' ? 'CLOB' : 'BLOB'>> {
         return new Promise((resolve, reject) => {
             // This 'error' handler only is for the stream.end() command's promise.
             stream.once('error', (err: NodeJS.ErrnoException) => {
@@ -325,11 +337,13 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
             });
 
             stream.once('finish', () => {
-                const hash = cryptoHashObj.digest('hex') as SHA256Hash;
+                const hash = cryptoHashObj.digest('hex') as SHA256Hash<
+                    E extends 'utf8' ? 'CLOB' : 'BLOB'
+                >;
 
                 moveFromTempToObjectSpace(tmpFile, hash)
                     .then(status => {
-                        const result: FileCreation = {
+                        const result: FileCreation<E extends 'utf8' ? 'CLOB' : 'BLOB'> = {
                             hash,
                             status
                         };
@@ -368,7 +382,9 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8' = 
  * @param {stream$Readable} readStream
  * @returns {Promise<FileCreation>} A promise with the result of the object creation
  */
-export function storeNodeJSReadStream(readStream: NodeJS.ReadStream): Promise<FileCreation> {
+export function storeNodeJSReadStream(
+    readStream: NodeJS.ReadStream
+): Promise<FileCreation<'BLOB'>> {
     return new Promise((resolve, reject) => {
         // Generate a random name for the temporary file by creating a random number sequence of
         // bytes and converting it to a hex string (string length will be twice the number of
@@ -393,7 +409,7 @@ export function storeNodeJSReadStream(readStream: NodeJS.ReadStream): Promise<Fi
 
         // Now we can determine the crypto-hash name for the blob (file):
         writeStream.once('finish', () => {
-            const hash = cryptoHashObj.digest('hex') as SHA256Hash;
+            const hash = cryptoHashObj.digest('hex') as SHA256Hash<'BLOB'>;
 
             // I saw EPERM errors on MS Windows when the storage area was a directory that is being
             // synced by a background process. Wrapping the operation in PromiseUtils.retry()

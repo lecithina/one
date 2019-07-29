@@ -36,7 +36,7 @@
  * @module
  */
 
-import {SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
+import {HashTypeNames, OneVersionedObjectTypeNames, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {calculateIdHash} from './microdata-to-id-hash';
 import {createLruMap, LruMapObj} from './util/lru-map';
 
@@ -49,7 +49,7 @@ const ID_HASH_CACHE_MAX_SIZE = 500;
  * @static
  * @type {LruMapObj<SHA256Hash, null|SHA256IdHash>}
  */
-const idHashCache: LruMapObj<SHA256Hash, null | SHA256IdHash> = createLruMap(
+const idHashCache: LruMapObj<SHA256Hash<any>, null | SHA256IdHash> = createLruMap(
     ID_HASH_CACHE_MAX_SIZE
 );
 
@@ -64,7 +64,7 @@ const idHashCache: LruMapObj<SHA256Hash, null | SHA256IdHash> = createLruMap(
  * @param {(null|SHA256IdHash)} idHash
  * @returns {undefined}
  */
-export function setIdHash(hash: SHA256Hash, idHash: null | SHA256IdHash): void {
+export function setIdHash(hash: SHA256Hash<any>, idHash: null | SHA256IdHash): void {
     idHashCache.set(hash, idHash);
 }
 
@@ -85,17 +85,21 @@ export function setIdHash(hash: SHA256Hash, idHash: null | SHA256IdHash): void {
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
  * hash if it is a versioned object.
  */
-export async function getIdHash(hash: SHA256Hash<any>): Promise<undefined | SHA256IdHash> {
+export async function getIdHash<T extends HashTypeNames>(
+    hash: SHA256Hash<T>
+): Promise<T extends OneVersionedObjectTypeNames ? SHA256IdHash<T> : undefined> {
     const cachedIdHash = idHashCache.get(hash);
 
     if (cachedIdHash !== undefined) {
         // null is the cached value for unversioned object hashes
-        return cachedIdHash === null ? undefined : cachedIdHash;
+        return (cachedIdHash === null
+            ? undefined
+            : cachedIdHash) as T extends OneVersionedObjectTypeNames ? SHA256IdHash<T> : undefined;
     }
 
-    const idHash = await calculateIdHash(hash);
+    const idHash = await calculateIdHash(hash as SHA256Hash<any>);
 
     idHashCache.set(hash, idHash === undefined ? null : idHash);
 
-    return idHash;
+    return idHash as T extends OneVersionedObjectTypeNames ? SHA256IdHash<T> : undefined;
 }

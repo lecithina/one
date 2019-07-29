@@ -38,7 +38,6 @@ import {
     AnyObjectCreation,
     FileCreation,
     PlanOptions,
-    StoreObjectReturnType,
     UnversionedObjectResult,
     VersionedObjectResult,
     VersionMapUpdatePolicy,
@@ -98,7 +97,7 @@ export function createPlanStorageAPI(
         // their actual content.
         const writerPromise = internalStoreUnversionedObjectFn(obj);
 
-        writers.objects.push(writerPromise as Promise<AnyObjectCreation>);
+        writers.objects.push(writerPromise);
 
         return await writerPromise;
     }
@@ -170,32 +169,32 @@ export function createPlanStorageAPI(
     }
 
     const api: WriteStorageApi = {
-        storeUTF8Clob(str: string): Promise<FileCreation> {
-            const writerPromise = storeUTF8Clob(str);
+        storeUTF8Clob(str: string): Promise<FileCreation<'CLOB'>> {
+            const writerPromise = storeUTF8Clob<'CLOB'>(str);
             writers.clobs.push(writerPromise);
             return writerPromise;
         },
-        storeArrayBufferAsBlob(arrayBuffer: ArrayBuffer): Promise<FileCreation> {
+        storeArrayBufferAsBlob(arrayBuffer: ArrayBuffer): Promise<FileCreation<'BLOB'>> {
             const stream = createFileWriteStream();
             writers.blobs.push(stream.promise);
             stream.write(arrayBuffer);
             return stream.end();
         },
-        storeBase64StringAsBlob(base64Str: string): Promise<FileCreation> {
+        storeBase64StringAsBlob(base64Str: string): Promise<FileCreation<'BLOB'>> {
             const stream = createFileWriteStream('base64');
             writers.blobs.push(stream.promise);
             stream.write(base64Str);
             return stream.end();
         },
-        createFileWriteStream<E extends undefined | 'base64' | 'utf8' = undefined>(
+        createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
             encoding?: E
         ): SimpleWriteStream<E> {
             const stream = createFileWriteStream(encoding);
-            writers.blobs.push(stream.promise);
+            writers.blobs.push(stream.promise as Promise<FileCreation<'BLOB'>>);
             return stream;
         },
         storeNodeJSReadStream: isFunction(storeNodeJSReadStream)
-            ? function(readStream: NodeJS.ReadStream): Promise<FileCreation> {
+            ? function(readStream: NodeJS.ReadStream): Promise<FileCreation<'BLOB'>> {
                   const stream = ((storeNodeJSReadStream as unknown) as Function)(readStream);
                   writers.blobs.push(stream);
                   return stream;
@@ -203,12 +202,12 @@ export function createPlanStorageAPI(
             : undefined,
         storeUnversionedObject,
         storeVersionedObject,
-        storeObject<T extends OneObjectTypes>(obj: T): Promise<StoreObjectReturnType<T>> {
+        storeObject<T extends OneObjectTypes>(obj: T): Promise<AnyObjectCreation<T>> {
             // Type cast because of TS issue https://github.com/Microsoft/TypeScript/issues/13995
             if (isVersionedObject(obj)) {
-                return storeVersionedObject(obj) as Promise<StoreObjectReturnType<T>>;
+                return storeVersionedObject(obj) as Promise<AnyObjectCreation<T>>;
             } else {
-                return storeUnversionedObject(obj as any) as Promise<StoreObjectReturnType<T>>;
+                return storeUnversionedObject(obj as any) as Promise<AnyObjectCreation<T>>;
             }
         },
         createSingleObjectThroughPureSubPlan: createSingleObjectFn(true),
