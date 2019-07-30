@@ -13,6 +13,7 @@
 
 import {
     OneObjectTypeNames,
+    OneVersionedObjectInterfaces,
     OneVersionedObjectTypeNames,
     SHA256Hash,
     SHA256IdHash
@@ -278,9 +279,9 @@ export function extractIdObject<T extends OneObjectTypeNames>(
  * hash if it is a versioned object.
  */
 export async function calculateIdHash<T extends OneVersionedObjectTypeNames>(
-    hash: SHA256Hash<T>,
+    hash: SHA256Hash<OneVersionedObjectInterfaces[T]>,
     expectedType: T | '*' | T[] = '*'
-): Promise<undefined | SHA256IdHash<T>> {
+): Promise<undefined | SHA256IdHash<OneVersionedObjectInterfaces[T]>> {
     const microdata = await readUTF8TextFile(hash);
 
     // Note that this function has a cheap early exit if the detected type is not a versioned object
@@ -290,7 +291,9 @@ export async function calculateIdHash<T extends OneVersionedObjectTypeNames>(
         return;
     }
 
-    return ((await createCryptoHash(idObjectMicrodata)) as unknown) as SHA256IdHash<T>;
+    return ((await createCryptoHash(idObjectMicrodata)) as unknown) as SHA256IdHash<
+        OneVersionedObjectInterfaces[T]
+    >;
 }
 
 // function demo(hash: SHA256Hash<'Person'>): void {

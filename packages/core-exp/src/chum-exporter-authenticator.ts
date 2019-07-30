@@ -18,21 +18,24 @@
 export type ChumOnAuthenticatedOpts = {
     WebsocketObj: WebsocketPromisifierAPI;
     exporterTracker: TrackingPromiseObj<void>;
-    authenticationTracker: TrackingPromiseObj<SHA256IdHash<'Person'>>;
+    authenticationTracker: TrackingPromiseObj<SHA256IdHash<Person>>;
     findObjectsTracker: TrackingPromiseObj<void>;
     exporterStats: ExporterStats;
-    logSentObject: (hash: SHA256Hash<OneObjectTypeNames>) => void;
-    logSentBlob: (hash: SHA256Hash<'BLOB' | 'CLOB'>) => void;
+    logSentObject: (hash: SHA256Hash<OneObjectTypes>) => void;
+    logSentBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
     logError: (error: Error) => void;
     localKeepRunningSetting: boolean;
 };
 
 import {
     AnyFunction,
-    SHA256IdHash,
+    BLOB,
+    CLOB,
+    HashTypes,
+    OneObjectTypes,
+    Person,
     SHA256Hash,
-    OneObjectTypeNames,
-    HashTypeNames
+    SHA256IdHash
 } from '@OneCoreTypes';
 import {MESSAGE_TYPES} from './chum-base';
 import {ExporterStats} from './chum-exporter';
@@ -78,8 +81,8 @@ export function createOnAuthenticatedFn({
     logSentBlob,
     logError,
     localKeepRunningSetting
-}: ChumOnAuthenticatedOpts): (hash: SHA256IdHash<'Person'>) => void {
-    return (remotePersonIdHash: SHA256IdHash<'Person'>): void => {
+}: ChumOnAuthenticatedOpts): (hash: SHA256IdHash<Person>) => void {
+    return (remotePersonIdHash: SHA256IdHash<Person>): void => {
         MessageBus.send('log', 'onAuthenticated: ' + remotePersonIdHash);
 
         // The remote instance gets only one chance to call the authentication service
@@ -91,10 +94,10 @@ export function createOnAuthenticatedFn({
         // actual core function, to determine if a given has is accessible (Map's has(hash)
         // function is used). 2. The boolean value is set to false initially and indicates whether
         // the remote instance acknowledged processing this hash.
-        const accessibleHashes: Map<SHA256Hash<HashTypeNames>, boolean> = new Map();
+        const accessibleHashes: Map<SHA256Hash<HashTypes>, boolean> = new Map();
 
         // Returns a boolean indicating whether or not the hash was added
-        function addAccessible(hash: SHA256Hash<HashTypeNames>): boolean {
+        function addAccessible(hash: SHA256Hash<HashTypes>): boolean {
             // Duplicates are possible because the object graph iterator only prevents duplicates
             // within each graph, but a new iterator is created for each Access[Mutable] object, and
             // the object graphs they point to may overlap
@@ -107,11 +110,11 @@ export function createOnAuthenticatedFn({
             return true; // Hash was added
         }
 
-        function getAccessibleHashStatus(hash: SHA256Hash<HashTypeNames>): void | boolean {
+        function getAccessibleHashStatus(hash: SHA256Hash<HashTypes>): void | boolean {
             return accessibleHashes.get(hash);
         }
 
-        function addUnacknowledged(hash: SHA256Hash<HashTypeNames>): void {
+        function addUnacknowledged(hash: SHA256Hash<HashTypes>): void {
             exporterStats.sentWaitingForImporterAck.add(hash);
         }
 
@@ -134,7 +137,7 @@ export function createOnAuthenticatedFn({
             onAckSubscribers.add(fn);
         }
 
-        function onAcknowledgeMsg(hashesAcknowledgedByRemote: SHA256Hash<HashTypeNames>[]): void {
+        function onAcknowledgeMsg(hashesAcknowledgedByRemote: SHA256Hash<HashTypes>[]): void {
             MessageBus.send(
                 'log',
                 'onAcknowledgeMsg: [' + hashesAcknowledgedByRemote.join(',') + ']'

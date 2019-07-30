@@ -68,17 +68,19 @@ interface ValueAndPosition<T> {
 type TypeAndHashAndIdHash = [OneObjectTypeNames, SHA256Hash, undefined | SHA256IdHash];
 
 import {
+    BLOB,
+    CLOB,
     OneObjectTypeNames,
     OneObjectTypes,
     RecipeRule,
-    SHA256IdHash,
-    SHA256Hash
+    SHA256Hash,
+    SHA256IdHash
 } from '@OneCoreTypes';
 import {createError} from './errors';
 import {CONVERSION_FUNCTIONS, unescapeFromHtml} from './microdata-to-object';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {AnyObjectCreation, WriteStorageApi} from './storage';
-import {ensureHash, isString, ensureIdHash} from './util/type-checks';
+import {ensureHash, ensureIdHash, isString} from './util/type-checks';
 
 /**
  * This is the opening tag of included CLOB and BLOB (base64 encoded) files. 64 is the hash
@@ -103,7 +105,7 @@ async function parseInnerBlob(
     html: string,
     position: number,
     rule: RecipeRule
-): Promise<ValueAndPosition<undefined | SHA256Hash<'BLOB'>>> {
+): Promise<ValueAndPosition<undefined | SHA256Hash<BLOB>>> {
     if (!html.substr(position).startsWith('<span itemprop="' + rule.itemprop + '" data-hash=')) {
         return {
             value: undefined,
@@ -142,7 +144,7 @@ async function parseInnerClob(
     html: string,
     position: number,
     rule: RecipeRule
-): Promise<ValueAndPosition<undefined | SHA256Hash<'CLOB'>>> {
+): Promise<ValueAndPosition<undefined | SHA256Hash<CLOB>>> {
     if (!html.substr(position).startsWith('<span itemprop="' + rule.itemprop + '" data-hash=')) {
         return {
             value: undefined,

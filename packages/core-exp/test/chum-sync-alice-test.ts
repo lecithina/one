@@ -9,6 +9,7 @@ import {
     AnyFunction,
     AnyObject,
     Chum,
+    CLOB,
     OneTest$BlobAttachment,
     OneTest$Email,
     Person,
@@ -623,7 +624,7 @@ describe('ChumSync Alice tests', () => {
 
         // eslint-disable-next-line
         const clob = await readFile(__dirname + '/indexedbTest.html', 'utf8');
-        const clobRes = await storeUTF8Clob<'CLOB'>(clob);
+        const clobRes = await storeUTF8Clob<CLOB>(clob);
 
         const clobAttachmentRes = await createObj({
             type: 'OneTest$ClobAttachment',

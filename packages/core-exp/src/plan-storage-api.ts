@@ -26,9 +26,12 @@ export interface PlanStorageApiAndWriters {
 }
 
 import {
+    BLOB,
+    CLOB,
     OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
+    Plan,
     SHA256Hash
 } from '@OneCoreTypes';
 import {createError} from './errors';
@@ -63,7 +66,7 @@ import {isFunction} from './util/type-checks';
  */
 export function createPlanStorageAPI(
     {versionMapPolicy = {} as VersionMapUpdatePolicy}: PlanOptions,
-    planHash: SHA256Hash<'Plan'>,
+    planHash: SHA256Hash<Plan>,
     checkPlanParams: (opt: PlanOptions) => void,
     createObjectsWithPurePlan: <M extends string>(
         opt: PlanOptions<M>,
@@ -169,18 +172,18 @@ export function createPlanStorageAPI(
     }
 
     const api: WriteStorageApi = {
-        storeUTF8Clob(str: string): Promise<FileCreation<'CLOB'>> {
-            const writerPromise = storeUTF8Clob<'CLOB'>(str);
+        storeUTF8Clob(str: string): Promise<FileCreation<CLOB>> {
+            const writerPromise = storeUTF8Clob<CLOB>(str);
             writers.clobs.push(writerPromise);
             return writerPromise;
         },
-        storeArrayBufferAsBlob(arrayBuffer: ArrayBuffer): Promise<FileCreation<'BLOB'>> {
+        storeArrayBufferAsBlob(arrayBuffer: ArrayBuffer): Promise<FileCreation<BLOB>> {
             const stream = createFileWriteStream();
             writers.blobs.push(stream.promise);
             stream.write(arrayBuffer);
             return stream.end();
         },
-        storeBase64StringAsBlob(base64Str: string): Promise<FileCreation<'BLOB'>> {
+        storeBase64StringAsBlob(base64Str: string): Promise<FileCreation<BLOB>> {
             const stream = createFileWriteStream('base64');
             writers.blobs.push(stream.promise);
             stream.write(base64Str);
@@ -190,11 +193,11 @@ export function createPlanStorageAPI(
             encoding?: E
         ): SimpleWriteStream<E> {
             const stream = createFileWriteStream(encoding);
-            writers.blobs.push(stream.promise as Promise<FileCreation<'BLOB'>>);
+            writers.blobs.push(stream.promise as Promise<FileCreation<BLOB>>);
             return stream;
         },
         storeNodeJSReadStream: isFunction(storeNodeJSReadStream)
-            ? function(readStream: NodeJS.ReadStream): Promise<FileCreation<'BLOB'>> {
+            ? function(readStream: NodeJS.ReadStream): Promise<FileCreation<BLOB>> {
                   const stream = ((storeNodeJSReadStream as unknown) as Function)(readStream);
                   writers.blobs.push(stream);
                   return stream;

@@ -10,9 +10,10 @@
  * @module
  */
 
-import {HashTypeNames, SHA256Hash} from '@OneCoreTypes';
+import {BLOB, CLOB, HashTypes, SHA256Hash} from '@OneCoreTypes';
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
+import {createError} from '../errors';
 import {FileCreation} from '../storage';
 import {
     createTempFileName,
@@ -23,7 +24,6 @@ import {
 import {createEventSource} from '../util/event-source';
 import {createTrackingPromise} from '../util/promise';
 import {getStorageDirForFileType} from './storage-base';
-import {createError} from '../errors';
 
 const {exists: fileExists, hash: createHash, mv, readStream, writeStream, unlink} = RNFetchBlob.fs;
 
@@ -43,21 +43,21 @@ export const USE_BASE64 = true;
 
 // OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
 // depending on the value of "encoding"
-export function createFileReadStream(hash: SHA256Hash<HashTypeNames>): SimpleReadStream<undefined>;
+export function createFileReadStream(hash: SHA256Hash<HashTypes>): SimpleReadStream<undefined>;
 export function createFileReadStream(
-    hash: SHA256Hash<HashTypeNames>,
+    hash: SHA256Hash<HashTypes>,
     encoding: undefined
 ): SimpleReadStream<undefined>;
 export function createFileReadStream(
-    hash: SHA256Hash<HashTypeNames>,
+    hash: SHA256Hash<HashTypes>,
     encoding: 'base64'
 ): SimpleReadStream<'base64'>;
 export function createFileReadStream(
-    hash: SHA256Hash<HashTypeNames>,
+    hash: SHA256Hash<HashTypes>,
     encoding: 'utf8'
 ): SimpleReadStream<'utf8'>;
 export function createFileReadStream(
-    hash: SHA256Hash<HashTypeNames>,
+    hash: SHA256Hash<HashTypes>,
     encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream<undefined | 'base64' | 'utf8'>;
 
@@ -86,7 +86,7 @@ export function createFileReadStream(
  * file cannot be found
  */
 export function createFileReadStream(
-    hash: SHA256Hash<HashTypeNames>,
+    hash: SHA256Hash<HashTypes>,
     encoding?: undefined | 'base64' | 'utf8' // This platform has no true binary streams
 ): SimpleReadStream {
     if (hash === undefined) {
@@ -198,7 +198,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker = createTrackingPromise<FileCreation<E extends 'utf8' ? 'CLOB' : 'BLOB'>>();
+    const streamTracker = createTrackingPromise<FileCreation<E extends 'utf8' ? CLOB : BLOB>>();
 
     // This function may look a little strange - but that is because the platform-independent
     // behavior choice for the write method, based on node.js write stream behavior, was that
@@ -236,7 +236,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
         await unlink(getStorageDirForFileType('tmp') + '/' + tmpFile);
     }
 
-    async function endFn(): Promise<FileCreation<E extends 'utf8' ? 'CLOB' : 'BLOB'>> {
+    async function endFn(): Promise<FileCreation<E extends 'utf8' ? CLOB : BLOB>> {
         try {
             await stream.close();
 
@@ -259,7 +259,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
                 );
             }
 
-            const result: FileCreation<E extends 'utf8' ? 'CLOB' : 'BLOB'> = {
+            const result: FileCreation<E extends 'utf8' ? CLOB : BLOB> = {
                 hash,
                 status: exists ? CREATION_STATUS.EXISTS : CREATION_STATUS.NEW
             };

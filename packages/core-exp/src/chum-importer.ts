@@ -11,8 +11,11 @@
  */
 
 import {
-    OneObjectTypeNames,
-    OneVersionedObjectTypeNames,
+    BLOB,
+    CLOB,
+    OneObjectTypes,
+    OneVersionedObjectTypes,
+    Person,
     Recipe,
     SHA256Hash,
     SHA256IdHash
@@ -77,8 +80,8 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
 function createProcessHashesFn(
     RequestFunctions: ImporterRequestFunctions,
     onTimestampReceived: (timestamp: number) => void,
-    onObjectSaved: (hash: SHA256Hash<OneObjectTypeNames>) => void,
-    onBlobSaved: (hash: SHA256Hash<'BLOB' | 'CLOB'>) => void,
+    onObjectSaved: (hash: SHA256Hash<OneObjectTypes>) => void,
+    onBlobSaved: (hash: SHA256Hash<BLOB | CLOB>) => void,
     onNewRecipe: (recipe: Recipe) => void
 ): (data: unknown) => Promise<void> {
     return async (
@@ -96,14 +99,14 @@ function createProcessHashesFn(
                 }
 
                 if (type === BINARY) {
-                    const {hash} = await RequestFunctions.getBLOB(objHash as SHA256Hash<'BLOB'>);
-                    onBlobSaved(hash as SHA256Hash<'BLOB'>);
+                    const {hash} = await RequestFunctions.getBLOB(objHash as SHA256Hash<BLOB>);
+                    onBlobSaved(hash as SHA256Hash<BLOB>);
                     return;
                 }
 
                 if (type === UTF8) {
-                    const {hash} = await RequestFunctions.getCLOB(objHash as SHA256Hash<'CLOB'>);
-                    onBlobSaved(hash as SHA256Hash<'CLOB'>);
+                    const {hash} = await RequestFunctions.getCLOB(objHash as SHA256Hash<CLOB>);
+                    onBlobSaved(hash as SHA256Hash<CLOB>);
                     return;
                 }
 
@@ -116,8 +119,8 @@ function createProcessHashesFn(
                 // "idRefDependencies" cannot be null, ensureAccessibleObjectsEventData()
                 // ensures null is only allowed when type is BINARY or UTF8
                 const {hash} = await RequestFunctions.getObject(
-                    objHash as SHA256Hash<OneObjectTypeNames>,
-                    idRefDependencies as SHA256Hash<OneVersionedObjectTypeNames>[]
+                    objHash as SHA256Hash<OneObjectTypes>,
+                    idRefDependencies as SHA256Hash<OneVersionedObjectTypes>[]
                 );
                 onObjectSaved(hash);
             })
@@ -179,10 +182,10 @@ export async function createChumImporter({
 }: {
     WriteStorage: WriteStorageApi;
     WebsocketObj: WebsocketPromisifierAPI;
-    logSavedObject: (hash: SHA256Hash<OneObjectTypeNames>) => void;
-    logSavedBlob: (hash: SHA256Hash<'BLOB' | 'CLOB'>) => void;
+    logSavedObject: (hash: SHA256Hash<OneObjectTypes>) => void;
+    logSavedBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
     logError: (err: Error) => void;
-    personIdForAuthAtRemote: SHA256IdHash<'Person'>;
+    personIdForAuthAtRemote: SHA256IdHash<Person>;
     secretForAuthAtRemote: SHA256Hash<any>;
     highestRemoteTimestamp?: number;
     keepRunning?: boolean;

@@ -10,14 +10,13 @@
  * @module
  */
 
-import {OneObjectTypeNames, SHA256Hash} from '@OneCoreTypes';
-// @ts-ignore
-import {sha256} from 'react-native-sha256';
-
+import {CLOB, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
 // https://github.com/LinusU/react-native-get-random-values
 // Simulates browser function window.crypto.getRandomValues by installing in global namespace a
 // function global.crypto.getRandomValues
 import 'react-native-get-random-values';
+// @ts-ignore
+import {sha256} from 'react-native-sha256';
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
@@ -28,7 +27,7 @@ import 'react-native-get-random-values';
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
  * input string
  */
-export function createCryptoHash<T extends OneObjectTypeNames | 'CLOB'>(
+export function createCryptoHash<T extends OneObjectTypes | CLOB>(
     s: string
 ): Promise<SHA256Hash<T>> {
     return sha256(s) as Promise<SHA256Hash<T>>;

@@ -40,32 +40,33 @@ export interface ImporterRequestFunctions {
     sendAccessibleObjectsEventsRequest: (
         options?: AccessibleObjectsRequestOptions
     ) => Promise<void>;
-    sendAcknowledgement: (ackHashes: SHA256Hash<HashTypeNames>[]) => Promise<void>;
+    sendAcknowledgement: (ackHashes: SHA256Hash<HashTypes>[]) => Promise<void>;
     sendAuthenticationRequest: (
-        personIdHash: SHA256IdHash<'Person'>,
+        personIdHash: SHA256IdHash<Person>,
         personPasswordHash: SHA256Hash<any>
     ) => Promise<void>;
-    getBLOB: (hash: SHA256Hash<'BLOB'>, clob?: boolean) => Promise<FileCreation<'BLOB'>>;
-    getCLOB: (hash: SHA256Hash<'CLOB'>) => Promise<FileCreation<'CLOB'>>;
-    getObject: <T extends OneObjectTypeNames>(
+    getBLOB: (hash: SHA256Hash<BLOB>, clob?: boolean) => Promise<FileCreation<BLOB>>;
+    getCLOB: (hash: SHA256Hash<CLOB>) => Promise<FileCreation<CLOB>>;
+    getObject: <T extends OneObjectTypes>(
         hash: SHA256Hash<T>,
-        hashesForIdReferences: null | SHA256Hash<OneVersionedObjectTypeNames>[]
-    ) => Promise<AnyObjectCreation<OneObjectInterfaces[T]>>;
+        hashesForIdReferences: null | SHA256Hash<OneVersionedObjectTypes>[]
+    ) => Promise<AnyObjectCreation<T>>;
     getRecipe: (type: string) => Promise<VersionedObjectResult<Recipe>>;
 }
 
 import {
-    OneObjectTypeNames,
+    BLOB,
+    CLOB,
+    HashTypes,
     OneObjectTypes,
-    OneVersionedObjectTypeNames,
+    OneVersionedObjectTypes,
+    Person,
     Recipe,
-    SHA256IdHash,
     SHA256Hash,
-    HashTypeNames,
-    OneObjectInterfaces
+    SHA256IdHash
 } from '@OneCoreTypes';
-import {createError} from './errors';
 import {AccessibleObjectsRequestOptions, MESSAGE_TYPES} from './chum-base';
+import {createError} from './errors';
 import {convertMicrodataToObject} from './microdata-to-object';
 import {addRecipeToRuntime} from './object-recipes';
 import {AnyObjectCreation, FileCreation, VersionedObjectResult, WriteStorageApi} from './storage';
@@ -91,7 +92,7 @@ export function createRequestFunctions(
     // Already started (and possibly completed) transfers of ONE objects, CLOBs, BLOBs.
     // This is always growing, completed transfers remain in the Map.
     const objectTransfers: Map<
-        SHA256Hash<HashTypeNames>,
+        SHA256Hash<HashTypes>,
         Promise<AnyObjectCreation | FileCreation<any>>
     > = new Map();
 
@@ -103,7 +104,7 @@ export function createRequestFunctions(
     // This map keeps *temporary* promises when we encounter hashes which neither exist locally
     // nor is there a transfer even requested yet.
     const awaitedTransfers: Map<
-        SHA256Hash<HashTypeNames>,
+        SHA256Hash<HashTypes>,
         TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation<any>>>
     > = new Map();
 
@@ -114,7 +115,7 @@ export function createRequestFunctions(
      */
     function memoizeTransfer<T extends MemoizedTransferFn>(fn: T): T {
         return ((
-            hash: SHA256Hash<HashTypeNames>,
+            hash: SHA256Hash<HashTypes>,
             ...otherArgs
         ): Promise<AnyObjectCreation | FileCreation<any>> => {
             let transfer = objectTransfers.get(hash);
@@ -143,7 +144,7 @@ export function createRequestFunctions(
      * @returns {TrackingPromiseObj<Promise<AnyObjectCreation|FileCreation>>}
      */
     function createWaitingPromise(
-        hash: SHA256Hash<HashTypeNames>
+        hash: SHA256Hash<HashTypes>
     ): TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation<any>>> {
         const p = createTrackingPromise<Promise<AnyObjectCreation | FileCreation<any>>>();
         awaitedTransfers.set(hash, p);
@@ -175,7 +176,7 @@ export function createRequestFunctions(
      */
     async function waitForDependencies(
         obj: Readonly<OneObjectTypes>,
-        hashesForIdReferences: null | SHA256Hash<OneVersionedObjectTypeNames>[]
+        hashesForIdReferences: null | SHA256Hash<OneVersionedObjectTypes>[]
     ): Promise<void> {
         // Find all hash links in the object. We will wait until they have been stored before we
         // store the current object, in order to guarantee that the tree below this object
@@ -221,7 +222,7 @@ export function createRequestFunctions(
      * @returns {Promise<boolean>}
      */
     async function sendAuthenticationRequest(
-        personIdHash: SHA256IdHash<'Person'>,
+        personIdHash: SHA256IdHash<Person>,
         personPasswordHash: SHA256Hash<any>
     ): Promise<void> {
         const response = await wsSend(MESSAGE_TYPES.AUTHENTICATE, personIdHash, personPasswordHash);
@@ -294,10 +295,10 @@ export function createRequestFunctions(
      * objects behind that ID hash.
      * @returns {Promise<AnyObjectCreation>}
      */
-    async function sendGetObjectRequest<T extends OneObjectTypeNames>(
+    async function sendGetObjectRequest<T extends OneObjectTypes>(
         hash: SHA256Hash<T>,
-        hashesForIdReferences: null | SHA256Hash<OneVersionedObjectTypeNames>[]
-    ): Promise<AnyObjectCreation<OneObjectInterfaces[T]>> {
+        hashesForIdReferences: null | SHA256Hash<OneVersionedObjectTypes>[]
+    ): Promise<AnyObjectCreation<T>> {
         const microdata = await wsSend(MESSAGE_TYPES.GET_OBJECT, hash);
 
         if (!isString(microdata)) {
@@ -319,7 +320,7 @@ export function createRequestFunctions(
         // This operation throws an Error (object) if it cannot completely parse the
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
-        const obj = convertMicrodataToObject(microdata) as OneObjectInterfaces[T];
+        const obj = convertMicrodataToObject(microdata) as T;
 
         await waitForDependencies(obj, hashesForIdReferences);
 
@@ -328,15 +329,15 @@ export function createRequestFunctions(
         return await WriteStorage.storeObject(obj);
     }
 
-    async function sendGetBlobRequest(hash: SHA256Hash<'BLOB'>): Promise<FileCreation<'BLOB'>>;
+    async function sendGetBlobRequest(hash: SHA256Hash<BLOB>): Promise<FileCreation<BLOB>>;
     async function sendGetBlobRequest(
-        hash: SHA256Hash<'BLOB'>,
+        hash: SHA256Hash<BLOB>,
         clob: false
-    ): Promise<FileCreation<'BLOB'>>;
+    ): Promise<FileCreation<BLOB>>;
     async function sendGetBlobRequest(
-        hash: SHA256Hash<'CLOB'>,
+        hash: SHA256Hash<CLOB>,
         clob: true
-    ): Promise<FileCreation<'CLOB'>>;
+    ): Promise<FileCreation<CLOB>>;
 
     /**
      * Request a BLOB file by hash.
@@ -345,9 +346,9 @@ export function createRequestFunctions(
      * @returns {Promise<FileCreation>}
      */
     async function sendGetBlobRequest(
-        hash: SHA256Hash<'BLOB' | 'CLOB'>,
+        hash: SHA256Hash<BLOB | CLOB>,
         clob: boolean = false
-    ): Promise<FileCreation<'BLOB' | 'CLOB'>> {
+    ): Promise<FileCreation<BLOB | CLOB>> {
         // Default: undefined, which leads to real binary streams (ArrayBuffer chunks)
         let encoding;
 
@@ -374,7 +375,7 @@ export function createRequestFunctions(
 
         // Type cast: Force acceptance that we checked the type (thoroughly). We only
         // did not check if there are additional properties - they don't matter.
-        return blobResult as FileCreation<'BLOB' | 'CLOB'>;
+        return blobResult as FileCreation<BLOB | CLOB>;
     }
 
     /**
@@ -382,7 +383,7 @@ export function createRequestFunctions(
      * @param {SHA256Hash} hash
      * @returns {Promise<FileCreation>}
      */
-    function sendGetClobRequest(hash: SHA256Hash<'CLOB'>): Promise<FileCreation<'CLOB'>> {
+    function sendGetClobRequest(hash: SHA256Hash<CLOB>): Promise<FileCreation<CLOB>> {
         return sendGetBlobRequest(hash, true);
     }
 
@@ -392,7 +393,7 @@ export function createRequestFunctions(
      * @param {SHA256Hash[]} list
      * @returns {Promise<undefined>}
      */
-    async function sendAcknowledgement(list: SHA256Hash<HashTypeNames>[]): Promise<void> {
+    async function sendAcknowledgement(list: SHA256Hash<HashTypes>[]): Promise<void> {
         const response = await wsSend(MESSAGE_TYPES.ACKNOWLEDGE, list);
 
         // It may seem excessive to check "nothing", but if we get something else this is worth

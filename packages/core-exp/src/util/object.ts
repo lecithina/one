@@ -15,6 +15,7 @@ import {
     AnyObject,
     OneIdObjectTypes,
     OneObjectTypes,
+    OneVersionedObjectInterfaces,
     OneVersionedObjectTypes,
     SHA256Hash,
     SHA256IdHash
@@ -41,12 +42,10 @@ export const MICRODATA_START = '<span itemscope itemtype="http://refin.io/';
  * can also be of type {@link OneIdObjectTypes}.
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash
  */
-export function calculateHashOfObj<T extends OneObjectTypes>(
-    obj: T
-): Promise<SHA256Hash<T['type']>> {
+export function calculateHashOfObj<T extends OneObjectTypes>(obj: T): Promise<SHA256Hash<T>> {
     // This function will do the Error throwing for us if the object is not a valid ONE object
     const microdata = convertObjToMicrodata(obj);
-    return createCryptoHash(microdata) as Promise<SHA256Hash<T['type']>>;
+    return createCryptoHash(microdata) as Promise<SHA256Hash<T>>;
 }
 
 /**
@@ -62,10 +61,17 @@ export function calculateHashOfObj<T extends OneObjectTypes>(
  */
 export function calculateIdHashOfObj<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
     obj: T
-): Promise<SHA256IdHash<T['type']>> {
+): Promise<SHA256IdHash<OneVersionedObjectInterfaces[T['type']]>> {
     // This function will do the Error throwing for us if the object is not a valid ONE object
     const microdata = convertObjToMicrodata(obj, true);
-    return (createCryptoHash(microdata) as unknown) as Promise<SHA256IdHash<T['type']>>;
+
+    // NOTE: The type is so complex because this function needs to accept ID objects, but we
+    // don't want SHA256IdHash to use ID objects, since those objects never really exist apart
+    // from right here and their interface declarations would mess with the real ones and cause
+    // problems.
+    return (createCryptoHash(microdata) as unknown) as Promise<
+        SHA256IdHash<OneVersionedObjectInterfaces[T['type']]>
+    >;
 }
 
 /**

@@ -43,7 +43,7 @@ export interface AccessibleObjectsRequestOptions {
 
 /**
  * An array of these objects is the "list" property of AccessibleObjectsEventData.
- * A triplet `[SHA256Hash, HashTypeNames, SHA256Hash[]]` of object
+ * A triplet `[SHA256Hash, HashTypes, SHA256Hash[]]` of object
  * hash, object type and a list of hashes from the resolution of ID links - if the object has
  * any. Those hashes are direct dependencies of the object which the importer could not
  * determine on its own because it has no way to know how ID references resolve into versioned
@@ -53,13 +53,12 @@ export interface AccessibleObjectsRequestOptions {
  * The data is stored using an array instead of an object with named properties because the data
  * will be JSON.stringified and sent over a network, and repeating string literals for the property
  * names for every single item wastes space needlessly.
- * @typedef {Array<SHA256Hash,HashTypeNames,null|SHA256Hash[]>}
- *     AccessibleObjectsList
+ * @typedef {Array<SHA256Hash,HashTypes,null|SHA256Hash[]>} AccessibleObjectsList
  */
 export type AccessibleObjectsList = [
-    SHA256Hash<HashTypeNames>,
-    HashTypeNames,
-    null | SHA256Hash<HashTypeNames>[]
+    SHA256Hash<HashTypes>,
+    OneObjectTypeNames | 'BLOB' | 'CLOB',
+    null | SHA256Hash<HashTypes>[]
 ];
 
 /**
@@ -77,11 +76,11 @@ export type AccessibleObjectsList = [
  * hashes created after the given time.
  */
 export interface AccessibleObjectsEventData {
-    list: ReadonlyArray<AccessibleObjectsList>;
+    list: AccessibleObjectsList[];
     timestamp?: number;
 }
 
-import {HashTypeNames, SHA256Hash} from '@OneCoreTypes';
+import {HashTypes, OneObjectTypeNames, SHA256Hash} from '@OneCoreTypes';
 
 /**
  * @static

@@ -71,7 +71,7 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
     const clonedObj = clone(obj);
 
     const objMicrodata = convertObjToMicrodata(clonedObj);
-    const objFileWriteResult = await storeUTF8Clob<T['type']>(objMicrodata);
+    const objFileWriteResult = await storeUTF8Clob<T>(objMicrodata);
 
     // Optional, an optimization. Useful when the object written is referenced by another one
     // and the referenceObjectsHandler then attempts to find the ID hash because it does not
@@ -107,14 +107,12 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
  * file referenced by "hash" - if possible. The promise is rejected with an Error whose name
  * property is set to "FileNotFoundError" if the object does not exist.
  */
-export async function getObject<T extends OneObjectTypeNames>(
-    hash: SHA256Hash<T>
-): Promise<OneObjectInterfaces[T]> {
+export async function getObject<T extends OneObjectTypes>(hash: SHA256Hash<T>): Promise<T> {
     // Only the asynchronous function is inside the try block, convertObjToMicrodata() is
     // not because it is synchronous and if function throws it already produces a full stack
     // trace that we don't want to add anything to.
     const microdata = await readUTF8TextFile(hash);
-    return convertMicrodataToObject(microdata) as OneObjectInterfaces[T];
+    return convertMicrodataToObject(microdata) as T;
 }
 
 // OVERLOADED DEFINITIONS for this functions different parameter options
@@ -149,9 +147,9 @@ export function getObjectWithType<K extends OneObjectTypeNames>(
  * is of the wrong type.
  */
 export async function getObjectWithType<T extends OneObjectTypeNames>(
-    hash: SHA256Hash<T>,
+    hash: SHA256Hash<OneObjectInterfaces[T]>,
     type: T | T[] | '*' = '*'
-): Promise<any> {
+): Promise<OneObjectTypes> {
     // Only the asynchronous function is inside the try block, microdata-to-object.js's
     // convertMicrodataToObject() is not because it is synchronous and if function throws it
     // already produces a full stack trace that we don't want to add anything to.

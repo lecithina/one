@@ -95,7 +95,7 @@ export interface StopIteratorError extends Error {
     name: 'StopIteratorError';
 }
 
-import {OneObjectTypes, SHA256IdHash, SHA256Hash, OneObjectTypeNames} from '@OneCoreTypes';
+import {OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {getObject} from './storage-unversioned-objects';
@@ -197,7 +197,7 @@ async function getHashesForIdHashes(
  * whose name property is `StopIteratorError`.
  */
 async function walk(
-    hash: SHA256Hash<OneObjectTypeNames>,
+    hash: SHA256Hash<OneObjectTypes>,
     path: ReadonlyArray<SHA256Hash>,
     cb: (param: IteratorCbParam) => void | Promise<void>,
     {
@@ -348,7 +348,7 @@ async function walk(
  * whose name property is `StopIteratorError`.
  */
 export async function iterateGraphFromObject(
-    hash: SHA256Hash<OneObjectTypeNames>,
+    hash: SHA256Hash<OneObjectTypes>,
     cb: (param: IteratorCbParam) => void | Promise<void>,
     {
         idObjectsLatestOnly = false,

@@ -11,7 +11,7 @@
  * @module
  */
 
-import {HashTypeNames, OneObjectTypeNames, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {CLOB, HashTypes, Instance, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from '../errors';
 import {FileCreation, FileCreationStatus} from '../storage';
 import {StorageDirTypes} from '../storage-base-common';
@@ -38,7 +38,7 @@ import {StorageDirTypes} from '../storage-base-common';
  * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
 export async function initStorage(
-    instanceIdHash: SHA256IdHash<'Instance'>,
+    instanceIdHash: SHA256IdHash<Instance>,
     createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     directory?: string
@@ -182,7 +182,7 @@ export async function exists(
  * @async
  * @returns {Promise<SHA256Hash[]>}
  */
-export async function listAllObjectHashes(): Promise<SHA256Hash<HashTypeNames>[]> {
+export async function listAllObjectHashes(): Promise<SHA256Hash<HashTypes>[]> {
     throw createError('DUMMY');
 }
 
@@ -213,7 +213,7 @@ export async function listAllReverseMapNames(): Promise<string[]> {
  * @returns {Promise<string|'BLOB'>} The type string of the given microdata object, or 'BLOB'
  * if the given string does not look like ONE object microdata
  */
-export async function getFileType(hash: SHA256Hash<HashTypeNames>): Promise<string | 'BLOB'> {
+export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string | 'BLOB'> {
     throw createError('DUMMY');
 }
 
@@ -234,7 +234,7 @@ export async function getFileType(hash: SHA256Hash<HashTypeNames>): Promise<stri
  * @param {string} str - A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
-export async function storeUTF8Clob<T extends OneObjectTypeNames | 'CLOB'>(
+export async function storeUTF8Clob<T extends OneObjectTypes | CLOB>(
     str: string
 ): Promise<FileCreation<T>> {
     throw createError('DUMMY');

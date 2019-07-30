@@ -11,7 +11,7 @@
  * @module
  */
 
-import {OneObjectTypeNames, SHA256Hash} from '@OneCoreTypes';
+import {CLOB, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
 import {createError} from '../errors';
 
 /**
@@ -24,7 +24,7 @@ import {createError} from '../errors';
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
  * input string
  */
-export function createCryptoHash<T extends OneObjectTypeNames | 'CLOB'>(
+export function createCryptoHash<T extends OneObjectTypes | CLOB>(
     s: string
 ): Promise<SHA256Hash<T>> {
     throw createError('DUMMY');

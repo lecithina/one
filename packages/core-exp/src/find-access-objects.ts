@@ -10,7 +10,7 @@
  * @module
  */
 
-import {Access, IdAccess, SHA256IdHash} from '@OneCoreTypes';
+import {Access, IdAccess, Person, SHA256IdHash} from '@OneCoreTypes';
 import {getAllValuesLinkingMostCurrent, HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {concatArrays, flat} from './util/function';
 import {ensureIdHash} from './util/type-checks';
@@ -28,7 +28,7 @@ import {ensureIdHash} from './util/type-checks';
  * given Person ID, `false` otherwise
  */
 export async function isAccessObjectForPerson(
-    personIdHash: SHA256IdHash<'Person'>,
+    personIdHash: SHA256IdHash<Person>,
     accessObj: Readonly<Access | IdAccess>
 ): Promise<boolean> {
     if (accessObj.person.some(idRef => idRef === personIdHash)) {
@@ -58,7 +58,7 @@ export async function isAccessObjectForPerson(
  */
 export async function findForGroup(
     groupIdHash: SHA256IdHash
-): Promise<HashAndIdHashAndTimestamp<'Access' | 'AccessMutable' | 'IdAccess'>[]> {
+): Promise<HashAndIdHashAndTimestamp<Access | IdAccess>[]> {
     return concatArrays(
         await getAllValuesLinkingMostCurrent(groupIdHash, true, 'Access'),
         await getAllValuesLinkingMostCurrent(groupIdHash, true, 'AccessMutable'),
@@ -84,7 +84,7 @@ export async function findForGroup(
  * objects
  */
 export async function findForPerson(
-    personIdHash: SHA256IdHash<'Person'>, // Runtime type-checked at first use
+    personIdHash: SHA256IdHash<Person>, // Runtime type-checked at first use
     createdAfter?: number
 ): Promise<HashAndIdHashAndTimestamp[]> {
     // NOTE: Reverse map naming is explained in reverse-map-updater.js (names are used below)

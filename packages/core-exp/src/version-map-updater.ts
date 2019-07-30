@@ -39,7 +39,7 @@
  * @module
  */
 
-import {SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {Plan, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {FileCreationStatus, VersionUpdatePolicyValues} from './storage';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
@@ -77,7 +77,7 @@ function looksLikeHash(s: unknown): boolean {
  */
 function checkHashParameters(
     idHash: SHA256IdHash,
-    planHash: SHA256Hash<'Plan'>,
+    planHash: SHA256Hash<Plan>,
     objectHash: SHA256Hash
 ): void {
     if (!looksLikeHash(idHash) || !looksLikeHash(planHash) || !looksLikeHash(objectHash)) {
@@ -101,7 +101,7 @@ function checkHashParameters(
  */
 export function createVersionMapOrAppendEntry(
     idHash: SHA256IdHash,
-    planHash: SHA256Hash<'Plan'>,
+    planHash: SHA256Hash<Plan>,
     objectHash: SHA256Hash,
     status: FileCreationStatus,
     versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
@@ -232,7 +232,7 @@ export function createVersionMapOrAppendEntry(
  */
 export function removeVersionMapEntry(
     idHash: SHA256IdHash,
-    planHash: SHA256Hash<'Plan'>,
+    planHash: SHA256Hash<Plan>,
     objectHash: SHA256Hash
 ): Promise<boolean> {
     return serializeWithType(

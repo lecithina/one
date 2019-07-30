@@ -26,26 +26,27 @@
  * hiding information (how many links to the same hash there are).
  * @global
  * @typedef {object} LinkedObjectsList
- * @property {SHA256Hash<OneObjectTypeNames>[]} references - Array of SHA-256 hashes collected from
- * {@link Reference} objects
- * @property {SHA256IdHash<OneVersionedObjectTypeNames>[]} idReferences - Array of SHA-256 hashes
- * collected from ID hash links
- * @property {SHA256Hash<'BLOB'>[]} blobs - Array of SHA-256 hashes of binary files collected from
- * hash links to BLOB files
- * @property {SHA256Hash<'CLOB'>[]} clobs - Array of SHA-256 hashes of UTF-8 text files
+ * @property {Array<SHA256Hash<OneObjectTypeNames>>} references - Array of SHA-256 hashes collected
+ * from {@link Reference} objects
+ * @property {Array<SHA256IdHash<OneVersionedObjectTypeNames>>} idReferences - Array of SHA-256
+ * hashes collected from ID hash links
+ * @property {Array<SHA256Hash<'BLOB'>>} blobs - Array of SHA-256 hashes of binary files collected
+ * from hash links to BLOB files
+ * @property {Array<SHA256Hash<'CLOB'>>} clobs - Array of SHA-256 hashes of UTF-8 text files
  * collected from hash links to CLOB files
  */
 export interface LinkedObjectsList {
-    references: SHA256Hash<OneObjectTypeNames>[];
-    idReferences: SHA256IdHash<OneVersionedObjectTypeNames>[];
-    blobs: SHA256Hash<'BLOB'>[];
-    clobs: SHA256Hash<'CLOB'>[];
+    references: SHA256Hash<OneObjectTypes>[];
+    idReferences: SHA256IdHash<OneVersionedObjectTypes>[];
+    blobs: SHA256Hash<BLOB>[];
+    clobs: SHA256Hash<CLOB>[];
 }
 
 import {
-    OneObjectTypeNames,
+    BLOB,
+    CLOB,
     OneObjectTypes,
-    OneVersionedObjectTypeNames,
+    OneVersionedObjectTypes,
     RecipeRule,
     SHA256Hash,
     SHA256IdHash

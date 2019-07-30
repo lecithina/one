@@ -36,8 +36,8 @@ export interface LoadModule {
     name: string;
     exports: unknown;
     // The concrete Module (and with it the code CLOB code file) for the name
-    hash?: SHA256Hash<'Module'>;
-    moduleDependencies: SHA256Hash<'Module'>[];
+    hash?: SHA256Hash<Module>;
+    moduleDependencies: SHA256Hash<Module>[];
     namedDependencies: string[];
 }
 
@@ -54,7 +54,7 @@ interface ModuleCreationObj {
     exports: Record<string, any>;
 }
 
-import {Module, SHA256Hash} from '@OneCoreTypes';
+import {CLOB, Module, SHA256Hash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {translateRealToVirtualPath} from './module-importer';
@@ -73,7 +73,7 @@ const MessageBus = createMessageBus('module-loader');
  * @private
  * @type {Map<SHA256Hash,Promise<ModuleCreationObj>>}
  */
-const scriptLoaderCache: Map<SHA256Hash<'CLOB'>, Promise<ModuleCreationObj>> = new Map();
+const scriptLoaderCache: Map<SHA256Hash<CLOB>, Promise<ModuleCreationObj>> = new Map();
 
 /**
  * @private
@@ -138,7 +138,7 @@ export function requireModule(name: string): unknown {
  * @returns {Promise<ModuleCreationObj>}
  */
 async function loadAndCompile(
-    moduleCodeHash: SHA256Hash<'CLOB'>,
+    moduleCodeHash: SHA256Hash<CLOB>,
     moduleName: string
 ): Promise<ModuleCreationObj> {
     const code = await readUTF8TextFile(moduleCodeHash);
@@ -198,7 +198,7 @@ async function loadAndCompile(
  * @returns {Promise<ModuleCreationObj>} Returns a promise that resolves with the Module object
  */
 async function loadScript(
-    moduleCodeHash: SHA256Hash<'CLOB'>,
+    moduleCodeHash: SHA256Hash<CLOB>,
     moduleName: string
 ): Promise<ModuleCreationObj> {
     const cached = scriptLoaderCache.get(moduleCodeHash);
@@ -254,7 +254,7 @@ async function loadModuleFromOneStorage(name: string): Promise<LoadModule> {
 
             return accumulator;
         },
-        [] as SHA256Hash<'Module'>[] // Can be empty => needs initial value
+        [] as SHA256Hash<Module>[] // Can be empty => needs initial value
     );
 
     const namedDependencies = dependencies.reduce(

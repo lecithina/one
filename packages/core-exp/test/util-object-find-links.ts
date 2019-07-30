@@ -1,6 +1,14 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-import {OneTest$ReferenceTest, SHA256Hash} from '@OneCoreTypes';
+import {
+    BLOB,
+    CLOB,
+    OneTest$Email,
+    OneTest$KeyValueMap,
+    OneTest$ReferenceTest,
+    Person,
+    SHA256Hash
+} from '@OneCoreTypes';
 import {expect} from 'chai';
 import * as sinon from 'sinon';
 
@@ -47,7 +55,7 @@ const testMicrodata = [
     '</span>'
 ].join('');
 
-let testMicrodataHash: SHA256Hash<'OneTest$Email'>;
+let testMicrodataHash: SHA256Hash<OneTest$Email>;
 
 const refTestObj: OneTest$ReferenceTest = {
     type: 'OneTest$ReferenceTest',
@@ -62,13 +70,13 @@ const refTestObj: OneTest$ReferenceTest = {
         ensureIdHash('51bb2ec3a48532dbf8922cc73b10638c2698783eee4ee9cb081328093b09fb45')
     ],
     clob: [
-        ensureHash<'CLOB'>('f146357922940cac14f7d7854d7644785d4b30d570e4b1e74bfe08b09b0f80f6'),
-        ensureHash<'CLOB'>('8a00bb61caa1a995d45fa82f8061af9e1c6daf384e46e43166b6876fd6d25219')
+        ensureHash<CLOB>('f146357922940cac14f7d7854d7644785d4b30d570e4b1e74bfe08b09b0f80f6'),
+        ensureHash<CLOB>('8a00bb61caa1a995d45fa82f8061af9e1c6daf384e46e43166b6876fd6d25219')
     ],
     blob: [
-        ensureHash<'BLOB'>('4a2094ab1418294f1856e63f77e63d867b1f938e8c5e25129dc50b15f3807803'),
-        ensureHash<'BLOB'>('7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'),
-        ensureHash<'BLOB'>('d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965')
+        ensureHash<BLOB>('4a2094ab1418294f1856e63f77e63d867b1f938e8c5e25129dc50b15f3807803'),
+        ensureHash<BLOB>('7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'),
+        ensureHash<BLOB>('d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965')
     ]
 };
 
@@ -83,7 +91,7 @@ describe('Object find references tests', () => {
 
         addTestTypes();
 
-        testMicrodataHash = (await createCryptoHash(testMicrodata)) as SHA256Hash<'OneTest$Email'>;
+        testMicrodataHash = (await createCryptoHash(testMicrodata)) as SHA256Hash<OneTest$Email>;
 
         files[testMicrodataHash] = testMicrodata;
     });
@@ -102,23 +110,19 @@ describe('Object find references tests', () => {
                 ensureIdHash('51bb2ec3a48532dbf8922cc73b10638c2698783eee4ee9cb081328093b09fb45')
             ],
             blobs: [
-                ensureHash<'BLOB'>(
+                ensureHash<BLOB>(
                     '4a2094ab1418294f1856e63f77e63d867b1f938e8c5e25129dc50b15f3807803'
                 ),
-                ensureHash<'BLOB'>(
+                ensureHash<BLOB>(
                     '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'
                 ),
-                ensureHash<'BLOB'>(
-                    'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
-                )
+                ensureHash<BLOB>('d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965')
             ],
             clobs: [
-                ensureHash<'CLOB'>(
+                ensureHash<CLOB>(
                     'f146357922940cac14f7d7854d7644785d4b30d570e4b1e74bfe08b09b0f80f6'
                 ),
-                ensureHash<'CLOB'>(
-                    '8a00bb61caa1a995d45fa82f8061af9e1c6daf384e46e43166b6876fd6d25219'
-                )
+                ensureHash<CLOB>('8a00bb61caa1a995d45fa82f8061af9e1c6daf384e46e43166b6876fd6d25219')
             ]
         });
     });
@@ -135,7 +139,7 @@ describe('Object find references tests', () => {
                 child: [],
                 object: [
                     {
-                        reference: ensureHash<'Person'>(
+                        reference: ensureHash<Person>(
                             '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544'
                         ),
                         type: 'Person',
@@ -143,14 +147,14 @@ describe('Object find references tests', () => {
                         timestamp: 1522098919563
                     },
                     {
-                        reference: ensureHash<'OneTest$KeyValueMap'>(
+                        reference: ensureHash<OneTest$KeyValueMap>(
                             '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'
                         ),
                         type: 'OneTest$KeyValueMap',
                         status: 'new'
                     },
                     {
-                        reference: ensureHash<'OneTest$ReferenceTest'>(
+                        reference: ensureHash<OneTest$ReferenceTest>(
                             'd16431b5e357d403df5c0721810745f962fa0cc23d52f225bd2072f31b6a0e1b'
                         ),
                         type: 'OneTest$ReferenceTest',
@@ -159,7 +163,7 @@ describe('Object find references tests', () => {
                 ],
                 clob: [
                     {
-                        reference: ensureHash<'CLOB'>(
+                        reference: ensureHash<CLOB>(
                             '123456789012345678901234567890f962fa0cc23d52f225bd2072f31b6a0e1b'
                         ),
                         status: 'new'
@@ -167,19 +171,19 @@ describe('Object find references tests', () => {
                 ],
                 blob: [
                     {
-                        reference: ensureHash<'BLOB'>(
+                        reference: ensureHash<BLOB>(
                             '1962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890'
                         ),
                         status: 'new'
                     },
                     {
-                        reference: ensureHash<'BLOB'>(
+                        reference: ensureHash<BLOB>(
                             '2962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890'
                         ),
                         status: 'new'
                     },
                     {
-                        reference: ensureHash<'BLOB'>(
+                        reference: ensureHash<BLOB>(
                             '3962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890'
                         ),
                         status: 'new'
@@ -198,20 +202,16 @@ describe('Object find references tests', () => {
             ],
             idReferences: [],
             blobs: [
-                ensureHash<'BLOB'>(
+                ensureHash<BLOB>(
                     '1962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890'
                 ),
-                ensureHash<'BLOB'>(
+                ensureHash<BLOB>(
                     '2962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890'
                 ),
-                ensureHash<'BLOB'>(
-                    '3962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890'
-                )
+                ensureHash<BLOB>('3962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890')
             ],
             clobs: [
-                ensureHash<'CLOB'>(
-                    '123456789012345678901234567890f962fa0cc23d52f225bd2072f31b6a0e1b'
-                )
+                ensureHash<CLOB>('123456789012345678901234567890f962fa0cc23d52f225bd2072f31b6a0e1b')
             ]
         });
     });

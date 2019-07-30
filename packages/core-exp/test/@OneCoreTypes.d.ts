@@ -142,13 +142,13 @@ declare module '@OneCoreTypes' {
         type: 'OneTest$Email';
         messageID: string;
         subject?: string;
-        from?: Array<SHA256IdHash<'Person'>>;
-        to?: Array<SHA256IdHash<'Person'>>;
+        from?: Array<SHA256IdHash<Person>>;
+        to?: Array<SHA256IdHash<Person>>;
         date?: number;
-        html?: SHA256Hash<'CLOB'>;
-        text?: SHA256Hash<'BLOB'>;
-        rawEmail?: SHA256Hash<'BLOB'>;
-        attachment?: Array<SHA256Hash<'BLOB'>>;
+        html?: SHA256Hash<CLOB>;
+        text?: SHA256Hash<BLOB>;
+        rawEmail?: SHA256Hash<BLOB>;
+        attachment?: Array<SHA256Hash<BLOB>>;
     }
 
     export interface OneTest$ImapAccount extends AnyObject {
@@ -166,18 +166,18 @@ declare module '@OneCoreTypes' {
 
     export interface OneTest$ReferenceTest {
         type: 'OneTest$ReferenceTest';
-        versionedRef?: SHA256Hash<OneVersionedObjectTypeNames>[];
-        unversionedRef?: SHA256Hash<OneUnversionedObjectTypeNames>[];
+        versionedRef?: SHA256Hash<OneVersionedObjectTypes>[];
+        unversionedRef?: SHA256Hash<OneUnversionedObjectTypes>[];
         idRef?: SHA256IdHash[];
-        clob?: SHA256Hash<'CLOB'>[];
-        blob?: SHA256Hash<'BLOB'>[];
+        clob?: SHA256Hash<CLOB>[];
+        blob?: SHA256Hash<BLOB>[];
     }
 
     export interface OneTest$VersionedReferenceTest {
         type: 'OneTest$VersionedReferenceTest';
         name: string;
-        versionedRef?: SHA256Hash<OneVersionedObjectTypeNames>[];
-        unversionedRef?: SHA256Hash<OneUnversionedObjectTypeNames>[];
+        versionedRef?: SHA256Hash<OneVersionedObjectTypes>[];
+        unversionedRef?: SHA256Hash<OneUnversionedObjectTypes>[];
         idRef?: SHA256IdHash[];
         clob?: string[];
         blob?: string[];
@@ -186,7 +186,7 @@ declare module '@OneCoreTypes' {
     export interface OneTest$Matryoschka {
         type: 'OneTest$Matryoschka';
         name?: string;
-        child?: Array<SHA256Hash<'OneTest$Matryoschka'> | OneTest$Matryoschka>;
+        child?: Array<SHA256Hash<OneTest$Matryoschka> | OneTest$Matryoschka>;
     }
 
     export interface OneTest$IdPropIsReference {
@@ -215,13 +215,13 @@ declare module '@OneCoreTypes' {
     export interface OneTest$ClobAttachment {
         type: 'OneTest$ClobAttachment';
         dataType: string;
-        data: SHA256Hash<'CLOB'>;
+        data: SHA256Hash<CLOB>;
     }
 
     export interface OneTest$BlobAttachment {
         type: 'OneTest$BlobAttachment';
         dataType: string;
-        data: SHA256Hash<'BLOB'>;
+        data: SHA256Hash<BLOB>;
     }
 
     export interface OneTest$IdPropNestedNames {

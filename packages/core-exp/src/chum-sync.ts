@@ -89,7 +89,7 @@ export interface ChumSyncOptions {
     chumName: string;
     localInstanceName: string;
     remoteInstanceName: string;
-    personIdForAuthAtRemote: SHA256IdHash<'Person'>;
+    personIdForAuthAtRemote: SHA256IdHash<Person>;
     secretForAuthAtRemote: SHA256Hash;
     keepRunning?: boolean;
     maxNotificationDelay?: number;
@@ -98,7 +98,16 @@ export interface ChumSyncOptions {
     idObjectsLatestOnly?: boolean;
 }
 
-import {AnyObject, Chum, SHA256IdHash, SHA256Hash, WebsocketStatistics} from '@OneCoreTypes';
+import {
+    AnyObject,
+    Chum,
+    SHA256IdHash,
+    SHA256Hash,
+    WebsocketStatistics,
+    Person,
+    BLOB,
+    CLOB
+} from '@OneCoreTypes';
 import {createError} from './errors';
 import {createChumExporter} from './chum-exporter';
 import {createChumImporter} from './chum-importer';
@@ -134,9 +143,9 @@ function createLogSentObjectFn(hashes: SHA256Hash[]): (hash: SHA256Hash) => void
  * @returns {function(SHA256Hash)}
  */
 function createLogSentBlobFn(
-    blobs: SHA256Hash<'BLOB' | 'CLOB'>[]
-): (hash: SHA256Hash<'BLOB' | 'CLOB'>) => void {
-    return (hash: SHA256Hash<'BLOB' | 'CLOB'>): void => {
+    blobs: SHA256Hash<BLOB | CLOB>[]
+): (hash: SHA256Hash<BLOB | CLOB>) => void {
+    return (hash: SHA256Hash<BLOB | CLOB>): void => {
         blobs.push(hash);
     };
 }
@@ -255,7 +264,7 @@ export async function createObjects(
     // Result of the authentication service. The reason we want to get this right away instead
     // of letting the exporter return it at the end is in case of an error in the exporter
     // between now and then we already have that piece of data.
-    function logRemotePersonIdHash(idHash: SHA256IdHash<'Person'>): void {
+    function logRemotePersonIdHash(idHash: SHA256IdHash<Person>): void {
         chumObj.person[1] = idHash;
     }
 

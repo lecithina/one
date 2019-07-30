@@ -10,7 +10,7 @@
  * @module
  */
 
-import {OneObjectTypeNames, SHA256Hash} from '@OneCoreTypes';
+import {CLOB, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
 
 /**
  * @private
@@ -31,7 +31,7 @@ function uint8ArrayToHex(array: Uint8Array): string {
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
  * input string
  */
-export async function createCryptoHash<T extends OneObjectTypeNames | 'CLOB'>(
+export async function createCryptoHash<T extends OneObjectTypes | CLOB>(
     s: string
 ): Promise<SHA256Hash<T>> {
     const encoder = new TextEncoder();
