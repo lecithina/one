@@ -10,7 +10,7 @@
  * @module
  */
 
-import {HashTypeNames, SHA256Hash} from '@OneCoreTypes';
+import {BLOB, CLOB, HashTypes, SHA256Hash} from '@OneCoreTypes';
 import {
     fromByteArray as fromByteArrayToBase64,
     toByteArray as toByteArrayFromBase64
@@ -32,14 +32,14 @@ const BLOB_STORAGE_TYPE = 'objects';
  * @param {ArrayBuffer} buf
  * @returns {Promise<SHA256Hash>}
  */
-async function createSHA256ofArrayBuffer(buf: ArrayBuffer): Promise<SHA256Hash<'BLOB'>> {
+async function createSHA256ofArrayBuffer(buf: ArrayBuffer): Promise<SHA256Hash<BLOB>> {
     const hashBuffer = await crypto.subtle.digest('SHA-256', buf);
     const hashArray = new Uint8Array(hashBuffer);
 
     return hashArray.reduce(
         (prev, curr) => prev + curr.toString(16).padStart(2, '0'),
         ''
-    ) as SHA256Hash<'BLOB'>;
+    ) as SHA256Hash<BLOB>;
 }
 
 /**
@@ -111,7 +111,7 @@ export const USE_BASE64 = undefined;
  * @returns {Promise<void>}
  */
 async function emitFileInSingleChunk(
-    hash: SHA256Hash<HashTypeNames>,
+    hash: SHA256Hash<HashTypes>,
     encoding: undefined | 'base64' | 'utf8',
     streamTracker: TrackingPromiseObj<void>,
     dispatch: EventSource<string | ArrayBuffer>['dispatch']
@@ -147,21 +147,21 @@ async function emitFileInSingleChunk(
 
 // OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
 // depending on the value of "encoding"
-export function createFileReadStream(hash: SHA256Hash<HashTypeNames>): SimpleReadStream<undefined>;
+export function createFileReadStream(hash: SHA256Hash<HashTypes>): SimpleReadStream<undefined>;
 export function createFileReadStream(
-    hash: SHA256Hash<HashTypeNames>,
+    hash: SHA256Hash<HashTypes>,
     encoding: undefined
 ): SimpleReadStream<undefined>;
 export function createFileReadStream(
-    hash: SHA256Hash<HashTypeNames>,
+    hash: SHA256Hash<HashTypes>,
     encoding: 'base64'
 ): SimpleReadStream<'base64'>;
 export function createFileReadStream(
-    hash: SHA256Hash<HashTypeNames>,
+    hash: SHA256Hash<HashTypes>,
     encoding: 'utf8'
 ): SimpleReadStream<'utf8'>;
 export function createFileReadStream(
-    hash: SHA256Hash<HashTypeNames>,
+    hash: SHA256Hash<HashTypes>,
     encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream<undefined | 'base64' | 'utf8'>;
 
@@ -194,7 +194,7 @@ export function createFileReadStream(
  * file cannot be found
  */
 export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
-    hash: SHA256Hash<HashTypeNames>,
+    hash: SHA256Hash<HashTypes>,
     encoding?: E
 ): SimpleReadStream<E> {
     if (hash === undefined) {
@@ -254,7 +254,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
     encoding?: E
 ): SimpleWriteStream<E> {
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker = createTrackingPromise<FileCreation<E extends 'utf8' ? 'CLOB' : 'BLOB'>>();
+    const streamTracker = createTrackingPromise<FileCreation<E extends 'utf8' ? CLOB : BLOB>>();
 
     // Since we have no underlying system stream object we have to keep track of the stream's
     // state right here on this level
@@ -311,7 +311,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
         return Promise.resolve();
     }
 
-    async function endFn(): Promise<FileCreation<E extends 'utf8' ? 'CLOB' : 'BLOB'>> {
+    async function endFn(): Promise<FileCreation<E extends 'utf8' ? CLOB : BLOB>> {
         if (streamEnded) {
             const err = createError('SST-ENDED');
             streamTracker.reject(err);
@@ -325,7 +325,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
             throw err;
         }
 
-        let hash: undefined | SHA256Hash<E extends 'utf8' ? 'CLOB' : 'BLOB'>;
+        let hash: undefined | SHA256Hash<E extends 'utf8' ? CLOB : BLOB>;
         let status: undefined | FileCreationStatus;
 
         try {
@@ -342,7 +342,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
                 totalUTF8File = chunks.join();
                 chunks.length = 0;
                 hash = (await createCryptoHash(totalUTF8File)) as SHA256Hash<
-                    E extends 'utf8' ? 'CLOB' : 'BLOB'
+                    E extends 'utf8' ? CLOB : BLOB
                 >;
                 status = await writeUTF8TextFile(totalUTF8File, hash);
                 totalUTF8File = null;
@@ -352,7 +352,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
                 totalBinaryFile = concatenateArrayBuffers(chunks as ArrayBuffer[]);
 
                 hash = (await createSHA256ofArrayBuffer(totalBinaryFile)) as SHA256Hash<
-                    E extends 'utf8' ? 'CLOB' : 'BLOB'
+                    E extends 'utf8' ? CLOB : BLOB
                 >;
 
                 // TYPE HACK: If it weren't for the static types that function would not care
@@ -371,7 +371,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
             streamEnded = true;
         }
 
-        const result: FileCreation<E extends 'utf8' ? 'CLOB' : 'BLOB'> = {
+        const result: FileCreation<E extends 'utf8' ? CLOB : BLOB> = {
             hash,
             status
         };

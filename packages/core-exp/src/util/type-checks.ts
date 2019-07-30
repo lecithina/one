@@ -28,8 +28,8 @@ interface CachedRuleProperties {
 
 import {
     AnyObject,
-    HashTypeNames,
-    OneVersionedObjectTypeNames,
+    HashTypes,
+    OneVersionedObjectTypes,
     Recipe,
     RecipeRule,
     SHA256Hash,
@@ -179,9 +179,9 @@ export function isEncoding(thing: unknown): thing is undefined | 'base64' | 'utf
  * @param {*} thing - An argument that can be of any type
  * @returns {boolean} True if the argument is a SHA-256 lowercase hexadecimal string, false if not
  */
-export function isHash<T extends HashTypeNames>(
+export function isHash<T extends HashTypes>(
     thing: unknown
-): thing is SHA256Hash<T> | SHA256IdHash<T extends OneVersionedObjectTypeNames ? T : never> {
+): thing is SHA256Hash<T> | SHA256IdHash<T extends OneVersionedObjectTypes ? T : never> {
     return isString(thing) && CRYPTO_HASH_RE.test(thing as string);
 }
 
@@ -193,7 +193,7 @@ export function isHash<T extends HashTypeNames>(
  * @returns {SHA256Hash}
  * @throws {Error}
  */
-export function ensureHash<T extends HashTypeNames>(thing: unknown): SHA256Hash<T> {
+export function ensureHash<T extends HashTypes>(thing: unknown): SHA256Hash<T> {
     if (isHash<T>(thing)) {
         return thing as SHA256Hash<T>;
     }
@@ -209,7 +209,7 @@ export function ensureHash<T extends HashTypeNames>(thing: unknown): SHA256Hash<
  * @returns {SHA256Hash}
  * @throws {Error}
  */
-export function ensureIdHash<T extends OneVersionedObjectTypeNames = any>(
+export function ensureIdHash<T extends OneVersionedObjectTypes = any>(
     thing: unknown
 ): SHA256IdHash<T> {
     if (isHash<T>(thing)) {
@@ -678,9 +678,9 @@ export function ensureRecipeObj(thing: unknown): Recipe {
  * @throws {Error} Throws a Error when the given data is not an array of (only) SHA-256
  * hashes
  */
-export function ensureArrayOfSHA256Hash(thing: unknown): SHA256Hash<HashTypeNames>[] {
+export function ensureArrayOfSHA256Hash(thing: unknown): SHA256Hash<HashTypes>[] {
     if (Array.isArray(thing) && thing.every(item => isHash(item))) {
-        return thing as SHA256Hash<HashTypeNames>[];
+        return thing as SHA256Hash<HashTypes>[];
     }
 
     throw createError('UTC-AHASH', {thing});

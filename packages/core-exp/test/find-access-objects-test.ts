@@ -2,8 +2,11 @@
 
 import {
     Access,
+    BLOB,
+    CLOB,
     Group,
     OneTest$Email,
+    OneTest$ReferenceTest,
     Person,
     Recipe,
     SHA256Hash,
@@ -48,16 +51,16 @@ const person3: Person = {
 };
 
 let email1: OneTest$Email;
-let email1Hash: SHA256Hash<'OneTest$Email'>;
-let email1IdHash: SHA256IdHash<'OneTest$Email'>;
+let email1Hash: SHA256Hash<OneTest$Email>;
+let email1IdHash: SHA256IdHash<OneTest$Email>;
 
 let email2: OneTest$Email;
-let email2Hash: SHA256Hash<'OneTest$Email'>;
-let email2IdHash: SHA256IdHash<'OneTest$Email'>;
+let email2Hash: SHA256Hash<OneTest$Email>;
+let email2IdHash: SHA256IdHash<OneTest$Email>;
 
 let email3: OneTest$Email;
-let email3Hash: SHA256Hash<'OneTest$Email'>;
-let email3IdHash: SHA256IdHash<'OneTest$Email'>;
+let email3Hash: SHA256Hash<OneTest$Email>;
+let email3IdHash: SHA256IdHash<OneTest$Email>;
 
 const unversionedObj: Recipe = {
     type: 'Recipe',
@@ -69,27 +72,27 @@ const unversionedObj: Recipe = {
     ]
 };
 
-let unversionedObjHash: SHA256Hash<'Recipe'>;
+let unversionedObjHash: SHA256Hash<Recipe>;
 
-let refObjHash: SHA256Hash<'OneTest$ReferenceTest'>;
-let person1Hash: SHA256Hash<'Person'>;
-let person1IdHash: SHA256IdHash<'Person'>;
-let person2Hash: SHA256Hash<'Person'>;
-let person2IdHash: SHA256IdHash<'Person'>;
-let person3Hash: SHA256Hash<'Person'>;
-let person3IdHash: SHA256IdHash<'Person'>;
-let clobHash1: SHA256Hash<'CLOB'>;
-let clobHash2: SHA256Hash<'CLOB'>;
-let blobHash1: SHA256Hash<'BLOB'>;
-let blobHash2: SHA256Hash<'BLOB'>;
+let refObjHash: SHA256Hash<OneTest$ReferenceTest>;
+let person1Hash: SHA256Hash<Person>;
+let person1IdHash: SHA256IdHash<Person>;
+let person2Hash: SHA256Hash<Person>;
+let person2IdHash: SHA256IdHash<Person>;
+let person3Hash: SHA256Hash<Person>;
+let person3IdHash: SHA256IdHash<Person>;
+let clobHash1: SHA256Hash<CLOB>;
+let clobHash2: SHA256Hash<CLOB>;
+let blobHash1: SHA256Hash<BLOB>;
+let blobHash2: SHA256Hash<BLOB>;
 
 describe('Find accessible objects test', () => {
     before(async () => {
         try {
-            clobHash1 = (await CryptoHelpers.createRandomSHA256Hash()) as SHA256Hash<'CLOB'>;
-            clobHash2 = (await CryptoHelpers.createRandomSHA256Hash()) as SHA256Hash<'CLOB'>;
-            blobHash1 = (await CryptoHelpers.createRandomSHA256Hash()) as SHA256Hash<'BLOB'>;
-            blobHash2 = (await CryptoHelpers.createRandomSHA256Hash()) as SHA256Hash<'BLOB'>;
+            clobHash1 = (await CryptoHelpers.createRandomSHA256Hash()) as SHA256Hash<CLOB>;
+            clobHash2 = (await CryptoHelpers.createRandomSHA256Hash()) as SHA256Hash<CLOB>;
+            blobHash1 = (await CryptoHelpers.createRandomSHA256Hash()) as SHA256Hash<BLOB>;
+            blobHash2 = (await CryptoHelpers.createRandomSHA256Hash()) as SHA256Hash<BLOB>;
 
             await StorageTestInit.init();
 

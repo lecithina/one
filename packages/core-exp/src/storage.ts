@@ -73,7 +73,7 @@ export type FileCreationStatus = typeof CREATION_STATUS[keyof typeof CREATION_ST
  * @property {FileCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created.
  */
-export interface FileCreation<T extends HashTypeNames> {
+export interface FileCreation<T extends HashTypes> {
     hash: SHA256Hash<T>;
     status: FileCreationStatus;
 }
@@ -101,7 +101,7 @@ export interface UnversionedObjectResult<
     T extends OneUnversionedObjectTypes = OneUnversionedObjectTypes
 > {
     readonly obj: T;
-    hash: SHA256Hash<T['type']>;
+    hash: SHA256Hash<T>;
     idHash?: void;
     status: FileCreationStatus;
     timestamp?: void;
@@ -137,8 +137,8 @@ export interface VersionedObjectResult<
     T extends OneVersionedObjectTypes = OneVersionedObjectTypes
 > {
     readonly obj: T;
-    hash: SHA256Hash<T['type']>;
-    idHash: SHA256IdHash<T['type']>;
+    hash: SHA256Hash<T>;
+    idHash: SHA256IdHash<T>;
     status: FileCreationStatus;
     timestamp: undefined | number;
 }
@@ -160,9 +160,9 @@ export interface VersionedObjectResult<
  * @property {SHA256Hash} planHash
  * @property {SHA256Hash} hash
  */
-export interface VersionMapEntry<T extends OneVersionedObjectTypeNames = any> {
+export interface VersionMapEntry<T extends OneVersionedObjectTypes = any> {
     timestamp: number;
-    planHash: SHA256Hash<'Plan'>;
+    planHash: SHA256Hash<Plan>;
     hash: SHA256Hash<T>;
 }
 
@@ -475,10 +475,10 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
  * the Plan's options).
  */
 export interface SetAccessParam {
-    object?: SHA256Hash<OneObjectTypeNames>;
+    object?: SHA256Hash<OneObjectTypes>;
     id?: SHA256IdHash;
-    person: SHA256IdHash<'Person'>[];
-    group: SHA256IdHash<'Group'>[];
+    person: SHA256IdHash<Person>[];
+    group: SHA256IdHash<Group>[];
     mode: SetAccessMode;
 }
 
@@ -512,13 +512,13 @@ export interface SetAccessParam {
  *   **AVAILABLE ONLY ON NODE.JS**
  */
 export interface WriteStorageApi {
-    storeNodeJSReadStream?: (readStream: NodeJS.ReadStream) => Promise<FileCreation<'BLOB'>>;
+    storeNodeJSReadStream?: (readStream: NodeJS.ReadStream) => Promise<FileCreation<BLOB>>;
 
-    storeUTF8Clob(str: string): Promise<FileCreation<'CLOB'>>;
+    storeUTF8Clob(str: string): Promise<FileCreation<CLOB>>;
 
-    storeArrayBufferAsBlob(aBuf: ArrayBuffer): Promise<FileCreation<'BLOB'>>;
+    storeArrayBufferAsBlob(aBuf: ArrayBuffer): Promise<FileCreation<BLOB>>;
 
-    storeBase64StringAsBlob(base64Str: string): Promise<FileCreation<'BLOB'>>;
+    storeBase64StringAsBlob(base64Str: string): Promise<FileCreation<BLOB>>;
 
     createFileWriteStream(): SimpleWriteStream<undefined>;
 
@@ -564,12 +564,16 @@ export interface WriteStorageApi {
 }
 
 import {
-    HashTypeNames,
-    OneObjectTypeNames,
+    BLOB,
+    CLOB,
+    Group,
+    HashTypes,
     OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
+    Person,
+    Plan,
     SHA256Hash,
     SHA256IdHash
 } from '@OneCoreTypes';
@@ -712,7 +716,7 @@ export {onVersionedObj};
  * @param {SHA256Hash} hash - Hash of a text file in storage
  * @returns {Promise<string>} The content of the text file with the given hash
  */
-export async function getTextFile(hash: SHA256Hash<'CLOB'>): Promise<string> {
+export async function getTextFile(hash: SHA256Hash<CLOB>): Promise<string> {
     const contents = await readUTF8TextFile(hash);
 
     if (contents.startsWith(MICRODATA_START)) {
@@ -735,7 +739,7 @@ export async function getTextFile(hash: SHA256Hash<'CLOB'>): Promise<string> {
  * @param {SHA256Hash} hash - Hash of a ONE object in storage ( no BLOB or CLOB hash)
  * @returns {Promise<string>} The microdata of the ONE object with the given hash
  */
-export async function getObjectAsMicrodata(hash: SHA256Hash<OneObjectTypeNames>): Promise<string> {
+export async function getObjectAsMicrodata(hash: SHA256Hash<OneObjectTypes>): Promise<string> {
     const contents = await readUTF8TextFile(hash);
 
     if (contents.startsWith(MICRODATA_START)) {

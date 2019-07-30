@@ -61,16 +61,17 @@
  * we point back to ("reverse")
  * @property {SHA256IdHash} [toIdHash] - Optional: Exists if `toHash` is a versioned object
  */
-export interface ReverseMapEntry<T extends OneObjectTypeNames> {
-    fromHash: SHA256Hash<HashTypeNames>;
+export interface ReverseMapEntry<T extends OneObjectTypes> {
+    fromHash: SHA256Hash<HashTypes>;
     toHash: SHA256Hash<T>;
-    toIdHash?: SHA256IdHash<T extends OneVersionedObjectTypeNames ? T : never>;
+    toIdHash: T extends OneVersionedObjectTypes ? SHA256IdHash<T> : undefined;
 }
 
 import {
-    HashTypeNames,
+    HashTypes,
     OneObjectTypeNames,
-    OneVersionedObjectTypeNames,
+    OneObjectTypes,
+    OneVersionedObjectTypes,
     SHA256Hash,
     SHA256IdHash
 } from '@OneCoreTypes';
@@ -113,11 +114,11 @@ export function createReverseMapOrAppendEntry(
     // FROM - This is the target of the reference
     // fromHash is undefined for ID references
     // fromIdHash is undefined for references to unversioned objects, CLOBs, BLOBs
-    fromHash: SHA256Hash<HashTypeNames> | undefined,
+    fromHash: SHA256Hash<HashTypes> | undefined,
     fromIdHash: SHA256IdHash | undefined,
     // TO - This is the object that has the reference
     toType: OneObjectTypeNames,
-    toHash: SHA256Hash<OneObjectTypeNames>,
+    toHash: SHA256Hash<OneObjectTypes>,
     toIdHash: SHA256IdHash | '' = ''
 ): Promise<FileCreationStatus> {
     if ((fromHash === undefined && fromIdHash === undefined) || toHash === undefined) {
@@ -198,11 +199,11 @@ export function removeReverseMapEntryAtomic(
     // FROM - This is the target of the reference
     // fromHash is undefined for ID references
     // fromIdHash is undefined for references to unversioned objects, CLOBs, BLOBs
-    fromHash: SHA256Hash<HashTypeNames> | undefined,
+    fromHash: SHA256Hash<HashTypes> | undefined,
     fromIdHash: SHA256IdHash | undefined,
     // TO - This is the object that has the reference
     toType: OneObjectTypeNames,
-    toHash: SHA256Hash<OneObjectTypeNames>
+    toHash: SHA256Hash<OneObjectTypes>
 ): Promise<boolean> {
     if (
         (fromHash === undefined && fromIdHash === undefined) ||

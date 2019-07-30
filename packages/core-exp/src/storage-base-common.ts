@@ -122,8 +122,8 @@ export interface SimpleWriteStream<
 > {
     write: (data: E extends undefined ? ArrayBuffer : string) => void;
     cancel: () => Promise<void>;
-    end: () => Promise<FileCreation<E extends 'utf8' ? 'CLOB' : 'BLOB'>>;
-    promise: Promise<FileCreation<E extends 'utf8' ? 'CLOB' : 'BLOB'>>;
+    end: () => Promise<FileCreation<E extends 'utf8' ? CLOB : BLOB>>;
+    promise: Promise<FileCreation<E extends 'utf8' ? CLOB : BLOB>>;
 }
 
 /**
@@ -147,6 +147,7 @@ export interface FileNotFoundError extends Error {
     type: StorageDirTypes;
 }
 
+import {BLOB, CLOB} from '@OneCoreTypes';
 import {FileCreation} from './storage';
 import {EventSourceConsumer} from './util/event-source';
 

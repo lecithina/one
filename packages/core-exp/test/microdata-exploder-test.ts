@@ -1,6 +1,14 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires,quotes */
 
-import {Module, OneTest$Email, OneTest$Matryoschka, Person, Plan, SHA256Hash} from '@OneCoreTypes';
+import {
+    BLOB,
+    Module,
+    OneTest$Email,
+    OneTest$Matryoschka,
+    Person,
+    Plan,
+    SHA256Hash
+} from '@OneCoreTypes';
 import {expect} from 'chai';
 
 import {start} from '../lib/logger';
@@ -42,7 +50,7 @@ const identity = {
  * @param {SHA256Hash} hash
  * @returns {Promise<string>}
  */
-function readBlobAsBase64(hash: SHA256Hash<'BLOB'>): Promise<string> {
+function readBlobAsBase64(hash: SHA256Hash<BLOB>): Promise<string> {
     return new Promise((resolve, reject) => {
         const stream: SimpleReadStream<'base64'> = createFileReadStream(hash, 'base64');
 

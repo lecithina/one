@@ -1,6 +1,6 @@
 /* eslint-disable no-await-in-loop, no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
-import {Module, OneObjectTypeNames, Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {BLOB, Module, OneObjectTypeNames, Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 
 import {expect} from 'chai';
 // Load the logger module - it will listen on the MessageBus and log certain events
@@ -204,7 +204,7 @@ describe('Storage reverse map test', () => {
                         // On browsers with files stored in IndexedDB as either string or
                         // ArrayBuffer
                         if (err.message.startsWith('Requested file is not a string')) {
-                            return readBlobAsArrayBuffer(file as SHA256Hash<'BLOB'>);
+                            return readBlobAsArrayBuffer(file as SHA256Hash<BLOB>);
                         }
 
                         throw err;

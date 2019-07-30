@@ -59,9 +59,7 @@ export type HashesCollectorFn = (it: IteratorCbParam) => Promise<void>;
  * @property {SHA256Hash} hash - The hash of a concrete version
  * @property {number} timestamp - The creation timestamp of that version
  */
-export interface HashAndTimestamp<
-    T extends OneVersionedObjectTypeNames = OneVersionedObjectTypeNames
-> {
+export interface HashAndTimestamp<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> {
     hash: SHA256Hash<T>;
     timestamp: number;
 }
@@ -85,7 +83,7 @@ export type ProcessAccessObjsDataFn = (
     o: ReadonlyArray<HashAndIdHashAndTimestamp>
 ) => Promise<boolean>;
 
-import {SHA256IdHash, SHA256Hash, HashTypeNames, OneVersionedObjectTypeNames} from '@OneCoreTypes';
+import {HashTypes, OneVersionedObjectTypes, Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {AddHashToCollectionAndWait, createChumExporterCollector} from './chum-exporter-collector';
 import {initStorageMonitor} from './chum-exporter-storage-monitor';
 import {findForPerson as findAccessObjsForPerson} from './find-access-objects';
@@ -220,9 +218,7 @@ function createIterateOverAccessibleGraphFn(
     return async ({
         hash,
         timestamp
-    }: HashAndTimestamp<OneVersionedObjectTypeNames> | HashAndIdHashAndTimestamp): Promise<
-        boolean
-    > => {
+    }: HashAndTimestamp<OneVersionedObjectTypes> | HashAndIdHashAndTimestamp): Promise<boolean> => {
         // Reason for not loading the Access object:
         // 1) The object graph iterator should not traverse it because it is not meant for the
         // remote instance, 2) if we filtered in the iterator's callback function we might catch
@@ -342,9 +338,9 @@ function createProcessAccessObjDataFn(
  */
 export function createFindAccessibleObjects(
     WebsocketObj: WebsocketPromisifierAPI,
-    addAccessibleHashToCache: (hash: SHA256Hash<HashTypeNames>) => boolean,
+    addAccessibleHashToCache: (hash: SHA256Hash<HashTypes>) => boolean,
     subscribeToOnAcknowledgeMsg: (fn: (a: number, b: number) => void) => void,
-    personIdUsedByRemote: SHA256IdHash<'Person'>,
+    personIdUsedByRemote: SHA256IdHash<Person>,
     exporterTracker: TrackingPromiseObj<void>,
     findObjectsTracker: TrackingPromiseObj<void>,
     logError: (error: Error) => void

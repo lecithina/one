@@ -11,7 +11,7 @@
  * @module
  */
 
-import {HashTypeNames, SHA256Hash} from '@OneCoreTypes';
+import {HashTypes, SHA256Hash} from '@OneCoreTypes';
 import {createError} from '../errors';
 import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 
@@ -27,21 +27,21 @@ export const USE_BASE64 = undefined;
 
 // OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
 // depending on the value of "encoding"
-export function createFileReadStream(hash: SHA256Hash<HashTypeNames>): SimpleReadStream<undefined>;
+export function createFileReadStream(hash: SHA256Hash<HashTypes>): SimpleReadStream<undefined>;
 export function createFileReadStream(
-    hash: SHA256Hash<HashTypeNames>,
+    hash: SHA256Hash<HashTypes>,
     encoding: undefined
 ): SimpleReadStream<undefined>;
 export function createFileReadStream(
-    hash: SHA256Hash<HashTypeNames>,
+    hash: SHA256Hash<HashTypes>,
     encoding: 'base64'
 ): SimpleReadStream<'base64'>;
 export function createFileReadStream(
-    hash: SHA256Hash<HashTypeNames>,
+    hash: SHA256Hash<HashTypes>,
     encoding: 'utf8'
 ): SimpleReadStream<'utf8'>;
 export function createFileReadStream(
-    hash: SHA256Hash<HashTypeNames>,
+    hash: SHA256Hash<HashTypes>,
     encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream<undefined | 'base64' | 'utf8'>;
 
@@ -69,7 +69,7 @@ export function createFileReadStream(
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  */
 export function createFileReadStream(
-    hash: SHA256Hash<HashTypeNames>,
+    hash: SHA256Hash<HashTypes>,
     encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream<undefined | 'base64' | 'utf8'> {
     throw createError('DUMMY');

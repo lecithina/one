@@ -25,9 +25,9 @@
  */
 export interface ChumExporterOptions {
     WebsocketObj: WebsocketPromisifierAPI;
-    logRemotePersonIdHash: (idHash: SHA256IdHash<'Person'>) => void;
-    logSentObject: (hash: SHA256Hash<OneObjectTypeNames>) => void;
-    logSentBlob: (hash: SHA256Hash<'BLOB' | 'CLOB'>) => void;
+    logRemotePersonIdHash: (idHash: SHA256IdHash<Person>) => void;
+    logSentObject: (hash: SHA256Hash<OneObjectTypes>) => void;
+    logSentBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
     logError: (error: Error) => void;
     localKeepRunningSetting: boolean;
 }
@@ -47,20 +47,28 @@ export interface ChumExporterOptions {
  * the remote instance. This should be the same as `nrOfAccessible` at the end of the exchange.
  */
 export interface ExporterStats {
-    remotePersonId: undefined | SHA256IdHash<'Person'>;
-    sentWaitingForImporterAck: Set<SHA256Hash<HashTypeNames>>;
+    remotePersonId: undefined | SHA256IdHash<Person>;
+    sentWaitingForImporterAck: Set<SHA256Hash<HashTypes>>;
     nrOfAccessible: number;
     nrOfAcknowledged: number;
 }
 
-import {SHA256IdHash, SHA256Hash, OneObjectTypeNames, HashTypeNames} from '@OneCoreTypes';
-import {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {
+    BLOB,
+    CLOB,
+    HashTypes,
+    OneObjectTypes,
+    Person,
+    SHA256Hash,
+    SHA256IdHash
+} from '@OneCoreTypes';
 import {MESSAGE_TYPES} from './chum-base';
 import {createOnAuthenticatedFn} from './chum-exporter-authenticator';
 import {createAuthenticateFn} from './chum-exporter-service-functions';
-import {createRethrowingAsyncErrorWrapper} from './util/function';
 import {createMessageBus} from './message-bus';
+import {createRethrowingAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise} from './util/promise';
+import {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('chum-exporter');
 
@@ -133,7 +141,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
 
     // Tracks the results of the authentication service function called by the remote instance.
     // The authentication either ends in failure or with an authenticated Person ID hash.
-    const authenticationTracker = createTrackingPromise<SHA256IdHash<'Person'>>();
+    const authenticationTracker = createTrackingPromise<SHA256IdHash<Person>>();
 
     // End conditions #1 or #4 - Authentication errors are exporter errors
     authenticationTracker.promise.catch((err: Error): void => {

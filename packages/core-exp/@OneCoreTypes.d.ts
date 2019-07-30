@@ -24,7 +24,7 @@ declare module '@OneCoreTypes' {
         T extends OneUnversionedObjectTypes = OneUnversionedObjectTypes
     > {
         readonly obj: T;
-        hash: SHA256Hash<T['type']>;
+        hash: SHA256Hash<T>;
         idHash?: void;
         status: FileCreationStatus;
         timestamp?: void;
@@ -32,8 +32,8 @@ declare module '@OneCoreTypes' {
 
     interface VersionedObjectResult<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> {
         readonly obj: T;
-        hash: SHA256Hash<T['type']>;
-        idHash: SHA256IdHash<T['type']>;
+        hash: SHA256Hash<T>;
+        idHash: SHA256IdHash<T>;
         status: FileCreationStatus;
         timestamp: undefined | number;
     }
@@ -44,7 +44,7 @@ declare module '@OneCoreTypes' {
      * @global
      * @typedef {string} SHA256Hash
      */
-    export type SHA256Hash<T extends HashTypeNames = OneObjectTypeNames> = string & {
+    export type SHA256Hash<T extends HashTypes = OneObjectTypes> = string & {
         _: 'SHA256Hash';
         type: T;
     };
@@ -56,7 +56,7 @@ declare module '@OneCoreTypes' {
      * @typedef {string} SHA256IdHash
      */
     export type SHA256IdHash<
-        T extends OneVersionedObjectTypeNames = OneVersionedObjectTypeNames
+        T extends OneVersionedObjectTypes = OneVersionedObjectTypes
     > = string & {
         _: 'SHA256IdHash';
         type: T;
@@ -368,12 +368,32 @@ declare module '@OneCoreTypes' {
     export type OneObjectTypeNames = OneUnversionedObjectTypeNames | OneVersionedObjectTypeNames;
 
     /**
+     * This is a *virtual type* representing BLOB files. It is used as a generic parameter type
+     * for {@link SHA256Hash} and {@link SHA256IdHash}.
+     * @global
+     * @typedef {object} BLOB
+     */
+    export interface BLOB {
+        _: 'BLOB';
+    }
+
+    /**
+     * This is a *virtual type* representing CLOB (UTF-8 text) files. It is used as a generic
+     * parameter type for {@link SHA256Hash} and {@link SHA256IdHash}.
+     * @global
+     * @typedef {object} CLOB
+     */
+    export interface CLOB {
+        _: 'CLOB';
+    }
+
+    /**
      * The union of all "`name`" property values of all {@link Recipe}s used by one.core and the
      * application plus 'BLOB' for binary objects and 'CLOB' for UTF-8 objects.
      * @global
-     * @typedef {OneObjectTypeNames|'BLOB'|'CLOB'} HashTypeNames
+     * @typedef {OneObjectTypeNames|BLOB|CLOB} HashTypes
      */
-    export type HashTypeNames = OneObjectTypeNames | 'BLOB' | 'CLOB';
+    export type HashTypes = OneObjectTypes | BLOB | CLOB;
 
     /**
      * Static strings: One of {@link OneObjectTypeNames} or "`BINARY`" for binary (BLOB) files that
@@ -435,11 +455,11 @@ declare module '@OneCoreTypes' {
      * @property {SHA256IdHash[]} [group] An array of ID references to Group objects. *Only
      * the latest version* of a group is granted access!
      */
-    export interface Access<T extends OneObjectTypeNames = OneObjectTypeNames> {
+    export interface Access {
         type: 'Access' | 'AccessMutable';
-        object: SHA256Hash<T>;
-        person: SHA256IdHash<'Person'>[];
-        group: SHA256IdHash<'Group'>[];
+        object: SHA256Hash;
+        person: SHA256IdHash<Person>[];
+        group: SHA256IdHash<Group>[];
     }
 
     /**
@@ -458,11 +478,11 @@ declare module '@OneCoreTypes' {
      * @property {SHA256IdHash[]} [group] An array of ID references to Group objects. *Only
      * the latest version* of a group is granted access!
      */
-    export interface IdAccess<T extends OneVersionedObjectTypeNames = OneVersionedObjectTypeNames> {
+    export interface IdAccess {
         type: 'IdAccess';
-        id: SHA256IdHash<T>;
-        person: SHA256IdHash<'Person'>[];
-        group: SHA256IdHash<'Group'>[];
+        id: SHA256IdHash;
+        person: SHA256IdHash<Person>[];
+        group: SHA256IdHash<Group>[];
     }
 
     /**
@@ -535,14 +555,14 @@ declare module '@OneCoreTypes' {
         type: 'Chum';
         name: string;
         instance: [string, string];
-        person: [SHA256IdHash<'Person'>, undefined | SHA256IdHash<'Person'>];
+        person: [SHA256IdHash<Person>, undefined | SHA256IdHash<Person>];
         highestRemoteTimestamp: number;
-        AtoBObjects: SHA256Hash<OneObjectTypeNames>[];
-        BtoAObjects: SHA256Hash<OneObjectTypeNames>[];
-        AtoBOther: SHA256Hash<'BLOB'|'CLOB'>[];
-        BtoAOther: SHA256Hash<'BLOB'|'CLOB'>[];
+        AtoBObjects: SHA256Hash<OneObjectTypes>[];
+        BtoAObjects: SHA256Hash<OneObjectTypes>[];
+        AtoBOther: SHA256Hash<BLOB|CLOB>[];
+        BtoAOther: SHA256Hash<BLOB|CLOB>[];
         errors: Error[];
-        unacknowledged?: Set<SHA256Hash<HashTypeNames>>;
+        unacknowledged?: Set<SHA256Hash<HashTypes>>;
         statistics?: WebsocketStatistics;
     }
 
@@ -580,7 +600,7 @@ declare module '@OneCoreTypes' {
     export interface Group {
         type: 'Group';
         name: string;
-        personId: SHA256IdHash<'Person'>[];
+        personId: SHA256IdHash<Person>[];
     }
 
     /**
@@ -621,9 +641,9 @@ declare module '@OneCoreTypes' {
     export interface Instance {
         type: 'Instance';
         name: string;
-        ownerId: SHA256IdHash<'Person'>;
-        recipe: SHA256Hash<'Recipe'>[];
-        module: SHA256Hash<'Module'>[];
+        ownerId: SHA256IdHash<Person>;
+        recipe: SHA256Hash<Recipe>[];
+        module: SHA256Hash<Module>[];
     }
 
     /**
@@ -727,7 +747,7 @@ declare module '@OneCoreTypes' {
         provides?: string[];
         requires?: string[];
         version?: string;
-        code?: SHA256Hash<'CLOB'>;
+        code?: SHA256Hash<CLOB>;
     }
 
     /**
@@ -918,14 +938,14 @@ declare module '@OneCoreTypes' {
         parameters: string;
         impureParam?: string;
         moduleName: string;
-        moduleHash?: SHA256Hash<'Module'>;
-        moduleDependency?: SHA256Hash<'Module'>[];
+        moduleHash?: SHA256Hash<Module>;
+        moduleDependency?: SHA256Hash<Module>[];
         namedDependency?: string[];
         // This property is not used to compute the Plan hash
         startTime?: number;
         // From here on all properties are only present in finished Plans
         endTime?: number;
-        child?: SHA256Hash<'Plan'>[];
+        child?: SHA256Hash<Plan>[];
         object?: ObjectCreationResult[];
         blob?: BlobCreationResult[];
         clob?: ClobCreationResult[];
@@ -951,7 +971,7 @@ declare module '@OneCoreTypes' {
      * @property {number} [timestamp] - Timestamp of the version map entry, if this is data for a
      * versioned object
      */
-    export interface ObjectCreationResult<T extends OneObjectTypeNames = OneObjectTypeNames> {
+    export interface ObjectCreationResult<T extends OneObjectTypes = OneObjectTypes> {
         reference: SHA256Hash<T>;
         type: OneObjectTypeNames;
         status: FileCreationStatus;
@@ -969,7 +989,7 @@ declare module '@OneCoreTypes' {
      * @property {FileCreationStatus} status - The file is new or it already existed
      */
     export interface BlobCreationResult {
-        reference: SHA256Hash<'BLOB'>;
+        reference: SHA256Hash<BLOB>;
         status: FileCreationStatus;
     }
 
@@ -983,7 +1003,7 @@ declare module '@OneCoreTypes' {
      * @property {FileCreationStatus} status - The file is new or it already existed
      */
     export interface ClobCreationResult {
-        reference: SHA256Hash<'CLOB'>;
+        reference: SHA256Hash<CLOB>;
         status: FileCreationStatus;
     }
 

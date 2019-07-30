@@ -10,11 +10,11 @@
  * @module
  */
 
+import {CLOB, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
 // @ts-ignore
 import {Digest} from 'crypt';
 // @ts-ignore
 import Hex from 'hex';
-import {OneObjectTypeNames, SHA256Hash} from '@OneCoreTypes';
 import {createError} from '../errors';
 
 /**
@@ -26,7 +26,7 @@ import {createError} from '../errors';
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
  * input string
  */
-export function createCryptoHash<T extends OneObjectTypeNames | 'CLOB'>(
+export function createCryptoHash<T extends OneObjectTypes | CLOB>(
     s: string
 ): Promise<SHA256Hash<T>> {
     const d = new Digest('SHA256');

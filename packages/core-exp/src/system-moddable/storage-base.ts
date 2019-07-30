@@ -23,16 +23,15 @@
  * platform-independent.
  */
 
-import {HashTypeNames, OneObjectTypeNames, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
-
+import {CLOB, HashTypes, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 // @ts-ignore
 import {File, Iterator} from 'file';
+import {createError} from '../errors';
 
 import {FileCreation, FileCreationStatus} from '../storage';
 import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
 import {createCryptoHash} from './crypto-helpers';
-import {createError} from '../errors';
 
 let STORAGE_BASE = '/spiffs/';
 
@@ -389,7 +388,7 @@ export async function exists(
  * @static
  * @returns {Promise<SHA256Hash[]>}
  */
-export function listAllObjectHashes(): Promise<SHA256Hash<HashTypeNames>[]> {
+export function listAllObjectHashes(): Promise<SHA256Hash<HashTypes>[]> {
     return new Promise((resolve, _reject) => {
         resolve(readdir() as SHA256Hash[]);
     });
@@ -424,7 +423,7 @@ export function listAllReverseMapNames(): Promise<string[]> {
  * @returns {Promise<string|'BLOB'>} The type string of the given microdata object, or 'BLOB'
  * if the given string does not look like ONE object microdata
  */
-export async function getFileType(hash: SHA256Hash<HashTypeNames>): Promise<string | 'BLOB'> {
+export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string | 'BLOB'> {
     const firstChars = await getNCharacters(hash);
     return getTypeFromMicrodata(firstChars);
 }
@@ -442,7 +441,7 @@ export async function getFileType(hash: SHA256Hash<HashTypeNames>): Promise<stri
  * @param {string} str - A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
-export async function storeUTF8Clob<T extends OneObjectTypeNames | 'CLOB'>(
+export async function storeUTF8Clob<T extends OneObjectTypes | CLOB>(
     str: string
 ): Promise<FileCreation<T>> {
     if (str === undefined || str.length === 0) {

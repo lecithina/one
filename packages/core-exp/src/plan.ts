@@ -91,7 +91,7 @@ export type PlanReturnTypeSingle<M extends string> = PlanResultTypes[M]['result'
  */
 export interface PlanResult<M extends string = string> {
     plan: Plan;
-    planHash: SHA256Hash<'Plan'>;
+    planHash: SHA256Hash<Plan>;
     results: PlanReturnTypeMany<M>;
 }
 
@@ -113,8 +113,8 @@ export interface PlanResult<M extends string = string> {
  */
 export interface PlanWritersPromises {
     objects: Array<Promise<AnyObjectCreation<any>>>;
-    blobs: Array<Promise<FileCreation<'BLOB'>>>;
-    clobs: Array<Promise<FileCreation<'CLOB'>>>;
+    blobs: Array<Promise<FileCreation<BLOB>>>;
+    clobs: Array<Promise<FileCreation<CLOB>>>;
     subPlans: Array<Promise<PlanResult<any>>>;
 }
 
@@ -137,12 +137,14 @@ export interface WritersResults {
     objects: ObjectCreationResult[];
     blobs: BlobCreationResult[];
     clobs: ClobCreationResult[];
-    subPlans: SHA256Hash<'Plan'>[];
+    subPlans: SHA256Hash<Plan>[];
     errors: Error[];
 }
 
 import {
+    BLOB,
     BlobCreationResult,
+    CLOB,
     ClobCreationResult,
     ObjectCreationResult,
     Plan,
@@ -274,7 +276,7 @@ async function collectWriterResults(writers: PlanWritersPromises): Promise<Write
 
                 return acc;
             },
-            [] as SHA256Hash<'Plan'>[]
+            [] as SHA256Hash<Plan>[]
         ),
 
         errors
@@ -293,7 +295,7 @@ async function collectWriterResults(writers: PlanWritersPromises): Promise<Write
  */
 async function createNewPlanResult<M extends string>(
     planOptions: PlanOptions<M>,
-    planHash: SHA256Hash<'Plan'>,
+    planHash: SHA256Hash<Plan>,
     planObj: Plan,
     args: ReadonlyArray<any>
 ): Promise<PlanResult<M>> {

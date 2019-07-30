@@ -36,7 +36,7 @@
  * @module
  */
 
-import {HashTypeNames, OneVersionedObjectTypeNames, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {HashTypes, OneVersionedObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {calculateIdHash} from './microdata-to-id-hash';
 import {createLruMap, LruMapObj} from './util/lru-map';
 
@@ -85,21 +85,21 @@ export function setIdHash(hash: SHA256Hash<any>, idHash: null | SHA256IdHash): v
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
  * hash if it is a versioned object.
  */
-export async function getIdHash<T extends HashTypeNames>(
+export async function getIdHash<T extends HashTypes>(
     hash: SHA256Hash<T>
-): Promise<T extends OneVersionedObjectTypeNames ? SHA256IdHash<T> : undefined> {
+): Promise<T extends OneVersionedObjectTypes ? SHA256IdHash<T> : undefined> {
     const cachedIdHash = idHashCache.get(hash);
 
     if (cachedIdHash !== undefined) {
         // null is the cached value for unversioned object hashes
         return (cachedIdHash === null
             ? undefined
-            : cachedIdHash) as T extends OneVersionedObjectTypeNames ? SHA256IdHash<T> : undefined;
+            : cachedIdHash) as T extends OneVersionedObjectTypes ? SHA256IdHash<T> : undefined;
     }
 
     const idHash = await calculateIdHash(hash as SHA256Hash<any>);
 
     idHashCache.set(hash, idHash === undefined ? null : idHash);
 
-    return idHash as T extends OneVersionedObjectTypeNames ? SHA256IdHash<T> : undefined;
+    return idHash as T extends OneVersionedObjectTypes ? SHA256IdHash<T> : undefined;
 }

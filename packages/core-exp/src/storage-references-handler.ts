@@ -10,7 +10,7 @@
  * @module
  */
 
-import {OneObjectTypeNames, OneObjectTypes, SHA256IdHash} from '@OneCoreTypes';
+import {OneObjectTypes, SHA256IdHash} from '@OneCoreTypes';
 import {createReverseMapOrAppendEntry} from './reverse-map-updater';
 import {FileCreation} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
@@ -49,7 +49,7 @@ import {findLinkedHashesInObject} from './util/object-find-links';
  */
 export async function referenceObjectsHandler(
     obj: Readonly<OneObjectTypes>,
-    writeResult: FileCreation<OneObjectTypeNames>,
+    writeResult: FileCreation<OneObjectTypes>,
     objIdHash?: SHA256IdHash
 ): Promise<void> {
     if (writeResult.status === CREATION_STATUS.EXISTS) {

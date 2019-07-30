@@ -1,6 +1,7 @@
 /* eslint-disable no-console, arrow-parens, no-await-in-loop, @typescript-eslint/no-var-requires */
 
 import {
+    BLOB,
     Instance,
     OneTest$Email,
     OneTest$KeyValueMap,
@@ -342,7 +343,7 @@ describe('Storage base test', () => {
 
         // CHECK THE BLOBS (only)
         const [, , refTest] = planResults;
-        const [bStream, bBuffer, bBase64] = refTest.obj.blob as SHA256Hash<'BLOB'>[];
+        const [bStream, bBuffer, bBase64] = refTest.obj.blob as SHA256Hash<BLOB>[];
 
         // The stream was created using random numbers so we only check the length
         const bStreamReadAsBuffer = await readBlobAsArrayBuffer(bStream);
