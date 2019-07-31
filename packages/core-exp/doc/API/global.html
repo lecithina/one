@@ -2775,7 +2775,7 @@ property!</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line129">line 129</a>
+        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line125">line 125</a>
     </li></ul></dd>
     
 
@@ -10096,11 +10096,7 @@ it wants to know the results, so that successes can be logged in the PlanEnd ONE
 written at the end of a Plan.</p>
 </li>
 </ul>
-<p>The active code gets event handler hooks according to the schema established by the
-standards bodies for DOM event handlers that nevertheless are used in not DOM-related
-implementations like WebSockets or IndexedDB, see
-<a href="https://developer.mozilla.org/en-US/docs/Web/Guide/Events/Event_handlers">https://developer.mozilla.org/en-US/docs/Web/Guide/Events/Event_handlers</a> and
-stream-controlling functions.</p>
+<p>The active code gets functions to control the stream.</p>
 <p>Passively involved code gets a promise that will resolve or reject when the final result of
 the stream becomes available. That promise does not control any of the code used to run the
 stream, it is only used to communicate the official result.</p>
