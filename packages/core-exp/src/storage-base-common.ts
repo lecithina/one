@@ -85,11 +85,7 @@ export interface SimpleReadStream<
  *   it wants to know the results, so that successes can be logged in the PlanEnd ONE object
  *   written at the end of a Plan.
  *
- * The active code gets event handler hooks according to the schema established by the
- * standards bodies for DOM event handlers that nevertheless are used in not DOM-related
- * implementations like WebSockets or IndexedDB, see
- * {@link https://developer.mozilla.org/en-US/docs/Web/Guide/Events/Event_handlers} and
- * stream-controlling functions.
+ * The active code gets functions to control the stream.
  *
  * Passively involved code gets a promise that will resolve or reject when the final result of
  * the stream becomes available. That promise does not control any of the code used to run the
