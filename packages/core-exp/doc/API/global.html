@@ -2775,7 +2775,7 @@ property!</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line125">line 125</a>
+        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line118">line 118</a>
     </li></ul></dd>
     
 
@@ -10103,11 +10103,6 @@ stream, it is only used to communicate the official result.</p>
 <p>The code actually using the stream would have no use for a promise though: Streams and
 promises are fundamentally different in their aims. The code that <em>does</em> end up using the
 promise, however, a promise is the perfect abstraction - it only wants to know the final result.</p>
-<p>The reason we don't just use a generalized event interface (with <code>stream.on('event', callback)</code>)
-is a) a bit of going with the herd - after all, the <code>onEvent = callback</code> style seems to have
-been adopted more and more in official Javascript APIs and in areas far from the DOM, b) The
-separation laid out above between the active and passive code (regarding the stream) seems to
-be nicely represented by this dual arrangement.</p>
 </div>
 
 
