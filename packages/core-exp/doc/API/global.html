@@ -2775,7 +2775,7 @@ property!</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line118">line 118</a>
+        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line120">line 120</a>
     </li></ul></dd>
     
 
@@ -10163,10 +10163,9 @@ promise, however, a promise is the perfect abstraction - it only wants to know t
 
             
 
-            <td class="description last"><p><code>(data: string | ArrayBuffer) =&gt; void</code> -
-If the write stream was created without an encoding the parameter must be an ArrayBuffer. If
-it was created with an encoding there must be a string, either UTF-8 or a Base64 encoded binary,
-depending on the encoding.</p></td>
+            <td class="description last"><p><code>(data: E extends undefined ? ArrayBuffer : string) =&gt; void</code> - If the write stream was created without an encoding the parameter must be
+an ArrayBuffer. If it was created with an encoding there must be a string, either UTF-8 or a
+Base64 encoded binary, depending on the encoding.</p></td>
         </tr>
 
     
@@ -10189,7 +10188,8 @@ depending on the encoding.</p></td>
 
             
 
-            <td class="description last"><p>Cancel stream and remove temporary file(s)</p></td>
+            <td class="description last"><p><code>() =&gt; Promise&lt;void&gt;</code> -  Cancel stream and
+remove temporary file</p></td>
         </tr>
 
     
@@ -10212,7 +10212,7 @@ depending on the encoding.</p></td>
 
             
 
-            <td class="description last"><p>Finish the stream, return final result</p></td>
+            <td class="description last"><p><code>() =&gt; Promise&lt;FileCreation&lt;E extends 'utf8' ? CLOB : BLOB&gt;&gt;</code> - Finish the stream, return final result</p></td>
         </tr>
 
     
