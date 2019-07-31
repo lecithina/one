@@ -39,7 +39,7 @@
  * @module
  */
 
-import {SHA256Hash} from '@OneCoreTypes';
+import {CLOB, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
 import {createError} from '../errors';
 
 /**
@@ -52,7 +52,9 @@ import {createError} from '../errors';
  * @returns {Promise&lt;SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
  * input string
  */
-export function createCryptoHash(s: string): Promise&lt;SHA256Hash> {
+export function createCryptoHash&lt;T extends OneObjectTypes | CLOB>(
+    s: string
+): Promise&lt;SHA256Hash&lt;T>> {
     throw createError('DUMMY');
 }
 
@@ -96,8 +98,8 @@ export function createRandomString(length: number = 64, hex: boolean = false): P
  * SHA-256 hash.
  * @returns {Promise&lt;SHA256Hash>}
  */
-export function createRandomSHA256Hash(): Promise&lt;SHA256Hash> {
-    return createRandomString(64, true) as Promise&lt;SHA256Hash>;
+export function createRandomSHA256Hash(): Promise&lt;SHA256Hash&lt;any>> {
+    return createRandomString(64, true) as Promise&lt;SHA256Hash&lt;any>>;
 }
 </code></pre>
         </article>

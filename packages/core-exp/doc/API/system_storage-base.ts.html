@@ -33,13 +33,13 @@
  * @version 0.0.1
  */
 
-/* eslint-disable @typescript-eslint/no-unused-vars, require-await */
+/* eslint-disable @typescript-eslint/no-unused-vars, @typescript-eslint/require-await */
 
 /**
  * @module
  */
 
-import {SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {CLOB, HashTypes, Instance, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from '../errors';
 import {FileCreation, FileCreationStatus} from '../storage';
 import {StorageDirTypes} from '../storage-base-common';
@@ -66,7 +66,7 @@ import {StorageDirTypes} from '../storage-base-common';
  * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
 export async function initStorage(
-    instanceIdHash: SHA256IdHash,
+    instanceIdHash: SHA256IdHash&lt;Instance>,
     createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     directory?: string
@@ -210,7 +210,7 @@ export async function exists(
  * @async
  * @returns {Promise&lt;SHA256Hash[]>}
  */
-export async function listAllObjectHashes(): Promise&lt;SHA256Hash[]> {
+export async function listAllObjectHashes(): Promise&lt;SHA256Hash&lt;HashTypes>[]> {
     throw createError('DUMMY');
 }
 
@@ -234,14 +234,14 @@ export async function listAllReverseMapNames(): Promise&lt;string[]> {
 
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
- * object it simply returns "BINARY".
+ * object it simply returns "BLOB".
  * @static
  * @async
  * @param {SHA256Hash} hash - Hash identifying a ONE object in storage
- * @returns {Promise&lt;string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
+ * @returns {Promise&lt;string|'BLOB'>} The type string of the given microdata object, or 'BLOB'
  * if the given string does not look like ONE object microdata
  */
-export async function getFileType(hash: SHA256Hash): Promise&lt;string | 'BINARY'> {
+export async function getFileType(hash: SHA256Hash&lt;HashTypes>): Promise&lt;string | 'BLOB'> {
     throw createError('DUMMY');
 }
 
@@ -262,7 +262,9 @@ export async function getFileType(hash: SHA256Hash): Promise&lt;string | 'BINARY
  * @param {string} str - A UTF-8 string
  * @returns {Promise&lt;FileCreation>} A promise with the result of the object creation.
  */
-export async function storeUTF8Clob(str: string): Promise&lt;FileCreation> {
+export async function storeUTF8Clob&lt;T extends OneObjectTypes | CLOB>(
+    str: string
+): Promise&lt;FileCreation&lt;T>> {
     throw createError('DUMMY');
 }
 </code></pre>

@@ -101,8 +101,8 @@ export type FileCreationStatus = typeof CREATION_STATUS[keyof typeof CREATION_ST
  * @property {FileCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created.
  */
-export interface FileCreation {
-    hash: SHA256Hash;
+export interface FileCreation&lt;T extends HashTypes> {
+    hash: SHA256Hash&lt;T>;
     status: FileCreationStatus;
 }
 
@@ -129,7 +129,7 @@ export interface UnversionedObjectResult&lt;
     T extends OneUnversionedObjectTypes = OneUnversionedObjectTypes
 > {
     readonly obj: T;
-    hash: SHA256Hash;
+    hash: SHA256Hash&lt;T>;
     idHash?: void;
     status: FileCreationStatus;
     timestamp?: void;
@@ -165,23 +165,10 @@ export interface VersionedObjectResult&lt;
     T extends OneVersionedObjectTypes = OneVersionedObjectTypes
 > {
     readonly obj: T;
-    hash: SHA256Hash;
-    idHash: SHA256IdHash;
+    hash: SHA256Hash&lt;T>;
+    idHash: SHA256IdHash&lt;T>;
     status: FileCreationStatus;
     timestamp: undefined | number;
-}
-
-/**
- * An object with a hash and an ID hash pointing to a versioned object. This object is used in
- * several places where functions return or require such data.
- * @global
- * @typedef {object} HashAndIdHash
- * @property {SHA256Hash} hash
- * @property {SHA256IdHash} idHash
- */
-export interface HashAndIdHash {
-    hash: SHA256Hash;
-    idHash: SHA256IdHash;
 }
 
 /**
@@ -201,10 +188,10 @@ export interface HashAndIdHash {
  * @property {SHA256Hash} planHash
  * @property {SHA256Hash} hash
  */
-export interface VersionMapEntry {
+export interface VersionMapEntry&lt;T extends OneVersionedObjectTypes = any> {
     timestamp: number;
-    planHash: SHA256Hash;
-    hash: SHA256Hash;
+    planHash: SHA256Hash&lt;Plan>;
+    hash: SHA256Hash&lt;T>;
 }
 
 /**
@@ -213,7 +200,9 @@ export interface VersionMapEntry {
  * @global
  * @typedef {(UnversionedObjectResult|VersionedObjectResult)} AnyObjectCreation
  */
-export type AnyObjectCreation = UnversionedObjectResult | VersionedObjectResult;
+export type AnyObjectCreation&lt;T extends OneObjectTypes = OneObjectTypes> =
+    | UnversionedObjectResult&lt;T extends OneUnversionedObjectTypes ? T : never>
+    | VersionedObjectResult&lt;T extends OneVersionedObjectTypes ? T : never>;
 
 // ===========================================================================================
 // Plans
@@ -510,27 +499,12 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
  * the Plan's options).
  */
 export interface SetAccessParam {
-    object?: SHA256Hash;
+    object?: SHA256Hash&lt;OneObjectTypes>;
     id?: SHA256IdHash;
-    person: SHA256IdHash[];
-    group: SHA256IdHash[];
+    person: SHA256IdHash&lt;Person>[];
+    group: SHA256IdHash&lt;Group>[];
     mode: SetAccessMode;
 }
-
-/**
- * Helper type to determine the specific return type of the {@link WriteStorageApi} function
- * `storeObject`. This function calls either `storeVersionedObject` or `storeUnversionedObject`
- * so it has two possible return types based on the given object. Using a generic parameter for
- * that object this helper returns the correct and specific return type, if it has a specific
- * ONE object to start from.
- * @private
- * @typedef {(VersionedObjectResult|UnversionedObjectResult)} StoreObjectReturnType
- */
-export type StoreObjectReturnType&lt;T> = T extends OneVersionedObjectTypes
-    ? VersionedObjectResult&lt;T>
-    : T extends OneUnversionedObjectTypes
-    ? UnversionedObjectResult&lt;T>
-    : never;
 
 /**
  * This API object is given to createObjects() functions of modules called through Plans to get
@@ -543,8 +517,6 @@ export type StoreObjectReturnType&lt;T> = T extends OneVersionedObjectTypes
  * @property {Function} storeArrayBufferAsBlob - `(aBuf:ArrayBuffer) => Promise&lt;FileCreation>`
  * @property {Function} storeBase64AsBlob - `(base64Str: string) => Promise&lt;FileCreation>`
  * @property {Function} createFileWriteStream - `(encoding?:'base64'|'utf8') => SimpleWriteStream`
- * @property {Function} storeNodeJSReadStream - `(NodeJsReadStream) => Promise&lt;FileCreation>`
- *   **AVAILABLE ONLY ON NODE.JS**
  * @property {Function} storeUnversionedObject -
  *   `(obj:OneObjectTypes) => Promise&lt;UnversionedObjectResult>`
  * @property {Function} storeVersionedObject -
@@ -560,45 +532,72 @@ export type StoreObjectReturnType&lt;T> = T extends OneVersionedObjectTypes
  * current one: `(planOptions:PlanOptions, ...args:Array) => Promise&lt;AnyObjectCreation>`
  * @property {Function} createManyObjectsThroughImpureSubPlan - Create a sub-Plan under the
  * current one: `(planOptions:PlanOptions, ...args:Array&lt;*>) => Promise&lt;AnyObjectCreation[]>`
+ * @property {Function} storeNodeJSReadStream - `(NodeJsReadStream) => Promise&lt;FileCreation>`
+ *   **AVAILABLE ONLY ON NODE.JS**
  */
 export interface WriteStorageApi {
-    storeUTF8Clob: (str: string) => Promise&lt;FileCreation>;
-    storeArrayBufferAsBlob: (aBuf: ArrayBuffer) => Promise&lt;FileCreation>;
-    storeBase64StringAsBlob: (base64Str: string) => Promise&lt;FileCreation>;
-    createFileWriteStream: &lt;E extends undefined | 'base64' | 'utf8' = undefined>(
-        encoding?: E
-    ) => SimpleWriteStream&lt;E>;
-    storeNodeJSReadStream?: (readStream: NodeJS.ReadStream) => Promise&lt;FileCreation>;
-    storeUnversionedObject: &lt;T extends OneUnversionedObjectTypes>(
+    storeNodeJSReadStream?: (readStream: NodeJS.ReadStream) => Promise&lt;FileCreation&lt;BLOB>>;
+
+    storeUTF8Clob(str: string): Promise&lt;FileCreation&lt;CLOB>>;
+
+    storeArrayBufferAsBlob(aBuf: ArrayBuffer): Promise&lt;FileCreation&lt;BLOB>>;
+
+    storeBase64StringAsBlob(base64Str: string): Promise&lt;FileCreation&lt;BLOB>>;
+
+    createFileWriteStream(): SimpleWriteStream&lt;undefined>;
+
+    createFileWriteStream(encoding: undefined): SimpleWriteStream&lt;undefined>;
+
+    createFileWriteStream(encoding: 'base64'): SimpleWriteStream&lt;'base64'>;
+
+    createFileWriteStream(encoding: 'utf8'): SimpleWriteStream&lt;'utf8'>;
+
+    createFileWriteStream(
+        encoding?: undefined | 'base64' | 'utf8'
+    ): SimpleWriteStream&lt;undefined | 'base64' | 'utf8'>;
+
+    storeUnversionedObject&lt;T extends OneUnversionedObjectTypes>(
         obj: T
-    ) => Promise&lt;UnversionedObjectResult&lt;T>>;
-    storeVersionedObject: &lt;T extends OneVersionedObjectTypes>(
+    ): Promise&lt;UnversionedObjectResult&lt;T>>;
+
+    storeVersionedObject&lt;T extends OneVersionedObjectTypes>(
         obj: T
-    ) => Promise&lt;VersionedObjectResult&lt;T>>;
-    storeObject: &lt;T extends OneObjectTypes>(obj: T) => Promise&lt;StoreObjectReturnType&lt;T>>;
-    createSingleObjectThroughPureSubPlan: &lt;M extends string>(
+    ): Promise&lt;VersionedObjectResult&lt;T>>;
+
+    storeObject&lt;T extends OneObjectTypes>(obj: T): Promise&lt;AnyObjectCreation&lt;T>>;
+
+    createSingleObjectThroughPureSubPlan&lt;M extends string>(
         planOptions: PlanOptions&lt;M>,
         ...args: ReadonlyArray&lt;any>
-    ) => Promise&lt;PlanReturnTypeSingle&lt;M>>;
-    createManyObjectsThroughPureSubPlan: &lt;M extends string>(
+    ): Promise&lt;PlanReturnTypeSingle&lt;M>>;
+
+    createManyObjectsThroughPureSubPlan&lt;M extends string>(
         planOptions: PlanOptions&lt;M>,
         ...args: ReadonlyArray&lt;any>
-    ) => Promise&lt;PlanReturnTypeMany&lt;M>>;
-    createSingleObjectThroughImpureSubPlan: &lt;M extends string>(
+    ): Promise&lt;PlanReturnTypeMany&lt;M>>;
+
+    createSingleObjectThroughImpureSubPlan&lt;M extends string>(
         planOptions: PlanOptions&lt;M>,
         ...args: ReadonlyArray&lt;any>
-    ) => Promise&lt;PlanReturnTypeSingle&lt;M>>;
-    createManyObjectsThroughImpureSubPlan: &lt;M extends string>(
+    ): Promise&lt;PlanReturnTypeSingle&lt;M>>;
+
+    createManyObjectsThroughImpureSubPlan&lt;M extends string>(
         planOptions: PlanOptions&lt;M>,
         ...args: ReadonlyArray&lt;any>
-    ) => Promise&lt;PlanReturnTypeMany&lt;M>>;
+    ): Promise&lt;PlanReturnTypeMany&lt;M>>;
 }
 
 import {
+    BLOB,
+    CLOB,
+    Group,
+    HashTypes,
     OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
+    Person,
+    Plan,
     SHA256Hash,
     SHA256IdHash
 } from '@OneCoreTypes';
@@ -741,7 +740,7 @@ export {onVersionedObj};
  * @param {SHA256Hash} hash - Hash of a text file in storage
  * @returns {Promise&lt;string>} The content of the text file with the given hash
  */
-export async function getTextFile(hash: SHA256Hash): Promise&lt;string> {
+export async function getTextFile(hash: SHA256Hash&lt;CLOB>): Promise&lt;string> {
     const contents = await readUTF8TextFile(hash);
 
     if (contents.startsWith(MICRODATA_START)) {
@@ -761,10 +760,10 @@ export async function getTextFile(hash: SHA256Hash): Promise&lt;string> {
  * which returns all text files *but* ONE microdata.
  * @static
  * @async
- * @param {SHA256Hash} hash - Hash of a ONE object in storage
+ * @param {SHA256Hash} hash - Hash of a ONE object in storage ( no BLOB or CLOB hash)
  * @returns {Promise&lt;string>} The microdata of the ONE object with the given hash
  */
-export async function getObjectAsMicrodata(hash: SHA256Hash): Promise&lt;string> {
+export async function getObjectAsMicrodata(hash: SHA256Hash&lt;OneObjectTypes>): Promise&lt;string> {
     const contents = await readUTF8TextFile(hash);
 
     if (contents.startsWith(MICRODATA_START)) {
@@ -788,14 +787,14 @@ export {exists};
 
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
- * object it simply returns "BINARY".
+ * object it simply returns "BLOB".
  * @static
  * @name getFileType
  * @async
  * @function
  * @param {SHA256Hash} hash - Hash identifying a ONE object in storage
- * @returns {Promise&lt;string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
- * if the given string does not look like ONE object microdata
+ * @returns {Promise&lt;string|'BLOB'>} The type string of the given microdata object, or 'BLOB' if
+ * the given string does not look like ONE object microdata
  */
 export {getFileType};
 

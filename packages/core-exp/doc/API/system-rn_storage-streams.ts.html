@@ -38,9 +38,10 @@
  * @module
  */
 
-import {SHA256Hash} from '@OneCoreTypes';
+import {BLOB, CLOB, HashTypes, SHA256Hash} from '@OneCoreTypes';
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
+import {createError} from '../errors';
 import {FileCreation} from '../storage';
 import {
     createTempFileName,
@@ -51,7 +52,6 @@ import {
 import {createEventSource} from '../util/event-source';
 import {createTrackingPromise} from '../util/promise';
 import {getStorageDirForFileType} from './storage-base';
-import {createError} from '../errors';
 
 const {exists: fileExists, hash: createHash, mv, readStream, writeStream, unlink} = RNFetchBlob.fs;
 
@@ -71,17 +71,21 @@ export const USE_BASE64 = true;
 
 // OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
 // depending on the value of "encoding"
+export function createFileReadStream(hash: SHA256Hash&lt;HashTypes>): SimpleReadStream&lt;undefined>;
 export function createFileReadStream(
-    hash: SHA256Hash,
-    encoding?: undefined
+    hash: SHA256Hash&lt;HashTypes>,
+    encoding: undefined
 ): SimpleReadStream&lt;undefined>;
 export function createFileReadStream(
-    hash: SHA256Hash,
+    hash: SHA256Hash&lt;HashTypes>,
     encoding: 'base64'
 ): SimpleReadStream&lt;'base64'>;
-export function createFileReadStream(hash: SHA256Hash, encoding: 'utf8'): SimpleReadStream&lt;'utf8'>;
 export function createFileReadStream(
-    hash: SHA256Hash,
+    hash: SHA256Hash&lt;HashTypes>,
+    encoding: 'utf8'
+): SimpleReadStream&lt;'utf8'>;
+export function createFileReadStream(
+    hash: SHA256Hash&lt;HashTypes>,
     encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream&lt;undefined | 'base64' | 'utf8'>;
 
@@ -110,9 +114,9 @@ export function createFileReadStream(
  * file cannot be found
  */
 export function createFileReadStream(
-    hash: SHA256Hash,
+    hash: SHA256Hash&lt;HashTypes>,
     encoding?: undefined | 'base64' | 'utf8' // This platform has no true binary streams
-): SimpleReadStream&lt;any> {
+): SimpleReadStream {
     if (hash === undefined) {
         throw createError('SST-CR1');
     }
@@ -178,6 +182,14 @@ export function createFileReadStream(
     };
 }
 
+export function createFileWriteStream(): SimpleWriteStream&lt;undefined>;
+export function createFileWriteStream(encoding: undefined): SimpleWriteStream&lt;undefined>;
+export function createFileWriteStream(encoding: 'base64'): SimpleWriteStream&lt;'base64'>;
+export function createFileWriteStream(encoding: 'utf8'): SimpleWriteStream&lt;'utf8'>;
+export function createFileWriteStream(
+    encoding?: undefined | 'base64' | 'utf8'
+): SimpleWriteStream&lt;undefined | 'base64' | 'utf8'>;
+
 /**
  * This method should not be called directly except for through the Plan, which wraps it to
  * intercept the result (error or success) to put it into the PlanEnd object logging the Plan's
@@ -193,7 +205,7 @@ export function createFileReadStream(
  * across the Javascript-Android/iOS native bridge.
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream&lt;E extends undefined | 'base64' | 'utf8' = undefined>(
+export function createFileWriteStream&lt;E extends undefined | 'base64' | 'utf8'>(
     encoding?: E
 ): SimpleWriteStream&lt;E> {
     if (encoding === undefined) {
@@ -214,7 +226,7 @@ export function createFileWriteStream&lt;E extends undefined | 'base64' | 'utf8'
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker = createTrackingPromise&lt;FileCreation>();
+    const streamTracker = createTrackingPromise&lt;FileCreation&lt;E extends 'utf8' ? CLOB : BLOB>>();
 
     // This function may look a little strange - but that is because the platform-independent
     // behavior choice for the write method, based on node.js write stream behavior, was that
@@ -252,7 +264,7 @@ export function createFileWriteStream&lt;E extends undefined | 'base64' | 'utf8'
         await unlink(getStorageDirForFileType('tmp') + '/' + tmpFile);
     }
 
-    async function endFn(): Promise&lt;FileCreation> {
+    async function endFn(): Promise&lt;FileCreation&lt;E extends 'utf8' ? CLOB : BLOB>> {
         try {
             await stream.close();
 
@@ -275,7 +287,7 @@ export function createFileWriteStream&lt;E extends undefined | 'base64' | 'utf8'
                 );
             }
 
-            const result: FileCreation = {
+            const result: FileCreation&lt;E extends 'utf8' ? CLOB : BLOB> = {
                 hash,
                 status: exists ? CREATION_STATUS.EXISTS : CREATION_STATUS.NEW
             };

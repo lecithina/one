@@ -77,10 +77,10 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
  * for 3rd parties to get the result when the stream ends (stream completed or error)
  */
 export interface SimpleReadStream&lt;
-    T extends undefined | 'base64' | 'utf8' = undefined | 'base64' | 'utf8'
+    E extends undefined | 'base64' | 'utf8' = undefined | 'base64' | 'utf8'
 > {
-    encoding: T;
-    onData: EventSourceConsumer&lt;T extends undefined ? ArrayBuffer : string>;
+    encoding: E;
+    onData: EventSourceConsumer&lt;E extends undefined ? ArrayBuffer : string>;
     pause: () => void;
     resume: () => void;
     cancel: () => void;
@@ -141,23 +141,17 @@ export interface SimpleReadStream&lt;
  * depending on the encoding.
  * @property {function():Promise&lt;undefined>} cancel - Cancel stream and remove temporary file(s)
  * @property {function():Promise&lt;FileCreation>} end - Finish the stream, return final result
- * @property {Promise&lt;FileCreation>} promise - A
+ * @property {Promise&lt;FileCreation&lt;'BLOB'>>} promise - A
  * {@link util/promise.module:ts.createTrackingPromise|tracking promise}
  * for 3rd parties to get the result when the stream ends (stream completed or error)
  */
 export interface SimpleWriteStream&lt;
     E extends undefined | 'base64' | 'utf8' = undefined | 'base64' | 'utf8'
 > {
-    write: (
-        data: E extends undefined | 'base64' | 'utf8'
-            ? string | ArrayBuffer
-            : E extends undefined
-            ? ArrayBuffer
-            : string
-    ) => void;
+    write: (data: E extends undefined ? ArrayBuffer : string) => void;
     cancel: () => Promise&lt;void>;
-    end: () => Promise&lt;FileCreation>;
-    promise: Promise&lt;FileCreation>;
+    end: () => Promise&lt;FileCreation&lt;E extends 'utf8' ? CLOB : BLOB>>;
+    promise: Promise&lt;FileCreation&lt;E extends 'utf8' ? CLOB : BLOB>>;
 }
 
 /**
@@ -181,6 +175,7 @@ export interface FileNotFoundError extends Error {
     type: StorageDirTypes;
 }
 
+import {BLOB, CLOB} from '@OneCoreTypes';
 import {FileCreation} from './storage';
 import {EventSourceConsumer} from './util/event-source';
 
@@ -258,7 +253,7 @@ export const SET_ACCESS_MODE = {
 } as const;
 
 /**
- * Used to ensure createTempFileName() DEFINITELY creates unique names
+ * Used to ensure createTempFileName() creates unique names.
  * @private
  * @type {number}
  */
@@ -278,9 +273,15 @@ let tempFileNameCounter = 0;
 export function createTempFileName(): string {
     // Using only the counter is sufficient because each instance, identified by its ID hash,
     // has its own storage space and in it its own "tmp" area. One would have to run two
-    // versions of the same instance at the same time to get conflicts.
-    // noinspection IncrementDecrementResultUsedJS
-    return `tmp-${tempFileNameCounter++}`;
+    // versions of the same instance at the same time to get conflicts. Still, in case of
+    // conflict with leftover files from a previous run we also use a timestamp. Also using the
+    // counter avoids conflicts for multiple calls to this function within the same millisecond.
+    // While there should not be any leftover tmp files from previous runs that is a higher
+    // level issue that in this function we don't want to rely on, because that might very well
+    // change. So let's just create a name that will still work if name conflicts across
+    // multiple runs are possible, since it is so easy to avoid and since it removes a very
+    // low-level dependency on high-level design decisions.
+    return `tmp-${Date.now}-${tempFileNameCounter++}`;
 }
 </code></pre>
         </article>

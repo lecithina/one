@@ -33,6 +33,8 @@
  * @version 0.0.1
  */
 
+/* eslint-disable @typescript-eslint/require-await */
+
 /**
  * @private
  * @module
@@ -49,16 +51,15 @@
  * platform-independent.
  */
 
-import {SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
-
+import {CLOB, HashTypes, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 // @ts-ignore
 import {File, Iterator} from 'file';
+import {createError} from '../errors';
 
 import {FileCreation, FileCreationStatus} from '../storage';
 import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
 import {createCryptoHash} from './crypto-helpers';
-import {createError} from '../errors';
 
 let STORAGE_BASE = '/spiffs/';
 
@@ -115,7 +116,7 @@ function wipeStorageFn(): void {
  * @param {string} [directory]
  * @returns {Promise&lt;undefined>}
  */
-export async function initStorage( // eslint-disable-line require-await
+export async function initStorage(
     _instanceIdHash: SHA256IdHash,
     _createIfMissing: boolean = false,
     wipeStorage: boolean = false,
@@ -400,7 +401,7 @@ export function getNCharacters(
  * @returns {Promise&lt;boolean>}
  * @throws {Error} Throws a `Error` if no filename is given
  */
-export async function exists( // eslint-disable-line require-await
+export async function exists(
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise&lt;boolean> {
@@ -415,7 +416,7 @@ export async function exists( // eslint-disable-line require-await
  * @static
  * @returns {Promise&lt;SHA256Hash[]>}
  */
-export function listAllObjectHashes(): Promise&lt;SHA256Hash[]> {
+export function listAllObjectHashes(): Promise&lt;SHA256Hash&lt;HashTypes>[]> {
     return new Promise((resolve, _reject) => {
         resolve(readdir() as SHA256Hash[]);
     });
@@ -443,14 +444,14 @@ export function listAllReverseMapNames(): Promise&lt;string[]> {
 
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
- * object it simply returns "BINARY".
+ * object it simply returns "BLOB".
  * @static
  * @async
  * @param {SHA256Hash} hash - Hash identifying a ONE object in storage
- * @returns {Promise&lt;string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
+ * @returns {Promise&lt;string|'BLOB'>} The type string of the given microdata object, or 'BLOB'
  * if the given string does not look like ONE object microdata
  */
-export async function getFileType(hash: SHA256Hash): Promise&lt;string | 'BINARY'> {
+export async function getFileType(hash: SHA256Hash&lt;HashTypes>): Promise&lt;string | 'BLOB'> {
     const firstChars = await getNCharacters(hash);
     return getTypeFromMicrodata(firstChars);
 }
@@ -468,12 +469,14 @@ export async function getFileType(hash: SHA256Hash): Promise&lt;string | 'BINARY
  * @param {string} str - A UTF-8 string
  * @returns {Promise&lt;FileCreation>} A promise with the result of the object creation.
  */
-export async function storeUTF8Clob(str: string): Promise&lt;FileCreation> {
+export async function storeUTF8Clob&lt;T extends OneObjectTypes | CLOB>(
+    str: string
+): Promise&lt;FileCreation&lt;T>> {
     if (str === undefined || str.length === 0) {
         throw createError('String undefined or it has zero length');
     }
 
-    const hash = await createCryptoHash(str);
+    const hash = await createCryptoHash&lt;T>(str);
     const status = await writeUTF8TextFile(str, hash);
 
     return {

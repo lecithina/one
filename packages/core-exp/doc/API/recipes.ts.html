@@ -45,18 +45,34 @@
 /**
  * (Simulated) opaque type name alias for strings that are SHA-256 hashes _pointing to
  * concrete objects_.
+ *
+ * This type has a generic parameter: A member or a union of {@link OneObjectTypes} as well
+ * as the vitual types {@link BLOB} and {@link CLOB}.
+ *
+ * This generic parameter is used by and passed through all major one.core functions' type
+ * definitions. For example, after storing an object the hashes in the object creation
+ * result object will be tagged with the typed of the object.
  * @global
  * @typedef {string} SHA256Hash
  */
-export type SHA256Hash = string &amp; {_: 'SHA256Hash'};
+export type SHA256Hash&lt;T extends HashTypes = OneObjectTypes> = string &amp; {
+    _: 'SHA256Hash';
+    type: T;
+};
 
 /**
  * (Simulated) opaque type name alias for strings that are SHA-256 hashes _pointing to ID
  * objects, i.e. to all past, present and future versions of a versioned object_.
+ *
+ * This type has a generic parameter: A member or a union of {@link OneObjectTypes} as well
+ * as the vitual types {@link BLOB} and {@link CLOB}.
  * @global
  * @typedef {string} SHA256IdHash
  */
-export type SHA256IdHash = string &amp; {_: 'SHA256IdHash'};
+export type SHA256IdHash&lt;T extends OneVersionedObjectTypes = OneVersionedObjectTypes> = string &amp; {
+    _: 'SHA256IdHash';
+    type: T;
+};
 
 /**
  * The generic type "Function" was deprecated, but having a simple word is much more
@@ -167,6 +183,7 @@ export interface PlanResultTypes {
         args: any;
         result: VersionedObjectResult&lt;Module>;
     };
+
     [module: string]: {
         args: any;
         result: AnyObjectCreation | AnyObjectCreation[] | void;
@@ -260,15 +277,15 @@ export interface OneUnversionedObjectInterfaces {
  * name as the value
  */
 export interface OneIdObjectInterfaces {
-    AccessId: Pick&lt;Access, 'type' | 'object'>;
-    ChumId: Pick&lt;Chum, 'type' | 'name' | 'instance' | 'person'>;
-    GroupId: Pick&lt;Group, 'type' | 'name'>;
-    IdAccessId: Pick&lt;IdAccess, 'type' | 'id'>;
-    InstanceId: Pick&lt;Instance, 'type' | 'name' | 'ownerId'>;
-    InstanceOptionsId: Pick&lt;InstanceOptions, 'type' | 'email' | 'instanceName'>;
-    ModuleId: Pick&lt;Module, 'type' | 'name'>;
-    PersonId: Pick&lt;Person, 'type' | 'email'>;
-    RecipeId: Pick&lt;Recipe, 'type' | 'name'>;
+    Access: Pick&lt;Access, 'type' | 'object'>;
+    Chum: Pick&lt;Chum, 'type' | 'name' | 'instance' | 'person'>;
+    Group: Pick&lt;Group, 'type' | 'name'>;
+    IdAccess: Pick&lt;IdAccess, 'type' | 'id'>;
+    Instance: Pick&lt;Instance, 'type' | 'name' | 'ownerId'>;
+    InstanceOptions: Pick&lt;InstanceOptions, 'type' | 'email' | 'instanceName'>;
+    Module: Pick&lt;Module, 'type' | 'name'>;
+    Person: Pick&lt;Person, 'type' | 'email'>;
+    Recipe: Pick&lt;Recipe, 'type' | 'name'>;
 }
 
 /**
@@ -358,9 +375,37 @@ export type OneIdObjectTypes = OneIdObjectInterfaces[keyof OneIdObjectInterfaces
  * application. The type is created as union of {@link OneUnversionedObjectTypeNames} and
  * {@link OneVersionedObjectTypeNames}.
  * @global
- * @typedef {OneUnversionedObjectTypeNames | OneVersionedObjectTypeNames} OneObjectTypeNames
+ * @typedef {OneUnversionedObjectTypeNames|OneVersionedObjectTypeNames} OneObjectTypeNames
  */
 export type OneObjectTypeNames = OneUnversionedObjectTypeNames | OneVersionedObjectTypeNames;
+
+/**
+ * This is a *virtual type* representing BLOB files. It is used as a generic parameter type
+ * for {@link SHA256Hash} and {@link SHA256IdHash}.
+ * @global
+ * @typedef {object} BLOB
+ */
+export interface BLOB {
+    _: 'BLOB';
+}
+
+/**
+ * This is a *virtual type* representing CLOB (UTF-8 text) files. It is used as a generic
+ * parameter type for {@link SHA256Hash} and {@link SHA256IdHash}.
+ * @global
+ * @typedef {object} CLOB
+ */
+export interface CLOB {
+    _: 'CLOB';
+}
+
+/**
+ * The union of all "`name`" property values of all {@link Recipe}s used by one.core and the
+ * application plus 'BLOB' for binary objects and 'CLOB' for UTF-8 objects.
+ * @global
+ * @typedef {OneObjectTypeNames|BLOB|CLOB} HashTypes
+ */
+export type HashTypes = OneObjectTypes | BLOB | CLOB;
 
 /**
  * Static strings: One of {@link OneObjectTypeNames} or "`BINARY`" for binary (BLOB) files that
@@ -371,18 +416,7 @@ export type OneObjectTypeNames = OneUnversionedObjectTypeNames | OneVersionedObj
  * @global
  * @typedef {(OneObjectTypeNames|'BINARY')} OneObjectTypeNamesAndBinary
  */
-export type OneObjectTypeNamesAndBinary = OneObjectTypeNames | 'BINARY';
-
-/**
- * Static strings: One of {@link OneObjectTypeNames} or "`BINARY`" or "`UTF8`" for binary (BLOB)
- * or UTF-8 (CLOB) files that are not ONE objects (which are UTF-8 too). "UTF8" is used by chum
- * exporter and importer respectively for CLOB hash links. The storage function
- * `getFileType` only recognizes ONE objects and "BINARY", it does not check if a binary file is
- * "UTF8".
- * @global
- * @typedef {(OneObjectTypeNames|'BINARY'|'UTF8')} OneObjectTypeNamesAndBinaryAndUTF8
- */
-export type OneObjectTypeNamesAndBinaryAndUTF8 = OneObjectTypeNames | 'BINARY' | 'UTF8';
+export type OneObjectTypeNamesAndBinary = OneObjectTypeNames | 'BLOB';
 
 /**
  * The union of all interfaces of ONE object types used by one.core and the application. The
@@ -436,8 +470,8 @@ export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes
 export interface Access {
     type: 'Access' | 'AccessMutable';
     object: SHA256Hash;
-    person: SHA256IdHash[];
-    group: SHA256IdHash[];
+    person: SHA256IdHash&lt;Person>[];
+    group: SHA256IdHash&lt;Group>[];
 }
 
 /**
@@ -459,8 +493,8 @@ export interface Access {
 export interface IdAccess {
     type: 'IdAccess';
     id: SHA256IdHash;
-    person: SHA256IdHash[];
-    group: SHA256IdHash[];
+    person: SHA256IdHash&lt;Person>[];
+    group: SHA256IdHash&lt;Group>[];
 }
 
 /**
@@ -533,14 +567,14 @@ export interface Chum {
     type: 'Chum';
     name: string;
     instance: [string, string];
-    person: [SHA256IdHash, undefined | SHA256IdHash];
+    person: [SHA256IdHash&lt;Person>, undefined | SHA256IdHash&lt;Person>];
     highestRemoteTimestamp: number;
-    AtoBObjects: SHA256Hash[];
-    BtoAObjects: SHA256Hash[];
-    AtoBOther: SHA256Hash[];
-    BtoAOther: SHA256Hash[];
+    AtoBObjects: SHA256Hash&lt;OneObjectTypes>[];
+    BtoAObjects: SHA256Hash&lt;OneObjectTypes>[];
+    AtoBOther: SHA256Hash&lt;BLOB | CLOB>[];
+    BtoAOther: SHA256Hash&lt;BLOB | CLOB>[];
     errors: Error[];
-    unacknowledged?: Set&lt;SHA256Hash>;
+    unacknowledged?: Set&lt;SHA256Hash&lt;HashTypes>>;
     statistics?: WebsocketStatistics;
 }
 
@@ -578,7 +612,7 @@ export interface Chum {
 export interface Group {
     type: 'Group';
     name: string;
-    personId: SHA256IdHash[];
+    personId: SHA256IdHash&lt;Person>[];
 }
 
 /**
@@ -619,9 +653,9 @@ export interface Group {
 export interface Instance {
     type: 'Instance';
     name: string;
-    ownerId: SHA256IdHash;
-    recipe: SHA256Hash[];
-    module: SHA256Hash[];
+    ownerId: SHA256IdHash&lt;Person>;
+    recipe: SHA256Hash&lt;Recipe>[];
+    module: SHA256Hash&lt;Module>[];
 }
 
 /**
@@ -725,7 +759,7 @@ export interface Module {
     provides?: string[];
     requires?: string[];
     version?: string;
-    code?: SHA256Hash;
+    code?: SHA256Hash&lt;CLOB>;
 }
 
 /**
@@ -916,14 +950,14 @@ export interface Plan {
     parameters: string;
     impureParam?: string;
     moduleName: string;
-    moduleHash?: SHA256Hash;
-    moduleDependency?: SHA256Hash[];
+    moduleHash?: SHA256Hash&lt;Module>;
+    moduleDependency?: SHA256Hash&lt;Module>[];
     namedDependency?: string[];
     // This property is not used to compute the Plan hash
     startTime?: number;
     // From here on all properties are only present in finished Plans
     endTime?: number;
-    child?: SHA256Hash[];
+    child?: SHA256Hash&lt;Plan>[];
     object?: ObjectCreationResult[];
     blob?: BlobCreationResult[];
     clob?: ClobCreationResult[];
@@ -949,8 +983,8 @@ export interface Plan {
  * @property {number} [timestamp] - Timestamp of the version map entry, if this is data for a
  * versioned object
  */
-export interface ObjectCreationResult {
-    reference: SHA256Hash;
+export interface ObjectCreationResult&lt;T extends OneObjectTypes = OneObjectTypes> {
+    reference: SHA256Hash&lt;T>;
     type: OneObjectTypeNames;
     status: FileCreationStatus;
     idHash?: void | SHA256IdHash;
@@ -967,7 +1001,7 @@ export interface ObjectCreationResult {
  * @property {FileCreationStatus} status - The file is new or it already existed
  */
 export interface BlobCreationResult {
-    reference: SHA256Hash;
+    reference: SHA256Hash&lt;BLOB>;
     status: FileCreationStatus;
 }
 
@@ -981,7 +1015,7 @@ export interface BlobCreationResult {
  * @property {FileCreationStatus} status - The file is new or it already existed
  */
 export interface ClobCreationResult {
-    reference: SHA256Hash;
+    reference: SHA256Hash&lt;CLOB>;
     status: FileCreationStatus;
 }
 

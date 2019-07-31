@@ -50,7 +50,7 @@
  * Follow https://bugs.chromium.org/p/v8/issues/detail?id=9443
  */
 
-import {SHA256Hash} from '@OneCoreTypes';
+import {CLOB, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
 import {createHash, randomBytes} from 'crypto';
 import {promisify} from 'util';
 import {createError} from '../errors';
@@ -66,10 +66,12 @@ const randomBytesPromisified = promisify(randomBytes);
  * @returns {Promise&lt;SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
  * input string
  */
-export function createCryptoHash(s: string): Promise&lt;SHA256Hash> {
+export function createCryptoHash&lt;T extends OneObjectTypes | CLOB>(
+    s: string
+): Promise&lt;SHA256Hash&lt;T>> {
     return Promise.resolve(createHash('sha256')
         .update(s, 'utf8')
-        .digest('hex') as SHA256Hash);
+        .digest('hex') as SHA256Hash&lt;T>);
 }
 
 /**
@@ -135,8 +137,8 @@ export async function createRandomString(
  * SHA-256 hash.
  * @returns {Promise&lt;SHA256Hash>}
  */
-export function createRandomSHA256Hash(): Promise&lt;SHA256Hash> {
-    return createRandomString(64, true) as Promise&lt;SHA256Hash>;
+export function createRandomSHA256Hash(): Promise&lt;SHA256Hash&lt;any>> {
+    return createRandomString(64, true) as Promise&lt;SHA256Hash&lt;any>>;
 }
 </code></pre>
         </article>

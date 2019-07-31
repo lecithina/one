@@ -1176,7 +1176,7 @@ arrays it will be included in the result array.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line419">line 419</a>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line454">line 454</a>
     </li></ul></dd>
     
 
@@ -1372,7 +1372,7 @@ the cached result.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line436">line 436</a>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line471">line 471</a>
     </li></ul></dd>
     
 
@@ -1484,7 +1484,9 @@ otherwise it runs the supplied function</p>
             
 
             <td class="description last"><p>The function whose calls are to be throttled but with fixed delay
-execution guarantee. Its return values, if there are any, are lost.</p></td>
+execution guarantee. Its return values, if there are any, are lost.
+<strong>NOTE:</strong> If there is no <code>onError</code> function make sure the function does not throw or returns
+a rejected promise. The function must completely handle all its errors in that case.</p></td>
         </tr>
 
     
@@ -1620,7 +1622,7 @@ provided in the function's lexical scope before the throttled wrapper is created
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line468">line 468</a>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line503">line 503</a>
     </li></ul></dd>
     
 

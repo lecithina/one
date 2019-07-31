@@ -63,8 +63,9 @@
 export interface LoadModule {
     name: string;
     exports: unknown;
-    hash?: SHA256Hash; // the concrete Module (and with it the code CLOB code file) for the name
-    moduleDependencies: SHA256Hash[];
+    // The concrete Module (and with it the code CLOB code file) for the name
+    hash?: SHA256Hash&lt;Module>;
+    moduleDependencies: SHA256Hash&lt;Module>[];
     namedDependencies: string[];
 }
 
@@ -81,7 +82,7 @@ interface ModuleCreationObj {
     exports: Record&lt;string, any>;
 }
 
-import {Module, SHA256Hash} from '@OneCoreTypes';
+import {CLOB, Module, SHA256Hash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {translateRealToVirtualPath} from './module-importer';
@@ -100,7 +101,7 @@ const MessageBus = createMessageBus('module-loader');
  * @private
  * @type {Map&lt;SHA256Hash,Promise&lt;ModuleCreationObj>>}
  */
-const scriptLoaderCache: Map&lt;SHA256Hash, Promise&lt;ModuleCreationObj>> = new Map();
+const scriptLoaderCache: Map&lt;SHA256Hash&lt;CLOB>, Promise&lt;ModuleCreationObj>> = new Map();
 
 /**
  * @private
@@ -165,7 +166,7 @@ export function requireModule(name: string): unknown {
  * @returns {Promise&lt;ModuleCreationObj>}
  */
 async function loadAndCompile(
-    moduleCodeHash: SHA256Hash,
+    moduleCodeHash: SHA256Hash&lt;CLOB>,
     moduleName: string
 ): Promise&lt;ModuleCreationObj> {
     const code = await readUTF8TextFile(moduleCodeHash);
@@ -225,7 +226,7 @@ async function loadAndCompile(
  * @returns {Promise&lt;ModuleCreationObj>} Returns a promise that resolves with the Module object
  */
 async function loadScript(
-    moduleCodeHash: SHA256Hash,
+    moduleCodeHash: SHA256Hash&lt;CLOB>,
     moduleName: string
 ): Promise&lt;ModuleCreationObj> {
     const cached = scriptLoaderCache.get(moduleCodeHash);
@@ -247,7 +248,7 @@ async function loadScript(
  * ONE dynamic module (loaded from ONE storage using our own mechanism)
  * @private
  * @static
- * @param {string} name
+ * @param {string} name - Path and (actual) name without ".js" ending
  * @returns {Promise&lt;ModuleCreationObj>}
  */
 async function loadModuleFromOneStorage(name: string): Promise&lt;LoadModule> {
@@ -281,7 +282,7 @@ async function loadModuleFromOneStorage(name: string): Promise&lt;LoadModule> {
 
             return accumulator;
         },
-        [] as SHA256Hash[] // Can be empty => needs initial value
+        [] as SHA256Hash&lt;Module>[] // Can be empty => needs initial value
     );
 
     const namedDependencies = dependencies.reduce(

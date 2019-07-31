@@ -157,7 +157,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line27">line 27</a>
+        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line28">line 28</a>
     </li></ul></dd>
     
 
@@ -185,7 +185,7 @@
     
 
     
-    <h4 class="name" id=".calculateHashOfObj"><span class="type-signature">(async, static) </span>calculateHashOfObj<span class="signature">(obj, makeIdObject<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>>}</span></h4>
+    <h4 class="name" id=".calculateHashOfObj"><span class="type-signature">(async, static) </span>calculateHashOfObj<span class="signature">(obj)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>>}</span></h4>
     
 
     
@@ -204,8 +204,6 @@
 
         <th>Type</th>
 
-        
-        <th>Attributes</th>
         
 
         
@@ -232,54 +230,12 @@
             </td>
 
             
-                <td class="attributes">
-                
-
-                
-
-                
-                </td>
-            
 
             
 
             <td class="description last"><p>A ONE object in Javascript object format (if it was microdata
 format one could calculate the hash directly). If <code>makeIdObject</code> is <code>true</code> the given object
 can also be of type <a href="global.html#OneIdObjectTypes">OneIdObjectTypes</a>.</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>makeIdObject</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">boolean</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>If set to true only rules marked as ID-object rules are
-used, so the resulting microdata can be used to calculate an ID hash.</p></td>
         </tr>
 
     
@@ -333,7 +289,7 @@ format and then calculates and returns the crypto-hash over that string.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line48">line 48</a>
+        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line35">line 35</a>
     </li></ul></dd>
     
 
@@ -493,7 +449,7 @@ crypto-hash of that string.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line69">line 69</a>
+        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line51">line 51</a>
     </li></ul></dd>
     
 
@@ -545,7 +501,7 @@ crypto-hash of that string.</p>
     
 
     
-    <h4 class="name" id=".getTypeFromMicrodata"><span class="type-signature">(static) </span>getTypeFromMicrodata<span class="signature">(microdata)</span><span class="type-signature"> &rarr; {string|'BINARY'}</span></h4>
+    <h4 class="name" id=".getTypeFromMicrodata"><span class="type-signature">(static) </span>getTypeFromMicrodata<span class="signature">(microdata)</span><span class="type-signature"> &rarr; {string|'BLOB'}</span></h4>
     
 
     
@@ -650,7 +606,7 @@ is why the return type only is <code>string</code> and not the much stronger <co
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line86">line 86</a>
+        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line77">line 77</a>
     </li></ul></dd>
     
 
@@ -677,7 +633,7 @@ is why the return type only is <code>string</code> and not the much stronger <co
 
         
 <div class="param-desc">
-    <p>The type string of the given microdata object, or 'BINARY' if the
+    <p>The type string of the given microdata object, or 'BLOB' if the
 given string does not look like ONE object microdata</p>
 </div>
 
@@ -687,7 +643,7 @@ given string does not look like ONE object microdata</p>
 <span class="param-type">string</span>
 |
 
-<span class="param-type">'BINARY'</span>
+<span class="param-type">'BLOB'</span>
 
 </p>
 
@@ -869,7 +825,7 @@ of the object.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line129">line 129</a>
+        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line120">line 120</a>
     </li></ul></dd>
     
 

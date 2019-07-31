@@ -444,6 +444,41 @@ export function uniqueArrayFromArray&lt;T>(array: ReadonlyArray&lt;T>): T[] {
     return array.filter((item, index, arr) => arr.indexOf(item) === index);
 }
 
+// HACK: I could not get TypeScript to accept arguments of different types. It would infer what
+// it thinks is the final type from the type of the first argument and then raise an error when
+// another item in the array parameter list had a different type. Here we allow TypeScript to
+// create a union for up to 6 different parameters with different types.
+export function concatArrays&lt;T1, T2>(
+    array1: T1[] | T1 | undefined | void | null,
+    array2: T2[] | T2 | undefined | void | null
+): (T1 | T2)[];
+export function concatArrays&lt;T1, T2, T3>(
+    array1: T1[] | T1 | undefined | void | null,
+    array2: T2[] | T2 | undefined | void | null,
+    array3: T3[] | T3 | undefined | void | null
+): (T1 | T2 | T3)[];
+export function concatArrays&lt;T1, T2, T3, T4>(
+    array1: T1[] | T1 | undefined | void | null,
+    array2: T2[] | T2 | undefined | void | null,
+    array3: T3[] | T3 | undefined | void | null,
+    array4: T4[] | T4 | undefined | void | null
+): (T1 | T2 | T3 | T4)[];
+export function concatArrays&lt;T1, T2, T3, T4, T5>(
+    array1: T1[] | T1 | undefined | void | null,
+    array2: T2[] | T2 | undefined | void | null,
+    array3: T3[] | T3 | undefined | void | null,
+    array4: T4[] | T4 | undefined | void | null,
+    array5: T5[] | T5 | undefined | void | null
+): (T1 | T2 | T3 | T4 | T5)[];
+export function concatArrays&lt;T1, T2, T3, T4, T5, T6>(
+    array1: T1[] | T1 | undefined | void | null,
+    array2: T2[] | T2 | undefined | void | null,
+    array3: T3[] | T3 | undefined | void | null,
+    array4: T4[] | T4 | undefined | void | null,
+    array5: T5[] | T5 | undefined | void | null,
+    array6: T6[] | T6 | undefined | void | null
+): (T1 | T2 | T3 | T4 | T5 | T6)[];
+
 /**
  * Spreading into a new array using `[...arr1, ...ar2]` syntax still is unreliable. Example:
  * {@link https://github.com/Moddable-OpenSource/moddable/issues/140}
@@ -454,7 +489,7 @@ export function uniqueArrayFromArray&lt;T>(array: ReadonlyArray&lt;T>): T[] {
  * into one new array (in the given order)
  * @returns {T[]}
  */
-export function concatArrays&lt;T>(...arrays: Array&lt;T[] | T | undefined | void | null>): T[] {
+export function concatArrays&lt;T>(...arrays: (T[] | T | undefined | void | null)[]): T[] {
     return Array.prototype.concat.apply(
         [],
         arrays.filter(arr => arr !== undefined &amp;&amp; arr !== null)
@@ -516,6 +551,8 @@ export function memoize&lt;T extends AnyFunction>(
  * @static
  * @param {function(*)} fn - The function whose calls are to be throttled but with fixed delay
  * execution guarantee. Its return values, if there are any, are lost.
+ * **NOTE:** If there is no `onError` function make sure the function does not throw or returns
+ * a rejected promise. The function must completely handle all its errors in that case.
  * @param {number} delay - The fixed "best effort" delay in milliseconds. It is only as accurate
  * as a Javascript timer can be, so slight deviations are to be expected (also depends on how
  * full the Javascript event loop is at the time).
@@ -545,6 +582,7 @@ export function throttleWithFixedDelay(
             return;
         }
 
+        // MAY CAUSE "UNHANDLED PROMISE REJECTION" ERROR - DELIBERATELY
         timeoutId = setTimeout(async function throttledFunc() {
             timeoutId = undefined;
 

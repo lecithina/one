@@ -38,14 +38,7 @@
  * @module
  */
 
-/**
- * Pair of arrays of ID object hash links `[SHA256IdHash[], SHA256IdHash[]]`
- * @private
- * @typedef {SHA256IdHash[][]} PersonAndGroupIdRefs
- */
-type PersonAndGroupIdRefs = [SHA256IdHash[], SHA256IdHash[]];
-
-import {Access, IdAccess, SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
+import {Access, IdAccess, SHA256Hash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {
     createStopIteratorError,
@@ -55,7 +48,7 @@ import {
 import {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage';
 import {SET_ACCESS_MODE} from './storage-base-common';
 import {getObjectByIdObj} from './storage-versioned-objects';
-import {ensureHash, isHash} from './util/type-checks';
+import {isHash} from './util/type-checks';
 
 /**
  * @private
@@ -73,39 +66,32 @@ function stopIteratorIfIdLinkFound({links}: IteratorCbParam): void {
 /**
  * @private
  * @param {SetAccessParam} accessRequest
- * @returns {PersonAndGroupIdRefs} Returns a *pair* of `SHA256IdHash[]` for person and
- * group, defaulting to an empty array if they are missing from the given input parameters
+ * @returns {boolean} Returns `true` if the given object is a {@link SetAccessParam} object
  * @throws {Error} If there are missing oir conflicting parameters a `Error` is thrown
  */
-function checkParams(accessRequest: SetAccessParam): PersonAndGroupIdRefs {
+function isSetAccessParam(accessRequest: SetAccessParam): accessRequest is SetAccessParam {
     if (
         accessRequest.mode !== SET_ACCESS_MODE.ADD &amp;&amp;
         accessRequest.mode !== SET_ACCESS_MODE.REPLACE
     ) {
-        throw createError('ACC-CP1', {accessRequest});
+        return false;
     }
 
     if (accessRequest.object === undefined &amp;&amp; accessRequest.id === undefined) {
-        throw createError('ACC-CP2');
+        return false;
     }
 
     if (accessRequest.object !== undefined &amp;&amp; accessRequest.id !== undefined) {
-        throw createError('ACC-CP3');
+        return false;
     }
 
-    if (accessRequest.object !== undefined) {
-        ensureHash(accessRequest.object);
+    if (accessRequest.object !== undefined &amp;&amp; !isHash(accessRequest.object)) {
+        return false;
     }
 
-    if (accessRequest.id !== undefined) {
-        ensureHash(accessRequest.id);
+    if (accessRequest.id !== undefined &amp;&amp; !isHash(accessRequest.id)) {
+        return false;
     }
-
-    const personIdRefs: SHA256IdHash[] =
-        accessRequest.person === undefined ? [] : accessRequest.person;
-
-    const groupIdRefs: SHA256IdHash[] =
-        accessRequest.group === undefined ? [] : accessRequest.group;
 
     // NOTE: An empty array is allowed! This creates an Access objects without any grants, which
     // revokes any grants set in the previous version of the Access object. We place no
@@ -113,15 +99,23 @@ function checkParams(accessRequest: SetAccessParam): PersonAndGroupIdRefs {
     // create a new Access object that is exactly the same as the last one. Whether this writes
     // anything to storage - it would only affect the version map - depends on the Plan's
     // `versionMapPolicy`.
+
     if (
-        !Array.isArray(personIdRefs) ||
-        !Array.isArray(groupIdRefs) ||
-        !personIdRefs.concat(groupIdRefs).every((item: unknown): boolean => isHash(item))
+        accessRequest.person !== undefined &amp;&amp;
+        (!Array.isArray(accessRequest.person) || !accessRequest.person.every(item => isHash(item)))
     ) {
-        throw createError('ACC-CP4', {accessRequest});
+        return false;
     }
 
-    return [personIdRefs, groupIdRefs];
+    // noinspection RedundantIfStatementJS
+    if (
+        accessRequest.group !== undefined &amp;&amp;
+        (!Array.isArray(accessRequest.group) || !accessRequest.group.every(item => isHash(item)))
+    ) {
+        return false;
+    }
+
+    return true;
 }
 
 /**
@@ -132,7 +126,7 @@ function checkParams(accessRequest: SetAccessParam): PersonAndGroupIdRefs {
  * @param {SHA256Hash} hash - Hash pointing to a concrete object
  * @returns {Promise&lt;boolean>}
  */
-async function graphHasIdLinks(hash: SHA256Hash): Promise&lt;boolean> {
+async function graphHasIdLinks(hash: SHA256Hash&lt;any>): Promise&lt;boolean> {
     // The callback stops the iterator if it encounters any ID link, which causes it to
     // stop the iteration and return `false`. If there is no ID link in any object in the
     // graph the iterator will finish and return `true`.
@@ -154,35 +148,26 @@ async function setAccessForOneObject(
     WriteStorage: WriteStorageApi,
     accessRequest: SetAccessParam
 ): Promise&lt;VersionedObjectResult&lt;Access | IdAccess>> {
-    const [personIdRefs, groupIdRefs] = checkParams(accessRequest);
-
-    let accessObj: undefined | IdAccess | Access;
-
-    if (accessRequest.object !== undefined &amp;&amp; accessRequest.id !== undefined) {
-        throw createError('ACC-SA1', {accessRequest});
+    if (!isSetAccessParam(accessRequest)) {
+        throw createError('ACC-CP1', {accessRequest});
     }
 
-    if (accessRequest.id !== undefined) {
-        accessObj = {
-            type: 'IdAccess',
-            id: accessRequest.id,
-            person: personIdRefs,
-            group: groupIdRefs
-        };
-    }
-
-    if (accessRequest.object !== undefined) {
-        accessObj = {
-            type: (await graphHasIdLinks(accessRequest.object)) ? 'AccessMutable' : 'Access',
-            object: accessRequest.object,
-            person: personIdRefs,
-            group: groupIdRefs
-        };
-    }
-
-    if (accessObj === undefined) {
-        throw createError('ACC-SA2');
-    }
+    const accessObj =
+        accessRequest.id === undefined
+            ? ({
+                  type: (await graphHasIdLinks(accessRequest.object as SHA256Hash))
+                      ? 'AccessMutable'
+                      : 'Access',
+                  object: accessRequest.object,
+                  person: accessRequest.person || [],
+                  group: accessRequest.group || []
+              } as Access)
+            : ({
+                  type: 'IdAccess',
+                  id: accessRequest.id,
+                  person: accessRequest.person || [],
+                  group: accessRequest.group || []
+              } as IdAccess);
 
     if (accessRequest.mode === SET_ACCESS_MODE.ADD) {
         try {

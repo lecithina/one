@@ -47,10 +47,10 @@
 export interface StorageObjectsOverview {
     nrFiles: number;
     unfinishedPlans: SHA256Hash[];
-    typeCounts: Record&lt;string | 'BINARY', number>;
+    typeCounts: Record&lt;string | 'BLOB', number>;
 }
 
-import {SHA256Hash} from '@OneCoreTypes';
+import {Plan, SHA256Hash} from '@OneCoreTypes';
 import {exists, getFileType, listAllObjectHashes} from './system/storage-base';
 
 /**
@@ -73,7 +73,7 @@ export async function storageObjectsOverview(): Promise&lt;StorageObjectsOvervie
         allHashes.map(hash => getFileType(hash))
     );
 
-    // The key (string) is a ONE object type name or 'BINARY'
+    // The key (string) is a ONE object type name or 'BLOB'
     const typeCounts = types.reduce(
         (counts, type) => {
             if (counts[type]) {
@@ -84,7 +84,7 @@ export async function storageObjectsOverview(): Promise&lt;StorageObjectsOvervie
 
             return counts;
         },
-        {} as Record&lt;string | 'BINARY', number>
+        {} as Record&lt;string | 'BLOB', number>
     );
 
     // COMBINE INFORMATION FROM "allHashes" AND "types":
@@ -93,7 +93,7 @@ export async function storageObjectsOverview(): Promise&lt;StorageObjectsOvervie
         // Array "types" was created 1:1 from "allHashes", i.e. we can simply use the current
         // index to see the type for "hash" in that array.
         (_hash, index) => types[index] === 'Plan'
-    );
+    ) as SHA256Hash&lt;Plan>[];
 
     const planEndObjectExists = await Promise.all(
         planHashes.map(planHash => exists(planHash, 'tmp'))
@@ -113,7 +113,7 @@ export async function storageObjectsOverview(): Promise&lt;StorageObjectsOvervie
 
     return {
         nrFiles: allHashes.length,
-        unfinishedPlans: unfinishedPlans,
+        unfinishedPlans,
         typeCounts
     };
 }

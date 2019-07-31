@@ -143,10 +143,10 @@ export function createResponseHandler(
      * encoded string streams, `undefined` for binary streams
      * @returns {SimpleWriteStream}
      */
-    function createAndRegisterWriteStream(
+    function createAndRegisterWriteStream&lt;E extends undefined | 'base64' | 'utf8'>(
         responseId: number,
-        encoding?: undefined | 'base64' | 'utf8'
-    ): SimpleWriteStream {
+        encoding?: E
+    ): SimpleWriteStream&lt;E> {
         if (streams.get(responseId) !== undefined) {
             // This should be impossible, but since the impossible could always happen...
             throw createError('WSRQ-CWRST1', {responseId});

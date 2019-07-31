@@ -99,7 +99,7 @@ export async function storeUnversionedObject&lt;T extends OneUnversionedObjectTy
     const clonedObj = clone(obj);
 
     const objMicrodata = convertObjToMicrodata(clonedObj);
-    const objFileWriteResult = await storeUTF8Clob(objMicrodata);
+    const objFileWriteResult = await storeUTF8Clob&lt;T>(objMicrodata);
 
     // Optional, an optimization. Useful when the object written is referenced by another one
     // and the referenceObjectsHandler then attempts to find the ID hash because it does not
@@ -135,12 +135,12 @@ export async function storeUnversionedObject&lt;T extends OneUnversionedObjectTy
  * file referenced by "hash" - if possible. The promise is rejected with an Error whose name
  * property is set to "FileNotFoundError" if the object does not exist.
  */
-export async function getObject(hash: SHA256Hash): Promise&lt;OneObjectTypes> {
+export async function getObject&lt;T extends OneObjectTypes>(hash: SHA256Hash&lt;T>): Promise&lt;T> {
     // Only the asynchronous function is inside the try block, convertObjToMicrodata() is
     // not because it is synchronous and if function throws it already produces a full stack
     // trace that we don't want to add anything to.
     const microdata = await readUTF8TextFile(hash);
-    return convertMicrodataToObject(microdata);
+    return convertMicrodataToObject(microdata) as T;
 }
 
 // OVERLOADED DEFINITIONS for this functions different parameter options
@@ -174,7 +174,10 @@ export function getObjectWithType&lt;K extends OneObjectTypeNames>(
  * property is set to "FileNotFoundError" if the object does not exist, or with a Error if it
  * is of the wrong type.
  */
-export async function getObjectWithType(hash: SHA256Hash, type: any | any[] = '*'): Promise&lt;any> {
+export async function getObjectWithType&lt;T extends OneObjectTypeNames>(
+    hash: SHA256Hash&lt;OneObjectInterfaces[T]>,
+    type: T | T[] | '*' = '*'
+): Promise&lt;OneObjectTypes> {
     // Only the asynchronous function is inside the try block, microdata-to-object.js's
     // convertMicrodataToObject() is not because it is synchronous and if function throws it
     // already produces a full stack trace that we don't want to add anything to.

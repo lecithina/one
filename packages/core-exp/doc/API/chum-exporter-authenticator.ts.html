@@ -46,16 +46,25 @@
 export type ChumOnAuthenticatedOpts = {
     WebsocketObj: WebsocketPromisifierAPI;
     exporterTracker: TrackingPromiseObj&lt;void>;
-    authenticationTracker: TrackingPromiseObj&lt;SHA256IdHash>;
+    authenticationTracker: TrackingPromiseObj&lt;SHA256IdHash&lt;Person>>;
     findObjectsTracker: TrackingPromiseObj&lt;void>;
     exporterStats: ExporterStats;
-    logSentObject: (hash: SHA256Hash) => void;
-    logSentBlob: (hash: SHA256Hash) => void;
+    logSentObject: (hash: SHA256Hash&lt;OneObjectTypes>) => void;
+    logSentBlob: (hash: SHA256Hash&lt;BLOB | CLOB>) => void;
     logError: (error: Error) => void;
     localKeepRunningSetting: boolean;
 };
 
-import {AnyFunction, SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
+import {
+    AnyFunction,
+    BLOB,
+    CLOB,
+    HashTypes,
+    OneObjectTypes,
+    Person,
+    SHA256Hash,
+    SHA256IdHash
+} from '@OneCoreTypes';
 import {MESSAGE_TYPES} from './chum-base';
 import {ExporterStats} from './chum-exporter';
 import {createFindAccessibleObjects} from './chum-exporter-find-objects';
@@ -100,8 +109,8 @@ export function createOnAuthenticatedFn({
     logSentBlob,
     logError,
     localKeepRunningSetting
-}: ChumOnAuthenticatedOpts): (hash: SHA256IdHash) => void {
-    return (remotePersonIdHash: SHA256IdHash): void => {
+}: ChumOnAuthenticatedOpts): (hash: SHA256IdHash&lt;Person>) => void {
+    return (remotePersonIdHash: SHA256IdHash&lt;Person>): void => {
         MessageBus.send('log', 'onAuthenticated: ' + remotePersonIdHash);
 
         // The remote instance gets only one chance to call the authentication service
@@ -113,10 +122,10 @@ export function createOnAuthenticatedFn({
         // actual core function, to determine if a given has is accessible (Map's has(hash)
         // function is used). 2. The boolean value is set to false initially and indicates whether
         // the remote instance acknowledged processing this hash.
-        const accessibleHashes: Map&lt;SHA256Hash, boolean> = new Map();
+        const accessibleHashes: Map&lt;SHA256Hash&lt;HashTypes>, boolean> = new Map();
 
         // Returns a boolean indicating whether or not the hash was added
-        function addAccessible(hash: SHA256Hash): boolean {
+        function addAccessible(hash: SHA256Hash&lt;HashTypes>): boolean {
             // Duplicates are possible because the object graph iterator only prevents duplicates
             // within each graph, but a new iterator is created for each Access[Mutable] object, and
             // the object graphs they point to may overlap
@@ -129,11 +138,11 @@ export function createOnAuthenticatedFn({
             return true; // Hash was added
         }
 
-        function getAccessibleHashStatus(hash: SHA256Hash): void | boolean {
+        function getAccessibleHashStatus(hash: SHA256Hash&lt;HashTypes>): void | boolean {
             return accessibleHashes.get(hash);
         }
 
-        function addUnacknowledged(hash: SHA256Hash): void {
+        function addUnacknowledged(hash: SHA256Hash&lt;HashTypes>): void {
             exporterStats.sentWaitingForImporterAck.add(hash);
         }
 
@@ -156,20 +165,20 @@ export function createOnAuthenticatedFn({
             onAckSubscribers.add(fn);
         }
 
-        function onAcknowledgeMsg(hashesAcknowledgedByRemote: ReadonlyArray&lt;SHA256Hash>): void {
+        function onAcknowledgeMsg(hashesAcknowledgedByRemote: SHA256Hash&lt;HashTypes>[]): void {
             MessageBus.send(
                 'log',
                 'onAcknowledgeMsg: [' + hashesAcknowledgedByRemote.join(',') + ']'
             );
 
-            hashesAcknowledgedByRemote.forEach((hash: SHA256Hash): void => {
+            hashesAcknowledgedByRemote.forEach(hash => {
                 exporterStats.sentWaitingForImporterAck.delete(hash);
                 accessibleHashes.set(hash, true);
 
                 exporterStats.nrOfAcknowledged += 1;
 
                 // Inform subscribers about how many entries there still are
-                onAckSubscribers.forEach((fn: (a: number, b: number) => void): void =>
+                onAckSubscribers.forEach(fn =>
                     fn(
                         exporterStats.nrOfAccessible - exporterStats.nrOfAcknowledged,
                         exporterStats.sentWaitingForImporterAck.size
