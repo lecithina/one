@@ -56,10 +56,12 @@ interface CachedRuleProperties {
 
 import {
     AnyObject,
+    HashTypes,
+    OneVersionedObjectTypes,
     Recipe,
     RecipeRule,
-    SHA256IdHash,
     SHA256Hash,
+    SHA256IdHash,
     ValueTypeStrings
 } from '@OneCoreTypes';
 import {createError} from '../errors';
@@ -205,7 +207,9 @@ export function isEncoding(thing: unknown): thing is undefined | 'base64' | 'utf
  * @param {*} thing - An argument that can be of any type
  * @returns {boolean} True if the argument is a SHA-256 lowercase hexadecimal string, false if not
  */
-export function isHash(thing: unknown): thing is SHA256Hash {
+export function isHash&lt;T extends HashTypes>(
+    thing: unknown
+): thing is SHA256Hash&lt;T> | SHA256IdHash&lt;T extends OneVersionedObjectTypes ? T : never> {
     return isString(thing) &amp;&amp; CRYPTO_HASH_RE.test(thing as string);
 }
 
@@ -217,9 +221,9 @@ export function isHash(thing: unknown): thing is SHA256Hash {
  * @returns {SHA256Hash}
  * @throws {Error}
  */
-export function ensureHash(thing: unknown): SHA256Hash {
-    if (isHash(thing)) {
-        return thing as SHA256Hash;
+export function ensureHash&lt;T extends HashTypes>(thing: unknown): SHA256Hash&lt;T> {
+    if (isHash&lt;T>(thing)) {
+        return thing as SHA256Hash&lt;T>;
     }
 
     throw createError('UTC-EHASH', {thing});
@@ -233,9 +237,11 @@ export function ensureHash(thing: unknown): SHA256Hash {
  * @returns {SHA256Hash}
  * @throws {Error}
  */
-export function ensureIdHash(thing: unknown): SHA256IdHash {
-    if (isHash(thing)) {
-        return (thing as unknown) as SHA256IdHash;
+export function ensureIdHash&lt;T extends OneVersionedObjectTypes = any>(
+    thing: unknown
+): SHA256IdHash&lt;T> {
+    if (isHash&lt;T>(thing)) {
+        return thing as SHA256IdHash&lt;T>;
     }
 
     throw createError('UTC-EHASH', {thing});
@@ -277,7 +283,7 @@ export function isSimpleReadStream(thing: unknown): thing is SimpleReadStream {
         isFunction(thing.resume) &amp;&amp;
         isFunction(thing.cancel) &amp;&amp;
         thing.promise instanceof Promise &amp;&amp;
-        (thing.thing === undefined || thing.thing === 'base64' || thing.thing === 'utf8') &amp;&amp;
+        isEncoding(thing.thing) &amp;&amp;
         isEventSourceConsumer(thing.onData)
     );
 }
@@ -289,7 +295,7 @@ export function isSimpleReadStream(thing: unknown): thing is SimpleReadStream {
  * @param {*} thing
  * @returns {boolean}
  */
-export function isFileCreationResult(thing: unknown): thing is FileCreation {
+export function isFileCreationResult(thing: unknown): thing is FileCreation&lt;any> {
     return (
         isObject(thing) &amp;&amp;
         countProperties(thing) === 2 &amp;&amp;
@@ -700,9 +706,9 @@ export function ensureRecipeObj(thing: unknown): Recipe {
  * @throws {Error} Throws a Error when the given data is not an array of (only) SHA-256
  * hashes
  */
-export function ensureArrayOfSHA256Hash(thing: unknown): SHA256Hash[] {
+export function ensureArrayOfSHA256Hash(thing: unknown): SHA256Hash&lt;HashTypes>[] {
     if (Array.isArray(thing) &amp;&amp; thing.every(item => isHash(item))) {
-        return thing as SHA256Hash[];
+        return thing as SHA256Hash&lt;HashTypes>[];
     }
 
     throw createError('UTC-AHASH', {thing});

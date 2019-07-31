@@ -101,7 +101,7 @@
  * platform-independent.
  */
 
-import {SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {CLOB, HashTypes, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from '../errors';
 import {FileCreation, FileCreationStatus} from '../storage';
 import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
@@ -549,7 +549,7 @@ export function exists(filename: string, type: StorageDirTypes = 'objects'): Pro
  * @returns {Promise&lt;SHA256Hash[]>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-export function listAllObjectHashes(): Promise&lt;SHA256Hash[]> {
+export function listAllObjectHashes(): Promise&lt;SHA256Hash&lt;HashTypes>[]> {
     return new Promise((resolve, reject) => {
         const transaction = getDbInstance().transaction('objects');
 
@@ -562,7 +562,7 @@ export function listAllObjectHashes(): Promise&lt;SHA256Hash[]> {
 
         // For a read task we can resolve from the request's success handler, no need to wait
         // for the transaction's "oncomplete" handler.
-        request.onsuccess = () => resolve(request.result as SHA256Hash[]);
+        request.onsuccess = () => resolve(request.result as SHA256Hash&lt;HashTypes>[]);
     });
 }
 
@@ -612,14 +612,14 @@ export function listAllReverseMapNames(): Promise&lt;string[]> {
 
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
- * object it simply returns "BINARY".
+ * object it simply returns "BLOB".
  * @static
  * @async
  * @param {SHA256Hash} hash - Hash identifying a ONE object in storage
- * @returns {Promise&lt;string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
+ * @returns {Promise&lt;string|'BLOB'>} The type string of the given microdata object, or 'BLOB'
  * if the given string does not look like ONE object microdata
  */
-export async function getFileType(hash: SHA256Hash): Promise&lt;string | 'BINARY'> {
+export async function getFileType(hash: SHA256Hash&lt;HashTypes>): Promise&lt;string | 'BLOB'> {
     const firstChars = await getNCharacters(hash);
     return getTypeFromMicrodata(firstChars);
 }
@@ -637,12 +637,14 @@ export async function getFileType(hash: SHA256Hash): Promise&lt;string | 'BINARY
  * @param {string} str - A UTF-8 string
  * @returns {Promise&lt;FileCreation>} A promise with the result of the object creation.
  */
-export async function storeUTF8Clob(str: string): Promise&lt;FileCreation> {
+export async function storeUTF8Clob&lt;T extends OneObjectTypes | CLOB>(
+    str: string
+): Promise&lt;FileCreation&lt;T>> {
     if (str === undefined || str.length === 0) {
         throw createError('SB-STORE');
     }
 
-    const hash = await createCryptoHash(str);
+    const hash = await createCryptoHash&lt;T>(str);
     const status = await writeUTF8TextFile(str, hash);
 
     return {

@@ -58,7 +58,7 @@ import {createCryptoHash} from './system/crypto-helpers';
  * @param {Plan} plan
  * @returns {Promise&lt;SHA256Hash>} Hash under which a Plan object is stored
  */
-export function calculatePlanHash(plan: Plan): Promise&lt;SHA256Hash> {
+export function calculatePlanHash(plan: Plan): Promise&lt;SHA256Hash&lt;Plan>> {
     return createCryptoHash(
         '&lt;span itemscope itemtype="http://refin.io/Plan">' +
             // INPUT PARAMETERS
@@ -67,11 +67,13 @@ export function calculatePlanHash(plan: Plan): Promise&lt;SHA256Hash> {
                 ? ''
                 : `&lt;span itemprop="impureParam">${plan.impureParam}&lt;/span>`) +
             `&lt;span itemprop="moduleName">${plan.moduleName}&lt;/span>` +
-            // Calculated from moduleName
+            // The concrete version of the Module object identified by Module ID property "name"
+            // ("plan.moduleName" above) to be able to identify which version of the code was run.
             (plan.moduleHash === undefined
                 ? ''
                 : `&lt;a itemprop="moduleHash" data-type="obj" href="${plan.moduleHash}">${plan.moduleHash}&lt;/a>`) +
-            // Indirect input parameters derived from the module
+            // Indirect input parameters derived from the module. Just like above, those will be
+            // hashes of the concrete versions of the Module objects.
             (plan.moduleDependency === undefined
                 ? ''
                 : plan.moduleDependency
@@ -86,7 +88,7 @@ export function calculatePlanHash(plan: Plan): Promise&lt;SHA256Hash> {
                       .map(dep => `&lt;span itemprop="namedDependency">${dep}&lt;/span>`)
                       .join('')) +
             '&lt;/span>'
-    );
+    ) as Promise&lt;SHA256Hash&lt;Plan>>;
 }
 </code></pre>
         </article>

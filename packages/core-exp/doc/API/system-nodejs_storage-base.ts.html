@@ -54,7 +54,7 @@
  * Follow https://bugs.chromium.org/p/v8/issues/detail?id=9443
  */
 
-import {SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {CLOB, HashTypes, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {constants, promises} from 'fs';
 import {join} from 'path';
 
@@ -459,7 +459,7 @@ export async function exists(
  * @async
  * @returns {Promise&lt;SHA256Hash[]>}
  */
-export async function listAllObjectHashes(): Promise&lt;SHA256Hash[]> {
+export async function listAllObjectHashes(): Promise&lt;SHA256Hash&lt;HashTypes>[]> {
     // See the note at the top about the use of .catch()
     return (await readdir(STORAGE_DIR.objects).catch((err: NodeJS.ErrnoException) => {
         throw createError('SB-LH', err);
@@ -492,14 +492,14 @@ export async function listAllReverseMapNames(): Promise&lt;string[]> {
 
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
- * object it simply returns "BINARY".
+ * object it simply returns "BLOB".
  * @static
  * @async
  * @param {SHA256Hash} hash - Hash identifying a ONE object in storage
- * @returns {Promise&lt;string|'BINARY'>} The type string of the given microdata object, or 'BINARY'
+ * @returns {Promise&lt;string|'BLOB'>} The type string of the given microdata object, or 'BLOB'
  * if the given string does not look like ONE object microdata
  */
-export async function getFileType(hash: SHA256Hash): Promise&lt;string | 'BINARY'> {
+export async function getFileType(hash: SHA256Hash&lt;HashTypes>): Promise&lt;string | 'BLOB'> {
     const firstChars = await getNCharacters(hash);
     return getTypeFromMicrodata(firstChars);
 }
@@ -517,12 +517,14 @@ export async function getFileType(hash: SHA256Hash): Promise&lt;string | 'BINARY
  * @param {string} str - A UTF-8 string
  * @returns {Promise&lt;FileCreation>} A promise with the result of the object creation.
  */
-export async function storeUTF8Clob(str: string): Promise&lt;FileCreation> {
+export async function storeUTF8Clob&lt;T extends OneObjectTypes | CLOB>(
+    str: string
+): Promise&lt;FileCreation&lt;T>> {
     if (str === undefined || str.length === 0) {
         throw createError('SB-STORE');
     }
 
-    const hash = await createCryptoHash(str);
+    const hash = await createCryptoHash&lt;T>(str);
     const status = await writeUTF8TextFile(str, hash);
 
     return {

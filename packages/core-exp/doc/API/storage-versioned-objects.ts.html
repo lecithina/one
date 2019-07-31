@@ -41,8 +41,8 @@
 import {
     OneIdObjectTypes,
     OneVersionedObjectInterfaces,
-    OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
+    Plan,
     SHA256Hash,
     SHA256IdHash
 } from '@OneCoreTypes';
@@ -62,7 +62,7 @@ import {createEventSource} from './util/event-source';
 import {calculateIdHashOfObj} from './util/object';
 import {isObject} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
-import {createVersionMapOrAppendEntryAtomic} from './version-map-updater';
+import {createVersionMapOrAppendEntry} from './version-map-updater';
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created
@@ -116,7 +116,7 @@ export const onVersionedObj = versionedObjEvent.consumer;
  */
 export async function storeVersionedObject&lt;T extends OneVersionedObjectTypes>(
     obj: T,
-    planHash: SHA256Hash,
+    planHash: SHA256Hash&lt;Plan>,
     versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
 ): Promise&lt;VersionedObjectResult&lt;T>> {
     if (!isObject(obj)) {
@@ -138,7 +138,7 @@ export async function storeVersionedObject&lt;T extends OneVersionedObjectTypes>
     const objId = ((await createCryptoHash(
         // This is a string: We know we have a versioned object so we will not get undefined
         extractIdObject(objMicrodata) as string
-    )) as unknown) as SHA256IdHash;
+    )) as unknown) as SHA256IdHash&lt;T>;
 
     // THE MAIN STEP. If this object already exists the promise will be *rejected* with an
     // error, so subsequent "then()" steps chained to this one below are not executed. We don't
@@ -146,7 +146,7 @@ export async function storeVersionedObject&lt;T extends OneVersionedObjectTypes>
     // adding a useless I/O call when we get the exact same information when we try to write to
     // it anyway. We don't tell storeUTF8Clob() to ignore EEXIST errors because when an object
     // already exists we don't want to update the version map, but we simply do nothing.
-    const objFileWriteResult = await storeUTF8Clob(objMicrodata);
+    const objFileWriteResult = await storeUTF8Clob&lt;T>(objMicrodata);
 
     // Optional, an optimization. If we don't put it into the cache and it is queried it would
     // have to be loaded from storage and calculated. We assume that there is a significant
@@ -158,7 +158,7 @@ export async function storeVersionedObject&lt;T extends OneVersionedObjectTypes>
     // The reverse and version map updates are independent and can be run in parallel.
     const [, timestamp] = await Promise.all([
         referenceObjectsHandler(clonedObj, objFileWriteResult, objId),
-        createVersionMapOrAppendEntryAtomic(
+        createVersionMapOrAppendEntry(
             objId, // map filename
             planHash, // key
             objFileWriteResult.hash, // value
@@ -183,20 +183,20 @@ export async function storeVersionedObject&lt;T extends OneVersionedObjectTypes>
 // OVERLOADED DEFINITIONS for this functions different parameter options
 export function getObjectByIdHash(idHash: SHA256IdHash): Promise&lt;VersionedObjectResult>;
 export function getObjectByIdHash(
-    idHash: SHA256IdHash,
+    idHash: SHA256IdHash&lt;OneVersionedObjectTypes>,
     type: '*',
     index?: number
 ): Promise&lt;VersionedObjectResult>;
-export function getObjectByIdHash&lt;K extends OneVersionedObjectTypeNames>(
-    idHash: SHA256IdHash,
-    type: K,
+export function getObjectByIdHash&lt;T extends OneVersionedObjectTypes>(
+    idHash: SHA256IdHash&lt;T>,
+    type: T['type'],
     index?: number
-): Promise&lt;VersionedObjectResult&lt;OneVersionedObjectInterfaces[K]>>;
-export function getObjectByIdHash&lt;K extends OneVersionedObjectTypeNames>(
-    idHash: SHA256IdHash,
-    type: K[],
+): Promise&lt;VersionedObjectResult&lt;T>>;
+export function getObjectByIdHash&lt;T extends OneVersionedObjectTypes>(
+    idHash: SHA256IdHash&lt;T>,
+    type: T['type'][],
     index?: number
-): Promise&lt;VersionedObjectResult&lt;OneVersionedObjectInterfaces[K]>>;
+): Promise&lt;VersionedObjectResult&lt;T>>;
 
 /**
  * Returns the latest version of the object specified by the ID hash or the version specified by
@@ -268,11 +268,11 @@ export async function getObjectByIdObj&lt;T extends OneIdObjectTypes>(
  * property is set to "FileNotFoundError" if the object does not exist, or with a Error if it
  * is of the wrong type.
  */
-export async function getObjectByIdObj&lt;T extends OneVersionedObjectTypes | OneIdObjectTypes>(
+export async function getObjectByIdObj&lt;T extends OneVersionedObjectTypes &amp; OneIdObjectTypes>(
     obj: T,
     index: number = -1
-): Promise&lt;VersionedObjectResult> {
-    const idHash = await calculateIdHashOfObj(obj);
+): Promise&lt;VersionedObjectResult&lt;T>> {
+    const idHash = (await calculateIdHashOfObj(obj)) as SHA256IdHash&lt;T>;
     return await getObjectByIdHash(idHash, obj.type, index);
 }
 
@@ -291,14 +291,16 @@ export async function getObjectByIdObj&lt;T extends OneVersionedObjectTypes | On
  * from the contents of the file referenced by "hash" - if possible. The promise is rejected with
  * an Error whose name property is set to "FileNotFoundError" if the object does not exist.
  */
-export async function getVersionedObjectByHash(hash: SHA256Hash): Promise&lt;OneVersionedObjectTypes> {
+export async function getVersionedObjectByHash&lt;T extends OneVersionedObjectTypes>(
+    hash: SHA256Hash&lt;T>
+): Promise&lt;T> {
     const obj = await getObject(hash);
 
     if (isVersionedObject(obj)) {
         return obj;
     }
 
-    throw createError('SVO-GET1', {hash, type: obj.type});
+    throw createError('SVO-GET1', {hash, type: (obj as any).type});
 }
 </code></pre>
         </article>

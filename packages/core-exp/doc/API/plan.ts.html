@@ -85,13 +85,11 @@ export type PlanReturnType&lt;M extends string> = PlanResultTypes[M]['result'];
  * @private
  * @typedef {(AnyObjectCreation|AnyObjectCreation[]|void)} PlanReturnTypeSingle
  */
-export type PlanReturnTypeMany&lt;
-    M extends string
-> = PlanResultTypes[M]['result'] extends AnyObjectCreation[]
+export type PlanReturnTypeMany&lt;M extends string> = PlanResultTypes[M]['result'] extends any[]
     ? PlanResultTypes[M]['result']
     : PlanResultTypes[M]['result'] extends void
     ? AnyObjectCreation[]
-    : PlanResultTypes[M]['result'] extends AnyObjectCreation
+    : PlanResultTypes[M]['result'] extends VersionedObjectResult | UnversionedObjectResult
     ? PlanResultTypes[M]['result'][]
     : never;
 
@@ -121,7 +119,7 @@ export type PlanReturnTypeSingle&lt;M extends string> = PlanResultTypes[M]['resu
  */
 export interface PlanResult&lt;M extends string = string> {
     plan: Plan;
-    planHash: SHA256Hash;
+    planHash: SHA256Hash&lt;Plan>;
     results: PlanReturnTypeMany&lt;M>;
 }
 
@@ -142,9 +140,9 @@ export interface PlanResult&lt;M extends string = string> {
  * current Plan (pending, fulfilled and rejected promises)
  */
 export interface PlanWritersPromises {
-    objects: Array&lt;Promise&lt;AnyObjectCreation>>;
-    blobs: Array&lt;Promise&lt;FileCreation>>;
-    clobs: Array&lt;Promise&lt;FileCreation>>;
+    objects: Array&lt;Promise&lt;AnyObjectCreation&lt;any>>>;
+    blobs: Array&lt;Promise&lt;FileCreation&lt;BLOB>>>;
+    clobs: Array&lt;Promise&lt;FileCreation&lt;CLOB>>>;
     subPlans: Array&lt;Promise&lt;PlanResult&lt;any>>>;
 }
 
@@ -167,17 +165,20 @@ export interface WritersResults {
     objects: ObjectCreationResult[];
     blobs: BlobCreationResult[];
     clobs: ClobCreationResult[];
-    subPlans: SHA256Hash[];
+    subPlans: SHA256Hash&lt;Plan>[];
     errors: Error[];
 }
 
 import {
+    BLOB,
     BlobCreationResult,
+    CLOB,
     ClobCreationResult,
     ObjectCreationResult,
     Plan,
     PlanResultTypes,
-    SHA256Hash
+    SHA256Hash,
+    VersionedObjectResult
 } from '@OneCoreTypes';
 import {createError} from './errors';
 import {load as loadModule, requireModule} from './module-loader';
@@ -186,7 +187,13 @@ import {convertObjToMicrodata} from './object-to-microdata';
 import {handleExistingPurePlan} from './plan-existing-results';
 import {calculatePlanHash} from './plan-hash';
 import {createPlanStorageAPI} from './plan-storage-api';
-import {AnyObjectCreation, FileCreation, getObjectWithType, PlanOptions} from './storage';
+import {
+    AnyObjectCreation,
+    FileCreation,
+    getObjectWithType,
+    PlanOptions,
+    UnversionedObjectResult
+} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
 import {referenceObjectsHandler} from './storage-references-handler';
 import {writeUTF8TextFile} from './system/storage-base';
@@ -297,7 +304,7 @@ async function collectWriterResults(writers: PlanWritersPromises): Promise&lt;Wr
 
                 return acc;
             },
-            [] as SHA256Hash[]
+            [] as SHA256Hash&lt;Plan>[]
         ),
 
         errors
@@ -316,7 +323,7 @@ async function collectWriterResults(writers: PlanWritersPromises): Promise&lt;Wr
  */
 async function createNewPlanResult&lt;M extends string>(
     planOptions: PlanOptions&lt;M>,
-    planHash: SHA256Hash,
+    planHash: SHA256Hash&lt;Plan>,
     planObj: Plan,
     args: ReadonlyArray&lt;any>
 ): Promise&lt;PlanResult&lt;M>> {
@@ -491,6 +498,8 @@ async function createNewPlanResult&lt;M extends string>(
     };
 }
 
+let counterForPurePlanDummyParam = 0;
+
 /**
  * Loads the Plan module and builds the initial (temporary) Plan object as JS object in memory,
  * it does not save it.
@@ -523,7 +532,7 @@ async function buildInitialPlanObj(
         // Dummy parameter for impure code that depends on external state because it is not
         // idempotent. This parameter leads to creation of a different Plan object for otherwise
         // equal Plan parameters. Its value does not matter as long as it serves that purpose.
-        impureParam: pure ? undefined : planStartTime.toString() + Math.random().toString(),
+        impureParam: pure ? undefined : `${planStartTime}-${counterForPurePlanDummyParam++}`,
         // Modules loaded from ONE storage will have both name and hash, system modules and
         // core ONE library modules will only have a name and no code hash.
         moduleName: moduleLoader.name,

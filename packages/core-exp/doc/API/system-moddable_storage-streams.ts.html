@@ -40,7 +40,7 @@
  * @module
  */
 
-import {SHA256Hash} from '@OneCoreTypes';
+import {HashTypes, SHA256Hash} from '@OneCoreTypes';
 import {createError} from '../errors';
 import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 
@@ -49,27 +49,28 @@ import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
  * function. When it exists and is true requests can are made for base64 streams when BLOBs are
  * requested. Unlike React Native node.js can handle binary data so this flag is unused here.
  * @static
- * @type {(boolean|undefined)}
+ * @type {boolean|undefined}
  */
 export const USE_BASE64 = undefined;
 
 // OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
 // depending on the value of "encoding"
+export function createFileReadStream(hash: SHA256Hash&lt;HashTypes>): SimpleReadStream&lt;undefined>;
 export function createFileReadStream(
-    _hash: SHA256Hash,
-    _encoding?: undefined
+    hash: SHA256Hash&lt;HashTypes>,
+    encoding: undefined
 ): SimpleReadStream&lt;undefined>;
 export function createFileReadStream(
-    _hash: SHA256Hash,
-    _encoding: 'base64'
+    hash: SHA256Hash&lt;HashTypes>,
+    encoding: 'base64'
 ): SimpleReadStream&lt;'base64'>;
 export function createFileReadStream(
-    _hash: SHA256Hash,
-    _encoding: 'utf8'
+    hash: SHA256Hash&lt;HashTypes>,
+    encoding: 'utf8'
 ): SimpleReadStream&lt;'utf8'>;
 export function createFileReadStream(
-    _hash: SHA256Hash,
-    _encoding?: undefined | 'base64' | 'utf8'
+    hash: SHA256Hash&lt;HashTypes>,
+    encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream&lt;undefined | 'base64' | 'utf8'>;
 
 /**
@@ -82,20 +83,28 @@ export function createFileReadStream(
  * exist
  */
 export function createFileReadStream(
-    _hash: SHA256Hash,
+    _hash: SHA256Hash&lt;HashTypes>,
     _encoding?: undefined | 'base64' | 'utf8'
-): SimpleReadStream&lt;any> {
+): SimpleReadStream&lt;undefined | 'base64' | 'utf8'> {
     throw createError('Unsupported on the "moddable" platform');
 }
+
+export function createFileWriteStream(): SimpleWriteStream&lt;undefined>;
+export function createFileWriteStream(encoding: undefined): SimpleWriteStream&lt;undefined>;
+export function createFileWriteStream(encoding: 'base64'): SimpleWriteStream&lt;'base64'>;
+export function createFileWriteStream(encoding: 'utf8'): SimpleWriteStream&lt;'utf8'>;
+export function createFileWriteStream(
+    encoding?: undefined | 'base64' | 'utf8'
+): SimpleWriteStream&lt;undefined | 'base64' | 'utf8'>;
 
 /**
  * @static
  * @param {('base64'|'utf8')} [_encoding]
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-export function createFileWriteStream(
-    _encoding?: undefined | 'base64' | 'utf8'
-): SimpleWriteStream {
+export function createFileWriteStream&lt;E extends undefined | 'base64' | 'utf8'>(
+    _encoding?: E
+): SimpleWriteStream&lt;E> {
     throw createError('Unsupported on the "moddable" platform');
 }
 

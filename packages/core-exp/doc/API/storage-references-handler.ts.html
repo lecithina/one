@@ -39,7 +39,7 @@
  */
 
 import {OneObjectTypes, SHA256IdHash} from '@OneCoreTypes';
-import {createReverseMapOrAppendEntryAtomic} from './reverse-map-updater';
+import {createReverseMapOrAppendEntry} from './reverse-map-updater';
 import {FileCreation} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
 import {getIdHash} from './storage-id-hash-cache';
@@ -77,7 +77,7 @@ import {findLinkedHashesInObject} from './util/object-find-links';
  */
 export async function referenceObjectsHandler(
     obj: Readonly&lt;OneObjectTypes>,
-    writeResult: FileCreation,
+    writeResult: FileCreation&lt;OneObjectTypes>,
     objIdHash?: SHA256IdHash
 ): Promise&lt;void> {
     if (writeResult.status === CREATION_STATUS.EXISTS) {
@@ -115,32 +115,39 @@ export async function referenceObjectsHandler(
         // undefined for unversioned object
         const idHash = await getIdHash(hash);
 
-        await createReverseMapOrAppendEntryAtomic(
-            // #1: Map name depends on the reference target hash and the referencing object's type
-            // A reverse map belongs to the referenced object. Reverse maps of versioned objects
-            // are for all versions and their names are therefore based on the ID hash instead of
-            // the object hash.
-            idHash === undefined ? hash + '.H.to.' + obj.type : idHash + '.I.to.' + obj.type,
-            // #2: (Back) from hash - target of the reference (object hash)
+        await createReverseMapOrAppendEntry(
+            // FROM - This is the target of the reference
+            // #1: from hash - target of the reference (object hash); undefined if it was
+            // an ID hash reference
+            // #2: from ID hash if the referenced object is a versioned object (regardless of
+            // whether the reference itself was to a concrete version or to the ID)
             hash,
-            // #3: (Back) to hash - the new object that contains the reference
+            idHash,
+            // TO - This is the object that has the reference
+            // #3: to this type
+            // #4: to hash - the new object that contains the reference
+            // #5: to ID hash, if the #3 referencing object is versioned
+            obj.type,
             writeResult.hash,
-            // #4: (Back) to ID hash, if the #3 referencing object is versioned
             objIdHash
         );
     });
 
-    const reverseIndexIdReferenceWriterPromises = allLinks.idReferences.map(async hash => {
+    const reverseIndexIdReferenceWriterPromises = allLinks.idReferences.map(async idHash => {
         // A reverse map belongs to the referenced object. Reverse maps of versioned objects
         // are for all versions and their names are therefore based on the ID hash.
-        await createReverseMapOrAppendEntryAtomic(
-            // #1: Map name depends on the reference target hash and the referencing object's type
-            hash + '.I.to.' + obj.type,
-            // #2: (Back) from hash - target of the reference (ID reference)
-            hash,
-            // #3: (Back) to hash - the new object that contains the reference
+        await createReverseMapOrAppendEntry(
+            // FROM - This is the target of the reference
+            // #1: from target hash - undefined because it is an ID reference
+            // #2: from target ID hash
+            undefined,
+            idHash,
+            // TO - This is the object that has the reference
+            // #3: to this type
+            // #4: to hash - the new object that contains the reference
+            // #5: to ID hash, if the #3 referencing object is versioned
+            obj.type,
             writeResult.hash,
-            // #4: (Back) to ID hash, if the #3 referencing object is versioned
             objIdHash
         );
     });
@@ -149,14 +156,18 @@ export async function referenceObjectsHandler(
         allLinks.blobs,
         allLinks.clobs
     ).map(async hash => {
-        await createReverseMapOrAppendEntryAtomic(
-            // #1: Map name depends on the reference target hash and the referencing object's type
-            hash + '.H.to.' + obj.type,
-            // #2: (Back) from hash - target of the reference (BLOB/CLOB hash)
+        await createReverseMapOrAppendEntry(
+            // FROM - This is the target of the reference
+            // #1: from BLOB/CLOB hash - target of the reference
+            // #2: from ID hash - undefined because these are not references to ID hashes
             hash,
-            // #3: (Back) to hash - the new object that contains the reference
+            undefined,
+            // TO - This is the object that has the reference
+            // #3: to this type
+            // #4: to hash - the new object that contains the reference
+            // #5: to ID hash, if the #3 referencing object is versioned
+            obj.type,
             writeResult.hash,
-            // #4: (Back) to ID hash, if the #3 referencing object is versioned
             objIdHash
         );
     });

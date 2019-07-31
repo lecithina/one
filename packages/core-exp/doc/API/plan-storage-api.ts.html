@@ -54,9 +54,12 @@ export interface PlanStorageApiAndWriters {
 }
 
 import {
+    BLOB,
+    CLOB,
     OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
+    Plan,
     SHA256Hash
 } from '@OneCoreTypes';
 import {createError} from './errors';
@@ -66,7 +69,6 @@ import {
     AnyObjectCreation,
     FileCreation,
     PlanOptions,
-    StoreObjectReturnType,
     UnversionedObjectResult,
     VersionedObjectResult,
     VersionMapUpdatePolicy,
@@ -92,7 +94,7 @@ import {isFunction} from './util/type-checks';
  */
 export function createPlanStorageAPI(
     {versionMapPolicy = {} as VersionMapUpdatePolicy}: PlanOptions,
-    planHash: SHA256Hash,
+    planHash: SHA256Hash&lt;Plan>,
     checkPlanParams: (opt: PlanOptions) => void,
     createObjectsWithPurePlan: &lt;M extends string>(
         opt: PlanOptions&lt;M>,
@@ -126,7 +128,7 @@ export function createPlanStorageAPI(
         // their actual content.
         const writerPromise = internalStoreUnversionedObjectFn(obj);
 
-        writers.objects.push(writerPromise as Promise&lt;AnyObjectCreation>);
+        writers.objects.push(writerPromise);
 
         return await writerPromise;
     }
@@ -198,32 +200,32 @@ export function createPlanStorageAPI(
     }
 
     const api: WriteStorageApi = {
-        storeUTF8Clob(str: string): Promise&lt;FileCreation> {
-            const writerPromise = storeUTF8Clob(str);
+        storeUTF8Clob(str: string): Promise&lt;FileCreation&lt;CLOB>> {
+            const writerPromise = storeUTF8Clob&lt;CLOB>(str);
             writers.clobs.push(writerPromise);
             return writerPromise;
         },
-        storeArrayBufferAsBlob(arrayBuffer: ArrayBuffer): Promise&lt;FileCreation> {
+        storeArrayBufferAsBlob(arrayBuffer: ArrayBuffer): Promise&lt;FileCreation&lt;BLOB>> {
             const stream = createFileWriteStream();
             writers.blobs.push(stream.promise);
             stream.write(arrayBuffer);
             return stream.end();
         },
-        storeBase64StringAsBlob(base64Str: string): Promise&lt;FileCreation> {
+        storeBase64StringAsBlob(base64Str: string): Promise&lt;FileCreation&lt;BLOB>> {
             const stream = createFileWriteStream('base64');
             writers.blobs.push(stream.promise);
             stream.write(base64Str);
             return stream.end();
         },
-        createFileWriteStream&lt;E extends undefined | 'base64' | 'utf8' = undefined>(
+        createFileWriteStream&lt;E extends undefined | 'base64' | 'utf8'>(
             encoding?: E
         ): SimpleWriteStream&lt;E> {
             const stream = createFileWriteStream(encoding);
-            writers.blobs.push(stream.promise);
+            writers.blobs.push(stream.promise as Promise&lt;FileCreation&lt;BLOB>>);
             return stream;
         },
         storeNodeJSReadStream: isFunction(storeNodeJSReadStream)
-            ? function(readStream: NodeJS.ReadStream): Promise&lt;FileCreation> {
+            ? function(readStream: NodeJS.ReadStream): Promise&lt;FileCreation&lt;BLOB>> {
                   const stream = ((storeNodeJSReadStream as unknown) as Function)(readStream);
                   writers.blobs.push(stream);
                   return stream;
@@ -231,12 +233,12 @@ export function createPlanStorageAPI(
             : undefined,
         storeUnversionedObject,
         storeVersionedObject,
-        storeObject&lt;T extends OneObjectTypes>(obj: T): Promise&lt;StoreObjectReturnType&lt;T>> {
+        storeObject&lt;T extends OneObjectTypes>(obj: T): Promise&lt;AnyObjectCreation&lt;T>> {
             // Type cast because of TS issue https://github.com/Microsoft/TypeScript/issues/13995
             if (isVersionedObject(obj)) {
-                return storeVersionedObject(obj) as Promise&lt;StoreObjectReturnType&lt;T>>;
+                return storeVersionedObject(obj) as Promise&lt;AnyObjectCreation&lt;T>>;
             } else {
-                return storeUnversionedObject(obj as any) as Promise&lt;StoreObjectReturnType&lt;T>>;
+                return storeUnversionedObject(obj as any) as Promise&lt;AnyObjectCreation&lt;T>>;
             }
         },
         createSingleObjectThroughPureSubPlan: createSingleObjectFn(true),
