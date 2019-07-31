@@ -94,13 +94,6 @@ export interface SimpleReadStream<
  * The code actually using the stream would have no use for a promise though: Streams and
  * promises are fundamentally different in their aims. The code that *does* end up using the
  * promise, however, a promise is the perfect abstraction - it only wants to know the final result.
- *
- * The reason we don't just use a generalized event interface (with `stream.on('event', callback)`)
- * is a) a bit of going with the herd - after all, the `onEvent = callback` style seems to have
- * been adopted more and more in official Javascript APIs and in areas far from the DOM, b) The
- * separation laid out above between the active and passive code (regarding the stream) seems to
- * be nicely represented by this dual arrangement.
- *
  * @global
  * @typedef {object} SimpleWriteStream
  * @property {function((string|ArrayBuffer))} write - `(data: string | ArrayBuffer) => void` -
