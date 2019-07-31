@@ -1,3 +1,5 @@
+import {OneUnversionedObjectTypes} from '@OneCoreTypes';
+
 /**
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
@@ -17,9 +19,10 @@ declare module '@OneCoreTypes' {
     // forcing everybody to change their project imports of these types I'll wait to see
     // which ideas present themselves.
     // =====================================================================================
-    type AnyObjectCreation = UnversionedObjectResult | VersionedObjectResult;
+    type AnyObjectCreation<T extends OneObjectTypes = OneObjectTypes> =
+        | UnversionedObjectResult<T extends OneUnversionedObjectTypes ? T : never>
+        | VersionedObjectResult<T extends OneVersionedObjectTypes ? T : never>;
     type FileCreationStatus = 'new' | 'exists';
-
     interface UnversionedObjectResult<
         T extends OneUnversionedObjectTypes = OneUnversionedObjectTypes
     > {
@@ -29,7 +32,6 @@ declare module '@OneCoreTypes' {
         status: FileCreationStatus;
         timestamp?: void;
     }
-
     interface VersionedObjectResult<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> {
         readonly obj: T;
         hash: SHA256Hash<T>;
@@ -37,10 +39,20 @@ declare module '@OneCoreTypes' {
         status: FileCreationStatus;
         timestamp: undefined | number;
     }
+    // =====================================================================================
+    // END OF HACK SECTION
+    // =====================================================================================
 
     /**
      * (Simulated) opaque type name alias for strings that are SHA-256 hashes _pointing to
      * concrete objects_.
+     *
+     * This type has a generic parameter: A member or a union of {@link OneObjectTypes} as well
+     * as the vitual types {@link BLOB} and {@link CLOB}.
+     *
+     * This generic parameter is used by and passed through all major one.core functions' type
+     * definitions. For example, after storing an object the hashes in the object creation
+     * result object will be tagged with the typed of the object.
      * @global
      * @typedef {string} SHA256Hash
      */
@@ -52,6 +64,9 @@ declare module '@OneCoreTypes' {
     /**
      * (Simulated) opaque type name alias for strings that are SHA-256 hashes _pointing to ID
      * objects, i.e. to all past, present and future versions of a versioned object_.
+     *
+     * This type has a generic parameter: A member or a union of {@link OneObjectTypes} as well
+     * as the vitual types {@link BLOB} and {@link CLOB}.
      * @global
      * @typedef {string} SHA256IdHash
      */
@@ -559,8 +574,8 @@ declare module '@OneCoreTypes' {
         highestRemoteTimestamp: number;
         AtoBObjects: SHA256Hash<OneObjectTypes>[];
         BtoAObjects: SHA256Hash<OneObjectTypes>[];
-        AtoBOther: SHA256Hash<BLOB|CLOB>[];
-        BtoAOther: SHA256Hash<BLOB|CLOB>[];
+        AtoBOther: SHA256Hash<BLOB | CLOB>[];
+        BtoAOther: SHA256Hash<BLOB | CLOB>[];
         errors: Error[];
         unacknowledged?: Set<SHA256Hash<HashTypes>>;
         statistics?: WebsocketStatistics;

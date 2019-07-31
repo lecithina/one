@@ -172,13 +172,9 @@ export interface VersionMapEntry<T extends OneVersionedObjectTypes = any> {
  * @global
  * @typedef {(UnversionedObjectResult|VersionedObjectResult)} AnyObjectCreation
  */
-export type AnyObjectCreation<
-    T extends OneObjectTypes = OneObjectTypes
-> = T extends OneUnversionedObjectTypes
-    ? UnversionedObjectResult<T>
-    : T extends OneVersionedObjectTypes
-    ? VersionedObjectResult<T>
-    : never;
+export type AnyObjectCreation<T extends OneObjectTypes = OneObjectTypes> =
+    | UnversionedObjectResult<T extends OneUnversionedObjectTypes ? T : never>
+    | VersionedObjectResult<T extends OneVersionedObjectTypes ? T : never>;
 
 // ===========================================================================================
 // Plans
