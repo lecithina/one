@@ -96,12 +96,14 @@ export interface SimpleReadStream<
  * promise, however, a promise is the perfect abstraction - it only wants to know the final result.
  * @global
  * @typedef {object} SimpleWriteStream
- * @property {function((string|ArrayBuffer))} write - `(data: string | ArrayBuffer) => void` -
- * If the write stream was created without an encoding the parameter must be an ArrayBuffer. If
- * it was created with an encoding there must be a string, either UTF-8 or a Base64 encoded binary,
- * depending on the encoding.
- * @property {function():Promise<undefined>} cancel - Cancel stream and remove temporary file(s)
- * @property {function():Promise<FileCreation>} end - Finish the stream, return final result
+ * @property {function((string|ArrayBuffer))} write - `(data: E extends undefined ? ArrayBuffer :
+ * string) => void` - If the write stream was created without an encoding the parameter must be
+ * an ArrayBuffer. If it was created with an encoding there must be a string, either UTF-8 or a
+ * Base64 encoded binary, depending on the encoding.
+ * @property {function():Promise<undefined>} cancel - `() => Promise<void>` -  Cancel stream and
+ * remove temporary file
+ * @property {function():Promise<FileCreation>} end - `() => Promise<FileCreation<E extends
+ * 'utf8' ? CLOB : BLOB>>` - Finish the stream, return final result
  * @property {Promise<FileCreation<'BLOB'>>} promise - A
  * {@link util/promise.module:ts.createTrackingPromise|tracking promise}
  * for 3rd parties to get the result when the stream ends (stream completed or error)
