@@ -98,6 +98,9 @@ export function calculateIdHashOfObj&lt;T extends OneVersionedObjectTypes | OneI
     // from right here and their interface declarations would mess with the real ones and cause
     // problems.
     return (createCryptoHash(microdata) as unknown) as Promise&lt;
+        // Using OneVersionedObjectInterfaces[T['type']] because if we used T directly it would
+        // include ID object interfaces, using this construct we always get the non-ID interface of
+        // the object type
         SHA256IdHash&lt;OneVersionedObjectInterfaces[T['type']]>
     >;
 }

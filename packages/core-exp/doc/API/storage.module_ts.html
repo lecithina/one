@@ -337,7 +337,7 @@ exported from here.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line617">line 617</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line611">line 611</a>
     </li></ul></dd>
     
 
@@ -502,7 +502,7 @@ use the names (keys) on this structure, never use the values themselves!</strong
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line651">line 651</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line645">line 645</a>
     </li></ul></dd>
     
 
@@ -649,7 +649,7 @@ use the names (keys) on this structure, never use the values themselves!</strong
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line672">line 672</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line666">line 666</a>
     </li></ul></dd>
     
 
@@ -722,7 +722,7 @@ handler functions using the methods available on this property.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line682">line 682</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line676">line 676</a>
     </li></ul></dd>
     
 
@@ -795,7 +795,7 @@ handler functions using the methods available on this property.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line691">line 691</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line685">line 685</a>
     </li></ul></dd>
     
 
@@ -882,13 +882,8 @@ handler functions using the methods available on this property.</p>
 
 
 <div class="description">
-    <p>Given a hash returns the text content of a file. If the hash points to a file that appears to
-be ONE object microdata the function fails. Note that this is not a security feature — we
-simply check if the file starts with <code>&lt;span itemscope itemtype=&quot;http://refin.io/</code>. It is meant
-to aid in structuring code, to have a function that returns CLOBs specifically. This is the
-opposite of function
-<a href="storage.module_ts.html#.getObjectAsMicrodata"><code>storage.getObjectAsMicrodata</code></a>
-which returns only ONE microdata but nothing else.</p>
+    <p>Given a hash returns the content of a file as text. The function can be used for CLOBs and to
+read the microdata that ONE objects are stored as.</p>
 </div>
 
 
@@ -930,7 +925,7 @@ which returns only ONE microdata but nothing else.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line702">line 702</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line696">line 696</a>
     </li></ul></dd>
     
 
@@ -958,165 +953,6 @@ which returns only ONE microdata but nothing else.</p>
         
 <div class="param-desc">
     <p>The content of the text file with the given hash</p>
-</div>
-
-
-
-    <p>Type: 
-<span class="param-type">Promise.&lt;string></span>
-
-</p>
-
-
-
-
-    
-
-
-
-
-
-        
-            
-
-    
-
-    
-    <h4 class="name" id=".getObjectAsMicrodata"><span class="type-signature">(async, static) </span>getObjectAsMicrodata<span class="signature">(hash)</span><span class="type-signature"> &rarr; {Promise.&lt;string>}</span></h4>
-    
-
-    
-
-
-
-    <h5 class="params">Parameters:</h5>
-    
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>hash</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Hash of a ONE object in storage ( no BLOB or CLOB hash)</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<div class="description">
-    <p>Given a hash returns the microdata representing a ONE object. If the hash points to a file
-does not appear to be ONE object microdata the function fails. Note that this is not a
-security feature — we simply check if the file starts with
-<code>&lt;span itemscope itemtype=&quot;http://refin.io/</code>. It is meant to aid in structuring code, to have a
-function that returns ONE object microdata specifically. This is the opposite of function
-<a href="system_storage-base.module_ts.html#.readUTF8TextFile"><code>system/storage-base.readUTF8TextFile</code></a>
-which returns all text files <em>but</em> ONE microdata.</p>
-</div>
-
-
-
-
-
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line725">line 725</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-
-
-<h5>Returns:</h5>
-
-        
-<div class="param-desc">
-    <p>The microdata of the ONE object with the given hash</p>
 </div>
 
 
@@ -1293,7 +1129,7 @@ which returns all text files <em>but</em> ONE microdata.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line748">line 748</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line708">line 708</a>
     </li></ul></dd>
     
 
@@ -1467,7 +1303,7 @@ object it simply returns &quot;BLOB&quot;.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line760">line 760</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line720">line 720</a>
     </li></ul></dd>
     
 
@@ -1568,7 +1404,7 @@ the given string does not look like ONE object microdata</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line773">line 773</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line733">line 733</a>
     </li></ul></dd>
     
 
@@ -1664,7 +1500,7 @@ the given string does not look like ONE object microdata</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line782">line 782</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line742">line 742</a>
     </li></ul></dd>
     
 
@@ -1694,202 +1530,6 @@ the given string does not look like ONE object microdata</p>
 
     <p>Type: 
 <span class="param-type">Promise.&lt;Array.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>>></span>
-
-</p>
-
-
-
-
-    
-
-
-
-
-
-        
-            
-
-    
-
-    
-    <h4 class="name" id=".readUTF8TextFile"><span class="type-signature">(async, static) </span>readUTF8TextFile<span class="signature">(filename)</span><span class="type-signature"> &rarr; {Promise.&lt;string>}</span></h4>
-    
-
-    
-
-
-
-    <h5 class="params">Parameters:</h5>
-    
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>filename</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<div class="description">
-    <p>Read the given file as UTF-8 string.</p>
-</div>
-
-
-
-
-
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line791">line 791</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-<h5>Throws:</h5>
-<ul>
-        <li>
-
-<dl>
-    <dt>
-        <div class="param-desc">
-        <p>Throws a <code>Error</code> if no filename is given</p>
-        </div>
-    </dt>
-    <dd></dd>
-
-    <dt>
-        <p>Type: 
-<span class="param-type">Error</span>
-
-</p>
-        
-    </dt>
-    <dd></dd>
-</dl>
-
-</li>
-    
-        <li>
-
-<dl>
-    <dt>
-        <div class="param-desc">
-        <p>Throws an Error whose name property is set to <code>FileNotFoundError</code> if the file
-cannot be found</p>
-        </div>
-    </dt>
-    <dd></dd>
-
-    <dt>
-        <p>Type: 
-<span class="param-type">Error</span>
-
-</p>
-        
-    </dt>
-    <dd></dd>
-</dl>
-
-</li>
-    </ul>
-
-
-<h5>Returns:</h5>
-
-        
-
-
-    <p>Type: 
-<span class="param-type">Promise.&lt;string></span>
 
 </p>
 
@@ -2010,7 +1650,7 @@ representation.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line805">line 805</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line751">line 751</a>
     </li></ul></dd>
     
 
@@ -2198,7 +1838,7 @@ from a given hash.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line819">line 819</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line765">line 765</a>
     </li></ul></dd>
     
 
@@ -2415,7 +2055,7 @@ You can get the positive or negative (error) result from the stream promise at a
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line843">line 843</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line789">line 789</a>
     </li></ul></dd>
     
 
@@ -2721,7 +2361,7 @@ the optional planHash parameter, or a rejected promise if there is no such objec
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line873">line 873</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line819">line 819</a>
     </li></ul></dd>
     
 
@@ -2944,7 +2584,7 @@ needed because we can use the <code>type</code> property of the given object.</p
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line897">line 897</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line843">line 843</a>
     </li></ul></dd>
     
 
@@ -3155,7 +2795,7 @@ version.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line921">line 921</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line867">line 867</a>
     </li></ul></dd>
     
 
@@ -3190,166 +2830,6 @@ for the given index</p>
 
     <p>Type: 
 <span class="param-type">Promise.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
-
-</p>
-
-
-
-
-    
-
-
-
-
-
-        
-            
-
-    
-
-    
-    <h4 class="name" id=".getVersionedObjectByHash"><span class="type-signature">(async, static) </span>getVersionedObjectByHash<span class="signature">(hash)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#OneVersionedObjectTypes">OneVersionedObjectTypes</a>>}</span></h4>
-    
-
-    
-
-
-
-    <h5 class="params">Parameters:</h5>
-    
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>hash</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>A versioned ONE object hash</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<div class="description">
-    <p>This is a frontend to <a href="storage-unversioned-objects.module_ts.html#.getObject">getObject</a> which
-guarantees that the returned object is a <em>versioned</em> ONE object. This is useful when a
-type system is used.</p>
-<p><strong>Note:</strong> If you know the concrete type of the object use getObjectWithType
-instead! The use case for <code>getVersionedObjectByHash</code> is when you expect a versioned object
-type in general, but not any specific type.</p>
-</div>
-
-
-
-
-
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line937">line 937</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-
-
-<h5>Returns:</h5>
-
-        
-<div class="param-desc">
-    <p>Resolves with a <em>versioned</em> ONE object created
-from the contents of the file referenced by &quot;hash&quot; - if possible. The promise is rejected with
-an Error whose name property is set to &quot;FileNotFoundError&quot; if the object does not exist.</p>
-</div>
-
-
-
-    <p>Type: 
-<span class="param-type">Promise.&lt;<a href="global.html#OneVersionedObjectTypes">OneVersionedObjectTypes</a>></span>
 
 </p>
 
@@ -3466,7 +2946,7 @@ versioned object</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line958">line 958</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line885">line 885</a>
     </li></ul></dd>
     
 
@@ -3627,7 +3107,7 @@ specific version.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line970">line 970</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line897">line 897</a>
     </li></ul></dd>
     
 
@@ -3783,7 +3263,7 @@ object does not exist.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line1002">line 1002</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line929">line 929</a>
     </li></ul></dd>
     
 
@@ -3936,7 +3416,7 @@ object does not exist.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line1013">line 1013</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line940">line 940</a>
     </li></ul></dd>
     
 
@@ -4178,7 +3658,7 @@ code, since they are included in the Plan object they will lead to creation of a
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line1023">line 1023</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line950">line 950</a>
     </li></ul></dd>
     
 
@@ -4372,7 +3852,7 @@ see there.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line1073">line 1073</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line1000">line 1000</a>
     </li></ul></dd>
     
 
@@ -4566,7 +4046,7 @@ see there.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line1087">line 1087</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line1014">line 1014</a>
     </li></ul></dd>
     
 
@@ -4760,7 +4240,7 @@ see there.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line1101">line 1101</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line1028">line 1028</a>
     </li></ul></dd>
     
 
