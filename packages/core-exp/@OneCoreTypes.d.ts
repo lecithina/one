@@ -1,5 +1,3 @@
-import {OneUnversionedObjectTypes} from '@OneCoreTypes';
-
 /**
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
