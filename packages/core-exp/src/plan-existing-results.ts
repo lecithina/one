@@ -29,7 +29,7 @@ import {
 } from './storage';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {getObject, unversionedObjEvent} from './storage-unversioned-objects';
-import {getVersionedObjectByHash, versionedObjEvent} from './storage-versioned-objects';
+import {versionedObjEvent} from './storage-versioned-objects';
 import {createVersionMapOrAppendEntry} from './version-map-updater';
 
 /**
@@ -90,7 +90,7 @@ async function createPreviousVersionedObjectCreation<T extends OneVersionedObjec
         throw createError('PER-CPV1', {previousResult});
     }
 
-    const obj = await getVersionedObjectByHash(previousResult.reference);
+    const obj = await getObject(previousResult.reference);
 
     // Returning previous Plan results should still update the version map - depending on
     // the given version map policy (default is to always update it).
