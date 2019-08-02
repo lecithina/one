@@ -13,6 +13,7 @@
 import {
     OneIdObjectTypes,
     OneVersionedObjectInterfaces,
+    OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
     Plan,
     SHA256Hash,
@@ -26,7 +27,7 @@ import {VersionedObjectResult, VersionUpdatePolicyValues} from './storage';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {setIdHash} from './storage-id-hash-cache';
 import {referenceObjectsHandler} from './storage-references-handler';
-import {getObject, getObjectWithType} from './storage-unversioned-objects';
+import {getObjectWithType} from './storage-unversioned-objects';
 import {createCryptoHash} from './system/crypto-helpers';
 import {storeUTF8Clob} from './system/storage-base';
 import {clone} from './util/clone-object';
@@ -153,22 +154,24 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 }
 
 // OVERLOADED DEFINITIONS for this functions different parameter options
-export function getObjectByIdHash(idHash: SHA256IdHash): Promise<VersionedObjectResult>;
-export function getObjectByIdHash(
-    idHash: SHA256IdHash<OneVersionedObjectTypes>,
+export function getObjectByIdHash<T extends OneVersionedObjectTypes>(
+    idHash: SHA256IdHash<T>
+): Promise<VersionedObjectResult<T>>;
+export function getObjectByIdHash<T extends OneVersionedObjectTypes>(
+    idHash: SHA256IdHash<T>,
     type: '*',
     index?: number
-): Promise<VersionedObjectResult>;
-export function getObjectByIdHash<T extends OneVersionedObjectTypes>(
-    idHash: SHA256IdHash<T>,
-    type: T['type'],
-    index?: number
 ): Promise<VersionedObjectResult<T>>;
-export function getObjectByIdHash<T extends OneVersionedObjectTypes>(
-    idHash: SHA256IdHash<T>,
-    type: T['type'][],
+export function getObjectByIdHash<T extends OneVersionedObjectTypeNames>(
+    idHash: SHA256IdHash,
+    type: T,
     index?: number
-): Promise<VersionedObjectResult<T>>;
+): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T]>>;
+export function getObjectByIdHash<T extends OneVersionedObjectTypeNames>(
+    idHash: SHA256IdHash,
+    type: T[],
+    index?: number
+): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T]>>;
 
 /**
  * Returns the latest version of the object specified by the ID hash or the version specified by
@@ -211,14 +214,15 @@ export async function getObjectByIdHash(
     };
 }
 
-export async function getObjectByIdObj<T extends OneVersionedObjectTypes>(
-    obj: T,
-    index?: number
-): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['type']]>>;
-export async function getObjectByIdObj<T extends OneIdObjectTypes>(
-    obj: T,
-    index?: number
-): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['type']]>>;
+// // OVERLOADED DEFINITIONS for this functions different parameter options
+// export async function getObjectByIdObj<T extends OneVersionedObjectTypes>(
+//     obj: T,
+//     index?: number
+// ): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['type']]>>;
+// export async function getObjectByIdObj<T extends OneIdObjectTypes>(
+//     obj: T,
+//     index?: number
+// ): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['type']]>>;
 
 /**
  * Frontend for getObjectByIdHash() that accepts an ID object and calculates its crypto hash
@@ -240,10 +244,12 @@ export async function getObjectByIdObj<T extends OneIdObjectTypes>(
  * property is set to "FileNotFoundError" if the object does not exist, or with a Error if it
  * is of the wrong type.
  */
-export async function getObjectByIdObj<T extends OneVersionedObjectTypes & OneIdObjectTypes>(
+export async function getObjectByIdObj<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
     obj: T,
     index: number = -1
-): Promise<VersionedObjectResult<T>> {
-    const idHash = (await calculateIdHashOfObj(obj)) as SHA256IdHash<T>;
-    return await getObjectByIdHash(idHash, obj.type, index);
+): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['type']]>> {
+    const idHash = await calculateIdHashOfObj<T>(obj);
+    return (await getObjectByIdHash(idHash, obj.type, index)) as VersionedObjectResult<
+        OneVersionedObjectInterfaces[T['type']]
+    >;
 }

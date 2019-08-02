@@ -196,15 +196,10 @@ export function createPlanStorageAPI(
             writers.blobs.push(stream.promise as Promise<FileCreation<BLOB>>);
             return stream;
         },
-        storeNodeJSReadStream: isFunction(storeNodeJSReadStream)
-            ? function(readStream: NodeJS.ReadStream): Promise<FileCreation<BLOB>> {
-                  const stream = ((storeNodeJSReadStream as unknown) as Function)(readStream);
-                  writers.blobs.push(stream);
-                  return stream;
-              }
-            : undefined,
+
         storeUnversionedObject,
         storeVersionedObject,
+
         storeObject<T extends OneObjectTypes>(obj: T): Promise<AnyObjectCreation<T>> {
             // Type cast because of TS issue https://github.com/Microsoft/TypeScript/issues/13995
             if (isVersionedObject(obj)) {
@@ -213,10 +208,19 @@ export function createPlanStorageAPI(
                 return storeUnversionedObject(obj as any) as Promise<AnyObjectCreation<T>>;
             }
         },
+
         createSingleObjectThroughPureSubPlan: createSingleObjectFn(true),
         createManyObjectsThroughPureSubPlan: createManyObjectsFn(true),
         createSingleObjectThroughImpureSubPlan: createSingleObjectFn(false),
-        createManyObjectsThroughImpureSubPlan: createManyObjectsFn(false)
+        createManyObjectsThroughImpureSubPlan: createManyObjectsFn(false),
+
+        storeNodeJSReadStream: isFunction(storeNodeJSReadStream)
+            ? function(readStream: NodeJS.ReadStream): Promise<FileCreation<BLOB>> {
+                  const stream = ((storeNodeJSReadStream as unknown) as Function)(readStream);
+                  writers.blobs.push(stream);
+                  return stream;
+              }
+            : undefined
     };
 
     return {

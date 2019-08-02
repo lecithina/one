@@ -112,20 +112,27 @@ export async function getObject<T extends OneObjectTypes>(hash: SHA256Hash<T>): 
     // not because it is synchronous and if function throws it already produces a full stack
     // trace that we don't want to add anything to.
     const microdata = await readUTF8TextFile(hash);
+
+    // NO TYPE GUARANTEE: During runtime hashes have no type-tag so we cannot check if the type
+    // given through the type annotation is correct. Only an additional parameter available at
+    // runtime can achieve type safety: see getObjectWithType
     return convertMicrodataToObject(microdata) as T;
 }
 
 // OVERLOADED DEFINITIONS for this functions different parameter options
-export function getObjectWithType(hash: SHA256Hash): Promise<OneObjectTypes>;
-export function getObjectWithType(hash: SHA256Hash, type: '*'): Promise<OneObjectTypes>;
-export function getObjectWithType<K extends OneObjectTypeNames>(
+export function getObjectWithType<T extends OneObjectTypes>(hash: SHA256Hash<T>): Promise<T>;
+export function getObjectWithType<T extends OneObjectTypes>(
+    hash: SHA256Hash<T>,
+    type: '*'
+): Promise<OneObjectTypes>;
+export function getObjectWithType<T extends OneObjectTypeNames>(
     hash: SHA256Hash,
-    type: K
-): Promise<OneObjectInterfaces[K]>;
-export function getObjectWithType<K extends OneObjectTypeNames>(
+    type: T
+): Promise<OneObjectInterfaces[T]>;
+export function getObjectWithType<T extends OneObjectTypeNames>(
     hash: SHA256Hash,
-    type: K[]
-): Promise<OneObjectInterfaces[K]>;
+    type: T[]
+): Promise<OneObjectInterfaces[T]>;
 
 /**
  * Same as {@link storage-unversioned-objects.module:ts.getObject|getObject}, but during loading
