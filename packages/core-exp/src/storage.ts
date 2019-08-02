@@ -160,7 +160,7 @@ export interface VersionedObjectResult<
  * @property {SHA256Hash} planHash
  * @property {SHA256Hash} hash
  */
-export interface VersionMapEntry<T extends OneVersionedObjectTypes = any> {
+export interface VersionMapEntry<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> {
     timestamp: number;
     planHash: SHA256Hash<Plan>;
     hash: SHA256Hash<T>;
@@ -508,8 +508,6 @@ export interface SetAccessParam {
  *   **AVAILABLE ONLY ON NODE.JS**
  */
 export interface WriteStorageApi {
-    storeNodeJSReadStream?: (readStream: NodeJS.ReadStream) => Promise<FileCreation<BLOB>>;
-
     storeUTF8Clob(str: string): Promise<FileCreation<CLOB>>;
 
     storeArrayBufferAsBlob(aBuf: ArrayBuffer): Promise<FileCreation<BLOB>>;
@@ -517,13 +515,9 @@ export interface WriteStorageApi {
     storeBase64StringAsBlob(base64Str: string): Promise<FileCreation<BLOB>>;
 
     createFileWriteStream(): SimpleWriteStream<undefined>;
-
     createFileWriteStream(encoding: undefined): SimpleWriteStream<undefined>;
-
     createFileWriteStream(encoding: 'base64'): SimpleWriteStream<'base64'>;
-
     createFileWriteStream(encoding: 'utf8'): SimpleWriteStream<'utf8'>;
-
     createFileWriteStream(
         encoding?: undefined | 'base64' | 'utf8'
     ): SimpleWriteStream<undefined | 'base64' | 'utf8'>;
@@ -557,6 +551,8 @@ export interface WriteStorageApi {
         planOptions: PlanOptions<M>,
         ...args: ReadonlyArray<any>
     ): Promise<PlanReturnTypeMany<M>>;
+
+    storeNodeJSReadStream?: (readStream: NodeJS.ReadStream) => Promise<FileCreation<BLOB>>;
 }
 
 import {
@@ -787,20 +783,6 @@ export {listAllIdHashes};
  * @returns {Promise<SHA256Hash[]>}
  */
 export {listAllObjectHashes};
-
-/**
- * Read the given file as UTF-8 string.
- * @static
- * @name readUTF8TextFile
- * @async
- * @function
- * @param {string} filename
- * @returns {Promise<string>}
- * @throws {Error} Throws a `Error` if no filename is given
- * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
- * cannot be found
- */
-export {readUTF8TextFile};
 
 /**
  * Reads the microdata string of a ONE object from storage and converts it to a Javascript
