@@ -18,10 +18,10 @@ import {convertMicrodataToObject} from '../lib/microdata-to-object';
 import {escapeForHtml} from '../lib/object-to-microdata';
 import {calculatePlanHash} from '../lib/plan-hash';
 import {
+    AnyObjectCreation,
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughPurePlan,
-    readUTF8TextFile,
-    AnyObjectCreation,
+    getTextFile,
     UnversionedObjectResult,
     VERSION_UPDATES,
     VersionedObjectResult,
@@ -259,7 +259,7 @@ describe('Microdata Exploder tests', () => {
             'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' +
             '</span>' +
             `<span itemprop="html" data-hash="${email.obj.html}">` +
-            escapeForHtml(await readUTF8TextFile(email.obj.html)) +
+            escapeForHtml(await getTextFile(email.obj.html)) +
             '</span>' +
             `<span itemprop="attachment" data-hash="${email.obj.attachment[idx1]}">` +
             (await readBlobAsBase64(email.obj.attachment[idx1])) +

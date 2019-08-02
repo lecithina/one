@@ -14,8 +14,7 @@ import * as MicrodataImploder from '../lib/microdata-imploder';
 import {convertObjToMicrodata, escapeForHtml} from '../lib/object-to-microdata';
 import {
     createManyObjectsThroughPurePlan,
-    getObjectAsMicrodata,
-    readUTF8TextFile,
+    getTextFile,
     UnversionedObjectResult,
     VERSION_UPDATES,
     VersionedObjectResult,
@@ -232,7 +231,7 @@ describe('Microdata Imploder tests', () => {
     });
 
     it('should find all Reference objects in a nested ONE object', async () => {
-        const microdata1 = await getObjectAsMicrodata(email.hash);
+        const microdata1 = await getTextFile(email.hash);
         const ref1 = MicrodataImploder.findAllReferenceHashes(microdata1);
 
         if (email.obj.attachment === undefined) {
@@ -280,7 +279,7 @@ describe('Microdata Imploder tests', () => {
             ]
         ]);
 
-        const microdata2 = await getObjectAsMicrodata(nestedTestObj.hash);
+        const microdata2 = await getTextFile(nestedTestObj.hash);
         const ref2 = MicrodataImploder.findAllReferenceHashes(microdata2);
 
         expect([...ref2.mapObj]).to.deep.equal([
@@ -366,7 +365,7 @@ describe('Microdata Imploder tests', () => {
                 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' +
                 '</span>' +
                 `<span itemprop="html" data-hash="${email.obj.html}">` +
-                escapeForHtml(await readUTF8TextFile(email.obj.html)) +
+                escapeForHtml(await getTextFile(email.obj.html)) +
                 '</span>' +
                 `<span itemprop="attachment" data-hash="${email.obj.attachment[idx1]}">` +
                 (await readBlobAsBase64(email.obj.attachment[idx1])) +
