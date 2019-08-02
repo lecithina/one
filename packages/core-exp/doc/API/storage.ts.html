@@ -188,7 +188,7 @@ export interface VersionedObjectResult&lt;
  * @property {SHA256Hash} planHash
  * @property {SHA256Hash} hash
  */
-export interface VersionMapEntry&lt;T extends OneVersionedObjectTypes = any> {
+export interface VersionMapEntry&lt;T extends OneVersionedObjectTypes = OneVersionedObjectTypes> {
     timestamp: number;
     planHash: SHA256Hash&lt;Plan>;
     hash: SHA256Hash&lt;T>;
@@ -601,7 +601,6 @@ import {
     SHA256Hash,
     SHA256IdHash
 } from '@OneCoreTypes';
-import {createError} from './errors';
 import {
     createManyObjectsThroughImpurePlan,
     createManyObjectsThroughPurePlan,
@@ -618,12 +617,7 @@ import {
 } from './storage-base-common';
 import {concatenateArrayBuffers, readBlobAsArrayBuffer, readBlobAsBase64} from './storage-blob';
 import {getObject, getObjectWithType, onUnversionedObj} from './storage-unversioned-objects';
-import {
-    getObjectByIdHash,
-    getObjectByIdObj,
-    getVersionedObjectByHash,
-    onVersionedObj
-} from './storage-versioned-objects';
+import {getObjectByIdHash, getObjectByIdObj, onVersionedObj} from './storage-versioned-objects';
 import {
     exists,
     getFileType,
@@ -632,7 +626,7 @@ import {
     readUTF8TextFile
 } from './system/storage-base';
 import {createFileReadStream} from './system/storage-streams';
-import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
+import {calculateIdHashOfObj} from './util/object';
 import {
     getAllVersionMapEntries,
     getNthVersionMapHash as getHashByIdHash
@@ -728,49 +722,15 @@ export {onVersionedObj};
 // Get an unversioned object
 
 /**
- * Given a hash returns the text content of a file. If the hash points to a file that appears to
- * be ONE object microdata the function fails. Note that this is not a security feature &amp;mdash; we
- * simply check if the file starts with `&lt;span itemscope itemtype="http://refin.io/`. It is meant
- * to aid in structuring code, to have a function that returns CLOBs specifically. This is the
- * opposite of function
- * {@link storage.module:ts.getObjectAsMicrodata|`storage.getObjectAsMicrodata`}
- * which returns only ONE microdata but nothing else.
+ * Given a hash returns the content of a file as text. The function can be used for CLOBs and to
+ * read the microdata that ONE objects are stored as.
  * @static
  * @async
  * @param {SHA256Hash} hash - Hash of a text file in storage
  * @returns {Promise&lt;string>} The content of the text file with the given hash
  */
-export async function getTextFile(hash: SHA256Hash&lt;CLOB>): Promise&lt;string> {
-    const contents = await readUTF8TextFile(hash);
-
-    if (contents.startsWith(MICRODATA_START)) {
-        throw createError('ST-GTF1', {hash});
-    }
-
-    return contents;
-}
-
-/**
- * Given a hash returns the microdata representing a ONE object. If the hash points to a file
- * does not appear to be ONE object microdata the function fails. Note that this is not a
- * security feature &amp;mdash; we simply check if the file starts with
- * `&lt;span itemscope itemtype="http://refin.io/`. It is meant to aid in structuring code, to have a
- * function that returns ONE object microdata specifically. This is the opposite of function
- * {@link system/storage-base.module:ts.readUTF8TextFile|`system/storage-base.readUTF8TextFile`}
- * which returns all text files *but* ONE microdata.
- * @static
- * @async
- * @param {SHA256Hash} hash - Hash of a ONE object in storage ( no BLOB or CLOB hash)
- * @returns {Promise&lt;string>} The microdata of the ONE object with the given hash
- */
-export async function getObjectAsMicrodata(hash: SHA256Hash&lt;OneObjectTypes>): Promise&lt;string> {
-    const contents = await readUTF8TextFile(hash);
-
-    if (contents.startsWith(MICRODATA_START)) {
-        return contents;
-    }
-
-    throw createError('ST-GOAMD1', {hash});
+export async function getTextFile(hash: SHA256Hash&lt;CLOB | OneObjectTypes>): Promise&lt;string> {
+    return await readUTF8TextFile(hash);
 }
 
 /**
@@ -815,20 +775,6 @@ export {listAllIdHashes};
  * @returns {Promise&lt;SHA256Hash[]>}
  */
 export {listAllObjectHashes};
-
-/**
- * Read the given file as UTF-8 string.
- * @static
- * @name readUTF8TextFile
- * @async
- * @function
- * @param {string} filename
- * @returns {Promise&lt;string>}
- * @throws {Error} Throws a `Error` if no filename is given
- * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
- * cannot be found
- */
-export {readUTF8TextFile};
 
 /**
  * Reads the microdata string of a ONE object from storage and converts it to a Javascript
@@ -961,25 +907,6 @@ export {getObjectByIdObj};
  * for the given index
  */
 export {getHashByIdHash};
-
-/**
- * This is a frontend to {@link storage-unversioned-objects.module:ts.getObject|getObject} which
- * guarantees that the returned object is a *versioned* ONE object. This is useful when a
- * type system is used.
- *
- * **Note:** If you know the concrete type of the object use {@link getObjectWithType}
- * instead! The use case for `getVersionedObjectByHash` is when you expect a versioned object
- * type in general, but not any specific type.
- * @static
- * @async
- * @name getVersionedObjectByHash
- * @function
- * @param {SHA256Hash} hash - A versioned ONE object hash
- * @returns {Promise&lt;OneVersionedObjectTypes>} Resolves with a *versioned* ONE object created
- * from the contents of the file referenced by "hash" - if possible. The promise is rejected with
- * an Error whose name property is set to "FileNotFoundError" if the object does not exist.
- */
-export {getVersionedObjectByHash};
 
 // Versioned object list of versions
 
