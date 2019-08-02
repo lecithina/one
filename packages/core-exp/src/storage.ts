@@ -916,25 +916,6 @@ export {getObjectByIdObj};
  */
 export {getHashByIdHash};
 
-/**
- * This is a frontend to {@link storage-unversioned-objects.module:ts.getObject|getObject} which
- * guarantees that the returned object is a *versioned* ONE object. This is useful when a
- * type system is used.
- *
- * **Note:** If you know the concrete type of the object use {@link getObjectWithType}
- * instead! The use case for `getVersionedObjectByHash` is when you expect a versioned object
- * type in general, but not any specific type.
- * @static
- * @async
- * @name getVersionedObjectByHash
- * @function
- * @param {SHA256Hash} hash - A versioned ONE object hash
- * @returns {Promise<OneVersionedObjectTypes>} Resolves with a *versioned* ONE object created
- * from the contents of the file referenced by "hash" - if possible. The promise is rejected with
- * an Error whose name property is set to "FileNotFoundError" if the object does not exist.
- */
-export {getVersionedObjectByHash};
-
 // Versioned object list of versions
 
 /**
