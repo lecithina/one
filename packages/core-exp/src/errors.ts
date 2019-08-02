@@ -258,15 +258,6 @@ const ERRORS = {
     'SST-END1': 'No data was received, no file was created',
     'SST-WTYPE': 'First chunk was $typeofFirstChunk but new chunk is $typeofData',
 
-    'ST-GTF1':
-        'File $hash seems to be ONE object microdata. This function is for CLOB files.' +
-        'Use a function that parses the ONE object microdata into an object, or use ' +
-        'getObjectAsMicrodata if you really want the microdata, otherwise we assume this' +
-        'is a mistake.',
-    'ST-GOAMD1':
-        'File $hash is not ONE object microdata. This function is meant to be used' +
-        'for loading ONE objects in microdata form',
-
     'SUO-SO1':
         'Object type "$type" is versioned. This function only stores unversioned' +
         'objects. Versioned objects require updating their version map. Object: $obj',

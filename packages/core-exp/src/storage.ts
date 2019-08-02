@@ -508,6 +508,8 @@ export interface SetAccessParam {
  *   **AVAILABLE ONLY ON NODE.JS**
  */
 export interface WriteStorageApi {
+    storeNodeJSReadStream?: (readStream: NodeJS.ReadStream) => Promise<FileCreation<BLOB>>;
+
     storeUTF8Clob(str: string): Promise<FileCreation<CLOB>>;
 
     storeArrayBufferAsBlob(aBuf: ArrayBuffer): Promise<FileCreation<BLOB>>;
@@ -515,9 +517,13 @@ export interface WriteStorageApi {
     storeBase64StringAsBlob(base64Str: string): Promise<FileCreation<BLOB>>;
 
     createFileWriteStream(): SimpleWriteStream<undefined>;
+
     createFileWriteStream(encoding: undefined): SimpleWriteStream<undefined>;
+
     createFileWriteStream(encoding: 'base64'): SimpleWriteStream<'base64'>;
+
     createFileWriteStream(encoding: 'utf8'): SimpleWriteStream<'utf8'>;
+
     createFileWriteStream(
         encoding?: undefined | 'base64' | 'utf8'
     ): SimpleWriteStream<undefined | 'base64' | 'utf8'>;
@@ -551,8 +557,6 @@ export interface WriteStorageApi {
         planOptions: PlanOptions<M>,
         ...args: ReadonlyArray<any>
     ): Promise<PlanReturnTypeMany<M>>;
-
-    storeNodeJSReadStream?: (readStream: NodeJS.ReadStream) => Promise<FileCreation<BLOB>>;
 }
 
 import {
@@ -569,7 +573,6 @@ import {
     SHA256Hash,
     SHA256IdHash
 } from '@OneCoreTypes';
-import {createError} from './errors';
 import {
     createManyObjectsThroughImpurePlan,
     createManyObjectsThroughPurePlan,
@@ -586,12 +589,7 @@ import {
 } from './storage-base-common';
 import {concatenateArrayBuffers, readBlobAsArrayBuffer, readBlobAsBase64} from './storage-blob';
 import {getObject, getObjectWithType, onUnversionedObj} from './storage-unversioned-objects';
-import {
-    getObjectByIdHash,
-    getObjectByIdObj,
-    getVersionedObjectByHash,
-    onVersionedObj
-} from './storage-versioned-objects';
+import {getObjectByIdHash, getObjectByIdObj, onVersionedObj} from './storage-versioned-objects';
 import {
     exists,
     getFileType,
@@ -600,7 +598,7 @@ import {
     readUTF8TextFile
 } from './system/storage-base';
 import {createFileReadStream} from './system/storage-streams';
-import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
+import {calculateIdHashOfObj} from './util/object';
 import {
     getAllVersionMapEntries,
     getNthVersionMapHash as getHashByIdHash
@@ -696,49 +694,15 @@ export {onVersionedObj};
 // Get an unversioned object
 
 /**
- * Given a hash returns the text content of a file. If the hash points to a file that appears to
- * be ONE object microdata the function fails. Note that this is not a security feature &mdash; we
- * simply check if the file starts with `<span itemscope itemtype="http://refin.io/`. It is meant
- * to aid in structuring code, to have a function that returns CLOBs specifically. This is the
- * opposite of function
- * {@link storage.module:ts.getObjectAsMicrodata|`storage.getObjectAsMicrodata`}
- * which returns only ONE microdata but nothing else.
+ * Given a hash returns the content of a file as text. The function can be used for CLOBs and to
+ * read the microdata that ONE objects are stored as.
  * @static
  * @async
  * @param {SHA256Hash} hash - Hash of a text file in storage
  * @returns {Promise<string>} The content of the text file with the given hash
  */
-export async function getTextFile(hash: SHA256Hash<CLOB>): Promise<string> {
-    const contents = await readUTF8TextFile(hash);
-
-    if (contents.startsWith(MICRODATA_START)) {
-        throw createError('ST-GTF1', {hash});
-    }
-
-    return contents;
-}
-
-/**
- * Given a hash returns the microdata representing a ONE object. If the hash points to a file
- * does not appear to be ONE object microdata the function fails. Note that this is not a
- * security feature &mdash; we simply check if the file starts with
- * `<span itemscope itemtype="http://refin.io/`. It is meant to aid in structuring code, to have a
- * function that returns ONE object microdata specifically. This is the opposite of function
- * {@link system/storage-base.module:ts.readUTF8TextFile|`system/storage-base.readUTF8TextFile`}
- * which returns all text files *but* ONE microdata.
- * @static
- * @async
- * @param {SHA256Hash} hash - Hash of a ONE object in storage ( no BLOB or CLOB hash)
- * @returns {Promise<string>} The microdata of the ONE object with the given hash
- */
-export async function getObjectAsMicrodata(hash: SHA256Hash<OneObjectTypes>): Promise<string> {
-    const contents = await readUTF8TextFile(hash);
-
-    if (contents.startsWith(MICRODATA_START)) {
-        return contents;
-    }
-
-    throw createError('ST-GOAMD1', {hash});
+export async function getTextFile(hash: SHA256Hash<CLOB | OneObjectTypes>): Promise<string> {
+    return await readUTF8TextFile(hash);
 }
 
 /**
