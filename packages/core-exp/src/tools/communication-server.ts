@@ -4,7 +4,19 @@
 /**
  * node.js server app through which ONE app communication is forwarded between clients that
  * usually are not directly accessible
- * @module
+ *
+ * ## Usage:
+ *
+ * ```
+ *   node ./lib/tools/communication-server.js [-h for help]
+ * ```
+ *
+ * or just
+ *
+ * ```
+ *   ./lib/tools/communication-server.js [-h for help]
+ * ```
+ * @file
  */
 
 /* eslint-disable no-console */

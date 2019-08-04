@@ -21,7 +21,8 @@
  * platform-independent.
  */
 
-import {CLOB, HashTypes, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {CLOB, HashTypes, Instance, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+
 import {
     access,
     appendFile,
@@ -36,6 +37,7 @@ import {
     writeFile
 } from 'fs';
 import {join} from 'path';
+
 import {createError} from '../errors';
 import {FileCreation, FileCreationStatus} from '../storage';
 import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
@@ -179,7 +181,7 @@ function fileExists(file: string): Promise<boolean> {
  * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
 export async function initStorage(
-    instanceIdHash: SHA256IdHash,
+    instanceIdHash: SHA256IdHash<Instance>,
     createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     directory?: string
@@ -488,7 +490,7 @@ export function listAllObjectHashes(): Promise<SHA256Hash<HashTypes>[]> {
             } else {
                 resolve(
                     // No checks: We assume the storage state to be normal.
-                    files as SHA256Hash[]
+                    files as SHA256Hash<HashTypes>[]
                 );
             }
         });
@@ -557,7 +559,7 @@ export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string |
  * @param {string} str - A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
-export async function storeUTF8Clob<T extends OneObjectTypes | CLOB>(
+export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
     str: string
 ): Promise<FileCreation<T>> {
     if (str === undefined || str.length === 0) {

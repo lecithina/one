@@ -18,7 +18,7 @@
  */
 export interface StorageObjectsOverview {
     nrFiles: number;
-    unfinishedPlans: SHA256Hash[];
+    unfinishedPlans: SHA256Hash<Plan>[];
     typeCounts: Record<string | 'BLOB', number>;
 }
 
@@ -80,7 +80,7 @@ export async function storageObjectsOverview(): Promise<StorageObjectsOverview> 
 
             return arr;
         },
-        [] as SHA256Hash[] // Can be empty => needs initial value
+        [] as SHA256Hash<Plan>[] // Can be empty => needs initial value
     );
 
     return {

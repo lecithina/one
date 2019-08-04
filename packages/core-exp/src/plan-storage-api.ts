@@ -173,7 +173,7 @@ export function createPlanStorageAPI(
 
     const api: WriteStorageApi = {
         storeUTF8Clob(str: string): Promise<FileCreation<CLOB>> {
-            const writerPromise = storeUTF8Clob<CLOB>(str);
+            const writerPromise = storeUTF8Clob(str);
             writers.clobs.push(writerPromise);
             return writerPromise;
         },

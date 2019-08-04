@@ -26,7 +26,7 @@
  * Follow https://bugs.chromium.org/p/v8/issues/detail?id=9443
  */
 
-import {CLOB, HashTypes, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {CLOB, HashTypes, Instance, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {constants, promises} from 'fs';
 import {join} from 'path';
 
@@ -151,7 +151,7 @@ async function fileExists(file: string): Promise<boolean> {
  * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
 export async function initStorage(
-    instanceIdHash: SHA256IdHash,
+    instanceIdHash: SHA256IdHash<Instance>,
     createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     directory?: string
@@ -435,7 +435,7 @@ export async function listAllObjectHashes(): Promise<SHA256Hash<HashTypes>[]> {
     // See the note at the top about the use of .catch()
     return (await readdir(STORAGE_DIR.objects).catch((err: NodeJS.ErrnoException) => {
         throw createError('SB-LH', err);
-    })) as SHA256Hash[];
+    })) as SHA256Hash<HashTypes>[];
 }
 
 /**
@@ -489,7 +489,7 @@ export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string |
  * @param {string} str - A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
-export async function storeUTF8Clob<T extends OneObjectTypes | CLOB>(
+export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
     str: string
 ): Promise<FileCreation<T>> {
     if (str === undefined || str.length === 0) {

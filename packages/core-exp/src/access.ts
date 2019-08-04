@@ -98,7 +98,7 @@ function isSetAccessParam(accessRequest: SetAccessParam): accessRequest is SetAc
  * @param {SHA256Hash} hash - Hash pointing to a concrete object
  * @returns {Promise<boolean>}
  */
-async function graphHasIdLinks(hash: SHA256Hash<any>): Promise<boolean> {
+async function graphHasIdLinks(hash: SHA256Hash): Promise<boolean> {
     // The callback stops the iterator if it encounters any ID link, which causes it to
     // stop the iteration and return `false`. If there is no ID link in any object in the
     // graph the iterator will finish and return `true`.

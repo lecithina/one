@@ -22,7 +22,8 @@
  * platform-independent.
  */
 
-import {CLOB, HashTypes, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {CLOB, HashTypes, Instance, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
 
@@ -128,7 +129,7 @@ async function wipeStorageFn(...directories: string[]): Promise<void> {
  * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
 export async function initStorage(
-    instanceIdHash: SHA256IdHash,
+    instanceIdHash: SHA256IdHash<Instance>,
     createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     directory: string = '/storage/emulated/0/ONE/'
@@ -370,7 +371,7 @@ export async function exists(
  * @returns {Promise<SHA256Hash[]>}
  */
 export async function listAllObjectHashes(): Promise<SHA256Hash<HashTypes>[]> {
-    return await ls(STORAGE_DIR.objects);
+    return (await ls(STORAGE_DIR.objects)) as SHA256Hash<HashTypes>[];
 }
 
 /**
@@ -379,7 +380,7 @@ export async function listAllObjectHashes(): Promise<SHA256Hash<HashTypes>[]> {
  * @returns {Promise<SHA256IdHash[]>}
  */
 export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
-    return await ls(STORAGE_DIR['version-maps']);
+    return (await ls(STORAGE_DIR['version-maps'])) as SHA256IdHash[];
 }
 
 /**
@@ -388,7 +389,7 @@ export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
  * @returns {Promise<string[]>}
  */
 export async function listAllReverseMapNames(): Promise<string[]> {
-    return await ls(STORAGE_DIR['reverse-maps']);
+    return (await ls(STORAGE_DIR['reverse-maps'])) as string[];
 }
 
 /**
@@ -418,7 +419,7 @@ export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string |
  * @param {string} str - A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
-export async function storeUTF8Clob<T extends OneObjectTypes | CLOB>(
+export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
     str: string
 ): Promise<FileCreation<T>> {
     if (str === undefined || str.length === 0) {
