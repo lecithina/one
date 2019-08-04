@@ -6,16 +6,22 @@
 /**
  * Find hashes of unfinished Plans
  *
- * Usage:
+ * ## Usage:
  *
- *   node ./lib/tools/storage-statistics.js
+ * ```
+ *   node ./lib/tools/storage-statistics.js PATH_TO_STORAGE
+ * ```
  *
- * @module
+ * or just
+ *
+ * ```
+ *   ./lib/tools/storage-statistics.js PATH_TO_STORAGE
+ * ```
+ * @file
  */
 
-import {SHA256Hash} from '@OneCoreTypes';
 import {initInstance} from '../instance';
-import {storageObjectsOverview, StorageObjectsOverview} from '../storage-statistics';
+import {storageObjectsOverview} from '../storage-statistics';
 
 const directory = process.argv[2];
 
@@ -39,9 +45,9 @@ async function run(): Promise<void> {
         directory: directory
     });
 
-    const result: StorageObjectsOverview = await storageObjectsOverview();
+    const result = await storageObjectsOverview();
 
-    const unfinished: SHA256Hash[] = result.unfinishedPlans;
+    const unfinished = result.unfinishedPlans;
 
     let output = `
 Total nr. of files: ${result.nrFiles}

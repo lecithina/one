@@ -23,7 +23,7 @@
  * platform-independent.
  */
 
-import {CLOB, HashTypes, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {CLOB, HashTypes, Instance, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 // @ts-ignore
 import {File, Iterator} from 'file';
 import {createError} from '../errors';
@@ -89,7 +89,7 @@ function wipeStorageFn(): void {
  * @returns {Promise<undefined>}
  */
 export async function initStorage(
-    _instanceIdHash: SHA256IdHash,
+    _instanceIdHash: SHA256IdHash<Instance>,
     _createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     directory?: string
@@ -390,7 +390,7 @@ export async function exists(
  */
 export function listAllObjectHashes(): Promise<SHA256Hash<HashTypes>[]> {
     return new Promise((resolve, _reject) => {
-        resolve(readdir() as SHA256Hash[]);
+        resolve(readdir() as SHA256Hash<HashTypes>[]);
     });
 }
 
@@ -441,7 +441,7 @@ export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string |
  * @param {string} str - A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
-export async function storeUTF8Clob<T extends OneObjectTypes | CLOB>(
+export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
     str: string
 ): Promise<FileCreation<T>> {
     if (str === undefined || str.length === 0) {

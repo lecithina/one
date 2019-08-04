@@ -106,7 +106,7 @@ function createProcessHashesFn(
 
                 if (type === UTF8) {
                     const {hash} = await RequestFunctions.getCLOB(objHash as SHA256Hash<CLOB>);
-                    onBlobSaved(hash as SHA256Hash<CLOB>);
+                    onBlobSaved(hash);
                     return;
                 }
 

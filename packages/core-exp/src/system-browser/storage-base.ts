@@ -73,7 +73,7 @@
  * platform-independent.
  */
 
-import {CLOB, HashTypes, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {CLOB, HashTypes, Instance, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from '../errors';
 import {FileCreation, FileCreationStatus} from '../storage';
 import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
@@ -144,7 +144,7 @@ function wipeStorageFn(): Promise<void> {
  * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
 export function initStorage(
-    instanceIdHash: SHA256IdHash,
+    instanceIdHash: SHA256IdHash<Instance>,
     _createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     name: string = 'OneDB'
@@ -609,7 +609,7 @@ export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string |
  * @param {string} str - A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
-export async function storeUTF8Clob<T extends OneObjectTypes | CLOB>(
+export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
     str: string
 ): Promise<FileCreation<T>> {
     if (str === undefined || str.length === 0) {
