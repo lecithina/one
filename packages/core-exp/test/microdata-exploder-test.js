@@ -179,7 +179,7 @@ describe('Microdata Exploder tests', () => {
       name: 'Nascha',
       child: [tascha.hash]
     });
-    const moduleCode = '"use strict;"\n' + "const MicrodataExploder = require('@one/microdata-exploder.js');\n" + "const ObjectToMicrodata = require('@one/object-to-microdata.js');;\n" + 'module.exports.createObjects = ' + (await explode.toString());
+    const moduleCode = '"use strict;"\n' + "const MicrodataExploder = require('@one/microdata-exploder.js');\n" + "const ObjectToMicrodata = require('@one/object-to-microdata.js');;\n" + 'module.exports.createObjects = ' + explode.toString();
     codeCreationResult = await StorageTestInit.createCodeModule('ExploderExplodeObj', moduleCode);
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/ExploderExplodeObj');

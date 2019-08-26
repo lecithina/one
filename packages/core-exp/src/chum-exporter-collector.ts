@@ -154,8 +154,7 @@ function createWaitForRemoteToCatchUpFn(
 
         if (accessibleObjectsSize < RESUME_THRESHOLD) {
             while (waitPromises.length > 0) {
-                // @ts-ignore - We check array length
-                waitPromises.pop().resolve();
+                (waitPromises.pop() as TrackingPromiseObj<void>).resolve();
             }
         }
     }
@@ -306,8 +305,7 @@ export function createChumExporterCollector(
         // Cleanup any remaining promises so that code that called addHashAndWaitForRemote() can
         // run to completion.
         while (waitPromises.length > 0) {
-            // @ts-ignore - We check array length
-            waitPromises.pop().resolve();
+            (waitPromises.pop() as TrackingPromiseObj<void>).resolve();
         }
     }
 

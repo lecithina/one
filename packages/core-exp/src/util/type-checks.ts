@@ -182,7 +182,7 @@ export function isEncoding(thing: unknown): thing is undefined | 'base64' | 'utf
 export function isHash<T extends HashTypes>(
     thing: unknown
 ): thing is SHA256Hash<T> | SHA256IdHash<T extends OneVersionedObjectTypes ? T : never> {
-    return isString(thing) && CRYPTO_HASH_RE.test(thing as string);
+    return isString(thing) && CRYPTO_HASH_RE.test(thing);
 }
 
 /**
@@ -272,7 +272,7 @@ export function isFileCreationResult(thing: unknown): thing is FileCreation<any>
         isObject(thing) &&
         countProperties(thing) === 2 &&
         isHash(thing.hash) &&
-        FILE_CREATION_STATUS_VALUES.has(thing.status as any)
+        FILE_CREATION_STATUS_VALUES.has(thing.status)
     );
 }
 
@@ -443,7 +443,7 @@ function ensureRecipeRule(
         throw createError('UTC-ERECI8', {index});
     }
 
-    if (thing.list !== undefined && !LIST_OPTIONS_VALUES.has(thing.list as any)) {
+    if (thing.list !== undefined && !LIST_OPTIONS_VALUES.has(thing.list)) {
         throw createError('UTC-ERECI9', {
             optVals: LIST_OPTIONS_VALUES,
             thingList: thing.list
@@ -532,7 +532,7 @@ function ensureRecipeRule(
         throw createError('UTC-ERECI18', {index});
     }
 
-    if (thing.valueType !== undefined && !JS_TYPE_STRINGS.has(thing.valueType as any)) {
+    if (thing.valueType !== undefined && !JS_TYPE_STRINGS.has(thing.valueType)) {
         throw createError('UTC-ERECI19', {
             index,
             jsTypeString: JS_TYPE_STRINGS,

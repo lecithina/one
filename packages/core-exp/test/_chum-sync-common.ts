@@ -34,8 +34,7 @@ export function errObjConverter(_key: string, value: any): AnyObject {
         return [
             ...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(value).filter(isString)])
         ].reduce((obj, key) => {
-            // @ts-ignore
-            obj[key] = value[key];
+            (obj as AnyObject)[key] = (value as AnyObject)[key];
             return obj;
         }, {});
     }

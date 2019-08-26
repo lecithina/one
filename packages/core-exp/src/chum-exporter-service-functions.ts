@@ -30,7 +30,7 @@
 export type AuthenticateFn = (data: unknown, secret: unknown) => Promise<void>;
 export type RunFindAccessibleObjectsFn = (options: unknown) => void;
 export type SendRecipeFn = (type: unknown) => Promise<string>;
-export type SendBlobFn = (data: unknown, encoding?: unknown) => Promise<SimpleReadStream>;
+export type SendBlobFn = (data: unknown, encoding?: unknown) => SimpleReadStream;
 export type SendObjectFn = (data: unknown) => Promise<string>;
 export type AcknowledgeFn = (data: unknown) => void;
 
@@ -168,7 +168,6 @@ export function createRunFindAccessibleObjectsFn(
         setTimeout(
             findAccessibleObjectsDETACHED,
             0,
-            // @ts-ignore
             createdAfter,
             idObjectsLatestOnly,
             keepRunning,
@@ -248,7 +247,7 @@ export function createSendBlobFn(
     getAccessibleHashStatus: (hash: SHA256Hash<HashTypes>) => void | boolean,
     addToUnacknowledgedList: (hash: SHA256Hash<HashTypes>) => void
 ): SendBlobFn {
-    return async (data: unknown, encoding?: unknown): Promise<SimpleReadStream> => {
+    return (data: unknown, encoding?: unknown): SimpleReadStream => {
         MessageBus.send('log', 'SEND-BLOB: ' + JSON.stringify(data));
 
         // RECEIVES NETWORK DATA
@@ -272,7 +271,7 @@ export function createSendBlobFn(
             throw createError('CES-SENDB3', {hash});
         }
 
-        const stream = await createFileReadStream(hash, encoding);
+        const stream = createFileReadStream(hash, encoding);
 
         // This runs in parallel (no "await"): Ignore stream errors, we are only interested in the
         // success event. Stream errors are handled in websocket-request-handler's

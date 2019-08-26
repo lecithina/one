@@ -100,7 +100,7 @@ function createProcessHashesFn(
 
                 if (type === BINARY) {
                     const {hash} = await RequestFunctions.getBLOB(objHash as SHA256Hash<BLOB>);
-                    onBlobSaved(hash as SHA256Hash<BLOB>);
+                    onBlobSaved(hash);
                     return;
                 }
 
@@ -287,7 +287,6 @@ export async function createChumImporter({
             // than one. That's probably desirable depending on the impact of system and
             // network load. For per-connection parallelism we need to add a
             // per-connection string.
-            // @ts-ignore
             'ACCESSIBLE_OBJECTS_EVENT',
             (): Promise<void> => processHashesDETACHED(data)
         );

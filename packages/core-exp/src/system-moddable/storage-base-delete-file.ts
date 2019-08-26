@@ -28,10 +28,10 @@
  * still is better than none at all.
  */
 
-import {StorageDirTypes} from '../storage-base-common';
-
+// eslint-disable-next-line @typescript-eslint/ban-ts-ignore
 // @ts-ignore
 import {File} from 'file';
+import {StorageDirTypes} from '../storage-base-common';
 
 /* eslint-disable require-await */
 

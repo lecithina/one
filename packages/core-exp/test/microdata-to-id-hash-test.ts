@@ -1,4 +1,4 @@
-/* eslint-disable no-await-in-loop, @typescript-eslint/no-var-requires */
+/* eslint-disable no-await-in-loop, @typescript-eslint/no-var-requires,@typescript-eslint/ban-ts-ignore */
 
 import {
     OneTest$Email,
@@ -171,7 +171,7 @@ describe('Microdata to ID-hash tests', () => {
         expect(idHash1).to.be.undefined;
     });
 
-    it('should throw an error when used on imploded objects', async () => {
+    it('should throw an error when used on imploded objects', () => {
         const imploded = [
             '<span itemscope itemtype="http://refin.io/OneTest$IdPropIsReference">',
             // 1st ID property: must be ReferenceToId
@@ -191,7 +191,7 @@ describe('Microdata to ID-hash tests', () => {
 
         // The last test object is an unversioned one
         try {
-            await MicrodataToIdHash.extractIdObject(imploded);
+            MicrodataToIdHash.extractIdObject(imploded);
             expect(false, 'Function should have thrown an error').to.be.true;
         } catch (error) {
             expect(error, error).to.be.instanceof(Error);

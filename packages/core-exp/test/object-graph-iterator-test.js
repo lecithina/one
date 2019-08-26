@@ -113,7 +113,7 @@ describe('Object graph iterator test', () => {
 
   before(() => (0, _storageHelpers.init)());
   it('Should create test object graph', async () => {
-    const moduleCode = '"use strict;"\n' + "const {clone} = require('@one/util/clone-object.js');\n" + "const ObjectUtils = require('@one/util/object.js');\n" + 'module.exports.createObjects = ' + (await createTestObjects.toString());
+    const moduleCode = '"use strict;"\n' + "const {clone} = require('@one/util/clone-object.js');\n" + "const ObjectUtils = require('@one/util/object.js');\n" + 'module.exports.createObjects = ' + createTestObjects.toString();
     const result = await (0, _storageHelpers.createCodeModule)('CreateObjGraphIteratorTestObjs', moduleCode);
     (0, _chai.expect)(result.obj.type).to.equal('Module');
     (0, _chai.expect)(result.obj.name).to.equal('@module/CreateObjGraphIteratorTestObjs');

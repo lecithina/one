@@ -63,7 +63,7 @@ export function createCryptoHash<T extends OneObjectTypes | CLOB>(
  */
 export function createRandomString(length: number = 64, hex: boolean = false): Promise<string> {
     return new Promise((resolve, reject) => {
-        // The size limitation exists on some of the supported platforms, so we enfroce it on all.
+        // The size limitation exists on some of the supported platforms, so we enforce it on all.
         if (length > 65536) {
             throw createError('CR-RS1', {length});
         }

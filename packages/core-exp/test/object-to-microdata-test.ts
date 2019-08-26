@@ -259,10 +259,9 @@ describe('Object to Microdata conversion tests', () => {
                     {
                         // Wrong type: The rule for "OneTest$KeyValueMap" says this must be a nested
                         // object (no "type", just an object that belongs to the KeyValueMap type).
-                        // @ts-ignore
                         type: 'Person',
                         email: 'me@there.com'
-                    }
+                    } as any
                 ]
             });
         }
@@ -272,13 +271,12 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should FAIL to convert invalid object with unexpected included type to microdata', () => {
         function microdataFn(): string {
-            // @ts-ignore- deliberately wrong object
             return convertObjToMicrodata({
                 type: 'OneTest$KeyValueMap',
                 // This should be a string, not an included object
                 name: {type: 'Person', email: 'mh@foo.com'},
                 item: []
-            });
+            } as any);
         }
 
         expect(microdataFn).to.throw(
@@ -290,7 +288,6 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should not convert imploded object', () => {
         function microdataFn(): string {
-            // @ts-ignore- deliberately wrong object
             return convertObjToMicrodata({
                 type: 'Access',
                 object: {
@@ -301,7 +298,7 @@ describe('Object to Microdata conversion tests', () => {
                 },
                 person: ['3426326432132432ffed3426326432132432ffed3426326432132432ffed2222'],
                 group: []
-            });
+            } as any);
         }
 
         expect(microdataFn).to.throw(
@@ -353,12 +350,11 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should FAIL to convert object with a missing ID property to microdata', () => {
         function microdataFn(): string {
-            // @ts-ignore - deliberately wrong object
             return convertObjToMicrodata({
                 type: 'Person',
                 // ID property "email" is missing
                 name: 'Some Name'
-            });
+            } as any);
         }
 
         expect(microdataFn).to.throw(Error, 'Mandatory property "email" missing');
@@ -415,14 +411,13 @@ describe('Object to Microdata conversion tests', () => {
         // 1.) ID property
         function createEmailMicrodataFn(): () => string {
             return () =>
-                // @ts-ignore - messageID deliberately turned into an array
                 convertObjToMicrodata({
                     type: 'OneTest$Email',
                     messageID: ['dummy-123.123@dummy.com'],
                     from: [
                         'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash
                     ]
-                });
+                } as any);
         }
 
         expect(createEmailMicrodataFn()).to.throw(

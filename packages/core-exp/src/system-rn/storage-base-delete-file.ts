@@ -11,8 +11,10 @@
  * @module
  */
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-ignore
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
+
 import {createError} from '../errors';
 import {StorageDirTypes} from '../storage-base-common';
 import {getStorageDirForFileType} from './storage-base';

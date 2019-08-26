@@ -132,8 +132,7 @@ function actualStringify(obj: unknown, seenObjects: null | Set<unknown>): string
             // 2. Note about circle detection: The object returned by toJSON() will probably be a
             //    new (but identical) one each time so circle detection would fail, but it was
             //    already done before we get here using the original object.
-            // @ts-ignore - obj is an object
-            return isFunction(obj.toJSON)
+            return isFunction((obj as AnyObject).toJSON)
                 ? actualStringify((obj as AnyObject).toJSON(), seenObjects)
                 : buildObjString(
                       obj as AnyObject,

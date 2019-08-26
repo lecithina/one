@@ -58,15 +58,17 @@ import {RECIPIENT_STREAM_ERROR} from './websocket-response-handler';
 const MessageBus = createMessageBus('websocket-request-handler');
 
 /**
- * TYPED ALIAS FOR JSON.stringify with a type overlay that replaces and restricts the built-in
+ * A shortcut for JSON.stringify with a type overlay that replaces and restricts the built-in
  * type for JSON.stringify. This lets us enforce the types of values allowed to be stringified
  * for Websocket transmission.
  * @private
- * @type {Function}
+ * @static
  * @param {MsgResponseObject} msg
- * @returns {string}
+ * @returns {Function}
  */
-const stringifyResponseMsg: (msg: MsgResponseObject) => string = JSON.stringify;
+function stringifyResponseMsg(msg: MsgResponseObject): string {
+    return JSON.stringify(msg);
+}
 
 /**
  * Paused read streams are told to resume when the websocket's bufferedAmount number of bytes

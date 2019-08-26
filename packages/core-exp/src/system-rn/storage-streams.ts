@@ -10,9 +10,11 @@
  * @module
  */
 
-import {BLOB, CLOB, HashTypes, SHA256Hash} from '@OneCoreTypes';
+// eslint-disable-next-line @typescript-eslint/ban-ts-ignore
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
+
+import {AnyFunction, BLOB, CLOB, HashTypes, SHA256Hash} from '@OneCoreTypes';
 import {createError} from '../errors';
 import {FileCreation} from '../storage';
 import {
@@ -276,8 +278,8 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
     }
 
     return {
-        // @ts-ignore - TODO RN platform does not support ArrayBuffer, but has number[]
-        write: writeFn,
+        // TODO RN platform does not support ArrayBuffer, but has number[]
+        write: writeFn as AnyFunction,
         cancel: cancelFn,
         end: endFn,
         promise: streamTracker.promise

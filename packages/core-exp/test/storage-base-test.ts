@@ -1,4 +1,4 @@
-/* eslint-disable no-console, arrow-parens, no-await-in-loop, @typescript-eslint/no-var-requires */
+/* eslint-disable no-console, arrow-parens, no-await-in-loop, @typescript-eslint/no-var-requires,@typescript-eslint/ban-ts-ignore */
 
 import {
     BLOB,
@@ -309,9 +309,7 @@ describe('Storage base test', () => {
         PlanReturnType<'@module/StorageBaseTestCreateTestObjects'>
     > {
         const moduleCode =
-            '"use strict;"\n' +
-            'module.exports.createObjects = ' +
-            (await objectCreationModule.toString());
+            '"use strict;"\nmodule.exports.createObjects = ' + objectCreationModule.toString();
 
         const codeCreationResult = await StorageTestInit.createCodeModule(
             'StorageBaseTestCreateTestObjects',
@@ -376,7 +374,7 @@ describe('Storage base test', () => {
         const moduleCode =
             '"use strict;"\n' +
             'module.exports.createObjects = ' +
-            (await objectCreationFAILModule.toString());
+            objectCreationFAILModule.toString();
 
         const codeCreationResult = await StorageTestInit.createCodeModule(
             'StorageBaseTestFAILtoCreateVersionedObject',
@@ -424,7 +422,7 @@ describe('Storage base test', () => {
         const moduleCode =
             '"use strict;"\n' +
             'module.exports.createObjects = ' +
-            (await objectCreationFAILModule.toString());
+            objectCreationFAILModule.toString();
 
         const codeCreationResult = await StorageTestInit.createCodeModule(
             'StorageBaseTestFAILtoCreateUnversionedObject',

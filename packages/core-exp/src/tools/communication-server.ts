@@ -46,9 +46,13 @@ interface RegistrationRequestMsg {
  * type for JSON.stringify. This lets us enforce the types of values allowed to be stringified
  * for Websocket transmission.
  * @private
- * @type {Function}
+ * @static
+ * @param {MsgResponseObject} msg
+ * @returns {Function}
  */
-const stringifyResponseMsg: (msg: MsgResponseObject) => string = JSON.stringify;
+function stringifyResponseMsg(msg: MsgResponseObject): string {
+    return JSON.stringify(msg);
+}
 
 /**
  * Keys are the names of the communication groups and values are their respective members'
