@@ -796,7 +796,7 @@ declare module '@OneCoreTypes' {
         type: 'Person';
         email: string;
         name?: string;
-        secret?: SHA256Hash;
+        secret?: SHA256Hash<any>;
     }
 
     /**
