@@ -244,5 +244,5 @@ export function createTempFileName(): string {
     // change. So let's just create a name that will still work if name conflicts across
     // multiple runs are possible, since it is so easy to avoid and since it removes a very
     // low-level dependency on high-level design decisions.
-    return `tmp-${Date.now}-${tempFileNameCounter++}`;
+    return `tmp-${Date.now()}-${tempFileNameCounter++}`;
 }
