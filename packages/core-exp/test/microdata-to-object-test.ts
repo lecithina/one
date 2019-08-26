@@ -707,9 +707,9 @@ describe('Microdata to Object conversion tests', () => {
             );
         }
 
-        // @ts-ignore - "can be undefined" - so what...
-        const re: RegExp = TestTypes.RECIPES.find(recipe => recipe.name === 'OneTest$TypeTest')
-            .rule[0].regexp;
+        const re: RegExp = (TestTypes.RECIPES.find(
+            recipe => recipe.name === 'OneTest$TypeTest'
+        ) as any).rule[0].regexp;
 
         expect(convertFn).to.throw(
             Error,

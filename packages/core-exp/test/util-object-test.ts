@@ -124,7 +124,6 @@ describe('Object helpers tests', () => {
     it('calculateIdHashOfObj should throw an error when given an imploded object', async () => {
         try {
             // This object has an ID property that is a reference
-            // @ts-ignore - Wrong included object, deliberately
             await ObjectUtils.calculateIdHashOfObj({
                 type: 'Instance',
                 name: 'Instance Name',
@@ -134,7 +133,7 @@ describe('Object helpers tests', () => {
                 },
                 recipe: [],
                 module: []
-            });
+            } as any);
             expect(false, 'Function should have thrown an error').to.be.true;
         } catch (error) {
             expect(error, error).to.be.instanceof(Error);
@@ -146,7 +145,6 @@ describe('Object helpers tests', () => {
 
     it('calculateHashOfObj should throw an error when given an imploded object', async () => {
         try {
-            // @ts-ignore - deliberately wrong: included Person objects instead of hash links
             await ObjectUtils.calculateHashOfObj({
                 type: 'OneTest$Email',
                 messageID: 'dummy-123.123@dummy.com',
@@ -154,7 +152,7 @@ describe('Object helpers tests', () => {
                 to: [{type: 'Person', email: 'Bsomeother@someother.com'}],
                 subject: 'Imploded dummy email',
                 date: 1438424218122
-            });
+            } as any);
             expect(false, 'Function should have thrown an error').to.be.true;
         } catch (error) {
             expect(error, error).to.be.instanceof(Error);
@@ -224,13 +222,11 @@ describe('Object helpers tests', () => {
         o.b = 123;
         o.c = false;
         o.s = Symbol.for('luck');
-        // @ts-ignore
         trackingObjWithReferences.d.newProp = 1; // Mutate the referenced object - no protection
         expect(trackingObjWithReferences).to.deep.equal(o);
     });
 
     after(() => {
-        // @ts-ignore - Sinon function stub
-        StorageUnversionedObjects.getObject.restore();
+        (StorageUnversionedObjects.getObject as AnyObject).restore();
     });
 });

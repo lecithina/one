@@ -45,7 +45,7 @@ export const MICRODATA_START = '<span itemscope itemtype="http://refin.io/';
 export function calculateHashOfObj<T extends OneObjectTypes>(obj: T): Promise<SHA256Hash<T>> {
     // This function will do the Error throwing for us if the object is not a valid ONE object
     const microdata = convertObjToMicrodata(obj);
-    return createCryptoHash(microdata) as Promise<SHA256Hash<T>>;
+    return createCryptoHash<T>(microdata);
 }
 
 /**

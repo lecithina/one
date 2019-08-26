@@ -109,11 +109,11 @@ describe('Microdata to ID-hash tests', () => {
     const idHash1 = await MicrodataToIdHash.calculateIdHash(testObjs[testObjs.length - 1].hash);
     (0, _chai.expect)(idHash1).to.be.undefined;
   });
-  it('should throw an error when used on imploded objects', async () => {
+  it('should throw an error when used on imploded objects', () => {
     const imploded = ['<span itemscope itemtype="http://refin.io/OneTest$IdPropIsReference">', '<span itemprop="id1" itemscope itemtype="http://refin.io/Person">', '<span itemprop="email">Asomeone@somewhere.org</span>', '</span>', '<span itemprop="data">Random data</span>', '<span itemprop="data">More random data</span>', '</span>'].join('');
 
     try {
-      await MicrodataToIdHash.extractIdObject(imploded);
+      MicrodataToIdHash.extractIdObject(imploded);
       (0, _chai.expect)(false, 'Function should have thrown an error').to.be.true;
     } catch (error) {
       (0, _chai.expect)(error, error).to.be.instanceof(Error);

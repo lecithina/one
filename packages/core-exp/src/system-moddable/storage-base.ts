@@ -24,6 +24,7 @@
  */
 
 import {CLOB, HashTypes, Instance, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+// eslint-disable-next-line @typescript-eslint/ban-ts-ignore
 // @ts-ignore
 import {File, Iterator} from 'file';
 import {createError} from '../errors';

@@ -197,7 +197,7 @@ describe('Storage base test', () => {
   }
 
   async function createTestObjects() {
-    const moduleCode = '"use strict;"\n' + 'module.exports.createObjects = ' + (await objectCreationModule.toString());
+    const moduleCode = '"use strict;"\nmodule.exports.createObjects = ' + objectCreationModule.toString();
     const codeCreationResult = await StorageTestInit.createCodeModule('StorageBaseTestCreateTestObjects', moduleCode);
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/StorageBaseTestCreateTestObjects');
@@ -235,7 +235,7 @@ describe('Storage base test', () => {
       });
     }
 
-    const moduleCode = '"use strict;"\n' + 'module.exports.createObjects = ' + (await objectCreationFAILModule.toString());
+    const moduleCode = '"use strict;"\n' + 'module.exports.createObjects = ' + objectCreationFAILModule.toString();
     const codeCreationResult = await StorageTestInit.createCodeModule('StorageBaseTestFAILtoCreateVersionedObject', moduleCode);
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/StorageBaseTestFAILtoCreateVersionedObject');
@@ -268,7 +268,7 @@ describe('Storage base test', () => {
       });
     }
 
-    const moduleCode = '"use strict;"\n' + 'module.exports.createObjects = ' + (await objectCreationFAILModule.toString());
+    const moduleCode = '"use strict;"\n' + 'module.exports.createObjects = ' + objectCreationFAILModule.toString();
     const codeCreationResult = await StorageTestInit.createCodeModule('StorageBaseTestFAILtoCreateUnversionedObject', moduleCode);
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/StorageBaseTestFAILtoCreateUnversionedObject');

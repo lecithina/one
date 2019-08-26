@@ -318,7 +318,7 @@ describe('Microdata Exploder tests', () => {
             "const MicrodataExploder = require('@one/microdata-exploder.js');\n" +
             "const ObjectToMicrodata = require('@one/object-to-microdata.js');;\n" +
             'module.exports.createObjects = ' +
-            (await explode.toString());
+            explode.toString();
 
         codeCreationResult = await StorageTestInit.createCodeModule(
             'ExploderExplodeObj',

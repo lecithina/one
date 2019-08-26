@@ -83,13 +83,11 @@ describe('Object deep clone tests', () => {
 
         c.num = 1;
         c.arr.push(42);
-        // @ts-ignore - "itemprop does not exist" (of course not)
-        c.obj.newProp = 'string';
+        (c.obj as AnyObject).newProp = 'string';
 
         expect(original.num).to.equal(42);
         expect(original.arr).to.deep.equal([1, 2, 3, 4, 5]);
-        // @ts-ignore
-        expect(original.obj.newProp).to.be.undefined;
+        expect((original.obj as AnyObject).newProp).to.be.undefined;
     });
 
     /**
@@ -106,8 +104,7 @@ describe('Object deep clone tests', () => {
                 'stack',
                 ...Reflect.ownKeys(value).filter(isString)
             ]).reduce((obj: AnyObject, key: string) => {
-                // @ts-ignore
-                obj[key] = value[key];
+                obj[key] = (value as AnyObject)[key];
                 return obj;
             }, {});
         }

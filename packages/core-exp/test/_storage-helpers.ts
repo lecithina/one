@@ -1,6 +1,6 @@
 /* eslint-disable no-console, @typescript-eslint/no-var-requires, @typescript-eslint/no-use-before-define,global-require */
 
-import {Instance, Module, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {AnyObject, Instance, Module, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
 import {closeInstance, initInstance} from '../lib/instance';
 import {
     createSingleObjectThroughPurePlan,
@@ -22,8 +22,7 @@ export const deleteTestDB = isBrowser
               let database = null;
 
               try {
-                  // @ts-ignore - getDbInstance only exists in the browser storage-base
-                  database = StorageBase.getDbInstance();
+                  database = (StorageBase as AnyObject).getDbInstance();
               } catch (ignore) {
                   // ignore
               }

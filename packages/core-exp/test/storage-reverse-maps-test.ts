@@ -144,8 +144,7 @@ describe('Storage reverse map test', () => {
 
         expect(codeCreationResult.obj.type).to.equal('Module');
         expect(codeCreationResult.obj.name).to.equal('@module/StorageReverseMapReferenceTestPlan');
-        // @ts-ignore - "requires" is not undefined
-        expect(codeCreationResult.obj.requires.length).to.equal(0);
+        expect((codeCreationResult.obj.requires as any).length).to.equal(0);
         expect(codeCreationResult.obj.code).to.equal(
             await CryptoHelpers.createCryptoHash(moduleCodeForReferenceTestPlan)
         );
@@ -311,10 +310,9 @@ describe('Storage reverse map test', () => {
         const expectedPersonVersionMapObj =
             expectedPlanObjHash + ',' + expectedPersonObjHash + '\n';
 
-        expect(
-            // @ts-ignore - get() returns a value
-            actualVersionMaps.get(expectedPersonIdHash).substr(17)
-        ).to.equal(expectedPersonVersionMapObj);
+        expect((actualVersionMaps.get(expectedPersonIdHash) as any).substr(17)).to.equal(
+            expectedPersonVersionMapObj
+        );
 
         actualVersionMaps.delete(expectedPersonIdHash);
 

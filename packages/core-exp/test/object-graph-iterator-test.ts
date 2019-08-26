@@ -286,7 +286,7 @@ describe('Object graph iterator test', () => {
             "const {clone} = require('@one/util/clone-object.js');\n" +
             "const ObjectUtils = require('@one/util/object.js');\n" +
             'module.exports.createObjects = ' +
-            (await createTestObjects.toString());
+            createTestObjects.toString();
 
         const result = await createCodeModule('CreateObjGraphIteratorTestObjs', moduleCode);
         expect(result.obj.type).to.equal('Module');

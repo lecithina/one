@@ -318,19 +318,21 @@ function decodeUnstringifiableValues<T extends unknown>(_key: string, value: T):
 }
 
 /**
- * TYPED ALIAS FOR JSON.stringify with a type overlay that replaces and restricts the built-in
+ * A shortcut for JSON.stringify with a type overlay that replaces and restricts the built-in
  * type for JSON.stringify. This lets us enforce the types of values allowed to be stringified
  * for Websocket transmission.
  * @private
- * @type {Function}
- * @param {MsgRequestObject} msg
+ * @static
+ * @param {MsgResponseObject} msg
  * @param {Function} [encoder]
- * @returns {string}
+ * @returns {Function}
  */
-const stringifyRequestMsg: (
+function stringifyRequestMsg(
     msg: MsgRequestObject,
     encoder?: typeof encodeUnstringifiableValues
-) => string = JSON.stringify;
+): string {
+    return JSON.stringify(msg, encoder);
+}
 
 /**
  * Two types of messages: binary or JSON. The former always are chunks of files streamed to us

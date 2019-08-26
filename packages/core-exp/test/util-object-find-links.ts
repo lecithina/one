@@ -91,7 +91,7 @@ describe('Object find references tests', () => {
 
         addTestTypes();
 
-        testMicrodataHash = (await createCryptoHash(testMicrodata)) as SHA256Hash<OneTest$Email>;
+        testMicrodataHash = await createCryptoHash(testMicrodata);
 
         files[testMicrodataHash] = testMicrodata;
     });
@@ -229,7 +229,6 @@ describe('Object find references tests', () => {
     });
 
     after(() => {
-        // @ts-ignore - sinon function stub
-        StorageUnversionedObjects.getObject.restore();
+        (StorageUnversionedObjects.getObject as any).restore();
     });
 });

@@ -11,10 +11,13 @@
  */
 
 import {CLOB, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
+
 // https://github.com/LinusU/react-native-get-random-values
 // Simulates browser function window.crypto.getRandomValues by installing in global namespace a
 // function global.crypto.getRandomValues
 import 'react-native-get-random-values';
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-ignore
 // @ts-ignore
 import {sha256} from 'react-native-sha256';
 
