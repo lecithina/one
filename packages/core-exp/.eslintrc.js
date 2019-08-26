@@ -1,7 +1,12 @@
 module.exports = {
     root: true,
     // eslint recommended defaults can be found in [INSTALL_DIR]/eslint/conf/eslint.json
-    extends: ['eslint:recommended', 'plugin:@typescript-eslint/recommended'],
+    extends: [
+        'eslint:recommended',
+        'plugin:@typescript-eslint/recommended',
+        'plugin:@typescript-eslint/recommended-requiring-type-checking',
+        'plugin:@typescript-eslint/eslint-recommended'
+    ],
     parser: '@typescript-eslint/parser',
     parserOptions: {
         ecmaVersion: 2018,
@@ -43,13 +48,10 @@ module.exports = {
         'jsdoc/require-returns': 'error',
         'jsdoc/valid-types': 'error',
 
-        camelcase: 'off', // OVERRIDE BY TYPESCRIPT RULE
         '@typescript-eslint/camelcase': ['error', {properties: 'never'}],
-
-        'no-extra-parens': 'off', // OVERRIDE BY TYPESCRIPT RULE
         '@typescript-eslint/no-extra-parens': 'off', // 'all',{'nestedBinaryExpressions': false}
-
         '@typescript-eslint/array-type': 'off',
+        '@typescript-eslint/consistent-type-assertions': 'off',
         '@typescript-eslint/explicit-function-return-type': [
             'error',
             {
@@ -61,8 +63,8 @@ module.exports = {
         '@typescript-eslint/no-explicit-any': 'off',
         // Requires Promise-like values to be handled appropriately
         '@typescript-eslint/no-floating-promises': 'error',
+        '@typescript-eslint/no-inferrable-types': 'off',
         '@typescript-eslint/no-namespace': 'error',
-        '@typescript-eslint/no-object-literal-type-assertion': 'off',
         '@typescript-eslint/no-misused-promises': ['error', {checksVoidReturn: false}],
         '@typescript-eslint/no-require-imports': 'off',
         '@typescript-eslint/no-unused-vars': [
@@ -77,14 +79,14 @@ module.exports = {
             }
         ],
         '@typescript-eslint/no-use-before-define': 'off',
-        '@typescript-eslint/prefer-interface': 'off',
+        '@typescript-eslint/unbound-method': 'off',
 
         // Disallow async functions which have no await expression
         'require-await': 'off',
         '@typescript-eslint/require-await': 'error',
 
-        semi: 'off', // OVERRIDE BY TYPESCRIPT RULE
         // '@typescript-eslint/semi': ['error', 'always'],
+        '@typescript-eslint/semi': 'off',
 
         // -------------------------------------------------------------------------
         // eslint rules
@@ -141,7 +143,6 @@ module.exports = {
         'generator-star-spacing': ['error', {before: false, after: true}],
         // Disallow require() outside of the top-level module scope
         'global-require': 'error',
-        indent: 'off', // OVERRIDE BY TYPESCRIPT RULE
         'key-spacing': ['error', {beforeColon: false, afterColon: true}],
         'keyword-spacing': 'error',
         'max-nested-callbacks': ['warn', 4],
@@ -250,7 +251,6 @@ module.exports = {
         'no-unsafe-finally': 'error',
         // Disallow negating the left operand of relational operators
         'no-unsafe-negation': 'error',
-        'no-unused-vars': 'off', // OVERRIDE BY TYPESCRIPT RULE
         // Disallow unnecessary .call() and .apply()
         'no-useless-call': 'warn',
         // Disallow unnecessary catch claus
