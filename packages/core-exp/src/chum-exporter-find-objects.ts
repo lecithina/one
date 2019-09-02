@@ -45,7 +45,7 @@ export type WaitForRemoteToCatchUpFn = () => Promise<void>;
  * objects starting from reference object links in {@link Access|Access[Mutable]} objects.
  * The function collects hashes of accessible objects as well as ID object link hashes. It does
  * not collect created before a cutoff timestamp sent by the remote instance.
- * @typedef {Function(IteratorCbParam=):Promise<undefined>} HashesCollectorFn
+ * @typedef {Function} HashesCollectorFn
  * @param {IteratorCbParam} iteratorCbParam
  * @returns {undefined} Returns a promise that resolves with `undefined`
  */
