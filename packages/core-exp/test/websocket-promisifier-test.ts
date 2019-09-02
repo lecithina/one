@@ -73,7 +73,6 @@ receptive fields are required.
 `.repeat(100)
         );
 
-        /** @type import('../src/storage-base-common.js').SimpleWriteStream */
         const blobStream = WriteStorage.createFileWriteStream();
 
         blobStream.promise.catch(err => console.log(err));
@@ -88,7 +87,6 @@ receptive fields are required.
             blobStream.write(uint8Array.buffer);
         }
 
-        /** @type import('../src/storage.js').FileCreation */
         const blobResult = await blobStream.end();
 
         return WriteStorage.storeUnversionedObject({
