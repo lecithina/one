@@ -90,10 +90,11 @@ export function createOnAuthenticatedFn({
 
         // TWO IN ONE (multi-purpose data structure)
         // Declared in this module because it is used by several functions (services). Keys are
-        // object hashes, values are boolean, i.e. true or false. 1. The key alone is for the
-        // actual core function, to determine if a given has is accessible (Map's has(hash)
-        // function is used). 2. The boolean value is set to false initially and indicates whether
-        // the remote instance acknowledged processing this hash.
+        // object hashes, values are boolean, i.e. true or false.
+        // 1. The key alone is for the actual core function, to determine if a given hash is
+        // accessible (Map's map.has(hash) function is used).
+        // 2. The boolean value is set to false initially and indicates whether the remote
+        // instance acknowledged processing this hash.
         const accessibleHashes: Map<SHA256Hash<HashTypes>, boolean> = new Map();
 
         // Returns a boolean indicating whether or not the hash was added
