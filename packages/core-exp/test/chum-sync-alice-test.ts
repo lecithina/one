@@ -27,7 +27,8 @@ import {
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughImpurePlan,
     VERSION_UPDATES,
-    VersionedObjectResult
+    VersionedObjectResult,
+    getAllVersionMapEntries
 } from '../lib/storage';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common';
 import {createCryptoHash} from '../lib/system/crypto-helpers';
@@ -45,8 +46,10 @@ import {
 } from './_chum-sync-common';
 import {createCodeModule, deleteTestDB, init} from './_storage-helpers';
 
-// import {start} from '../lib/logger';
-// start({includeInstanceName: true, types: ['error', 'alert']});
+import {start} from '../lib/logger';
+
+// start({includeInstanceName: true, types: ['log', 'alert', 'error']});
+start({includeInstanceName: true, types: ['error']});
 
 const MessageBus = createMessageBus('test:chum-sync-alice');
 
@@ -154,7 +157,7 @@ describe('ChumSync Alice tests', () => {
         BobsProcess.on('message', (json: string): void => {
             const msg = JSON.parse(json);
 
-            MessageBus.send('log', 'onMessage Bob ' + JSON.stringify(msg));
+            // MessageBus.send('log', 'Reply from Bob: ' + JSON.stringify(msg));
 
             const [resolve, reject] = requests.get(msg.id) || [undefined, undefined];
 
@@ -355,8 +358,7 @@ describe('ChumSync Alice tests', () => {
         // ##################################################################################
 
         const person1Result: VersionedObjectResult<Person> = await sendToBob(FUNCTION.createObj, {
-            type: 'Person',
-            email: 'demo1@demo.org'
+            obj: {type: 'Person', email: 'demo1@demo.org'}
         });
         expect(person1Result.status).to.equal('new');
         expect(person1Result.obj.type).to.equal('Person');
@@ -366,13 +368,15 @@ describe('ChumSync Alice tests', () => {
         const email1Result: VersionedObjectResult<OneTest$Email> = await sendToBob(
             FUNCTION.createObj,
             {
-                type: 'OneTest$Email',
-                messageID: '1-dummy-123.123@dummy.com',
-                from: [person1Result.idHash],
-                to: [person1Result.idHash],
-                cc: [],
-                date: 1438418318010,
-                subject: 'Nothing'
+                obj: {
+                    type: 'OneTest$Email',
+                    messageID: '1-dummy-123.123@dummy.com',
+                    from: [person1Result.idHash],
+                    to: [person1Result.idHash],
+                    cc: [],
+                    date: 1438418318010,
+                    subject: 'Nothing'
+                }
             }
         );
         expect(email1Result.status).to.equal('new');
@@ -444,8 +448,10 @@ describe('ChumSync Alice tests', () => {
 
         // NO ACCESS TO THIS OBJECT YET
         const person2Result: VersionedObjectResult<Person> = await sendToBob(FUNCTION.createObj, {
-            type: 'Person',
-            email: 'other@gigi.org'
+            obj: {
+                type: 'Person',
+                email: 'other@gigi.org'
+            }
         });
         expect(person2Result.status).to.equal('new');
         expect(person2Result.obj.type).to.equal('Person');
@@ -454,13 +460,15 @@ describe('ChumSync Alice tests', () => {
         const email2Result: VersionedObjectResult<OneTest$Email> = await sendToBob(
             FUNCTION.createObj,
             {
-                type: 'OneTest$Email',
-                messageID: '2-dummy-123.123@dummy.com',
-                from: [person1Result.idHash],
-                to: [person1Result.idHash, person2Result.idHash],
-                cc: [],
-                date: 1438418318011,
-                subject: 'Zwei Anhänge'
+                obj: {
+                    type: 'OneTest$Email',
+                    messageID: '2-dummy-123.123@dummy.com',
+                    from: [person1Result.idHash],
+                    to: [person1Result.idHash, person2Result.idHash],
+                    cc: [],
+                    date: 1438418318011,
+                    subject: 'Zwei Anhänge'
+                }
             }
         );
         expect(email2Result.status).to.equal('new');
@@ -510,6 +518,35 @@ describe('ChumSync Alice tests', () => {
 
         const result6: boolean = await checkExistence(email2Result.hash);
         expect(result6).to.equal(true);
+
+        // ##################################################################################
+        // Check what happens when a versioned object is created that already exists
+        // ##################################################################################
+        const aliceVersionMapEntriesBefore = await getAllVersionMapEntries(person2Result.idHash);
+        const bobVersionMapEntriesBefore = await sendToBob(
+            FUNCTION.getAllVersionMapEntries,
+            person2Result.idHash
+        );
+
+        expect(bobVersionMapEntriesBefore.length).to.equal(aliceVersionMapEntriesBefore.length);
+
+        const person3Result: VersionedObjectResult<Person> = await sendToBob(FUNCTION.createObj, {
+            obj: person2Result.obj,
+            policy: VERSION_UPDATES.ALWAYS
+        });
+        expect(person3Result.status).to.equal('exists');
+
+        await wait(500);
+
+        const aliceVersionMapEntriesAfter = await getAllVersionMapEntries(person2Result.idHash);
+        const bobVersionMapEntriesAfter = await sendToBob(
+            FUNCTION.getAllVersionMapEntries,
+            person2Result.idHash
+        );
+
+        expect(bobVersionMapEntriesAfter.length).to.equal(aliceVersionMapEntriesAfter.length + 1);
+
+        await wait(500);
 
         // ##################################################################################
         // THE END - Stop the synchronization
@@ -578,8 +615,10 @@ describe('ChumSync Alice tests', () => {
         // ##################################################################################
 
         const person1Result: VersionedObjectResult<Person> = await sendToBob(FUNCTION.createObj, {
-            type: 'Person',
-            email: 'demo1@demo.org'
+            obj: {
+                type: 'Person',
+                email: 'demo1@demo.org'
+            }
         });
         expect(person1Result.status).to.equal('new');
         expect(person1Result.obj.type).to.equal('Person');

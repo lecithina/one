@@ -6,6 +6,7 @@ import {load, requireModule} from '../lib/module-loader';
 import {
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughImpurePlan,
+    getAllVersionMapEntries,
     VERSION_UPDATES,
     VersionedObjectResult
 } from '../lib/storage';
@@ -21,8 +22,10 @@ import {
 } from './_chum-sync-common';
 import * as StorageHelpers from './_storage-helpers';
 
-// import {start} from '../lib/logger';
-// start({includeInstanceName: true, types: ['error']});
+import {start} from '../lib/logger';
+
+// start({includeInstanceName: true, types: ['log', 'alert', 'error']});
+start({includeInstanceName: true, types: ['error']});
 
 const MessageBus = createMessageBus('test:chum-sync-bob');
 
@@ -183,7 +186,19 @@ process.on('message', msg => {
             case FUNCTION.createObj: {
                 MessageBus.send('log', 'Running "createObj"');
 
-                createObj(msg.data)
+                createObj(msg.data.obj, msg.data.policy)
+                    .then(result => send({id: msg.id, data: result}))
+                    .catch(err => {
+                        MessageBus.send('error', err);
+                        return send({id: msg.id, error: err});
+                    });
+                break;
+            }
+
+            case FUNCTION.getAllVersionMapEntries: {
+                MessageBus.send('log', 'Running "getAllVersionMapEntries"');
+
+                getAllVersionMapEntries(msg.data)
                     .then(result => send({id: msg.id, data: result}))
                     .catch(err => {
                         MessageBus.send('error', err);

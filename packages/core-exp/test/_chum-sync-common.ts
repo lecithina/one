@@ -9,6 +9,7 @@ import {
 } from '../lib/storage';
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import {isString} from '../lib/util/type-checks';
+import {VersionUpdatePolicyValues} from '../src/storage';
 
 // string values because the debug output is much easier to read
 export const FUNCTION = {
@@ -18,6 +19,7 @@ export const FUNCTION = {
     grantAccess: 'grant access',
     checkExistence: 'check existence',
     createObj: 'create object',
+    getAllVersionMapEntries: 'getAllVersionMapEntries',
     onGoingChum: 'forever Chum',
     moduleTest: 'modulTest'
 } as const;
@@ -47,31 +49,25 @@ export function errObjConverter(_key: string, value: any): AnyObject {
  * @returns {Promise<boolean>}
  */
 export async function checkExistence(hash: SHA256Hash): Promise<boolean> {
-    try {
-        return await exists(hash);
-    } catch (err) {
-        err.stack += new Error().stack;
-        throw err;
-    }
+    return await exists(hash);
 }
 
 /**
  * @param {OneObject} object
+ * @param {VersionMapUpdatePolicy} [policy=VERSION_UPDATES.NONE_IF_LATEST]
  * @returns {Promise<AnyObjectCreation>}
  */
-export async function createObj(object: OneObjectTypes): Promise<AnyObjectCreation> {
-    try {
-        return await createSingleObjectThroughPurePlan(
-            {
-                module: '@one/identity',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
-            },
-            object
-        );
-    } catch (err) {
-        err.stack += new Error().stack;
-        throw err;
-    }
+export async function createObj(
+    object: OneObjectTypes,
+    policy: VersionUpdatePolicyValues = VERSION_UPDATES.NONE_IF_LATEST
+): Promise<AnyObjectCreation> {
+    return await createSingleObjectThroughPurePlan(
+        {
+            module: '@one/identity',
+            versionMapPolicy: {'*': policy}
+        },
+        object
+    );
 }
 
 /**
