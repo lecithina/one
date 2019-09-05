@@ -30,6 +30,12 @@ var _chumSyncCommon = require("./_chum-sync-common");
 
 var _storageHelpers = require("./_storage-helpers");
 
+var _logger = require("../lib/logger");
+
+(0, _logger.start)({
+  includeInstanceName: true,
+  types: ['error']
+});
 const MessageBus = (0, _messageBus.createMessageBus)('test:chum-sync-alice');
 const readFile = _fs.promises.readFile;
 let Conf;
@@ -107,7 +113,6 @@ describe('ChumSync Alice tests', () => {
     });
     BobsProcess.on('message', json => {
       const msg = JSON.parse(json);
-      MessageBus.send('log', 'onMessage Bob ' + JSON.stringify(msg));
       const [resolve, reject] = requests.get(msg.id) || [undefined, undefined];
 
       if (!resolve || !reject) {
@@ -247,19 +252,23 @@ describe('ChumSync Alice tests', () => {
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     }]);
     const person1Result = await sendToBob(_chumSyncCommon.FUNCTION.createObj, {
-      type: 'Person',
-      email: 'demo1@demo.org'
+      obj: {
+        type: 'Person',
+        email: 'demo1@demo.org'
+      }
     });
     (0, _chai.expect)(person1Result.status).to.equal('new');
     (0, _chai.expect)(person1Result.obj.type).to.equal('Person');
     const email1Result = await sendToBob(_chumSyncCommon.FUNCTION.createObj, {
-      type: 'OneTest$Email',
-      messageID: '1-dummy-123.123@dummy.com',
-      from: [person1Result.idHash],
-      to: [person1Result.idHash],
-      cc: [],
-      date: 1438418318010,
-      subject: 'Nothing'
+      obj: {
+        type: 'OneTest$Email',
+        messageID: '1-dummy-123.123@dummy.com',
+        from: [person1Result.idHash],
+        to: [person1Result.idHash],
+        cc: [],
+        date: 1438418318010,
+        subject: 'Nothing'
+      }
     });
     (0, _chai.expect)(email1Result.status).to.equal('new');
     (0, _chai.expect)(email1Result.obj.type).to.equal('OneTest$Email');
@@ -292,19 +301,23 @@ describe('ChumSync Alice tests', () => {
       secret: await (0, _cryptoHelpers.createCryptoHash)('hashedAndSaltedPassword')
     });
     const person2Result = await sendToBob(_chumSyncCommon.FUNCTION.createObj, {
-      type: 'Person',
-      email: 'other@gigi.org'
+      obj: {
+        type: 'Person',
+        email: 'other@gigi.org'
+      }
     });
     (0, _chai.expect)(person2Result.status).to.equal('new');
     (0, _chai.expect)(person2Result.obj.type).to.equal('Person');
     const email2Result = await sendToBob(_chumSyncCommon.FUNCTION.createObj, {
-      type: 'OneTest$Email',
-      messageID: '2-dummy-123.123@dummy.com',
-      from: [person1Result.idHash],
-      to: [person1Result.idHash, person2Result.idHash],
-      cc: [],
-      date: 1438418318011,
-      subject: 'Zwei Anhänge'
+      obj: {
+        type: 'OneTest$Email',
+        messageID: '2-dummy-123.123@dummy.com',
+        from: [person1Result.idHash],
+        to: [person1Result.idHash, person2Result.idHash],
+        cc: [],
+        date: 1438418318011,
+        subject: 'Zwei Anhänge'
+      }
     });
     (0, _chai.expect)(email2Result.status).to.equal('new');
     (0, _chai.expect)(email2Result.obj.type).to.equal('OneTest$Email');
@@ -326,6 +339,19 @@ describe('ChumSync Alice tests', () => {
     (0, _chai.expect)(result5).to.equal(true);
     const result6 = await (0, _chumSyncCommon.checkExistence)(email2Result.hash);
     (0, _chai.expect)(result6).to.equal(true);
+    const aliceVersionMapEntriesBefore = await (0, _storage.getAllVersionMapEntries)(person2Result.idHash);
+    const bobVersionMapEntriesBefore = await sendToBob(_chumSyncCommon.FUNCTION.getAllVersionMapEntries, person2Result.idHash);
+    (0, _chai.expect)(bobVersionMapEntriesBefore.length).to.equal(aliceVersionMapEntriesBefore.length);
+    const person3Result = await sendToBob(_chumSyncCommon.FUNCTION.createObj, {
+      obj: person2Result.obj,
+      policy: _storage.VERSION_UPDATES.ALWAYS
+    });
+    (0, _chai.expect)(person3Result.status).to.equal('exists');
+    await (0, _promise.wait)(500);
+    const aliceVersionMapEntriesAfter = await (0, _storage.getAllVersionMapEntries)(person2Result.idHash);
+    const bobVersionMapEntriesAfter = await sendToBob(_chumSyncCommon.FUNCTION.getAllVersionMapEntries, person2Result.idHash);
+    (0, _chai.expect)(bobVersionMapEntriesAfter.length).to.equal(aliceVersionMapEntriesAfter.length + 1);
+    await (0, _promise.wait)(500);
 
     if (stopChum === undefined) {
       throw new Error('No stopChum function');
@@ -371,8 +397,10 @@ describe('ChumSync Alice tests', () => {
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     }]);
     const person1Result = await sendToBob(_chumSyncCommon.FUNCTION.createObj, {
-      type: 'Person',
-      email: 'demo1@demo.org'
+      obj: {
+        type: 'Person',
+        email: 'demo1@demo.org'
+      }
     });
     (0, _chai.expect)(person1Result.status).to.equal('new');
     (0, _chai.expect)(person1Result.obj.type).to.equal('Person');

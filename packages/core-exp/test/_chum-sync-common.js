@@ -22,6 +22,7 @@ const FUNCTION = {
   grantAccess: 'grant access',
   checkExistence: 'check existence',
   createObj: 'create object',
+  getAllVersionMapEntries: 'getAllVersionMapEntries',
   onGoingChum: 'forever Chum',
   moduleTest: 'modulTest'
 };
@@ -39,26 +40,16 @@ function errObjConverter(_key, value) {
 }
 
 async function checkExistence(hash) {
-  try {
-    return await (0, _storage.exists)(hash);
-  } catch (err) {
-    err.stack += new Error().stack;
-    throw err;
-  }
+  return await (0, _storage.exists)(hash);
 }
 
-async function createObj(object) {
-  try {
-    return await (0, _storage.createSingleObjectThroughPurePlan)({
-      module: '@one/identity',
-      versionMapPolicy: {
-        '*': _storage.VERSION_UPDATES.NONE_IF_LATEST
-      }
-    }, object);
-  } catch (err) {
-    err.stack += new Error().stack;
-    throw err;
-  }
+async function createObj(object, policy = _storage.VERSION_UPDATES.NONE_IF_LATEST) {
+  return await (0, _storage.createSingleObjectThroughPurePlan)({
+    module: '@one/identity',
+    versionMapPolicy: {
+      '*': policy
+    }
+  }, object);
 }
 
 async function getConfiguration() {

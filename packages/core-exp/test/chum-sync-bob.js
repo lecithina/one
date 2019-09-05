@@ -14,6 +14,12 @@ var _chumSyncCommon = require("./_chum-sync-common");
 
 var StorageHelpers = require("./_storage-helpers");
 
+var _logger = require("../lib/logger");
+
+(0, _logger.start)({
+  includeInstanceName: true,
+  types: ['error']
+});
 const MessageBus = (0, _messageBus.createMessageBus)('test:chum-sync-bob');
 let Conf;
 let waitedForInit = false;
@@ -167,7 +173,23 @@ process.on('message', msg => {
       case _chumSyncCommon.FUNCTION.createObj:
         {
           MessageBus.send('log', 'Running "createObj"');
-          (0, _chumSyncCommon.createObj)(msg.data).then(result => send({
+          (0, _chumSyncCommon.createObj)(msg.data.obj, msg.data.policy).then(result => send({
+            id: msg.id,
+            data: result
+          })).catch(err => {
+            MessageBus.send('error', err);
+            return send({
+              id: msg.id,
+              error: err
+            });
+          });
+          break;
+        }
+
+      case _chumSyncCommon.FUNCTION.getAllVersionMapEntries:
+        {
+          MessageBus.send('log', 'Running "getAllVersionMapEntries"');
+          (0, _storage.getAllVersionMapEntries)(msg.data).then(result => send({
             id: msg.id,
             data: result
           })).catch(err => {
