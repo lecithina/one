@@ -215,8 +215,34 @@ function broadcastMessageToGroup(
     }
 }
 
+/**
+ * @private
+ * @param {WebSocket.Data} message
+ * @returns {boolean}
+ * Returns true if the incoming message contains the property command
+ */
+function isCommandMessage(message: WebSocket.Data): boolean {
+    const objMessage = JSON.parse(message.toString());
+
+    return !!(objMessage.command);
+}
+
+/**
+ * @private
+ * @param {WebSocket.Data} message
+ * @returns {boolean}
+ * Returns true if the incoming message contains the property payload
+ */
+function isResponseMessage(message: WebSocket.Data): boolean {
+    const objMessage = JSON.parse(message.toString());
+
+    return !!(objMessage.payload);
+}
+
 let wss: undefined | WebSocket.Server = undefined;
 let suppressLogs = false;
+let server: WebSocket;
+let client: WebSocket;
 
 /**
  * @private
@@ -276,7 +302,14 @@ function onConnection(ws: WebSocket): void {
 
         // log(message);
 
-        if (isString(groupName)) {
+        if (message === 'server') {
+            server = ws;
+        } else if (isResponseMessage(message)) {
+            client.send(message);
+        } else if (isCommandMessage(message)) {
+            client = ws;
+            server.send(message);
+        } else if (isString(groupName)) {
             broadcastMessageToGroup(groupName, message, ws);
         } else {
             groupName = registerNewClient(ws, message);
