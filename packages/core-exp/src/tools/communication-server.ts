@@ -224,7 +224,7 @@ function broadcastMessageToGroup(
 function isCommandMessage(message: WebSocket.Data): boolean {
     const objMessage = JSON.parse(message.toString());
 
-    return !!(objMessage.command);
+    return !!objMessage.command;
 }
 
 /**
@@ -236,7 +236,7 @@ function isCommandMessage(message: WebSocket.Data): boolean {
 function isResponseMessage(message: WebSocket.Data): boolean {
     const objMessage = JSON.parse(message.toString());
 
-    return !!(objMessage.payload);
+    return !!objMessage.payload;
 }
 
 let wss: undefined | WebSocket.Server = undefined;
