@@ -338,26 +338,23 @@ describe('Find accessible objects test', () => {
     const accessibleHashes2 = await FindAccessObjects.findForPerson(person2IdHash);
     const accessibleHashes3 = await FindAccessObjects.findForPerson(person3IdHash);
 
-    for (const _ref of accessibleHashes1) {
-      const {
-        hash
-      } = _ref;
+    for (const {
+      hash
+    } of accessibleHashes1) {
       const accessObj = await (0, _storage.getObjectWithType)(hash, ['Access', 'AccessMutable']);
       (0, _chai.expect)((await FindAccessObjects.isAccessObjectForPerson(person1IdHash, accessObj))).to.be.true;
     }
 
-    for (const _ref2 of accessibleHashes2) {
-      const {
-        hash
-      } = _ref2;
+    for (const {
+      hash
+    } of accessibleHashes2) {
       const accessObj = await (0, _storage.getObjectWithType)(hash, ['Access', 'AccessMutable']);
       (0, _chai.expect)((await FindAccessObjects.isAccessObjectForPerson(person2IdHash, accessObj))).to.be.true;
     }
 
-    for (const _ref3 of [...accessibleHashes1, ...accessibleHashes2, ...accessibleHashes3]) {
-      const {
-        hash
-      } = _ref3;
+    for (const {
+      hash
+    } of [...accessibleHashes1, ...accessibleHashes2, ...accessibleHashes3]) {
       const accessObj = await (0, _storage.getObjectWithType)(hash, ['Access', 'AccessMutable']);
       (0, _chai.expect)((await FindAccessObjects.isAccessObjectForPerson(person3IdHash, accessObj))).to.be.false;
     }
