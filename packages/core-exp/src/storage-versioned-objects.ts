@@ -31,7 +31,7 @@ import {getObjectWithType} from './storage-unversioned-objects';
 import {createCryptoHash} from './system/crypto-helpers';
 import {storeUTF8Clob} from './system/storage-base';
 import {clone} from './util/clone-object';
-import {createEventSource} from './util/event-source';
+import {createEventSource, EventSource, EventSourceConsumer} from './util/event-source';
 import {calculateIdHashOfObj} from './util/object';
 import {isObject} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
@@ -46,13 +46,14 @@ import {createVersionMapOrAppendEntry} from './version-map-updater';
  * @private
  * @type {EventSource<VersionedObjectResult>}
  */
-export const versionedObjEvent = createEventSource<VersionedObjectResult>();
+export const versionedObjEvent: EventSource<VersionedObjectResult> = createEventSource();
 
 /**
  * @static
  * @type {EventSourceConsumer<VersionedObjectResult>}
  */
-export const onVersionedObj = versionedObjEvent.consumer;
+export const onVersionedObj: EventSourceConsumer<VersionedObjectResult> =
+    versionedObjEvent.consumer;
 
 /**
  * Object writing policy:
