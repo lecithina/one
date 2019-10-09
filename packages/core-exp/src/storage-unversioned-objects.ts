@@ -26,7 +26,7 @@ import {setIdHash} from './storage-id-hash-cache';
 import {referenceObjectsHandler} from './storage-references-handler';
 import {readUTF8TextFile, storeUTF8Clob} from './system/storage-base';
 import {clone} from './util/clone-object';
-import {createEventSource} from './util/event-source';
+import {createEventSource, EventSource, EventSourceConsumer} from './util/event-source';
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created
@@ -37,13 +37,14 @@ import {createEventSource} from './util/event-source';
  * @private
  * @type {EventSource<UnversionedObjectResult>}
  */
-export const unversionedObjEvent = createEventSource<UnversionedObjectResult>();
+export const unversionedObjEvent: EventSource<UnversionedObjectResult> = createEventSource();
 
 /**
  * @static
  * @type {EventSourceConsumer<UnversionedObjectResult>}
  */
-export const onUnversionedObj = unversionedObjEvent.consumer;
+export const onUnversionedObj: EventSourceConsumer<UnversionedObjectResult> =
+    unversionedObjEvent.consumer;
 
 /**
  * Converts the input object to microdata (string) and then calls storeUTF8Clob()
