@@ -222,9 +222,12 @@ function broadcastMessageToGroup(
  * Returns true if the incoming message contains the property command
  */
 function isCommandMessage(message: WebSocket.Data): boolean {
-    const objMessage = JSON.parse(message.toString());
-
-    return !!objMessage.command;
+    if (typeof message === 'string') {
+        const objMessage = JSON.parse(message.toString());
+        return !!objMessage.command;
+    } else {
+        return false;
+    }
 }
 
 /**
@@ -234,9 +237,13 @@ function isCommandMessage(message: WebSocket.Data): boolean {
  * Returns true if the incoming message contains the property payload
  */
 function isResponseMessage(message: WebSocket.Data): boolean {
-    const objMessage = JSON.parse(message.toString());
+    if (typeof message === 'string') {
+        const objMessage = JSON.parse(message.toString());
+        return !!objMessage.payload;
+    } else {
+        return false;
+    }
 
-    return !!objMessage.payload;
 }
 
 let wss: undefined | WebSocket.Server = undefined;
