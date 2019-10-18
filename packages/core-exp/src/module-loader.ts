@@ -331,7 +331,7 @@ async function loadModule(pathAndName: string): Promise<LoadModule> {
 
     switch (path[0]) {
         case '@one':
-            moduleExports = systemLoader(
+            moduleExports = await systemLoader(
                 // The leading './' is needed to prevent single words like "identity", which on
                 // node.js at least would not find './identity.js'.
                 './' +
