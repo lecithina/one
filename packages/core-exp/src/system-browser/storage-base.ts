@@ -160,7 +160,7 @@ export function initStorage(
             database.close();
         }
 
-        const request = window.indexedDB.open(name + '#' + instanceIdHash, 1);
+        const request = indexedDB.open(name + '#' + instanceIdHash, 1);
 
         request.onerror = () => reject(createError('SB-INIT10', request.error));
         request.onblocked = () => reject(createError('SB-INIIT11', {dbName: name}));
