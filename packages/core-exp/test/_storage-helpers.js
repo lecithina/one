@@ -16,9 +16,11 @@ var StorageBase = require("../lib/system/storage-base");
 
 var _promise = require("../lib/util/promise");
 
+var _typeChecks = require("../lib/util/type-checks");
+
 var TestTypes = require("./_register-types");
 
-const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === '[object Window]';
+const isBrowser = typeof window !== 'undefined' && (0, _typeChecks.getObjTypeName)(window) === 'Window' || typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
 const defaultDbName = 'testDb';
 const deleteTestDB = isBrowser ? (dbKey = defaultDbName) => {
   return new Promise((resolve, reject) => {
@@ -33,7 +35,7 @@ const deleteTestDB = isBrowser ? (dbKey = defaultDbName) => {
       database.close();
     }
 
-    const request = window.indexedDB.deleteDatabase(dbKey);
+    const request = indexedDB.deleteDatabase(dbKey);
 
     request.onerror = event => {
       reject(event);

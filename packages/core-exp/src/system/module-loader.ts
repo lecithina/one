@@ -16,10 +16,13 @@ import {AnyFunction, AnyObject} from '@OneCoreTypes';
 import {createError} from '../errors';
 
 /**
+ * This function returns a promise if the platform is "browser" and it is a SystemJS
+ * environment. This is true for one.core's mocha-based tests run from test/index.html in the
+ * browser.
  * @static
  * @param {string} name - The module to be loaded from the file system
  * @returns {*} Return with the exports of the requested module
  */
-export function systemLoader(name: string): AnyObject | AnyFunction {
+export function systemLoader(name: string): AnyObject | AnyFunction | Promise<object> {
     throw createError('DUMMY');
 }

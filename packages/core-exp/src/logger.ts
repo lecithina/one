@@ -36,7 +36,14 @@ import {getObjTypeName, isObject, isString} from './util/type-checks';
 
 const MessageBus = createMessageBus('logger');
 
-const isBrowser = typeof window !== 'undefined' && getObjTypeName(window) === 'Window';
+// eslint-disable-next-line no-var
+declare var WorkerGlobalScope: any;
+
+// Just requiring the module starts the server at it's default values so that it can run as a
+// standalone script as well.
+const isBrowser =
+    (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
+    (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
 
 // ANSI terminal codes to turn on certain font effects
 const COLOR = isBrowser

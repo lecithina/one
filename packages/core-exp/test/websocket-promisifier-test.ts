@@ -21,12 +21,18 @@ import {
 import {SimpleReadStream} from '../lib/storage-base-common';
 import * as StorageStreams from '../lib/system/storage-streams';
 import * as PromiseUtils from '../lib/util/promise';
+import {getObjTypeName} from '../lib/util/type-checks';
 import {createWebsocketPromisifier, WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
 import * as StorageTestInit from './_storage-helpers';
 
+// eslint-disable-next-line no-var
+declare var WorkerGlobalScope: any;
+
 // Just requiring the module starts the server at it's default values so that it can run as a
 // standalone script as well.
-const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === '[object Window]';
+const isBrowser =
+    (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
+    (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
 
 // THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
 // those modules when it looks for imported modules with static parsing. The comm.server has to

@@ -36,7 +36,7 @@
             });
         }
 
-        const request = window.indexedDB.open('myDB', 1);
+        const request = indexedDB.open('myDB', 1);
         request.onerror = () => console.log(request.error);
         request.onblocked =
             () => console.log(new Error('Upgrade of database blocked by open connections'));
@@ -58,7 +58,7 @@
         transaction.onerror = () => console.log('Error: ', transaction.error);
         const objectStore = transaction.objectStore('store');
         for (let i = 0; i < 2000; i++) {
-            const b = window.crypto.getRandomValues(new Uint8Array(Math.floor(5000)));
+            const b = crypto.getRandomValues(new Uint8Array(Math.floor(5000)));
             const writeRequest = objectStore.put(b.buffer, 'a' + i);
             writeRequest.onerror = event => {
                 if (writeRequest.error.name === 'ConstraintError') {

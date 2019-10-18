@@ -9,9 +9,18 @@ import {
 } from '../lib/storage';
 import * as StorageBase from '../lib/system/storage-base';
 import {retry} from '../lib/util/promise';
+import {getObjTypeName} from '../lib/util/type-checks';
 import * as TestTypes from './_register-types';
 
-const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === '[object Window]';
+// eslint-disable-next-line no-var
+declare var WorkerGlobalScope: any;
+
+// Just requiring the module starts the server at it's default values so that it can run as a
+// standalone script as well.
+const isBrowser =
+    (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
+    (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
+
 const defaultDbName = 'testDb';
 
 export const deleteTestDB = isBrowser
@@ -33,7 +42,7 @@ export const deleteTestDB = isBrowser
                   database.close();
               }
 
-              const request = window.indexedDB.deleteDatabase(dbKey);
+              const request = indexedDB.deleteDatabase(dbKey);
 
               request.onerror = event => {
                   reject(event);

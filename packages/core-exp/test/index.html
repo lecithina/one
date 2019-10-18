@@ -167,7 +167,7 @@
             printTable(objArr, keys);
         };
 
-        window.addEventListener('error', function (err) {
+        self.addEventListener('error', function (err) {
             printToDiv(
                 'EXCEPTION:', err.message + '\n  ' + err.filename, err.lineno + ':' + err.colno
             );
@@ -218,7 +218,7 @@
         'util-clone-object',
         'util-function',
         'util-lru-map',
-        'util-object-find-references',
+        'util-object-find-links',
         'util-object',
         'util-queue',
         'util-promise',
