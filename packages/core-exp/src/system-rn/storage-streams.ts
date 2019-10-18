@@ -23,7 +23,7 @@ import {
     SimpleReadStream,
     SimpleWriteStream
 } from '../storage-base-common';
-import {createEventSource} from '../util/event-source';
+import {createEventSource} from '../util/one-event-source';
 import {createTrackingPromise} from '../util/promise';
 import {getStorageDirForFileType} from './storage-base';
 

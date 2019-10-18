@@ -18,7 +18,7 @@ import {
 import {FileCreation, FileCreationStatus} from '../storage';
 import {concatenateArrayBuffers} from '../storage-blob';
 import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
-import {createEventSource, EventSource} from '../util/event-source';
+import {createEventSource, OneEventSource} from '../util/one-event-source';
 import {createTrackingPromise, TrackingPromiseObj} from '../util/promise';
 import {isString} from '../util/type-checks';
 import {createCryptoHash} from './crypto-helpers';
@@ -114,7 +114,7 @@ async function emitFileInSingleChunk(
     hash: SHA256Hash<HashTypes>,
     encoding: undefined | 'base64' | 'utf8',
     streamTracker: TrackingPromiseObj<void>,
-    dispatch: EventSource<string | ArrayBuffer>['dispatch']
+    dispatch: OneEventSource<string | ArrayBuffer>['dispatch']
 ): Promise<void> {
     try {
         const chunk = await readStringOrBuffer(hash);

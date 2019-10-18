@@ -40,7 +40,7 @@ import {createError} from '../errors';
 import {CORE_RECIPES, ORDERED_BY} from '../recipes';
 import {FileCreation} from '../storage';
 import {CREATION_STATUS, SimpleReadStream} from '../storage-base-common';
-import {EventSource, EventSourceConsumer} from './event-source';
+import {OneEventSource, OneEventSourceConsumer} from './one-event-source';
 import {findAllLinkedRules} from './recipe-find-linked-rules';
 // Used to create debug messages because JSON.stringify shows Set and Map objects as empty objects
 import {stringify} from './sorted-stringify';
@@ -220,24 +220,24 @@ export function ensureIdHash<T extends OneVersionedObjectTypes = any>(
 }
 
 /**
- * Checks if a given object is a ONE.core {@link EventSourceConsumer} object by testing the
+ * Checks if a given object is a ONE.core {@link OneEventSourceConsumer} object by testing the
  * properties (duck typing).
  * @static
  * @param {*} thing
  * @returns {boolean}
  */
-export function isEventSourceConsumer(thing: unknown): thing is EventSourceConsumer<unknown> {
+export function isEventSourceConsumer(thing: unknown): thing is OneEventSourceConsumer<unknown> {
     return isObject(thing) && isFunction(thing.addListener) && isFunction(thing.removeListener);
 }
 
 /**
- * Checks if a given object is a ONE.core {@link EventSource} object by testing the properties
+ * Checks if a given object is a ONE.core {@link OneEventSource} object by testing the properties
  * (duck typing).
  * @static
  * @param {*} thing
  * @returns {boolean}
  */
-export function isEventSource(thing: unknown): thing is EventSource<unknown> {
+export function isEventSource(thing: unknown): thing is OneEventSource<unknown> {
     return isObject(thing) && isEventSourceConsumer(thing.consumer);
 }
 
