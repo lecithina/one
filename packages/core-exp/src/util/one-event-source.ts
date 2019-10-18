@@ -40,7 +40,7 @@
  * @example
  *
  * function createSomethingAsynchronous () {
- *     // The two EventSource objects REMAIN PRIVATE
+ *     // The two OneEventSource objects REMAIN PRIVATE
  *     const onDataEventSource = createEventSource();
  *     const onErrorEventSource = createEventSource();
  *
@@ -62,7 +62,7 @@
  *     // Do something that periodically calls receiveAsynchronousResults()
  *     ...
  *
- *     // The two EventSourceConsumer objects ARE EXPORTED
+ *     // The two OneEventSourceConsumer objects ARE EXPORTED
  *     return {
  *         onData: onDataEventSource.consumer,
  *         onError: onErrorEventSource.consumer
@@ -88,17 +88,17 @@ export type EventHandlerCb<T> = (param: T) => void | Promise<void>;
 
 /**
  * Object with functions for the intended consumer of events.
- * This object is part of the {@link EventSource} object type created by the
+ * This object is part of the {@link OneEventSource} object type created by the
  * {@link util/event-source.module:ts.createEventSource|`util/event-source.createEventSource`}
  * method.
  * @global
  * @typedef {object} EventSourceConsumer
- * @property {function(function(T))} EventSource.consumer.addListener - Add an event handler
+ * @property {function(function(T))} OneEventSource.consumer.addListener - Add an event handler
  * function, unless this exact function is already subscribed, in which case an error is thrown
- * @property {function(function(T))} EventSource.consumer.removeListener - Remove an event
+ * @property {function(function(T))} OneEventSource.consumer.removeListener - Remove an event
  * handler function, unless the given function is not subscribed, in which case an error is thrown
  */
-export interface EventSourceConsumer<T> {
+export interface OneEventSourceConsumer<T> {
     addListener: (cb: EventHandlerCb<T>) => void;
     removeListener: (cb: EventHandlerCb<T>) => void;
 }
@@ -109,7 +109,7 @@ export interface EventSourceConsumer<T> {
  * method.
  * @global
  * @typedef {object} EventSource
- * @property {EventSourceConsumer} consumer - Object with functions for the intended consumer of
+ * @property {OneEventSourceConsumer} consumer - Object with functions for the intended consumer of
  * events. This object can be exposed on API object property appropriately named to reflect the
  * event type, e.g. "onData", "onError".
  * @property {null|function(number,number,EventHandlerCb)} onListenerChange - WRITABLE &mdash;
@@ -120,8 +120,8 @@ export interface EventSourceConsumer<T> {
  * @property {function(T)} dispatch - A non-public function to send an event to all subscribed
  * listeners. Any arguments given to the function are given as-is to all event handler functions.
  */
-export interface EventSource<T> {
-    consumer: EventSourceConsumer<T>;
+export interface OneEventSource<T> {
+    consumer: OneEventSourceConsumer<T>;
     onListenerChange: null | ((oldCount: number, newCount: number, cb: EventHandlerCb<T>) => void);
     dispatch: (param: T) => void;
 }
@@ -130,13 +130,13 @@ import {createError} from '../errors';
 import {isFunction} from './type-checks';
 
 /**
- * Creates an {@link EventSource} with an {@link EventSourceConsumer} object with public methods
+ * Creates an {@link OneEventSource} with an {@link OneEventSourceConsumer} object with public methods
  * for consumers of the event, and non-public methods for the code that is the source of the
  * events and is publishing the interface.
  * @static
- * @returns {EventSource} Returns an {@link EventSource} object
+ * @returns {OneEventSource} Returns an {@link OneEventSource} object
  */
-export function createEventSource<T>(): EventSource<T> {
+export function createEventSource<T extends unknown = unknown>(): OneEventSource<T> {
     const listeners: Set<EventHandlerCb<T>> = new Set();
 
     function addListener(fn: EventHandlerCb<T>): void {
@@ -167,7 +167,7 @@ export function createEventSource<T>(): EventSource<T> {
         listeners.forEach((fn: EventHandlerCb<T>): void | Promise<void> => fn(data));
     }
 
-    const API: EventSource<T> = {
+    const API: OneEventSource<T> = {
         consumer: {
             addListener,
             removeListener
