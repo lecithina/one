@@ -243,7 +243,6 @@ function isResponseMessage(message: WebSocket.Data): boolean {
     } else {
         return false;
     }
-
 }
 
 let wss: undefined | WebSocket.Server = undefined;

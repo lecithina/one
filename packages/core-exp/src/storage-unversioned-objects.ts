@@ -26,7 +26,7 @@ import {setIdHash} from './storage-id-hash-cache';
 import {referenceObjectsHandler} from './storage-references-handler';
 import {readUTF8TextFile, storeUTF8Clob} from './system/storage-base';
 import {clone} from './util/clone-object';
-import {createEventSource, EventSource, EventSourceConsumer} from './util/event-source';
+import {createEventSource, OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created
@@ -35,15 +35,15 @@ import {createEventSource, EventSource, EventSourceConsumer} from './util/event-
  * change, just the fact that the object was to be created (even if it already exists), may lead
  * to state application changes.
  * @private
- * @type {EventSource<UnversionedObjectResult>}
+ * @type {OneEventSource<UnversionedObjectResult>}
  */
-export const unversionedObjEvent: EventSource<UnversionedObjectResult> = createEventSource();
+export const unversionedObjEvent: OneEventSource<UnversionedObjectResult> = createEventSource();
 
 /**
  * @static
- * @type {EventSourceConsumer<UnversionedObjectResult>}
+ * @type {OneEventSourceConsumer<UnversionedObjectResult>}
  */
-export const onUnversionedObj: EventSourceConsumer<UnversionedObjectResult> =
+export const onUnversionedObj: OneEventSourceConsumer<UnversionedObjectResult> =
     unversionedObjEvent.consumer;
 
 /**

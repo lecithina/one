@@ -39,7 +39,7 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
  * the ONE library context:
  * Requests for BLOBs: `undefined` (normal case) or `base64` (React Native client)
  * Requests for CLOBs and ONE objects: `utf8`
- * @property {EventSourceConsumer<string|ArrayBuffer>} onData - Event source property with its
+ * @property {OneEventSourceConsumer<string|ArrayBuffer>} onData - Event source property with its
  * public methods to subscribe to events
  * @property {function():undefined} pause - Pause the read stream; `() => void`
  * @property {function():undefined} resume - Resume the read stream; `() => void`
@@ -52,7 +52,7 @@ export interface SimpleReadStream<
     E extends undefined | 'base64' | 'utf8' = undefined | 'base64' | 'utf8'
 > {
     encoding: E;
-    onData: EventSourceConsumer<E extends undefined ? ArrayBuffer : string>;
+    onData: OneEventSourceConsumer<E extends undefined ? ArrayBuffer : string>;
     pause: () => void;
     resume: () => void;
     cancel: () => void;
@@ -140,7 +140,7 @@ export interface FileNotFoundError extends Error {
 
 import {BLOB, CLOB} from '@OneCoreTypes';
 import {FileCreation} from './storage';
-import {EventSourceConsumer} from './util/event-source';
+import {OneEventSourceConsumer} from './util/one-event-source';
 
 /**
  * These static strings describe object creation. If an object did not exist yet - for versioned
