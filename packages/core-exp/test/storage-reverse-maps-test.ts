@@ -202,7 +202,7 @@ describe('Storage reverse map test', () => {
                     } catch (err) {
                         // On browsers with files stored in IndexedDB as either string or
                         // ArrayBuffer
-                        if (err.message.startsWith('Requested file is not a string')) {
+                        if (err.code === 'SB-READ11') {
                             return readBlobAsArrayBuffer(file as SHA256Hash<BLOB>);
                         }
 

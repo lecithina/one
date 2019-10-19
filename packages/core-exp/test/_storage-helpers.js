@@ -132,6 +132,7 @@ async function init(email = 'test@test.com', instanceName = 'test', dbKey = defa
     email,
     instanceName,
     directory: isBrowser ? dbKey : 'test/' + dbKey,
+    wipeStorage: deleteDb,
     createIfMissing
   });
 

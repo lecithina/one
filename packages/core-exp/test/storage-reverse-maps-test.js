@@ -154,7 +154,7 @@ describe('Storage reverse map test', () => {
       try {
         return await StorageBase.readUTF8TextFile(file);
       } catch (err) {
-        if (err.message.startsWith('Requested file is not a string')) {
+        if (err.code === 'SB-READ11') {
           return (0, _storage.readBlobAsArrayBuffer)(file);
         }
 
