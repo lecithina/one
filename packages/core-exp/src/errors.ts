@@ -213,6 +213,7 @@ const ERRORS = {
     'SB-INIIT11': 'Upgrade of database "$dbName" blocked by open connections',
     'SB-INIIT12': 'Error opening database "$dbNme"',
     'SB-INIIT13': 'Opening of database "$dbName" aborted',
+    'SB-READ': 'Error while trying to read file $filename [$type]: $err',
     'SB-READ1': 'No filename given',
     'SB-READ2': 'File not found: $filename [$type]',
     'SB-READ11': 'Requested file is not a string, filename: $filename',
@@ -435,9 +436,13 @@ function txtReplace(msg: string, additionalProps: Readonly<Record<string, any>>)
 export function createError(
     code: ERROR_CODES | string,
     additionalProps?: Readonly<Record<string, any>> | null
-): Error {
-    const err = new Error();
+): Error & {code: ERROR_CODES} {
+    const err = new Error() as Error & {code: ERROR_CODES};
     const txt = ERRORS[code as ERROR_CODES] || code;
+
+    if (Object.prototype.hasOwnProperty.call(ERRORS, code)) {
+        err.code = code as ERROR_CODES;
+    }
 
     if (isObject(additionalProps)) {
         if (isString(additionalProps.stack)) {
