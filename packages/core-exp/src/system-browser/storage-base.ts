@@ -235,12 +235,14 @@ export function readUTF8TextFile(
 
         const transaction = getDbInstance().transaction(type);
 
-        transaction.onerror = () => reject(createError('SB-READ', transaction.error));
+        transaction.onerror = () =>
+            reject(createError('SB-READ', {err: transaction.error, filename, type}));
 
         const objectStore = transaction.objectStore(type);
         const request = objectStore.get(filename);
 
-        request.onerror = () => reject(createError('SB-READ', request.error));
+        request.onerror = () =>
+            reject(createError('SB-READ', {err: transaction.error, filename, type}));
 
         // If "filename" does not exist:
         // See https://www.w3.org/TR/IndexedDB-2/#dom-idbobjectstore-get
@@ -255,6 +257,7 @@ export function readUTF8TextFile(
                 // wait for the transaction's "oncomplete" handler.
                 resolve(request.result);
             } else {
+                // Not a string but a binary (since it was a success this is the only explanation)
                 reject(createError('SB-READ11', {filename}));
             }
         };
@@ -592,7 +595,18 @@ export function listAllReverseMapNames(): Promise<string[]> {
  * if the given string does not look like ONE object microdata
  */
 export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string | 'BLOB'> {
-    const firstChars = await getNCharacters(hash);
+    let firstChars;
+
+    try {
+        firstChars = await getNCharacters(hash);
+    } catch (err) {
+        if (err.code === 'SB-READ11') {
+            return 'BLOB';
+        }
+
+        throw err();
+    }
+
     return getTypeFromMicrodata(firstChars);
 }
 
