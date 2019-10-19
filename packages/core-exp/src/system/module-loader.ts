@@ -12,7 +12,6 @@
  * @module
  */
 
-import {AnyFunction, AnyObject} from '@OneCoreTypes';
 import {createError} from '../errors';
 
 /**
@@ -21,8 +20,8 @@ import {createError} from '../errors';
  * browser.
  * @static
  * @param {string} name - The module to be loaded from the file system
- * @returns {*} Return with the exports of the requested module
+ * @returns {*|Promise<*>} Return with the exports of the requested module.
  */
-export function systemLoader(name: string): AnyObject | AnyFunction | Promise<object> {
+export function systemLoader(name: string): unknown | Promise<object> {
     throw createError('DUMMY');
 }
