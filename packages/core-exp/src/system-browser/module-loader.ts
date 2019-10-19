@@ -10,15 +10,17 @@
  * @module
  */
 
-import {AnyFunction, AnyObject} from '@OneCoreTypes';
+import {AnyObject} from '@OneCoreTypes';
 import {isObject} from '../util/type-checks';
 
 /**
+ * If this module loader returns the exports through a promise or synchronously directly depends
+ * on which particular module loading method is used: SystemJS returns a promise, for example.
  * @static
  * @param {string} name - The module to be loaded from the file system
  * @returns {*} Return with the exports of the requested module
  */
-export function systemLoader(name: string): AnyObject | AnyFunction {
+export function systemLoader(name: string): unknown | Promise<unknown> {
     const file = name.replace(/^\.\//, '');
 
     // We assume that we *either* run in an environment with SystemJS loaded globally

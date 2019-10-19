@@ -357,7 +357,7 @@ async function loadModule(pathAndName: string): Promise<LoadModule> {
             break;
 
         default:
-            moduleExports = systemLoader(pathAndName);
+            moduleExports = await systemLoader(pathAndName);
             break;
     }
 

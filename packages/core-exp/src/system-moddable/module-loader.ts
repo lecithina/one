@@ -10,7 +10,6 @@
  * @module
  */
 
-import {AnyFunction, AnyObject} from '@OneCoreTypes';
 import {createError} from '../errors';
 
 // DUMMY IMPORTS for dynamically loaded core ONE Plan modules. They are imported here so that
@@ -36,7 +35,7 @@ import * as InstanceUpdater from '../instance-updater';
  * @param {string} name - The module to be loaded from the file system
  * @returns {*} Return with the exports of the requested module
  */
-export function systemLoader(name: string): AnyObject | AnyFunction {
+export function systemLoader(name: string): unknown | Promise<unknown> {
     switch (name) {
         case './access.js':
             return Access;

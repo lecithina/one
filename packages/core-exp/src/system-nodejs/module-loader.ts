@@ -10,8 +10,6 @@
  * @module
  */
 
-import {AnyFunction, AnyObject} from '@OneCoreTypes';
-
 import {join} from 'path';
 
 /**
@@ -28,7 +26,7 @@ import {join} from 'path';
  * @param {string} name - The module to be loaded from the file system
  * @returns {*} Return with the exports of the requested module
  */
-export function systemLoader(name: string): AnyObject | AnyFunction {
+export function systemLoader(name: string): unknown {
     // eslint-disable-next-line global-require
     return require(name.includes('/')
         ? join('..', name) // ONE module
