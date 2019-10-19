@@ -129,7 +129,7 @@
             $table.style.width = '100%';
             $table.setAttribute('border', '1');
             const $head = document.createElement('thead');
-            const $tdata = document.createElement('td');
+            let $tdata = document.createElement('td');
             $tdata.innerHTML = 'Index';
             $head.appendChild($tdata);
             for (let k = 0; k < numCols; k++) {

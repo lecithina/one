@@ -77,6 +77,7 @@ function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
 
 describe('Storage base test', () => {
     before(() => StorageTestInit.init());
+    after(() => StorageTestInit.deleteTestDB());
 
     it('should create 2x4 FIRST-RUN bootstrap files', async () => {
         const owner: Person = {
@@ -984,7 +985,6 @@ module.exports.createObjects = async function (WriteStorage, name) {
         expect(instanceObj1.obj.recipe.length).to.equal(0);
         expect(instanceObj1.obj.module.length).to.equal(0);
 
-        // Array<VersionedObjectResult<Instance|Recipe|Person>>
         const r1 = await registerRecipes(TEST_RECIPES);
         expect(r1.length).to.equal(TEST_RECIPES.length + 1);
 
@@ -1069,6 +1069,4 @@ module.exports.createObjects = async function (WriteStorage, name) {
 
         console.log('Done, duration ' + String((Date.now() - startTime) / 1000) + 's');
     });
-
-    after(() => StorageTestInit.deleteTestDB());
 });

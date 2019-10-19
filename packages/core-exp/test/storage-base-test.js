@@ -53,6 +53,7 @@ function areArrayBuffersEqual(buf1, buf2) {
 
 describe('Storage base test', () => {
   before(() => StorageTestInit.init());
+  after(() => StorageTestInit.deleteTestDB());
   it('should create 2x4 FIRST-RUN bootstrap files', async () => {
     const owner = {
       type: 'Person',
@@ -711,5 +712,4 @@ module.exports.createObjects = async function (WriteStorage, name) {
     });
     console.log('Done, duration ' + String((Date.now() - startTime) / 1000) + 's');
   });
-  after(() => StorageTestInit.deleteTestDB());
 });

@@ -176,6 +176,7 @@ export async function init(
         email,
         instanceName,
         directory: isBrowser ? dbKey : 'test/' + dbKey,
+        wipeStorage: deleteDb,
         createIfMissing
     });
 
