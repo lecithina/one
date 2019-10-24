@@ -248,13 +248,16 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 referenceToId: new Set(['Person']),
                 isId: true
             },
-            // Base 64 character set: https://tools.ietf.org/html/rfc4648#section-4
-            // base64 encoded public key
+            // Base 64 encoded public key
             {
                 itemprop: 'publicKey',
+                // Base 64 character set: https://tools.ietf.org/html/rfc4648#section-4
+                // Base 64 length: https://stackoverflow.com/q/13378815/544779
+                // TweetNaCl length is n=32 bytes
+                // Base 64 encoded length: Math.ceil(4 * n/3) => 43
                 regexp: /^[A-Za-z0-9+/]{43}=$/
             },
-            // base64 encoded secret key
+            // Base 64 encoded secret key
             {
                 itemprop: 'secretKey',
                 regexp: /^[A-Za-z0-9+/]{43}=$/

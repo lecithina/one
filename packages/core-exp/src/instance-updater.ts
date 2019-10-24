@@ -65,7 +65,7 @@ export async function createObjects(
         personCreation = await WriteStorage.storeVersionedObject(ownerId);
     }
 
-    // CRYPTO: Public/private key generation for the instance
+    // CRYPTO: TweetNaCl public/private key generation for the instance
     const ek = box.keyPair();
 
     // Used as ID-object to find or reference an existing Instance object - or, if none exists,
