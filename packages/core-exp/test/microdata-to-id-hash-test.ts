@@ -57,6 +57,8 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
         type: 'Instance',
         name: 'Instance Name',
         ownerId: p1.idHash,
+        publicKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
+        secretKey: 'tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24=',
         recipe: [],
         module: []
     });

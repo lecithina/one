@@ -570,8 +570,8 @@ declare module '@OneCoreTypes' {
         instance: [string, string];
         person: [SHA256IdHash<Person>, undefined | SHA256IdHash<Person>];
         highestRemoteTimestamp: number;
-        AtoBObjects: SHA256Hash<OneObjectTypes>[];
-        BtoAObjects: SHA256Hash<OneObjectTypes>[];
+        AtoBObjects: SHA256Hash[];
+        BtoAObjects: SHA256Hash[];
         AtoBOther: SHA256Hash<BLOB | CLOB>[];
         BtoAOther: SHA256Hash<BLOB | CLOB>[];
         errors: Error[];
@@ -630,6 +630,8 @@ declare module '@OneCoreTypes' {
      *     type: 'Instance',
      *     name: 'InstanceName',
      *     ownerId: personIdHash,
+     *     publicKey: blobHash,
+     *     secretKey: blobHash,
      *     module: [moduleHash]
      * };
      * ```
@@ -648,6 +650,8 @@ declare module '@OneCoreTypes' {
      * @property {'Instance'} type
      * @property {string} name The name of the instance chosen by the user
      * @property {SHA256IdHash} ownerId An ID reference to all versions of a Person object
+     * @property {string} publicKey - Base64 encoded public instance key (TweetNaCl)
+     * @property {string} secretKey - Base64 encoded secret instance key (TweetNaCl)
      * @property {SHA256Hash[]} [recipe] A list of ONE object recipes
      * @property {SHA256Hash[]} [module] A list of code modules
      */
@@ -655,6 +659,8 @@ declare module '@OneCoreTypes' {
         type: 'Instance';
         name: string;
         ownerId: SHA256IdHash<Person>;
+        publicKey: string;
+        secretKey: string;
         recipe: SHA256Hash<Recipe>[];
         module: SHA256Hash<Module>[];
     }

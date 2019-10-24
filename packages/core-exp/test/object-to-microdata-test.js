@@ -186,10 +186,12 @@ describe('Object to Microdata conversion tests', () => {
       type: 'Instance',
       name: 'test',
       ownerId: 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d',
+      publicKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
+      secretKey: 'tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24=',
       module: [],
       recipe: []
     });
-    (0, _chai.expect)(microdata).to.equal('<span itemscope itemtype="http://refin.io/Instance">' + '<span itemprop="name">test</span>' + '<a itemprop="ownerId" data-type="id" href="cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d">' + 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' + '</a>' + '</span>');
+    (0, _chai.expect)(microdata).to.equal('<span itemscope itemtype="http://refin.io/Instance">' + '<span itemprop="name">test</span>' + '<a itemprop="ownerId" data-type="id" href="cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d">' + 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' + '</a>' + '<span itemprop="publicKey">pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=</span>' + '<span itemprop="secretKey">tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24=</span>' + '</span>');
   });
   it('should FAIL to convert object with an array on a single-value-property to microdata', () => {
     function createEmailMicrodataFn() {

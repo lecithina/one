@@ -248,6 +248,17 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 referenceToId: new Set(['Person']),
                 isId: true
             },
+            // Base 64 character set: https://tools.ietf.org/html/rfc4648#section-4
+            // base64 encoded public key
+            {
+                itemprop: 'publicKey',
+                regexp: /^[A-Za-z0-9+/]{43}=$/
+            },
+            // base64 encoded secret key
+            {
+                itemprop: 'secretKey',
+                regexp: /^[A-Za-z0-9+/]{43}=$/
+            },
             {
                 // Reference to Recipe objects.
                 itemprop: 'recipe',
