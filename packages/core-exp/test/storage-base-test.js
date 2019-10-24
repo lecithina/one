@@ -18,7 +18,7 @@ var CryptoHelpers = require("../lib/system/crypto-helpers");
 
 var StorageBase = require("../lib/system/storage-base");
 
-var ObjectUtils = require("../lib/util/object");
+var _object = require("../lib/util/object");
 
 var PromiseUtils = require("../lib/util/promise");
 
@@ -59,17 +59,13 @@ describe('Storage base test', () => {
       type: 'Person',
       email: 'test@test.com'
     };
-    const ownerIdHash = await ObjectUtils.calculateIdHashOfObj(owner);
-    const ownerHash = await ObjectUtils.calculateHashOfObj(owner);
-    const instance = {
+    const ownerIdHash = await (0, _object.calculateIdHashOfObj)(owner);
+    const ownerHash = await (0, _object.calculateHashOfObj)(owner);
+    const instanceIdHash = await (0, _object.calculateIdHashOfObj)({
       type: 'Instance',
       ownerId: ownerIdHash,
-      name: 'test',
-      recipe: [],
-      module: []
-    };
-    const instanceIdHash = await ObjectUtils.calculateIdHashOfObj(instance);
-    const instanceHash = await ObjectUtils.calculateHashOfObj(instance);
+      name: 'test'
+    });
     const planHash = await (0, _planHash.calculatePlanHash)({
       type: 'Plan',
       parameters: '["test",{"email":"test@test.com","type":"Person"}]',
@@ -79,6 +75,8 @@ describe('Storage base test', () => {
     const instanceObjVersionMap = await (0, _versionMapQuery.getAllVersionMapEntries)(instanceIdHash);
     const ownerObj = await (0, _storage.getObjectWithType)(ownerObjVersionMap[0].hash, 'Person');
     const instanceObj = await (0, _storage.getObjectWithType)(instanceObjVersionMap[0].hash, 'Instance');
+    (0, _chai.expect)(instanceObj.publicKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
+    (0, _chai.expect)(instanceObj.secretKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
     const planObj = await (0, _storage.getObjectWithType)(planHash, 'Plan');
     const ownerTimestamp = ownerObjVersionMap[0].timestamp;
     const instanceTimestamp = instanceObjVersionMap[0].timestamp;
@@ -92,46 +90,50 @@ describe('Storage base test', () => {
     (0, _chai.expect)(instanceObjVersionMap).to.deep.equal([{
       timestamp: instanceTimestamp,
       planHash,
-      hash: instanceHash
+      hash: await (0, _object.calculateHashOfObj)({
+        type: 'Instance',
+        name: 'test',
+        ownerId: ownerIdHash,
+        publicKey: instanceObj.publicKey,
+        secretKey: instanceObj.secretKey,
+        recipe: [],
+        module: []
+      })
     }]);
     (0, _chai.expect)(ownerObj).to.deep.equal({
       type: 'Person',
       email: 'test@test.com'
     });
-    (0, _chai.expect)(instanceObj).to.deep.equal({
-      type: 'Instance',
-      ownerId: ownerIdHash,
-      name: 'test',
-      module: [],
-      recipe: []
-    });
     (0, _chai.expect)(typeof planObj.startTime).to.equal('number');
     (0, _chai.expect)(typeof planObj.endTime).to.equal('number');
     (0, _chai.expect)(typeof planObj.object[0].timestamp).to.equal('number');
     (0, _chai.expect)(typeof planObj.object[1].timestamp).to.equal('number');
+    const seq1 = instanceObjVersionMap[0].hash < ownerObjVersionMap[0].hash;
+    const objLink1 = {
+      reference: instanceObjVersionMap[0].hash,
+      type: 'Instance',
+      status: 'new',
+      idHash: instanceIdHash,
+      timestamp: planObj.object[seq1 ? 0 : 1].timestamp
+    };
+    const objLink2 = {
+      reference: ownerObjVersionMap[0].hash,
+      type: 'Person',
+      status: 'new',
+      idHash: ownerIdHash,
+      timestamp: planObj.object[seq1 ? 1 : 0].timestamp
+    };
     (0, _chai.expect)(planObj).to.deep.equal({
       type: 'Plan',
       parameters: '["test",{"email":"test@test.com","type":"Person"}]',
       moduleName: '@one/instance-updater',
       startTime: planObj.startTime,
       endTime: planObj.endTime,
-      object: [{
-        reference: instanceObjVersionMap[0].hash,
-        type: 'Instance',
-        status: 'new',
-        idHash: instanceIdHash,
-        timestamp: planObj.object[0].timestamp
-      }, {
-        reference: ownerObjVersionMap[0].hash,
-        type: 'Person',
-        status: 'new',
-        idHash: ownerIdHash,
-        timestamp: planObj.object[1].timestamp
-      }],
+      object: seq1 ? [objLink1, objLink2] : [objLink2, objLink1],
       errors: [],
       returns: [instanceObjVersionMap[0].hash, ownerObjVersionMap[0].hash]
     });
-    (0, _chai.expect)((await StorageBase.listAllObjectHashes()).sort()).to.deep.equal(['28cf2e0b8f149f4e93546df7cf3068feacd9823c38b5bfd5dd680470cd2378de', '3380ed8340b996b177d2517dc2728b0df5f07df7e29eb4e18e9d84174fddc192', '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b']);
+    (0, _chai.expect)((await StorageBase.listAllObjectHashes()).sort()).to.deep.equal(['28cf2e0b8f149f4e93546df7cf3068feacd9823c38b5bfd5dd680470cd2378de', '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b', instanceObjVersionMap[0].hash].sort());
     (0, _chai.expect)((await StorageBase.listAllIdHashes()).sort()).to.deep.equal(['7ebe2f5c338dfa407de786081a77bfe139c82fd2418336bb795bf8e7336bc175', 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d']);
   });
   it('should detect file types of the startup files', async () => {

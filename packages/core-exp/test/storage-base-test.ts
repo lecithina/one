@@ -1,8 +1,7 @@
-/* eslint-disable no-console, arrow-parens, no-await-in-loop, @typescript-eslint/no-var-requires,@typescript-eslint/ban-ts-ignore */
+/* eslint-disable no-console, arrow-parens, no-await-in-loop, @typescript-eslint/no-var-requires,@typescript-eslint/ban-ts-ignore,@typescript-eslint/no-non-null-assertion */
 
 import {
     BLOB,
-    Instance,
     OneTest$Email,
     OneTest$KeyValueMap,
     OneTest$ReferenceTest,
@@ -42,7 +41,7 @@ import {
 
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as StorageBase from '../lib/system/storage-base';
-import * as ObjectUtils from '../lib/util/object';
+import {calculateIdHashOfObj, calculateHashOfObj} from '../lib/util/object';
 import * as PromiseUtils from '../lib/util/promise';
 import {isHash} from '../lib/util/type-checks';
 import {getAllVersionMapEntries} from '../lib/version-map-query';
@@ -86,20 +85,15 @@ describe('Storage base test', () => {
         };
 
         // 4 objects for Person (includes Plan, and version map)
-        const ownerIdHash = await ObjectUtils.calculateIdHashOfObj(owner);
-        const ownerHash = await ObjectUtils.calculateHashOfObj(owner);
-
-        const instance: Instance = {
-            type: 'Instance',
-            ownerId: ownerIdHash,
-            name: 'test',
-            recipe: [],
-            module: []
-        };
+        const ownerIdHash = await calculateIdHashOfObj(owner);
+        const ownerHash = await calculateHashOfObj(owner);
 
         // 4 objects for Instance (includes Plan, and version map)
-        const instanceIdHash = await ObjectUtils.calculateIdHashOfObj(instance);
-        const instanceHash = await ObjectUtils.calculateHashOfObj(instance);
+        const instanceIdHash = await calculateIdHashOfObj({
+            type: 'Instance',
+            ownerId: ownerIdHash,
+            name: 'test'
+        });
 
         const planHash = await calculatePlanHash({
             type: 'Plan',
@@ -124,6 +118,10 @@ describe('Storage base test', () => {
         const ownerObj = await getObjectWithType(ownerObjVersionMap[0].hash, 'Person');
         const instanceObj = await getObjectWithType(instanceObjVersionMap[0].hash, 'Instance');
 
+        // Base 64 character set: https://tools.ietf.org/html/rfc4648#section-4
+        expect(instanceObj.publicKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
+        expect(instanceObj.secretKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
+
         const planObj = await getObjectWithType(planHash, 'Plan');
 
         const ownerTimestamp = ownerObjVersionMap[0].timestamp;
@@ -134,63 +132,71 @@ describe('Storage base test', () => {
         expect(ownerObjVersionMap).to.deep.equal([
             {timestamp: ownerTimestamp, planHash, hash: ownerHash}
         ]);
+
         expect(instanceObjVersionMap).to.deep.equal([
-            {timestamp: instanceTimestamp, planHash, hash: instanceHash}
+            {
+                timestamp: instanceTimestamp,
+                planHash,
+                hash: await calculateHashOfObj({
+                    type: 'Instance',
+                    name: 'test',
+                    ownerId: ownerIdHash,
+                    publicKey: instanceObj.publicKey,
+                    secretKey: instanceObj.secretKey,
+                    recipe: [],
+                    module: []
+                })
+            }
         ]);
 
         expect(ownerObj).to.deep.equal({
             type: 'Person',
             email: 'test@test.com'
         });
-        expect(instanceObj).to.deep.equal({
-            type: 'Instance',
-            ownerId: ownerIdHash,
-            name: 'test',
-            module: [],
-            recipe: []
-        });
 
         // We don't know the exact timestamp, checking for "number" should be enough
         expect(typeof planObj.startTime).to.equal('number');
         expect(typeof planObj.endTime).to.equal('number');
-        // @ts-ignore - object is not undefined
-        expect(typeof planObj.object[0].timestamp).to.equal('number');
-        // @ts-ignore - object is not undefined
-        expect(typeof planObj.object[1].timestamp).to.equal('number');
+        expect(typeof planObj.object![0].timestamp).to.equal('number');
+        expect(typeof planObj.object![1].timestamp).to.equal('number');
+
+        // Plan property "object" is a list sorted alphabetically, so sequence depends on the
+        // hash (string) at the start of the microdata string of each object
+        const seq1 = (instanceObjVersionMap[0].hash as string) < ownerObjVersionMap[0].hash;
+        const objLink1 = {
+            reference: instanceObjVersionMap[0].hash,
+            type: 'Instance',
+            status: 'new',
+            idHash: instanceIdHash,
+            timestamp: planObj.object![seq1 ? 0 : 1].timestamp
+        };
+        const objLink2 = {
+            reference: ownerObjVersionMap[0].hash,
+            type: 'Person',
+            status: 'new',
+            idHash: ownerIdHash,
+            timestamp: planObj.object![seq1 ? 1 : 0].timestamp
+        };
+
         expect(planObj).to.deep.equal({
             type: 'Plan',
             parameters: '["test",{"email":"test@test.com","type":"Person"}]',
             moduleName: '@one/instance-updater',
             startTime: planObj.startTime, // i.e. no check - unpredictable value
             endTime: planObj.endTime, // i.e. no check - unpredictable value
-            object: [
-                {
-                    reference: instanceObjVersionMap[0].hash,
-                    type: 'Instance',
-                    status: 'new',
-                    idHash: instanceIdHash,
-                    // @ts-ignore - object is not undefined
-                    timestamp: planObj.object[0].timestamp
-                },
-                {
-                    reference: ownerObjVersionMap[0].hash,
-                    type: 'Person',
-                    status: 'new',
-                    idHash: ownerIdHash,
-                    // @ts-ignore - object is not undefined
-                    timestamp: planObj.object[1].timestamp
-                }
-            ],
+            object: seq1 ? [objLink1, objLink2] : [objLink2, objLink1],
             errors: [],
             returns: [instanceObjVersionMap[0].hash, ownerObjVersionMap[0].hash]
         });
         // VersionMap and Plan objects are FIXED HASH, so the unpredictable final Plan properties
         // startTime, endTime and object creation results don't matter
-        expect((await StorageBase.listAllObjectHashes()).sort()).to.deep.equal([
-            '28cf2e0b8f149f4e93546df7cf3068feacd9823c38b5bfd5dd680470cd2378de',
-            '3380ed8340b996b177d2517dc2728b0df5f07df7e29eb4e18e9d84174fddc192',
-            '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b' // Y
-        ]);
+        expect((await StorageBase.listAllObjectHashes()).sort()).to.deep.equal(
+            [
+                '28cf2e0b8f149f4e93546df7cf3068feacd9823c38b5bfd5dd680470cd2378de',
+                '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b',
+                instanceObjVersionMap[0].hash
+            ].sort()
+        );
         expect((await StorageBase.listAllIdHashes()).sort()).to.deep.equal([
             '7ebe2f5c338dfa407de786081a77bfe139c82fd2418336bb795bf8e7336bc175',
             'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' // Y
@@ -914,8 +920,7 @@ module.exports.createObjects = async function (WriteStorage, name) {
 
         expect(result.obj.type).to.equal('Module');
         expect(result.obj.name).to.equal('@module/StorageBaseTestCrashingPlan');
-        // @ts-ignore - "requires" is not undefined
-        expect(result.obj.requires.length).to.equal(0);
+        expect(result.obj.requires!.length).to.equal(0);
         expect(result.obj.code).to.equal(
             await CryptoHelpers.createCryptoHash(moduleCodeForCrashingPlan)
         );
@@ -1053,8 +1058,7 @@ module.exports.createObjects = async function (WriteStorage, name) {
 
         expect(result.obj.type).to.equal('Module');
         expect(result.obj.name).to.equal('@module/StorageBaseTestCreateUnversionedSingleTest');
-        // @ts-ignore "requires" is not undefined
-        expect(result.obj.requires.length).to.equal(0);
+        expect(result.obj.requires!.length).to.equal(0);
         expect(result.obj.code).to.equal(
             await CryptoHelpers.createCryptoHash(moduleCodeForPerfTestSingle)
         );

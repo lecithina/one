@@ -393,6 +393,8 @@ describe('Object to Microdata conversion tests', () => {
             ownerId: 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' as SHA256IdHash<
                 any
             >,
+            publicKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
+            secretKey: 'tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24=',
             module: [],
             recipe: []
         });
@@ -403,6 +405,8 @@ describe('Object to Microdata conversion tests', () => {
                 '<a itemprop="ownerId" data-type="id" href="cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d">' +
                 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' +
                 '</a>' +
+                '<span itemprop="publicKey">pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=</span>' +
+                '<span itemprop="secretKey">tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24=</span>' +
                 '</span>'
         );
     });

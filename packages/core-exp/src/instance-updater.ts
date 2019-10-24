@@ -19,6 +19,9 @@ import {concatArrays} from './util/function';
 import {calculateIdHashOfObj} from './util/object';
 import {ensureRecipeObj} from './util/type-checks';
 
+import {fromByteArray as fromByteArrayToBase64} from 'base64-js';
+import {box} from 'tweetnacl';
+
 /**
  * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for
  * your convenience. It provides the `instanceName` and `ownerIdHash` from the active instance
@@ -62,12 +65,17 @@ export async function createObjects(
         personCreation = await WriteStorage.storeVersionedObject(ownerId);
     }
 
+    // CRYPTO: Public/private key generation for the instance
+    const ek = box.keyPair();
+
     // Used as ID-object to find or reference an existing Instance object - or, if none exists,
     // the same object is used to create a minimal Instance object.
     let newInstanceObj: Instance = {
         type: 'Instance',
         name: instanceName,
         ownerId: ownerIdHash,
+        publicKey: fromByteArrayToBase64(ek.publicKey),
+        secretKey: fromByteArrayToBase64(ek.secretKey),
         recipe: [],
         module: []
     };
