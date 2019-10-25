@@ -107,15 +107,15 @@ export async function createObjects(
     const existingModuleObjHashes = new Set(newInstanceObj.module);
 
     const recipeCreation = await Promise.all(
-        recipes.map(recipe => {
-            // This will throw an error if a Recipe object is invalid
-            ensureRecipeObj(recipe);
-            return WriteStorage.storeVersionedObject(recipe);
-        })
+        recipes.map(recipe => WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)))
     );
 
-    const moduleCreation: Array<VersionedObjectResult<Module>> = await Promise.all(
+    const moduleCreation = await Promise.all(
         modules.map(module => {
+            // Unlike recipes (just above) which have a lot of rules that go beyond what is checked
+            // by the regular ONE object to/from microdata conversion code modules are much more
+            // simple. It is sufficient to test the "type" For the rest the built-in checks
+            // using the "Module" recipe, applied when storing the object just below,are enough.
             if (module.type !== 'Module') {
                 throw createError('INU-CRO1', {modules});
             }
