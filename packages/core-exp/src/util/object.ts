@@ -143,7 +143,7 @@ export function createReadonlyTrackingObj<T extends any>(
         Object.prototype,
         Object.keys(obj).reduce(
             (conf, key) => {
-                conf[key] = {
+                (conf as AnyObject)[key] = {
                     enumerable: true,
                     configurable: false,
                     get: () => {
@@ -160,7 +160,7 @@ export function createReadonlyTrackingObj<T extends any>(
 
                 return conf;
             },
-            {} as AnyObject
+            {} as Readonly<T>
         )
     );
 }
