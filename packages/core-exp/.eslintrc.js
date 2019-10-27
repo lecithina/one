@@ -215,7 +215,7 @@ module.exports = {
         // Disallow the use of object properties of the global object (Math and JSON) as functions
         'no-obj-calls': 'error',
         // Disallow reassignment of function parameters
-        'no-param-reassign': 'off',
+        'no-param-reassign':  ['error', { 'props': false }],
         // Disallow string concatenation when using _dirname and _filename
         'no-path-concat': 'error',
         // Disallow the unary operators ++ and --
