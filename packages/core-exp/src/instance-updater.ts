@@ -69,27 +69,32 @@ export async function createObjects(
         personCreation = await WriteStorage.storeVersionedObject(ownerId);
     }
 
-    // CRYPTO: TweetNaCl public/private key generation for the instance
-    const ek = box.keyPair();
-
-    // Used as ID-object to find or reference an existing Instance object - or, if none exists,
-    // the same object is used to create a minimal Instance object.
-    let newInstanceObj: Instance = {
-        type: 'Instance',
-        name: instanceName,
-        ownerId: ownerIdHash,
-        publicKey: fromByteArrayToBase64(ek.publicKey),
-        secretKey: fromByteArrayToBase64(ek.secretKey),
-        recipe: [],
-        module: []
-    };
+    let instanceObj: Instance | undefined;
 
     try {
-        ({obj: newInstanceObj} = await getObjectByIdObj(newInstanceObj));
+        ({obj: instanceObj} = await getObjectByIdObj({
+            type: 'Instance',
+            name: instanceName,
+            ownerId: ownerIdHash
+        }));
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;
         }
+    }
+
+    if (instanceObj === undefined) {
+        // CRYPTO: TweetNaCl public/private key generation for the instance
+        const ek = box.keyPair();
+        instanceObj = {
+            type: 'Instance',
+            name: instanceName,
+            ownerId: ownerIdHash,
+            publicKey: fromByteArrayToBase64(ek.publicKey),
+            secretKey: fromByteArrayToBase64(ek.secretKey),
+            recipe: [],
+            module: []
+        };
     }
 
     // These array properties are undefined if there were no values stored, because the
@@ -97,18 +102,18 @@ export async function createObjects(
     // array so that we don't have to check each time we access the property, for example when
     // adding a recipe or a new module.
 
-    if (!Array.isArray(newInstanceObj.recipe)) {
-        newInstanceObj.recipe = [];
+    if (!Array.isArray(instanceObj.recipe)) {
+        instanceObj.recipe = [];
     }
 
-    if (!Array.isArray(newInstanceObj.module)) {
-        newInstanceObj.module = [];
+    if (!Array.isArray(instanceObj.module)) {
+        instanceObj.module = [];
     }
 
     // Create caches used to remove duplicates, when newly added modules or recipes have already
     // been registered previously
-    const existingRecipeObjHashes = new Set(newInstanceObj.recipe);
-    const existingModuleObjHashes = new Set(newInstanceObj.module);
+    const existingRecipeObjHashes = new Set(instanceObj.recipe);
+    const existingModuleObjHashes = new Set(instanceObj.module);
 
     const recipeCreation = await Promise.all(
         recipes.map(recipe => WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)))
@@ -128,19 +133,19 @@ export async function createObjects(
         })
     );
 
-    newInstanceObj.recipe.push(
+    instanceObj.recipe.push(
         ...recipeCreation
             .filter(result => !existingRecipeObjHashes.has(result.hash))
             .map(result => result.hash)
     );
 
-    newInstanceObj.module.push(
+    instanceObj.module.push(
         ...moduleCreation
             .filter(result => !existingModuleObjHashes.has(result.hash))
             .map(result => result.hash)
     );
 
-    const instanceCreation = await WriteStorage.storeVersionedObject(newInstanceObj);
+    const instanceCreation = await WriteStorage.storeVersionedObject(instanceObj);
 
     // Convention: The Instance object creation result should always be in first place to make it
     // easier for the caller to locate without a search. Also, Instance object creation always
