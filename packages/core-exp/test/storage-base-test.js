@@ -68,7 +68,7 @@ describe('Storage base test', () => {
     });
     const planHash = await (0, _planHash.calculatePlanHash)({
       type: 'Plan',
-      parameters: '["test",{"email":"test@test.com","type":"Person"}]',
+      parameters: '["test",{"email":"test@test.com","type":"Person"},[],[]]',
       moduleName: '@one/instance-updater'
     });
     const ownerObjVersionMap = await (0, _versionMapQuery.getAllVersionMapEntries)(ownerIdHash);
@@ -125,7 +125,7 @@ describe('Storage base test', () => {
     };
     (0, _chai.expect)(planObj).to.deep.equal({
       type: 'Plan',
-      parameters: '["test",{"email":"test@test.com","type":"Person"}]',
+      parameters: '["test",{"email":"test@test.com","type":"Person"},[],[]]',
       moduleName: '@one/instance-updater',
       startTime: planObj.startTime,
       endTime: planObj.endTime,
@@ -133,7 +133,7 @@ describe('Storage base test', () => {
       errors: [],
       returns: [instanceObjVersionMap[0].hash, ownerObjVersionMap[0].hash]
     });
-    (0, _chai.expect)((await StorageBase.listAllObjectHashes()).sort()).to.deep.equal(['28cf2e0b8f149f4e93546df7cf3068feacd9823c38b5bfd5dd680470cd2378de', '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b', instanceObjVersionMap[0].hash].sort());
+    (0, _chai.expect)((await StorageBase.listAllObjectHashes()).sort()).to.deep.equal(['9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b', instanceObjVersionMap[0].hash, 'f7614ff1cace385952995a773f7af3410241315d8d8871ba0c5e20a7b8be0836'].sort());
     (0, _chai.expect)((await StorageBase.listAllIdHashes()).sort()).to.deep.equal(['7ebe2f5c338dfa407de786081a77bfe139c82fd2418336bb795bf8e7336bc175', 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d']);
   });
   it('should detect file types of the startup files', async () => {

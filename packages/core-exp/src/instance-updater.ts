@@ -36,9 +36,11 @@ import {box} from 'tweetnacl';
  * @param {Person} ownerId - The ID Person object of the instance owner
  * @param {Recipe[]} [recipes=[]]
  * @param {Module[]} [modules=[]]
- * @returns {Promise<ObjectCreation[]>} Returns the result of creating the Instance
- * object and, if provided Recipe and Module objects. The Instance object creation result always
- * is in the first position.
+ * @returns {Promise<ObjectCreation[]>} Returns the result of creating the Instance object and,
+ * if provided Recipe and Module objects. The Instance object creation result always is in the
+ * first position and always exists. The {@link Person} object creation result is in second
+ * place, but it only exist if the Person object had to be created. {@link Recipe} and
+ * {@link Module} creation results only exist if any recipes or modules were provided.
  */
 export async function createObjects(
     WriteStorage: WriteStorageApi,
@@ -46,7 +48,9 @@ export async function createObjects(
     ownerId: Person,
     recipes: ReadonlyArray<Recipe> = [],
     modules: ReadonlyArray<Module> = []
-): Promise<Array<VersionedObjectResult<Instance | Module | Recipe | Person>>> {
+): Promise<
+    [VersionedObjectResult<Instance>, ...VersionedObjectResult<Module | Recipe | Person>[]]
+> {
     const ownerIdHash = await calculateIdHashOfObj(ownerId);
 
     // Gets a value only if the person object for the owner does not already exist
@@ -139,6 +143,10 @@ export async function createObjects(
     const instanceCreation = await WriteStorage.storeVersionedObject(newInstanceObj);
 
     // Convention: The Instance object creation result should always be in first place to make it
-    // easier for the caller to locate without a search
-    return concatArrays(instanceCreation, personCreation, recipeCreation, moduleCreation);
+    // easier for the caller to locate without a search. Also, Instance object creation always
+    // occurs but all others are optional -- i.e. index 0 will always be an "Instance" creation
+    return concatArrays(instanceCreation, personCreation, recipeCreation, moduleCreation) as [
+        VersionedObjectResult<Instance>,
+        ...VersionedObjectResult<Module | Recipe | Person>[]
+    ];
 }

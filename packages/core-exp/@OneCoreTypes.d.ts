@@ -1,3 +1,5 @@
+import {Instance, Module, Recipe, VersionedObjectResult} from '@OneCoreTypes';
+
 /**
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
@@ -174,7 +176,7 @@ declare module '@OneCoreTypes' {
         };
         '@one/instance-updater': {
             args: any;
-            result: VersionedObjectResult<Instance | Module | Recipe | Person>[];
+            result: [VersionedObjectResult<Instance>, ...VersionedObjectResult<Module | Recipe | Person>[]];
         };
         '@one/chum-sync': {
             args: any;
@@ -708,6 +710,7 @@ declare module '@OneCoreTypes' {
      * @property {'InstanceOptions'} type
      * @property {string} email - The email address of the user owning this ONE application
      * instance
+     * @property {string} secret - A secret used to authenticate the given email ID
      * @property {string} instanceName - A name given to the instance by the user
      * @property {boolean} [createIfMissing] If `true` and the instance does not yet exist
      * it is created, including all directories. If `false` and the instance does not exist the
@@ -716,17 +719,21 @@ declare module '@OneCoreTypes' {
      * the instance is initialized. All files means *every single file*. Storage is wiped clean.
      * @property {string} [directory] - For filesystem based storage (node.js) the directory
      * where this ONE instances can store and read its objects. On browsers the name of the
-     *     IndexedDB database, if this is not set a default of "OneDB" is used. This option is
-     *     unused on mobile
-     * (react-native).
+     * IndexedDB database, if this is not set a default of "OneDB" is used. This option is
+     * unused on mobile (react-native).
+     * @property {Recipe[]} [recipes] - An optional array of {@link Recipe} ONE objects
+     * @property {Module[]} [modules] - An optional array of {@link Module} ONE objects
      */
     export interface InstanceOptions {
         type: 'InstanceOptions';
         email: string;
+        secret: string;
         instanceName: string;
         createIfMissing?: boolean;
         wipeStorage?: boolean;
         directory?: string;
+        recipes?: ReadonlyArray<Recipe>;
+        modules?: ReadonlyArray<Module>;
     }
 
     /**

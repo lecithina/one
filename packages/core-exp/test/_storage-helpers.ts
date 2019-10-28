@@ -174,6 +174,7 @@ export async function init(
     const instanceObj = await initInstance({
         type: 'InstanceOptions',
         email,
+        secret: '',
         instanceName,
         directory: isBrowser ? dbKey : 'test/' + dbKey,
         wipeStorage: deleteDb,

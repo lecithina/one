@@ -130,6 +130,7 @@ async function init(email = 'test@test.com', instanceName = 'test', dbKey = defa
   const instanceObj = await (0, _instance.initInstance)({
     type: 'InstanceOptions',
     email,
+    secret: '',
     instanceName,
     directory: isBrowser ? dbKey : 'test/' + dbKey,
     wipeStorage: deleteDb,

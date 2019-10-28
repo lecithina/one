@@ -20,7 +20,7 @@ import {
     removeRecipeFromRuntime
 } from './object-recipes';
 import {createManyObjectsThroughPurePlan, PlanReturnTypeMany} from './plan';
-import {VersionedObjectResult, WriteStorageApi} from './storage';
+import {WriteStorageApi} from './storage';
 import {VERSION_UPDATES} from './storage-base-common';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {getObjectByIdHash} from './storage-versioned-objects';
@@ -62,10 +62,13 @@ export function getInstanceName(): void | string {
 export async function initInstance({
     type = 'InstanceOptions', // eslint-disable-line @typescript-eslint/no-unused-vars
     email,
+    secret,
     instanceName,
-    createIfMissing,
+    createIfMissing = false,
     wipeStorage = false,
-    directory
+    directory,
+    recipes = [],
+    modules = []
 }: InstanceOptions): Promise<Instance> {
     // Our architecture is setup so that one Javascript runtime environment can run one
     // instance. It is not possible to have two different ONE instances in the same Javascript
@@ -113,23 +116,25 @@ export async function initInstance({
     if (INSTANCE === undefined) {
         // Destructuring assignment to "Instance". The Instance object is the first one in the
         // result array - that's how "instance-updater" behaves.
-        [{obj: INSTANCE}] = (await createManyObjectsThroughPurePlan(
+        [{obj: INSTANCE}] = await createManyObjectsThroughPurePlan(
             {
                 module: '@one/instance-updater',
                 versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
             },
             instanceName,
-            OWNER_ID
-        )) as [VersionedObjectResult<Instance>, undefined | VersionedObjectResult<Person>];
+            OWNER_ID,
+            recipes,
+            modules
+        );
     }
 
     // Load all registered recipes so that the instance from here on understands ONE objects of
     // those types
-    await Promise.all(
-        (INSTANCE.recipe || []).map(async ref =>
-            addRecipeToRuntime(await getObjectWithType(ref, 'Recipe'))
-        )
-    );
+    // Add the recipes (if any) to the runtime so that they are available in this runtime.
+    // This will throw an error if there is a problem with a Recipe object.
+    (await Promise.all((INSTANCE.recipe || []).map(hash => getObjectWithType(hash, 'Recipe'))))
+        .filter(recipe => !hasRecipe(recipe.name))
+        .map(recipe => addRecipeToRuntime(recipe));
 
     return INSTANCE;
 }
@@ -163,7 +168,8 @@ export async function initInstance({
  *             // VERSIONED object, meaning any Mailbox object with the same account and name
  *             // will be a version of the same object, varying only in the data properties not
  *             // marked as "isID:true".
- *             { itemprop: 'account', isId: true, referenceToObj: new Set(['Reference','Account']) },
+ *             { itemprop: 'account', isId: true, referenceToObj: new Set(['Reference','Account'])
+ * },
  *             { itemprop: 'name', isId: true },
  *             // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
  *             // still valid. This 32 bit integer can be fully represented by a Javascript number.
