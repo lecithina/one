@@ -77,6 +77,8 @@ describe('Storage base test', () => {
     const instanceObj = await (0, _storage.getObjectWithType)(instanceObjVersionMap[0].hash, 'Instance');
     (0, _chai.expect)(instanceObj.publicKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
     (0, _chai.expect)(instanceObj.secretKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
+    (0, _chai.expect)(instanceObj.publicSignKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
+    (0, _chai.expect)(instanceObj.secretSignKey).to.match(/^[A-Za-z0-9+/]{86}==$/);
     const planObj = await (0, _storage.getObjectWithType)(planHash, 'Plan');
     const ownerTimestamp = ownerObjVersionMap[0].timestamp;
     const instanceTimestamp = instanceObjVersionMap[0].timestamp;
@@ -96,6 +98,8 @@ describe('Storage base test', () => {
         ownerId: ownerIdHash,
         publicKey: instanceObj.publicKey,
         secretKey: instanceObj.secretKey,
+        publicSignKey: instanceObj.publicSignKey,
+        secretSignKey: instanceObj.secretSignKey,
         recipe: [],
         module: []
       })

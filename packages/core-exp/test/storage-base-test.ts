@@ -121,6 +121,8 @@ describe('Storage base test', () => {
         // Base 64 character set: https://tools.ietf.org/html/rfc4648#section-4
         expect(instanceObj.publicKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
         expect(instanceObj.secretKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
+        expect(instanceObj.publicSignKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
+        expect(instanceObj.secretSignKey).to.match(/^[A-Za-z0-9+/]{86}==$/);
 
         const planObj = await getObjectWithType(planHash, 'Plan');
 
@@ -143,6 +145,8 @@ describe('Storage base test', () => {
                     ownerId: ownerIdHash,
                     publicKey: instanceObj.publicKey,
                     secretKey: instanceObj.secretKey,
+                    publicSignKey: instanceObj.publicSignKey,
+                    secretSignKey: instanceObj.secretSignKey,
                     recipe: [],
                     module: []
                 })
