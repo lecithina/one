@@ -97,7 +97,7 @@ describe('Storage base test', () => {
 
         const planHash = await calculatePlanHash({
             type: 'Plan',
-            parameters: '["test",{"email":"test@test.com","type":"Person"}]',
+            parameters: '["test",{"email":"test@test.com","type":"Person"},[],[]]',
             moduleName: '@one/instance-updater'
         });
 
@@ -180,7 +180,7 @@ describe('Storage base test', () => {
 
         expect(planObj).to.deep.equal({
             type: 'Plan',
-            parameters: '["test",{"email":"test@test.com","type":"Person"}]',
+            parameters: '["test",{"email":"test@test.com","type":"Person"},[],[]]',
             moduleName: '@one/instance-updater',
             startTime: planObj.startTime, // i.e. no check - unpredictable value
             endTime: planObj.endTime, // i.e. no check - unpredictable value
@@ -192,9 +192,9 @@ describe('Storage base test', () => {
         // startTime, endTime and object creation results don't matter
         expect((await StorageBase.listAllObjectHashes()).sort()).to.deep.equal(
             [
-                '28cf2e0b8f149f4e93546df7cf3068feacd9823c38b5bfd5dd680470cd2378de',
                 '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b',
-                instanceObjVersionMap[0].hash
+                instanceObjVersionMap[0].hash,
+                'f7614ff1cace385952995a773f7af3410241315d8d8871ba0c5e20a7b8be0836'
             ].sort()
         );
         expect((await StorageBase.listAllIdHashes()).sort()).to.deep.equal([
