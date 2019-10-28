@@ -662,8 +662,14 @@ declare module '@OneCoreTypes' {
      * @property {'Instance'} type
      * @property {string} name The name of the instance chosen by the user
      * @property {SHA256IdHash} ownerId An ID reference to all versions of a Person object
-     * @property {string} publicKey - Base64 encoded public instance key (TweetNaCl)
-     * @property {string} secretKey - Base64 encoded secret instance key (TweetNaCl)
+     * @property {string} publicKey - Base64 encoded public instance key (TweetNaCl) used for
+     * public-key authenticated encryption
+     * @property {string} secretKey - Base64 encoded secret instance key (TweetNaCl) used for
+     * public-key authenticated encryption
+     * @property {string} publicSignKey - Base64 encoded public instance key (TweetNaCl) used
+     * for signatures
+     * @property {string} secretSignKey - Base64 encoded secret instance key (TweetNaCl) used
+     * for signatures
      * @property {SHA256Hash[]} [recipe] A list of ONE object recipes
      * @property {SHA256Hash[]} [module] A list of code modules
      */
@@ -673,6 +679,8 @@ declare module '@OneCoreTypes' {
         ownerId: SHA256IdHash<Person>;
         publicKey: string;
         secretKey: string;
+        publicSignKey: string;
+        secretSignKey: string;
         recipe: SHA256Hash<Recipe>[];
         module: SHA256Hash<Module>[];
     }

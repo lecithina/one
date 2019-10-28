@@ -20,7 +20,7 @@ import {calculateIdHashOfObj} from './util/object';
 import {ensureRecipeObj} from './util/type-checks';
 
 import {fromByteArray as fromByteArrayToBase64} from 'base64-js';
-import {box} from 'tweetnacl';
+import {box, sign} from 'tweetnacl';
 
 /**
  * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for
@@ -86,12 +86,16 @@ export async function createObjects(
     if (instanceObj === undefined) {
         // CRYPTO: TweetNaCl public/private key generation for the instance
         const ek = box.keyPair();
+        const sk = sign.keyPair();
+
         instanceObj = {
             type: 'Instance',
             name: instanceName,
             ownerId: ownerIdHash,
             publicKey: fromByteArrayToBase64(ek.publicKey),
             secretKey: fromByteArrayToBase64(ek.secretKey),
+            publicSignKey: fromByteArrayToBase64(sk.publicKey),
+            secretSignKey: fromByteArrayToBase64(sk.secretKey),
             recipe: [],
             module: []
         };

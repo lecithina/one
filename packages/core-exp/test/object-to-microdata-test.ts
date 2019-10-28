@@ -395,6 +395,9 @@ describe('Object to Microdata conversion tests', () => {
             >,
             publicKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
             secretKey: 'tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24=',
+            publicSignKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
+            secretSignKey:
+                'tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24==',
             module: [],
             recipe: []
         });
@@ -407,7 +410,10 @@ describe('Object to Microdata conversion tests', () => {
                 '</a>' +
                 '<span itemprop="publicKey">pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=</span>' +
                 '<span itemprop="secretKey">tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24=</span>' +
-                '</span>'
+                '<span itemprop="publicSignKey">pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=</span>' +
+                '<span itemprop="secretSignKey">' +
+                'tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24==' +
+                '</span></span>'
         );
     });
 

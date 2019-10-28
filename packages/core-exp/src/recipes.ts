@@ -248,7 +248,7 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 referenceToId: new Set(['Person']),
                 isId: true
             },
-            // Base 64 encoded public key
+            // ENCRYPTION KEY: Base 64 encoded public key (32 bytes)
             {
                 itemprop: 'publicKey',
                 // Base 64 character set: https://tools.ietf.org/html/rfc4648#section-4
@@ -257,10 +257,24 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 // Base 64 encoded length: Math.ceil(4 * n/3) => 43
                 regexp: /^[A-Za-z0-9+/]{43}=$/
             },
-            // Base 64 encoded secret key
+            // ENCRYPTION KEY: Base 64 encoded secret key (32 bytes)
             {
                 itemprop: 'secretKey',
                 regexp: /^[A-Za-z0-9+/]{43}=$/
+            },
+            // SIGN KEY: Base 64 encoded public key (32 bytes)
+            {
+                itemprop: 'publicSignKey',
+                // Base 64 character set: https://tools.ietf.org/html/rfc4648#section-4
+                // Base 64 length: https://stackoverflow.com/q/13378815/544779
+                // TweetNaCl length is n=32 bytes
+                // Base 64 encoded length: Math.ceil(4 * n/3) => 43
+                regexp: /^[A-Za-z0-9+/]{43}=$/
+            },
+            // SIGN KEY: Base 64 encoded secret key (64 bytes)
+            {
+                itemprop: 'secretSignKey',
+                regexp: /^[A-Za-z0-9+/]{86}==$/
             },
             {
                 // Reference to Recipe objects.
@@ -289,6 +303,9 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 isId: true
             },
             {
+                itemprop: 'secret'
+            },
+            {
                 // Every instance is identified by name, which should be unique per user.
                 // <span itemprop="instanceName">some-name</span>
                 itemprop: 'instanceName',
@@ -312,6 +329,16 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 // itemprop="directory">some-path</span>
                 itemprop: 'directory',
                 valueType: 'string',
+                optional: true
+            },
+            {
+                itemprop: 'recipes',
+                valueType: 'object',
+                optional: true
+            },
+            {
+                itemprop: 'modules',
+                valueType: 'object',
                 optional: true
             }
         ]
