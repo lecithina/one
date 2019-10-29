@@ -293,59 +293,6 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
 
     {
         type: 'Recipe',
-        name: 'InstanceOptions',
-        rule: [
-            {
-                // Every instance belongs to an owner which can be identified by its email
-                // <span itemprop="email">some-email</span>
-                itemprop: 'email',
-                valueType: 'string',
-                isId: true
-            },
-            {
-                itemprop: 'secret'
-            },
-            {
-                // Every instance is identified by name, which should be unique per user.
-                // <span itemprop="instanceName">some-name</span>
-                itemprop: 'instanceName',
-                valueType: 'string',
-                isId: true
-            },
-            {
-                // If `true` and the instance does not yet exist
-                // it is created, including all directories. If `false` and the instance does not
-                // exist the promise is rejected with an error. <span
-                // itemprop="createIfMissing">true-or-false</span>
-                itemprop: 'createIfMissing',
-                valueType: 'boolean',
-                optional: true
-            },
-            {
-                // For filesystem based storage (node.js) the directory
-                // where this ONE instances can store and read its objects. On browsers the name of
-                // the IndexedDB database, if this is not set a default of "OneDB" is used. This
-                // option is unused on mobile (react-native). <span
-                // itemprop="directory">some-path</span>
-                itemprop: 'directory',
-                valueType: 'string',
-                optional: true
-            },
-            {
-                itemprop: 'recipes',
-                valueType: 'object',
-                optional: true
-            },
-            {
-                itemprop: 'modules',
-                valueType: 'object',
-                optional: true
-            }
-        ]
-    },
-
-    {
-        type: 'Recipe',
         name: 'Module',
         rule: [
             {

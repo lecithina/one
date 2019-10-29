@@ -241,6 +241,14 @@ declare module '@OneCoreTypes' {
     }
 
     /**
+     * @global
+     * @typedef {object} PersonId
+     * @property {'Person'} type
+     * @property {string} email
+     */
+    export type PersonId = Pick<Person, 'type' | 'email'>;
+
+    /**
      * A meta-type defined in `one.core/@OneCoreTypes.d.ts` in module namespace `"@OneCoreTypes"`
      * that can be extended through TypeScript's
      * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*} feature to include ONE object definitions defined through recipes of the application.
@@ -285,9 +293,8 @@ declare module '@OneCoreTypes' {
         Group: Pick<Group, 'type' | 'name'>;
         IdAccess: Pick<IdAccess, 'type' | 'id'>;
         Instance: Pick<Instance, 'type' | 'name' | 'ownerId'>;
-        InstanceOptions: Pick<InstanceOptions, 'type' | 'email' | 'instanceName'>;
         Module: Pick<Module, 'type' | 'name'>;
-        Person: Pick<Person, 'type' | 'email'>;
+        Person: PersonId;
         Recipe: Pick<Recipe, 'type' | 'name'>;
     }
 
@@ -320,7 +327,6 @@ declare module '@OneCoreTypes' {
         Group: Group;
         IdAccess: IdAccess;
         Instance: Instance;
-        InstanceOptions: InstanceOptions;
         Module: Module;
         Person: Person;
         Recipe: Recipe;
@@ -344,8 +350,8 @@ declare module '@OneCoreTypes' {
      * This union is obtained by extracting all keys from {@link OneVersionedObjectInterfaces}.
      * @global
      * @typedef {
-     *     "Access" | "AccessMutable" | "Chum" | "Group" | "Instance" | "InstanceOptions" |
-     *     "Module" | "Person" | "Recipe" |
+     *     "Access" | "AccessMutable" | "Chum" | "Group" | "Instance" | "Module" | "Person" |
+     *     "Recipe" |
      *     AllYourVersionedTypeNames
      * } OneVersionedObjectTypeNames
      */
@@ -355,8 +361,7 @@ declare module '@OneCoreTypes' {
      * This union is obtained by extracting all values from {@link OneVersionedObjectInterfaces}.
      * @global
      * @typedef {
-     *     Access | Chum | Group | IdAccess | Instance | InstanceOptions | Module |
-     *     Person | Recipe |
+     *     Access | Chum | Group | IdAccess | Instance | Module | Person | Recipe |
      *     AllYourVersionedTypes
      * } OneVersionedObjectTypes
      */
@@ -366,8 +371,7 @@ declare module '@OneCoreTypes' {
      * This union is obtained by extracting all values from {@link OneIdObjectInterfaces}.
      * @global
      * @typedef {
-     *   AccessId | ChumId | GroupId | InstanceId | InstanceOptionsId | ModuleId | PersonId |
-     *   RecipeId |
+     *   AccessId | ChumId | GroupId | InstanceId | ModuleId | PersonId | RecipeId |
      *   AllYourIdObjectTypes
      * } OneIdObjectTypes
      */
@@ -686,65 +690,6 @@ declare module '@OneCoreTypes' {
     }
 
     /**
-     * An InstanceOptions object describes the parameters available to initialize a one instance.
-     * This can be used to share and reconfigure instances.
-     *
-     * ### Example
-     *
-     * Javascript representation:
-     *
-     * ```javascript
-     * const obj = {
-     *     type: 'InstanceOptions',
-     *     email: 'example@refinio.net',
-     *     instanceName: 'fireTablet',
-     *     createIfMissing: true,
-     *     directory: 'ONE'
-     * };
-     * ```
-     *
-     * HTML microdata representation:
-     *
-     * ```html
-     * <span itemscope itemtype="http://refin.io/InstanceOptions">
-     *   <span itemprop="email">example@refinio.net</span>
-     *   <span itemprop="instanceName">fireTablet</span>
-     *   <span itemprop="createIfMissing">true</span>
-     *   <span itemprop="directory">ONE</span>
-     * </span>
-     * ```
-     * @global
-     * @typedef {object} InstanceOptions
-     * @property {'InstanceOptions'} type
-     * @property {string} email - The email address of the user owning this ONE application
-     * instance
-     * @property {string} secret - A secret used to authenticate the given email ID
-     * @property {string} instanceName - A name given to the instance by the user
-     * @property {boolean} [createIfMissing] If `true` and the instance does not yet exist
-     * it is created, including all directories. If `false` and the instance does not exist the
-     * promise is rejected with an error.
-     * @property {boolean} [wipeStorage] - If `true` **all files in storage will be deleted** when
-     * the instance is initialized. All files means *every single file*. Storage is wiped clean.
-     * @property {string} [directory] - For filesystem based storage (node.js) the directory
-     * where this ONE instances can store and read its objects. On browsers the name of the
-     * IndexedDB database, if this is not set a default of "OneDB" is used. This option is
-     * unused on mobile (react-native).
-     * @property {Recipe[]} [recipes] - An optional array of {@link Recipe} ONE objects
-     * @property {Module[]} [modules] - An optional array of {@link Module} ONE objects
-     */
-    export interface InstanceOptions {
-        type: 'InstanceOptions';
-        email: string;
-        secret: string;
-        instanceName: string;
-        createIfMissing?: boolean;
-        wipeStorage?: boolean;
-        directory?: string;
-        recipes?: ReadonlyArray<Recipe>;
-        modules?: ReadonlyArray<Module>;
-    }
-
-    /**
      * ### Example
      *
      * Javascript representation:
@@ -821,13 +766,13 @@ declare module '@OneCoreTypes' {
      * @property {string} email ID property: All Person objects with the same email address are
      * versions of the same Person object
      * @property {string} [name]
-     * @property {SHA256Hash} [secret] SHA-256 hash of a password
+     * @property {SHA256Hash} secret SHA-256 hash of a secret
      */
     export interface Person {
         type: 'Person';
         email: string;
         name?: string;
-        secret?: SHA256Hash<any>;
+        secret: SHA256Hash<any>;
     }
 
     /**
