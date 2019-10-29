@@ -172,7 +172,6 @@ export async function init(
     }
 
     const instanceObj = await initInstance({
-        type: 'InstanceOptions',
         email,
         secret: '',
         instanceName,

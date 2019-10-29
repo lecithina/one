@@ -10,7 +10,37 @@
  * @module
  */
 
-import {Instance, InstanceOptions, Person, Recipe} from '@OneCoreTypes';
+/**
+ * @global
+ * @typedef {object} InstanceOptions
+ * @property {string} email - The email address of the user owning this ONE application
+ * instance
+ * @property {string} secret - A secret used to authenticate the given email ID
+ * @property {string} instanceName - A name given to the instance by the user
+ * @property {boolean} [createIfMissing] If `true` and the instance does not yet exist
+ * it is created, including all directories. If `false` and the instance does not exist the
+ * promise is rejected with an error.
+ * @property {boolean} [wipeStorage] - If `true` **all files in storage will be deleted** when
+ * the instance is initialized. All files means *every single file*. Storage is wiped clean.
+ * @property {string} [directory] - For filesystem based storage (node.js) the directory
+ * where this ONE instances can store and read its objects. On browsers the name of the
+ * IndexedDB database, if this is not set a default of "OneDB" is used. This option is
+ * unused on mobile (react-native).
+ * @property {Recipe[]} [recipes] - An optional array of {@link Recipe} ONE objects
+ * @property {Module[]} [modules] - An optional array of {@link Module} ONE objects
+ */
+export interface InstanceOptions {
+    email: string;
+    secret: string;
+    instanceName: string;
+    createIfMissing?: boolean;
+    wipeStorage?: boolean;
+    directory?: string;
+    recipes?: ReadonlyArray<Recipe>;
+    modules?: ReadonlyArray<Module>;
+}
+
+import {Instance, Module, PersonId, Recipe} from '@OneCoreTypes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {
@@ -33,7 +63,7 @@ const MessageBus = createMessageBus('instance');
 // GLOBAL INSTANCE VARIABLES
 // Remember these Instance object properties representing the running instance.
 let INSTANCE: undefined | Instance;
-let OWNER_ID: undefined | Person;
+let OWNER_ID: undefined | PersonId;
 
 /**
  * @static
@@ -56,11 +86,10 @@ export function getInstanceName(): void | string {
  *
  * @static
  * @async
- * @param {InstanceOptions} options - An object with options properties
+ * @param {InstanceOptions} options - A mandatory object with options properties
  * @returns {Promise<INSTANCE>} Returns the Instance object
  */
 export async function initInstance({
-    type = 'InstanceOptions', // eslint-disable-line @typescript-eslint/no-unused-vars
     email,
     secret,
     instanceName,
