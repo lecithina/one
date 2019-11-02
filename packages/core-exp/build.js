@@ -8,8 +8,10 @@
   no-console,
   require-jsdoc,
   no-sync,
-  @typescript-eslint/no-var-requires,
-  @typescript-eslint/no-use-before-define
+  @typescript-eslint/ban-ts-ignore,
+  @typescript-eslint/explicit-function-return-type,
+  @typescript-eslint/no-use-before-define,
+  @typescript-eslint/no-var-requires
  */
 
 /**
@@ -73,8 +75,10 @@ const BABEL_OPTS = {
                 strictMode: true
             }
         ],
-        '@babel/proposal-class-properties',
-        '@babel/proposal-object-rest-spread',
+        '@babel/plugin-proposal-class-properties',
+        '@babel/plugin-proposal-nullish-coalescing-operator',
+        '@babel/plugin-proposal-object-rest-spread',
+        '@babel/plugin-proposal-optional-chaining',
         '@babel/plugin-transform-runtime'
     ],
     comments: false,
@@ -112,7 +116,7 @@ Options:
   NOTE: The target can also be given in environment variable ONE_TARGET_PLATFORM
         Specifying a target platform as command line argument overrides the environment variable.
 
-  -m Choose the target module system. Default is CommonJS, other options are ES2015, 
+  -m Choose the target module system. Default is CommonJS, other options are ES2015,
      SystemJS and UMD (all names need to be without any capitalization).
 
   -t target directory Default is ./lib/
@@ -122,12 +126,12 @@ Options:
   -f relative/path/script.js
 
   Example for how to use it to build for the "node.js" target in a WebStorm watcher process that
-  watches source files for changes and calls build.js when it detects a change: 
+  watches source files for changes and calls build.js when it detects a change:
 
   Program:   build.js
   Arguments: -f $/FilePathRelativeToProjectRoot$ node
   File Type: "Javascript"
-  Scope: "Current File" (with any scope that contains more than one file build.js will be 
+  Scope: "Current File" (with any scope that contains more than one file build.js will be
          called for every file in that scope, even if only one file changed)
     `);
 }
@@ -192,7 +196,7 @@ function transform(code, options) {
     return new Promise((resolve, reject) => {
         // See https://babeljs.io/docs/en/babel-core
         // result: {code, map, ast}
-        babel.transform(code, options, (/** @type Error*/ err, /** @type object*/ result) => {
+        babel.transform(code, options, (/** @type {Error}*/ err, /** @type {object}*/ result) => {
             if (err) {
                 return reject(err);
             }
@@ -295,7 +299,7 @@ async function createDeclarationFiles(targetDir) {
     const origCode = await readFile(OneCoreTypesFile, 'utf8');
     const tmpCode = origCode.replace(
         /import {(.+)} from ['"][^'"]+['"];/g,
-        (_match, /** @type string */ p1, _offset, _string) => {
+        (_match, /** @type {string} */ p1, _offset, _string) => {
             const items = p1.replace(/ /g, '').split(',');
             return items.map(item => IMPORTED_TYPES[item]).join('\n');
         }
