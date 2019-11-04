@@ -23,18 +23,7 @@ const fs = require('fs');
 const {basename, dirname, join, sep} = require('path');
 const {execSync} = require('child_process');
 
-const {
-    chmod,
-    copyFile,
-    lstat,
-    mkdir,
-    rmdir,
-    readdir,
-    readFile,
-    writeFile,
-    rename,
-    unlink
-} = fs.promises;
+const {chmod, lstat, mkdir, rmdir, readdir, readFile, writeFile, rename, unlink} = fs.promises;
 
 // @ts-ignore
 const babel = require('@babel/core');
@@ -259,17 +248,11 @@ async function processAllFiles(srcDir, targetDir, system) {
         const stats = fs.statSync(join(srcDir, file));
 
         if (stats.isDirectory()) {
-            if (!file.includes('system') || file.includes('system-' + system)) {
+            if (file.includes('system-' + system)) {
                 await processAllFiles(join(srcDir, file), join(targetDir, file), system);
             }
         } else {
-            await transformAndWriteJsFile(
-                srcDir.endsWith('system-' + system)
-                    ? targetDir.replace('system-' + system, 'system')
-                    : targetDir,
-                srcDir,
-                file
-            );
+            await transformAndWriteJsFile(targetDir, srcDir, file);
         }
     }
 }
@@ -324,31 +307,13 @@ async function createDeclarationFiles(targetDir) {
     } finally {
         const system = getSystem();
 
-        // HACK ALERT
-        // In order to get the .d.ts files for the respective platform, i.e. the ones created
-        // from src/system-PLATFORM instead of src(system/ (the diretory with stub files) while
-        // continuing to write the build .js files into lib/system/ as originally intended and
-        // designed, when .d.ts files were created from the stub files in src/system/, we jump
-        // through some hoops below.
-
-        // Remove extraneous system folders, the target platform's code has been written to system/
+        // Remove extraneous system folders
         for (const p of Object.keys(PLATFORMS)) {
             if (p !== system) {
                 await deleteDirectory(join(targetDir, `system-${p}`));
             }
         }
 
-        const files = await readdir(join(targetDir, 'system'));
-        await Promise.all(
-            files
-                .filter(file => !file.endsWith('.d.ts') && !file.endsWith('.map'))
-                .map(file =>
-                    copyFile(
-                        join(targetDir, 'system', file),
-                        join(targetDir, `system-${system}`, file)
-                    )
-                )
-        );
         await deleteDirectory(join(targetDir, 'system'));
         await rename(join(targetDir, `system-${system}`), join(targetDir, 'system'));
     }
