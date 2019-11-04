@@ -21,8 +21,20 @@
 
 const fs = require('fs');
 const {basename, dirname, join, sep} = require('path');
-const {promisify} = require('util');
 const {execSync} = require('child_process');
+
+const {
+    chmod,
+    copyFile,
+    lstat,
+    mkdir,
+    rmdir,
+    readdir,
+    readFile,
+    writeFile,
+    rename,
+    unlink
+} = fs.promises;
 
 // @ts-ignore
 const babel = require('@babel/core');
@@ -85,15 +97,6 @@ const BABEL_OPTS = {
     filename: ''
 };
 
-const chmod = promisify(fs.chmod);
-const unlink = promisify(fs.unlink);
-const lstat = promisify(fs.lstat);
-const mkDir = promisify(fs.mkdir);
-const rmDir = promisify(fs.rmdir);
-const readDir = promisify(fs.readdir);
-const readFile = promisify(fs.readFile);
-const writeFile = promisify(fs.writeFile);
-
 /**
  * @returns {void}
  */
@@ -141,7 +144,7 @@ Options:
  * @returns {Promise<void>}
  */
 function mkDirExistOkay(dir) {
-    return mkDir(dir, {recursive: true}).catch(err => {
+    return mkdir(dir, {recursive: true}).catch(err => {
         if (err.code !== 'EEXIST') {
             throw err;
         }
@@ -172,7 +175,7 @@ async function deleteDirectory(dir) {
     let files;
 
     try {
-        files = await readDir(dir);
+        files = await readdir(dir);
     } catch (err) {
         if (err.code === 'ENOENT') {
             // Nothing to remove? That's okay!
@@ -184,7 +187,7 @@ async function deleteDirectory(dir) {
 
     await Promise.all(files.map(file => deleteFile(dir, file)));
 
-    await rmDir(dir);
+    await rmdir(dir);
 }
 
 /**
@@ -250,7 +253,7 @@ async function transformAndWriteJsFile(targetDir, srcDir, file) {
 async function processAllFiles(srcDir, targetDir, system) {
     console.log(`=> Processing directory ${srcDir}...`);
 
-    const files = await readDir(join(__dirname, srcDir));
+    const files = await readdir(join(__dirname, srcDir));
 
     for (const file of files) {
         const stats = fs.statSync(join(srcDir, file));
@@ -297,22 +300,21 @@ async function createDeclarationFiles(targetDir) {
     // interface definitions
     const OneCoreTypesFile = join(__dirname, '@OneCoreTypes.d.ts');
     const origCode = await readFile(OneCoreTypesFile, 'utf8');
-    const tmpCode = origCode.replace(
-        /import {(.+)} from ['"][^'"]+['"];/g,
-        (_match, /** @type {string} */ p1, _offset, _string) => {
-            const items = p1.replace(/ /g, '').split(',');
-            return items.map(item => IMPORTED_TYPES[item]).join('\n');
-        }
-    );
+    const tmpCode = origCode.replace(/import {(.+)} from ['"][^'"]+['"];/g, (
+        _match,
+        /** @type {string} */ p1,
+        _offset,
+        _string
+    ) => {
+        const items = p1.replace(/ /g, '').split(',');
+        return items.map(item => IMPORTED_TYPES[item]).join('\n');
+    });
     await writeFile(OneCoreTypesFile, tmpCode, {flag: 'w'});
 
     console.log('Calling tsc to create declaration and map files...');
 
     try {
-        execSync(
-            `tsc -p tsconfig.declarations.json --outDir ${targetDir}`,
-            {stdio: 'inherit'}
-        );
+        execSync(`tsc -p tsconfig.declarations.json --outDir ${targetDir}`, {stdio: 'inherit'});
     } catch (err) {
         console.error(
             '\ntsc failed with ' +
@@ -320,10 +322,35 @@ async function createDeclarationFiles(targetDir) {
                 '   ERRORS CAN BE IGNORED if the declaration files were creasted.\n'
         );
     } finally {
+        const system = getSystem();
+
+        // HACK ALERT
+        // In order to get the .d.ts files for the respective platform, i.e. the ones created
+        // from src/system-PLATFORM instead of src(system/ (the diretory with stub files) while
+        // continuing to write the build .js files into lib/system/ as originally intended and
+        // designed, when .d.ts files were created from the stub files in src/system/, we jump
+        // through some hoops below.
+
         // Remove extraneous system folders, the target platform's code has been written to system/
         for (const p of Object.keys(PLATFORMS)) {
-            await deleteDirectory(join(targetDir, `system-${p}`));
+            if (p !== system) {
+                await deleteDirectory(join(targetDir, `system-${p}`));
+            }
         }
+
+        const files = await readdir(join(targetDir, 'system'));
+        await Promise.all(
+            files
+                .filter(file => !file.endsWith('.d.ts') && !file.endsWith('.map'))
+                .map(file =>
+                    copyFile(
+                        join(targetDir, 'system', file),
+                        join(targetDir, `system-${system}`, file)
+                    )
+                )
+        );
+        await deleteDirectory(join(targetDir, 'system'));
+        await rename(join(targetDir, `system-${system}`), join(targetDir, 'system'));
     }
 
     // REVERT THE HACK and restore the original @OneCoreTypes.d.ts
