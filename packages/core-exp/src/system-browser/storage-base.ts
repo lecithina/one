@@ -140,6 +140,13 @@ function wipeStorageFn(): Promise<void> {
  * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @param {string} [name='OneDB')]
+ * @param {number} [nHashCharsForSubDirs=0] - In "object" storage, the first `n` characters of o
+ * files name - a hexadecimal SHA-256 hash string - are used to locate the file in a
+ * subdirectory of that name. For example, if a file name (hash) starts with "0fe123...." and
+ * n=2, then the file will be located not in directory `objects/` but in directory
+ * `objects/0f/`. This hierarchical storage option is only offered on *some* platforms. When
+ * this option has a number higher than 0 on a platform that does not support it an error is thrown.
+ * **On this platform (browser) this option is not supported.**
  * @returns {Promise<undefined>}
  * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
@@ -147,11 +154,16 @@ export function initStorage(
     instanceIdHash: SHA256IdHash<Instance>,
     _createIfMissing: boolean = false,
     wipeStorage: boolean = false,
-    name: string = 'OneDB'
+    name: string = 'OneDB',
+    nHashCharsForSubDirs: number = 0
 ): Promise<void> {
     return new Promise((resolve, reject) => {
         if (!isHash(instanceIdHash)) {
             throw createError('SB-INIT2');
+        }
+
+        if (nHashCharsForSubDirs > 0) {
+            throw createError('SB-INIT4', {nHashCharsForSubDirs});
         }
 
         // This initStorage() call is a re-initialization of the instance: First close the old
