@@ -26,7 +26,15 @@
  * Follow https://bugs.chromium.org/p/v8/issues/detail?id=9443
  */
 
-import {CLOB, HashTypes, Instance, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {
+    AnyObject,
+    CLOB,
+    HashTypes,
+    Instance,
+    OneObjectTypes,
+    SHA256Hash,
+    SHA256IdHash
+} from '@OneCoreTypes';
 import {constants, promises} from 'fs';
 import {join} from 'path';
 
@@ -37,7 +45,18 @@ import {getTypeFromMicrodata} from '../util/object';
 import {isHash} from '../util/type-checks';
 import {createCryptoHash} from './crypto-helpers';
 
-const {access, appendFile, mkdir, open, readFile, readdir, unlink, writeFile} = promises;
+const {
+    access,
+    appendFile,
+    lstat,
+    mkdir,
+    open,
+    readFile,
+    readdir,
+    rmdir,
+    unlink,
+    writeFile
+} = promises;
 
 /**
  * Points to the sub-directories used to store data. The initStorage() method sets the concrete
@@ -45,12 +64,41 @@ const {access, appendFile, mkdir, open, readFile, readdir, unlink, writeFile} = 
  * @private
  * @type {object}
  */
-const STORAGE_DIR: Record<string, string> = {
+const STORAGE_DIR: AnyObject = {
     objects: '',
     tmp: '',
     'reverse-maps': '',
     'version-maps': ''
 } as const;
+
+/**
+ * This is a somewhat arbitrary cutoff for the number of hash characters used to locate a
+ * subdirectory for the given object file. The absolute maximum maximum of course would be 64,
+ * which would give every single file its own directory. Since we pre-create all subdirectories
+ * and since having too many subdirectories with too few file in them makes no practical sense
+ * we place a practical limit. Note that since the first `SUBDIR_LVL` characters of each SHA-256
+ * hex hash string are used to locate the subdirectory the number of subdirectories is
+ * 16**SUBDIR_LVL. If the first 4 characters are used that will be 65,536 subdirectories. ANy
+ * value higher than that - the next one being 1,048,576 - is too much for all practical purposes.
+ * @see SUBDIR_LVL
+ * @private
+ * @type {number}
+ */
+const MAX_LEVELS = 4;
+
+/**
+ * This variable is set to the value of the initInstance() option property `nHashCharsForSubDirs`
+ * to remember it for this session.
+ * In "object" storage, the first `n` characters of o files name - a hexadecimal SHA-256 hash
+ * string - are used to locate the file in a subdirectory of that name. For example, if a file
+ * name (hash) starts with "0fe123...." and n=2, then the file will be located not in directory
+ * `objects/` but in directory objects/0f/`. This hierarchical storage option is only offered on
+ * *some* platforms.
+ * @see MAX_LEVELS
+ * @private
+ * @type {number}
+ */
+let SUBDIR_LVL = 0;
 
 /**
  * @static
@@ -67,45 +115,39 @@ export function getStorageDirForFileType(type: StorageDirTypes): string {
 }
 
 /**
- * This function removes temporary files created when receiving streaming data: We can't
- * calculate the files SHA-256 until we have it all but we must start storing it immediately. If
- * for whatever reason the file is not renamed to the SHA-256 of its contents it should be
- * removed since we don't know what to do with it and it has no function.
  * @private
  * @param {string} dir
- * @returns {Promise<undefined>}
+ * @param {string} file
+ * @returns {Promise<void>}
  */
-async function wipeFilesFromDir(dir: string): Promise<void> {
-    // See the note at the top about the use of .catch()
-    await readdir(dir)
-        .then(files =>
-            // Note that regardless of error all "fs.unlink" operations will run to completion
-            // (successful or not). The promise will be rejected by the first error though,
-            // while it won't be resolved until the last unlink() completes and not a single
-            // error was encountered.
-            Promise.all(files.map(file => unlink(join(STORAGE_DIR.tmp, file))))
-        )
-        .catch((err: NodeJS.ErrnoException) => {
-            throw createError('SB-WIPE', err);
-        });
+async function deleteFile(dir: string, file: string): Promise<void> {
+    const filePath = join(dir, file);
+    const stats = await lstat(filePath);
+
+    if (stats.isDirectory()) {
+        return deleteDirectory(filePath);
+    } else {
+        return unlink(filePath);
+    }
 }
 
 /**
  * @private
- * @param {...string} directories
- * @returns {Promise<undefined>}
+ * @param {string} dir
+ * @returns {Promise<void>}
  */
-async function mkDirs(...directories: string[]): Promise<void> {
-    // See the note at the top about the use of .catch()
-    await Promise.all(
-        directories.map(dir =>
-            mkdir(dir).catch((err: NodeJS.ErrnoException) => {
-                if (err.code !== 'EEXIST') {
-                    throw createError('SB-MKDIRS', err);
-                }
-            })
-        )
-    );
+async function deleteDirectory(dir: string): Promise<void> {
+    await readdir(dir)
+        .then(files => Promise.all(files.map(file => deleteFile(dir, file))))
+        .then(() => rmdir(dir))
+        .catch((err: NodeJS.ErrnoException) => {
+            if (err.code === 'ENOENT') {
+                // Nothing to remove? That's okay!
+                return;
+            } else {
+                throw createError('SB-WIPE', err);
+            }
+        });
 }
 
 /**
@@ -124,6 +166,57 @@ async function fileExists(file: string): Promise<boolean> {
 
             throw createError('SB-EXISTS', err);
         });
+}
+
+/**
+ * USES MODULE-LEVEL VARIABLE `STORAGE_DIR` (because all functions do anyway and are impure)
+ * @private
+ * @param {number} levels - The number from instanceInit property `nHashCharsForSubDirs` (see there)
+ * @returns {Promise<void>}
+ */
+async function createStorageDirs(levels: number): Promise<void> {
+    await Promise.all(
+        Object.values(STORAGE_DIR).map(dir =>
+            // See the note at the top about the use of .catch()
+            mkdir(dir, {recursive: true}).catch((err: NodeJS.ErrnoException) => {
+                if (err.code !== 'EEXIST') {
+                    throw createError('SB-MKDIRS', err);
+                }
+            })
+        )
+    );
+
+    // From here on it's only about the "objects" directory
+
+    if (levels === 0) {
+        return;
+    }
+
+    if (levels > MAX_LEVELS || levels < 0) {
+        throw createError('SB-CRLVL1', {max: MAX_LEVELS, val: levels});
+    }
+
+    SUBDIR_LVL = levels;
+
+    for (let i = 0; i < 16 ** levels; i++) {
+        // eslint-disable-next-line no-await-in-loop
+        await mkdir(join(STORAGE_DIR.objects, i.toString(16).padStart(levels, '0')));
+    }
+}
+
+/**
+ * This function is necessary because "objects" storage can be configured to have a variable
+ * number of sub directories to store hash-named object files in based on the first n characters
+ * of their hash (name). If this feature is not used then the path to the file is more simple.
+ * @private
+ * @param {string} filename
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {string}
+ */
+function normalizeFilename(filename: string, type: StorageDirTypes = 'objects'): string {
+    return type === 'objects' && SUBDIR_LVL > 0
+        ? join(STORAGE_DIR[type], filename.substring(0, SUBDIR_LVL), filename)
+        : join(STORAGE_DIR[type], filename);
 }
 
 /**
@@ -147,6 +240,11 @@ async function fileExists(file: string): Promise<boolean> {
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @param {string} [directory] - The directory, **independent of the platform always with "/" as
  * path component separator**
+ * @param {number} [nHashCharsForSubDirs=0] - In "object" storage, the first `n` characters of o
+ * files name - a hexadecimal SHA-256 hash string - are used to locate the file in a
+ * subdirectory of that name. For example, if a file name (hash) starts with "0fe123...." and
+ * n=2, then the file will be located not in directory `objects/` but in directory
+ * `objects/0f/`. This hierarchical storage option is only offered on *some* platforms.
  * @returns {Promise<undefined>}
  * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
@@ -154,7 +252,8 @@ export async function initStorage(
     instanceIdHash: SHA256IdHash<Instance>,
     createIfMissing: boolean = false,
     wipeStorage: boolean = false,
-    directory?: string
+    directory?: string,
+    nHashCharsForSubDirs: number = 0
 ): Promise<void> {
     if (directory === undefined) {
         throw createError('SB-INIT1');
@@ -167,11 +266,7 @@ export async function initStorage(
     // In case we get a slash-using path string, normalize for the current platform
     const normalizedBaseDir = join(...directory.split('/'));
 
-    const instanceExists = await fileExists(join(normalizedBaseDir, instanceIdHash));
-
-    if (!instanceExists && !createIfMissing) {
-        throw createError('SB-INIT3', {hash: instanceIdHash});
-    }
+    const instanceDir = join(normalizedBaseDir, instanceIdHash);
 
     // Prepend the given directory to the already chosen sub-directory names. The storage space
     // for BLOBs is shared across all instances, all others are per Instance ID hash.
@@ -179,16 +274,27 @@ export async function initStorage(
     // new object deliberately to avoid problems with other modules' imports of that
     // object reference.
     for (const key of Object.keys(STORAGE_DIR)) {
-        STORAGE_DIR[key] = join(normalizedBaseDir, instanceIdHash, key);
+        STORAGE_DIR[key] = join(instanceDir, key);
     }
 
-    // Only try to create the base directory but nothing else. The parent must exist.
-    await mkDirs(normalizedBaseDir);
-    await mkDirs(join(normalizedBaseDir, instanceIdHash));
-    await mkDirs(...Object.keys(STORAGE_DIR).map(key => STORAGE_DIR[key]));
+    const instanceExists = await fileExists(instanceDir);
 
-    if (wipeStorage) {
-        await Promise.all(Object.keys(STORAGE_DIR).map(key => wipeFilesFromDir(STORAGE_DIR[key])));
+    // Assumption: If the instance directory exists then the entire directory structure exists.
+    // There will be a crash if there is one missing, but that is okay - there is no way to
+    // deal with randomly missing essential files. If we dealt with such a problem silently we
+    // might miss an issue of accidental file deletion!
+
+    if (instanceExists && wipeStorage) {
+        await deleteDirectory(instanceDir);
+        await createStorageDirs(nHashCharsForSubDirs);
+    }
+
+    if (!instanceExists) {
+        if (!createIfMissing) {
+            throw createError('SB-INIT3', {hash: instanceIdHash});
+        }
+
+        await createStorageDirs(nHashCharsForSubDirs);
     }
 }
 
@@ -214,7 +320,7 @@ export async function readUTF8TextFile(
 
     // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
     // See the note at the top about the use of .catch()
-    return await readFile(join(STORAGE_DIR[type], filename), 'utf8').catch(
+    return await readFile(normalizeFilename(filename, type), 'utf8').catch(
         (err: NodeJS.ErrnoException) => {
             if (err.code === 'ENOENT') {
                 throw createError('SB-READ2', {name: 'FileNotFoundError', filename, type});
@@ -253,7 +359,7 @@ export async function writeUTF8TextFile(
 
     // Flag 'wx' - Like 'w' but fails if path exists
     // See the note at the top about the use of .catch()
-    return await writeFile(join(STORAGE_DIR[type], filename), contents, {flag: 'wx'})
+    return await writeFile(normalizeFilename(filename, type), contents, {flag: 'wx'})
         .then(() => CREATION_STATUS.NEW)
         .catch((err: NodeJS.ErrnoException) => {
             if (err.code === 'EEXIST') {
@@ -378,15 +484,13 @@ export async function getNCharacters(
     }
 
     // See the note at the top about the use of .catch()
-    const fd = await open(join(STORAGE_DIR.objects, filename), 'r').catch(
-        (err: NodeJS.ErrnoException) => {
-            if (err.code === 'EEXIST') {
-                throw createError('SB-GETN2', {name: 'FileNotFoundError', filename});
-            }
-
-            throw createError('SB-GETN3', err);
+    const fd = await open(normalizeFilename(filename), 'r').catch((err: NodeJS.ErrnoException) => {
+        if (err.code === 'EEXIST') {
+            throw createError('SB-GETN2', {name: 'FileNotFoundError', filename});
         }
-    );
+
+        throw createError('SB-GETN3', err);
+    });
 
     // See the note at the top about the use of .catch()
     const buf = await fd
@@ -423,7 +527,7 @@ export async function exists(
         throw createError('SB-EXISTS');
     }
 
-    return await fileExists(join(STORAGE_DIR[type], filename));
+    return await fileExists(normalizeFilename(filename, type));
 }
 
 /**

@@ -34,6 +34,12 @@ import {StorageDirTypes} from '../storage-base-common';
  * If this is a directory, **independent of the platform always use "/" as path component
  * separator here.** *(We have to be flexible handling paths we get from the system, but we have
  * to standardize the paths we use in our cross-platform code.)*
+ * @param {number} [nHashCharsForSubDirs=0] - In "object" storage, the first `n` characters of o
+ * files name - a hexadecimal SHA-256 hash string - are used to locate the file in a
+ * subdirectory of that name. For example, if a file name (hash) starts with "0fe123...." and
+ * n=2, then the file will be located not in directory `objects/` but in directory
+ * `objects/0f/`. This hierarchical storage option is only offered on *some* platforms. When
+ * this option has a number higher than 0 on a platform that does not support it an error is thrown.
  * @returns {Promise<undefined>}
  * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
@@ -41,7 +47,8 @@ export async function initStorage(
     instanceIdHash: SHA256IdHash<Instance>,
     createIfMissing: boolean = false,
     wipeStorage: boolean = false,
-    directory?: string
+    directory?: string,
+    nHashCharsForSubDirs: number = 0
 ): Promise<void> {
     throw createError('DUMMY');
 }

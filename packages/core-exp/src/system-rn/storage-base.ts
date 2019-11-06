@@ -126,6 +126,13 @@ async function wipeStorageFn(...directories: string[]): Promise<void> {
  * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @param {string} [directory='/storage/emulated/0/ONE/']
+ * @param {number} [nHashCharsForSubDirs=0] - In "object" storage, the first `n` characters of o
+ * files name - a hexadecimal SHA-256 hash string - are used to locate the file in a
+ * subdirectory of that name. For example, if a file name (hash) starts with "0fe123...." and
+ * n=2, then the file will be located not in directory `objects/` but in directory
+ * `objects/0f/`. This hierarchical storage option is only offered on *some* platforms. When
+ * this option has a number higher than 0 on a platform that does not support it an error is thrown.
+ * **On this platform (React-Native) this option is not supported.**
  * @returns {Promise<undefined>}
  * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
@@ -133,7 +140,8 @@ export async function initStorage(
     instanceIdHash: SHA256IdHash<Instance>,
     createIfMissing: boolean = false,
     wipeStorage: boolean = false,
-    directory: string = '/storage/emulated/0/ONE/'
+    directory: string = '/storage/emulated/0/ONE/',
+    nHashCharsForSubDirs: number = 0
 ): Promise<void> {
     if (directory === undefined) {
         throw createError('SB-INIT1');
@@ -141,6 +149,10 @@ export async function initStorage(
 
     if (!isHash(instanceIdHash)) {
         throw createError('SB-INIT2');
+    }
+
+    if (nHashCharsForSubDirs > 0) {
+        throw createError('SB-INIT4', {nHashCharsForSubDirs});
     }
 
     const instanceExists: boolean = await fileExists(directory + '/' + instanceIdHash);

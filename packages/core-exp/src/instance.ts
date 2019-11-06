@@ -26,8 +26,13 @@
  * where this ONE instances can store and read its objects. On browsers the name of the
  * IndexedDB database, if this is not set a default of "OneDB" is used. This option is
  * unused on mobile (react-native).
+ * @property {number} [nHashCharsForSubDirs] - In "object" storage, the first `n` characters of o
+ * files name - a hexadecimal SHA-256 hash string - are used to locate the file in a
+ * subdirectory of that name. For example, if a file name (hash) starts with "0fe123...." and
+ * n=2, then the file will be located not in directory `objects/` but in directory
+ * `objects/0f/`. This hierarchical storage option is only offered on *some* platforms. When
+ * this option has a number higher than 0 on a platform that does not support it an error is thrown.
  * @property {Recipe[]} [recipes] - An optional array of {@link Recipe} ONE objects
- * @property {Module[]} [modules] - An optional array of {@link Module} ONE objects
  */
 export interface InstanceOptions {
     email: string;
@@ -36,11 +41,11 @@ export interface InstanceOptions {
     createIfMissing?: boolean;
     wipeStorage?: boolean;
     directory?: string;
+    nHashCharsForSubDirs?: number;
     recipes?: ReadonlyArray<Recipe>;
-    modules?: ReadonlyArray<Module>;
 }
 
-import {Instance, Module, PersonId, Recipe} from '@OneCoreTypes';
+import {Instance, Person, Recipe} from '@OneCoreTypes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {
@@ -55,7 +60,7 @@ import {VERSION_UPDATES} from './storage-base-common';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {getObjectByIdHash} from './storage-versioned-objects';
 import {initStorage} from './system/storage-base';
-import {calculateIdHashOfObj} from './util/object';
+import {calculateHashOfObj, calculateIdHashOfObj} from './util/object';
 import {isObject} from './util/type-checks';
 
 const MessageBus = createMessageBus('instance');
@@ -63,7 +68,7 @@ const MessageBus = createMessageBus('instance');
 // GLOBAL INSTANCE VARIABLES
 // Remember these Instance object properties representing the running instance.
 let INSTANCE: undefined | Instance;
-let OWNER_ID: undefined | PersonId;
+let OWNER: undefined | Person;
 
 /**
  * @static
@@ -96,8 +101,8 @@ export async function initInstance({
     createIfMissing = false,
     wipeStorage = false,
     directory,
-    recipes = [],
-    modules = []
+    nHashCharsForSubDirs = 0,
+    recipes = []
 }: InstanceOptions): Promise<Instance> {
     // Our architecture is setup so that one Javascript runtime environment can run one
     // instance. It is not possible to have two different ONE instances in the same Javascript
@@ -110,7 +115,7 @@ export async function initInstance({
 
     // Used as ID-object to find or reference an existing Person object - or, if none exists,
     // the same object is used to create a minimal Person object.
-    OWNER_ID = {
+    OWNER = {
         type: 'Person',
         email
     };
@@ -126,12 +131,18 @@ export async function initInstance({
     const instanceIdHash = await calculateIdHashOfObj({
         type: 'Instance',
         name: instanceName,
-        ownerId: await calculateIdHashOfObj(OWNER_ID)
+        owner: await calculateHashOfObj(OWNER)
     });
 
     // Throws an error if createIfMissing is falsy and the instance (and its directories)
     // does not exist
-    await initStorage(instanceIdHash, createIfMissing, wipeStorage, directory);
+    await initStorage(
+        instanceIdHash,
+        createIfMissing,
+        wipeStorage,
+        directory,
+        nHashCharsForSubDirs
+    );
 
     try {
         // Attempt to load the *latest* version, ignore "file not found"
@@ -151,9 +162,8 @@ export async function initInstance({
                 versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
             },
             instanceName,
-            OWNER_ID,
-            recipes,
-            modules
+            OWNER,
+            recipes
         );
     }
 
@@ -258,7 +268,7 @@ export async function registerRecipes(
             versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
         },
         INSTANCE.name,
-        OWNER_ID,
+        OWNER,
         recipes
     );
 }
