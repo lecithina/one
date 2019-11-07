@@ -248,7 +248,7 @@ async function processAllFiles(srcDir, targetDir, system) {
         const stats = fs.statSync(join(srcDir, file));
 
         if (stats.isDirectory()) {
-            if (file.includes('system-' + system)) {
+            if (file.includes('system-' + system) || !file.startsWith('system')) {
                 await processAllFiles(join(srcDir, file), join(targetDir, file), system);
             }
         } else {
