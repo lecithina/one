@@ -41,6 +41,7 @@ import {join} from 'path';
 import {createError} from '../errors';
 import {FileCreation, FileCreationStatus} from '../storage';
 import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
+import {flat} from '../util/function';
 import {getTypeFromMicrodata} from '../util/object';
 import {isHash} from '../util/type-checks';
 import {createCryptoHash} from './crypto-helpers';
@@ -537,9 +538,26 @@ export async function exists(
  */
 export async function listAllObjectHashes(): Promise<SHA256Hash<HashTypes>[]> {
     // See the note at the top about the use of .catch()
-    return (await readdir(STORAGE_DIR.objects).catch((err: NodeJS.ErrnoException) => {
+
+    if (SUBDIR_LVL === 0) {
+        return (await readdir(STORAGE_DIR.objects).catch((err: NodeJS.ErrnoException) => {
+            throw createError('SB-LH', err);
+        })) as SHA256Hash<HashTypes>[];
+    }
+
+    const subdirs = await readdir(STORAGE_DIR.objects).catch((err: NodeJS.ErrnoException) => {
         throw createError('SB-LH', err);
-    })) as SHA256Hash<HashTypes>[];
+    });
+
+    const files = await Promise.all(
+        subdirs.map(subdir =>
+            readdir(join(STORAGE_DIR.objects, subdir)).catch((err: NodeJS.ErrnoException) => {
+                throw createError('SB-LH', err);
+            })
+        )
+    );
+
+    return flat(files) as SHA256Hash<HashTypes>[];
 }
 
 /**
