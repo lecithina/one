@@ -41,7 +41,7 @@ import {
 import {createEventSource} from '../util/one-event-source';
 import {createTrackingPromise} from '../util/promise';
 import {isString} from '../util/type-checks';
-import {getStorageDirForFileType} from './storage-base';
+import {getStorageDirForFileType, normalizeFilename} from './storage-base';
 import {deleteFile} from './storage-base-delete-file';
 
 const {rename, stat, unlink} = promises;
@@ -76,7 +76,7 @@ async function moveFromTempToObjectSpace(
     }
 
     const oldWithPath = join(getStorageDirForFileType('tmp'), oldName);
-    const newWithPath = join(getStorageDirForFileType('objects'), newName);
+    const newWithPath = join(normalizeFilename(newName));
 
     // If renaming fails because the file already exists we delete the temporary file. The
     // context is the fact that ONE stores files under the SHA-256 of their contents, so if
@@ -146,7 +146,7 @@ export function createFileReadStream(
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
     encoding?: undefined | 'base64' | 'utf8'
-): SimpleReadStream<undefined | 'base64' | 'utf8'>;
+): SimpleReadStream;
 
 /**
  * @static
@@ -178,7 +178,7 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
     }
 
     // node.js default highWaterMark of 64 kb; autoClose default: true
-    const stream = createReadStream(join(getStorageDirForFileType('objects'), hash), {encoding});
+    const stream = createReadStream(join(normalizeFilename(hash)), {encoding});
 
     const streamTracker = createTrackingPromise<void>();
     const onDataEvents = createEventSource<E extends undefined ? ArrayBuffer : string>();
@@ -260,9 +260,7 @@ export function createFileWriteStream(): SimpleWriteStream<undefined>;
 export function createFileWriteStream(encoding: undefined): SimpleWriteStream<undefined>;
 export function createFileWriteStream(encoding: 'base64'): SimpleWriteStream<'base64'>;
 export function createFileWriteStream(encoding: 'utf8'): SimpleWriteStream<'utf8'>;
-export function createFileWriteStream(
-    encoding?: undefined | 'base64' | 'utf8'
-): SimpleWriteStream<undefined | 'base64' | 'utf8'>;
+export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream;
 
 /**
  * This method should not be called directly except for through the Plan, which wraps it to

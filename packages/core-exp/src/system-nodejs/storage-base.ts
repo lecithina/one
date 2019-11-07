@@ -209,12 +209,13 @@ async function createStorageDirs(levels: number): Promise<void> {
  * This function is necessary because "objects" storage can be configured to have a variable
  * number of sub directories to store hash-named object files in based on the first n characters
  * of their hash (name). If this feature is not used then the path to the file is more simple.
- * @private
+ * @static
+ * @async
  * @param {string} filename
  * @param {StorageDirTypes} [type='objects']
  * @returns {string}
  */
-function normalizeFilename(filename: string, type: StorageDirTypes = 'objects'): string {
+export function normalizeFilename(filename: string, type: StorageDirTypes = 'objects'): string {
     return type === 'objects' && SUBDIR_LVL > 0
         ? join(STORAGE_DIR[type], filename.substring(0, SUBDIR_LVL), filename)
         : join(STORAGE_DIR[type], filename);
@@ -278,12 +279,11 @@ export async function initStorage(
         STORAGE_DIR[key] = join(instanceDir, key);
     }
 
-    const instanceExists = await fileExists(instanceDir);
-
     // Assumption: If the instance directory exists then the entire directory structure exists.
     // There will be a crash if there is one missing, but that is okay - there is no way to
     // deal with randomly missing essential files. If we dealt with such a problem silently we
     // might miss an issue of accidental file deletion!
+    const instanceExists = await fileExists(instanceDir);
 
     if (instanceExists && wipeStorage) {
         await deleteDirectory(instanceDir);
