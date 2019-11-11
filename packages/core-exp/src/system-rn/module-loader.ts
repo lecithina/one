@@ -26,7 +26,7 @@ export function systemLoader(name: string): unknown | Promise<unknown> {
     // That is why it's needed to statically require the ONE core modules.
     // For further information, check the following github issue.
     // https://github.com/facebook/react-native/issues/6391
-    switch (name) {
+    switch (name.endsWith('.js') ? name : name + '.js') {
         case './access.js': {
             return require('../access.js');
         }

@@ -58,7 +58,7 @@ async function emptyChum() {
     chumName: 'MochaTest',
     localInstanceName: Conf.bob.instance.name,
     remoteInstanceName: Conf.alice.instance.name,
-    personIdForAuthAtRemote: await (0, _object.calculateIdHashOfObj)(Conf.bob.person),
+    personForAuthAtRemote: await (0, _object.calculateHashOfObj)(Conf.bob.person),
     secretForAuthAtRemote: Conf.bob.person.secret,
     getStopFunction: ignore => undefined,
     keepRunning: false
@@ -78,7 +78,7 @@ async function onGoingChum() {
     chumName: 'MochaTest',
     localInstanceName: Conf.bob.instance.name,
     remoteInstanceName: Conf.alice.instance.name,
-    personIdForAuthAtRemote: await (0, _object.calculateIdHashOfObj)(Conf.bob.person),
+    personForAuthAtRemote: await (0, _object.calculateHashOfObj)(Conf.bob.person),
     secretForAuthAtRemote: Conf.bob.person.secret,
     getStopFunction: ignore => undefined,
     keepRunning: true,

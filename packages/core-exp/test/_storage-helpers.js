@@ -122,7 +122,7 @@ function createCodeModule(name, code) {
   });
 }
 
-async function init(email = 'test@test.com', instanceName = 'test', dbKey = defaultDbName, createIfMissing = true, addTypes = true, deleteDb = true) {
+async function init(email = 'test@test.com', instanceName = 'test', dbKey = defaultDbName, addTypes = true, deleteDb = true) {
   if (deleteDb) {
     await module.exports.deleteTestDB(dbKey);
   }
@@ -132,8 +132,7 @@ async function init(email = 'test@test.com', instanceName = 'test', dbKey = defa
     secret: '',
     instanceName,
     directory: isBrowser ? dbKey : 'test/' + dbKey,
-    wipeStorage: deleteDb,
-    createIfMissing
+    wipeStorage: deleteDb
   });
 
   if (addTypes) {

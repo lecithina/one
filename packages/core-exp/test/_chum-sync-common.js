@@ -11,8 +11,6 @@ exports.FUNCTION = void 0;
 
 var _storage = require("../lib/storage");
 
-var CryptoHelpers = require("../lib/system/crypto-helpers");
-
 var _typeChecks = require("../lib/util/type-checks");
 
 const FUNCTION = {
@@ -52,7 +50,7 @@ async function createObj(object, policy = _storage.VERSION_UPDATES.NONE_IF_LATES
   }, object);
 }
 
-async function getConfiguration() {
+function getConfiguration() {
   return {
     testConnection: {
       host: '127.0.0.1',
@@ -61,9 +59,7 @@ async function getConfiguration() {
     alice: {
       person: {
         type: 'Person',
-        email: 'alice@mail.com',
-        name: 'Alice',
-        secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
+        email: 'alice@mail.com'
       },
       instance: {
         type: 'Instance',
@@ -72,16 +68,13 @@ async function getConfiguration() {
       initialDataObj: {
         email: 'alice@mail.com',
         instanceName: 'MainAlice',
-        directory: 'Alice',
-        createIfMissing: true
+        directory: 'Alice'
       }
     },
     bob: {
       person: {
         type: 'Person',
-        email: 'bob@mail.com',
-        name: 'Bob',
-        secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
+        email: 'bob@mail.com'
       },
       instance: {
         type: 'Instance',
@@ -90,8 +83,7 @@ async function getConfiguration() {
       initialDataObj: {
         email: 'bob@mail.com',
         instanceName: 'MainBob',
-        directory: 'Bob',
-        createIfMissing: true
+        directory: 'Bob'
       }
     }
   };

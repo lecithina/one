@@ -76,7 +76,7 @@ function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
 
 describe('Storage base test', () => {
     before(() => StorageTestInit.init());
-    after(() => StorageTestInit.deleteTestDB());
+    // after(() => StorageTestInit.deleteTestDB());
 
     it('should create 2x4 FIRST-RUN bootstrap files', async () => {
         const owner: Person = {
@@ -85,19 +85,18 @@ describe('Storage base test', () => {
         };
 
         // 4 objects for Person (includes Plan, and version map)
-        const ownerIdHash = await calculateIdHashOfObj(owner);
         const ownerHash = await calculateHashOfObj(owner);
 
         // 4 objects for Instance (includes Plan, and version map)
         const instanceIdHash = await calculateIdHashOfObj({
             type: 'Instance',
-            ownerId: ownerIdHash,
+            owner: ownerHash,
             name: 'test'
         });
 
         const planHash = await calculatePlanHash({
             type: 'Plan',
-            parameters: '["test",{"email":"test@test.com","type":"Person"},[],[]]',
+            parameters: '["test",{"email":"test@test.com","type":"Person"},[]]',
             moduleName: '@one/instance-updater'
         });
 
@@ -113,27 +112,20 @@ describe('Storage base test', () => {
         //     .map((obj, index) => [allStartupFiles[index], obj])
         // );
 
-        const ownerObjVersionMap = await getAllVersionMapEntries(ownerIdHash);
         const instanceObjVersionMap = await getAllVersionMapEntries(instanceIdHash);
-        const ownerObj = await getObjectWithType(ownerObjVersionMap[0].hash, 'Person');
+        const ownerObj = await getObjectWithType(ownerHash, 'Person');
         const instanceObj = await getObjectWithType(instanceObjVersionMap[0].hash, 'Instance');
 
         // Base 64 character set: https://tools.ietf.org/html/rfc4648#section-4
         expect(instanceObj.publicKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
-        expect(instanceObj.secretKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
+        // expect(instanceObj.secretKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
         expect(instanceObj.publicSignKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
-        expect(instanceObj.secretSignKey).to.match(/^[A-Za-z0-9+/]{86}==$/);
+        // expect(instanceObj.secretSignKey).to.match(/^[A-Za-z0-9+/]{86}==$/);
 
         const planObj = await getObjectWithType(planHash, 'Plan');
 
-        const ownerTimestamp = ownerObjVersionMap[0].timestamp;
         const instanceTimestamp = instanceObjVersionMap[0].timestamp;
-        expect(typeof ownerTimestamp).to.equal('number');
         expect(typeof instanceTimestamp).to.equal('number');
-
-        expect(ownerObjVersionMap).to.deep.equal([
-            {timestamp: ownerTimestamp, planHash, hash: ownerHash}
-        ]);
 
         expect(instanceObjVersionMap).to.deep.equal([
             {
@@ -142,11 +134,9 @@ describe('Storage base test', () => {
                 hash: await calculateHashOfObj({
                     type: 'Instance',
                     name: 'test',
-                    ownerId: ownerIdHash,
+                    owner: ownerHash,
                     publicKey: instanceObj.publicKey,
-                    secretKey: instanceObj.secretKey,
                     publicSignKey: instanceObj.publicSignKey,
-                    secretSignKey: instanceObj.secretSignKey,
                     recipe: [],
                     module: []
                 })
@@ -161,12 +151,10 @@ describe('Storage base test', () => {
         // We don't know the exact timestamp, checking for "number" should be enough
         expect(typeof planObj.startTime).to.equal('number');
         expect(typeof planObj.endTime).to.equal('number');
-        expect(typeof planObj.object![0].timestamp).to.equal('number');
-        expect(typeof planObj.object![1].timestamp).to.equal('number');
 
         // Plan property "object" is a list sorted alphabetically, so sequence depends on the
         // hash (string) at the start of the microdata string of each object
-        const seq1 = (instanceObjVersionMap[0].hash as string) < ownerObjVersionMap[0].hash;
+        const seq1 = (instanceObjVersionMap[0].hash as string) < ownerHash;
         const objLink1 = {
             reference: instanceObjVersionMap[0].hash,
             type: 'Instance',
@@ -175,22 +163,20 @@ describe('Storage base test', () => {
             timestamp: planObj.object![seq1 ? 0 : 1].timestamp
         };
         const objLink2 = {
-            reference: ownerObjVersionMap[0].hash,
+            reference: ownerHash,
             type: 'Person',
-            status: 'new',
-            idHash: ownerIdHash,
-            timestamp: planObj.object![seq1 ? 1 : 0].timestamp
+            status: 'new'
         };
 
         expect(planObj).to.deep.equal({
             type: 'Plan',
-            parameters: '["test",{"email":"test@test.com","type":"Person"},[],[]]',
+            parameters: '["test",{"email":"test@test.com","type":"Person"},[]]',
             moduleName: '@one/instance-updater',
             startTime: planObj.startTime, // i.e. no check - unpredictable value
             endTime: planObj.endTime, // i.e. no check - unpredictable value
             object: seq1 ? [objLink1, objLink2] : [objLink2, objLink1],
             errors: [],
-            returns: [instanceObjVersionMap[0].hash, ownerObjVersionMap[0].hash]
+            returns: [instanceObjVersionMap[0].hash]
         });
         // VersionMap and Plan objects are FIXED HASH, so the unpredictable final Plan properties
         // startTime, endTime and object creation results don't matter
@@ -198,12 +184,11 @@ describe('Storage base test', () => {
             [
                 '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b',
                 instanceObjVersionMap[0].hash,
-                'f7614ff1cace385952995a773f7af3410241315d8d8871ba0c5e20a7b8be0836'
+                'c082310ab42281bf38e0056820807257c0f3cd622bf3906ce30d3ef8dd5191ac'
             ].sort()
         );
         expect((await StorageBase.listAllIdHashes()).sort()).to.deep.equal([
-            '7ebe2f5c338dfa407de786081a77bfe139c82fd2418336bb795bf8e7336bc175',
-            'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' // Y
+            'af18471f75a4d79803504c17762dd3cc058a108a3110cf80d2ba629c582e38fc'
         ]);
     });
 
@@ -293,12 +278,12 @@ describe('Storage base test', () => {
             ]
         });
 
-        const person1Result = await WriteStorage.storeVersionedObject({
+        const person1Result = await WriteStorage.storeUnversionedObject({
             type: 'Person',
             email: 'winfried@mail.com'
         });
 
-        const person2Result = await WriteStorage.storeVersionedObject({
+        const person2Result = await WriteStorage.storeUnversionedObject({
             type: 'Person',
             email: 'manfred@nowhere.org'
         });
@@ -306,8 +291,8 @@ describe('Storage base test', () => {
         const versionedResult = await WriteStorage.storeVersionedObject({
             type: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com',
-            from: [person1Result.idHash],
-            to: [person1Result.idHash, person2Result.idHash],
+            from: [person1Result.hash],
+            to: [person1Result.hash, person2Result.hash],
             subject: 'Zwei Anhänge',
             date: 1438418318001,
             attachment: [blobResult.hash]
@@ -540,24 +525,29 @@ describe('Storage base test', () => {
     });
 
     it('should create 5 versions of a Person object and get objects by ID-object', async () => {
-        const testPersonIdObj: Person = {
-            type: 'Person',
-            email: 'tester@demo.com'
+        const testObj: OneTest$Email = {
+            type: 'OneTest$Email',
+            messageID: 'randomMsgId@email',
+            date: 1573296835671,
+            subject: 'Subject line'
         };
 
-        // All objects have the same ID object!
         const testObjects = [
-            testPersonIdObj,
-            Object.assign({}, testPersonIdObj),
-            Object.assign({}, testPersonIdObj),
-            Object.assign({}, testPersonIdObj),
-            Object.assign({}, testPersonIdObj)
+            testObj,
+            Object.assign({}, testObj),
+            Object.assign({}, testObj),
+            Object.assign({}, testObj),
+            Object.assign({}, testObj)
         ];
 
-        testObjects[1].name = 'Franz I: Xaver';
-        testObjects[2].name = 'Franz II. Xaver';
-        testObjects[3].name = 'Franz III. Xaver';
-        testObjects[4].name = 'Franz IV. Xaver';
+        testObjects[1].date = 1573296835682;
+        testObjects[1].subject = 'Subject line 2';
+        testObjects[2].date = 1573296835711;
+        testObjects[1].subject = 'Subject line 3';
+        testObjects[3].date = 1573296835852;
+        testObjects[1].subject = 'Subject line 4';
+        testObjects[4].date = 1573296835983;
+        testObjects[1].subject = 'Subject line 5';
 
         await Promise.all(
             testObjects.map(obj =>
@@ -615,11 +605,15 @@ describe('Storage base test', () => {
         }
     });
 
+    // Disabled: This behavior currently is disabled and you get a "Plan already running" error.
+    // It would be a "business decision" to let developers write sloppy code that starts the
+    // same Plan twice.
     it.skip('should handle the same Plan being started more than once simultaneously', async () => {
-        const obj: Person = {
-            type: 'Person',
-            email: 'otherGuy@demo.com',
-            name: 'Other Guy'
+        const obj: OneTest$Email = {
+            type: 'OneTest$Email',
+            messageID: 'randomMsgId-1@email',
+            date: 1573296835671,
+            subject: 'Subject line'
         };
 
         await Promise.all([
@@ -645,10 +639,11 @@ describe('Storage base test', () => {
 
     // Default - no options: "ALWAYS"
     it('should create new version map entry when returning existing Plan', async () => {
-        const obj: Person = {
-            type: 'Person',
-            email: 'different_guy@demo.com',
-            name: 'Different Guy'
+        const obj: OneTest$Email = {
+            type: 'OneTest$Email',
+            messageID: 'randomMsgId-2@email',
+            date: 1573296838682,
+            subject: 'Subject line for test'
         };
 
         await createSingleObjectThroughPurePlan({module: '@one/identity'}, obj);
@@ -676,10 +671,11 @@ describe('Storage base test', () => {
 
     it('should always create a version map entry for new objects even when the policy is "NONE"', async () => {
         // TEST 1: a completely new object (ID object is new)
-        const obj1: Person = {
-            type: 'Person',
-            email: 'very_different_guy@demo.com',
-            name: 'Very Different Guy'
+        const obj1: OneTest$Email = {
+            type: 'OneTest$Email',
+            messageID: 'randomMsgId-3@email',
+            date: 1573296838682,
+            subject: 'Subject line for test'
         };
 
         const obj1Result = await createSingleObjectThroughPurePlan(
@@ -691,10 +687,11 @@ describe('Storage base test', () => {
         );
 
         // TEST 2: a new object for an existing ID object
-        const obj2 = {
-            type: 'Person',
-            email: 'very_different_guy@demo.com',
-            name: 'Different Name Same Guy'
+        const obj2: OneTest$Email = {
+            type: 'OneTest$Email',
+            messageID: 'randomMsgId-3@email',
+            date: 1573296838891,
+            subject: 'Subject line for the test'
         };
 
         const obj2Result = await createSingleObjectThroughPurePlan(
@@ -723,17 +720,22 @@ describe('Storage base test', () => {
 
         // PLAN #1
         // Create a starting point for the tests so that the object already exists
-        const obj1: Person = {
-            type: 'Person',
-            email: 'versionMapPoliciesTest@demo.com',
-            name: 'The Name'
+        const obj1: OneTest$Email = {
+            type: 'OneTest$Email',
+            messageID: 'randomMsgId-4@email',
+            date: 1573296848781,
+            subject: 'Subject line for test'
         };
+
         const obj1Result = await createSingleObjectThroughPurePlan({module: '@one/identity'}, obj1);
 
         // PLAN #2
         // Create a second version so that there are two different versions so that the last
         // version is not the only one
-        const obj2: Person = Object.assign({}, obj1, {name: 'The Other Name'});
+        const obj2: OneTest$Email = Object.assign({}, obj1, {
+            date: 1573296853321,
+            subject: 'New subject line for test'
+        });
         const obj2Result = await createSingleObjectThroughPurePlan({module: '@one/identity'}, obj2);
 
         // Check the precondition
@@ -845,11 +847,12 @@ describe('Storage base test', () => {
 
 const createRandomString = require('@one/system/crypto-helpers.js').createRandomString;
 
-module.exports.createObjects = async function (WriteStorage, name) {
+module.exports.createObjects = async function (WriteStorage, subject) {
     return WriteStorage.storeVersionedObject({
-        type: 'Person',
-        email: await createRandomString(15) + '@' + await createRandomString(15) + '.com',
-        name
+        type: 'OneTest$Email',
+        messageID: await createRandomString(15) + '@' + await createRandomString(15),
+        date: 1573296835671,
+        subject: subject
     });
 };
 `;
@@ -874,10 +877,10 @@ module.exports.createObjects = async function (WriteStorage, name) {
             'Guy'
         );
 
-        expect(planResult.obj.type).to.equal('Person');
-        expect(typeof planResult.obj.email).to.equal('string');
-        expect(planResult.obj.email.length).to.equal(35);
-        expect(planResult.obj.name).to.equal('Guy');
+        expect(planResult.obj.type).to.equal('OneTest$Email');
+        expect(typeof planResult.obj.messageID).to.equal('string');
+        expect(planResult.obj.messageID.length).to.equal(31);
+        expect(planResult.obj.subject).to.equal('Guy');
         expect(isHash(planResult.hash)).to.be.true;
         expect(isHash(planResult.idHash)).to.be.true;
         expect(planResult.status).to.equal('new');
@@ -888,28 +891,22 @@ module.exports.createObjects = async function (WriteStorage, name) {
         const moduleCodeForCrashingPlan =
             '"use strict;"\nmodule.exports.createObjects = ' +
             async function(WriteStorage: WriteStorageApi) {
-                const fromPersonResult: VersionedObjectResult<
-                    Person
-                > = await WriteStorage.storeVersionedObject({
+                const fromPersonResult = await WriteStorage.storeUnversionedObject({
                     type: 'Person',
-                    email: 'from@plan.com',
-                    name: 'Mr. From'
+                    email: 'from@plan.com'
                 });
 
-                const toPersonResult: VersionedObjectResult<
-                    Person
-                > = await WriteStorage.storeVersionedObject({
+                const toPersonResult = await WriteStorage.storeUnversionedObject({
                     type: 'Person',
-                    email: 'to@plan.com',
-                    name: 'Mr. To'
+                    email: 'to@plan.com'
                 });
 
                 /* ignore result */
                 await WriteStorage.storeVersionedObject({
                     type: 'OneTest$Email',
                     messageID: 'xyz123.123@plan.com',
-                    from: [fromPersonResult.idHash],
-                    to: [toPersonResult.idHash],
+                    from: [fromPersonResult.hash],
+                    to: [toPersonResult.hash],
                     subject: 'Rollback Plan',
                     date: 1438418318001
                 });
@@ -927,18 +924,6 @@ module.exports.createObjects = async function (WriteStorage, name) {
         expect(result.obj.requires!.length).to.equal(0);
         expect(result.obj.code).to.equal(
             await CryptoHelpers.createCryptoHash(moduleCodeForCrashingPlan)
-        );
-
-        // Let one of the Person objects in the test already exist, so that the rollback
-        // only removes the latest version but not all of them. This ensures that the new
-        // version map _entry_ is removed but not the entire map.
-        await createSingleObjectThroughPurePlan(
-            {module: '@one/identity'},
-            {
-                type: 'Person',
-                email: 'from@plan.com',
-                name: 'First Version of Mr. From'
-            }
         );
 
         const filesBeforePlan = new Set(await StorageBase.listAllObjectHashes());
@@ -974,8 +959,7 @@ module.exports.createObjects = async function (WriteStorage, name) {
         // - 2 Person
         expect(filesAfterPlan.size).to.equal(3);
         // - 1 version map for new Email
-        // - 1 version map for new Person (the other one already existed)
-        expect(versionMapsAfterPlan.size).to.equal(2);
+        expect(versionMapsAfterPlan.size).to.equal(1);
         // - 2 reverse maps for Person => Email
         expect(reverseMapsAfterPlan.size).to.equal(2);
     });
@@ -985,7 +969,6 @@ module.exports.createObjects = async function (WriteStorage, name) {
             'test@test.com', // email (Person, owner)
             'test', // instanceName (Instance)
             'testDb', // dbKey (directory)
-            true, // createIfMissing
             false, // addTypes
             true // deleteDb
         );
@@ -995,7 +978,8 @@ module.exports.createObjects = async function (WriteStorage, name) {
         expect(instanceObj1.obj.module.length).to.equal(0);
 
         const r1 = await registerRecipes(TEST_RECIPES);
-        expect(r1.length).to.equal(TEST_RECIPES.length + 1);
+        expect(r1.obj.type).to.equal('Instance');
+        expect(r1.obj.recipe.length).to.equal(TEST_RECIPES.length);
 
         const instanceObj2 = await getObjectByIdObj(instanceObjInitial);
         expect(instanceObj2.obj.recipe.length).to.equal(TEST_RECIPES.length);
@@ -1007,7 +991,6 @@ module.exports.createObjects = async function (WriteStorage, name) {
             'test@test.com',
             'test',
             'testDb',
-            false, // NO "CREATE IF MISSING"
             false, // NO ADDING OF TEST TYPES (must come from the instance)
             false // NO DATABASE DELETION
         );

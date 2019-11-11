@@ -200,7 +200,7 @@ import {
 } from '@OneCoreTypes';
 import {createError} from './errors';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
-import {getHashLinkTypefromRule} from './object-to-microdata';
+import {getHashLinkTypeFromRule} from './object-to-microdata';
 import {MICRODATA_START} from './util/object';
 import {isHash, isString} from './util/type-checks';
 
@@ -362,7 +362,7 @@ export function parseValue(rule: RecipeRule, CONTEXT: ParseContext): unknown {
     let endStr: string;
     let startStrLen: number;
 
-    const hashLinkType = getHashLinkTypefromRule(rule);
+    const hashLinkType = getHashLinkTypeFromRule(rule);
 
     if (hashLinkType) {
         startStr = `<a itemprop="${rule.itemprop}" data-type="${hashLinkType}" href="`;
@@ -603,7 +603,7 @@ function parseHeaderMain<K extends OneObjectTypeNames>(
  * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
  * @param {ParseContext} CONTEXT
- * @returns {void|OneObjectTypeNames}
+ * @returns {undefined|OneObjectTypeNames}
  * @throws {Error}
  */
 function parseInnerHeader<K extends OneObjectTypeNames>(
@@ -728,7 +728,7 @@ function parseObjectMain<K extends OneObjectTypeNames>(
  * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
  * @param {ParseContext} CONTEXT
- * @returns {void|OneObjectTypes}
+ * @returns {undefined|OneObjectTypes}
  */
 export function parseInnerObject<K extends OneObjectTypeNames>(
     expectedType: Set<K | '*'>,
@@ -767,7 +767,7 @@ export function parseInnerObject<K extends OneObjectTypeNames>(
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {ParseContext} CONTEXT
- * @returns {void|OneObjectTypes}
+ * @returns {undefined|OneObjectTypes}
  * @throws {Error}
  */
 export function parseObject(

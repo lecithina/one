@@ -30,15 +30,15 @@ import * as StorageTestInit from './_storage-helpers';
  * @returns {Promise<Array<*>>}
  */
 async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
-    const p1 = await WriteStorage.storeVersionedObject({
+    const p1 = await WriteStorage.storeUnversionedObject({
         type: 'Person',
         email: 'Asomeone@somewhere.org'
     });
-    const p2 = await WriteStorage.storeVersionedObject({
+    const p2 = await WriteStorage.storeUnversionedObject({
         type: 'Person',
         email: 'Bsomeother@someother.com'
     });
-    const p3 = await WriteStorage.storeVersionedObject({
+    const p3 = await WriteStorage.storeUnversionedObject({
         type: 'Person',
         email: 'Cyetanother@somewhereelse.com'
     });
@@ -46,8 +46,8 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
     const v1 = await WriteStorage.storeVersionedObject({
         type: 'OneTest$Email',
         messageID: 'dummy-123.123@dummy.com',
-        from: [p1.idHash],
-        to: [p2.idHash, p3.idHash],
+        from: [p1.hash],
+        to: [p2.hash, p3.hash],
         subject: 'Dummy email',
         date: 1438418318011
     });
@@ -56,12 +56,9 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
     const v2 = await WriteStorage.storeVersionedObject({
         type: 'Instance',
         name: 'Instance Name',
-        ownerId: p1.idHash,
+        owner: p1.hash,
         publicKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
-        secretKey: 'tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24=',
         publicSignKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
-        secretSignKey:
-            'tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24==',
         recipe: [],
         module: []
     });
@@ -76,7 +73,7 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
     const r1 = await WriteStorage.storeVersionedObject({
         type: 'OneTest$VersionedReferenceTest',
         name: 'Test',
-        versionedRef: [p1.hash, p2.hash, p3.hash]
+        unversionedRef: [p1.hash, p2.hash, p3.hash]
     });
 
     const nestedIdPropName1 = await WriteStorage.storeVersionedObject({
@@ -116,9 +113,9 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
 
 describe('Microdata to ID-hash tests', () => {
     let testObjs: [
-        VersionedObjectResult<Person>,
-        VersionedObjectResult<Person>,
-        VersionedObjectResult<Person>,
+        UnversionedObjectResult<Person>,
+        UnversionedObjectResult<Person>,
+        UnversionedObjectResult<Person>,
         VersionedObjectResult<OneTest$Email>,
         VersionedObjectResult<Instance>,
         VersionedObjectResult<OneTest$TestVersioned>,
@@ -157,22 +154,26 @@ describe('Microdata to ID-hash tests', () => {
         const idHashOrig = [];
         const idHashToTest = [];
 
-        for (let i = 0; i < testObjs.length - 1; i++) {
+        // EXCLUDE the unversioned objects at the beginning and at the end of the array by
+        // choosing the indices appropriately
+        for (let i = 3; i < testObjs.length - 1; i++) {
             // WE CANNOT USE testObjs[i].idHash - storeVersionedObject uses the function being
             // tested!
             idHashOrig[i] = await ObjectUtils.calculateIdHashOfObj(testObjs[i].obj as any);
 
             // These are the hashes from the tested module
-            idHashToTest[i] = await MicrodataToIdHash.calculateIdHash(testObjs[i]
-                .hash as SHA256Hash<any>);
+            idHashToTest[i] = await MicrodataToIdHash.calculateIdHash(
+                testObjs[i].hash as SHA256Hash<any>
+            );
 
             expect(idHashOrig[i]).to.equal(idHashToTest[i]);
         }
     });
 
     it('should return undefined for unversioned objects', async () => {
-        const idHash1 = await MicrodataToIdHash.calculateIdHash(testObjs[testObjs.length - 1]
-            .hash as SHA256Hash<any>);
+        const idHash1 = await MicrodataToIdHash.calculateIdHash(
+            testObjs[testObjs.length - 1].hash as SHA256Hash<any>
+        );
         expect(idHash1).to.be.undefined;
     });
 

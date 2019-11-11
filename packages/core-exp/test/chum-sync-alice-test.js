@@ -14,8 +14,6 @@ var _storage = require("../lib/storage");
 
 var _storageBaseCommon = require("../lib/storage-base-common");
 
-var _cryptoHelpers = require("../lib/system/crypto-helpers");
-
 var _storageBase = require("../lib/system/storage-base");
 
 var _storageStreams = require("../lib/system/storage-streams");
@@ -42,8 +40,8 @@ let Conf;
 describe('ChumSync Alice tests', () => {
   let defaultInitialChumObj;
   let BobsProcess;
-  let bobIdRef;
-  let aliceIdRef;
+  let bobRef;
+  let aliceRef;
   const requests = new Map();
   let requestId = 0;
 
@@ -86,19 +84,19 @@ describe('ChumSync Alice tests', () => {
       chumName: 'MochaTest',
       localInstanceName: Conf.alice.instance.name,
       remoteInstanceName: Conf.bob.instance.name,
-      personIdForAuthAtRemote: alice.idHash,
+      personForAuthAtRemote: alice.hash,
       secretForAuthAtRemote: Conf.alice.person.secret,
       getStopFunction: wsClose => wsClose,
       keepRunning: false,
       idObjectLatestOnly: false,
       maxNotificationDelay: 20
     };
-    bobIdRef = bob.idHash;
-    aliceIdRef = alice.idHash;
+    bobRef = bob.hash;
+    aliceRef = alice.hash;
   });
-  before(async () => {
+  before(() => {
     MessageBus.send('log', 'TEST SETUP "BEFORE" (forks Bob)');
-    Conf = await (0, _chumSyncCommon.getConfiguration)();
+    Conf = (0, _chumSyncCommon.getConfiguration)();
     BobsProcess = (0, _child_process.fork)('./test/chum-sync-bob', undefined, {
       stdio: ['pipe', 'pipe', 'pipe', 'ipc']
     });
@@ -172,48 +170,13 @@ describe('ChumSync Alice tests', () => {
     this.timeout(10000);
     const testRes = await (0, _chumSyncCommon.createObj)({
       type: 'Person',
-      email: 'testperson@mail.com',
-      name: 'Tester',
-      secret: await (0, _cryptoHelpers.createCryptoHash)('hashedAndSaltedPassword')
+      email: 'testperson@mail.com'
     });
     await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@one/access'
     }, [{
       object: testRes.hash,
-      person: [bobIdRef],
-      group: [],
-      mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
-    }]);
-    const bobPromise = sendToBob(_chumSyncCommon.FUNCTION.emptyChum);
-    bobPromise.catch(e => console.log('BOB:', e));
-    const alice = await (0, _storage.createSingleObjectThroughImpurePlan)({
-      module: '@one/chum-sync'
-    }, defaultInitialChumObj, Conf.alice.instance.name);
-    const result = await sendToBob(_chumSyncCommon.FUNCTION.checkExistence, testRes.hash);
-    (0, _chai.expect)(result).to.equal(true);
-
-    try {
-      const bob = await bobPromise;
-      (0, _chai.expect)(alice.obj.errors.length).to.equal(0);
-      (0, _chai.expect)(bob.obj.errors.length).to.equal(0);
-    } catch (err) {
-      MessageBus.send('error', err);
-      (0, _chai.expect)(false, err).to.be.true;
-    }
-  });
-  it('should run a full sync with id access', async function () {
-    this.timeout(10000);
-    const testRes = await (0, _chumSyncCommon.createObj)({
-      type: 'Person',
-      email: 'testperson@mail.com',
-      name: 'Tester',
-      secret: await (0, _cryptoHelpers.createCryptoHash)('hashedAndSaltedPassword')
-    });
-    await (0, _storage.createManyObjectsThroughPurePlan)({
-      module: '@one/access'
-    }, [{
-      id: testRes.idHash,
-      person: [bobIdRef],
+      person: [bobRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     }]);
@@ -239,15 +202,13 @@ describe('ChumSync Alice tests', () => {
     let stopChum;
     const testPersonObjResult = await (0, _chumSyncCommon.createObj)({
       type: 'Person',
-      email: 'onGoingChumtestperson@mail.com',
-      name: 'Tester',
-      secret: await (0, _cryptoHelpers.createCryptoHash)('hashedAndSaltedPassword')
+      email: 'onGoingChumtestperson@mail.com'
     });
     await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@one/access'
     }, [{
-      id: testPersonObjResult.idHash,
-      person: [bobIdRef],
+      object: testPersonObjResult.hash,
+      person: [bobRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     }]);
@@ -263,8 +224,8 @@ describe('ChumSync Alice tests', () => {
       obj: {
         type: 'OneTest$Email',
         messageID: '1-dummy-123.123@dummy.com',
-        from: [person1Result.idHash],
-        to: [person1Result.idHash],
+        from: [person1Result.hash],
+        to: [person1Result.hash],
         cc: [],
         date: 1438418318010,
         subject: 'Nothing'
@@ -274,7 +235,7 @@ describe('ChumSync Alice tests', () => {
     (0, _chai.expect)(email1Result.obj.type).to.equal('OneTest$Email');
     await sendToBob(_chumSyncCommon.FUNCTION.grantAccess, {
       id: email1Result.idHash,
-      person: [aliceIdRef],
+      person: [aliceRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     });
@@ -296,9 +257,7 @@ describe('ChumSync Alice tests', () => {
     (0, _chai.expect)(result1).to.equal(true);
     const altVersionObjRes = await (0, _chumSyncCommon.createObj)({
       type: 'Person',
-      email: 'onGoingChumtestperson@mail.com',
-      name: 'Alternative Name',
-      secret: await (0, _cryptoHelpers.createCryptoHash)('hashedAndSaltedPassword')
+      email: 'onGoingChumtestperson@mail.com'
     });
     const person2Result = await sendToBob(_chumSyncCommon.FUNCTION.createObj, {
       obj: {
@@ -312,8 +271,8 @@ describe('ChumSync Alice tests', () => {
       obj: {
         type: 'OneTest$Email',
         messageID: '2-dummy-123.123@dummy.com',
-        from: [person1Result.idHash],
-        to: [person1Result.idHash, person2Result.idHash],
+        from: [person1Result.hash],
+        to: [person1Result.hash, person2Result.hash],
         cc: [],
         date: 1438418318011,
         subject: 'Zwei Anhänge'
@@ -330,7 +289,7 @@ describe('ChumSync Alice tests', () => {
     (0, _chai.expect)(result4).to.equal(false);
     await sendToBob(_chumSyncCommon.FUNCTION.grantAccess, {
       object: email2Result.hash,
-      person: [bobIdRef, aliceIdRef],
+      person: [bobRef, aliceRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     });
@@ -339,18 +298,6 @@ describe('ChumSync Alice tests', () => {
     (0, _chai.expect)(result5).to.equal(true);
     const result6 = await (0, _chumSyncCommon.checkExistence)(email2Result.hash);
     (0, _chai.expect)(result6).to.equal(true);
-    const aliceVersionMapEntriesBefore = await (0, _storage.getAllVersionMapEntries)(person2Result.idHash);
-    const bobVersionMapEntriesBefore = await sendToBob(_chumSyncCommon.FUNCTION.getAllVersionMapEntries, person2Result.idHash);
-    (0, _chai.expect)(bobVersionMapEntriesBefore.length).to.equal(aliceVersionMapEntriesBefore.length);
-    const person3Result = await sendToBob(_chumSyncCommon.FUNCTION.createObj, {
-      obj: person2Result.obj,
-      policy: _storage.VERSION_UPDATES.ALWAYS
-    });
-    (0, _chai.expect)(person3Result.status).to.equal('exists');
-    await (0, _promise.wait)(500);
-    const aliceVersionMapEntriesAfter = await (0, _storage.getAllVersionMapEntries)(person2Result.idHash);
-    const bobVersionMapEntriesAfter = await sendToBob(_chumSyncCommon.FUNCTION.getAllVersionMapEntries, person2Result.idHash);
-    (0, _chai.expect)(bobVersionMapEntriesAfter.length).to.equal(aliceVersionMapEntriesAfter.length + 1);
     await (0, _promise.wait)(500);
 
     if (stopChum === undefined) {
@@ -384,15 +331,13 @@ describe('ChumSync Alice tests', () => {
     let stopChum;
     const testPersonObjResult = await (0, _chumSyncCommon.createObj)({
       type: 'Person',
-      email: 'onGoingChumtestperson@mail.com',
-      name: 'Tester',
-      secret: await (0, _cryptoHelpers.createCryptoHash)('hashedAndSaltedPassword')
+      email: 'onGoingChumtestperson@mail.com'
     });
     await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@one/access'
     }, [{
-      id: testPersonObjResult.idHash,
-      person: [bobIdRef],
+      object: testPersonObjResult.hash,
+      person: [bobRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     }]);
@@ -430,7 +375,7 @@ describe('ChumSync Alice tests', () => {
       module: '@one/access'
     }, [{
       object: clobAttachmentRes.hash,
-      person: [bobIdRef],
+      person: [bobRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     }]);
@@ -448,7 +393,7 @@ describe('ChumSync Alice tests', () => {
       module: '@one/access'
     }, [{
       object: blobAttachmentRes.hash,
-      person: [bobIdRef],
+      person: [bobRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     }]);
@@ -466,7 +411,7 @@ describe('ChumSync Alice tests', () => {
       module: '@one/access'
     }, [{
       object: bigBlobAttachmentRes.hash,
-      person: [bobIdRef],
+      person: [bobRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     }]);
@@ -516,9 +461,7 @@ describe('ChumSync Alice tests', () => {
     await (0, _promise.wait)(1000);
     const testObjResult = await (0, _chumSyncCommon.createObj)({
       type: 'Person',
-      email: 'onGoingChumtestperson@mail.com',
-      name: 'Tester',
-      secret: await (0, _cryptoHelpers.createCryptoHash)('hashedAndSaltedPassword')
+      email: 'onGoingChumtestperson@mail.com'
     });
     await (0, _promise.wait)(1000);
     const result1 = await sendToBob(_chumSyncCommon.FUNCTION.checkExistence, testObjResult.hash);
@@ -560,15 +503,13 @@ describe('ChumSync Alice tests', () => {
     await (0, _promise.wait)(1000);
     const testPersonObjResult = await (0, _chumSyncCommon.createObj)({
       type: 'Person',
-      email: 'onGoingChumtestperson@mail.com',
-      name: 'Tester',
-      secret: await (0, _cryptoHelpers.createCryptoHash)('hashedAndSaltedPassword')
+      email: 'onGoingChumtestperson@mail.com'
     });
     await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@one/access'
     }, [{
-      id: testPersonObjResult.idHash,
-      person: [bobIdRef],
+      object: testPersonObjResult.hash,
+      person: [bobRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     }]);
@@ -621,7 +562,7 @@ describe('ChumSync Alice tests', () => {
       module: '@one/access'
     }, [{
       object: moduleRes.hash,
-      person: [bobIdRef],
+      person: [bobRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     }]);

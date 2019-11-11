@@ -10,7 +10,7 @@ import {
     VERSION_UPDATES,
     VersionedObjectResult
 } from '../lib/storage';
-import {calculateIdHashOfObj} from '../lib/util/object';
+import {calculateHashOfObj} from '../lib/util/object';
 import {ensureHash, isFunction} from '../lib/util/type-checks';
 
 import {
@@ -86,7 +86,7 @@ async function emptyChum(): Promise<VersionedObjectResult<Chum>> {
         chumName: 'MochaTest',
         localInstanceName: Conf.bob.instance.name,
         remoteInstanceName: Conf.alice.instance.name,
-        personIdForAuthAtRemote: await calculateIdHashOfObj(Conf.bob.person),
+        personForAuthAtRemote: await calculateHashOfObj(Conf.bob.person),
         secretForAuthAtRemote: Conf.bob.person.secret,
         getStopFunction: (ignore: any) => undefined,
         keepRunning: false
@@ -113,7 +113,7 @@ async function onGoingChum(): Promise<VersionedObjectResult<Chum>> {
             chumName: 'MochaTest',
             localInstanceName: Conf.bob.instance.name,
             remoteInstanceName: Conf.alice.instance.name,
-            personIdForAuthAtRemote: await calculateIdHashOfObj(Conf.bob.person),
+            personForAuthAtRemote: await calculateHashOfObj(Conf.bob.person),
             secretForAuthAtRemote: Conf.bob.person.secret,
             getStopFunction: (ignore: any) => undefined,
             keepRunning: true,

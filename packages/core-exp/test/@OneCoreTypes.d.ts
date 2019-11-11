@@ -9,18 +9,18 @@ declare module '@OneCoreTypes' {
         '@module/ImploderTestFileCreation': {
             args: any;
             result: [
-                VersionedObjectResult<Person>,
-                VersionedObjectResult<Person>,
-                VersionedObjectResult<Person>,
+                UnversionedObjectResult<Person>,
+                UnversionedObjectResult<Person>,
+                UnversionedObjectResult<Person>,
                 VersionedObjectResult<OneTest$Email>
             ];
         };
         '@module/MicrodataToIdHashTestObjsCreation': {
             args: any;
             result: [
-                VersionedObjectResult<Person>,
-                VersionedObjectResult<Person>,
-                VersionedObjectResult<Person>,
+                UnversionedObjectResult<Person>,
+                UnversionedObjectResult<Person>,
+                UnversionedObjectResult<Person>,
                 VersionedObjectResult<OneTest$Email>,
                 VersionedObjectResult<Instance>,
                 VersionedObjectResult<OneTest$TestVersioned>,
@@ -46,16 +46,16 @@ declare module '@OneCoreTypes' {
             args: any;
             result: [
                 UnversionedObjectResult<OneTest$KeyValueMap>,
-                VersionedObjectResult<Person>,
+                UnversionedObjectResult<Person>,
                 UnversionedObjectResult<OneTest$ReferenceTest>
             ];
         };
         '@module/ExploderTestFileCreation': {
             args: any;
             result: [
-                VersionedObjectResult<Person>,
-                VersionedObjectResult<Person>,
-                VersionedObjectResult<Person>,
+                UnversionedObjectResult<Person>,
+                UnversionedObjectResult<Person>,
+                UnversionedObjectResult<Person>,
                 VersionedObjectResult<OneTest$Email>
             ];
         };
@@ -65,7 +65,7 @@ declare module '@OneCoreTypes' {
         };
         '@module/StorageBaseTestCreateRandomPerson': {
             args: any;
-            result: VersionedObjectResult<Person>;
+            result: VersionedObjectResult<OneTest$Email>;
         };
         '@module/WebsocketPromisifierTestFileCreation': {
             args: any;
@@ -142,8 +142,8 @@ declare module '@OneCoreTypes' {
         type: 'OneTest$Email';
         messageID: string;
         subject?: string;
-        from?: Array<SHA256IdHash<Person>>;
-        to?: Array<SHA256IdHash<Person>>;
+        from?: Array<SHA256Hash<Person>>;
+        to?: Array<SHA256Hash<Person>>;
         date?: number;
         html?: SHA256Hash<CLOB>;
         text?: SHA256Hash<BLOB>;

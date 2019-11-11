@@ -18,25 +18,16 @@
 export type ChumOnAuthenticatedOpts = {
     WebsocketObj: WebsocketPromisifierAPI;
     exporterTracker: TrackingPromiseObj<void>;
-    authenticationTracker: TrackingPromiseObj<SHA256IdHash<Person>>;
+    authenticationTracker: TrackingPromiseObj<SHA256Hash<Person>>;
     findObjectsTracker: TrackingPromiseObj<void>;
     exporterStats: ExporterStats;
-    logSentObject: (hash: SHA256Hash<OneObjectTypes>) => void;
+    logSentObject: (hash: SHA256Hash) => void;
     logSentBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
     logError: (error: Error) => void;
     localKeepRunningSetting: boolean;
 };
 
-import {
-    AnyFunction,
-    BLOB,
-    CLOB,
-    HashTypes,
-    OneObjectTypes,
-    Person,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
+import {AnyFunction, BLOB, CLOB, HashTypes, Person, SHA256Hash} from '@OneCoreTypes';
 import {MESSAGE_TYPES} from './chum-base';
 import {ExporterStats} from './chum-exporter';
 import {createFindAccessibleObjects} from './chum-exporter-find-objects';
@@ -81,9 +72,9 @@ export function createOnAuthenticatedFn({
     logSentBlob,
     logError,
     localKeepRunningSetting
-}: ChumOnAuthenticatedOpts): (hash: SHA256IdHash<Person>) => void {
-    return (remotePersonIdHash: SHA256IdHash<Person>): void => {
-        MessageBus.send('log', 'onAuthenticated: ' + remotePersonIdHash);
+}: ChumOnAuthenticatedOpts): (hash: SHA256Hash<Person>) => void {
+    return (remotePersonHash: SHA256Hash<Person>): void => {
+        MessageBus.send('log', 'onAuthenticated: ' + remotePersonHash);
 
         // The remote instance gets only one chance to call the authentication service
         WebsocketObj.removeService(0, MESSAGE_TYPES.AUTHENTICATE);
@@ -212,7 +203,7 @@ export function createOnAuthenticatedFn({
                 WebsocketObj,
                 addAccessible,
                 subscribeToOnAcknowledgeMsg,
-                remotePersonIdHash,
+                remotePersonHash,
                 exporterTracker,
                 findObjectsTracker,
                 logError
@@ -241,6 +232,6 @@ export function createOnAuthenticatedFn({
 
         services.forEach(([id, fn]) => WebsocketObj.addService(0, id, serviceFnErrorWrapper(fn)));
 
-        authenticationTracker.resolve(remotePersonIdHash);
+        authenticationTracker.resolve(remotePersonHash);
     };
 }

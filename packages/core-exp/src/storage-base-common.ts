@@ -12,11 +12,11 @@
  */
 
 /**
- * One of these fixed strings: `'objects' | 'tmp' | 'reverse-maps' | 'version-maps'`
+ * One of these fixed strings: `'objects' | 'tmp' | 'reverse-maps' | 'version-maps' | 'private'`
  * @global
  * @typedef {'objects'|'tmp'|'version-maps'|'reverse-maps'} StorageDirTypes
  */
-export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps';
+export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps' | 'private';
 
 /**
  * `SystemReadStream` objects are created by factory function

@@ -218,7 +218,7 @@ function createIterateOverAccessibleGraphFn(
     return async ({
         hash,
         timestamp
-    }: HashAndTimestamp<OneVersionedObjectTypes> | HashAndIdHashAndTimestamp): Promise<boolean> => {
+    }: HashAndTimestamp | HashAndIdHashAndTimestamp): Promise<boolean> => {
         // Reason for not loading the Access object:
         // 1) The object graph iterator should not traverse it because it is not meant for the
         // remote instance, 2) if we filtered in the iterator's callback function we might catch
@@ -325,7 +325,7 @@ function createProcessAccessObjDataFn(
  * @param {function(SHA256Hash):boolean} addAccessibleHashToCache - The cache is used for access
  * control for incoming requests
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
- * @param {SHA256Hash} personIdUsedByRemote - The remote instance used this Person ID hash for
+ * @param {SHA256Hash} personHashUsedByRemote - The remote instance used this Person ID hash for
  * authentication
  * @param {TrackingPromiseObj} exporterTracker - The promise is resolved when a) the iterator
  * @param {TrackingPromiseObj} findObjectsTracker - The promise is resolved when a) the iterator
@@ -340,7 +340,7 @@ export function createFindAccessibleObjects(
     WebsocketObj: WebsocketPromisifierAPI,
     addAccessibleHashToCache: (hash: SHA256Hash<HashTypes>) => boolean,
     subscribeToOnAcknowledgeMsg: (fn: (a: number, b: number) => void) => void,
-    personIdUsedByRemote: SHA256IdHash<Person>,
+    personHashUsedByRemote: SHA256Hash<Person>,
     exporterTracker: TrackingPromiseObj<void>,
     findObjectsTracker: TrackingPromiseObj<void>,
     logError: (error: Error) => void
@@ -401,7 +401,10 @@ export function createFindAccessibleObjects(
         // the given Person ID. Nodes may be shared between the graphs. The "createdAfter" timestamp
         // is used to filter "Access" graph roots, but not "AccessMutable" roots (they may contain
         // ID hash links which may link to objects newer than the root).
-        const accessObjectData = await findAccessObjsForPerson(personIdUsedByRemote, createdAfter);
+        const accessObjectData = await findAccessObjsForPerson(
+            personHashUsedByRemote,
+            createdAfter
+        );
 
         MessageBus.send(
             'log',
@@ -439,7 +442,7 @@ export function createFindAccessibleObjects(
         const unsubscribeMonitorFunctions = initStorageMonitor({
             keepRunning,
             onError,
-            personIdUsedByRemote,
+            personHashUsedByRemote,
             isMonitoredIdHash,
             processAccessObjData,
             onIteratorObject,

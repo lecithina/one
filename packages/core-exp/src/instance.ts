@@ -17,9 +17,6 @@
  * instance
  * @property {string} secret - A secret used to authenticate the given email ID
  * @property {string} instanceName - A name given to the instance by the user
- * @property {boolean} [createIfMissing] If `true` and the instance does not yet exist
- * it is created, including all directories. If `false` and the instance does not exist the
- * promise is rejected with an error.
  * @property {boolean} [wipeStorage] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @property {string} [directory] - For filesystem based storage (node.js) the directory
@@ -38,7 +35,6 @@ export interface InstanceOptions {
     email: string;
     secret: string;
     instanceName: string;
-    createIfMissing?: boolean;
     wipeStorage?: boolean;
     directory?: string;
     nHashCharsForSubDirs?: number;
@@ -54,7 +50,7 @@ import {
     hasRecipe,
     removeRecipeFromRuntime
 } from './object-recipes';
-import {createManyObjectsThroughPurePlan, PlanReturnTypeMany} from './plan';
+import {createSingleObjectThroughPurePlan, PlanReturnTypeSingle} from './plan';
 import {WriteStorageApi} from './storage';
 import {VERSION_UPDATES} from './storage-base-common';
 import {getObjectWithType} from './storage-unversioned-objects';
@@ -98,27 +94,25 @@ export async function initInstance({
     email,
     secret,
     instanceName,
-    createIfMissing = false,
     wipeStorage = false,
     directory,
     nHashCharsForSubDirs = 0,
     recipes = []
 }: InstanceOptions): Promise<Instance> {
-    // Our architecture is setup so that one Javascript runtime environment can run one
+    // Our architecture is set up so that one Javascript runtime environment can run one
     // instance. It is not possible to have two different ONE instances in the same Javascript
-    // environment.
+    // environment. Each instance has its own storage space.
     if (INSTANCE !== undefined) {
         throw createError('IN-INIT1', {iName: INSTANCE.name});
     }
 
     MessageBus.send('log', `Initializing ${instanceName}`);
 
-    // Used as ID-object to find or reference an existing Person object - or, if none exists,
-    // the same object is used to create a minimal Person object.
+    // GLOBAL (in this module)
     OWNER = {
         type: 'Person',
         email
-    };
+    } as const;
 
     // Catch-22: We need the Instance ID hash to initialize storage - but we cannot call the
     // Instance object creating instance-updater that would return that hash until after storage
@@ -134,29 +128,18 @@ export async function initInstance({
         owner: await calculateHashOfObj(OWNER)
     });
 
-    // Throws an error if createIfMissing is falsy and the instance (and its directories)
-    // does not exist
-    await initStorage(
-        instanceIdHash,
-        createIfMissing,
-        wipeStorage,
-        directory,
-        nHashCharsForSubDirs
-    );
+    await initStorage(instanceIdHash, wipeStorage, directory, nHashCharsForSubDirs);
 
     try {
-        // Attempt to load the *latest* version, ignore "file not found"
         ({obj: INSTANCE} = await getObjectByIdHash(instanceIdHash, 'Instance'));
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;
         }
-    }
 
-    if (INSTANCE === undefined) {
-        // Destructuring assignment to "Instance". The Instance object is the first one in the
-        // result array - that's how "instance-updater" behaves.
-        [{obj: INSTANCE}] = await createManyObjectsThroughPurePlan(
+        // Destructuring assignment to "Instance". The VersionedObjectCreation<Instance> object
+        // is the first one in the result array - that's how "instance-updater" behaves.
+        ({obj: INSTANCE} = await createSingleObjectThroughPurePlan(
             {
                 module: '@one/instance-updater',
                 versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
@@ -164,7 +147,7 @@ export async function initInstance({
             instanceName,
             OWNER,
             recipes
-        );
+        ));
     }
 
     // Load all registered recipes so that the instance from here on understands ONE objects of
@@ -244,7 +227,7 @@ export async function initInstance({
 export async function registerRecipes(
     recipes: Recipe[],
     WriteAPI?: WriteStorageApi
-): Promise<PlanReturnTypeMany<'@one/instance-updater'>> {
+): Promise<PlanReturnTypeSingle<'@one/instance-updater'>> {
     if (!INSTANCE || !INSTANCE.recipe) {
         throw createError('IN-RRCP1');
     }
@@ -260,7 +243,7 @@ export async function registerRecipes(
     // programmer provides this parameter. We have to believe what we are told.
     const planFn = isObject(WriteAPI)
         ? WriteAPI.createManyObjectsThroughPureSubPlan
-        : createManyObjectsThroughPurePlan;
+        : createSingleObjectThroughPurePlan;
 
     return await planFn(
         {
@@ -284,6 +267,5 @@ export function closeInstance(): void {
     // Core recipes that must not be deleted are skipped (removeRecipeFromRuntime() returns
     // false), return values (boolean, indicating recipe removal/failure) are ignored
     getKnownTypes().forEach(type => removeRecipeFromRuntime(type));
-
     INSTANCE = undefined;
 }

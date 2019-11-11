@@ -141,26 +141,23 @@ export function createReadonlyTrackingObj<T extends any>(
 ): Readonly<T> {
     return Object.create(
         Object.prototype,
-        Object.keys(obj).reduce(
-            (conf, key) => {
-                (conf as AnyObject)[key] = {
-                    enumerable: true,
-                    configurable: false,
-                    get: () => {
-                        if (BASIC_TYPES.has(typeof obj[key]) || includeMutableReferences) {
-                            return obj[key];
-                        }
-
-                        throw createError('UO-TRACKP1', {key});
-                    },
-                    set: () => {
-                        throw createError('UO-TRACKP2', {key});
+        Object.keys(obj).reduce((conf, key) => {
+            (conf as AnyObject)[key] = {
+                enumerable: true,
+                configurable: false,
+                get: () => {
+                    if (BASIC_TYPES.has(typeof obj[key]) || includeMutableReferences) {
+                        return obj[key];
                     }
-                };
 
-                return conf;
-            },
-            {} as Readonly<T>
-        )
+                    throw createError('UO-TRACKP1', {key});
+                },
+                set: () => {
+                    throw createError('UO-TRACKP2', {key});
+                }
+            };
+
+            return conf;
+        }, {} as Readonly<T>)
     );
 }

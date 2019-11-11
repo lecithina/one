@@ -12,19 +12,20 @@
  */
 
 import {Instance, Module, Person, Recipe} from '@OneCoreTypes';
-import {createError} from './errors';
-import {VersionedObjectResult, WriteStorageApi} from './storage';
-import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects';
-import {concatArrays} from './util/function';
-import {calculateIdHashOfObj} from './util/object';
-import {ensureRecipeObj} from './util/type-checks';
 
 import {fromByteArray as fromByteArrayToBase64} from 'base64-js';
 import {box, sign} from 'tweetnacl';
+import {createError} from './errors';
+import {VersionedObjectResult, WriteStorageApi} from './storage';
+import {getObjectWithType} from './storage-unversioned-objects';
+import {getObjectByIdObj} from './storage-versioned-objects';
+import {calculateHashOfObj} from './util/object';
+import {ensureRecipeObj} from './util/type-checks';
+import {writeUTF8TextFile} from './system/storage-base';
 
 /**
  * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for
- * your convenience. It provides the `instanceName` and `ownerIdHash` from the active instance
+ * your convenience. It provides the `instanceName` and `owner` from the active instance
  * and registers any given {@link Recipe|Recipes} with the currently running instance, which
  * this function does not do since you could create or update an inactive instance.
  * Note that recipes are *not* added to the runtime, since you might be updating an inactive
@@ -33,7 +34,7 @@ import {box, sign} from 'tweetnacl';
  * @async
  * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
  * @param {string} instanceName - A name given to the instance by the user
- * @param {Person} ownerId - The ID Person object of the instance owner
+ * @param {Person} owner - The Person object of the instance owner
  * @param {Recipe[]} [recipes=[]]
  * @param {Module[]} [modules=[]]
  * @returns {Promise<ObjectCreation[]>} Returns the result of creating the Instance object and,
@@ -45,28 +46,23 @@ import {box, sign} from 'tweetnacl';
 export async function createObjects(
     WriteStorage: WriteStorageApi,
     instanceName: string,
-    ownerId: Person,
+    owner: Person,
     recipes: ReadonlyArray<Recipe> = [],
     modules: ReadonlyArray<Module> = []
-): Promise<
-    [VersionedObjectResult<Instance>, ...VersionedObjectResult<Module | Recipe | Person>[]]
-> {
-    const ownerIdHash = await calculateIdHashOfObj(ownerId);
-
-    // Gets a value only if the person object for the owner does not already exist
-    let personCreation;
+): Promise<VersionedObjectResult<Instance>> {
+    const ownerHash = await calculateHashOfObj(owner);
 
     try {
         // This could be simplified to a version map query to save the seemingly useless loading
         // of the actual object, but this adds an additional type==='Person' check, and this is
         // a rare function call so cost is negligible.
-        await getObjectByIdHash(ownerIdHash, 'Person');
+        await getObjectWithType(ownerHash, 'Person');
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;
         }
 
-        personCreation = await WriteStorage.storeVersionedObject(ownerId);
+        await WriteStorage.storeUnversionedObject(owner);
     }
 
     let instanceObj: Instance | undefined;
@@ -75,15 +71,13 @@ export async function createObjects(
         ({obj: instanceObj} = await getObjectByIdObj({
             type: 'Instance',
             name: instanceName,
-            ownerId: ownerIdHash
+            owner: ownerHash
         }));
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;
         }
-    }
 
-    if (instanceObj === undefined) {
         // CRYPTO: TweetNaCl public/private key generation for the instance
         const ek = box.keyPair();
         const sk = sign.keyPair();
@@ -91,11 +85,9 @@ export async function createObjects(
         instanceObj = {
             type: 'Instance',
             name: instanceName,
-            ownerId: ownerIdHash,
+            owner: ownerHash,
             publicKey: fromByteArrayToBase64(ek.publicKey),
-            secretKey: fromByteArrayToBase64(ek.secretKey),
             publicSignKey: fromByteArrayToBase64(sk.publicKey),
-            secretSignKey: fromByteArrayToBase64(sk.secretKey),
             recipe: [],
             module: []
         };
@@ -149,13 +141,5 @@ export async function createObjects(
             .map(result => result.hash)
     );
 
-    const instanceCreation = await WriteStorage.storeVersionedObject(instanceObj);
-
-    // Convention: The Instance object creation result should always be in first place to make it
-    // easier for the caller to locate without a search. Also, Instance object creation always
-    // occurs but all others are optional -- i.e. index 0 will always be an "Instance" creation
-    return concatArrays(instanceCreation, personCreation, recipeCreation, moduleCreation) as [
-        VersionedObjectResult<Instance>,
-        ...VersionedObjectResult<Module | Recipe | Person>[]
-    ];
+    return await WriteStorage.storeVersionedObject(instanceObj);
 }

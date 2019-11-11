@@ -55,7 +55,8 @@ const STORAGE_DIR: Record<string, string> = {
     objects: '',
     tmp: '',
     'reverse-maps': '',
-    'version-maps': ''
+    'version-maps': '',
+    private: ''
 } as const;
 
 /**
@@ -171,9 +172,6 @@ function fileExists(file: string): Promise<boolean> {
  * @static
  * @async
  * @param {SHA256IdHash} instanceIdHash
- * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
- * created, including all directories. If `false` and the instance does not exist the promise is
- * rejected with an error.
  * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @param {string} [directory]
@@ -182,7 +180,6 @@ function fileExists(file: string): Promise<boolean> {
  */
 export async function initStorage(
     instanceIdHash: SHA256IdHash<Instance>,
-    createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     directory?: string
 ): Promise<void> {
@@ -201,12 +198,6 @@ export async function initStorage(
     // LOW.JS PLATFORM LIMIT: 127 characters for paths
     // NO PER INSTANCE DIRECTORY ON THIS PLATFORM
     // ======================================================================
-
-    const instanceExists = await fileExists(join(normalizedBaseDir));
-
-    if (!instanceExists && !createIfMissing) {
-        throw createError('Storage directory does not exist');
-    }
 
     // Prepend the given directory to the already chosen sub-directory names. The storage space
     // for BLOBs is shared across all instances, all others are per Instance ID hash.

@@ -184,13 +184,13 @@ async function setAccessForOneObject(
  *     [
  *         {
  *             object: objectHash,
- *             person: [personIdHash, anotherPersonIdHash],
+ *             person: [personHash, anotherPersonIdHash],
  *             group: [],
  *             mode: Storage.SET_ACCESS_MODE.ADD
  *         },
  *         {
  *             object: objectHash,
- *             person: personIdHash,
+ *             person: personHash,
  *             group: [],
  *             mode: Storage.SET_ACCESS_MODE.REPLACE
  *         }

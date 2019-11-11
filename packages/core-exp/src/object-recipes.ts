@@ -268,12 +268,15 @@ export function addRecipeToRuntime(uncheckedRecipe: Readonly<Recipe>): void {
     const links = findAllLinkedRules(recipe.rule);
 
     for (const [target, source] of links) {
-        namedRulesMap.set(target, Object.assign(
-            {}, // Will be this type after the assigment
+        namedRulesMap.set(
             target,
-            source,
-            {inheritFromNamedRule: undefined}
-        ) as RecipeRule);
+            Object.assign(
+                {}, // Will be this type after the assigment
+                target,
+                source,
+                {inheritFromNamedRule: undefined}
+            ) as RecipeRule
+        );
     }
 
     recipes.set(recipe.name, recipe);

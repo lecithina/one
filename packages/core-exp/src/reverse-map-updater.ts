@@ -118,7 +118,7 @@ export function createReverseMapOrAppendEntry(
     fromIdHash: SHA256IdHash | undefined,
     // TO - This is the object that has the reference
     toType: OneObjectTypeNames,
-    toHash: SHA256Hash<OneObjectTypes>,
+    toHash: SHA256Hash,
     toIdHash: SHA256IdHash | '' = ''
 ): Promise<FileCreationStatus> {
     if ((fromHash === undefined && fromIdHash === undefined) || toHash === undefined) {
@@ -203,7 +203,7 @@ export function removeReverseMapEntryAtomic(
     fromIdHash: SHA256IdHash | undefined,
     // TO - This is the object that has the reference
     toType: OneObjectTypeNames,
-    toHash: SHA256Hash<OneObjectTypes>
+    toHash: SHA256Hash
 ): Promise<boolean> {
     if (
         (fromHash === undefined && fromIdHash === undefined) ||

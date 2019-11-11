@@ -26,13 +26,16 @@ const files: Record<string, string> = {};
 const testMicrodata = [
     '<span itemscope itemtype="http://refin.io/OneTest$Email">',
     '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-    '<a itemprop="from" data-type="id" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+    '<a itemprop="from" data-type="obj"' +
+        ' href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
         'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
         '</a>',
-    '<a itemprop="to" data-type="id" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+    '<a itemprop="to" data-type="obj"' +
+        ' href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
         '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
         '</a>',
-    '<a itemprop="to" data-type="id" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
+    '<a itemprop="to" data-type="obj"' +
+        ' href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
         'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
         '</a>',
     '<span itemprop="date">1438418318000</span>',
@@ -221,10 +224,10 @@ describe('Object find references tests', () => {
 
         const allLinks = findLinkedHashesInObject(obj);
 
-        expect(allLinks.idReferences).to.deep.equal([
-            ensureIdHash('cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'),
-            ensureIdHash('1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'),
-            ensureIdHash('aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208')
+        expect(allLinks.references).to.deep.equal([
+            ensureHash('cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'),
+            ensureHash('1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'),
+            ensureHash('aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208')
         ]);
     });
 

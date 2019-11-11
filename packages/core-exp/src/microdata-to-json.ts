@@ -44,7 +44,7 @@ import {RecipeRule, ValueTypeStrings} from '@OneCoreTypes';
 import {createError} from './errors';
 import {unescapeFromHtml} from './microdata-to-object';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
-import {getHashLinkTypefromRule} from './object-to-microdata';
+import {getHashLinkTypeFromRule} from './object-to-microdata';
 import {isString} from './util/type-checks';
 
 /**
@@ -106,7 +106,7 @@ function parseValue(
     let endStr: string;
     let startStrLen: number;
 
-    const hashLinkType = getHashLinkTypefromRule(rule);
+    const hashLinkType = getHashLinkTypeFromRule(rule);
 
     if (hashLinkType) {
         startStr = `<a itemprop="${rule.itemprop}" data-type="${hashLinkType}" href="`;

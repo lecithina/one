@@ -106,17 +106,17 @@ const RECIPES = [{
     isId: true
   }, {
     itemprop: 'from',
-    referenceToId: new Set(['Person']),
+    referenceToObj: new Set(['Person']),
     list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'to',
-    referenceToId: new Set(['Person']),
+    referenceToObj: new Set(['Person']),
     list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {
     itemprop: 'cc',
-    referenceToId: new Set(['Person']),
+    referenceToObj: new Set(['Person']),
     list: _recipes.ORDERED_BY.ONE,
     optional: true
   }, {

@@ -67,7 +67,7 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
             {
                 // Reference to ID hashes of persons
                 itemprop: 'person',
-                referenceToId: new Set(['Person']),
+                referenceToObj: new Set(['Person']),
                 list: ORDERED_BY.ONE
             },
             {
@@ -92,7 +92,7 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
             {
                 // Reference to ID hashes of persons
                 itemprop: 'person',
-                referenceToId: new Set(['Person']),
+                referenceToObj: new Set(['Person']),
                 list: ORDERED_BY.ONE
             },
             {
@@ -116,7 +116,7 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
             {
                 // Reference to ID hashes of persons
                 itemprop: 'person',
-                referenceToId: new Set(['Person']),
+                referenceToObj: new Set(['Person']),
                 list: ORDERED_BY.ONE
             },
             {
@@ -226,8 +226,8 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 isId: true
             },
             {
-                itemprop: 'personId',
-                referenceToId: new Set(['Person']),
+                itemprop: 'person',
+                referenceToObj: new Set(['Person']),
                 list: ORDERED_BY.ONE
             }
         ]
@@ -244,8 +244,8 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
             },
             {
                 // The owner of the app represented by its person ID.
-                itemprop: 'ownerId',
-                referenceToId: new Set(['Person']),
+                itemprop: 'owner',
+                referenceToObj: new Set(['Person']),
                 isId: true
             },
             // ENCRYPTION KEY: Base 64 encoded public key (32 bytes)
@@ -258,10 +258,10 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 regexp: /^[A-Za-z0-9+/]{43}=$/
             },
             // ENCRYPTION KEY: Base 64 encoded secret key (32 bytes)
-            {
-                itemprop: 'secretKey',
-                regexp: /^[A-Za-z0-9+/]{43}=$/
-            },
+            // {
+            //     itemprop: 'secretKey',
+            //     regexp: /^[A-Za-z0-9+/]{43}=$/
+            // },
             // SIGN KEY: Base 64 encoded public key (32 bytes)
             {
                 itemprop: 'publicSignKey',
@@ -272,10 +272,10 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 regexp: /^[A-Za-z0-9+/]{43}=$/
             },
             // SIGN KEY: Base 64 encoded secret key (64 bytes)
-            {
-                itemprop: 'secretSignKey',
-                regexp: /^[A-Za-z0-9+/]{86}==$/
-            },
+            // {
+            //     itemprop: 'secretSignKey',
+            //     regexp: /^[A-Za-z0-9+/]{86}==$/
+            // },
             {
                 // Reference to Recipe objects.
                 itemprop: 'recipe',
@@ -336,20 +336,7 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
         rule: [
             {
                 // <span itemprop="email">winfried@mail.com</span>
-                itemprop: 'email',
-                isId: true
-            },
-            {
-                // <span itemprop="name">${name}</span>
-                itemprop: 'name',
-                optional: true
-            },
-            {
-                // SHA-256 hash of a password
-                // <span itemprop="secret">secret to authenticate</span>
-                itemprop: 'secret',
-                regexp: /^[0-9a-f]{64}$/, // Our type "SHA256Hash"
-                optional: true
+                itemprop: 'email'
             }
         ]
     },

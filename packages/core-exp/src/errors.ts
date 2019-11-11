@@ -34,7 +34,7 @@ const ERRORS = {
     'ACC-CP1': 'Invalid Set-Access request parameters: $accessRequest',
 
     'CEC-SAOE1': 'Expected undefined, got $response',
-    'CES-AUTH': 'Cannot authenticate $personIdHash because $reason',
+    'CES-AUTH': 'Cannot authenticate $personHash because $reason',
     'CES-RFAO1': 'Bad request: expected options object',
     'CES-RFAO2':
         'Local and remote setting for "keepRunning" differ, ' +
@@ -207,9 +207,13 @@ const ERRORS = {
     'RMU-RE1': 'Missing required parameters, mapName: $mapName, toHash: $toHash',
 
     'SB-NO-INIT': 'Storage not initialized',
+    'SB-CRLVL1': 'Too many subdirectory levels, maximum number supported is $max, but got $val',
     'SB-INIT1': 'Required parameter "directory" is missing',
     'SB-INIT2': 'The first parameter is not a hash',
     'SB-INIT3': 'Instance with ID hash $hash does not exist',
+    'SB-INIT4':
+        'Parameter nHashCharsForSubDirs is $nHashCharsForSubDirs - but only 0 (or undefined) is ' +
+        'supported on this platform',
     'SB-INIIT11': 'Upgrade of database "$dbName" blocked by open connections',
     'SB-INIIT12': 'Error opening database "$dbNme"',
     'SB-INIIT13': 'Opening of database "$dbName" aborted',

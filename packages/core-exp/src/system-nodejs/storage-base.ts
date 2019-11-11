@@ -49,6 +49,7 @@ import {createCryptoHash} from './crypto-helpers';
 const {
     access,
     appendFile,
+    chmod,
     lstat,
     mkdir,
     open,
@@ -69,7 +70,8 @@ const STORAGE_DIR: AnyObject = {
     objects: '',
     tmp: '',
     'reverse-maps': '',
-    'version-maps': ''
+    'version-maps': '',
+    private: ''
 } as const;
 
 /**
@@ -77,11 +79,11 @@ const STORAGE_DIR: AnyObject = {
  * subdirectory for the given object file. The absolute maximum maximum of course would be 64,
  * which would give every single file its own directory. Since we pre-create all subdirectories
  * and since having too many subdirectories with too few file in them makes no practical sense
- * we place a practical limit. Note that since the first `SUBDIR_LVL` characters of each SHA-256
+ * we place a practical limit. Note that since the first `SUB_DIR_LVL` characters of each SHA-256
  * hex hash string are used to locate the subdirectory the number of subdirectories is
- * 16**SUBDIR_LVL. If the first 4 characters are used that will be 65,536 subdirectories. ANy
+ * 16**SUB_DIR_LVL. If the first 4 characters are used that will be 65,536 subdirectories. ANy
  * value higher than that - the next one being 1,048,576 - is too much for all practical purposes.
- * @see SUBDIR_LVL
+ * @see SUB_DIR_LVL
  * @private
  * @type {number}
  */
@@ -99,7 +101,7 @@ const MAX_LEVELS = 4;
  * @private
  * @type {number}
  */
-let SUBDIR_LVL = 0;
+let SUB_DIR_LVL = 0;
 
 /**
  * @static
@@ -119,7 +121,7 @@ export function getStorageDirForFileType(type: StorageDirTypes): string {
  * @private
  * @param {string} dir
  * @param {string} file
- * @returns {Promise<void>}
+ * @returns {Promise<undefined>}
  */
 async function deleteFile(dir: string, file: string): Promise<void> {
     const filePath = join(dir, file);
@@ -135,7 +137,7 @@ async function deleteFile(dir: string, file: string): Promise<void> {
 /**
  * @private
  * @param {string} dir
- * @returns {Promise<void>}
+ * @returns {Promise<undefined>}
  */
 async function deleteDirectory(dir: string): Promise<void> {
     await readdir(dir)
@@ -173,7 +175,7 @@ async function fileExists(file: string): Promise<boolean> {
  * USES MODULE-LEVEL VARIABLE `STORAGE_DIR` (because all functions do anyway and are impure)
  * @private
  * @param {number} levels - The number from instanceInit property `nHashCharsForSubDirs` (see there)
- * @returns {Promise<void>}
+ * @returns {Promise<undefined>}
  */
 async function createStorageDirs(levels: number): Promise<void> {
     await Promise.all(
@@ -187,6 +189,11 @@ async function createStorageDirs(levels: number): Promise<void> {
         )
     );
 
+    // On Windows only the write permission can be changed, and the distinction among the
+    // permissions of group, owner or others is not implemented.
+    // https://nodejs.org/dist/latest-v12.x/docs/api/fs.html#fs_file_modes
+    await chmod(STORAGE_DIR.private, 0o600);
+
     // From here on it's only about the "objects" directory
 
     if (levels === 0) {
@@ -197,7 +204,7 @@ async function createStorageDirs(levels: number): Promise<void> {
         throw createError('SB-CRLVL1', {max: MAX_LEVELS, val: levels});
     }
 
-    SUBDIR_LVL = levels;
+    SUB_DIR_LVL = levels;
 
     for (let i = 0; i < 16 ** levels; i++) {
         // eslint-disable-next-line no-await-in-loop
@@ -216,8 +223,8 @@ async function createStorageDirs(levels: number): Promise<void> {
  * @returns {string}
  */
 export function normalizeFilename(filename: string, type: StorageDirTypes = 'objects'): string {
-    return type === 'objects' && SUBDIR_LVL > 0
-        ? join(STORAGE_DIR[type], filename.substring(0, SUBDIR_LVL), filename)
+    return type === 'objects' && SUB_DIR_LVL > 0
+        ? join(STORAGE_DIR[type], filename.substring(0, SUB_DIR_LVL), filename)
         : join(STORAGE_DIR[type], filename);
 }
 
@@ -235,9 +242,6 @@ export function normalizeFilename(filename: string, type: StorageDirTypes = 'obj
  * @static
  * @async
  * @param {SHA256IdHash} instanceIdHash
- * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
- * created, including all directories. If `false` and the instance does not exist the promise is
- * rejected with an error.
  * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @param {string} [directory] - The directory, **independent of the platform always with "/" as
@@ -252,7 +256,6 @@ export function normalizeFilename(filename: string, type: StorageDirTypes = 'obj
  */
 export async function initStorage(
     instanceIdHash: SHA256IdHash<Instance>,
-    createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     directory?: string,
     nHashCharsForSubDirs: number = 0
@@ -287,14 +290,9 @@ export async function initStorage(
 
     if (instanceExists && wipeStorage) {
         await deleteDirectory(instanceDir);
-        await createStorageDirs(nHashCharsForSubDirs);
     }
 
-    if (!instanceExists) {
-        if (!createIfMissing) {
-            throw createError('SB-INIT3', {hash: instanceIdHash});
-        }
-
+    if (!instanceExists || wipeStorage) {
         await createStorageDirs(nHashCharsForSubDirs);
     }
 }
@@ -539,7 +537,7 @@ export async function exists(
 export async function listAllObjectHashes(): Promise<SHA256Hash<HashTypes>[]> {
     // See the note at the top about the use of .catch()
 
-    if (SUBDIR_LVL === 0) {
+    if (SUB_DIR_LVL === 0) {
         return (await readdir(STORAGE_DIR.objects).catch((err: NodeJS.ErrnoException) => {
             throw createError('SB-LH', err);
         })) as SHA256Hash<HashTypes>[];

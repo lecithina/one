@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-import {SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {Person, SHA256Hash} from '@OneCoreTypes';
 
 import {expect} from 'chai';
 import {convertObjToMicrodata} from '../lib/object-to-microdata';
@@ -41,13 +41,16 @@ describe('Object to Microdata conversion tests', () => {
             [
                 '<span itemscope itemtype="http://refin.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-                '<a itemprop="from" data-type="id" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                '<a itemprop="from" data-type="obj"' +
+                    ' href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
                     'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</a>',
-                '<a itemprop="to" data-type="id" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                '<a itemprop="to" data-type="obj"' +
+                    ' href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
                     '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</a>',
-                '<a itemprop="to" data-type="id" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
+                '<a itemprop="to" data-type="obj"' +
+                    ' href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
                     'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
                     '</a>',
                 '<span itemprop="date">1438418318001</span>',
@@ -96,7 +99,13 @@ describe('Object to Microdata conversion tests', () => {
             string: ['winfried \'win\'fried\' "winfried""', ''],
             boolean: [true, false],
             number: [123.123, 42, 1.2e23, 0.01],
-            Map: [new Map(), new Map([['key1', 'value1'], ['key2', 'value2']])],
+            Map: [
+                new Map(),
+                new Map([
+                    ['key1', 'value1'],
+                    ['key2', 'value2']
+                ])
+            ],
             Set: [new Set(), new Set([1, 2, 3])],
             // OBJECT IS AN ARRAY test
             // Always stored as single value even if "list" was set (which checks forbid)
@@ -105,7 +114,10 @@ describe('Object to Microdata conversion tests', () => {
                     array: [],
                     set: new Set([1, 2, 3]),
                     bar: 'foo',
-                    map: new Map([['key1', 'value1'], ['key2', 'value2']])
+                    map: new Map([
+                        ['key1', 'value1'],
+                        ['key2', 'value2']
+                    ])
                 },
                 [1, 2, 3],
                 42
@@ -158,7 +170,10 @@ describe('Object to Microdata conversion tests', () => {
                 [
                     {
                         set: new Set([1, 2, 3]),
-                        map: new Map([['key1', 'value1'], ['key2', 'value2']]),
+                        map: new Map([
+                            ['key1', 'value1'],
+                            ['key2', 'value2']
+                        ]),
                         array: [],
                         bar: 'foo'
                     }
@@ -188,7 +203,10 @@ describe('Object to Microdata conversion tests', () => {
             // OBJECT IS AN OBJECT test
             object: {
                 set: new Set([1, 2, 3]),
-                map: new Map([['key1', 'value1'], ['key2', 'value2']]),
+                map: new Map([
+                    ['key1', 'value1'],
+                    ['key2', 'value2']
+                ]),
                 array: [],
                 bar: 'foo'
             }
@@ -365,11 +383,10 @@ describe('Object to Microdata conversion tests', () => {
             return convertObjToMicrodata({
                 type: 'Person',
                 email: 'foo@test.com',
-                name: 'Some Name',
                 firstname: 'Some Name',
                 surname: 'Some Name',
                 foo: 42
-            });
+            } as any);
         }
 
         expect(microdataFn).to.throw(
@@ -379,7 +396,6 @@ describe('Object to Microdata conversion tests', () => {
                 '"email":"foo@test.com",' +
                 '"firstname":"Some Name",' +
                 '"foo":42,' +
-                '"name":"Some Name",' +
                 '"surname":"Some Name",' +
                 '"type":"Person"' +
                 '}'
@@ -390,14 +406,14 @@ describe('Object to Microdata conversion tests', () => {
         const microdata = convertObjToMicrodata({
             type: 'Instance',
             name: 'test',
-            ownerId: 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' as SHA256IdHash<
-                any
+            owner: 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' as SHA256Hash<
+                Person
             >,
             publicKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
-            secretKey: 'tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24=',
+            // secretKey: 'tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24=',
             publicSignKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
-            secretSignKey:
-                'tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24==',
+            // secretSignKey:
+            // 'tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24==',
             module: [],
             recipe: []
         });
@@ -405,15 +421,13 @@ describe('Object to Microdata conversion tests', () => {
         expect(microdata).to.equal(
             '<span itemscope itemtype="http://refin.io/Instance">' +
                 '<span itemprop="name">test</span>' +
-                '<a itemprop="ownerId" data-type="id" href="cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d">' +
+                '<a itemprop="owner" data-type="obj"' +
+                ' href="cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d">' +
                 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' +
                 '</a>' +
                 '<span itemprop="publicKey">pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=</span>' +
-                '<span itemprop="secretKey">tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24=</span>' +
                 '<span itemprop="publicSignKey">pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=</span>' +
-                '<span itemprop="secretSignKey">' +
-                'tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24==' +
-                '</span></span>'
+                '</span>'
         );
     });
 
@@ -438,15 +452,15 @@ describe('Object to Microdata conversion tests', () => {
         // 2.) Non-ID property
         function microdataFn(): string {
             return convertObjToMicrodata({
-                type: 'Person',
-                email: 'foo@test.com',
-                name: ['Some Name', 'Some Other Name']
+                type: 'OneTest$Email',
+                messageID: 'dummy-123.123@dummy.com',
+                subject: ['Text']
             });
         }
 
         expect(microdataFn).to.throw(
             Error,
-            'Property "name" should not be array; Rule: {"itemprop":"name","optional":true}'
+            'Property "subject" should not be array; Rule: {"itemprop":"subject","optional":true}'
         );
     });
 
