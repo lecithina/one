@@ -13,34 +13,32 @@ var ObjectUtils = require("../lib/util/object");
 var StorageTestInit = require("./_storage-helpers");
 
 async function fn(WriteStorage) {
-  const p1 = await WriteStorage.storeVersionedObject({
+  const p1 = await WriteStorage.storeUnversionedObject({
     type: 'Person',
     email: 'Asomeone@somewhere.org'
   });
-  const p2 = await WriteStorage.storeVersionedObject({
+  const p2 = await WriteStorage.storeUnversionedObject({
     type: 'Person',
     email: 'Bsomeother@someother.com'
   });
-  const p3 = await WriteStorage.storeVersionedObject({
+  const p3 = await WriteStorage.storeUnversionedObject({
     type: 'Person',
     email: 'Cyetanother@somewhereelse.com'
   });
   const v1 = await WriteStorage.storeVersionedObject({
     type: 'OneTest$Email',
     messageID: 'dummy-123.123@dummy.com',
-    from: [p1.idHash],
-    to: [p2.idHash, p3.idHash],
+    from: [p1.hash],
+    to: [p2.hash, p3.hash],
     subject: 'Dummy email',
     date: 1438418318011
   });
   const v2 = await WriteStorage.storeVersionedObject({
     type: 'Instance',
     name: 'Instance Name',
-    ownerId: p1.idHash,
+    owner: p1.hash,
     publicKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
-    secretKey: 'tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24=',
     publicSignKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
-    secretSignKey: 'tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24==',
     recipe: [],
     module: []
   });
@@ -52,7 +50,7 @@ async function fn(WriteStorage) {
   const r1 = await WriteStorage.storeVersionedObject({
     type: 'OneTest$VersionedReferenceTest',
     name: 'Test',
-    versionedRef: [p1.hash, p2.hash, p3.hash]
+    unversionedRef: [p1.hash, p2.hash, p3.hash]
   });
   const nestedIdPropName1 = await WriteStorage.storeVersionedObject({
     type: 'OneTest$IdPropNestedNames',
@@ -103,7 +101,7 @@ describe('Microdata to ID-hash tests', () => {
     const idHashOrig = [];
     const idHashToTest = [];
 
-    for (let i = 0; i < testObjs.length - 1; i++) {
+    for (let i = 3; i < testObjs.length - 1; i++) {
       idHashOrig[i] = await ObjectUtils.calculateIdHashOfObj(testObjs[i].obj);
       idHashToTest[i] = await MicrodataToIdHash.calculateIdHash(testObjs[i].hash);
       (0, _chai.expect)(idHashOrig[i]).to.equal(idHashToTest[i]);

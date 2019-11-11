@@ -35,7 +35,7 @@ if (!directory) {
 
 /**
  * @static
- * @returns {Promise<void>}
+ * @returns {Promise<undefined>}
  */
 async function run(): Promise<void> {
     await initInstance({

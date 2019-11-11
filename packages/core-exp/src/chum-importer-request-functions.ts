@@ -42,7 +42,7 @@ export interface ImporterRequestFunctions {
     ) => Promise<void>;
     sendAcknowledgement: (ackHashes: SHA256Hash<HashTypes>[]) => Promise<void>;
     sendAuthenticationRequest: (
-        personIdHash: SHA256IdHash<Person>,
+        personHash: SHA256Hash<Person>,
         personPasswordHash: SHA256Hash<any>
     ) => Promise<void>;
     getBLOB: (hash: SHA256Hash<BLOB>, clob?: boolean) => Promise<FileCreation<BLOB>>;
@@ -62,8 +62,7 @@ import {
     OneVersionedObjectTypes,
     Person,
     Recipe,
-    SHA256Hash,
-    SHA256IdHash
+    SHA256Hash
 } from '@OneCoreTypes';
 import {AccessibleObjectsRequestOptions, MESSAGE_TYPES} from './chum-base';
 import {createError} from './errors';
@@ -217,15 +216,15 @@ export function createRequestFunctions(
 
     /**
      * The Chum importer identifies itself to the Chum exporter.
-     * @param {SHA256IdHash} personIdHash
+     * @param {SHA256IdHash} personHash
      * @param {SHA256Hash} personPasswordHash
      * @returns {Promise<boolean>}
      */
     async function sendAuthenticationRequest(
-        personIdHash: SHA256IdHash<Person>,
+        personHash: SHA256Hash<Person>,
         personPasswordHash: SHA256Hash<any>
     ): Promise<void> {
-        const response = await wsSend(MESSAGE_TYPES.AUTHENTICATE, personIdHash, personPasswordHash);
+        const response = await wsSend(MESSAGE_TYPES.AUTHENTICATE, personHash, personPasswordHash);
 
         // It may seem excessive to check "nothing", but if we get something else this is worth
         // checking out, because whoever made the function return something probably assumes we

@@ -176,7 +176,7 @@ declare module '@OneCoreTypes' {
         };
         '@one/instance-updater': {
             args: any;
-            result: [VersionedObjectResult<Instance>, ...VersionedObjectResult<Module | Recipe | Person>[]];
+            result: VersionedObjectResult<Instance>;
         };
         '@one/chum-sync': {
             args: any;
@@ -237,16 +237,9 @@ declare module '@OneCoreTypes' {
      * name as the value
      */
     export interface OneUnversionedObjectInterfaces {
+        Person: Person;
         Plan: Plan;
     }
-
-    /**
-     * @global
-     * @typedef {object} PersonId
-     * @property {'Person'} type
-     * @property {string} email
-     */
-    export type PersonId = Pick<Person, 'type' | 'email'>;
 
     /**
      * A meta-type defined in `one.core/@OneCoreTypes.d.ts` in module namespace `"@OneCoreTypes"`
@@ -292,9 +285,8 @@ declare module '@OneCoreTypes' {
         Chum: Pick<Chum, 'type' | 'name' | 'instance' | 'person'>;
         Group: Pick<Group, 'type' | 'name'>;
         IdAccess: Pick<IdAccess, 'type' | 'id'>;
-        Instance: Pick<Instance, 'type' | 'name' | 'ownerId'>;
+        Instance: Pick<Instance, 'type' | 'name' | 'owner'>;
         Module: Pick<Module, 'type' | 'name'>;
-        Person: PersonId;
         Recipe: Pick<Recipe, 'type' | 'name'>;
     }
 
@@ -328,7 +320,6 @@ declare module '@OneCoreTypes' {
         IdAccess: IdAccess;
         Instance: Instance;
         Module: Module;
-        Person: Person;
         Recipe: Recipe;
     }
 
@@ -469,15 +460,14 @@ declare module '@OneCoreTypes' {
      * depending on if the directed graph of ONE objects it points to contains any ID object links.
      * @property {SHA256Hash} object A versioned or unversioned object link to a concrete
      * versioned or unversioned object that the access rights are being set for.
-     * @property {SHA256IdHash[]} [person] An array of ID references to Person  objects. The
-     * right is granted to *all* versions of a referenced Person ID object.
+     * @property {SHA256Hash[]} [person] An array of references to Person  objects.
      * @property {SHA256IdHash[]} [group] An array of ID references to Group objects. *Only
      * the latest version* of a group is granted access!
      */
     export interface Access {
         type: 'Access' | 'AccessMutable';
         object: SHA256Hash;
-        person: SHA256IdHash<Person>[];
+        person: SHA256Hash<Person>[];
         group: SHA256IdHash<Group>[];
     }
 
@@ -492,15 +482,14 @@ declare module '@OneCoreTypes' {
      * depending on if the directed graph of ONE objects it points to contains any ID object links.
      * @property {SHA256IdHash} id A reference to all versions of an ID object that the access
      * rights are being set for.
-     * @property {SHA256IdHash[]} [person] An array of ID references to Person  objects. The
-     * right is granted to *all* versions of a referenced Person ID object.
+     * @property {SHA256Hash[]} [person] An array of references to Person  objects.
      * @property {SHA256IdHash[]} [group] An array of ID references to Group objects. *Only
      * the latest version* of a group is granted access!
      */
     export interface IdAccess {
         type: 'IdAccess';
         id: SHA256IdHash;
-        person: SHA256IdHash<Person>[];
+        person: SHA256Hash<Person>[];
         group: SHA256IdHash<Group>[];
     }
 
@@ -548,7 +537,7 @@ declare module '@OneCoreTypes' {
      * @property {'Chum'} type - Fixed string 'Chum'
      * @property {string} name
      * @property {string[]} instance - A pair of instance names
-     * @property {SHA256IdHash[]} person - A pair of Person ID hashes. The first one is the one the
+     * @property {SHA256Hash[]} person - A pair of Person hashes. The first one is the one the
      * local instance (owner of the Chum object) used for authentication to the remote instance,
      * the second one is the one the remote instance used to do the same for the local instance.
      * @property {number} highestRemoteTimestamp - A numeric timestamp specifying a date-time on
@@ -574,7 +563,7 @@ declare module '@OneCoreTypes' {
         type: 'Chum';
         name: string;
         instance: [string, string];
-        person: [SHA256IdHash<Person>, undefined | SHA256IdHash<Person>];
+        person: [SHA256Hash<Person>, undefined | SHA256Hash<Person>];
         highestRemoteTimestamp: number;
         AtoBObjects: SHA256Hash[];
         BtoAObjects: SHA256Hash[];
@@ -596,7 +585,7 @@ declare module '@OneCoreTypes' {
      * const obj = {
      *     type: 'Group',
      *     name: name,
-     *     personId: [Person1-idHash, Person2-idHash]
+     *     person: [Person1-idHash, Person2-idHash]
      * };
      * ```
      *
@@ -605,21 +594,21 @@ declare module '@OneCoreTypes' {
      * ```html
      * <span itemprop="item" itemscope itemtype="http://refin.io/Group">
      *   <span itemprop="name">${name}</span>
-     *   <span itemprop="personId">${Person1-idHash}</span>
-     *   <span itemprop="personId">${Person2-idHash}</span>
+     *   <span itemprop="person">${Person1-hash}</span>
+     *   <span itemprop="person">${Person2-hash}</span>
      * </span>
      * ```
      * @global
      * @typedef {object} Group
-     * @property {'Group'} type Fixed string 'Group'
+     * @property {'Group'} type - Fixed string 'Group'
      * @property {string} name
-     * @property {SHA256IdHash[]} personId
+     * @property {SHA256Hash[]} person
      *
      */
     export interface Group {
         type: 'Group';
         name: string;
-        personId: SHA256IdHash<Person>[];
+        person: SHA256Hash<Person>[];
     }
 
     /**
@@ -643,7 +632,7 @@ declare module '@OneCoreTypes' {
      * const obj = {
      *     type: 'Instance',
      *     name: 'InstanceName',
-     *     ownerId: personIdHash,
+     *     owner: personIdHash,
      *     publicKey: blobHash,
      *     secretKey: blobHash,
      *     module: [moduleHash]
@@ -655,36 +644,29 @@ declare module '@OneCoreTypes' {
      * ```html
      * <span itemscope itemtype="http://refin.io/Instance">
      *   <span itemscope="name">InstanceName</span>
-     *   <span itemprop="ownerId">${personIdHash}</span>
+     *   <span itemprop="owner">${personIdHash}</span>
      *   <span itemprop="publicKey">${publicKey}</span>
-     *   <span itemprop="secretKey">${secretKey}</span>
      *   <a itemprop="module" href="${moduleHash}">${module1-hash}</a>
      * </span>
      * ```
      * @global
      * @typedef {object} Instance
      * @property {'Instance'} type
-     * @property {string} name The name of the instance chosen by the user
-     * @property {SHA256IdHash} ownerId An ID reference to all versions of a Person object
+     * @property {string} name - The name of the instance chosen by the user
+     * @property {SHA256Hash} owner - A reference to a Person object
      * @property {string} publicKey - Base64 encoded public instance key (TweetNaCl) used for
-     * public-key authenticated encryption
-     * @property {string} secretKey - Base64 encoded secret instance key (TweetNaCl) used for
      * public-key authenticated encryption
      * @property {string} publicSignKey - Base64 encoded public instance key (TweetNaCl) used
      * for signatures
-     * @property {string} secretSignKey - Base64 encoded secret instance key (TweetNaCl) used
-     * for signatures
-     * @property {SHA256Hash[]} [recipe] A list of ONE object recipes
-     * @property {SHA256Hash[]} [module] A list of code modules
+     * @property {SHA256Hash[]} [recipe] - A list of ONE object recipes
+     * @property {SHA256Hash[]} [module] - A list of code modules
      */
     export interface Instance {
         type: 'Instance';
         name: string;
-        ownerId: SHA256IdHash<Person>;
+        owner: SHA256Hash<Person>;
         publicKey: string;
-        secretKey: string;
         publicSignKey: string;
-        secretSignKey: string;
         recipe: SHA256Hash<Recipe>[];
         module: SHA256Hash<Module>[];
     }
@@ -748,7 +730,6 @@ declare module '@OneCoreTypes' {
      * const obj = {
      *     type: 'Person',
      *     email: 'members@gmx.net',
-     *     name: 'GMX Member'
      * };
      * ```
      *
@@ -757,22 +738,16 @@ declare module '@OneCoreTypes' {
      * ```html
      * <span itemscope itemtype="http://refin.io/Person">
      *   <span itemprop="email">members@gmx.net</span>
-     *   <span itemprop="name">GMX Member</span>
      * </span>
      * ```
      * @global
      * @typedef {object} Person
      * @property {'Person'} type
-     * @property {string} email ID property: All Person objects with the same email address are
-     * versions of the same Person object
-     * @property {string} [name]
-     * @property {SHA256Hash} secret SHA-256 hash of a secret
+     * @property {string} email - A person-identifying unique email address
      */
     export interface Person {
         type: 'Person';
         email: string;
-        name?: string;
-        secret: SHA256Hash<any>;
     }
 
     /**
@@ -828,23 +803,23 @@ declare module '@OneCoreTypes' {
      *   <span itemprop="namedDependency">mailparser</span>
      *   <span itemprop="startTime">1498556726286</span>
      *   <span itemprop="endTime">1498556726932</span>
+     *   <span itemprop="objectUnversioned">
+     *     <a itemprop="object" href="${hash}">${hash}</a>
+     *     <span itemprop="objType">Person</span>
+     *     <span itemprop="status">exists</span>
+     *     <span itemprop="timestamp">1521709477991</span>
+     *   </span>
+     *   <span itemprop="objectUnversioned">
+     *     <a itemprop="object" href="${hash}">${hash}</a>
+     *     </span>
+     *     <span itemprop="objType">Person</span>
+     *     <span itemprop="status">exists</span>
+     *   </span>
      *   <span itemprop="objectVersioned">
      *     <a itemprop="object" href="${hash}">${hash}</a>
      *     <span itemprop="objType">OneTest$Email</span>
      *     <span itemprop="status">new</span>
      *     <span itemprop="timestamp">1521709477991</span>
-     *   </span>
-     *   <span itemprop="objectVersioned">
-     *     <a itemprop="object" href="${hash}">${hash}</a>
-     *     <span itemprop="objType">Person</span>
-     *     <span itemprop="status">exists</span>
-     *     <span itemprop="timestamp">1521709477991</span>
-     *   </span>
-     *   <span itemprop="objectVersioned">
-     *     <a itemprop="object" href="${hash}">${hash}</a>
-     *     </span>
-     *     <span itemprop="objType">Person</span>
-     *     <span itemprop="status">exists</span>
      *   </span>
      *   <span itemprop="clob">
      *     <span itemprop="hash">${hash}</span>

@@ -41,9 +41,11 @@ const randomBytesPromisified = promisify(randomBytes);
 export function createCryptoHash<T extends OneObjectTypes | CLOB>(
     s: string
 ): Promise<SHA256Hash<T>> {
-    return Promise.resolve(createHash('sha256')
-        .update(s, 'utf8')
-        .digest('hex') as SHA256Hash<T>);
+    return Promise.resolve(
+        createHash('sha256')
+            .update(s, 'utf8')
+            .digest('hex') as SHA256Hash<T>
+    );
 }
 
 /**

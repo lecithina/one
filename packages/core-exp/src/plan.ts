@@ -206,78 +206,66 @@ async function collectWriterResults(writers: PlanWritersPromises): Promise<Write
     // object creation - we don't need to have catch-handlers.
 
     return {
-        objects: objectsResults.reduce(
-            (acc, o) => {
-                if (o.status === AllSettledStatus.REJECTED) {
-                    errors.push(o.reason);
-                } else {
-                    acc.push({
-                        // We want a hash link to the ONE object in here so that reverse maps
-                        // from the referenced objects back to the referencing Plan object
-                        // (where these values are used) is created. This makes it easy to
-                        // answer the question for any given versioned ONE object "Which Plan(s)
-                        // created this object?"
-                        reference: o.value.hash,
-                        type: o.value.obj.type,
-                        status: o.value.status,
-                        idHash: o.value.idHash,
-                        timestamp: o.value.timestamp
-                    });
-                }
+        objects: objectsResults.reduce((acc, o) => {
+            if (o.status === AllSettledStatus.REJECTED) {
+                errors.push(o.reason);
+            } else {
+                acc.push({
+                    // We want a hash link to the ONE object in here so that reverse maps
+                    // from the referenced objects back to the referencing Plan object
+                    // (where these values are used) is created. This makes it easy to
+                    // answer the question for any given versioned ONE object "Which Plan(s)
+                    // created this object?"
+                    reference: o.value.hash,
+                    type: o.value.obj.type,
+                    status: o.value.status,
+                    idHash: o.value.idHash,
+                    timestamp: o.value.timestamp
+                });
+            }
 
-                return acc;
-            },
-            [] as ObjectCreationResult[]
-        ),
+            return acc;
+        }, [] as ObjectCreationResult[]),
 
-        clobs: clobsResults.reduce(
-            (acc, o) => {
-                if (o.status === AllSettledStatus.REJECTED) {
-                    errors.push(o.reason);
-                } else {
-                    acc.push({
-                        reference: o.value.hash,
-                        status: o.value.status
-                    });
-                }
+        clobs: clobsResults.reduce((acc, o) => {
+            if (o.status === AllSettledStatus.REJECTED) {
+                errors.push(o.reason);
+            } else {
+                acc.push({
+                    reference: o.value.hash,
+                    status: o.value.status
+                });
+            }
 
-                return acc;
-            },
-            [] as ClobCreationResult[]
-        ),
+            return acc;
+        }, [] as ClobCreationResult[]),
 
-        blobs: blobsResults.reduce(
-            (acc, o) => {
-                if (o.status === AllSettledStatus.REJECTED) {
-                    errors.push(o.reason);
-                } else {
-                    acc.push({
-                        reference: o.value.hash,
-                        status: o.value.status
-                    });
-                }
+        blobs: blobsResults.reduce((acc, o) => {
+            if (o.status === AllSettledStatus.REJECTED) {
+                errors.push(o.reason);
+            } else {
+                acc.push({
+                    reference: o.value.hash,
+                    status: o.value.status
+                });
+            }
 
-                return acc;
-            },
-            [] as BlobCreationResult[]
-        ),
+            return acc;
+        }, [] as BlobCreationResult[]),
 
         // If their promise didn't reject those Plans are finished and they have a Plan
         // object with the collected results in storage. That's why all we need is the Plan
         // hash, anything else can be obtained from the Plan object of the respective sub-Plan.
         // Plan-rollback can simply use recursion.
-        subPlans: subPlansResults.reduce(
-            (acc, o) => {
-                if (o.status === AllSettledStatus.REJECTED) {
-                    errors.push(o.reason);
-                } else {
-                    acc.push(o.value.planHash);
-                }
+        subPlans: subPlansResults.reduce((acc, o) => {
+            if (o.status === AllSettledStatus.REJECTED) {
+                errors.push(o.reason);
+            } else {
+                acc.push(o.value.planHash);
+            }
 
-                return acc;
-            },
-            [] as SHA256Hash<Plan>[]
-        ),
+            return acc;
+        }, [] as SHA256Hash<Plan>[]),
 
         errors
     };

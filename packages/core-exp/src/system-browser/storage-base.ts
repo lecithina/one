@@ -83,7 +83,7 @@ import {createCryptoHash} from './crypto-helpers';
 
 let database: null | IDBDatabase = null;
 
-const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps'];
+const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps', 'private'];
 
 /**
  * @static
@@ -136,7 +136,6 @@ function wipeStorageFn(): Promise<void> {
 /**
  * @static
  * @param {SHA256IdHash} instanceIdHash
- * @param {boolean} [_createIfMissing= false] - Ignored because on this platform it has no function
  * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @param {string} [name='OneDB')]
@@ -152,7 +151,6 @@ function wipeStorageFn(): Promise<void> {
  */
 export function initStorage(
     instanceIdHash: SHA256IdHash<Instance>,
-    _createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     name: string = 'OneDB',
     nHashCharsForSubDirs: number = 0
@@ -167,7 +165,8 @@ export function initStorage(
         }
 
         // This initStorage() call is a re-initialization of the instance: First close the old
-        // database
+        // database. SUCCESS NOT GUARANTEED: The function returns right away, but the actual
+        // closing is done in a separate thread and waits until any remaining transactions finish.
         if (database !== null) {
             database.close();
         }

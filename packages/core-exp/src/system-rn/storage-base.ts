@@ -56,7 +56,8 @@ const STORAGE_DIR: Record<string, string> = {
     objects: '',
     tmp: '',
     'reverse-maps': '',
-    'version-maps': ''
+    'version-maps': '',
+    private: ''
 } as const;
 
 /**
@@ -120,9 +121,6 @@ async function wipeStorageFn(...directories: string[]): Promise<void> {
  * @static
  * @async
  * @param {SHA256IdHash} instanceIdHash
- * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
- * created, including all directories. If `false` and the instance does not exist the promise is
- * rejected with an error.
  * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @param {string} [directory='/storage/emulated/0/ONE/']
@@ -138,7 +136,6 @@ async function wipeStorageFn(...directories: string[]): Promise<void> {
  */
 export async function initStorage(
     instanceIdHash: SHA256IdHash<Instance>,
-    createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     directory: string = '/storage/emulated/0/ONE/',
     nHashCharsForSubDirs: number = 0
@@ -153,12 +150,6 @@ export async function initStorage(
 
     if (nHashCharsForSubDirs > 0) {
         throw createError('SB-INIT4', {nHashCharsForSubDirs});
-    }
-
-    const instanceExists: boolean = await fileExists(directory + '/' + instanceIdHash);
-
-    if (!instanceExists && !createIfMissing) {
-        throw createError('SB-INIT3', {hash: instanceIdHash});
     }
 
     // Prepend the given directory to the already chosen sub-directory names. The storage space

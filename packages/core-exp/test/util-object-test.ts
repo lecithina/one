@@ -1,6 +1,12 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-import {AnyFunction, AnyObject, OneTest$ImapAccount, Person, SHA256Hash} from '@OneCoreTypes';
+import {
+    AnyFunction,
+    AnyObject,
+    OneTest$Email,
+    OneTest$ImapAccount,
+    SHA256Hash
+} from '@OneCoreTypes';
 
 import {expect} from 'chai';
 
@@ -16,7 +22,7 @@ import * as TestTypes from './_register-types';
 // The simulated filesystem
 const files: Record<string, string> = {};
 
-const obj: OneTest$ImapAccount = {
+const imapAcctObj: OneTest$ImapAccount = {
     type: 'OneTest$ImapAccount',
     DUMMY: 42,
     email: 'hasenstein@yahoo.com',
@@ -29,13 +35,16 @@ const obj: OneTest$ImapAccount = {
 const testMicrodata = [
     '<span itemscope itemtype="http://refin.io/OneTest$Email">',
     '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-    '<a itemprop="from" data-type="id" href="3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
+    '<a itemprop="from" data-type="obj"' +
+        ' href="3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
         '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
         '</a>',
-    '<a itemprop="to" data-type="id" href="4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
+    '<a itemprop="to" data-type="obj"' +
+        ' href="4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
         '4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
         '</a>',
-    '<a itemprop="to" data-type="id" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
+    '<a itemprop="to" data-type="obj"' +
+        ' href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
         '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
         '</a>',
     '<span itemprop="date">Sat Apr 01 1910 10:38:38 GMT+0200 (Mitteleuropäische Sommerzeit)</span>',
@@ -66,13 +75,7 @@ const personMicrodata = [
     '</span>'
 ].join('');
 
-const personIdMicrodata = [
-    '<span data-id-object="true" itemscope itemtype="http://refin.io/Person">',
-    '<span itemprop="email">winfried@mail.com</span>',
-    '</span>'
-].join('');
-
-let personIdHash: SHA256Hash;
+let personHash: SHA256Hash;
 
 describe('Object helpers tests', () => {
     // Make sure the test file about to be created does not exist yet. We can just
@@ -87,37 +90,37 @@ describe('Object helpers tests', () => {
 
         testMicrodataHash = await CryptoHelpers.createCryptoHash(testMicrodata);
 
-        const personHash = await CryptoHelpers.createCryptoHash(personMicrodata);
-
-        personIdHash = await CryptoHelpers.createCryptoHash(personIdMicrodata);
+        personHash = await CryptoHelpers.createCryptoHash(personMicrodata);
 
         files[testMicrodataHash] = testMicrodata;
         files[personHash] = personMicrodata;
 
         // Calculated manually using https://www.xorbin.com/tools/sha256-hash-calculator
         expect(testMicrodataHash).to.equal(
-            'c4bf103d0f63c8f3ebc7694c34766237ea8a019692af4d97ec8b743cc1838ed8'
+            'fc54ed14c81ef86d3eb7fe78b06958890f1d0773437704f9c49c850273503071'
         );
-        expect(personIdHash).to.equal(
-            'b013e4f69fca15a3409ded3936eef8e6af1c4c2010b92a5d1eda21af830f9000'
+        expect(personHash).to.equal(
+            'd7c43a48fb93c8cb683e65385ad5be712a8591d7309dc4a8c7477c2d3ad89942'
         );
     });
 
     it('calculateIdHashOfObj should create ID obj. different from one with only ID properties', async () => {
-        const personObj: Person = {
-            type: 'Person',
-            email: 'dummy@somewehre.org'
+        const emailObj: OneTest$Email = {
+            type: 'OneTest$Email',
+            messageID: 'randomMsgId@email',
+            date: Date.now(),
+            subject: 'Subject line'
         };
 
-        expect(await ObjectUtils.calculateIdHashOfObj(personObj)).to.not.equal(
-            await ObjectUtils.calculateHashOfObj(personObj)
+        expect(await ObjectUtils.calculateIdHashOfObj(emailObj)).to.not.equal(
+            await ObjectUtils.calculateHashOfObj(emailObj)
         );
     });
 
     it('calculateObjIdHash should create object ID', async () => {
-        expect(await ObjectUtils.calculateIdHashOfObj(obj)).to.equal(
+        expect(await ObjectUtils.calculateIdHashOfObj(imapAcctObj)).to.equal(
             // ID hash
-            await CryptoHelpers.createCryptoHash(convertObjToMicrodata(obj, true))
+            await CryptoHelpers.createCryptoHash(convertObjToMicrodata(imapAcctObj, true))
         );
     });
 
@@ -127,7 +130,7 @@ describe('Object helpers tests', () => {
             await ObjectUtils.calculateIdHashOfObj({
                 type: 'Instance',
                 name: 'Instance Name',
-                ownerId: {
+                owner: {
                     type: 'Person',
                     email: 'someone@somewhere.org'
                 },
@@ -138,7 +141,7 @@ describe('Object helpers tests', () => {
         } catch (error) {
             expect(error, error).to.be.instanceof(Error);
             expect(error.message).to.include(
-                'O2M-CBAS0: Value for hash-link itemprop "ownerId" should be SHA-256 hash'
+                'O2M-CBAS0: Value for hash-link itemprop "owner" should be SHA-256 hash'
             );
         }
     });

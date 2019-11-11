@@ -22,9 +22,6 @@ import {StorageDirTypes} from '../storage-base-common';
  * @static
  * @async
  * @param {SHA256IdHash} instanceIdHash
- * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
- * created, including all directories. If `false` and the instance does not exist the promise is
- * rejected with an error.
  * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @param {string} [directory] - Platform dependent optional identifier of the storage location.
@@ -45,7 +42,6 @@ import {StorageDirTypes} from '../storage-base-common';
  */
 export async function initStorage(
     instanceIdHash: SHA256IdHash<Instance>,
-    createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     directory?: string,
     nHashCharsForSubDirs: number = 0

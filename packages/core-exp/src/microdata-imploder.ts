@@ -22,7 +22,7 @@
 interface ImploderSectionWithReference {
     start: number;
     end: number;
-    hash: SHA256Hash<OneObjectTypes> | SHA256IdHash;
+    hash: SHA256Hash | SHA256IdHash;
     hashLinkType: HashLinkType;
 }
 
@@ -47,7 +47,7 @@ interface ImploderSectionWithMicrodata {
  */
 type GetFileFn = (
     itemprop: string,
-    reference: SHA256Hash<OneObjectTypes> | SHA256IdHash,
+    reference: SHA256Hash | SHA256IdHash,
     hashLinkType: HashLinkType
 ) => Promise<string>;
 
@@ -60,14 +60,7 @@ type MapFn = (
     values: ImploderSectionWithReference[]
 ) => Promise<ImploderSectionWithMicrodata>;
 
-import {
-    BLOB,
-    HashTypes,
-    OneObjectTypeNames,
-    OneObjectTypes,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
+import {BLOB, HashTypes, OneObjectTypeNames, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {parseHeader} from './microdata-to-object';
 import {getRecipe} from './object-recipes';
@@ -92,7 +85,7 @@ import {getNthVersionMapEntry} from './version-map-query';
  *
  * ```
  * <a itemprop="${propertyName}" data-type="${linkType}" href="${hash}">${hash}</a>
- *```
+ * ```
  *
  * We use a search string that is part of the above to have a starting point, and IMPORTANT, which
  * includes a "<" character guaranteed not be be mimicked by any string in the data.
@@ -207,7 +200,7 @@ function createGetFile(
 ): GetFileFn {
     return async function getFile(
         itemprop: string,
-        reference: SHA256Hash<OneObjectTypes> | SHA256IdHash,
+        reference: SHA256Hash | SHA256IdHash,
         hashLinkType: HashLinkType
     ): Promise<string> {
         // If it is an ID reference one concrete version has to be chosen
@@ -348,7 +341,7 @@ async function implodeMicrodata(
  * the options filtered out the existing references.
  */
 export async function implode(
-    hash: SHA256Hash<OneObjectTypes>,
+    hash: SHA256Hash,
     idReferenceCallback: (
         idHash: SHA256IdHash
     ) => SHA256Hash | Promise<SHA256Hash> = defaultReferenceToIdCallback

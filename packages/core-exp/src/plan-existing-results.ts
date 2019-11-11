@@ -165,9 +165,9 @@ export async function handleExistingPurePlan<M extends string>(
                       planHash,
                       versionMapPolicy
                   )
-                : createPreviousUnversionedObjectResult(previousResult as ObjectCreationResult<
-                      OneUnversionedObjectTypes
-                  >);
+                : createPreviousUnversionedObjectResult(
+                      previousResult as ObjectCreationResult<OneUnversionedObjectTypes>
+                  );
         }
 
         throw createError('PER-EPP3', {planHash, objHash});

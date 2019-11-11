@@ -81,9 +81,6 @@ function wipeStorageFn(): void {
  * @static
  * @async
  * @param {SHA256IdHash} _instanceIdHash
- * @param {boolean} [_createIfMissing] - If `true` and the instance does not yet exist it is
- * created, including all directories. If `false` and the instance does not exist the promise is
- * rejected with an error.
  * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @param {string} [directory]
@@ -91,7 +88,6 @@ function wipeStorageFn(): void {
  */
 export async function initStorage(
     _instanceIdHash: SHA256IdHash<Instance>,
-    _createIfMissing: boolean = false,
     wipeStorage: boolean = false,
     directory?: string
 ): Promise<void> {

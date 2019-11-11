@@ -108,7 +108,7 @@ export const USE_BASE64 = undefined;
  * @param {("base64"|"utf8"|undefined)} encoding
  * @param {TrackingPromiseObj<void>} streamTracker
  * @param {Function} dispatch - A function: `(param: string | ArrayBuffer) => void`
- * @returns {Promise<void>}
+ * @returns {Promise<undefined>}
  */
 async function emitFileInSingleChunk(
     hash: SHA256Hash<HashTypes>,

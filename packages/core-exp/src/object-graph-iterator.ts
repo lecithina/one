@@ -197,7 +197,7 @@ async function getHashesForIdHashes(
  * whose name property is `StopIteratorError`.
  */
 async function walk(
-    hash: SHA256Hash<OneObjectTypes>,
+    hash: SHA256Hash,
     path: ReadonlyArray<SHA256Hash>,
     cb: (param: IteratorCbParam) => void | Promise<void>,
     {
@@ -348,7 +348,7 @@ async function walk(
  * whose name property is `StopIteratorError`.
  */
 export async function iterateGraphFromObject(
-    hash: SHA256Hash<OneObjectTypes>,
+    hash: SHA256Hash,
     cb: (param: IteratorCbParam) => void | Promise<void>,
     {
         idObjectsLatestOnly = false,

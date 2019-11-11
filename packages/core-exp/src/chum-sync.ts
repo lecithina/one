@@ -67,7 +67,7 @@
  * @property {string} chumName - Name of the Chum
  * @property {string} localInstanceName - Name of local instance
  * @property {string} remoteInstanceName - Name of remote instance
- * @property {SHA256Hash} personIdForAuthAtRemote - Person ID hash to use to authenticate to remote
+ * @property {SHA256Hash} personForAuthAtRemote - Person hash to use to authenticate to remote
  * @property {SHA256Hash} secretForAuthAtRemote - Secret to use to authenticate to remote
  * @property {boolean} [keepRunning=false] - The connection remains until stopped explicitly
  * @property {number} maxNotificationDelay - When `keepRunning` is true and the full
@@ -89,7 +89,7 @@ export interface ChumSyncOptions {
     chumName: string;
     localInstanceName: string;
     remoteInstanceName: string;
-    personIdForAuthAtRemote: SHA256IdHash<Person>;
+    personForAuthAtRemote: SHA256Hash<Person>;
     secretForAuthAtRemote: SHA256Hash;
     keepRunning?: boolean;
     maxNotificationDelay?: number;
@@ -98,19 +98,10 @@ export interface ChumSyncOptions {
     idObjectsLatestOnly?: boolean;
 }
 
-import {
-    AnyObject,
-    Chum,
-    SHA256IdHash,
-    SHA256Hash,
-    WebsocketStatistics,
-    Person,
-    BLOB,
-    CLOB
-} from '@OneCoreTypes';
-import {createError} from './errors';
+import {AnyObject, BLOB, Chum, CLOB, Person, SHA256Hash, WebsocketStatistics} from '@OneCoreTypes';
 import {createChumExporter} from './chum-exporter';
 import {createChumImporter} from './chum-importer';
+import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {getObjectByIdObj} from './storage-versioned-objects';
@@ -183,7 +174,7 @@ export async function createObjects(
         chumName,
         localInstanceName,
         remoteInstanceName,
-        personIdForAuthAtRemote,
+        personForAuthAtRemote,
         secretForAuthAtRemote,
         keepRunning = false,
         maxNotificationDelay,
@@ -205,7 +196,7 @@ export async function createObjects(
         type: 'Chum',
         name: chumName,
         instance: [localInstanceName, remoteInstanceName],
-        person: [personIdForAuthAtRemote, undefined],
+        person: [personForAuthAtRemote, undefined],
         highestRemoteTimestamp: 0,
         // The importer and exporter are configured below to add their transfers directly to
         // these arrays
@@ -264,7 +255,7 @@ export async function createObjects(
     // Result of the authentication service. The reason we want to get this right away instead
     // of letting the exporter return it at the end is in case of an error in the exporter
     // between now and then we already have that piece of data.
-    function logRemotePersonIdHash(idHash: SHA256IdHash<Person>): void {
+    function logRemotePersonHash(idHash: SHA256Hash<Person>): void {
         chumObj.person[1] = idHash;
     }
 
@@ -273,7 +264,7 @@ export async function createObjects(
     // available already without even the slightest delay.
     const exporterPromise = createChumExporter({
         WebsocketObj: websocketObj,
-        logRemotePersonIdHash,
+        logRemotePersonHash,
         logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
         logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
         logError,
@@ -297,7 +288,7 @@ export async function createObjects(
         logSavedObject: createLogSentObjectFn(chumObj.AtoBObjects),
         logSavedBlob: createLogSentBlobFn(chumObj.AtoBOther),
         logError,
-        personIdForAuthAtRemote,
+        personForAuthAtRemote,
         secretForAuthAtRemote,
         highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
         keepRunning,

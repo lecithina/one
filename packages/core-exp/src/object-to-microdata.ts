@@ -60,7 +60,7 @@
  */
 
 /**
- * Hash link type identifier strings returned by {@link getHashLinkTypefromRule}
+ * Hash link type identifier strings returned by {@link getHashLinkTypeFromRule}
  * @typedef {'obj'|'id'|'clob'|'blob'} HashLinkTypeStrings
  */
 export type HashLinkType = 'obj' | 'id' | 'clob' | 'blob';
@@ -182,7 +182,7 @@ function isTypeCorrect(newVal: unknown, valueType: ValueTypeStrings = 'string'):
  * @param {RecipeRule} rule
  * @returns {"obj" | "id" | "clob" | "blob" | void}
  */
-export function getHashLinkTypefromRule(rule: RecipeRule): HashLinkType | void {
+export function getHashLinkTypeFromRule(rule: RecipeRule): HashLinkType | void {
     return rule.referenceToObj instanceof Set
         ? 'obj'
         : rule.referenceToId instanceof Set
@@ -206,7 +206,7 @@ export function getHashLinkTypefromRule(rule: RecipeRule): HashLinkType | void {
  * @throws {Error}
  */
 function convertBasicType(rule: Readonly<RecipeRule>, values: ReadonlyArray<any>): string {
-    const hashLinkType = getHashLinkTypefromRule(rule);
+    const hashLinkType = getHashLinkTypeFromRule(rule);
 
     return maybeSortAndCreateString(
         values.map(val => {

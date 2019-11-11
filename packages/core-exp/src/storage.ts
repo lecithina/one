@@ -471,9 +471,9 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
  * the Plan's options).
  */
 export interface SetAccessParam {
-    object?: SHA256Hash<OneObjectTypes>;
+    object?: SHA256Hash;
     id?: SHA256IdHash;
-    person: SHA256IdHash<Person>[];
+    person: SHA256Hash<Person>[];
     group: SHA256IdHash<Group>[];
     mode: SetAccessMode;
 }
@@ -524,9 +524,7 @@ export interface WriteStorageApi {
 
     createFileWriteStream(encoding: 'utf8'): SimpleWriteStream<'utf8'>;
 
-    createFileWriteStream(
-        encoding?: undefined | 'base64' | 'utf8'
-    ): SimpleWriteStream<undefined | 'base64' | 'utf8'>;
+    createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream;
 
     storeUnversionedObject<T extends OneUnversionedObjectTypes>(
         obj: T

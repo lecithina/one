@@ -1,14 +1,6 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires,quotes */
 
-import {
-    BLOB,
-    Module,
-    OneTest$Email,
-    OneTest$Matryoschka,
-    Person,
-    Plan,
-    SHA256Hash
-} from '@OneCoreTypes';
+import {BLOB, Module, OneTest$Email, OneTest$Matryoschka, Plan, SHA256Hash} from '@OneCoreTypes';
 import {expect} from 'chai';
 
 import {start} from '../lib/logger';
@@ -41,7 +33,7 @@ start({includeInstanceName: true, types: ['error']});
 // Plan options to call the "identity" Plan module that stores the given objects
 const identity = {
     module: '@one/identity',
-    versionMapPolicy: {Person: VERSION_UPDATES.NONE}
+    versionMapPolicy: {Access: VERSION_UPDATES.NONE}
 } as const;
 
 /**
@@ -131,7 +123,7 @@ receptive fields are required.</p>
         ] as const) {
             objCreationResults.push(
                 // eslint-disable-next-line no-await-in-loop
-                await WriteStorage.storeVersionedObject(p as Person)
+                await WriteStorage.storeUnversionedObject(p)
             );
         }
 
@@ -145,8 +137,8 @@ receptive fields are required.</p>
                 messageID: 'dummy-123.123@dummy.com',
                 subject:
                     'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
-                from: [objCreationResults[0].idHash],
-                to: [objCreationResults[1].idHash, objCreationResults[2].idHash],
+                from: [objCreationResults[0].hash],
+                to: [objCreationResults[1].hash, objCreationResults[2].hash],
                 date: 1438418318011,
                 html: clobResult.hash,
                 attachment: [attachments[idx1], attachments[idx2]]
@@ -242,15 +234,15 @@ describe('Microdata Exploder tests', () => {
         emailImploded =
             '<span itemscope itemtype="http://refin.io/OneTest$Email">' +
             '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
-            `<span itemprop="from" data-hash="${person1.hash}" data-id-hash="${person1.idHash}" ` +
+            `<span itemprop="from" data-hash="${person1.hash}" ` +
             'itemscope itemtype="http://refin.io/Person">' +
             '<span itemprop="email">Asomeone@somewhere.org</span>' +
             '</span>' +
-            `<span itemprop="to" data-hash="${person2.hash}" data-id-hash="${person2.idHash}" ` +
+            `<span itemprop="to" data-hash="${person2.hash}" ` +
             'itemscope itemtype="http://refin.io/Person">' +
             '<span itemprop="email">Bsomeother@someother.com</span>' +
             '</span>' +
-            `<span itemprop="to" data-hash="${person3.hash}" data-id-hash="${person3.idHash}" ` +
+            `<span itemprop="to" data-hash="${person3.hash}" ` +
             'itemscope itemtype="http://refin.io/Person">' +
             '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
             '</span>' +

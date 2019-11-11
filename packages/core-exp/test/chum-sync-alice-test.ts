@@ -13,7 +13,7 @@ import {
     OneTest$BlobAttachment,
     OneTest$Email,
     Person,
-    SHA256IdHash
+    SHA256Hash
 } from '@OneCoreTypes';
 
 import {expect} from 'chai';
@@ -27,11 +27,11 @@ import {
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughImpurePlan,
     VERSION_UPDATES,
-    VersionedObjectResult,
-    getAllVersionMapEntries
+    UnversionedObjectResult,
+    VersionedObjectResult
 } from '../lib/storage';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common';
-import {createCryptoHash} from '../lib/system/crypto-helpers';
+// import {createCryptoHash} from '../lib/system/crypto-helpers';
 import {storeUTF8Clob} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
 import * as CommunicationServer from '../lib/tools/communication-server';
@@ -60,8 +60,8 @@ let Conf: any;
 describe('ChumSync Alice tests', () => {
     let defaultInitialChumObj: AnyObject;
     let BobsProcess: ChildProcess;
-    let bobIdRef: SHA256IdHash;
-    let aliceIdRef: SHA256IdHash;
+    let bobRef: SHA256Hash;
+    let aliceRef: SHA256Hash;
     // let instance;
 
     const requests: Map<number, [Function, Function]> = new Map();
@@ -120,7 +120,7 @@ describe('ChumSync Alice tests', () => {
             chumName: 'MochaTest',
             localInstanceName: Conf.alice.instance.name,
             remoteInstanceName: Conf.bob.instance.name,
-            personIdForAuthAtRemote: alice.idHash,
+            personForAuthAtRemote: alice.hash,
             secretForAuthAtRemote: Conf.alice.person.secret,
             getStopFunction: (wsClose: any) => wsClose,
             keepRunning: false,
@@ -128,14 +128,14 @@ describe('ChumSync Alice tests', () => {
             maxNotificationDelay: 20
         } as const;
 
-        bobIdRef = bob.idHash;
-        aliceIdRef = alice.idHash;
+        bobRef = bob.hash;
+        aliceRef = alice.hash;
     });
 
-    before(async () => {
+    before(() => {
         MessageBus.send('log', 'TEST SETUP "BEFORE" (forks Bob)');
 
-        Conf = await getConfiguration();
+        Conf = getConfiguration();
 
         BobsProcess = fork('./test/chum-sync-bob', undefined, {
             stdio: ['pipe', 'pipe', 'pipe', 'ipc']
@@ -237,15 +237,13 @@ describe('ChumSync Alice tests', () => {
 
         const testRes = (await createObj({
             type: 'Person',
-            email: 'testperson@mail.com',
-            name: 'Tester',
-            secret: await createCryptoHash('hashedAndSaltedPassword')
-        })) as VersionedObjectResult<Person>;
+            email: 'testperson@mail.com'
+        })) as UnversionedObjectResult<Person>;
 
         await createManyObjectsThroughPurePlan({module: '@one/access'}, [
             {
                 object: testRes.hash,
-                person: [bobIdRef],
+                person: [bobRef],
                 group: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
@@ -254,53 +252,6 @@ describe('ChumSync Alice tests', () => {
         const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
 
         bobPromise.catch(e => console.log('BOB:', e));
-
-        const alice = await createSingleObjectThroughImpurePlan(
-            {module: '@one/chum-sync'},
-            defaultInitialChumObj,
-            Conf.alice.instance.name
-        );
-
-        // tell bob to check fore the testPersonObj it should have arrived after the chum sync
-        const result = await sendToBob(FUNCTION.checkExistence, testRes.hash);
-
-        expect(result).to.equal(true);
-
-        try {
-            const bob = await bobPromise;
-            expect(alice.obj.errors.length).to.equal(0);
-            expect(bob.obj.errors.length).to.equal(0);
-            // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
-            // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
-        } catch (err) {
-            MessageBus.send('error', err);
-            expect(false, err).to.be.true;
-        }
-    });
-
-    it('should run a full sync with id access', async function() {
-        // eslint-disable-next-line no-invalid-this
-        this.timeout(10000);
-
-        const testRes = (await createObj({
-            type: 'Person',
-            email: 'testperson@mail.com',
-            name: 'Tester',
-            secret: await createCryptoHash('hashedAndSaltedPassword')
-        })) as VersionedObjectResult<Person>;
-
-        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
-            {
-                id: testRes.idHash,
-                person: [bobIdRef],
-                group: [],
-                mode: SET_ACCESS_MODE.REPLACE
-            }
-        ]);
-
-        const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
-
-        bobPromise.catch((e: any) => console.log('BOB:', e));
 
         const alice = await createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},
@@ -337,17 +288,15 @@ describe('ChumSync Alice tests', () => {
 
         const testPersonObjResult = (await createObj({
             type: 'Person',
-            email: 'onGoingChumtestperson@mail.com',
-            name: 'Tester',
-            secret: await createCryptoHash('hashedAndSaltedPassword')
-        })) as VersionedObjectResult<Person>;
+            email: 'onGoingChumtestperson@mail.com'
+        })) as UnversionedObjectResult<Person>;
 
         // Create new Access object for the person ID "Bob" is logged in on "Alice"
         // NOTE: ID hash link so that "new version" updates can be tested
         await createManyObjectsThroughPurePlan({module: '@one/access'}, [
             {
-                id: testPersonObjResult.idHash,
-                person: [bobIdRef],
+                object: testPersonObjResult.hash,
+                person: [bobRef],
                 group: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
@@ -357,7 +306,7 @@ describe('ChumSync Alice tests', () => {
         // Create initial objects on Bob (for the full sync. part)
         // ##################################################################################
 
-        const person1Result: VersionedObjectResult<Person> = await sendToBob(FUNCTION.createObj, {
+        const person1Result: UnversionedObjectResult<Person> = await sendToBob(FUNCTION.createObj, {
             obj: {type: 'Person', email: 'demo1@demo.org'}
         });
         expect(person1Result.status).to.equal('new');
@@ -371,8 +320,8 @@ describe('ChumSync Alice tests', () => {
                 obj: {
                     type: 'OneTest$Email',
                     messageID: '1-dummy-123.123@dummy.com',
-                    from: [person1Result.idHash],
-                    to: [person1Result.idHash],
+                    from: [person1Result.hash],
+                    to: [person1Result.hash],
                     cc: [],
                     date: 1438418318010,
                     subject: 'Nothing'
@@ -388,7 +337,7 @@ describe('ChumSync Alice tests', () => {
         // OneTest$Email) Type: Array<VersionedObjectResult<Access>>
         await sendToBob(FUNCTION.grantAccess, {
             id: email1Result.idHash,
-            person: [aliceIdRef],
+            person: [aliceRef],
             group: [],
             mode: SET_ACCESS_MODE.REPLACE
         });
@@ -437,17 +386,15 @@ describe('ChumSync Alice tests', () => {
         // ACCESS ALREADY GRANTED TO ID HASH
         const altVersionObjRes = (await createObj({
             type: 'Person',
-            email: 'onGoingChumtestperson@mail.com',
-            name: 'Alternative Name',
-            secret: await createCryptoHash('hashedAndSaltedPassword')
-        })) as VersionedObjectResult<Person>;
+            email: 'onGoingChumtestperson@mail.com'
+        })) as UnversionedObjectResult<Person>;
 
         // ##################################################################################
         // CREATE NEW OBJECTS ON BOB
         // ##################################################################################
 
         // NO ACCESS TO THIS OBJECT YET
-        const person2Result: VersionedObjectResult<Person> = await sendToBob(FUNCTION.createObj, {
+        const person2Result: UnversionedObjectResult<Person> = await sendToBob(FUNCTION.createObj, {
             obj: {
                 type: 'Person',
                 email: 'other@gigi.org'
@@ -463,12 +410,12 @@ describe('ChumSync Alice tests', () => {
                 obj: {
                     type: 'OneTest$Email',
                     messageID: '2-dummy-123.123@dummy.com',
-                    from: [person1Result.idHash],
-                    to: [person1Result.idHash, person2Result.idHash],
+                    from: [person1Result.hash],
+                    to: [person1Result.hash, person2Result.hash],
                     cc: [],
                     date: 1438418318011,
                     subject: 'Zwei Anhänge'
-                }
+                } as OneTest$Email
             }
         );
         expect(email2Result.status).to.equal('new');
@@ -500,7 +447,7 @@ describe('ChumSync Alice tests', () => {
 
         await sendToBob(FUNCTION.grantAccess, {
             object: email2Result.hash,
-            person: [bobIdRef, aliceIdRef],
+            person: [bobRef, aliceRef],
             group: [],
             mode: SET_ACCESS_MODE.REPLACE
         });
@@ -522,29 +469,29 @@ describe('ChumSync Alice tests', () => {
         // ##################################################################################
         // Check what happens when a versioned object is created that already exists
         // ##################################################################################
-        const aliceVersionMapEntriesBefore = await getAllVersionMapEntries(person2Result.idHash);
-        const bobVersionMapEntriesBefore = await sendToBob(
-            FUNCTION.getAllVersionMapEntries,
-            person2Result.idHash
-        );
-
-        expect(bobVersionMapEntriesBefore.length).to.equal(aliceVersionMapEntriesBefore.length);
-
-        const person3Result: VersionedObjectResult<Person> = await sendToBob(FUNCTION.createObj, {
-            obj: person2Result.obj,
-            policy: VERSION_UPDATES.ALWAYS
-        });
-        expect(person3Result.status).to.equal('exists');
-
-        await wait(500);
-
-        const aliceVersionMapEntriesAfter = await getAllVersionMapEntries(person2Result.idHash);
-        const bobVersionMapEntriesAfter = await sendToBob(
-            FUNCTION.getAllVersionMapEntries,
-            person2Result.idHash
-        );
-
-        expect(bobVersionMapEntriesAfter.length).to.equal(aliceVersionMapEntriesAfter.length + 1);
+        // const aliceVersionMapEntriesBefore = await getAllVersionMapEntries(person2Result.idHash);
+        // const bobVersionMapEntriesBefore = await sendToBob(
+        //     FUNCTION.getAllVersionMapEntries,
+        //     person2Result.idHash
+        // );
+        //
+        // expect(bobVersionMapEntriesBefore.length).to.equal(aliceVersionMapEntriesBefore.length);
+        //
+        // const person3Result: UnversionedObjectResult<Person> = await sendToBob(FUNCTION.createObj, {
+        //     obj: person2Result.obj,
+        //     policy: VERSION_UPDATES.ALWAYS
+        // });
+        // expect(person3Result.status).to.equal('exists');
+        //
+        // await wait(500);
+        //
+        // const aliceVersionMapEntriesAfter = await getAllVersionMapEntries(person2Result.idHash);
+        // const bobVersionMapEntriesAfter = await sendToBob(
+        //     FUNCTION.getAllVersionMapEntries,
+        //     person2Result.idHash
+        // );
+        //
+        // expect(bobVersionMapEntriesAfter.length).to.equal(aliceVersionMapEntriesAfter.length + 1);
 
         await wait(500);
 
@@ -594,17 +541,15 @@ describe('ChumSync Alice tests', () => {
 
         const testPersonObjResult = (await createObj({
             type: 'Person',
-            email: 'onGoingChumtestperson@mail.com',
-            name: 'Tester',
-            secret: await createCryptoHash('hashedAndSaltedPassword')
-        })) as VersionedObjectResult<Person>;
+            email: 'onGoingChumtestperson@mail.com'
+        })) as UnversionedObjectResult<Person>;
 
         // Create new Access object for the person ID "Bob" is logged in on "Alice"
         // NOTE: ID hash link so that "new version" updates can be tested
         await createManyObjectsThroughPurePlan({module: '@one/access'}, [
             {
-                id: testPersonObjResult.idHash,
-                person: [bobIdRef],
+                object: testPersonObjResult.hash,
+                person: [bobRef],
                 group: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
@@ -614,7 +559,7 @@ describe('ChumSync Alice tests', () => {
         // Create initial objects on Bob (for the full sync. part)
         // ##################################################################################
 
-        const person1Result: VersionedObjectResult<Person> = await sendToBob(FUNCTION.createObj, {
+        const person1Result: UnversionedObjectResult<Person> = await sendToBob(FUNCTION.createObj, {
             obj: {
                 type: 'Person',
                 email: 'demo1@demo.org'
@@ -674,7 +619,7 @@ describe('ChumSync Alice tests', () => {
         await createManyObjectsThroughPurePlan({module: '@one/access'}, [
             {
                 object: clobAttachmentRes.hash,
-                person: [bobIdRef],
+                person: [bobRef],
                 group: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
@@ -708,7 +653,7 @@ describe('ChumSync Alice tests', () => {
         await createManyObjectsThroughPurePlan({module: '@one/access'}, [
             {
                 object: blobAttachmentRes.hash,
-                person: [bobIdRef],
+                person: [bobRef],
                 group: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
@@ -742,7 +687,7 @@ describe('ChumSync Alice tests', () => {
         await createManyObjectsThroughPurePlan({module: '@one/access'}, [
             {
                 object: bigBlobAttachmentRes.hash,
-                person: [bobIdRef],
+                person: [bobRef],
                 group: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
@@ -837,10 +782,8 @@ describe('ChumSync Alice tests', () => {
 
         const testObjResult = (await createObj({
             type: 'Person',
-            email: 'onGoingChumtestperson@mail.com',
-            name: 'Tester',
-            secret: await createCryptoHash('hashedAndSaltedPassword')
-        })) as VersionedObjectResult<Person>;
+            email: 'onGoingChumtestperson@mail.com'
+        })) as UnversionedObjectResult<Person>;
 
         // ##################################################################################
         // Give the chum sync some time to find and transfer the testObj which it shouldn't.
@@ -923,15 +866,13 @@ describe('ChumSync Alice tests', () => {
 
         const testPersonObjResult = (await createObj({
             type: 'Person',
-            email: 'onGoingChumtestperson@mail.com',
-            name: 'Tester',
-            secret: await createCryptoHash('hashedAndSaltedPassword')
-        })) as VersionedObjectResult<Person>;
+            email: 'onGoingChumtestperson@mail.com'
+        })) as UnversionedObjectResult<Person>;
 
         await createManyObjectsThroughPurePlan({module: '@one/access'}, [
             {
-                id: testPersonObjResult.idHash,
-                person: [bobIdRef],
+                object: testPersonObjResult.hash,
+                person: [bobRef],
                 group: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
@@ -1007,7 +948,7 @@ describe('ChumSync Alice tests', () => {
         await createManyObjectsThroughPurePlan({module: '@one/access'}, [
             {
                 object: moduleRes.hash,
-                person: [bobIdRef],
+                person: [bobRef],
                 group: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }

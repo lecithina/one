@@ -21,7 +21,7 @@ import {
 import {createError} from './errors';
 import {ParseContext, parseHeader} from './microdata-to-object';
 import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
-import {getHashLinkTypefromRule, ID_OBJECT_ATTR} from './object-to-microdata';
+import {getHashLinkTypeFromRule, ID_OBJECT_ATTR} from './object-to-microdata';
 import {createCryptoHash} from './system/crypto-helpers';
 import {readUTF8TextFile} from './system/storage-base';
 
@@ -184,7 +184,7 @@ export function extractIdObject<T extends OneObjectTypeNames>(
 
     for (const rule of recipe.rule) {
         const actualRule = resolveRuleInheritance(rule);
-        const usesLinkTag = getHashLinkTypefromRule(actualRule) !== undefined;
+        const usesLinkTag = getHashLinkTypeFromRule(actualRule) !== undefined;
 
         // ID rules _must_ be present and their order is determined by the order in the rules
         // array. That means we can count on the search to always work if the microdata is a

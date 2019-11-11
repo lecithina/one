@@ -154,7 +154,6 @@ export function createCodeModule(
  * @param {string} email
  * @param {string} instanceName
  * @param {string} dbKey
- * @param {boolean} createIfMissing
  * @param {boolean} addTypes
  * @param {boolean} deleteDb
  * @returns {Promise<Instance>}
@@ -163,7 +162,6 @@ export async function init(
     email: string = 'test@test.com',
     instanceName: string = 'test',
     dbKey: string = defaultDbName,
-    createIfMissing: boolean = true,
     addTypes: boolean = true,
     deleteDb: boolean = true
 ): Promise<Instance> {
@@ -176,8 +174,7 @@ export async function init(
         secret: '',
         instanceName,
         directory: isBrowser ? dbKey : 'test/' + dbKey,
-        wipeStorage: deleteDb,
-        createIfMissing
+        wipeStorage: deleteDb
     });
 
     if (addTypes) {

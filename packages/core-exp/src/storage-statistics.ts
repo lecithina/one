@@ -46,18 +46,15 @@ export async function storageObjectsOverview(): Promise<StorageObjectsOverview> 
     );
 
     // The key (string) is a ONE object type name or 'BLOB'
-    const typeCounts = types.reduce(
-        (counts, type) => {
-            if (counts[type]) {
-                counts[type] += 1;
-            } else {
-                counts[type] = 1;
-            }
+    const typeCounts = types.reduce((counts, type) => {
+        if (counts[type]) {
+            counts[type] += 1;
+        } else {
+            counts[type] = 1;
+        }
 
-            return counts;
-        },
-        {} as Record<string | 'BLOB', number>
-    );
+        return counts;
+    }, {} as Record<string | 'BLOB', number>);
 
     // COMBINE INFORMATION FROM "allHashes" AND "types":
     // Find all hashes that are Plan objects (Error values from unknown types can simply be ignored)

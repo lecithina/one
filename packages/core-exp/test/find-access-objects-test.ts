@@ -9,8 +9,7 @@ import {
     OneTest$ReferenceTest,
     Person,
     Recipe,
-    SHA256Hash,
-    SHA256IdHash
+    SHA256Hash
 } from '@OneCoreTypes';
 import {expect} from 'chai';
 import * as FindAccessObjects from '../lib/find-access-objects';
@@ -46,21 +45,17 @@ const person2: Person = {
 
 const person3: Person = {
     type: 'Person',
-    email: 'demo@foox.com',
-    name: 'Demo Foo'
+    email: 'demo@foox.com'
 };
 
 let email1: OneTest$Email;
 let email1Hash: SHA256Hash<OneTest$Email>;
-let email1IdHash: SHA256IdHash<OneTest$Email>;
 
 let email2: OneTest$Email;
 let email2Hash: SHA256Hash<OneTest$Email>;
-let email2IdHash: SHA256IdHash<OneTest$Email>;
 
 let email3: OneTest$Email;
 let email3Hash: SHA256Hash<OneTest$Email>;
-let email3IdHash: SHA256IdHash<OneTest$Email>;
 
 const unversionedObj: Recipe = {
     type: 'Recipe',
@@ -76,11 +71,8 @@ let unversionedObjHash: SHA256Hash<Recipe>;
 
 let refObjHash: SHA256Hash<OneTest$ReferenceTest>;
 let person1Hash: SHA256Hash<Person>;
-let person1IdHash: SHA256IdHash<Person>;
 let person2Hash: SHA256Hash<Person>;
-let person2IdHash: SHA256IdHash<Person>;
 let person3Hash: SHA256Hash<Person>;
-let person3IdHash: SHA256IdHash<Person>;
 let clobHash1: SHA256Hash<CLOB>;
 let clobHash2: SHA256Hash<CLOB>;
 let blobHash1: SHA256Hash<BLOB>;
@@ -99,8 +91,8 @@ describe('Find accessible objects test', () => {
             email1 = {
                 type: 'OneTest$Email',
                 messageID: 'dummy-1@dummy.com',
-                from: [await ObjectUtils.calculateIdHashOfObj(person1)],
-                to: [await ObjectUtils.calculateIdHashOfObj(person2)],
+                from: [await ObjectUtils.calculateHashOfObj(person1)],
+                to: [await ObjectUtils.calculateHashOfObj(person2)],
                 subject: 'Holladiyo Didudeldei #1',
                 date: 1438418318011,
                 rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash<
@@ -125,7 +117,7 @@ describe('Find accessible objects test', () => {
             email2 = {
                 type: 'OneTest$Email',
                 messageID: 'dummy-2@dummy.com',
-                from: [await ObjectUtils.calculateIdHashOfObj(person1)],
+                from: [await ObjectUtils.calculateHashOfObj(person1)],
                 subject: 'Holladiyo Didudeldei #2',
                 date: 1438418318022,
                 rawEmail: '123425d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash<
@@ -150,7 +142,7 @@ describe('Find accessible objects test', () => {
             email3 = {
                 type: 'OneTest$Email',
                 messageID: 'dummy-3@dummy.com',
-                from: [await ObjectUtils.calculateIdHashOfObj(person2)],
+                from: [await ObjectUtils.calculateHashOfObj(person2)],
                 subject: 'Holladiyo Didudeldei #3',
                 date: 1438418318033,
                 rawEmail: '000025d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash<
@@ -173,18 +165,12 @@ describe('Find accessible objects test', () => {
             };
 
             person1Hash = await ObjectUtils.calculateHashOfObj(person1);
-            person1IdHash = await ObjectUtils.calculateIdHashOfObj(person1);
             person2Hash = await ObjectUtils.calculateHashOfObj(person2);
-            person2IdHash = await ObjectUtils.calculateIdHashOfObj(person2);
             person3Hash = await ObjectUtils.calculateHashOfObj(person3);
-            person3IdHash = await ObjectUtils.calculateIdHashOfObj(person3);
 
             email1Hash = await ObjectUtils.calculateHashOfObj(email1);
-            email1IdHash = await ObjectUtils.calculateIdHashOfObj(email1);
             email2Hash = await ObjectUtils.calculateHashOfObj(email2);
-            email2IdHash = await ObjectUtils.calculateIdHashOfObj(email2);
             email3Hash = await ObjectUtils.calculateHashOfObj(email3);
-            email3IdHash = await ObjectUtils.calculateIdHashOfObj(email3);
             unversionedObjHash = await ObjectUtils.calculateHashOfObj(unversionedObj);
 
             await createManyObjectsThroughPurePlan(
@@ -208,16 +194,9 @@ describe('Find accessible objects test', () => {
                 },
                 {
                     type: 'OneTest$ReferenceTest',
-                    versionedRef: [
-                        [person1Hash, person1IdHash],
-                        [person2Hash, person2IdHash],
-                        [person3Hash, person3IdHash],
-                        [email1Hash, email1IdHash],
-                        [email2Hash, email2IdHash],
-                        [email3Hash, email3IdHash]
-                    ].map(([hash, _idHash]) => hash),
-                    unversionedRef: [unversionedObjHash],
-                    idRef: [email3IdHash],
+                    versionedRef: [email1Hash, email2Hash, email3Hash],
+                    unversionedRef: [person1Hash, person2Hash, person3Hash, unversionedObjHash],
+                    idRef: [await ObjectUtils.calculateIdHashOfObj(email3)],
                     clob: [clobHash1, clobHash2],
                     blob: [blobHash1, blobHash2]
                 }
@@ -231,13 +210,13 @@ describe('Find accessible objects test', () => {
         }
     });
 
-    it('should find nothing when no rights exist', async () => {
-        const accessibleHashes1 = await FindAccessObjects.findForPerson(person1IdHash);
-        const accessibleHashes2 = await FindAccessObjects.findForPerson(person2IdHash);
-
-        expect(accessibleHashes1).to.deep.equal([]);
-        expect(accessibleHashes2).to.deep.equal([]);
-    });
+    // it('should find nothing when no rights exist', async () => {
+    //     const accessibleHashes1 = await FindAccessObjects.findForPerson(person1IdHash);
+    //     const accessibleHashes2 = await FindAccessObjects.findForPerson(person2IdHash);
+    //
+    //     expect(accessibleHashes1).to.deep.equal([]);
+    //     expect(accessibleHashes2).to.deep.equal([]);
+    // });
 
     it('should create access rights', async () => {
         const accessResult = await createManyObjectsThroughPurePlan(
@@ -251,9 +230,9 @@ describe('Find accessible objects test', () => {
                     object: email1Hash,
                     person: [
                         // Person 1: winfried@mail.com
-                        person1IdHash,
+                        person1Hash,
                         // Person 2: foo@test.com
-                        person2IdHash
+                        person2Hash
                     ],
                     mode: SET_ACCESS_MODE.REPLACE
                 },
@@ -262,7 +241,7 @@ describe('Find accessible objects test', () => {
                     object: email2Hash,
                     person: [
                         // Person 1: winfried@mail.com
-                        person1IdHash
+                        person1Hash
                     ],
                     mode: SET_ACCESS_MODE.REPLACE
                 },
@@ -271,7 +250,7 @@ describe('Find accessible objects test', () => {
                     object: email3Hash,
                     person: [
                         // Person 2: foo@test.com
-                        person2IdHash
+                        person2Hash
                     ],
                     mode: SET_ACCESS_MODE.REPLACE
                 },
@@ -280,7 +259,7 @@ describe('Find accessible objects test', () => {
                     object: refObjHash,
                     person: [
                         // Person 1: winfried@mail.com
-                        person1IdHash
+                        person1Hash
                     ],
                     mode: SET_ACCESS_MODE.REPLACE
                 },
@@ -289,7 +268,7 @@ describe('Find accessible objects test', () => {
                     object: unversionedObjHash,
                     person: [
                         // Person 2: foo@test.com
-                        person2IdHash
+                        person2Hash
                     ],
                     mode: SET_ACCESS_MODE.REPLACE
                 }
@@ -300,25 +279,25 @@ describe('Find accessible objects test', () => {
 
         // Email 1 <= Person 1 and 2
         expect(accessResult[0].obj).to.deep.equal({
-            type: 'AccessMutable',
+            type: 'Access',
             object: email1Hash,
-            person: [person1IdHash, person2IdHash],
+            person: [person1Hash, person2Hash],
             group: []
         });
 
         // Email 2 <= Person 1
         expect(accessResult[1].obj).to.deep.equal({
-            type: 'AccessMutable',
+            type: 'Access',
             object: email2Hash,
-            person: [person1IdHash],
+            person: [person1Hash],
             group: []
         });
 
         // Email 3 <= Person 2
         expect(accessResult[2].obj).to.deep.equal({
-            type: 'AccessMutable',
+            type: 'Access',
             object: email3Hash,
-            person: [person2IdHash],
+            person: [person2Hash],
             group: []
         });
 
@@ -326,7 +305,7 @@ describe('Find accessible objects test', () => {
         expect(accessResult[3].obj).to.deep.equal({
             type: 'AccessMutable',
             object: refObjHash,
-            person: [person1IdHash],
+            person: [person1Hash],
             group: []
         });
 
@@ -334,50 +313,51 @@ describe('Find accessible objects test', () => {
         expect(accessResult[4].obj).to.deep.equal({
             type: 'Access',
             object: unversionedObjHash,
-            person: [person2IdHash],
+            person: [person2Hash],
             group: []
         });
     });
 
     it('should find all accessible Access object hashes (no group)', async () => {
-        const accessibleHashes1 = await FindAccessObjects.findForPerson(person1IdHash);
-        const accessibleHashes2 = await FindAccessObjects.findForPerson(person2IdHash);
+        const accessibleHashes1 = await FindAccessObjects.findForPerson(person1Hash);
+        const accessibleHashes2 = await FindAccessObjects.findForPerson(person2Hash);
 
         const email1Access: Access = {
-            type: 'AccessMutable',
+            type: 'Access',
             object: email1Hash,
-            person: [person1IdHash, person2IdHash],
+            person: [person1Hash, person2Hash],
             group: []
         };
 
         const email2Access: Access = {
-            type: 'AccessMutable',
+            type: 'Access',
             object: email2Hash,
-            person: [person1IdHash],
+            person: [person1Hash],
             group: []
         };
 
         const email3Access: Access = {
-            type: 'AccessMutable',
+            type: 'Access',
             object: email3Hash,
-            person: [person2IdHash],
+            person: [person2Hash],
             group: []
         };
 
         const refObjAccess: Access = {
             type: 'AccessMutable',
             object: refObjHash,
-            person: [person1IdHash],
+            person: [person1Hash],
             group: []
         };
 
         const unversionedObjAccess: Access = {
             type: 'Access',
             object: unversionedObjHash,
-            person: [person2IdHash],
+            person: [person2Hash],
             group: []
         };
 
+        // TODO
         expect(accessibleHashes1.map(({hash, idHash}) => hash + ',' + idHash).sort()).to.deep.equal(
             [
                 (await ObjectUtils.calculateHashOfObj(email1Access)) +
@@ -398,7 +378,11 @@ describe('Find accessible objects test', () => {
                 isHash(idHash),
                 typeof timestamp
             ])
-        ).to.deep.equal([[true, true, 'number'], [true, true, 'number'], [true, true, 'number']]);
+        ).to.deep.equal([
+            [true, true, 'number'],
+            [true, true, 'number'],
+            [true, true, 'number']
+        ]);
 
         expect(accessibleHashes2.map(({hash, idHash}) => hash + ',' + idHash).sort()).to.deep.equal(
             [
@@ -420,14 +404,18 @@ describe('Find accessible objects test', () => {
                 isHash(idHash),
                 typeof timestamp
             ])
-        ).to.deep.equal([[true, true, 'number'], [true, true, 'number'], [true, true, 'number']]);
+        ).to.deep.equal([
+            [true, true, 'number'],
+            [true, true, 'number'],
+            [true, true, 'number']
+        ]);
     });
 
     it('should create Access object for a group', async () => {
         const group: Group = {
             type: 'Group',
             name: 'TestGroup1',
-            personId: [person2IdHash]
+            person: [person2Hash]
         };
 
         const groupResult = (await createSingleObjectThroughPurePlan(
@@ -456,7 +444,7 @@ describe('Find accessible objects test', () => {
                 {
                     // Email 1
                     object: email1Hash,
-                    person: [person1IdHash],
+                    person: [person1Hash],
                     group: [groupResult.idHash],
                     mode: SET_ACCESS_MODE.REPLACE
                 }
@@ -464,9 +452,9 @@ describe('Find accessible objects test', () => {
         );
 
         const expectedAccessObj: Access = {
-            type: 'AccessMutable',
+            type: 'Access',
             object: email1Hash,
-            person: [person1IdHash],
+            person: [person1Hash],
             group: [groupResult.idHash]
         };
 
@@ -481,32 +469,32 @@ describe('Find accessible objects test', () => {
     });
 
     it('should find all accessible Access object hashes (with group)', async () => {
-        const accessibleHashes = await FindAccessObjects.findForPerson(person2IdHash);
+        const accessibleHashes = await FindAccessObjects.findForPerson(person2Hash);
 
         const email1Access: Access = {
-            type: 'AccessMutable',
+            type: 'Access',
             object: email1Hash,
-            person: [person1IdHash],
+            person: [person1Hash],
             group: [
                 await ObjectUtils.calculateIdHashOfObj({
                     type: 'Group',
                     name: 'TestGroup1',
-                    personId: [person2IdHash]
+                    person: [person2Hash]
                 })
             ]
         };
 
         const email3Access: Access = {
-            type: 'AccessMutable',
+            type: 'Access',
             object: email3Hash,
-            person: [person2IdHash],
+            person: [person2Hash],
             group: []
         };
 
         const unversionedObjAccess: Access = {
             type: 'Access',
             object: unversionedObjHash,
-            person: [person2IdHash],
+            person: [person2Hash],
             group: []
         };
 
@@ -530,31 +518,35 @@ describe('Find accessible objects test', () => {
                 isHash(idHash),
                 typeof timestamp
             ])
-        ).to.deep.equal([[true, true, 'number'], [true, true, 'number'], [true, true, 'number']]);
+        ).to.deep.equal([
+            [true, true, 'number'],
+            [true, true, 'number'],
+            [true, true, 'number']
+        ]);
     });
 
     it('should find if a given Access object is for a given Person ID', async () => {
-        const accessibleHashes1 = await FindAccessObjects.findForPerson(person1IdHash);
-        const accessibleHashes2 = await FindAccessObjects.findForPerson(person2IdHash);
-        const accessibleHashes3 = await FindAccessObjects.findForPerson(person3IdHash);
+        const accessibleHashes1 = await FindAccessObjects.findForPerson(person1Hash);
+        const accessibleHashes2 = await FindAccessObjects.findForPerson(person2Hash);
+        const accessibleHashes3 = await FindAccessObjects.findForPerson(person3Hash);
 
         // INCOMPLETE TEST, only the most obvious cases
 
         for (const {hash} of accessibleHashes1) {
             const accessObj = await getObjectWithType(hash, ['Access', 'AccessMutable']);
-            expect(await FindAccessObjects.isAccessObjectForPerson(person1IdHash, accessObj)).to.be
+            expect(await FindAccessObjects.isAccessObjectForPerson(person1Hash, accessObj)).to.be
                 .true;
         }
 
         for (const {hash} of accessibleHashes2) {
             const accessObj: Access = await getObjectWithType(hash, ['Access', 'AccessMutable']);
-            expect(await FindAccessObjects.isAccessObjectForPerson(person2IdHash, accessObj)).to.be
+            expect(await FindAccessObjects.isAccessObjectForPerson(person2Hash, accessObj)).to.be
                 .true;
         }
 
         for (const {hash} of [...accessibleHashes1, ...accessibleHashes2, ...accessibleHashes3]) {
             const accessObj: Access = await getObjectWithType(hash, ['Access', 'AccessMutable']);
-            expect(await FindAccessObjects.isAccessObjectForPerson(person3IdHash, accessObj)).to.be
+            expect(await FindAccessObjects.isAccessObjectForPerson(person3Hash, accessObj)).to.be
                 .false;
         }
     });

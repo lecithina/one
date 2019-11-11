@@ -7,7 +7,6 @@ import {
     exists,
     VERSION_UPDATES
 } from '../lib/storage';
-import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import {isString} from '../lib/util/type-checks';
 import {VersionUpdatePolicyValues} from '../src/storage';
 
@@ -73,7 +72,7 @@ export async function createObj(
 /**
  * @returns {Promise<object>}
  */
-export async function getConfiguration(): Promise<AnyObject> {
+export function getConfiguration(): AnyObject {
     return {
         testConnection: {
             host: '127.0.0.1',
@@ -82,9 +81,7 @@ export async function getConfiguration(): Promise<AnyObject> {
         alice: {
             person: {
                 type: 'Person',
-                email: 'alice@mail.com',
-                name: 'Alice',
-                secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
+                email: 'alice@mail.com'
             },
             instance: {
                 type: 'Instance',
@@ -93,16 +90,13 @@ export async function getConfiguration(): Promise<AnyObject> {
             initialDataObj: {
                 email: 'alice@mail.com',
                 instanceName: 'MainAlice',
-                directory: 'Alice',
-                createIfMissing: true
+                directory: 'Alice'
             }
         },
         bob: {
             person: {
                 type: 'Person',
-                email: 'bob@mail.com',
-                name: 'Bob',
-                secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
+                email: 'bob@mail.com'
             },
             instance: {
                 type: 'Instance',
@@ -111,8 +105,7 @@ export async function getConfiguration(): Promise<AnyObject> {
             initialDataObj: {
                 email: 'bob@mail.com',
                 instanceName: 'MainBob',
-                directory: 'Bob',
-                createIfMissing: true
+                directory: 'Bob'
             }
         }
     } as const;

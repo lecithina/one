@@ -36,7 +36,7 @@ import * as InstanceUpdater from '../instance-updater';
  * @returns {*} Return with the exports of the requested module
  */
 export function systemLoader(name: string): unknown | Promise<unknown> {
-    switch (name) {
+    switch (name.endsWith('.js') ? name : name + '.js') {
         case './access.js':
             return Access;
 
