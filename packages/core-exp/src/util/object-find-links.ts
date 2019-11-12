@@ -190,34 +190,48 @@ function getListNameFromRule(rule: RecipeRule): keyof LinkedObjectsHashList | nu
 }
 
 /**
- * Given a ONE object find all ONE Reference objects pointing to versioned or unversioned
- * ONE objects, to ID objects (all versions of a versioned object), or to CLOB/BLOB files. The
- * object is traversed using the order of the array of rules of the {@link Recipe|Recipe},
- * i.e. it is deterministic and independent of things like insertion order of the properties,
- * which is usually used when iterating over a Javascript object.
- * @static
- * @param {OneObjectTypes} obj - A ONE object
- * @returns {LinkedObjectsHashList} An object pointing to arrays of SHA-256 hashes for all
- * references, ID references, and all CLOB and BLOB links found in the object
+ * This function can create a structure
+ * ```
+ * {
+ *      references: [],
+ *      idReferences: [],
+ *      blobs: [],
+ *      clobs: []
+ * }
+ * ```
+ * where the actual array elements are determined by the callback function and are therefore
+ * flexible.
+ * @private
+ * @param {OneObjectTypes} obj
+ * @param {Function} listEntryCreatorFn
+ * @returns {{references:*[],idReferences:*[],blobs:*[],clobs:*[]}}
  */
-export function findLinkedHashesInObject(obj: Readonly<OneObjectTypes>): LinkedObjectsHashList {
+function findInObject(
+    obj: Readonly<OneObjectTypes>,
+    listEntryCreatorFn: (itemprop: string, hash: SHA256Hash | SHA256IdHash) => any
+): {
+    references: any[];
+    idReferences: any[];
+    blobs: any[];
+    clobs: any[];
+} {
     const recipe = getRecipe(obj.type);
 
-    const linkLists: LinkedObjectsHashList = {
-        references: [],
-        idReferences: [],
-        blobs: [],
-        clobs: []
+    const linkLists = {
+        references: [] as any[],
+        idReferences: [] as any[],
+        blobs: [] as any[],
+        clobs: [] as any[]
     };
 
-    function collector(_: string, hash: any, rule: RecipeRule): void {
+    function collector(itemprop: string, hash: any, rule: RecipeRule): void {
         const listName = getListNameFromRule(rule);
 
         if (listName === null) {
             return;
         }
 
-        linkLists[listName].push(hash);
+        linkLists[listName].push(listEntryCreatorFn(itemprop, hash));
     }
 
     iterateObjectUsingRecipe(obj, recipe.rule, collector);
@@ -236,29 +250,26 @@ export function findLinkedHashesInObject(obj: Readonly<OneObjectTypes>): LinkedO
  * @returns {LinkedObjectsHashList} An object pointing to arrays of SHA-256 hashes for all
  * references, ID references, and all CLOB and BLOB links found in the object
  */
+export function findLinkedHashesInObject(obj: Readonly<OneObjectTypes>): LinkedObjectsHashList {
+    return findInObject(obj, (_, hash) => hash);
+}
+
+/**
+ * Given a ONE object find all ONE Reference objects pointing to versioned or unversioned
+ * ONE objects, to ID objects (all versions of a versioned object), or to CLOB/BLOB files. The
+ * object is traversed using the order of the array of rules of the {@link Recipe|Recipe},
+ * i.e. it is deterministic and independent of things like insertion order of the properties,
+ * which is usually used when iterating over a Javascript object.
+ * @static
+ * @param {OneObjectTypes} obj - A ONE object
+ * @returns {LinkedObjectsHashList} An object pointing to arrays of SHA-256 hashes for all
+ * references, ID references, and all CLOB and BLOB links found in the object
+ */
 export function findLinkedHashesAndItempropsInObject(
     obj: Readonly<OneObjectTypes>
 ): LinkedObjectsHashAndItempropList {
-    const recipe = getRecipe(obj.type);
-
-    const linkLists: LinkedObjectsHashAndItempropList = {
-        references: [],
-        idReferences: [],
-        blobs: [],
-        clobs: []
-    };
-
-    function collector(itemprop: string, hash: any, rule: RecipeRule): void {
-        const listName = getListNameFromRule(rule);
-
-        if (listName === null) {
-            return;
-        }
-
-        linkLists[listName].push({itemprop, hash});
-    }
-
-    iterateObjectUsingRecipe(obj, recipe.rule, collector);
-
-    return linkLists;
+    return findInObject(obj, (itemprop, hash) => ({
+        itemprop,
+        hash
+    }));
 }
