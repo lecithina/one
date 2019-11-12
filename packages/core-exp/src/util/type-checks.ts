@@ -435,11 +435,10 @@ function ensureRecipeRule(
         }
     }
 
-    // The first condition is unnecessary because the dynamic check above should already take
-    // care of it, but since that is information in the meta data and not in the code the type
-    // checker (rightly) insists on this check for existence.
-    if (isString(thing.itemprop) && /[<>\s]+/.test(thing.itemprop)) {
-        // Very basic check: We only guard against HTML-breaking characters "<", ">", and whitespace
+    if (/[<>.\s]+/.test(thing.itemprop)) {
+        // Very basic check: We only guard against HTML-breaking characters "<", ">", whitespace
+        // and ".". The dot is used in some pieces of code to express a path to an itemprop
+        // through a nested object, where it is used to seperate the itemprops of each level.
         throw createError('UTC-ERECI8', {index});
     }
 
