@@ -28,7 +28,7 @@
  * @typedef {object} IteratorCbParam
  * @property {SHA256Hash} hash - The hash of the current object
  * @property {OneObjectTypes} obj - The current object
- * @property {LinkedObjectsList} links - All links in the current object including links to
+ * @property {LinkedObjectsHashList} links - All links in the current object including links to
  * BLOBs and CLOBs in `links.hashes`
  * @property {SHA256Hash[]} path - The path through the graph taken by the iterator to get
  * to this object, starting with the root object hash the iterator was started from
@@ -46,7 +46,7 @@
 export interface IteratorCbParam {
     hash: SHA256Hash;
     obj: OneObjectTypes;
-    links: LinkedObjectsList;
+    links: LinkedObjectsHashList;
     path: SHA256Hash[];
     hashesForIdReferences: SHA256Hash[];
     createdAtOrBefore?: number;
@@ -100,7 +100,7 @@ import {createError} from './errors';
 import {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {getObject} from './storage-unversioned-objects';
 import {flat} from './util/function';
-import {findLinkedHashesInObject, LinkedObjectsList} from './util/object-find-links';
+import {findLinkedHashesInObject, LinkedObjectsHashList} from './util/object-find-links';
 import {getAllVersionMapEntries, getNthVersionMapEntry} from './version-map-query';
 
 /**

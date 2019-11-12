@@ -396,7 +396,10 @@ describe('Object graph iterator test', () => {
             [['root', 'o3', 'o31', 'o311', 'o3112'], []],
             [['root', 'o3', 'o31', 'o311'], []],
             [['root', 'o3', 'o31', 'o311'], []],
-            [['root', 'o3', 'o31'], [getHash('o2111'), getHash('o311', 0), getHash('o311', 1)]],
+            [
+                ['root', 'o3', 'o31'],
+                [getHash('o2111'), getHash('o311', 0), getHash('o311', 1)]
+            ],
             [['root', 'o3'], []],
             [['root'], []]
         ]);
@@ -426,7 +429,10 @@ describe('Object graph iterator test', () => {
             [['root', 'o2', 'o23'], [getHash('o21111')]],
             [['root', 'o2', 'o24'], [getHash('o1')]],
             [['root', 'o3'], []],
-            [['root', 'o3', 'o31'], [getHash('o2111'), getHash('o311', 0), getHash('o311', 1)]],
+            [
+                ['root', 'o3', 'o31'],
+                [getHash('o2111'), getHash('o311', 0), getHash('o311', 1)]
+            ],
             [['root', 'o3', 'o31', 'o312'], []],
             [['root', 'o3', 'o31', 'o311'], []],
             [['root', 'o3', 'o31', 'o311', 'o3113-semiOrphan'], []],
