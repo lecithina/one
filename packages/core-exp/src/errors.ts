@@ -336,7 +336,7 @@ const ERRORS = {
     'UTC-ERECI5': 'Rule #$index: "$prop" must be $valueType but is $propType',
     'UTC-ERECI6': 'Rule #$index: "$prop" must be a Map but is $oName',
     'UTC-ERECI7': 'Rule #$index: "$prop" must be a Set but is $oName',
-    'UTC-ERECI8': 'Rule #$index: mandatory "itemprop" must not contain <, > or whitespace',
+    'UTC-ERECI8': 'Rule #$index: mandatory "itemprop" must not contain <, >, ., or whitespace',
     'UTC-ERECI9': '"list" must be one of undefined, $optVals but is $thingList',
     'UTC-ERECI10': '"isId" and "optional" cannot both be true since ID properties are mandatory',
     'UTC-ERECI12':
