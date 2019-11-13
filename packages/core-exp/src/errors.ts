@@ -317,7 +317,6 @@ const ERRORS = {
     'UQ-DEQN': 'Queue does not have enough elements',
 
     'USS-STR1': 'Object cannot be stringified because it has a circle',
-    'USS-STR2': 'Function cannot be stringified: function name "$objName"',
     'USS-STR4': 'Promise, Function or Symbol are not allowed: $obj',
 
     'UPR-TO1':
