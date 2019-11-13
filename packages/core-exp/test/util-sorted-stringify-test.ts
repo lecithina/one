@@ -157,7 +157,10 @@ describe('Sorted-stringify tests', () => {
             'Object cannot be stringified because it has a circle'
         );
 
-        o.circle = new Map([[1, o], [2, o]]);
+        o.circle = new Map([
+            [1, o],
+            [2, o]
+        ]);
         expect(() => sortedStringify(o)).to.throw(
             Error,
             'Object cannot be stringified because it has a circle'
@@ -201,7 +204,10 @@ describe('Sorted-stringify tests', () => {
                 bar: a,
                 obj: {
                     baz: [a, a],
-                    ball: new Map([[1, a], [2, a]])
+                    ball: new Map([
+                        [1, a],
+                        [2, a]
+                    ])
                 }
             },
             obj3: a
@@ -266,14 +272,11 @@ describe('Sorted-stringify tests', () => {
         });
 
         // ...or as part of an object value
-        const o = vals.reduce(
-            (acc, val, idx) => {
-                // JS converts keys to strings, always, so no use testing those, only the values
-                acc[`v${idx}`] = val;
-                return acc;
-            },
-            {} as AnyObject
-        );
+        const o = vals.reduce((acc, val, idx) => {
+            // JS converts keys to strings, always, so no use testing those, only the values
+            acc[`v${idx}`] = val;
+            return acc;
+        }, {} as AnyObject);
         expect(sortedStringify(o)).to.equal(JSON.stringify(o));
     });
 
@@ -284,18 +287,35 @@ describe('Sorted-stringify tests', () => {
         m.set(true, false);
 
         const json = sortedStringify(m);
-        expect(json).to.equal('[[1,42],[{"foo":"bar"},"object"],[true,false]]');
+        expect(json).to.equal('[[1,42],[true,false],[{"foo":"bar"},"object"]]');
         expect(new Map(JSON.parse(json))).to.deep.equal(m);
+
+        // Repeat with different insertion order
+        const m2 = new Map();
+        m2.set({foo: 'bar'}, 'object');
+        m2.set(true, false);
+        m2.set(1, 42);
+
+        const json2 = sortedStringify(m2);
+        expect(json2).to.equal('[[1,42],[true,false],[{"foo":"bar"},"object"]]');
+        expect(new Map(JSON.parse(json2))).to.deep.equal(m2);
     });
 
     it('Should stringify Set objects', () => {
         const o = {foo: 'bar'};
+
         const s = new Set(['foo', 42, 1, o, 42, 1, o, [1, 2, 3]]);
 
         const json = sortedStringify(s);
-        expect(json).to.equal('["foo",42,1,{"foo":"bar"},[1,2,3]]');
-
+        expect(json).to.equal('["foo",1,42,[1,2,3],{"foo":"bar"}]');
         expect(new Set(JSON.parse(json))).to.deep.equal(s);
+
+        // Repeat with different insertion order
+        const s2 = new Set([1, 42, o, 'foo', [1, 2, 3], 42, 1, o]);
+
+        const json2 = sortedStringify(s);
+        expect(json2).to.equal('["foo",1,42,[1,2,3],{"foo":"bar"}]');
+        expect(new Set(JSON.parse(json2))).to.deep.equal(s2);
     });
 
     it('Should use toJSON method of objects', () => {
@@ -307,21 +327,24 @@ describe('Sorted-stringify tests', () => {
         expect(sortedStringify(obj)).to.equal(JSON.stringify(obj));
 
         // 2) Inherited toJSON method
-        function Person(first: string, last: string): void {
-            // @ts-ignore
-            this.first = first;
-            // @ts-ignore
-            this.last = last;
+        class Person {
+            first: string;
+            last: string;
+
+            constructor(first: string, last: string) {
+                this.first = first;
+                this.last = last;
+            }
+
+            toJSON(): object {
+                return {
+                    fullName: `${this.first} ${this.last}`
+                };
+            }
         }
 
-        Person.prototype.toJSON = function() {
-            return {
-                fullName: `${this.first} ${this.last}`
-            };
-        };
-
-        // @ts-ignore
         const person = new Person('MyFirst', 'LastName');
+        expect(JSON.stringify(person)).to.equal('{"fullName":"MyFirst LastName"}');
         expect(sortedStringify(person)).to.equal(JSON.stringify(person));
     });
 

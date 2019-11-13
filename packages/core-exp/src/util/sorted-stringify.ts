@@ -77,12 +77,24 @@ function buildObjString(
  * @private
  * @param {*} obj - A value or an object.
  * @param {Set<*>|null} seenObjects - This is set to `null` when the `obj` parameter is not
- * an object
+ * an object, otherwise it is a Set
+ * @param {boolean} [unorderedArray=false] - This parameter is used during recursion for Set and
+ * Map objects: Those objects are turned into arrays, for which the function is then called
+ * recursively. Since Set and Map objects are unordered but are iterated over in insertion order
+ * we could end up with differently ordered arrays and therefore with different JSON strings.
+ * That is why if we get an array from such a recursive call we need to order it. The best way
+ * to do this is to order the JSON strings of the elements. That is why the array cannot be
+ * pre-ordered after converting Set and Map to their respective array presentations - it would
+ * not work for most object elements. We can only reliably order all kinds of Set and Map array
+ * representations if we order the JSON strings of their elements. *Regular arrays* in the
+ * object itself must of course not be ordered.
  * @returns {string} Returns a JSON string
  */
-function actualStringify(obj: unknown, seenObjects: null | Set<unknown>): string {
-    let jsonStr = '';
-
+function actualStringify(
+    obj: unknown,
+    seenObjects: null | Set<unknown>,
+    unorderedArray: boolean = false
+): string {
     // Circle detection - Like the native stringify function we do not handle circles, but we want
     // to detect them early and not through a stack overflow.
     // "null" is used as part of an optimization: When the value is an object (or array) we will
@@ -101,37 +113,44 @@ function actualStringify(obj: unknown, seenObjects: null | Set<unknown>): string
 
     switch (getObjTypeName(obj)) {
         case 'Array': {
-            jsonStr = '[';
+            const stringifiedItems = [];
 
-            // NOTE: Before converting to a more "fancy" loop make a performance comparison
+            // WE CANNOT USE Array.prototype.map: map() skips over undefined array items, but
+            // JSON.stringify of an array with holes produces "null" for each hole. We MUST use
+            // a loop that does not skip undefined array items.
             for (let i = 0; i < (obj as any[]).length; i++) {
                 // Each call needs an independent copy of "seenObjects"
-                jsonStr += actualStringify(
-                    (obj as any[])[i],
-                    // BRANCHING: Each item creates a different branch and therefore needs a
-                    // copy, otherwise the branches would detect objects in another branch which
-                    // are not a circle.
-                    // Optimization: The (expensive) clone operation is only needed for objects.
-                    isObject((obj as any[])[i]) ? new Set(seenObjects as Set<unknown>) : null
+                stringifiedItems.push(
+                    actualStringify(
+                        (obj as any[])[i],
+                        // BRANCHING: Each item creates a different branch and therefore needs a
+                        // copy, otherwise the branches would detect objects in another branch which
+                        // are not a circle.
+                        // Optimization: The (expensive) clone operation is only needed for objects.
+                        isObject((obj as any[])[i]) ? new Set(seenObjects as Set<unknown>) : null
+                    )
                 );
-
-                if (i < (obj as any[]).length - 1) {
-                    jsonStr += ',';
-                }
             }
 
-            return jsonStr + ']';
+            if (unorderedArray) {
+                // The sort() method sorts the elements of an array IN PLACE and returns the
+                // sorted array. The default sort order is ascending, built upon converting the
+                // elements into strings, then comparing their sequences of UTF-16 code units
+                // values.
+                stringifiedItems.sort();
+            }
+
+            return '[' + stringifiedItems + ']';
         }
 
         case 'Object':
             // 1. toJSON() does *not* have to return a string, so its return value still has to be
-            //    stringified. However, it can be anything so we have to call the main stringifier
-            //    can can't call buildObjString in case toJSON() does not return an object.
-            //    https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify#toJSON()_behavior
-
+            // stringified. However, it can be anything so we have to call the main stringifier
+            // can can't call buildObjString in case toJSON() does not return an object.
+            // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify#toJSON()_behavior
             // 2. Note about circle detection: The object returned by toJSON() will probably be a
-            //    new (but identical) one each time so circle detection would fail, but it was
-            //    already done before we get here using the original object.
+            // new (but identical) one each time so circle detection would fail, but it was already
+            // done before we get here using the original object.
             return isFunction((obj as AnyObject).toJSON)
                 ? actualStringify((obj as AnyObject).toJSON(), seenObjects)
                 : buildObjString(
@@ -166,10 +185,15 @@ function actualStringify(obj: unknown, seenObjects: null | Set<unknown>): string
             return '"' + (obj as Date).toJSON() + '"';
 
         case 'Set':
-            return actualStringify(Array.from(obj as Set<any>), seenObjects as Set<unknown>);
+            // seenObjects always is a Set when obj is an object (null only for primitive types)
+            return actualStringify(Array.from(obj as Set<any>), seenObjects as Set<unknown>, true);
 
         case 'Map':
-            return actualStringify(Array.from(obj as Map<any, any>), seenObjects as Set<unknown>);
+            return actualStringify(
+                Array.from(obj as Map<any, any>),
+                seenObjects as Set<unknown>,
+                true
+            );
 
         case 'Null':
         case 'Undefined':
@@ -180,7 +204,6 @@ function actualStringify(obj: unknown, seenObjects: null | Set<unknown>): string
 
         case 'Function':
             return '[FUNCTION]' + (obj as Function).toString();
-        // throw createError('USS-STR2', {objName: obj.name});
 
         // case 'Function':
         case 'Promise':
@@ -215,6 +238,12 @@ function actualStringify(obj: unknown, seenObjects: null | Set<unknown>): string
  *   information that a reviver could use to learn about such types. Since the main purpose of
  *   this function is to stringify values of ONE objects for microdata representation this is
  *   good enough. The reviver can (and does) use the type information in the ONE object recipes.
+ * - **Insertion order is lost:** The array representation of `Map` and `Set` will be sorted (each
+ *   array item's string representation is used for this). The keys of objects being stringified
+ *   are sorted as well. This is to solve the problem that the array representation is
+ *   insertion-order dependent even though Map and Set objects are unordered, because iteration
+ *   order of objects in Javascript respects insertion order. **This means that any code relying
+ *   on maintaining the original insertion order will fail!**
  * - Just like `JSON.stringify`, only enumerable properties are included.
  *
  * ## Performance
