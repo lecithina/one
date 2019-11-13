@@ -287,6 +287,10 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 itemprop: 'module',
                 referenceToObj: new Set(['Module']),
                 list: ORDERED_BY.ONE
+            },
+            {
+                itemprop: 'enabledReverseMapTypes',
+                valueType: 'Map'
             }
         ]
     },

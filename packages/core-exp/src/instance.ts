@@ -30,6 +30,10 @@
  * `objects/0f/`. This hierarchical storage option is only offered on *some* platforms. When
  * this option has a number higher than 0 on a platform that does not support it an error is thrown.
  * @property {Recipe[]} [recipes] - An optional array of {@link Recipe} ONE objects
+ * @property {Map<OneObjectTypeNames,null|Set<string>>} [enabledReverseMapTypes] - A Map
+ * object with ONE object type names as keys and an array of "itemprop" properties from the
+ * recipe for that particular ONE object type for which  reverse maps should be written. For all
+ * other types and/or properties not mentioned in this Map reverse map entries are not created.
  */
 export interface InstanceOptions {
     email: string;
@@ -39,9 +43,10 @@ export interface InstanceOptions {
     directory?: string;
     nHashCharsForSubDirs?: number;
     recipes?: ReadonlyArray<Recipe>;
+    enabledReverseMapTypes?: Map<OneObjectTypeNames, null | Set<string>>;
 }
 
-import {Instance, Person, Recipe} from '@OneCoreTypes';
+import {Instance, OneObjectTypeNames, Person, Recipe} from '@OneCoreTypes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {
@@ -53,6 +58,7 @@ import {
 import {createSingleObjectThroughPurePlan, PlanReturnTypeSingle} from './plan';
 import {WriteStorageApi} from './storage';
 import {VERSION_UPDATES} from './storage-base-common';
+import {addEnabledRvMapType, clearRvMapTypes} from './storage-references-handler';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {getObjectByIdHash} from './storage-versioned-objects';
 import {initStorage} from './system/storage-base';
@@ -97,7 +103,8 @@ export async function initInstance({
     wipeStorage = false,
     directory,
     nHashCharsForSubDirs = 0,
-    recipes = []
+    recipes = [],
+    enabledReverseMapTypes = new Map()
 }: InstanceOptions): Promise<Instance> {
     // Our architecture is set up so that one Javascript runtime environment can run one
     // instance. It is not possible to have two different ONE instances in the same Javascript
@@ -146,9 +153,13 @@ export async function initInstance({
             },
             instanceName,
             OWNER,
-            recipes
+            recipes,
+            [],
+            enabledReverseMapTypes
         ));
     }
+
+    INSTANCE.enabledReverseMapTypes.forEach((props, type) => addEnabledRvMapType(type, props));
 
     // Load all registered recipes so that the instance from here on understands ONE objects of
     // those types
@@ -268,4 +279,5 @@ export function closeInstance(): void {
     // false), return values (boolean, indicating recipe removal/failure) are ignored
     getKnownTypes().forEach(type => removeRecipeFromRuntime(type));
     INSTANCE = undefined;
+    clearRvMapTypes();
 }

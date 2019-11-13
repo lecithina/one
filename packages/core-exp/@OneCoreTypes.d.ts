@@ -658,8 +658,13 @@ declare module '@OneCoreTypes' {
      * public-key authenticated encryption
      * @property {string} publicSignKey - Base64 encoded public instance key (TweetNaCl) used
      * for signatures
-     * @property {SHA256Hash[]} [recipe] - A list of ONE object recipes
-     * @property {SHA256Hash[]} [module] - A list of code modules
+     * @property {SHA256Hash[]} recipe - A list of ONE object recipes
+     * @property {SHA256Hash[]} module - A list of code modules
+     * @property {Map<OneObjectTypeNames,null|Set<string>>} enabledReverseMapTypes - A Map
+     * object with ONE object type names as keys and an array of "itemprop" properties from the
+     * recipe for that particular ONE object type for which  reverse maps should be written. For
+     * all other types and/or properties not mentioned in this Map reverse map entries are not
+     * created.
      */
     export interface Instance {
         type: 'Instance';
@@ -669,6 +674,7 @@ declare module '@OneCoreTypes' {
         publicSignKey: string;
         recipe: SHA256Hash<Recipe>[];
         module: SHA256Hash<Module>[];
+        enabledReverseMapTypes: Map<OneObjectTypeNames, null | Set<string>>;
     }
 
     /**

@@ -516,7 +516,7 @@ export const VERSIONED_OBJECTS: string[] = RECIPES.reduce((arr: string[], recipe
 }, []);
 
 /**
- * @returns {void}
+ * @returns {undefined}
  */
 export function addTestTypes(): void {
     RECIPES.forEach(recipe => {

@@ -76,7 +76,7 @@ function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
 
 describe('Storage base test', () => {
     before(() => StorageTestInit.init());
-    // after(() => StorageTestInit.deleteTestDB());
+    after(() => StorageTestInit.deleteTestDB());
 
     it('should create 2x4 FIRST-RUN bootstrap files', async () => {
         const owner: Person = {
@@ -96,7 +96,9 @@ describe('Storage base test', () => {
 
         const planHash = await calculatePlanHash({
             type: 'Plan',
-            parameters: '["test",{"email":"test@test.com","type":"Person"},[]]',
+            parameters:
+                '["test",{"email":"test@test.com","type":"Person"},[],[],' +
+                '[["OneTest$Email",null],["OneTest$ReferenceTest",null],["Plan",null]]]',
             moduleName: '@one/instance-updater'
         });
 
@@ -138,7 +140,12 @@ describe('Storage base test', () => {
                     publicKey: instanceObj.publicKey,
                     publicSignKey: instanceObj.publicSignKey,
                     recipe: [],
-                    module: []
+                    module: [],
+                    enabledReverseMapTypes: new Map([
+                        ['OneTest$Email', null],
+                        ['OneTest$ReferenceTest', null],
+                        ['Plan', null]
+                    ])
                 })
             }
         ]);
@@ -170,7 +177,9 @@ describe('Storage base test', () => {
 
         expect(planObj).to.deep.equal({
             type: 'Plan',
-            parameters: '["test",{"email":"test@test.com","type":"Person"},[]]',
+            parameters:
+                '["test",{"email":"test@test.com","type":"Person"},[],[],' +
+                '[["OneTest$Email",null],["OneTest$ReferenceTest",null],["Plan",null]]]',
             moduleName: '@one/instance-updater',
             startTime: planObj.startTime, // i.e. no check - unpredictable value
             endTime: planObj.endTime, // i.e. no check - unpredictable value
@@ -182,9 +191,9 @@ describe('Storage base test', () => {
         // startTime, endTime and object creation results don't matter
         expect((await StorageBase.listAllObjectHashes()).sort()).to.deep.equal(
             [
+                '07f6e8c7c6a9c55687c589752c90ec21daf389ae3fd1d0345d0773cfd7861b53',
                 '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b',
-                instanceObjVersionMap[0].hash,
-                'c082310ab42281bf38e0056820807257c0f3cd622bf3906ce30d3ef8dd5191ac'
+                instanceObjVersionMap[0].hash
             ].sort()
         );
         expect((await StorageBase.listAllIdHashes()).sort()).to.deep.equal([
@@ -904,7 +913,7 @@ module.exports.createObjects = async function (WriteStorage, subject) {
                 /* ignore result */
                 await WriteStorage.storeVersionedObject({
                     type: 'OneTest$Email',
-                    messageID: 'xyz123.123@plan.com',
+                    messageID: 'xyz123-123.123@plan.com',
                     from: [fromPersonResult.hash],
                     to: [toPersonResult.hash],
                     subject: 'Rollback Plan',

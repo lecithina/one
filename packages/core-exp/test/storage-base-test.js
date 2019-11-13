@@ -53,6 +53,7 @@ function areArrayBuffersEqual(buf1, buf2) {
 
 describe('Storage base test', () => {
   before(() => StorageTestInit.init());
+  after(() => StorageTestInit.deleteTestDB());
   it('should create 2x4 FIRST-RUN bootstrap files', async () => {
     const owner = {
       type: 'Person',
@@ -66,7 +67,7 @@ describe('Storage base test', () => {
     });
     const planHash = await (0, _planHash.calculatePlanHash)({
       type: 'Plan',
-      parameters: '["test",{"email":"test@test.com","type":"Person"},[]]',
+      parameters: '["test",{"email":"test@test.com","type":"Person"},[],[],' + '[["OneTest$Email",null],["OneTest$ReferenceTest",null],["Plan",null]]]',
       moduleName: '@one/instance-updater'
     });
     const instanceObjVersionMap = await (0, _versionMapQuery.getAllVersionMapEntries)(instanceIdHash);
@@ -87,7 +88,8 @@ describe('Storage base test', () => {
         publicKey: instanceObj.publicKey,
         publicSignKey: instanceObj.publicSignKey,
         recipe: [],
-        module: []
+        module: [],
+        enabledReverseMapTypes: new Map([['OneTest$Email', null], ['OneTest$ReferenceTest', null], ['Plan', null]])
       })
     }]);
     (0, _chai.expect)(ownerObj).to.deep.equal({
@@ -111,7 +113,7 @@ describe('Storage base test', () => {
     };
     (0, _chai.expect)(planObj).to.deep.equal({
       type: 'Plan',
-      parameters: '["test",{"email":"test@test.com","type":"Person"},[]]',
+      parameters: '["test",{"email":"test@test.com","type":"Person"},[],[],' + '[["OneTest$Email",null],["OneTest$ReferenceTest",null],["Plan",null]]]',
       moduleName: '@one/instance-updater',
       startTime: planObj.startTime,
       endTime: planObj.endTime,
@@ -119,7 +121,7 @@ describe('Storage base test', () => {
       errors: [],
       returns: [instanceObjVersionMap[0].hash]
     });
-    (0, _chai.expect)((await StorageBase.listAllObjectHashes()).sort()).to.deep.equal(['9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b', instanceObjVersionMap[0].hash, 'c082310ab42281bf38e0056820807257c0f3cd622bf3906ce30d3ef8dd5191ac'].sort());
+    (0, _chai.expect)((await StorageBase.listAllObjectHashes()).sort()).to.deep.equal(['07f6e8c7c6a9c55687c589752c90ec21daf389ae3fd1d0345d0773cfd7861b53', '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b', instanceObjVersionMap[0].hash].sort());
     (0, _chai.expect)((await StorageBase.listAllIdHashes()).sort()).to.deep.equal(['af18471f75a4d79803504c17762dd3cc058a108a3110cf80d2ba629c582e38fc']);
   });
   it('should detect file types of the startup files', async () => {
@@ -612,7 +614,7 @@ module.exports.createObjects = async function (WriteStorage, subject) {
       });
       await WriteStorage.storeVersionedObject({
         type: 'OneTest$Email',
-        messageID: 'xyz123.123@plan.com',
+        messageID: 'xyz123-123.123@plan.com',
         from: [fromPersonResult.hash],
         to: [toPersonResult.hash],
         subject: 'Rollback Plan',

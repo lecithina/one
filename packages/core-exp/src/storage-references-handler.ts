@@ -11,6 +11,7 @@
  */
 
 import {OneObjectTypeNames, OneObjectTypes, SHA256IdHash} from '@OneCoreTypes';
+import {createError} from './errors';
 import {createReverseMapOrAppendEntry} from './reverse-map-updater';
 import {FileCreation} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
@@ -19,22 +20,53 @@ import {concatArrays} from './util/function';
 import {findLinkedHashesAndItempropsInObject} from './util/object-find-links';
 
 /**
- * Reverse maps are written only for types listed here.
+ * For these ONE core parent object types that reference other (core or non-core) objects
+ * reverse maps must always be written.
  * @private
- * @type {Set<OneObjectTypeNames>}
+ * @type {Array<Array<OneObjectTypeNames,null>>}
  */
-const enabledRvMapTypes: Map<OneObjectTypeNames, undefined | string[]> = new Map();
+const CORE_RVMAPS = [
+    ['Access', null],
+    ['AccessMutable', null],
+    ['Group', null]
+] as const;
 
 /**
- * Add a ONE object type name for which reverse maps should be written. Adding a type that is
- * already enabled is allowed and simply does nothing.
+ * Reverse maps are written only for types listed here.
+ * @private
+ * @type {Map<OneObjectTypeNames,null|Set<string>>}
+ */
+const enabledRvMapTypes: Map<OneObjectTypeNames, null | Set<string>> = new Map(CORE_RVMAPS);
+
+/**
+ * Add a ONE object type name for which reverse maps should be written. Adding a type more than
+ * once is considered an error. This initialization should be done at startup exactly once and
+ * completely. It would be too hard to tell here if receiving the same type twice is just bad
+ * coding or an error, and to just do "magic" silently, like overriding the existing entry or
+ * adding to the Set in the value part could just lead to hard-to-debug problems because
+ * problems will manifest not here but somewhere down the line.
  * @static
  * @param {OneObjectTypeNames} type
  * @param {undefined | string[]} props
  * @returns {undefined}
  */
-export function addEnabledRvMapType(type: OneObjectTypeNames, props: undefined | string[]): void {
+export function addEnabledRvMapType(type: OneObjectTypeNames, props: null | Set<string>): void {
+    if (enabledRvMapTypes.has(type)) {
+        throw createError('SRH-AEMAP1', {type, props});
+    }
+
     enabledRvMapTypes.set(type, props);
+}
+
+/**
+ * To support closing an Instance the map of types for which to write reverse maps needs to be
+ * cleared.
+ * @static
+ * @returns {undefined}
+ */
+export function clearRvMapTypes(): void {
+    enabledRvMapTypes.clear();
+    CORE_RVMAPS.forEach(([type, props]) => enabledRvMapTypes.set(type, props));
 }
 
 /**
@@ -49,8 +81,6 @@ export function addEnabledRvMapType(type: OneObjectTypeNames, props: undefined |
  * it we would have to look at every single object ever written and check if it references
  * the object. So to make that reverse lookup easier we maintain reverse maps for each file
  * which are updated each time it is referenced.
- *
- * TODO Make per-instance configurable if/which reverse maps are written
  * @static
  * @async
  * @param {OneObjectTypes} obj - The object is used to find all its references to other objects or
@@ -76,7 +106,13 @@ export async function referenceObjectsHandler(
         return;
     }
 
-    if (!enabledRvMapTypes.has(obj.type)) {
+    const rvMapEnabledProps = enabledRvMapTypes.get(obj.type);
+
+    if (rvMapEnabledProps === undefined) {
+        // No entry => No reverse map. That is why we use null as the value for "all properties"
+        // instead of undefined, so that we can use get() and still differentiate between no
+        // entry and the empty value entry. If we used undefined as the value we would have to
+        // use an additional has() check to see if an entry exists.
         return;
     }
 
@@ -108,6 +144,10 @@ export async function referenceObjectsHandler(
 
     const reverseIndexReferenceWriterPromises = allLinks.references.map(
         async ({itemprop, hash}) => {
+            if (rvMapEnabledProps !== null && !rvMapEnabledProps.has(itemprop)) {
+                return;
+            }
+
             // undefined for unversioned object
             const idHash = await getIdHash(hash);
 
@@ -132,6 +172,10 @@ export async function referenceObjectsHandler(
 
     const reverseIndexIdReferenceWriterPromises = allLinks.idReferences.map(
         async ({itemprop, hash: idHash}) => {
+            if (rvMapEnabledProps !== null && !rvMapEnabledProps.has(itemprop)) {
+                return;
+            }
+
             // A reverse map belongs to the referenced object. Reverse maps of versioned objects
             // are for all versions and their names are therefore based on the ID hash.
             await createReverseMapOrAppendEntry(
@@ -155,6 +199,10 @@ export async function referenceObjectsHandler(
         allLinks.blobs,
         allLinks.clobs
     ).map(async ({itemprop, hash}) => {
+        if (rvMapEnabledProps !== null && !rvMapEnabledProps.has(itemprop)) {
+            return;
+        }
+
         await createReverseMapOrAppendEntry(
             // FROM - This is the target of the reference
             // #1: from BLOB/CLOB hash - target of the reference

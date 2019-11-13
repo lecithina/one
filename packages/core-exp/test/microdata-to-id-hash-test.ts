@@ -60,7 +60,8 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
         publicKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
         publicSignKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
         recipe: [],
-        module: []
+        module: [],
+        enabledReverseMapTypes: new Map()
     });
 
     // Tests an id property that is an array
