@@ -197,8 +197,17 @@ describe('Sorted-stringify tests', () => {
     }, 'object');
     m.set(true, false);
     const json = (0, _sortedStringify.stringify)(m);
-    (0, _chai.expect)(json).to.equal('[[1,42],[{"foo":"bar"},"object"],[true,false]]');
+    (0, _chai.expect)(json).to.equal('[[1,42],[true,false],[{"foo":"bar"},"object"]]');
     (0, _chai.expect)(new Map(JSON.parse(json))).to.deep.equal(m);
+    const m2 = new Map();
+    m2.set({
+      foo: 'bar'
+    }, 'object');
+    m2.set(true, false);
+    m2.set(1, 42);
+    const json2 = (0, _sortedStringify.stringify)(m2);
+    (0, _chai.expect)(json2).to.equal('[[1,42],[true,false],[{"foo":"bar"},"object"]]');
+    (0, _chai.expect)(new Map(JSON.parse(json2))).to.deep.equal(m2);
   });
   it('Should stringify Set objects', () => {
     const o = {
@@ -206,8 +215,12 @@ describe('Sorted-stringify tests', () => {
     };
     const s = new Set(['foo', 42, 1, o, 42, 1, o, [1, 2, 3]]);
     const json = (0, _sortedStringify.stringify)(s);
-    (0, _chai.expect)(json).to.equal('["foo",42,1,{"foo":"bar"},[1,2,3]]');
+    (0, _chai.expect)(json).to.equal('["foo",1,42,[1,2,3],{"foo":"bar"}]');
     (0, _chai.expect)(new Set(JSON.parse(json))).to.deep.equal(s);
+    const s2 = new Set([1, 42, o, 'foo', [1, 2, 3], 42, 1, o]);
+    const json2 = (0, _sortedStringify.stringify)(s);
+    (0, _chai.expect)(json2).to.equal('["foo",1,42,[1,2,3],{"foo":"bar"}]');
+    (0, _chai.expect)(new Set(JSON.parse(json2))).to.deep.equal(s2);
   });
   it('Should use toJSON method of objects', () => {
     const obj = {
@@ -216,18 +229,22 @@ describe('Sorted-stringify tests', () => {
     };
     (0, _chai.expect)((0, _sortedStringify.stringify)(obj)).to.equal(JSON.stringify(obj));
 
-    function Person(first, last) {
-      this.first = first;
-      this.last = last;
+    class Person {
+      constructor(first, last) {
+        this.first = first;
+        this.last = last;
+      }
+
+      toJSON() {
+        return {
+          fullName: `${this.first} ${this.last}`
+        };
+      }
+
     }
 
-    Person.prototype.toJSON = function () {
-      return {
-        fullName: `${this.first} ${this.last}`
-      };
-    };
-
     const person = new Person('MyFirst', 'LastName');
+    (0, _chai.expect)(JSON.stringify(person)).to.equal('{"fullName":"MyFirst LastName"}');
     (0, _chai.expect)((0, _sortedStringify.stringify)(person)).to.equal(JSON.stringify(person));
   });
   it('Should not stringify symbols', () => {
