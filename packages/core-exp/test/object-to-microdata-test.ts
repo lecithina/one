@@ -391,7 +391,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdataFn).to.throw(
             Error,
-            'O2M-COBJ2: Unknown properties ["firstname","surname","foo"] in ' +
+            'O2M-COBJ2: Unknown properties ["firstname","foo","surname"] in ' +
                 '{' +
                 '"email":"foo@test.com",' +
                 '"firstname":"Some Name",' +
@@ -415,7 +415,8 @@ describe('Object to Microdata conversion tests', () => {
             // secretSignKey:
             // 'tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24==',
             module: [],
-            recipe: []
+            recipe: [],
+            enabledReverseMapTypes: new Map()
         });
 
         expect(microdata).to.equal(
@@ -427,6 +428,7 @@ describe('Object to Microdata conversion tests', () => {
                 '</a>' +
                 '<span itemprop="publicKey">pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=</span>' +
                 '<span itemprop="publicSignKey">pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=</span>' +
+                '<span itemprop="enabledReverseMapTypes">[]</span>' +
                 '</span>'
         );
     });

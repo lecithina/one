@@ -11,7 +11,7 @@
  * @module
  */
 
-import {Instance, Module, Person, Recipe} from '@OneCoreTypes';
+import {Instance, Module, OneObjectTypeNames, Person, Recipe} from '@OneCoreTypes';
 
 import {fromByteArray as fromByteArrayToBase64} from 'base64-js';
 import {box, sign} from 'tweetnacl';
@@ -21,7 +21,7 @@ import {getObjectWithType} from './storage-unversioned-objects';
 import {getObjectByIdObj} from './storage-versioned-objects';
 import {calculateHashOfObj} from './util/object';
 import {ensureRecipeObj} from './util/type-checks';
-import {writeUTF8TextFile} from './system/storage-base';
+// import {writeUTF8TextFile} from './system/storage-base';
 
 /**
  * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for
@@ -37,6 +37,7 @@ import {writeUTF8TextFile} from './system/storage-base';
  * @param {Person} owner - The Person object of the instance owner
  * @param {Recipe[]} [recipes=[]]
  * @param {Module[]} [modules=[]]
+ * @param {Map<OneObjectTypeNames,null|Set<string>>} [enabledReverseMapTypes=new Map()]
  * @returns {Promise<ObjectCreation[]>} Returns the result of creating the Instance object and,
  * if provided Recipe and Module objects. The Instance object creation result always is in the
  * first position and always exists. The {@link Person} object creation result is in second
@@ -48,7 +49,8 @@ export async function createObjects(
     instanceName: string,
     owner: Person,
     recipes: ReadonlyArray<Recipe> = [],
-    modules: ReadonlyArray<Module> = []
+    modules: ReadonlyArray<Module> = [],
+    enabledReverseMapTypes: Map<OneObjectTypeNames, null | Set<string>> = new Map()
 ): Promise<VersionedObjectResult<Instance>> {
     const ownerHash = await calculateHashOfObj(owner);
 
@@ -89,8 +91,14 @@ export async function createObjects(
             publicKey: fromByteArrayToBase64(ek.publicKey),
             publicSignKey: fromByteArrayToBase64(sk.publicKey),
             recipe: [],
-            module: []
+            module: [],
+            enabledReverseMapTypes
         };
+
+        // TODO
+        // secretKey: fromByteArrayToBase64(ek.secretKey),
+        // secretSignKey: fromByteArrayToBase64(sk.secretKey),
+        // await writeUTF8TextFile(fromByteArrayToBase64(ek.secretKey), '', 'private');
     }
 
     // These array properties are undefined if there were no values stored, because the

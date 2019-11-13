@@ -174,7 +174,12 @@ export async function init(
         secret: '',
         instanceName,
         directory: isBrowser ? dbKey : 'test/' + dbKey,
-        wipeStorage: deleteDb
+        wipeStorage: deleteDb,
+        enabledReverseMapTypes: new Map([
+            ['OneTest$Email', null],
+            ['OneTest$ReferenceTest', null],
+            ['Plan', null]
+        ])
     });
 
     if (addTypes) {

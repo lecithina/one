@@ -239,6 +239,10 @@ const ERRORS = {
 
     'SBD-DEL1': 'No filename given [$type]',
 
+    'SRH-AEMAP1':
+        'Trying to add type "$type" twice to the list of types for which reverse maps' +
+        ' should be created; with values (properties) of: $props',
+
     'SST-MV1': 'File name is missing (old, new, or both); old: $oldName, new: $newName',
     'SST-MV2': 'File not found: $filename [tmp]',
     'SST-MV3': 'File not found: $filename [tmp]',

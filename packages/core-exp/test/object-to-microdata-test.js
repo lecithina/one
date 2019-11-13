@@ -178,7 +178,7 @@ describe('Object to Microdata conversion tests', () => {
       });
     }
 
-    (0, _chai.expect)(microdataFn).to.throw(Error, 'O2M-COBJ2: Unknown properties ["firstname","surname","foo"] in ' + '{' + '"email":"foo@test.com",' + '"firstname":"Some Name",' + '"foo":42,' + '"surname":"Some Name",' + '"type":"Person"' + '}');
+    (0, _chai.expect)(microdataFn).to.throw(Error, 'O2M-COBJ2: Unknown properties ["firstname","foo","surname"] in ' + '{' + '"email":"foo@test.com",' + '"firstname":"Some Name",' + '"foo":42,' + '"surname":"Some Name",' + '"type":"Person"' + '}');
   });
   it('should convert Instance object', () => {
     const microdata = (0, _objectToMicrodata.convertObjToMicrodata)({
@@ -188,9 +188,10 @@ describe('Object to Microdata conversion tests', () => {
       publicKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
       publicSignKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
       module: [],
-      recipe: []
+      recipe: [],
+      enabledReverseMapTypes: new Map()
     });
-    (0, _chai.expect)(microdata).to.equal('<span itemscope itemtype="http://refin.io/Instance">' + '<span itemprop="name">test</span>' + '<a itemprop="owner" data-type="obj"' + ' href="cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d">' + 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' + '</a>' + '<span itemprop="publicKey">pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=</span>' + '<span itemprop="publicSignKey">pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=</span>' + '</span>');
+    (0, _chai.expect)(microdata).to.equal('<span itemscope itemtype="http://refin.io/Instance">' + '<span itemprop="name">test</span>' + '<a itemprop="owner" data-type="obj"' + ' href="cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d">' + 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' + '</a>' + '<span itemprop="publicKey">pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=</span>' + '<span itemprop="publicSignKey">pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=</span>' + '<span itemprop="enabledReverseMapTypes">[]</span>' + '</span>');
   });
   it('should FAIL to convert object with an array on a single-value-property to microdata', () => {
     function createEmailMicrodataFn() {

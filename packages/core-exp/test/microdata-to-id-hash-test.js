@@ -40,7 +40,8 @@ async function fn(WriteStorage) {
     publicKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
     publicSignKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
     recipe: [],
-    module: []
+    module: [],
+    enabledReverseMapTypes: new Map()
   });
   const v3 = await WriteStorage.storeVersionedObject({
     type: 'OneTest$TestVersioned',
