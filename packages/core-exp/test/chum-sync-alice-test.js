@@ -6,6 +6,8 @@ var _child_process = require("child_process");
 
 var _fs = require("fs");
 
+var _logger = require("../lib/logger");
+
 var _messageBus = require("../lib/message-bus");
 
 var _moduleLoader = require("../lib/module-loader");
@@ -28,8 +30,6 @@ var _chumSyncCommon = require("./_chum-sync-common");
 
 var _storageHelpers = require("./_storage-helpers");
 
-var _logger = require("../lib/logger");
-
 (0, _logger.start)({
   includeInstanceName: true,
   types: ['error']
@@ -40,8 +40,8 @@ let Conf;
 describe('ChumSync Alice tests', () => {
   let defaultInitialChumObj;
   let BobsProcess;
-  let bobRef;
-  let aliceRef;
+  let bobIdRef;
+  let aliceIdRef;
   const requests = new Map();
   let requestId = 0;
 
@@ -84,15 +84,15 @@ describe('ChumSync Alice tests', () => {
       chumName: 'MochaTest',
       localInstanceName: Conf.alice.instance.name,
       remoteInstanceName: Conf.bob.instance.name,
-      personForAuthAtRemote: alice.hash,
+      personForAuthAtRemote: alice.idHash,
       secretForAuthAtRemote: Conf.alice.person.secret,
       getStopFunction: wsClose => wsClose,
       keepRunning: false,
       idObjectLatestOnly: false,
       maxNotificationDelay: 20
     };
-    bobRef = bob.hash;
-    aliceRef = alice.hash;
+    bobIdRef = bob.idHash;
+    aliceIdRef = alice.idHash;
   });
   before(() => {
     MessageBus.send('log', 'TEST SETUP "BEFORE" (forks Bob)');
@@ -176,7 +176,7 @@ describe('ChumSync Alice tests', () => {
       module: '@one/access'
     }, [{
       object: testRes.hash,
-      person: [bobRef],
+      person: [bobIdRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     }]);
@@ -208,7 +208,7 @@ describe('ChumSync Alice tests', () => {
       module: '@one/access'
     }, [{
       object: testPersonObjResult.hash,
-      person: [bobRef],
+      person: [bobIdRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     }]);
@@ -235,7 +235,7 @@ describe('ChumSync Alice tests', () => {
     (0, _chai.expect)(email1Result.obj.type).to.equal('OneTest$Email');
     await sendToBob(_chumSyncCommon.FUNCTION.grantAccess, {
       id: email1Result.idHash,
-      person: [aliceRef],
+      person: [aliceIdRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     });
@@ -271,8 +271,8 @@ describe('ChumSync Alice tests', () => {
       obj: {
         type: 'OneTest$Email',
         messageID: '2-dummy-123.123@dummy.com',
-        from: [person1Result.hash],
-        to: [person1Result.hash, person2Result.hash],
+        from: [person1Result.idHash],
+        to: [person1Result.idHash, person2Result.idHash],
         cc: [],
         date: 1438418318011,
         subject: 'Zwei Anhänge'
@@ -289,7 +289,7 @@ describe('ChumSync Alice tests', () => {
     (0, _chai.expect)(result4).to.equal(false);
     await sendToBob(_chumSyncCommon.FUNCTION.grantAccess, {
       object: email2Result.hash,
-      person: [bobRef, aliceRef],
+      person: [bobIdRef, aliceIdRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     });
@@ -337,7 +337,7 @@ describe('ChumSync Alice tests', () => {
       module: '@one/access'
     }, [{
       object: testPersonObjResult.hash,
-      person: [bobRef],
+      person: [bobIdRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     }]);
@@ -375,7 +375,7 @@ describe('ChumSync Alice tests', () => {
       module: '@one/access'
     }, [{
       object: clobAttachmentRes.hash,
-      person: [bobRef],
+      person: [bobIdRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     }]);
@@ -393,7 +393,7 @@ describe('ChumSync Alice tests', () => {
       module: '@one/access'
     }, [{
       object: blobAttachmentRes.hash,
-      person: [bobRef],
+      person: [bobIdRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     }]);
@@ -411,7 +411,7 @@ describe('ChumSync Alice tests', () => {
       module: '@one/access'
     }, [{
       object: bigBlobAttachmentRes.hash,
-      person: [bobRef],
+      person: [bobIdRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     }]);
@@ -509,7 +509,7 @@ describe('ChumSync Alice tests', () => {
       module: '@one/access'
     }, [{
       object: testPersonObjResult.hash,
-      person: [bobRef],
+      person: [bobIdRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     }]);
@@ -562,7 +562,7 @@ describe('ChumSync Alice tests', () => {
       module: '@one/access'
     }, [{
       object: moduleRes.hash,
-      person: [bobRef],
+      person: [bobIdRef],
       group: [],
       mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
     }]);

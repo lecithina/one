@@ -17,9 +17,8 @@ import {fromByteArray as fromByteArrayToBase64} from 'base64-js';
 import {box, sign} from 'tweetnacl';
 import {createError} from './errors';
 import {VersionedObjectResult, WriteStorageApi} from './storage';
-import {getObjectWithType} from './storage-unversioned-objects';
-import {getObjectByIdObj} from './storage-versioned-objects';
-import {calculateHashOfObj} from './util/object';
+import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects';
+import {calculateIdHashOfObj} from './util/object';
 import {ensureRecipeObj} from './util/type-checks';
 // import {writeUTF8TextFile} from './system/storage-base';
 
@@ -52,19 +51,20 @@ export async function createObjects(
     modules: ReadonlyArray<Module> = [],
     enabledReverseMapTypes: Map<OneObjectTypeNames, null | Set<string>> = new Map()
 ): Promise<VersionedObjectResult<Instance>> {
-    const ownerHash = await calculateHashOfObj(owner);
+    const ownerIdHash = await calculateIdHashOfObj(owner);
 
     try {
         // This could be simplified to a version map query to save the seemingly useless loading
         // of the actual object, but this adds an additional type==='Person' check, and this is
         // a rare function call so cost is negligible.
-        await getObjectWithType(ownerHash, 'Person');
+        await getObjectByIdHash(ownerIdHash, 'Person');
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;
         }
 
-        await WriteStorage.storeUnversionedObject(owner);
+        // TODO only with keys
+        await WriteStorage.storeVersionedObject(owner);
     }
 
     let instanceObj: Instance | undefined;
@@ -73,7 +73,7 @@ export async function createObjects(
         ({obj: instanceObj} = await getObjectByIdObj({
             type: 'Instance',
             name: instanceName,
-            owner: ownerHash
+            owner: ownerIdHash
         }));
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
@@ -87,7 +87,7 @@ export async function createObjects(
         instanceObj = {
             type: 'Instance',
             name: instanceName,
-            owner: ownerHash,
+            owner: ownerIdHash,
             publicKey: fromByteArrayToBase64(ek.publicKey),
             publicSignKey: fromByteArrayToBase64(sk.publicKey),
             recipe: [],

@@ -16,7 +16,7 @@
  * @private
  * @typedef {object} ChumExporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj - Websocket-promisifier API object
- * @property {function(SHA256fHash)} logRemotePersonHash - Report hash used for authentication
+ * @property {function(SHA256IdHash)} logRemotePersonIdHash - Report hash used for authentication
  * @property {function(SHA256Hash)} logSentObject - Log ONE object transfers
  * @property {function(SHA256Hash)} logSentBlob - Log BLOB transfers
  * @property {function(Error)} logError - Log Errors
@@ -24,7 +24,7 @@
  */
 export interface ChumExporterOptions {
     WebsocketObj: WebsocketPromisifierAPI;
-    logRemotePersonHash: (hash: SHA256Hash<Person>) => void;
+    logRemotePersonIdHash: (idHash: SHA256IdHash<Person>) => void;
     logSentObject: (hash: SHA256Hash) => void;
     logSentBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
     logError: (error: Error) => void;
@@ -34,7 +34,7 @@ export interface ChumExporterOptions {
 /**
  * @private
  * @typedef {object} ExporterStats
- * @property {SHA256Hash} [remotePerson] - The Person object ID hash used by the remote instance
+ * @property {SHA256IdHash} [remotePersonId] - The Person object ID hash used by the remote instance
  * for authentication. If the authentication was unsuccessful the value will remain undefined.
  * @property {Set<SHA256Hash>} sentWaitingForImporterAck - Collect hashes for files we sent and
  * when we get the importer's acknowledgement that they were successfully stored on the remote
@@ -46,13 +46,13 @@ export interface ChumExporterOptions {
  * the remote instance. This should be the same as `nrOfAccessible` at the end of the exchange.
  */
 export interface ExporterStats {
-    remotePerson: undefined | SHA256Hash<Person>;
+    remotePersonId: undefined | SHA256IdHash<Person>;
     sentWaitingForImporterAck: Set<SHA256Hash<HashTypes>>;
     nrOfAccessible: number;
     nrOfAcknowledged: number;
 }
 
-import {BLOB, CLOB, HashTypes, Person, SHA256Hash} from '@OneCoreTypes';
+import {BLOB, CLOB, HashTypes, Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {MESSAGE_TYPES} from './chum-base';
 import {createOnAuthenticatedFn} from './chum-exporter-authenticator';
 import {createAuthenticateFn} from './chum-exporter-service-functions';
@@ -106,7 +106,7 @@ const MessageBus = createMessageBus('chum-exporter');
 export async function createChumExporter(options: ChumExporterOptions): Promise<ExporterStats> {
     const {
         WebsocketObj,
-        logRemotePersonHash,
+        logRemotePersonIdHash,
         logSentObject,
         logSentBlob,
         logError,
@@ -114,7 +114,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
     } = options;
 
     const exporterStats: ExporterStats = {
-        remotePerson: undefined,
+        remotePersonId: undefined,
         sentWaitingForImporterAck: new Set(),
         nrOfAccessible: 0,
         nrOfAcknowledged: 0
@@ -132,7 +132,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
 
     // Tracks the results of the authentication service function called by the remote instance.
     // The authentication either ends in failure or with an authenticated Person ID hash.
-    const authenticationTracker = createTrackingPromise<SHA256Hash<Person>>();
+    const authenticationTracker = createTrackingPromise<SHA256IdHash<Person>>();
 
     // End conditions #1 or #4 - Authentication errors are exporter errors
     authenticationTracker.promise.catch((err: Error): void => {
@@ -186,12 +186,12 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
     // onAuthenticated() callback which enables the services.
     try {
         const remotePerson = await authenticationTracker.promise;
-        exporterStats.remotePerson = remotePerson;
+        exporterStats.remotePersonId = remotePerson;
 
         // Reporting it adds it to the Chum object right away - an error of the exporter would
         // prevent it from ever getting there. Background: Chum objects are written even when
         // components stop wit an error if files were transferred.
-        logRemotePersonHash(remotePerson);
+        logRemotePersonIdHash(remotePerson);
     } catch (err) {
         logError(err);
 
@@ -232,7 +232,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         'debug',
         'END OF EXPORTER, statistics:\n' +
             '  remotePerson: ' +
-            String(exporterStats.remotePerson) +
+            String(exporterStats.remotePersonId) +
             '\n' +
             '  nrOfAccessible: ' +
             exporterStats.nrOfAccessible +

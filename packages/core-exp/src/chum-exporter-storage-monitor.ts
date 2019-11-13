@@ -16,7 +16,7 @@
  * @typedef {object} StorageMonitorOptions
  * @property {boolean} keepRunning
  * @property {function(Error)} onError
- * @property {SHA256IdHash} personHashUsedByRemote
+ * @property {SHA256IdHash} personIdHashUsedByRemote
  * @property {function(SHA256IdHash):boolean} isMonitoredIdHash
  * @property {ProcessAccessObjsDataFn} processAccessObjData
  * @property {HashesCollectorFn} onIteratorObject
@@ -25,7 +25,7 @@
 export interface StorageMonitorOptions {
     keepRunning: boolean;
     onError: (err: Error) => void;
-    personHashUsedByRemote: SHA256Hash<Person>;
+    personIdHashUsedByRemote: SHA256IdHash<Person>;
     isMonitoredIdHash: (hash: SHA256IdHash) => boolean;
     processAccessObjData: ProcessAccessObjsDataFn;
     onIteratorObject: HashesCollectorFn;
@@ -60,7 +60,7 @@ export type ProcessNewAccessObjFn = (
     newObjResult: Readonly<VersionedObjectResult<Access | IdAccess>>
 ) => Promise<void>;
 
-import {Access, Group, IdAccess, Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {Access, Group, IdAccess, Person, SHA256IdHash} from '@OneCoreTypes';
 import {
     GraphIteratorFn,
     HashesCollectorFn,
@@ -78,19 +78,19 @@ const MessageBus = createMessageBus('chum-exporter-find-objects');
 
 /**
  * @private
- * @param {SHA256IdHash} personHashUsedByRemote
+ * @param {SHA256IdHash} personIdHashUsedByRemote
  * @param {ProcessAccessObjsDataFn} processAccessObjData
  * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
  * updates
  */
 function createOnNewGroupObjectFn(
-    personHashUsedByRemote: SHA256Hash<Person>,
+    personIdHashUsedByRemote: SHA256IdHash<Person>,
     processAccessObjData: ProcessAccessObjsDataFn
 ): ProcessNewGroupObjFn {
     return async (newGroupObjectData: Readonly<VersionedObjectResult<Group>>): Promise<void> => {
         MessageBus.send('log', 'onNewGroupObjectFn: ' + JSON.stringify(newGroupObjectData));
 
-        if (!newGroupObjectData.obj.person.some(ref => ref === personHashUsedByRemote)) {
+        if (!newGroupObjectData.obj.person.some(ref => ref === personIdHashUsedByRemote)) {
             return;
         }
 
@@ -104,20 +104,20 @@ function createOnNewGroupObjectFn(
 
 /**
  * @private
- * @param {SHA256IdHash} personHashUsedByRemote
+ * @param {SHA256IdHash} personIdHashUsedByRemote
  * @param {ProcessAccessObjsDataFn} processAccessObjData
  * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
  * updates
  */
 function createOnNewAccessObjectFn(
-    personHashUsedByRemote: SHA256Hash<Person>,
+    personIdHashUsedByRemote: SHA256IdHash<Person>,
     processAccessObjData: ProcessAccessObjsDataFn
 ): ProcessNewAccessObjFn {
     return async (
         newAccessObjectData: Readonly<VersionedObjectResult<Access | IdAccess>>
     ): Promise<void> => {
         const isForPerson = await isAccessObjectForPerson(
-            personHashUsedByRemote,
+            personIdHashUsedByRemote,
             newAccessObjectData.obj
         );
 
@@ -247,7 +247,7 @@ function createOnNewVersionedObjectFn(
  * @param {StorageMonitorOptions} options
  * @param {boolean} options.keepRunning
  * @param {function(Error)} options.onError
- * @param {SHA256Hash} options.personHashUsedByRemote
+ * @param {SHA256IdHash} options.personIdHashUsedByRemote
  * @param {function(SHA256IdHash):boolean} options.isMonitoredIdHash
  * @param {ProcessAccessObjsDataFn} options.processAccessObjData
  * @param {HashesCollectorFn} options.onIteratorObject
@@ -257,7 +257,7 @@ function createOnNewVersionedObjectFn(
 export function initStorageMonitor({
     keepRunning,
     onError,
-    personHashUsedByRemote,
+    personIdHashUsedByRemote,
     isMonitoredIdHash,
     processAccessObjData,
     onIteratorObject,
@@ -269,9 +269,12 @@ export function initStorageMonitor({
     }
 
     const errorWrapper = createNeverFailAsyncErrorWrapper(onError);
-    const onNewGroupObject = createOnNewGroupObjectFn(personHashUsedByRemote, processAccessObjData);
+    const onNewGroupObject = createOnNewGroupObjectFn(
+        personIdHashUsedByRemote,
+        processAccessObjData
+    );
     const onNewAccessObject = createOnNewAccessObjectFn(
-        personHashUsedByRemote,
+        personIdHashUsedByRemote,
         processAccessObjData
     );
     const iterateOverAccessibleGraph = createIterateOverNewObjectVersionFn(

@@ -13,30 +13,30 @@ var ObjectUtils = require("../lib/util/object");
 var StorageTestInit = require("./_storage-helpers");
 
 async function fn(WriteStorage) {
-  const p1 = await WriteStorage.storeUnversionedObject({
+  const p1 = await WriteStorage.storeVersionedObject({
     type: 'Person',
     email: 'Asomeone@somewhere.org'
   });
-  const p2 = await WriteStorage.storeUnversionedObject({
+  const p2 = await WriteStorage.storeVersionedObject({
     type: 'Person',
     email: 'Bsomeother@someother.com'
   });
-  const p3 = await WriteStorage.storeUnversionedObject({
+  const p3 = await WriteStorage.storeVersionedObject({
     type: 'Person',
     email: 'Cyetanother@somewhereelse.com'
   });
   const v1 = await WriteStorage.storeVersionedObject({
     type: 'OneTest$Email',
     messageID: 'dummy-123.123@dummy.com',
-    from: [p1.hash],
-    to: [p2.hash, p3.hash],
+    from: [p1.idHash],
+    to: [p2.idHash, p3.idHash],
     subject: 'Dummy email',
     date: 1438418318011
   });
   const v2 = await WriteStorage.storeVersionedObject({
     type: 'Instance',
     name: 'Instance Name',
-    owner: p1.hash,
+    owner: p1.idHash,
     publicKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
     publicSignKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
     recipe: [],
@@ -51,7 +51,7 @@ async function fn(WriteStorage) {
   const r1 = await WriteStorage.storeVersionedObject({
     type: 'OneTest$VersionedReferenceTest',
     name: 'Test',
-    unversionedRef: [p1.hash, p2.hash, p3.hash]
+    versionedRef: [p1.hash, p2.hash, p3.hash]
   });
   const nestedIdPropName1 = await WriteStorage.storeVersionedObject({
     type: 'OneTest$IdPropNestedNames',

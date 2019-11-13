@@ -34,7 +34,7 @@ function send(obj) {
 
 async function init() {
   MessageBus.send('log', 'init');
-  Conf = await (0, _chumSyncCommon.getConfiguration)();
+  Conf = (0, _chumSyncCommon.getConfiguration)();
   await StorageHelpers.init(Conf.bob.initialDataObj.email, Conf.bob.initialDataObj.instanceName, Conf.bob.initialDataObj.directory);
   await (0, _storage.createManyObjectsThroughPurePlan)({
     module: '@one/identity',
@@ -58,7 +58,7 @@ async function emptyChum() {
     chumName: 'MochaTest',
     localInstanceName: Conf.bob.instance.name,
     remoteInstanceName: Conf.alice.instance.name,
-    personForAuthAtRemote: await (0, _object.calculateHashOfObj)(Conf.bob.person),
+    personForAuthAtRemote: await (0, _object.calculateIdHashOfObj)(Conf.bob.person),
     secretForAuthAtRemote: Conf.bob.person.secret,
     getStopFunction: ignore => undefined,
     keepRunning: false
@@ -78,7 +78,7 @@ async function onGoingChum() {
     chumName: 'MochaTest',
     localInstanceName: Conf.bob.instance.name,
     remoteInstanceName: Conf.alice.instance.name,
-    personForAuthAtRemote: await (0, _object.calculateHashOfObj)(Conf.bob.person),
+    personForAuthAtRemote: await (0, _object.calculateIdHashOfObj)(Conf.bob.person),
     secretForAuthAtRemote: Conf.bob.person.secret,
     getStopFunction: ignore => undefined,
     keepRunning: true,

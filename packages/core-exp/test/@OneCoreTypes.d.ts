@@ -9,18 +9,18 @@ declare module '@OneCoreTypes' {
         '@module/ImploderTestFileCreation': {
             args: any;
             result: [
-                UnversionedObjectResult<Person>,
-                UnversionedObjectResult<Person>,
-                UnversionedObjectResult<Person>,
+                VersionedObjectResult<Person>,
+                VersionedObjectResult<Person>,
+                VersionedObjectResult<Person>,
                 VersionedObjectResult<OneTest$Email>
             ];
         };
         '@module/MicrodataToIdHashTestObjsCreation': {
             args: any;
             result: [
-                UnversionedObjectResult<Person>,
-                UnversionedObjectResult<Person>,
-                UnversionedObjectResult<Person>,
+                VersionedObjectResult<Person>,
+                VersionedObjectResult<Person>,
+                VersionedObjectResult<Person>,
                 VersionedObjectResult<OneTest$Email>,
                 VersionedObjectResult<Instance>,
                 VersionedObjectResult<OneTest$TestVersioned>,
@@ -46,16 +46,16 @@ declare module '@OneCoreTypes' {
             args: any;
             result: [
                 UnversionedObjectResult<OneTest$KeyValueMap>,
-                UnversionedObjectResult<Person>,
+                VersionedObjectResult<Person>,
                 UnversionedObjectResult<OneTest$ReferenceTest>
             ];
         };
         '@module/ExploderTestFileCreation': {
             args: any;
             result: [
-                UnversionedObjectResult<Person>,
-                UnversionedObjectResult<Person>,
-                UnversionedObjectResult<Person>,
+                VersionedObjectResult<Person>,
+                VersionedObjectResult<Person>,
+                VersionedObjectResult<Person>,
                 VersionedObjectResult<OneTest$Email>
             ];
         };
@@ -142,8 +142,9 @@ declare module '@OneCoreTypes' {
         type: 'OneTest$Email';
         messageID: string;
         subject?: string;
-        from?: Array<SHA256Hash<Person>>;
-        to?: Array<SHA256Hash<Person>>;
+        from?: Array<SHA256IdHash<Person>>;
+        to?: Array<SHA256IdHash<Person>>;
+        cc?: Array<SHA256IdHash<Person>>;
         date?: number;
         html?: SHA256Hash<CLOB>;
         text?: SHA256Hash<BLOB>;
@@ -191,7 +192,7 @@ declare module '@OneCoreTypes' {
 
     export interface OneTest$IdPropIsReference {
         type: 'OneTest$IdPropIsReference';
-        id1: Array<SHA256Hash<any> | {type: 'Person'; email: string}>;
+        id1: Array<SHA256IdHash<any> | {type: 'Person'; email: string}>;
         /*
         id2: Array<{inner: SHA256Hash | {type: 'Person', email: string}}>;
          */

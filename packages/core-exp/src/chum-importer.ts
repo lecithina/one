@@ -10,7 +10,15 @@
  * @module
  */
 
-import {BLOB, CLOB, OneVersionedObjectTypes, Person, Recipe, SHA256Hash} from '@OneCoreTypes';
+import {
+    BLOB,
+    CLOB,
+    OneVersionedObjectTypes,
+    Person,
+    Recipe,
+    SHA256Hash,
+    SHA256IdHash
+} from '@OneCoreTypes';
 import {AccessibleObjectsEventData, MESSAGE_TYPES} from './chum-base';
 import {createRequestFunctions, ImporterRequestFunctions} from './chum-importer-request-functions';
 import {createError} from './errors';
@@ -176,7 +184,7 @@ export async function createChumImporter({
     logSavedObject: (hash: SHA256Hash) => void;
     logSavedBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
     logError: (err: Error) => void;
-    personForAuthAtRemote: SHA256Hash<Person>;
+    personForAuthAtRemote: SHA256IdHash<Person>;
     secretForAuthAtRemote: SHA256Hash<any>;
     highestRemoteTimestamp?: number;
     keepRunning?: boolean;

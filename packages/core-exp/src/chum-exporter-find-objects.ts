@@ -325,8 +325,8 @@ function createProcessAccessObjDataFn(
  * @param {function(SHA256Hash):boolean} addAccessibleHashToCache - The cache is used for access
  * control for incoming requests
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
- * @param {SHA256Hash} personHashUsedByRemote - The remote instance used this Person ID hash for
- * authentication
+ * @param {SHA256IdHash} personIdHashUsedByRemote - The remote instance used this Person ID hash
+ * for authentication
  * @param {TrackingPromiseObj} exporterTracker - The promise is resolved when a) the iterator
  * @param {TrackingPromiseObj} findObjectsTracker - The promise is resolved when a) the iterator
  * is done and b) the queue of accessible hashes is empty (everything has been sent). The
@@ -340,7 +340,7 @@ export function createFindAccessibleObjects(
     WebsocketObj: WebsocketPromisifierAPI,
     addAccessibleHashToCache: (hash: SHA256Hash<HashTypes>) => boolean,
     subscribeToOnAcknowledgeMsg: (fn: (a: number, b: number) => void) => void,
-    personHashUsedByRemote: SHA256Hash<Person>,
+    personIdHashUsedByRemote: SHA256IdHash<Person>,
     exporterTracker: TrackingPromiseObj<void>,
     findObjectsTracker: TrackingPromiseObj<void>,
     logError: (error: Error) => void
@@ -402,7 +402,7 @@ export function createFindAccessibleObjects(
         // is used to filter "Access" graph roots, but not "AccessMutable" roots (they may contain
         // ID hash links which may link to objects newer than the root).
         const accessObjectData = await findAccessObjsForPerson(
-            personHashUsedByRemote,
+            personIdHashUsedByRemote,
             createdAfter
         );
 
@@ -442,7 +442,7 @@ export function createFindAccessibleObjects(
         const unsubscribeMonitorFunctions = initStorageMonitor({
             keepRunning,
             onError,
-            personHashUsedByRemote,
+            personIdHashUsedByRemote,
             isMonitoredIdHash,
             processAccessObjData,
             onIteratorObject,

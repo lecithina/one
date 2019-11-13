@@ -135,20 +135,20 @@ export const RECIPES: Recipe[] = [
             },
             {
                 itemprop: 'from',
-                referenceToObj: new Set(['Person']),
+                referenceToId: new Set(['Person']),
                 // It is indeed possible for an email to have more than one From address.
                 list: ORDERED_BY.ONE,
                 optional: true
             },
             {
                 itemprop: 'to',
-                referenceToObj: new Set(['Person']),
+                referenceToId: new Set(['Person']),
                 list: ORDERED_BY.ONE,
                 optional: true
             },
             {
                 itemprop: 'cc',
-                referenceToObj: new Set(['Person']),
+                referenceToId: new Set(['Person']),
                 list: ORDERED_BY.ONE,
                 optional: true
             },

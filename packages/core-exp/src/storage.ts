@@ -473,7 +473,7 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
 export interface SetAccessParam {
     object?: SHA256Hash;
     id?: SHA256IdHash;
-    person: SHA256Hash<Person>[];
+    person: SHA256IdHash<Person>[];
     group: SHA256IdHash<Group>[];
     mode: SetAccessMode;
 }

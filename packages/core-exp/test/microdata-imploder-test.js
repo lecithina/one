@@ -86,14 +86,14 @@ receptive fields are required.</p>
     type: 'Person',
     email: 'Cyetanother@somewhereelse.com'
   }]) {
-    objCreationResults.push((await WriteStorage.storeUnversionedObject(p)));
+    objCreationResults.push((await WriteStorage.storeVersionedObject(p)));
   }
 
   objCreationResults.push((await WriteStorage.storeVersionedObject({
     type: 'OneTest$Email',
     messageID: 'dummy-123.123@dummy.com',
-    from: [objCreationResults[0].hash],
-    to: [objCreationResults[1].hash, objCreationResults[2].hash],
+    from: [objCreationResults[0].idHash],
+    to: [objCreationResults[1].idHash, objCreationResults[2].idHash],
     date: 1438418318011,
     subject: 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
     html: clobResult.hash,
@@ -173,32 +173,32 @@ describe('Microdata Imploder tests', () => {
 
     (0, _chai.expect)([...ref1.mapObj]).to.deep.equal([['from', [{
       start: 114,
-      end: 289,
-      hash: person1.hash,
-      hashLinkType: 'obj'
+      end: 288,
+      hash: person1.idHash,
+      hashLinkType: 'id'
     }]], ['to', [{
-      start: 289,
-      end: 462,
-      hash: person2.hash,
-      hashLinkType: 'obj'
+      start: 288,
+      end: 460,
+      hash: person2.idHash,
+      hashLinkType: 'id'
     }, {
-      start: 462,
-      end: 635,
-      hash: person3.hash,
-      hashLinkType: 'obj'
+      start: 460,
+      end: 632,
+      hash: person3.idHash,
+      hashLinkType: 'id'
     }]], ['html', [{
-      start: 785,
-      end: 961,
+      start: 782,
+      end: 958,
       hash: email.obj.html,
       hashLinkType: 'clob'
     }]], ['attachment', [{
-      start: 961,
-      end: 1143,
+      start: 958,
+      end: 1140,
       hash: email.obj.attachment[0] < email.obj.attachment[1] ? email.obj.attachment[0] : email.obj.attachment[1],
       hashLinkType: 'blob'
     }, {
-      start: 1143,
-      end: 1325,
+      start: 1140,
+      end: 1322,
       hash: email.obj.attachment[0] > email.obj.attachment[1] ? email.obj.attachment[0] : email.obj.attachment[1],
       hashLinkType: 'blob'
     }]]]);
@@ -292,7 +292,7 @@ describe('Microdata Imploder tests', () => {
 
     const [idx1, idx2] = email.obj.attachment[0] < email.obj.attachment[1] ? [0, 1] : [1, 0];
     const result = await MicrodataImploder.implode(email.hash);
-    (0, _chai.expect)(result).to.equal('<span itemscope itemtype="http://refin.io/OneTest$Email">' + '<span itemprop="messageID">dummy-123.123@dummy.com</span>' + `<span itemprop="from" data-hash="${person1.hash}" ` + 'itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Asomeone@somewhere.org</span>' + '</span>' + `<span itemprop="to" data-hash="${person2.hash}" ` + 'itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Bsomeother@someother.com</span>' + '</span>' + `<span itemprop="to" data-hash="${person3.hash}" ` + 'itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Cyetanother@somewhereelse.com</span>' + '</span>' + '<span itemprop="date">1438418318011</span>' + '<span itemprop="subject">' + 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' + '</span>' + `<span itemprop="html" data-hash="${email.obj.html}">` + (0, _objectToMicrodata.escapeForHtml)((await (0, _storage.getTextFile)(email.obj.html))) + '</span>' + `<span itemprop="attachment" data-hash="${email.obj.attachment[idx1]}">` + (await (0, _storageBlob.readBlobAsBase64)(email.obj.attachment[idx1])) + '</span>' + `<span itemprop="attachment" data-hash="${email.obj.attachment[idx2]}">` + (await (0, _storageBlob.readBlobAsBase64)(email.obj.attachment[idx2])) + '</span>' + '</span>');
+    (0, _chai.expect)(result).to.equal('<span itemscope itemtype="http://refin.io/OneTest$Email">' + '<span itemprop="messageID">dummy-123.123@dummy.com</span>' + `<span itemprop="from" data-hash="${person1.hash}" ` + `data-id-hash="${person1.idHash}" ` + 'itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Asomeone@somewhere.org</span>' + '</span>' + `<span itemprop="to" data-hash="${person2.hash}" ` + `data-id-hash="${person2.idHash}" ` + 'itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Bsomeother@someother.com</span>' + '</span>' + `<span itemprop="to" data-hash="${person3.hash}" ` + `data-id-hash="${person3.idHash}" ` + 'itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Cyetanother@somewhereelse.com</span>' + '</span>' + '<span itemprop="date">1438418318011</span>' + '<span itemprop="subject">' + 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' + '</span>' + `<span itemprop="html" data-hash="${email.obj.html}">` + (0, _objectToMicrodata.escapeForHtml)((await (0, _storage.getTextFile)(email.obj.html))) + '</span>' + `<span itemprop="attachment" data-hash="${email.obj.attachment[idx1]}">` + (await (0, _storageBlob.readBlobAsBase64)(email.obj.attachment[idx1])) + '</span>' + `<span itemprop="attachment" data-hash="${email.obj.attachment[idx2]}">` + (await (0, _storageBlob.readBlobAsBase64)(email.obj.attachment[idx2])) + '</span>' + '</span>');
   });
   it('should implode an object AND recurse to include an object referenced by an included object', async () => {
     (0, _chai.expect)((await MicrodataImploder.implode(nascha.hash))).to.equal('<span itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Nascha</span>' + '<span itemprop="child" data-hash="' + tascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Tascha</span>' + '<span itemprop="child" data-hash="' + sascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Sascha</span>' + [`<span itemprop="child" data-hash="${mascha.hash}` + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Mascha</span>' + '</span>', `<span itemprop="child" data-hash="${wascha.hash}` + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' + '<span itemprop="name">Wascha</span>' + '</span>'].sort().join('') + '</span>' + '</span>' + '</span>');
