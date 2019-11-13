@@ -6,7 +6,7 @@ import {
     OneTest$KeyValueMap,
     OneTest$ReferenceTest,
     OneTest$TestUnversioned,
-    Person,
+    PersonId,
     Plan,
     Recipe,
     SHA256Hash
@@ -79,18 +79,18 @@ describe('Storage base test', () => {
     after(() => StorageTestInit.deleteTestDB());
 
     it('should create 2x4 FIRST-RUN bootstrap files', async () => {
-        const owner: Person = {
+        const ownerId: PersonId = {
             type: 'Person',
             email: 'test@test.com'
         };
 
         // 4 objects for Person (includes Plan, and version map)
-        const ownerHash = await calculateHashOfObj(owner);
+        const ownerIdHash = await calculateIdHashOfObj(ownerId);
 
         // 4 objects for Instance (includes Plan, and version map)
         const instanceIdHash = await calculateIdHashOfObj({
             type: 'Instance',
-            owner: ownerHash,
+            owner: ownerIdHash,
             name: 'test'
         });
 
@@ -115,7 +115,7 @@ describe('Storage base test', () => {
         // );
 
         const instanceObjVersionMap = await getAllVersionMapEntries(instanceIdHash);
-        const ownerObj = await getObjectWithType(ownerHash, 'Person');
+        const ownerResult = await getObjectByIdHash(ownerIdHash, 'Person');
         const instanceObj = await getObjectWithType(instanceObjVersionMap[0].hash, 'Instance');
 
         // Base 64 character set: https://tools.ietf.org/html/rfc4648#section-4
@@ -136,7 +136,7 @@ describe('Storage base test', () => {
                 hash: await calculateHashOfObj({
                     type: 'Instance',
                     name: 'test',
-                    owner: ownerHash,
+                    owner: ownerIdHash,
                     publicKey: instanceObj.publicKey,
                     publicSignKey: instanceObj.publicSignKey,
                     recipe: [],
@@ -150,7 +150,7 @@ describe('Storage base test', () => {
             }
         ]);
 
-        expect(ownerObj).to.deep.equal({
+        expect(ownerResult.obj).to.deep.equal({
             type: 'Person',
             email: 'test@test.com'
         });
@@ -161,7 +161,7 @@ describe('Storage base test', () => {
 
         // Plan property "object" is a list sorted alphabetically, so sequence depends on the
         // hash (string) at the start of the microdata string of each object
-        const seq1 = (instanceObjVersionMap[0].hash as string) < ownerHash;
+        const seq1 = (instanceObjVersionMap[0].hash as string) < ownerResult.hash;
         const objLink1 = {
             reference: instanceObjVersionMap[0].hash,
             type: 'Instance',
@@ -170,9 +170,11 @@ describe('Storage base test', () => {
             timestamp: planObj.object![seq1 ? 0 : 1].timestamp
         };
         const objLink2 = {
-            reference: ownerHash,
+            reference: ownerResult.hash,
+            idHash: ownerIdHash,
             type: 'Person',
-            status: 'new'
+            status: 'new',
+            timestamp: ownerResult.timestamp
         };
 
         expect(planObj).to.deep.equal({
@@ -196,9 +198,9 @@ describe('Storage base test', () => {
                 instanceObjVersionMap[0].hash
             ].sort()
         );
-        expect((await StorageBase.listAllIdHashes()).sort()).to.deep.equal([
-            'af18471f75a4d79803504c17762dd3cc058a108a3110cf80d2ba629c582e38fc'
-        ]);
+        expect((await StorageBase.listAllIdHashes()).sort()).to.deep.equal(
+            [instanceIdHash, ownerResult.idHash].sort()
+        );
     });
 
     // ======================================================================================
@@ -287,12 +289,12 @@ describe('Storage base test', () => {
             ]
         });
 
-        const person1Result = await WriteStorage.storeUnversionedObject({
+        const person1Result = await WriteStorage.storeVersionedObject({
             type: 'Person',
             email: 'winfried@mail.com'
         });
 
-        const person2Result = await WriteStorage.storeUnversionedObject({
+        const person2Result = await WriteStorage.storeVersionedObject({
             type: 'Person',
             email: 'manfred@nowhere.org'
         });
@@ -300,8 +302,8 @@ describe('Storage base test', () => {
         const versionedResult = await WriteStorage.storeVersionedObject({
             type: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com',
-            from: [person1Result.hash],
-            to: [person1Result.hash, person2Result.hash],
+            from: [person1Result.idHash],
+            to: [person1Result.idHash, person2Result.idHash],
             subject: 'Zwei Anhänge',
             date: 1438418318001,
             attachment: [blobResult.hash]
@@ -900,12 +902,12 @@ module.exports.createObjects = async function (WriteStorage, subject) {
         const moduleCodeForCrashingPlan =
             '"use strict;"\nmodule.exports.createObjects = ' +
             async function(WriteStorage: WriteStorageApi) {
-                const fromPersonResult = await WriteStorage.storeUnversionedObject({
+                const fromPersonResult = await WriteStorage.storeVersionedObject({
                     type: 'Person',
                     email: 'from@plan.com'
                 });
 
-                const toPersonResult = await WriteStorage.storeUnversionedObject({
+                const toPersonResult = await WriteStorage.storeVersionedObject({
                     type: 'Person',
                     email: 'to@plan.com'
                 });
@@ -914,8 +916,8 @@ module.exports.createObjects = async function (WriteStorage, subject) {
                 await WriteStorage.storeVersionedObject({
                     type: 'OneTest$Email',
                     messageID: 'xyz123-123.123@plan.com',
-                    from: [fromPersonResult.hash],
-                    to: [toPersonResult.hash],
+                    from: [fromPersonResult.idHash],
+                    to: [toPersonResult.idHash],
                     subject: 'Rollback Plan',
                     date: 1438418318001
                 });
@@ -968,7 +970,8 @@ module.exports.createObjects = async function (WriteStorage, subject) {
         // - 2 Person
         expect(filesAfterPlan.size).to.equal(3);
         // - 1 version map for new Email
-        expect(versionMapsAfterPlan.size).to.equal(1);
+        // - 2 version maps for new Persons
+        expect(versionMapsAfterPlan.size).to.equal(3);
         // - 2 reverse maps for Person => Email
         expect(reverseMapsAfterPlan.size).to.equal(2);
     });

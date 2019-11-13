@@ -10,10 +10,10 @@
  * @module
  */
 
-import {Access, IdAccess, Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {Access, IdAccess, Person, SHA256IdHash} from '@OneCoreTypes';
 import {getAllValuesLinkingMostCurrent, HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {concatArrays, flat} from './util/function';
-import {ensureHash} from './util/type-checks';
+import {ensureIdHash} from './util/type-checks';
 
 /**
  * This function checks if an Access[Mutable] object grants access to a given Person ID object
@@ -22,20 +22,20 @@ import {ensureHash} from './util/type-checks';
  * Access object.
  * @static
  * @async
- * @param {SHA256Hash} personHash
+ * @param {SHA256IdHash} personIdHash
  * @param {(Access|IdAccess)} accessObj
  * @returns {Promise<boolean>} Returns `true` if the given Access object grants access to the
  * given Person ID, `false` otherwise
  */
 export async function isAccessObjectForPerson(
-    personHash: SHA256Hash<Person>,
+    personIdHash: SHA256IdHash<Person>,
     accessObj: Readonly<Access | IdAccess>
 ): Promise<boolean> {
-    if (accessObj.person.some(idRef => idRef === personHash)) {
+    if (accessObj.person.some(idRef => idRef === personIdHash)) {
         return true;
     }
 
-    const groupHashes = await getAllValuesLinkingMostCurrent(personHash, false, 'Group');
+    const groupHashes = await getAllValuesLinkingMostCurrent(personIdHash, true, 'Group');
 
     for (const {idHash} of groupHashes) {
         if (accessObj.group.some(idRef => idRef === idHash)) {
@@ -74,7 +74,7 @@ export async function findForGroup(
  * in the Access object's version map).
  * @static
  * @async
- * @param {SHA256Hash} personHash - The ID hash of a Person object
+ * @param {SHA256IdHash} personIdHash - The ID hash of a Person object
  * @param {number} [createdAfter] - Optional numeric timestamp to only list Access objects created
  * later than this if they are of type `Access`, i.e. they point to an immutable graph without
  * ID object links. The timestamp is not used for access objects of type 'AccessMutable', since
@@ -84,7 +84,7 @@ export async function findForGroup(
  * objects
  */
 export async function findForPerson(
-    personHash: SHA256Hash<Person>, // Runtime type-checked at first use
+    personIdHash: SHA256IdHash<Person>, // Runtime type-checked at first use
     createdAfter?: number
 ): Promise<HashAndIdHashAndTimestamp[]> {
     // NOTE: Reverse map naming is explained in reverse-map-updater.js (names are used below)
@@ -95,8 +95,8 @@ export async function findForPerson(
     // rights. Previous versions only record history. Look for groups that include the
     // person, include those groups in the Access obj. search.
     const groupHashes = await getAllValuesLinkingMostCurrent(
-        ensureHash(personHash),
-        false,
+        ensureIdHash(personIdHash),
+        true,
         'Group'
     );
 
@@ -117,13 +117,13 @@ export async function findForPerson(
             await getAllValuesLinkingMostCurrent(
                 // "Access" points to an immutable graph (without ID hash links) so we can use
                 // the Access object's timestamp as upper limit creation date of the whole graph
-                personHash,
-                false,
+                personIdHash,
+                true,
                 'Access',
                 createdAfter
             ),
-            await getAllValuesLinkingMostCurrent(personHash, false, 'AccessMutable'),
-            await getAllValuesLinkingMostCurrent(personHash, false, 'IdAccess')
+            await getAllValuesLinkingMostCurrent(personIdHash, true, 'AccessMutable'),
+            await getAllValuesLinkingMostCurrent(personIdHash, true, 'IdAccess')
         )
     );
 

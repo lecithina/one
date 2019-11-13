@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-import {Person, SHA256Hash} from '@OneCoreTypes';
+import {Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 
 import {expect} from 'chai';
 import {convertObjToMicrodata} from '../lib/object-to-microdata';
@@ -20,11 +20,11 @@ describe('Object to Microdata conversion tests', () => {
             messageID: 'dummy-123.123@dummy.com',
             // "from" is an array. TEST: Is the value automatically converted to an array?
             from: [
-                'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' as SHA256Hash
+                'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' as SHA256IdHash
             ],
             to: [
-                '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' as SHA256Hash,
-                'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' as SHA256Hash
+                '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' as SHA256IdHash,
+                'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' as SHA256IdHash
             ],
             subject: 'Zwei Anhänge',
             date: 1438418318001,
@@ -41,15 +41,15 @@ describe('Object to Microdata conversion tests', () => {
             [
                 '<span itemscope itemtype="http://refin.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-                '<a itemprop="from" data-type="obj"' +
+                '<a itemprop="from" data-type="id"' +
                     ' href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
                     'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</a>',
-                '<a itemprop="to" data-type="obj"' +
+                '<a itemprop="to" data-type="id"' +
                     ' href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
                     '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</a>',
-                '<a itemprop="to" data-type="obj"' +
+                '<a itemprop="to" data-type="id"' +
                     ' href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
                     'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
                     '</a>',
@@ -406,7 +406,7 @@ describe('Object to Microdata conversion tests', () => {
         const microdata = convertObjToMicrodata({
             type: 'Instance',
             name: 'test',
-            owner: 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' as SHA256Hash<
+            owner: 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' as SHA256IdHash<
                 Person
             >,
             publicKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
@@ -422,7 +422,7 @@ describe('Object to Microdata conversion tests', () => {
         expect(microdata).to.equal(
             '<span itemscope itemtype="http://refin.io/Instance">' +
                 '<span itemprop="name">test</span>' +
-                '<a itemprop="owner" data-type="obj"' +
+                '<a itemprop="owner" data-type="id"' +
                 ' href="cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d">' +
                 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' +
                 '</a>' +

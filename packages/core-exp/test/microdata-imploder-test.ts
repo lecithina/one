@@ -98,7 +98,7 @@ receptive fields are required.</p>
         ] as const) {
             objCreationResults.push(
                 // eslint-disable-next-line no-await-in-loop
-                await WriteStorage.storeUnversionedObject(p)
+                await WriteStorage.storeVersionedObject(p)
             );
         }
 
@@ -106,8 +106,8 @@ receptive fields are required.</p>
             await WriteStorage.storeVersionedObject({
                 type: 'OneTest$Email',
                 messageID: 'dummy-123.123@dummy.com',
-                from: [objCreationResults[0].hash],
-                to: [objCreationResults[1].hash, objCreationResults[2].hash],
+                from: [objCreationResults[0].idHash],
+                to: [objCreationResults[1].idHash, objCreationResults[2].idHash],
                 date: 1438418318011,
                 subject:
                     'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
@@ -156,9 +156,9 @@ describe('Microdata Imploder tests', () => {
     //     ]
     // };
 
-    let person1: UnversionedObjectResult<Person>,
-        person2: UnversionedObjectResult<Person>,
-        person3: UnversionedObjectResult<Person>,
+    let person1: VersionedObjectResult<Person>,
+        person2: VersionedObjectResult<Person>,
+        person3: VersionedObjectResult<Person>,
         email: VersionedObjectResult<OneTest$Email>,
         nascha: UnversionedObjectResult<OneTest$Matryoschka>,
         mascha: UnversionedObjectResult<OneTest$Matryoschka>,
@@ -245,21 +245,21 @@ describe('Microdata Imploder tests', () => {
         // expect(typeof o.start).to.equal('number');
         // expect(typeof o.end).to.equal('number');
         expect([...ref1.mapObj]).to.deep.equal([
-            ['from', [{start: 114, end: 289, hash: person1.hash, hashLinkType: 'obj'}]],
+            ['from', [{start: 114, end: 288, hash: person1.idHash, hashLinkType: 'id'}]],
             [
                 'to',
                 [
-                    {start: 289, end: 462, hash: person2.hash, hashLinkType: 'obj'},
-                    {start: 462, end: 635, hash: person3.hash, hashLinkType: 'obj'}
+                    {start: 288, end: 460, hash: person2.idHash, hashLinkType: 'id'},
+                    {start: 460, end: 632, hash: person3.idHash, hashLinkType: 'id'}
                 ]
             ],
-            ['html', [{start: 785, end: 961, hash: email.obj.html, hashLinkType: 'clob'}]],
+            ['html', [{start: 782, end: 958, hash: email.obj.html, hashLinkType: 'clob'}]],
             [
                 'attachment',
                 [
                     {
-                        start: 961,
-                        end: 1143,
+                        start: 958,
+                        end: 1140,
                         hash:
                             email.obj.attachment[0] < email.obj.attachment[1]
                                 ? email.obj.attachment[0]
@@ -267,8 +267,8 @@ describe('Microdata Imploder tests', () => {
                         hashLinkType: 'blob'
                     },
                     {
-                        start: 1143,
-                        end: 1325,
+                        start: 1140,
+                        end: 1322,
                         hash:
                             email.obj.attachment[0] > email.obj.attachment[1]
                                 ? email.obj.attachment[0]
@@ -349,14 +349,17 @@ describe('Microdata Imploder tests', () => {
             '<span itemscope itemtype="http://refin.io/OneTest$Email">' +
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
                 `<span itemprop="from" data-hash="${person1.hash}" ` +
+                `data-id-hash="${person1.idHash}" ` +
                 'itemscope itemtype="http://refin.io/Person">' +
                 '<span itemprop="email">Asomeone@somewhere.org</span>' +
                 '</span>' +
                 `<span itemprop="to" data-hash="${person2.hash}" ` +
+                `data-id-hash="${person2.idHash}" ` +
                 'itemscope itemtype="http://refin.io/Person">' +
                 '<span itemprop="email">Bsomeother@someother.com</span>' +
                 '</span>' +
                 `<span itemprop="to" data-hash="${person3.hash}" ` +
+                `data-id-hash="${person3.idHash}" ` +
                 'itemscope itemtype="http://refin.io/Person">' +
                 '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
                 '</span>' +

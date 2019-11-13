@@ -46,7 +46,7 @@ export interface InstanceOptions {
     enabledReverseMapTypes?: Map<OneObjectTypeNames, null | Set<string>>;
 }
 
-import {Instance, OneObjectTypeNames, Person, Recipe} from '@OneCoreTypes';
+import {Instance, OneObjectTypeNames, Person, PersonId, Recipe} from '@OneCoreTypes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {
@@ -62,7 +62,7 @@ import {addEnabledRvMapType, clearRvMapTypes} from './storage-references-handler
 import {getObjectWithType} from './storage-unversioned-objects';
 import {getObjectByIdHash} from './storage-versioned-objects';
 import {initStorage} from './system/storage-base';
-import {calculateHashOfObj, calculateIdHashOfObj} from './util/object';
+import {calculateIdHashOfObj} from './util/object';
 import {isObject} from './util/type-checks';
 
 const MessageBus = createMessageBus('instance');
@@ -70,7 +70,7 @@ const MessageBus = createMessageBus('instance');
 // GLOBAL INSTANCE VARIABLES
 // Remember these Instance object properties representing the running instance.
 let INSTANCE: undefined | Instance;
-let OWNER: undefined | Person;
+let OWNER: undefined | Person | PersonId;
 
 /**
  * @static
@@ -132,7 +132,7 @@ export async function initInstance({
     const instanceIdHash = await calculateIdHashOfObj({
         type: 'Instance',
         name: instanceName,
-        owner: await calculateHashOfObj(OWNER)
+        owner: await calculateIdHashOfObj(OWNER)
     });
 
     await initStorage(instanceIdHash, wipeStorage, directory, nHashCharsForSubDirs);

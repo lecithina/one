@@ -107,7 +107,7 @@ receptive fields are required.</p>
     type: 'Person',
     email: 'Cyetanother@somewhereelse.com'
   }]) {
-    objCreationResults.push((await WriteStorage.storeUnversionedObject(p)));
+    objCreationResults.push((await WriteStorage.storeVersionedObject(p)));
   }
 
   const [idx1, idx2] = blob1Result.hash < blob2Result.hash ? [0, 1] : [1, 0];
@@ -116,8 +116,8 @@ receptive fields are required.</p>
     type: 'OneTest$Email',
     messageID: 'dummy-123.123@dummy.com',
     subject: 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
-    from: [objCreationResults[0].hash],
-    to: [objCreationResults[1].hash, objCreationResults[2].hash],
+    from: [objCreationResults[0].idHash],
+    to: [objCreationResults[1].idHash, objCreationResults[2].idHash],
     date: 1438418318011,
     html: clobResult.hash,
     attachment: [attachments[idx1], attachments[idx2]]

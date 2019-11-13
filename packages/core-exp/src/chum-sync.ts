@@ -67,7 +67,7 @@
  * @property {string} chumName - Name of the Chum
  * @property {string} localInstanceName - Name of local instance
  * @property {string} remoteInstanceName - Name of remote instance
- * @property {SHA256Hash} personForAuthAtRemote - Person hash to use to authenticate to remote
+ * @property {SHA256IdHash} personForAuthAtRemote - Person ID hash to use to authenticate to remote
  * @property {SHA256Hash} secretForAuthAtRemote - Secret to use to authenticate to remote
  * @property {boolean} [keepRunning=false] - The connection remains until stopped explicitly
  * @property {number} maxNotificationDelay - When `keepRunning` is true and the full
@@ -89,7 +89,7 @@ export interface ChumSyncOptions {
     chumName: string;
     localInstanceName: string;
     remoteInstanceName: string;
-    personForAuthAtRemote: SHA256Hash<Person>;
+    personForAuthAtRemote: SHA256IdHash<Person>;
     secretForAuthAtRemote: SHA256Hash;
     keepRunning?: boolean;
     maxNotificationDelay?: number;
@@ -98,7 +98,16 @@ export interface ChumSyncOptions {
     idObjectsLatestOnly?: boolean;
 }
 
-import {AnyObject, BLOB, Chum, CLOB, Person, SHA256Hash, WebsocketStatistics} from '@OneCoreTypes';
+import {
+    AnyObject,
+    BLOB,
+    Chum,
+    CLOB,
+    Person,
+    SHA256Hash,
+    SHA256IdHash,
+    WebsocketStatistics
+} from '@OneCoreTypes';
 import {createChumExporter} from './chum-exporter';
 import {createChumImporter} from './chum-importer';
 import {createError} from './errors';
@@ -255,7 +264,7 @@ export async function createObjects(
     // Result of the authentication service. The reason we want to get this right away instead
     // of letting the exporter return it at the end is in case of an error in the exporter
     // between now and then we already have that piece of data.
-    function logRemotePersonHash(idHash: SHA256Hash<Person>): void {
+    function logRemotePersonIdHash(idHash: SHA256IdHash<Person>): void {
         chumObj.person[1] = idHash;
     }
 
@@ -264,7 +273,7 @@ export async function createObjects(
     // available already without even the slightest delay.
     const exporterPromise = createChumExporter({
         WebsocketObj: websocketObj,
-        logRemotePersonHash,
+        logRemotePersonIdHash,
         logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
         logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
         logError,

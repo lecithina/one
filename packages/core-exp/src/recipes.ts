@@ -67,7 +67,7 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
             {
                 // Reference to ID hashes of persons
                 itemprop: 'person',
-                referenceToObj: new Set(['Person']),
+                referenceToId: new Set(['Person']),
                 list: ORDERED_BY.ONE
             },
             {
@@ -90,13 +90,11 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
                 isId: true
             },
             {
-                // Reference to ID hashes of persons
                 itemprop: 'person',
-                referenceToObj: new Set(['Person']),
+                referenceToId: new Set(['Person']),
                 list: ORDERED_BY.ONE
             },
             {
-                // References to ID hashes of groups
                 itemprop: 'group',
                 referenceToId: new Set(['Group']),
                 list: ORDERED_BY.ONE
@@ -116,7 +114,7 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
             {
                 // Reference to ID hashes of persons
                 itemprop: 'person',
-                referenceToObj: new Set(['Person']),
+                referenceToId: new Set(['Person']),
                 list: ORDERED_BY.ONE
             },
             {
@@ -227,7 +225,7 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
             },
             {
                 itemprop: 'person',
-                referenceToObj: new Set(['Person']),
+                referenceToId: new Set(['Person']),
                 list: ORDERED_BY.ONE
             }
         ]
@@ -245,7 +243,7 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
             {
                 // The owner of the app represented by its person ID.
                 itemprop: 'owner',
-                referenceToObj: new Set(['Person']),
+                referenceToId: new Set(['Person']),
                 isId: true
             },
             // ENCRYPTION KEY: Base 64 encoded public key (32 bytes)
@@ -339,8 +337,41 @@ export const CORE_RECIPES: ReadonlyArray<Recipe> = [
         name: 'Person',
         rule: [
             {
-                // <span itemprop="email">winfried@mail.com</span>
-                itemprop: 'email'
+                itemprop: 'email',
+                isId: true
+            },
+            {
+                itemprop: 'name',
+                optional: true
+            }
+        ]
+    },
+
+    {
+        type: 'Recipe',
+        name: 'PersonKeys',
+        rule: [
+            {
+                itemprop: 'person',
+                referenceToId: new Set(['Person'])
+            },
+            {
+                // ENCRYPTION KEY: Base 64 encoded public key (32 bytes)
+                itemprop: 'publicKey',
+                // Base 64 character set: https://tools.ietf.org/html/rfc4648#section-4
+                // Base 64 length: https://stackoverflow.com/q/13378815/544779
+                // TweetNaCl length is n=32 bytes
+                // Base 64 encoded length: Math.ceil(4 * n/3) => 43
+                regexp: /^[A-Za-z0-9+/]{43}=$/
+            },
+            {
+                // SIGN KEY: Base 64 encoded public key (32 bytes)
+                itemprop: 'publicSignKey',
+                // Base 64 character set: https://tools.ietf.org/html/rfc4648#section-4
+                // Base 64 length: https://stackoverflow.com/q/13378815/544779
+                // TweetNaCl length is n=32 bytes
+                // Base 64 encoded length: Math.ceil(4 * n/3) => 43
+                regexp: /^[A-Za-z0-9+/]{43}=$/
             }
         ]
     },

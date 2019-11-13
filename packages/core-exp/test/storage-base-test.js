@@ -55,14 +55,14 @@ describe('Storage base test', () => {
   before(() => StorageTestInit.init());
   after(() => StorageTestInit.deleteTestDB());
   it('should create 2x4 FIRST-RUN bootstrap files', async () => {
-    const owner = {
+    const ownerId = {
       type: 'Person',
       email: 'test@test.com'
     };
-    const ownerHash = await (0, _object.calculateHashOfObj)(owner);
+    const ownerIdHash = await (0, _object.calculateIdHashOfObj)(ownerId);
     const instanceIdHash = await (0, _object.calculateIdHashOfObj)({
       type: 'Instance',
-      owner: ownerHash,
+      owner: ownerIdHash,
       name: 'test'
     });
     const planHash = await (0, _planHash.calculatePlanHash)({
@@ -71,7 +71,7 @@ describe('Storage base test', () => {
       moduleName: '@one/instance-updater'
     });
     const instanceObjVersionMap = await (0, _versionMapQuery.getAllVersionMapEntries)(instanceIdHash);
-    const ownerObj = await (0, _storage.getObjectWithType)(ownerHash, 'Person');
+    const ownerResult = await (0, _storage.getObjectByIdHash)(ownerIdHash, 'Person');
     const instanceObj = await (0, _storage.getObjectWithType)(instanceObjVersionMap[0].hash, 'Instance');
     (0, _chai.expect)(instanceObj.publicKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
     (0, _chai.expect)(instanceObj.publicSignKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
@@ -84,7 +84,7 @@ describe('Storage base test', () => {
       hash: await (0, _object.calculateHashOfObj)({
         type: 'Instance',
         name: 'test',
-        owner: ownerHash,
+        owner: ownerIdHash,
         publicKey: instanceObj.publicKey,
         publicSignKey: instanceObj.publicSignKey,
         recipe: [],
@@ -92,13 +92,13 @@ describe('Storage base test', () => {
         enabledReverseMapTypes: new Map([['OneTest$Email', null], ['OneTest$ReferenceTest', null], ['Plan', null]])
       })
     }]);
-    (0, _chai.expect)(ownerObj).to.deep.equal({
+    (0, _chai.expect)(ownerResult.obj).to.deep.equal({
       type: 'Person',
       email: 'test@test.com'
     });
     (0, _chai.expect)(typeof planObj.startTime).to.equal('number');
     (0, _chai.expect)(typeof planObj.endTime).to.equal('number');
-    const seq1 = instanceObjVersionMap[0].hash < ownerHash;
+    const seq1 = instanceObjVersionMap[0].hash < ownerResult.hash;
     const objLink1 = {
       reference: instanceObjVersionMap[0].hash,
       type: 'Instance',
@@ -107,9 +107,11 @@ describe('Storage base test', () => {
       timestamp: planObj.object[seq1 ? 0 : 1].timestamp
     };
     const objLink2 = {
-      reference: ownerHash,
+      reference: ownerResult.hash,
+      idHash: ownerIdHash,
       type: 'Person',
-      status: 'new'
+      status: 'new',
+      timestamp: ownerResult.timestamp
     };
     (0, _chai.expect)(planObj).to.deep.equal({
       type: 'Plan',
@@ -122,7 +124,7 @@ describe('Storage base test', () => {
       returns: [instanceObjVersionMap[0].hash]
     });
     (0, _chai.expect)((await StorageBase.listAllObjectHashes()).sort()).to.deep.equal(['07f6e8c7c6a9c55687c589752c90ec21daf389ae3fd1d0345d0773cfd7861b53', '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b', instanceObjVersionMap[0].hash].sort());
-    (0, _chai.expect)((await StorageBase.listAllIdHashes()).sort()).to.deep.equal(['af18471f75a4d79803504c17762dd3cc058a108a3110cf80d2ba629c582e38fc']);
+    (0, _chai.expect)((await StorageBase.listAllIdHashes()).sort()).to.deep.equal([instanceIdHash, ownerResult.idHash].sort());
   });
   it('should detect file types of the startup files', async () => {
     const files = await StorageBase.listAllObjectHashes();
@@ -167,19 +169,19 @@ describe('Storage base test', () => {
         value: ['The answer to everything']
       }]
     });
-    const person1Result = await WriteStorage.storeUnversionedObject({
+    const person1Result = await WriteStorage.storeVersionedObject({
       type: 'Person',
       email: 'winfried@mail.com'
     });
-    const person2Result = await WriteStorage.storeUnversionedObject({
+    const person2Result = await WriteStorage.storeVersionedObject({
       type: 'Person',
       email: 'manfred@nowhere.org'
     });
     const versionedResult = await WriteStorage.storeVersionedObject({
       type: 'OneTest$Email',
       messageID: 'dummy-123.123@dummy.com',
-      from: [person1Result.hash],
-      to: [person1Result.hash, person2Result.hash],
+      from: [person1Result.idHash],
+      to: [person1Result.idHash, person2Result.idHash],
       subject: 'Zwei Anhänge',
       date: 1438418318001,
       attachment: [blobResult.hash]
@@ -604,19 +606,19 @@ module.exports.createObjects = async function (WriteStorage, subject) {
   });
   it('should rollback a Plan that crashes after creating versioned objects', async () => {
     const moduleCodeForCrashingPlan = '"use strict;"\nmodule.exports.createObjects = ' + async function (WriteStorage) {
-      const fromPersonResult = await WriteStorage.storeUnversionedObject({
+      const fromPersonResult = await WriteStorage.storeVersionedObject({
         type: 'Person',
         email: 'from@plan.com'
       });
-      const toPersonResult = await WriteStorage.storeUnversionedObject({
+      const toPersonResult = await WriteStorage.storeVersionedObject({
         type: 'Person',
         email: 'to@plan.com'
       });
       await WriteStorage.storeVersionedObject({
         type: 'OneTest$Email',
         messageID: 'xyz123-123.123@plan.com',
-        from: [fromPersonResult.hash],
-        to: [toPersonResult.hash],
+        from: [fromPersonResult.idHash],
+        to: [toPersonResult.idHash],
         subject: 'Rollback Plan',
         date: 1438418318001
       });
@@ -652,7 +654,7 @@ module.exports.createObjects = async function (WriteStorage, subject) {
     versionMapsBeforePlan.forEach(file => versionMapsAfterPlan.delete(file));
     reverseMapsBeforePlan.forEach(file => reverseMapsAfterPlan.delete(file));
     (0, _chai.expect)(filesAfterPlan.size).to.equal(3);
-    (0, _chai.expect)(versionMapsAfterPlan.size).to.equal(1);
+    (0, _chai.expect)(versionMapsAfterPlan.size).to.equal(3);
     (0, _chai.expect)(reverseMapsAfterPlan.size).to.equal(2);
   });
   it('should load types stored with an instance', async () => {

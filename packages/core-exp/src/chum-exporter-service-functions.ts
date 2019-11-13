@@ -34,13 +34,21 @@ export type SendBlobFn = (data: unknown, encoding?: unknown) => SimpleReadStream
 export type SendObjectFn = (data: unknown) => Promise<string>;
 export type AcknowledgeFn = (data: unknown) => void;
 
-import {BLOB, CLOB, HashTypes, OneObjectTypes, Person, SHA256Hash} from '@OneCoreTypes';
+import {
+    BLOB,
+    CLOB,
+    HashTypes,
+    OneObjectTypes,
+    Person,
+    SHA256Hash,
+    SHA256IdHash
+} from '@OneCoreTypes';
 import {FindAccessibleObjectsFn} from './chum-exporter-find-objects';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {ensureValidTypeName} from './object-recipes';
 import {SimpleReadStream} from './storage-base-common';
-import {getObjectWithType} from './storage-unversioned-objects';
+import {getObjectByIdHash} from './storage-versioned-objects';
 import {readUTF8TextFile} from './system/storage-base';
 import {createFileReadStream} from './system/storage-streams';
 import {NeverFailAsyncErrorWrappedFn} from './util/function';
@@ -48,6 +56,7 @@ import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
 import {
     ensureArrayOfSHA256Hash,
     ensureHash,
+    ensureIdHash,
     isEncoding,
     isNumber,
     isObject,
@@ -64,31 +73,34 @@ const MessageBus = createMessageBus('chum-exporter-service-functions');
  * generic one, but on our side we log the real error (message-bus "log" service).
  * @static
  * @function
- * @param {function():undefined} onAuthenticated - Can be callback or a
+ * @param {function(SHA256IdHash):undefined} onAuthenticated - Can be callback or a
  * {@link util/promise.module:ts.createTrackingPromise|tracking-promise's} `resolve` function
  * @returns {function(SHA256Hash,SHA256Hash):Promise<undefined>} Returns a function to handle
  * authentication of the remote Chum importer
  */
 export function createAuthenticateFn(
-    onAuthenticated: (personHash: SHA256Hash<Person>) => void
+    onAuthenticated: (personIdHash: SHA256IdHash<Person>) => void
 ): AuthenticateFn {
     return async (
-        data: unknown, // expecting SHA256Hash (Person ID hash)
+        data: unknown, // expecting SHA256IdHash (Person ID hash)
         secret: unknown // expecting SHA256Hash (of a password string)
     ): Promise<void> => {
         // RECEIVES NETWORK DATA
         // No need to check "passwordHash" because we compare it to the secret
-        const personHash = ensureHash<Person>(data);
+        const personIdHash = ensureIdHash<Person>(data);
 
-        MessageBus.send('log', 'AUTHENTICATE: ' + personHash + ' with ' + String(secret));
+        MessageBus.send('log', 'AUTHENTICATE: ' + personIdHash + ' with ' + String(secret));
 
         let storedPerson;
 
         try {
-            storedPerson = await getObjectWithType(personHash, 'Person');
+            storedPerson = await getObjectByIdHash(personIdHash, 'Person');
         } catch (err) {
             if (err.name === 'FileNotFoundError') {
-                throw createError('CES-AUTH', {personHash, reason: 'no such ID hash was found'});
+                throw createError('CES-AUTH', {
+                    personHash: personIdHash,
+                    reason: 'no such ID hash was found'
+                });
             }
 
             throw err;
@@ -97,12 +109,12 @@ export function createAuthenticateFn(
         // TODO 1 - authentication
         // TODO 2 - if this fails the whole chum hangs
         if (!secret || !storedPerson) {
-            // throw createError('CES-AUTH', {personHash, reason: 'secrets do not match'});
+            // throw createError('CES-AUTH', {personIdHash, reason: 'secrets do not match'});
         }
 
         // The callback removes the authentication service and enables the services used for the
         // actual synchronization
-        onAuthenticated(personHash);
+        onAuthenticated(personIdHash);
     };
 }
 

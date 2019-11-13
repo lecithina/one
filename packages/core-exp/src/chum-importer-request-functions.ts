@@ -31,7 +31,7 @@ type MemoizedTransferFn = (
  * @property {function(AccessibleObjectsRequestOptions):Promise<undefined>}
  *   sendAccessibleObjectsEventsRequest
  * @property {function(SHA256Hash[]):Promise<undefined>} sendAcknowledgement
- * @property {function(SHA256Hash,SHA256Hash):Promise<undefined>} sendAuthenticationRequest
+ * @property {function(SHA256IdHash,SHA256Hash):Promise<undefined>} sendAuthenticationRequest
  * @property {function(string):Promise<VersionedObjectResult>} getRecipe
  * @property {function(SHA256Hash,?'base64'):Promise<FileCreation>} getBLOB
  * @property {function(SHA256Hash):Promise<ObjectCreation>} getObject
@@ -42,7 +42,7 @@ export interface ImporterRequestFunctions {
     ) => Promise<void>;
     sendAcknowledgement: (ackHashes: SHA256Hash<HashTypes>[]) => Promise<void>;
     sendAuthenticationRequest: (
-        personHash: SHA256Hash<Person>,
+        personIdHash: SHA256IdHash<Person>,
         personPasswordHash: SHA256Hash<any>
     ) => Promise<void>;
     getBLOB: (hash: SHA256Hash<BLOB>, clob?: boolean) => Promise<FileCreation<BLOB>>;
@@ -62,7 +62,8 @@ import {
     OneVersionedObjectTypes,
     Person,
     Recipe,
-    SHA256Hash
+    SHA256Hash,
+    SHA256IdHash
 } from '@OneCoreTypes';
 import {AccessibleObjectsRequestOptions, MESSAGE_TYPES} from './chum-base';
 import {createError} from './errors';
@@ -216,15 +217,15 @@ export function createRequestFunctions(
 
     /**
      * The Chum importer identifies itself to the Chum exporter.
-     * @param {SHA256IdHash} personHash
+     * @param {SHA256IdHash} personIdHash
      * @param {SHA256Hash} personPasswordHash
      * @returns {Promise<boolean>}
      */
     async function sendAuthenticationRequest(
-        personHash: SHA256Hash<Person>,
+        personIdHash: SHA256IdHash<Person>,
         personPasswordHash: SHA256Hash<any>
     ): Promise<void> {
-        const response = await wsSend(MESSAGE_TYPES.AUTHENTICATE, personHash, personPasswordHash);
+        const response = await wsSend(MESSAGE_TYPES.AUTHENTICATE, personIdHash, personPasswordHash);
 
         // It may seem excessive to check "nothing", but if we get something else this is worth
         // checking out, because whoever made the function return something probably assumes we
