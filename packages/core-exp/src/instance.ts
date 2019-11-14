@@ -154,7 +154,7 @@ export async function initInstance({
             instanceName,
             OWNER,
             recipes,
-            [],
+            [], // Modules left empty because we cannot create the code CLOBs yet
             enabledReverseMapTypes
         ));
     }

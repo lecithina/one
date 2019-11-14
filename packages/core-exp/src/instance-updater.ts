@@ -11,15 +11,17 @@
  * @module
  */
 
-import {Instance, Module, OneObjectTypeNames, Person, Recipe} from '@OneCoreTypes';
+import {Instance, Module, Person} from '@OneCoreTypes';
 
 import {fromByteArray as fromByteArrayToBase64} from 'base64-js';
 import {box, sign} from 'tweetnacl';
 import {createError} from './errors';
+import {InstanceOptions} from './instance';
 import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects';
 import {calculateIdHashOfObj} from './util/object';
 import {ensureRecipeObj} from './util/type-checks';
+
 // import {writeUTF8TextFile} from './system/storage-base';
 
 /**
@@ -45,11 +47,11 @@ import {ensureRecipeObj} from './util/type-checks';
  */
 export async function createObjects(
     WriteStorage: WriteStorageApi,
-    instanceName: string,
+    instanceName: InstanceOptions['instanceName'],
     owner: Person,
-    recipes: ReadonlyArray<Recipe> = [],
+    recipes: InstanceOptions['recipes'] = [],
     modules: ReadonlyArray<Module> = [],
-    enabledReverseMapTypes: Map<OneObjectTypeNames, null | Set<string>> = new Map()
+    enabledReverseMapTypes: InstanceOptions['enabledReverseMapTypes'] = new Map()
 ): Promise<VersionedObjectResult<Instance>> {
     const ownerIdHash = await calculateIdHashOfObj(owner);
 
