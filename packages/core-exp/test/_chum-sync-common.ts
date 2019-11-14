@@ -1,6 +1,6 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires, @typescript-eslint/no-var-requires */
 
-import {AnyObject, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {AnyObject, Instance, OneObjectTypes, Person, SHA256Hash} from '@OneCoreTypes';
 import {
     AnyObjectCreation,
     createSingleObjectThroughPurePlan,
@@ -56,10 +56,10 @@ export async function checkExistence(hash: SHA256Hash): Promise<boolean> {
  * @param {VersionMapUpdatePolicy} [policy=VERSION_UPDATES.NONE_IF_LATEST]
  * @returns {Promise<AnyObjectCreation>}
  */
-export async function createObj(
-    object: OneObjectTypes,
+export async function createObj<T extends OneObjectTypes>(
+    object: T,
     policy: VersionUpdatePolicyValues = VERSION_UPDATES.NONE_IF_LATEST
-): Promise<AnyObjectCreation> {
+): Promise<AnyObjectCreation<T>> {
     return await createSingleObjectThroughPurePlan(
         {
             module: '@one/identity',
@@ -82,11 +82,11 @@ export function getConfiguration(): AnyObject {
             person: {
                 type: 'Person',
                 email: 'alice@mail.com'
-            },
+            } as Person,
             instance: {
                 type: 'Instance',
                 name: 'MainAlice'
-            },
+            } as Instance,
             initialDataObj: {
                 email: 'alice@mail.com',
                 instanceName: 'MainAlice',
@@ -97,11 +97,11 @@ export function getConfiguration(): AnyObject {
             person: {
                 type: 'Person',
                 email: 'bob@mail.com'
-            },
+            } as Person,
             instance: {
                 type: 'Instance',
                 name: 'MainBob'
-            },
+            } as Instance,
             initialDataObj: {
                 email: 'bob@mail.com',
                 instanceName: 'MainBob',
