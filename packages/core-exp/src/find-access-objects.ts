@@ -13,7 +13,6 @@
 import {Access, IdAccess, Person, SHA256IdHash} from '@OneCoreTypes';
 import {getAllValuesLinkingMostCurrent, HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {concatArrays, flat} from './util/function';
-import {ensureIdHash} from './util/type-checks';
 
 /**
  * This function checks if an Access[Mutable] object grants access to a given Person ID object
@@ -94,11 +93,7 @@ export async function findForPerson(
     // Group objects are versioned ONE objects, and only the most current version grants any
     // rights. Previous versions only record history. Look for groups that include the
     // person, include those groups in the Access obj. search.
-    const groupHashes = await getAllValuesLinkingMostCurrent(
-        ensureIdHash(personIdHash),
-        true,
-        'Group'
-    );
+    const groupHashes = await getAllValuesLinkingMostCurrent(personIdHash, true, 'Group');
 
     // Hashes from Access objects referencing Group objects that reference the Person ID.
     // There are as many reverse maps to check as there are (current) Group objects
@@ -114,14 +109,9 @@ export async function findForPerson(
     // objects that are the most recent version of their Access ID object may be used!
     const accessHashesForPerson = await Promise.all(
         concatArrays(
-            await getAllValuesLinkingMostCurrent(
-                // "Access" points to an immutable graph (without ID hash links) so we can use
-                // the Access object's timestamp as upper limit creation date of the whole graph
-                personIdHash,
-                true,
-                'Access',
-                createdAfter
-            ),
+            // "Access" points to an immutable graph (without ID hash links) so we can use
+            // the Access object's timestamp as upper limit creation date of the whole graph
+            await getAllValuesLinkingMostCurrent(personIdHash, true, 'Access', createdAfter),
             await getAllValuesLinkingMostCurrent(personIdHash, true, 'AccessMutable'),
             await getAllValuesLinkingMostCurrent(personIdHash, true, 'IdAccess')
         )

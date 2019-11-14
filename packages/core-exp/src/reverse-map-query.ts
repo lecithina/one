@@ -91,7 +91,7 @@ import {ReverseMapEntry} from './reverse-map-updater';
 import {readUTF8TextFile} from './system/storage-base';
 import {createArrayValueMap} from './util/function';
 import {serializeWithType} from './util/promise';
-import {ensureHash, ensureIdHash, isNumber, isString} from './util/type-checks';
+import {ensureHash, ensureIdHash, isString} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
 
 /**
@@ -180,7 +180,7 @@ export function getAllValues<T extends OneObjectTypes>(
  * version maps.
  * @private
  * @param {ReverseMapEntry[]} values - The raw values of a reverse map (hash and ID hash pairs)
- * @param {number} [createdAfter] - Optional timestamp: The most current object is included
+ * @param {number} [createdAfter=0] - Optional timestamp: The most current object is included
  * into the final result only if it has a version map timestamp *after* this time
  * @returns {HashAndIdHashAndTimestamp[]} Array of triples hash, ID hash and a creation
  * timestamp. Both the hashes as well as the ID hashes will be unique by themselves, because
@@ -188,7 +188,7 @@ export function getAllValues<T extends OneObjectTypes>(
  */
 async function filterNonCurrentLinks<T extends OneVersionedObjectTypes>(
     values: ReverseMapEntry<T>[],
-    createdAfter?: number
+    createdAfter: number = 0
 ): Promise<HashAndIdHashAndTimestamp<T>[]> {
     // STEP 1 -- Preparation: Transform the array of reverse map entries to get a Map
 
@@ -196,7 +196,7 @@ async function filterNonCurrentLinks<T extends OneVersionedObjectTypes>(
     // hashes (versions) for the ID hash for which there are entries in the reverse map
     const idHashesMap: Map<SHA256IdHash, Set<SHA256Hash<OneVersionedObjectTypes>>> = new Map();
 
-    values.forEach(({toHash, toIdHash}) => {
+    for (const {toHash, toIdHash} of values) {
         if (!isString(toIdHash)) {
             throw createError('RMQ-FL1');
         }
@@ -216,7 +216,7 @@ async function filterNonCurrentLinks<T extends OneVersionedObjectTypes>(
         } else {
             idHashesMap.set(toIdHash, new Set([toHash]));
         }
-    });
+    }
 
     // STEP 2 -- For each ID hash find the latest version hash
 
@@ -227,7 +227,7 @@ async function filterNonCurrentLinks<T extends OneVersionedObjectTypes>(
             async (idHash: SHA256IdHash): Promise<void | HashAndIdHashAndTimestamp<T>> => {
                 const {timestamp, hash} = await getNthVersionMapEntry(idHash);
 
-                if (!isNumber(createdAfter) || timestamp > createdAfter) {
+                if (timestamp > createdAfter) {
                     const hashesSet = idHashesMap.get(idHash);
 
                     if (hashesSet instanceof Set && hashesSet.has(hash)) {
