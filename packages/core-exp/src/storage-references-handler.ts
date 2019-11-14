@@ -28,6 +28,7 @@ import {findLinkedHashesAndItempropsInObject} from './util/object-find-links';
 const CORE_RVMAPS = [
     ['Access', null],
     ['AccessMutable', null],
+    ['IdAccess', null],
     ['Group', null]
 ] as const;
 
