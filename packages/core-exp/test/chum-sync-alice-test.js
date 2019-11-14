@@ -224,8 +224,8 @@ describe('ChumSync Alice tests', () => {
       obj: {
         type: 'OneTest$Email',
         messageID: '1-dummy-123.123@dummy.com',
-        from: [person1Result.hash],
-        to: [person1Result.hash],
+        from: [person1Result.idHash],
+        to: [person1Result.idHash],
         cc: [],
         date: 1438418318010,
         subject: 'Nothing'
