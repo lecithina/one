@@ -25,12 +25,13 @@ import {findLinkedHashesAndItempropsInObject} from './util/object-find-links';
  * @private
  * @type {Array<Array<OneObjectTypeNames,null>>}
  */
-const CORE_RVMAPS = [
+const CORE_RVMAPS: ReadonlyArray<[OneObjectTypeNames, null]> = [
     ['Access', null],
     ['AccessMutable', null],
     ['IdAccess', null],
-    ['Group', null]
-] as const;
+    ['Group', null],
+    ['PersonKeys', null]
+];
 
 /**
  * Reverse maps are written only for types listed here.
