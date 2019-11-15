@@ -192,7 +192,7 @@ async function createStorageDirs(levels: number): Promise<void> {
     // On Windows only the write permission can be changed, and the distinction among the
     // permissions of group, owner or others is not implemented.
     // https://nodejs.org/dist/latest-v12.x/docs/api/fs.html#fs_file_modes
-    await chmod(STORAGE_DIR.private, 0o600);
+    await chmod(STORAGE_DIR.private, 0o700);
 
     // From here on it's only about the "objects" directory
 
