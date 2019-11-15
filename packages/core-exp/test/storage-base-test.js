@@ -54,7 +54,7 @@ function areArrayBuffersEqual(buf1, buf2) {
 describe('Storage base test', () => {
   before(() => StorageTestInit.init());
   after(() => StorageTestInit.deleteTestDB());
-  it('should create 2x4 FIRST-RUN bootstrap files', async () => {
+  it('should create FIRST-RUN bootstrap files', async () => {
     const ownerId = {
       type: 'Person',
       email: 'test@test.com'
@@ -98,38 +98,12 @@ describe('Storage base test', () => {
     });
     (0, _chai.expect)(typeof planObj.startTime).to.equal('number');
     (0, _chai.expect)(typeof planObj.endTime).to.equal('number');
-    const seq1 = instanceObjVersionMap[0].hash < ownerResult.hash;
-    const objLink1 = {
-      reference: instanceObjVersionMap[0].hash,
-      type: 'Instance',
-      status: 'new',
-      idHash: instanceIdHash,
-      timestamp: planObj.object[seq1 ? 0 : 1].timestamp
-    };
-    const objLink2 = {
-      reference: ownerResult.hash,
-      idHash: ownerIdHash,
-      type: 'Person',
-      status: 'new',
-      timestamp: ownerResult.timestamp
-    };
-    (0, _chai.expect)(planObj).to.deep.equal({
-      type: 'Plan',
-      parameters: '["test",{"email":"test@test.com","type":"Person"},[],[],' + '[["OneTest$Email",null],["OneTest$ReferenceTest",null],["Plan",null]]]',
-      moduleName: '@one/instance-updater',
-      startTime: planObj.startTime,
-      endTime: planObj.endTime,
-      object: seq1 ? [objLink1, objLink2] : [objLink2, objLink1],
-      errors: [],
-      returns: [instanceObjVersionMap[0].hash]
-    });
-    (0, _chai.expect)((await StorageBase.listAllObjectHashes()).sort()).to.deep.equal(['07f6e8c7c6a9c55687c589752c90ec21daf389ae3fd1d0345d0773cfd7861b53', '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b', instanceObjVersionMap[0].hash].sort());
     (0, _chai.expect)((await StorageBase.listAllIdHashes()).sort()).to.deep.equal([instanceIdHash, ownerResult.idHash].sort());
   });
   it('should detect file types of the startup files', async () => {
     const files = await StorageBase.listAllObjectHashes();
     const types = await Promise.all(files.map(StorageBase.getFileType));
-    (0, _chai.expect)(types.sort()).to.deep.equal(['Instance', 'Person', 'Plan']);
+    (0, _chai.expect)(types.sort()).to.deep.equal(['Instance', 'Person', 'PersonKeys', 'Plan']);
   });
 
   async function objectCreationModule(WriteStorage, readBlobAsBase64PassedIn) {

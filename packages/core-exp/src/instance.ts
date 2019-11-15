@@ -67,8 +67,6 @@ import {isObject} from './util/type-checks';
 
 const MessageBus = createMessageBus('instance');
 
-// GLOBAL INSTANCE VARIABLES
-// Remember these Instance object properties representing the running instance.
 let INSTANCE: undefined | Instance;
 let OWNER: undefined | Person | PersonId;
 
@@ -104,7 +102,7 @@ export async function initInstance({
     directory,
     nHashCharsForSubDirs = 0,
     recipes = [],
-    enabledReverseMapTypes = new Map()
+    enabledReverseMapTypes
 }: InstanceOptions): Promise<Instance> {
     // Our architecture is set up so that one Javascript runtime environment can run one
     // instance. It is not possible to have two different ONE instances in the same Javascript
@@ -115,7 +113,6 @@ export async function initInstance({
 
     MessageBus.send('log', `Initializing ${instanceName}`);
 
-    // GLOBAL (in this module)
     OWNER = {
         type: 'Person',
         email
@@ -144,8 +141,6 @@ export async function initInstance({
             throw err;
         }
 
-        // Destructuring assignment to "Instance". The VersionedObjectCreation<Instance> object
-        // is the first one in the result array - that's how "instance-updater" behaves.
         ({obj: INSTANCE} = await createSingleObjectThroughPurePlan(
             {
                 module: '@one/instance-updater',

@@ -21,8 +21,7 @@ import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects';
 import {calculateIdHashOfObj} from './util/object';
 import {ensureRecipeObj} from './util/type-checks';
-
-// import {writeUTF8TextFile} from './system/storage-base';
+import {writeUTF8TextFile} from './system/storage-base';
 
 /**
  * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for
@@ -65,8 +64,29 @@ export async function createObjects(
             throw err;
         }
 
-        // TODO only with keys
-        await WriteStorage.storeVersionedObject(owner);
+        // CRYPTO: TweetNaCl public/private key generation for the instance
+        const ek = box.keyPair();
+        const sk = sign.keyPair();
+
+        await Promise.all([
+            WriteStorage.storeUnversionedObject({
+                type: 'PersonKeys',
+                person: ownerIdHash,
+                publicKey: fromByteArrayToBase64(ek.publicKey),
+                publicSignKey: fromByteArrayToBase64(sk.publicKey)
+            }),
+            writeUTF8TextFile(
+                fromByteArrayToBase64(ek.secretKey),
+                `${ownerIdHash}.encrypt.key`,
+                'private'
+            ),
+            writeUTF8TextFile(
+                fromByteArrayToBase64(sk.secretKey),
+                `${ownerIdHash}.sign.key`,
+                'private'
+            ),
+            WriteStorage.storeVersionedObject(owner)
+        ]);
     }
 
     let instanceObj: Instance | undefined;

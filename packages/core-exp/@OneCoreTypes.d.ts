@@ -776,11 +776,13 @@ declare module '@OneCoreTypes' {
      * @global
      * @typedef {object} PersonKeys
      * @property {'PersonKeys'} type
+     * @property {SHA256IdHash} person
      * @property {string} publicKey
      * @property {string} publicSignKey
      */
     export interface PersonKeys {
         type: 'PersonKeys';
+        person: SHA256IdHash<Person>;
         publicKey: string;
         publicSignKey: string;
     }
