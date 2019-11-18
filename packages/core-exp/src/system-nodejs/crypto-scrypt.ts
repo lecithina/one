@@ -1,0 +1,54 @@
+/**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * @private
+ * @module
+ */
+
+import {scrypt as nativeScrypt} from 'crypto';
+import {createError} from '../errors';
+
+/**
+ * On node.js this is the promisified version of that platforms crypto module's asynchronous
+ * "scrypt" key derivation function (KDF).
+ * @static
+ * @param {Uint8Array} password
+ * @param {Uint8Array} salt
+ * @param {number} N
+ * @param {number} r
+ * @param {number} p
+ * @param {number} [dkLen=32]
+ * @returns {Promise<Uint8Array>}
+ */
+export function scrypt(
+    password: Uint8Array,
+    salt: Uint8Array,
+    N: number = 1024,
+    r: number = 8,
+    p: number = 1,
+    dkLen: number = 32
+): Promise<Uint8Array> {
+    return new Promise((resolve, reject) => {
+        nativeScrypt(password, salt, dkLen, {N, r, p}, (err, derivedKey) => {
+            if (err) {
+                return reject(createError('CRS-SCR1', err));
+            }
+
+            resolve(
+                new Uint8Array(
+                    // Copy to be on the safe side: Because this is small it comes from a much
+                    // larger shared buffer. That is why offset and length are necessary too!
+                    derivedKey.buffer.slice(
+                        derivedKey.byteOffset,
+                        derivedKey.byteOffset + derivedKey.byteLength
+                    )
+                )
+            );
+        });
+    });
+}

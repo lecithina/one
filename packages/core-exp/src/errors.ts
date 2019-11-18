@@ -460,10 +460,14 @@ export function createError(
             Object.assign(err, additionalProps);
         }
 
-        err.message = `${code}: ${txtReplace(txt, additionalProps)}`;
+        if (txt === code && isString(additionalProps.message)) {
+            err.message = `${code}: ${additionalProps.message}`;
+        } else {
+            err.message = `${code}: ${txtReplace(txt, additionalProps)}`;
 
-        if (isString(additionalProps.message)) {
-            err.message += '\nOriginal message: ' + additionalProps.message;
+            if (isString(additionalProps.message)) {
+                err.message += '\nOriginal message: ' + additionalProps.message;
+            }
         }
 
         if (
