@@ -54,7 +54,7 @@ function areArrayBuffersEqual(buf1, buf2) {
 describe('Storage base test', () => {
   before(() => StorageTestInit.init());
   after(() => StorageTestInit.deleteTestDB());
-  it('should create FIRST-RUN bootstrap files', async () => {
+  it.skip('should create FIRST-RUN bootstrap files', async () => {
     const ownerId = {
       type: 'Person',
       email: 'test@test.com'
@@ -67,14 +67,11 @@ describe('Storage base test', () => {
     });
     const planHash = await (0, _planHash.calculatePlanHash)({
       type: 'Plan',
-      parameters: '["test",{"email":"test@test.com","type":"Person"},[],[],' + '[["OneTest$Email",null],["OneTest$ReferenceTest",null],["Plan",null]]]',
-      moduleName: '@one/instance-updater'
+      parameters: '[{"email":"test@test.com","initialRecipes":[],"name":"test","secret":"SECRET PASSWORD"}]',
+      moduleName: '@one/instance-creator'
     });
     const instanceObjVersionMap = await (0, _versionMapQuery.getAllVersionMapEntries)(instanceIdHash);
     const ownerResult = await (0, _storage.getObjectByIdHash)(ownerIdHash, 'Person');
-    const instanceObj = await (0, _storage.getObjectWithType)(instanceObjVersionMap[0].hash, 'Instance');
-    (0, _chai.expect)(instanceObj.publicKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
-    (0, _chai.expect)(instanceObj.publicSignKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
     const planObj = await (0, _storage.getObjectWithType)(planHash, 'Plan');
     const instanceTimestamp = instanceObjVersionMap[0].timestamp;
     (0, _chai.expect)(typeof instanceTimestamp).to.equal('number');
@@ -85,8 +82,6 @@ describe('Storage base test', () => {
         type: 'Instance',
         name: 'test',
         owner: ownerIdHash,
-        publicKey: instanceObj.publicKey,
-        publicSignKey: instanceObj.publicSignKey,
         recipe: [],
         module: [],
         enabledReverseMapTypes: new Map([['OneTest$Email', null], ['OneTest$ReferenceTest', null], ['Plan', null]])
@@ -103,7 +98,7 @@ describe('Storage base test', () => {
   it('should detect file types of the startup files', async () => {
     const files = await StorageBase.listAllObjectHashes();
     const types = await Promise.all(files.map(StorageBase.getFileType));
-    (0, _chai.expect)(types.sort()).to.deep.equal(['Instance', 'Person', 'PersonKeys', 'Plan']);
+    (0, _chai.expect)(types.sort()).to.deep.equal(['Instance', 'Keys', 'Keys', 'Person', 'Plan']);
   });
 
   async function objectCreationModule(WriteStorage, readBlobAsBase64PassedIn) {
@@ -631,8 +626,43 @@ module.exports.createObjects = async function (WriteStorage, subject) {
     (0, _chai.expect)(versionMapsAfterPlan.size).to.equal(3);
     (0, _chai.expect)(reverseMapsAfterPlan.size).to.equal(2);
   });
+  it('should refuse to start instance if "secret" is wrong', async () => {
+    const instanceObjInitial = await StorageTestInit.init({
+      email: 'test@test.com',
+      secret: 'ONE KEY',
+      name: 'test',
+      dbKey: 'testDb',
+      addTypes: false,
+      deleteDb: true
+    });
+    const instanceObj1 = await (0, _storage.getObjectByIdObj)(instanceObjInitial);
+    (0, _chai.expect)(instanceObj1.obj.recipe.length).to.equal(0);
+    (0, _chai.expect)(instanceObj1.obj.module.length).to.equal(0);
+    (0, _instance.closeInstance)();
+
+    async function fn() {
+      await StorageTestInit.init({
+        email: 'test@test.com',
+        secret: 'OTHER KEY',
+        name: 'test',
+        dbKey: 'testDb',
+        addTypes: false,
+        deleteDb: false
+      });
+    }
+
+    const result = await fn().catch(err => err);
+    (0, _chai.expect)(result).to.be.instanceof(Error);
+    (0, _chai.expect)(result.message).to.contain('IN-AUTH2: Authentication failed for owner with ID ');
+  });
   it('should load types stored with an instance', async () => {
-    const instanceObjInitial = await StorageTestInit.init('test@test.com', 'test', 'testDb', false, true);
+    const instanceObjInitial = await StorageTestInit.init({
+      email: 'test@test.com',
+      name: 'test',
+      dbKey: 'testDb',
+      addTypes: false,
+      deleteDb: true
+    });
     const instanceObj1 = await (0, _storage.getObjectByIdObj)(instanceObjInitial);
     (0, _chai.expect)(instanceObj1.obj.recipe.length).to.equal(0);
     (0, _chai.expect)(instanceObj1.obj.module.length).to.equal(0);
@@ -643,7 +673,13 @@ module.exports.createObjects = async function (WriteStorage, subject) {
     (0, _chai.expect)(instanceObj2.obj.recipe.length).to.equal(_registerTypes.RECIPES.length);
     (0, _chai.expect)(instanceObj2.obj.module.length).to.equal(0);
     (0, _instance.closeInstance)();
-    const instanceObjReloaded = await StorageTestInit.init('test@test.com', 'test', 'testDb', false, false);
+    const instanceObjReloaded = await StorageTestInit.init({
+      email: 'test@test.com',
+      name: 'test',
+      dbKey: 'testDb',
+      addTypes: false,
+      deleteDb: false
+    });
     (0, _chai.expect)(instanceObjReloaded.recipe.length).to.equal(_registerTypes.RECIPES.length);
     (0, _chai.expect)(instanceObjReloaded.module.length).to.equal(0);
 

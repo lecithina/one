@@ -1,0 +1,157 @@
+/**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * **This is a module that is used with a Plan creation function.** It creates the initial
+ * {@link Instance} and {@link Person} (for the instance owner) objects.
+ * @private
+ * @module
+ */
+
+/**
+ * @typedef {object} InstanceUpdateOptions
+ * @property {string} name - The name given to the instance is part of the instance ID
+ * @property {string} email - The uniquely identifying email address of the instance owner
+ * @property {string} secret - A secret known to the owner. It is used to derive a key to
+ * encrypt the private keys created (only!) during initial instance creation.
+ * @property {string} [ownerName] - The name of the owner (optional)
+ * @property {Recipe[]} [recipes=[]]
+ * @property {Map<OneObjectTypeNames,undefined|string[]>} [enabledReverseMapTypes=new Map()]
+ */
+export interface InstanceCreatorOptions {
+    name: InstanceOptions['name'];
+    email: string;
+    ownerName?: string;
+    secret: string;
+    initialRecipes: InstanceOptions['initialRecipes'];
+    initiallyEnabledReverseMapTypes: InstanceOptions['initiallyEnabledReverseMapTypes'];
+}
+
+import {box, randomBytes, secretbox, sign} from 'tweetnacl';
+
+import {Instance} from '@OneCoreTypes';
+
+import {fromByteArray as fromByteArrayToBase64} from 'base64-js';
+import {InstanceOptions} from './instance';
+import {FileCreationStatus, VersionedObjectResult, WriteStorageApi} from './storage';
+import {deriveBinaryKey} from './system/crypto-scrypt';
+import {ensureRecipeObj} from './util/type-checks';
+import {writeUTF8TextFile} from './system/storage-base';
+
+/**
+ * @private
+ * @param {string} secret
+ * @param {Uint8Array} key
+ * @param {string} filename
+ * @returns {Promise<FileCreationStatus>}
+ */
+async function writePrivateKey(
+    secret: string,
+    key: Uint8Array,
+    filename: string
+): Promise<FileCreationStatus> {
+    const salt = randomBytes(secretbox.nonceLength);
+    const derivedKey = await deriveBinaryKey(secret, salt, secretbox.keyLength);
+    const encrypted = secretbox(key, salt, derivedKey);
+    const encryptedKey = new Uint8Array(secretbox.nonceLength + encrypted.byteLength);
+    encryptedKey.set(salt, 0);
+    encryptedKey.set(encrypted, salt.byteLength);
+    return await writeUTF8TextFile(fromByteArrayToBase64(encryptedKey), filename, 'private');
+}
+
+/**
+ * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for
+ * your convenience. It provides the `name` and `owner` from the active instance
+ * and registers any given {@link Recipe|Recipes} with the currently running instance, which
+ * this function does not do since you could create or update an inactive instance.
+ * Note that recipes are *not* added to the runtime, since you might be updating an inactive
+ * Instance object.
+ * @static
+ * @async
+ * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
+ * @param {InstanceUpdaterOptions} options
+ * @returns {Promise<ObjectCreation[]>} Returns the result of creating the Instance object and,
+ * if provided Recipe and Module objects. The Instance object creation result always is in the
+ * first position and always exists. The {@link Person} object creation result is in second
+ * place, but it only exist if the Person object had to be created. {@link Recipe} and
+ * {@link Module} creation results only exist if any recipes or modules were provided.
+ */
+export async function createObjects(
+    WriteStorage: WriteStorageApi,
+    {
+        name,
+        email,
+        secret,
+        ownerName,
+        initialRecipes = [],
+        initiallyEnabledReverseMapTypes = new Map()
+    }: InstanceCreatorOptions
+): Promise<VersionedObjectResult<Instance>> {
+    // ----------------------------------------------------
+    // PERSON (instance owner)
+    // ----------------------------------------------------
+
+    const owner = await WriteStorage.storeVersionedObject({
+        type: 'Person',
+        email,
+        name: ownerName
+    });
+
+    const ownerEncryptionKeys = box.keyPair();
+    const ownerSignKeys = sign.keyPair();
+
+    const personKeys = await WriteStorage.storeUnversionedObject({
+        type: 'Keys',
+        owner: owner.idHash,
+        publicKey: fromByteArrayToBase64(ownerEncryptionKeys.publicKey),
+        publicSignKey: fromByteArrayToBase64(ownerSignKeys.publicKey)
+    });
+
+    // ----------------------------------------------------
+    // INSTANCE
+    // ----------------------------------------------------
+
+    const recipeResults = await Promise.all(
+        initialRecipes.map(recipe => WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)))
+    );
+
+    const instance = await WriteStorage.storeVersionedObject({
+        type: 'Instance',
+        name,
+        owner: owner.idHash,
+        recipe: recipeResults.map(r => r.hash),
+        module: [],
+        enabledReverseMapTypes: initiallyEnabledReverseMapTypes
+    } as Instance);
+
+    const instanceEncryptionKeys = box.keyPair();
+    const instanceSignKeys = sign.keyPair();
+
+    const instanceKeys = await WriteStorage.storeUnversionedObject({
+        type: 'Keys',
+        owner: instance.idHash,
+        publicKey: fromByteArrayToBase64(instanceEncryptionKeys.publicKey),
+        publicSignKey: fromByteArrayToBase64(instanceSignKeys.publicKey)
+    });
+
+    // ----------------------------------------------------
+    // PRIVATE KEYS
+    // ----------------------------------------------------
+
+    await Promise.all([
+        writePrivateKey(secret, ownerEncryptionKeys.secretKey, `${personKeys.hash}.owner.encrypt`),
+        writePrivateKey(secret, ownerSignKeys.secretKey, `${personKeys.hash}.owner.sign`),
+        writePrivateKey(
+            secret,
+            instanceEncryptionKeys.secretKey,
+            `${instanceKeys.hash}.instance.encrypt`
+        ),
+        writePrivateKey(secret, instanceSignKeys.secretKey, `${instanceKeys.hash}.instance.sign`)
+    ]);
+
+    return instance;
+}

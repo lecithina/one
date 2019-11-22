@@ -122,18 +122,25 @@ function createCodeModule(name, code) {
   });
 }
 
-async function init(email = 'test@test.com', instanceName = 'test', dbKey = defaultDbName, addTypes = true, deleteDb = true) {
+async function init({
+  email = 'test@test.com',
+  secret = 'SECRET PASSWORD',
+  name = 'test',
+  dbKey = defaultDbName,
+  addTypes = true,
+  deleteDb = true
+} = {}) {
   if (deleteDb) {
     await module.exports.deleteTestDB(dbKey);
   }
 
   const instanceObj = await (0, _instance.initInstance)({
+    name,
     email,
-    secret: '',
-    instanceName,
-    directory: isBrowser ? dbKey : 'test/' + dbKey,
+    secret,
     wipeStorage: deleteDb,
-    enabledReverseMapTypes: new Map([['OneTest$Email', null], ['OneTest$ReferenceTest', null], ['Plan', null]])
+    directory: isBrowser ? dbKey : 'test/' + dbKey,
+    initiallyEnabledReverseMapTypes: new Map([['OneTest$Email', null], ['OneTest$ReferenceTest', null], ['Plan', null]])
   });
 
   if (addTypes) {

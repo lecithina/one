@@ -35,7 +35,11 @@ function send(obj) {
 async function init() {
   MessageBus.send('log', 'init');
   Conf = (0, _chumSyncCommon.getConfiguration)();
-  await StorageHelpers.init(Conf.bob.initialDataObj.email, Conf.bob.initialDataObj.instanceName, Conf.bob.initialDataObj.directory);
+  await StorageHelpers.init({
+    email: Conf.bob.initialDataObj.email,
+    name: Conf.bob.initialDataObj.instanceName,
+    dbKey: Conf.bob.initialDataObj.directory
+  });
   await (0, _storage.createManyObjectsThroughPurePlan)({
     module: '@one/identity',
     versionMapPolicy: {

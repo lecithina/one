@@ -28,9 +28,9 @@ import {findLinkedHashesAndItempropsInObject} from './util/object-find-links';
 const CORE_RVMAPS: ReadonlyArray<[OneObjectTypeNames, null]> = [
     ['Access', null],
     ['AccessMutable', null],
-    ['IdAccess', null],
     ['Group', null],
-    ['PersonKeys', null]
+    ['IdAccess', null],
+    ['Keys', null]
 ];
 
 /**

@@ -5,6 +5,8 @@
  * @version 0.0.1
  */
 
+import {createError} from '../errors';
+
 /**
  * @private
  * @module
@@ -49,7 +51,23 @@ export async function scrypt(
     p: number = 1,
     dkLen: number = 32
 ): Promise<Uint8Array> {
-    // TEMPORARY HAVK password.toString() to shut up tsc
     // TODO https://stackoverflow.com/questions/8936984/uint8array-to-string-in-javascript
+    // TEMPORARY HACK password.toString() to shut up tsc
     return fromHexString(await RNscrypt(password.toString(), Array.from(salt), N, r, p, dkLen));
+}
+
+/**
+ * @static
+ * @param {string} _secret
+ * @param {Uint8Array} _salt
+ * @param {number} [_len=32]
+ * @returns {Promise<Uint8Array>}
+ */
+export function deriveBinaryKey(
+    _secret: string,
+    _salt: Uint8Array,
+    _len = 32
+): Promise<Uint8Array> {
+    // TODO Convert "secret" to Uint8Array and call scrypt
+    return Promise.reject(createError('TODO'));
 }

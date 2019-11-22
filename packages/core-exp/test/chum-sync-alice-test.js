@@ -71,7 +71,11 @@ describe('ChumSync Alice tests', () => {
       MessageBus.send('error', err);
     }
 
-    await (0, _storageHelpers.init)(Conf.alice.initialDataObj.email, Conf.alice.initialDataObj.instanceName, Conf.alice.initialDataObj.directory);
+    await (0, _storageHelpers.init)({
+      email: Conf.alice.initialDataObj.email,
+      name: Conf.alice.initialDataObj.instanceName,
+      dbKey: Conf.alice.initialDataObj.directory
+    });
     const [alice, bob] = await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@one/identity',
       versionMapPolicy: {

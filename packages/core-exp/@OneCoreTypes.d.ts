@@ -174,6 +174,10 @@ declare module '@OneCoreTypes' {
             args: any;
             result: any[];
         };
+        '@one/instance-creator': {
+            args: any;
+            result: VersionedObjectResult<Instance>;
+        };
         '@one/instance-updater': {
             args: any;
             result: VersionedObjectResult<Instance>;
@@ -237,7 +241,7 @@ declare module '@OneCoreTypes' {
      * name as the value
      */
     export interface OneUnversionedObjectInterfaces {
-        PersonKeys: PersonKeys;
+        Keys: Keys;
         Plan: Plan;
     }
 
@@ -337,14 +341,14 @@ declare module '@OneCoreTypes' {
     /**
      * This union is obtained by extracting all keys from {@link OneUnversionedObjectInterfaces}.
      * @global
-     * @typedef {"Plan" | "PersonKeys" | AllYourUnversionedTypeNames} OneUnversionedObjectTypeNames
+     * @typedef {"Keys" | "Plan" | AllYourUnversionedTypeNames} OneUnversionedObjectTypeNames
      */
     export type OneUnversionedObjectTypeNames = keyof OneUnversionedObjectInterfaces;
 
     /**
      * This union is obtained by extracting all values from {@link OneUnversionedObjectInterfaces}.
      * @global
-     * @typedef {Plan | PersonKeys | AllYourUnversionedTypes} OneUnversionedObjectTypes
+     * @typedef {Keys | Plan | AllYourUnversionedTypes} OneUnversionedObjectTypes
      */
     export type OneUnversionedObjectTypes = OneUnversionedObjectInterfaces[keyof OneUnversionedObjectInterfaces];
 
@@ -665,10 +669,6 @@ declare module '@OneCoreTypes' {
      * @property {'Instance'} type
      * @property {string} name - The name of the instance chosen by the user
      * @property {SHA256IdHash} owner - A reference to a Person ID object
-     * @property {string} publicKey - Base64 encoded public instance key (TweetNaCl) used for
-     * public-key authenticated encryption
-     * @property {string} publicSignKey - Base64 encoded public instance key (TweetNaCl) used
-     * for signatures
      * @property {SHA256Hash[]} recipe - A list of ONE object recipes
      * @property {SHA256Hash[]} module - A list of code modules
      * @property {Map<OneObjectTypeNames,null|Set<string>>} enabledReverseMapTypes - A Map
@@ -681,11 +681,26 @@ declare module '@OneCoreTypes' {
         type: 'Instance';
         name: string;
         owner: SHA256IdHash<Person>;
-        publicKey: string;
-        publicSignKey: string;
         recipe: SHA256Hash<Recipe>[];
         module: SHA256Hash<Module>[];
         enabledReverseMapTypes: Map<OneObjectTypeNames, null | Set<string>>;
+    }
+
+    /**
+     * This object stores the *public* encryption and sign keys for a given {@link Instance} or
+     * {@link Person} ID. The secret keys are stored in a special non-shared private storage area.
+     * @global
+     * @typedef {object} Keys
+     * @property {'Keys'} type
+     * @property {SHA256IdHash} owner
+     * @property {string} publicKey
+     * @property {string} publicSignKey
+     */
+    export interface Keys {
+        type: 'Keys';
+        owner: SHA256IdHash<Instance | Person>;
+        publicKey: string;
+        publicSignKey: string;
     }
 
     /**
@@ -768,23 +783,6 @@ declare module '@OneCoreTypes' {
         type: 'Person';
         email: string;
         name?: string;
-    }
-
-    /**
-     * This object stores the *public* encryption and sign keys for a given {@link Person} ID.
-     * The secret keys are stored in a special non-shared private storage area.
-     * @global
-     * @typedef {object} PersonKeys
-     * @property {'PersonKeys'} type
-     * @property {SHA256IdHash} person
-     * @property {string} publicKey
-     * @property {string} publicSignKey
-     */
-    export interface PersonKeys {
-        type: 'PersonKeys';
-        person: SHA256IdHash<Person>;
-        publicKey: string;
-        publicSignKey: string;
     }
 
     /**

@@ -11,21 +11,30 @@
  * @module
  */
 
-import {Instance, Module, Person} from '@OneCoreTypes';
+/**
+ * Options object for the Plan module "@one/instance-updater", which updates the currently
+ * active instance.
+ * @global
+ * @typedef {object} InstanceUpdateOptions
+ * @property {Recipe[]} [recipes=[]]
+ * @property {Module[]} [modules=[]]
+ */
+export interface InstanceUpdaterOptions {
+    recipes: InstanceOptions['initialRecipes'];
+    modules: ReadonlyArray<Module>;
+}
 
-import {fromByteArray as fromByteArrayToBase64} from 'base64-js';
-import {box, sign} from 'tweetnacl';
+import {Instance, Module} from '@OneCoreTypes';
+
 import {createError} from './errors';
-import {InstanceOptions} from './instance';
+import {getInstanceIdHash, InstanceOptions} from './instance';
 import {VersionedObjectResult, WriteStorageApi} from './storage';
-import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects';
-import {calculateIdHashOfObj} from './util/object';
+import {getObjectByIdHash} from './storage-versioned-objects';
 import {ensureRecipeObj} from './util/type-checks';
-import {writeUTF8TextFile} from './system/storage-base';
 
 /**
  * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for
- * your convenience. It provides the `instanceName` and `owner` from the active instance
+ * your convenience. It provides the `name` and `owner` from the active instance
  * and registers any given {@link Recipe|Recipes} with the currently running instance, which
  * this function does not do since you could create or update an inactive instance.
  * Note that recipes are *not* added to the runtime, since you might be updating an inactive
@@ -33,11 +42,7 @@ import {writeUTF8TextFile} from './system/storage-base';
  * @static
  * @async
  * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
- * @param {string} instanceName - A name given to the instance by the user
- * @param {Person} owner - The Person object of the instance owner
- * @param {Recipe[]} [recipes=[]]
- * @param {Module[]} [modules=[]]
- * @param {Map<OneObjectTypeNames,null|Set<string>>} [enabledReverseMapTypes=new Map()]
+ * @param {InstanceUpdaterOptions} options
  * @returns {Promise<ObjectCreation[]>} Returns the result of creating the Instance object and,
  * if provided Recipe and Module objects. The Instance object creation result always is in the
  * first position and always exists. The {@link Person} object creation result is in second
@@ -46,95 +51,15 @@ import {writeUTF8TextFile} from './system/storage-base';
  */
 export async function createObjects(
     WriteStorage: WriteStorageApi,
-    instanceName: InstanceOptions['instanceName'],
-    owner: Person,
-    recipes: InstanceOptions['recipes'] = [],
-    modules: ReadonlyArray<Module> = [],
-    enabledReverseMapTypes: InstanceOptions['enabledReverseMapTypes'] = new Map()
+    {recipes = [], modules = []}: InstanceUpdaterOptions
 ): Promise<VersionedObjectResult<Instance>> {
-    const ownerIdHash = await calculateIdHashOfObj(owner);
+    const instanceIdHash = getInstanceIdHash();
 
-    try {
-        // This could be simplified to a version map query to save the seemingly useless loading
-        // of the actual object, but this adds an additional type==='Person' check, and this is
-        // a rare function call so cost is negligible.
-        await getObjectByIdHash(ownerIdHash, 'Person');
-    } catch (err) {
-        if (err.name !== 'FileNotFoundError') {
-            throw err;
-        }
-
-        // CRYPTO: TweetNaCl public/private key generation for the instance
-        const ek = box.keyPair();
-        const sk = sign.keyPair();
-
-        await Promise.all([
-            WriteStorage.storeUnversionedObject({
-                type: 'PersonKeys',
-                person: ownerIdHash,
-                publicKey: fromByteArrayToBase64(ek.publicKey),
-                publicSignKey: fromByteArrayToBase64(sk.publicKey)
-            }),
-            writeUTF8TextFile(
-                fromByteArrayToBase64(ek.secretKey),
-                `${ownerIdHash}.encrypt.key`,
-                'private'
-            ),
-            writeUTF8TextFile(
-                fromByteArrayToBase64(sk.secretKey),
-                `${ownerIdHash}.sign.key`,
-                'private'
-            ),
-            WriteStorage.storeVersionedObject(owner)
-        ]);
+    if (instanceIdHash === undefined) {
+        throw createError('INU-CRO');
     }
 
-    let instanceObj: Instance | undefined;
-
-    try {
-        ({obj: instanceObj} = await getObjectByIdObj({
-            type: 'Instance',
-            name: instanceName,
-            owner: ownerIdHash
-        }));
-    } catch (err) {
-        if (err.name !== 'FileNotFoundError') {
-            throw err;
-        }
-
-        // CRYPTO: TweetNaCl public/private key generation for the instance
-        const ek = box.keyPair();
-        const sk = sign.keyPair();
-
-        instanceObj = {
-            type: 'Instance',
-            name: instanceName,
-            owner: ownerIdHash,
-            publicKey: fromByteArrayToBase64(ek.publicKey),
-            publicSignKey: fromByteArrayToBase64(sk.publicKey),
-            recipe: [],
-            module: [],
-            enabledReverseMapTypes
-        };
-
-        // TODO
-        // secretKey: fromByteArrayToBase64(ek.secretKey),
-        // secretSignKey: fromByteArrayToBase64(sk.secretKey),
-        // await writeUTF8TextFile(fromByteArrayToBase64(ek.secretKey), '', 'private');
-    }
-
-    // These array properties are undefined if there were no values stored, because the
-    // microdata format of ONE objects simply leaves out empty properties. Set them to an empty
-    // array so that we don't have to check each time we access the property, for example when
-    // adding a recipe or a new module.
-
-    if (!Array.isArray(instanceObj.recipe)) {
-        instanceObj.recipe = [];
-    }
-
-    if (!Array.isArray(instanceObj.module)) {
-        instanceObj.module = [];
-    }
+    const {obj: instanceObj} = await getObjectByIdHash(instanceIdHash, 'Instance');
 
     // Create caches used to remove duplicates, when newly added modules or recipes have already
     // been registered previously
