@@ -41,7 +41,7 @@ async function run(): Promise<void> {
     await initInstance({
         email: 'foo@bar.com',
         secret: '',
-        instanceName: 'Dontcare',
+        name: 'Dontcare',
         directory: directory
     });
 

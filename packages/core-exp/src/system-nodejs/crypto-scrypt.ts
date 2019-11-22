@@ -11,6 +11,7 @@
  */
 
 import {scrypt as nativeScrypt} from 'crypto';
+import {TextEncoder} from 'util';
 import {createError} from '../errors';
 
 /**
@@ -51,4 +52,21 @@ export function scrypt(
             );
         });
     });
+}
+
+/**
+ * @static
+ * @param {string} secret
+ * @param {Uint8Array} salt
+ * @param {number} [len=32]
+ * @returns {Promise<Uint8Array>}
+ */
+export async function deriveBinaryKey(
+    secret: string,
+    salt: Uint8Array,
+    len = 32
+): Promise<Uint8Array> {
+    const encoder = new TextEncoder();
+    const binSecret = encoder.encode(secret);
+    return await scrypt(binSecret, salt, 1024, 8, 1, len);
 }

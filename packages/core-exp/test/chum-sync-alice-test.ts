@@ -98,11 +98,11 @@ describe('ChumSync Alice tests', () => {
         }
 
         // instance =
-        await init(
-            Conf.alice.initialDataObj.email,
-            Conf.alice.initialDataObj.instanceName,
-            Conf.alice.initialDataObj.directory
-        );
+        await init({
+            email: Conf.alice.initialDataObj.email,
+            name: Conf.alice.initialDataObj.instanceName,
+            dbKey: Conf.alice.initialDataObj.directory
+        });
 
         // need to store both users for the authentication to work
         const [alice, bob] = await createManyObjectsThroughPurePlan(

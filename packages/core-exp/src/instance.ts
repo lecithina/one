@@ -13,10 +13,11 @@
 /**
  * @global
  * @typedef {object} InstanceOptions
+ * @property {string} name - A name given to the instance by the user
  * @property {string} email - The email address of the user owning this ONE application
  * instance
  * @property {string} secret - A secret used to authenticate the given email ID
- * @property {string} instanceName - A name given to the instance by the user
+ * @property {string} [ownerName] - The name of the owner (optional)
  * @property {boolean} [wipeStorage] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @property {string} [directory] - For filesystem based storage (node.js) the directory
@@ -29,24 +30,36 @@
  * n=2, then the file will be located not in directory `objects/` but in directory
  * `objects/0f/`. This hierarchical storage option is only offered on *some* platforms. When
  * this option has a number higher than 0 on a platform that does not support it an error is thrown.
- * @property {Recipe[]} [recipes] - An optional array of {@link Recipe} ONE objects
- * @property {Map<OneObjectTypeNames,null|Set<string>>} [enabledReverseMapTypes] - A Map
+ * @property {Recipe[]} [initialRecipes] - An optional array of {@link Recipe} ONE objects.
+ * **This option is only used for initial Instance object creation.** If there is an existing
+ * Instance it is simply ignored. You can use {@link registerRecipes} to add recipes to an
+ * existing instance.
+ * @property {Map<OneObjectTypeNames,null|Set<string>>} [initiallyEnabledReverseMapTypes] - A Map
  * object with ONE object type names as keys and an array of "itemprop" properties from the
  * recipe for that particular ONE object type for which  reverse maps should be written. For all
  * other types and/or properties not mentioned in this Map reverse map entries are not created.
+ * **This option is only used for initial Instance object creation.** If there is an existing
+ * Instance it is simply ignored. **Right now this option cannot be changed after instance
+ * creation.** This is a feature to be added later, when this is changed the whole storage has
+ * to be iterated over to create any missing reverse maps if they are added later.
  */
 export interface InstanceOptions {
+    name: string;
     email: string;
     secret: string;
-    instanceName: string;
+    ownerName?: string;
     wipeStorage?: boolean;
     directory?: string;
     nHashCharsForSubDirs?: number;
-    recipes?: ReadonlyArray<Recipe>;
-    enabledReverseMapTypes?: Map<OneObjectTypeNames, null | Set<string>>;
+    initialRecipes?: ReadonlyArray<Recipe>;
+    initiallyEnabledReverseMapTypes?: Map<OneObjectTypeNames, null | Set<string>>;
 }
 
-import {Instance, OneObjectTypeNames, Person, PersonId, Recipe} from '@OneCoreTypes';
+import {Instance, OneObjectTypeNames, Person, Recipe, SHA256IdHash} from '@OneCoreTypes';
+
+import {toByteArray as toByteArrayFromBase64} from 'base64-js';
+import {secretbox} from 'tweetnacl';
+
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {
@@ -55,29 +68,82 @@ import {
     hasRecipe,
     removeRecipeFromRuntime
 } from './object-recipes';
-import {createSingleObjectThroughPurePlan, PlanReturnTypeSingle} from './plan';
-import {WriteStorageApi} from './storage';
+import {
+    createSingleObjectThroughImpurePlan,
+    createSingleObjectThroughPurePlan,
+    PlanReturnTypeSingle
+} from './plan';
+import {getAllValues} from './reverse-map-query';
+import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {VERSION_UPDATES} from './storage-base-common';
 import {addEnabledRvMapType, clearRvMapTypes} from './storage-references-handler';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {getObjectByIdHash} from './storage-versioned-objects';
-import {initStorage} from './system/storage-base';
+import {deriveBinaryKey} from './system/crypto-scrypt';
+import {initStorage, readUTF8TextFile} from './system/storage-base';
 import {calculateIdHashOfObj} from './util/object';
-import {isObject} from './util/type-checks';
+import {isObject, isString} from './util/type-checks';
 
 const MessageBus = createMessageBus('instance');
 
-let INSTANCE: undefined | Instance;
-let OWNER: undefined | Person | PersonId;
+let instanceName: undefined | string;
+let instanceIdHash: undefined | SHA256IdHash<Instance>;
 
 /**
  * @static
- * @returns {string|undefined} Returns the `name` property of the
- * {@link INSTANCE|INSTANCE object} of the currently active instance, or `undefined` if the
- * instance has not been initialized yet
+ * @returns {string|undefined} Returns the `name`property of the {@link Instance} object of the
+ * currently active instance, or `undefined` if the instance has not been initialized yet
  */
 export function getInstanceName(): void | string {
-    return INSTANCE === undefined ? INSTANCE : INSTANCE.name;
+    return instanceName;
+}
+
+/**
+ * @static
+ * @returns {SHA256IdHash<Instance>|undefined} Returns the ID hash of the instance
+ */
+export function getInstanceIdHash(): void | SHA256IdHash<Instance> {
+    return instanceIdHash;
+}
+
+/**
+ * Look for the (one and only) PersonKey object for the given owner Person ID. We only need
+ * the hash and not the object itself. The hash leads to the file in the "private" storage
+ * area holding the secret key encrypted using the "secret".
+ * We attempt to decrypt this file using the secret given to us. We don't actually use any of
+ * the public or secret keys of the owner - merely decrypting the secret key *is* the
+ * authentication. That works because TweetNaCl's  "secretbox" includes authentication. That
+ * means we don't need to check the decrypted result for validity any more.
+ * @private
+ * @param {string} secret
+ * @param {SHA256IdHash<Person>} owner
+ * @returns {Promise<void>}
+ */
+async function authenticateOwner(secret: string, owner: SHA256IdHash<Person>): Promise<void> {
+    const personKeyLink = await getAllValues(owner, true, 'Keys');
+
+    // Instance creation is the only place where a PersonKey object is created for the owner. If
+    // there is none instance creation failed, if there are more somebody manually created
+    // another one of managed to run instance initialization somehow. In any case, this is
+    // completely unexpected and needs to be dealt with manually.
+    if (personKeyLink.length !== 1) {
+        throw createError('IN-AUTH1', {owner, nr: personKeyLink.length});
+    }
+
+    const encryptedKey = toByteArrayFromBase64(
+        await readUTF8TextFile(`${personKeyLink[0].toHash}.owner.encrypt`, 'private')
+    );
+
+    const salt = encryptedKey.slice(0, secretbox.nonceLength);
+    const encryptedSecretKey = encryptedKey.slice(secretbox.nonceLength);
+    const derivedKey = await deriveBinaryKey(secret, salt, secretbox.keyLength);
+    const secretKey = secretbox.open(encryptedSecretKey, salt, derivedKey);
+
+    if (secretKey === null) {
+        throw createError('IN-AUTH2', {owner});
+    }
+
+    MessageBus.send('log', `Instance owner ${owner} successfully authenticated`);
 }
 
 /**
@@ -92,31 +158,31 @@ export function getInstanceName(): void | string {
  * @static
  * @async
  * @param {InstanceOptions} options - A mandatory object with options properties
- * @returns {Promise<INSTANCE>} Returns the Instance object
+ * @returns {Promise<instanceName>} Returns the Instance object
  */
 export async function initInstance({
+    name,
     email,
     secret,
-    instanceName,
+    ownerName,
     wipeStorage = false,
     directory,
     nHashCharsForSubDirs = 0,
-    recipes = [],
-    enabledReverseMapTypes
+    initialRecipes = [],
+    initiallyEnabledReverseMapTypes
 }: InstanceOptions): Promise<Instance> {
     // Our architecture is set up so that one Javascript runtime environment can run one
     // instance. It is not possible to have two different ONE instances in the same Javascript
-    // environment. Each instance has its own storage space.
-    if (INSTANCE !== undefined) {
-        throw createError('IN-INIT1', {iName: INSTANCE.name});
+    // environment. Each instance has its own storage space identified by the Instance ID hash.
+    if (instanceName !== undefined) {
+        throw createError('IN-INIT1', {iName: instanceName});
     }
 
-    MessageBus.send('log', `Initializing ${instanceName}`);
+    if (!isString(secret) || secret === '') {
+        throw createError('IN-INIT2', {iName: name});
+    }
 
-    OWNER = {
-        type: 'Person',
-        email
-    } as const;
+    MessageBus.send('log', `Initializing ${name}`);
 
     // Catch-22: We need the Instance ID hash to initialize storage - but we cannot call the
     // Instance object creating instance-updater that would return that hash until after storage
@@ -126,45 +192,50 @@ export async function initInstance({
     // especially given that instance-updater doesn't do the calculation itself but it happens
     // implicitly further down the call stack when it tries to load already existing owner and
     // instance objects.
-    const instanceIdHash = await calculateIdHashOfObj({
+    instanceIdHash = await calculateIdHashOfObj({
         type: 'Instance',
-        name: instanceName,
-        owner: await calculateIdHashOfObj(OWNER)
+        name,
+        owner: await calculateIdHashOfObj({type: 'Person', email})
     });
 
     await initStorage(instanceIdHash, wipeStorage, directory, nHashCharsForSubDirs);
 
+    let instance: undefined | VersionedObjectResult<Instance>;
+
     try {
-        ({obj: INSTANCE} = await getObjectByIdHash(instanceIdHash, 'Instance'));
+        instance = await getObjectByIdHash(instanceIdHash, 'Instance');
+        await authenticateOwner(secret, instance.obj.owner);
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;
         }
 
-        ({obj: INSTANCE} = await createSingleObjectThroughPurePlan(
+        // Why impure-Plan function:
+        // 1. "recipes" and "enabledReverseMapTypes" would alter an existing object (of there
+        //    was one)
+        // 2. Since there is no existing Instance object we can skip the search for an already
+        //    existing Plan because there is guaranteed not to be one, so calling the impure
+        //    Plan function saves time
+        instance = await createSingleObjectThroughImpurePlan(
+            {module: '@one/instance-creator'},
             {
-                module: '@one/instance-updater',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
-            },
-            instanceName,
-            OWNER,
-            recipes,
-            [], // Modules left empty because we cannot create the code CLOBs yet
-            enabledReverseMapTypes
-        ));
+                name,
+                email,
+                secret,
+                ownerName,
+                initialRecipes,
+                initiallyEnabledReverseMapTypes
+            }
+        );
     }
 
-    INSTANCE.enabledReverseMapTypes.forEach((props, type) => addEnabledRvMapType(type, props));
-
-    // Load all registered recipes so that the instance from here on understands ONE objects of
-    // those types
-    // Add the recipes (if any) to the runtime so that they are available in this runtime.
-    // This will throw an error if there is a problem with a Recipe object.
-    (await Promise.all((INSTANCE.recipe || []).map(hash => getObjectWithType(hash, 'Recipe'))))
+    (await Promise.all((instance.obj.recipe || []).map(hash => getObjectWithType(hash, 'Recipe'))))
         .filter(recipe => !hasRecipe(recipe.name))
         .map(recipe => addRecipeToRuntime(recipe));
 
-    return INSTANCE;
+    instance.obj.enabledReverseMapTypes.forEach((props, type) => addEnabledRvMapType(type, props));
+
+    return instance.obj;
 }
 
 /**
@@ -234,10 +305,6 @@ export async function registerRecipes(
     recipes: Recipe[],
     WriteAPI?: WriteStorageApi
 ): Promise<PlanReturnTypeSingle<'@one/instance-updater'>> {
-    if (!INSTANCE || !INSTANCE.recipe) {
-        throw createError('IN-RRCP1');
-    }
-
     // Add the recipes (if any) to the runtime so that they are available in this runtime.
     // This will throw an error if there is a problem with a Recipe object.
     recipes.filter(recipe => !hasRecipe(recipe.name)).forEach(addRecipeToRuntime);
@@ -256,9 +323,7 @@ export async function registerRecipes(
             module: '@one/instance-updater',
             versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
         },
-        INSTANCE.name,
-        OWNER,
-        recipes
+        {recipes}
     );
 }
 
@@ -273,6 +338,7 @@ export function closeInstance(): void {
     // Core recipes that must not be deleted are skipped (removeRecipeFromRuntime() returns
     // false), return values (boolean, indicating recipe removal/failure) are ignored
     getKnownTypes().forEach(type => removeRecipeFromRuntime(type));
-    INSTANCE = undefined;
+    instanceName = undefined;
+    instanceIdHash = undefined;
     clearRvMapTypes();
 }

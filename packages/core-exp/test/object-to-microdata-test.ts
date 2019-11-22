@@ -409,11 +409,6 @@ describe('Object to Microdata conversion tests', () => {
             owner: 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' as SHA256IdHash<
                 Person
             >,
-            publicKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
-            // secretKey: 'tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24=',
-            publicSignKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
-            // secretSignKey:
-            // 'tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24tFJlOxr/clQDTVNetoEcub8HDHce7hPmgAV8jSwO+24==',
             module: [],
             recipe: [],
             enabledReverseMapTypes: new Map()
@@ -426,8 +421,6 @@ describe('Object to Microdata conversion tests', () => {
                 ' href="cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d">' +
                 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' +
                 '</a>' +
-                '<span itemprop="publicKey">pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=</span>' +
-                '<span itemprop="publicSignKey">pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=</span>' +
                 '<span itemprop="enabledReverseMapTypes">[]</span>' +
                 '</span>'
         );

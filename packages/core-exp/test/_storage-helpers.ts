@@ -1,6 +1,6 @@
 /* eslint-disable no-console, @typescript-eslint/no-var-requires, @typescript-eslint/no-use-before-define,global-require */
 
-import {AnyObject, Instance, Module, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import {AnyObject, Instance, Module, SHA256Hash} from '@OneCoreTypes';
 import {closeInstance, initInstance} from '../lib/instance';
 import {
     createSingleObjectThroughPurePlan,
@@ -150,32 +150,43 @@ export function createCodeModule(
     );
 }
 
+export interface StorageHelpersInitOpts {
+    email?: string;
+    secret?: string;
+    name?: string;
+    dbKey?: string;
+    addTypes?: boolean;
+    deleteDb?: boolean;
+}
+
 /**
  * @param {string} email
- * @param {string} instanceName
- * @param {string} dbKey
- * @param {boolean} addTypes
- * @param {boolean} deleteDb
+ * @param {object} [options={}]
+ * @param {string} [options.name]
+ * @param {string} [options.dbKey]
+ * @param {boolean} [options.addTypes]
+ * @param {boolean} [options.deleteDb]
  * @returns {Promise<Instance>}
  */
-export async function init(
-    email: string = 'test@test.com',
-    instanceName: string = 'test',
-    dbKey: string = defaultDbName,
-    addTypes: boolean = true,
-    deleteDb: boolean = true
-): Promise<Instance> {
+export async function init({
+    email = 'test@test.com',
+    secret = 'SECRET PASSWORD',
+    name = 'test',
+    dbKey = defaultDbName,
+    addTypes = true,
+    deleteDb = true
+}: StorageHelpersInitOpts = {}): Promise<Instance> {
     if (deleteDb) {
         await module.exports.deleteTestDB(dbKey);
     }
 
     const instanceObj = await initInstance({
+        name,
         email,
-        secret: '',
-        instanceName,
-        directory: isBrowser ? dbKey : 'test/' + dbKey,
+        secret,
         wipeStorage: deleteDb,
-        enabledReverseMapTypes: new Map([
+        directory: isBrowser ? dbKey : 'test/' + dbKey,
+        initiallyEnabledReverseMapTypes: new Map([
             ['OneTest$Email', null],
             ['OneTest$ReferenceTest', null],
             ['Plan', null]
@@ -193,8 +204,8 @@ export async function init(
  * @param {string} type
  * @returns {Promise<SHA256Hash[]>}
  */
-export async function getAllFileHashesOfType(type: string): Promise<SHA256Hash<OneObjectTypes>[]> {
+export async function getAllFileHashesOfType(type: string): Promise<SHA256Hash[]> {
     const hashes = await StorageBase.listAllObjectHashes();
     const types = await Promise.all(hashes.map(StorageBase.getFileType));
-    return hashes.filter((_hash, index) => types[index] === type) as SHA256Hash<OneObjectTypes>[];
+    return hashes.filter((_hash, index) => types[index] === type) as SHA256Hash[];
 }

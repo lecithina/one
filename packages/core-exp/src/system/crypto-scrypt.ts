@@ -32,3 +32,18 @@ export function scrypt(
 ): Promise<Uint8Array> {
     return Promise.reject(createError('DUMMY'));
 }
+
+/**
+ * @static
+ * @param {string} _secret
+ * @param {Uint8Array} _salt
+ * @param {number} [_len=32]
+ * @returns {Promise<Uint8Array>}
+ */
+export function deriveBinaryKey(
+    _secret: string,
+    _salt: Uint8Array,
+    _len = 32
+): Promise<Uint8Array> {
+    return Promise.reject(createError('DUMMY'));
+}

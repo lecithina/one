@@ -52,11 +52,11 @@ async function init(): Promise<void> {
 
     Conf = getConfiguration();
 
-    await StorageHelpers.init(
-        Conf.bob.initialDataObj.email,
-        Conf.bob.initialDataObj.instanceName,
-        Conf.bob.initialDataObj.directory
-    );
+    await StorageHelpers.init({
+        email: Conf.bob.initialDataObj.email,
+        name: Conf.bob.initialDataObj.instanceName,
+        dbKey: Conf.bob.initialDataObj.directory
+    });
 
     // need to store both users for the authentication to work
     await createManyObjectsThroughPurePlan(

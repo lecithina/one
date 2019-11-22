@@ -37,8 +37,6 @@ async function fn(WriteStorage) {
     type: 'Instance',
     name: 'Instance Name',
     owner: p1.idHash,
-    publicKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
-    publicSignKey: 'pzFRt1223RFxRiM52bISwqb6k542fqmc+4Ec+IMaBj8=',
     recipe: [],
     module: [],
     enabledReverseMapTypes: new Map()

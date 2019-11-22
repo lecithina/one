@@ -29,6 +29,7 @@ declare function scryptJs(
 // @ts-ignore
 // eslint-disable-next-line no-redeclare
 import scryptJs from 'scrypt-js';
+import {TextEncoder} from 'util';
 
 /**
  * Uses https://github.com/ricmoo/scrypt-js
@@ -55,4 +56,21 @@ export async function scrypt(
     progressCb: (progress: number) => void = () => {}
 ): Promise<Uint8Array> {
     return await scryptJs(password, salt, N, r, p, dkLen, progressCb);
+}
+
+/**
+ * @static
+ * @param {string} secret
+ * @param {Uint8Array} salt
+ * @param {number} [len=32]
+ * @returns {Promise<Uint8Array>}
+ */
+export async function deriveBinaryKey(
+    secret: string,
+    salt: Uint8Array,
+    len = 32
+): Promise<Uint8Array> {
+    const encoder = new TextEncoder();
+    const binSecret = encoder.encode(secret);
+    return await scrypt(binSecret, salt, 1024, 8, 1, len);
 }

@@ -68,8 +68,12 @@ const ERRORS = {
     'ID-CO1':
         'Argument is an array but creation of multiple objects requires spreading; argument: $objs',
 
+    'IN-AUTH1':
+        'Authentication of owner $owner failed because there should be exactly one ' +
+        '"Keys" object, but we found $nr',
+    'IN-AUTH2': 'Authentication failed for owner with ID $owner',
     'IN-INIT1': 'Instance "$iName" is already active',
-    'IN-RRCP1': 'Initialize instance first',
+    'IN-INIT2': 'Instance "$iName" initialization aborted: no "secret" is given',
 
     'INU-CRO1': 'Expected Array of Module objects: $modules',
 
