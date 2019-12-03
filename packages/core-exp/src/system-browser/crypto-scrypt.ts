@@ -22,7 +22,7 @@ declare function scryptJs(
     r: number,
     p: number,
     dklen: number,
-    callback: (progress: number) => void
+    callback?: (progress: number) => void
 ): Promise<Uint8Array>;
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-ignore
@@ -53,7 +53,7 @@ export async function scrypt(
     r: number = 8,
     p: number = 1,
     dkLen: number = 32,
-    progressCb: (progress: number) => void = () => {}
+    progressCb?: (progress: number) => void
 ): Promise<Uint8Array> {
     return await scryptJs(password, salt, N, r, p, dkLen, progressCb);
 }

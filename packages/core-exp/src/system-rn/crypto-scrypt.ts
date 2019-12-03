@@ -68,6 +68,6 @@ export function deriveBinaryKey(
     _salt: Uint8Array,
     _len = 32
 ): Promise<Uint8Array> {
-    // TODO Convert "secret" to Uint8Array and call scrypt
+    // TODO Convert "secret" to Uint8Array (or number[] here in React Native) and call scrypt
     return Promise.reject(createError('TODO'));
 }
