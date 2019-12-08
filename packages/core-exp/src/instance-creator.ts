@@ -54,12 +54,12 @@ async function writePrivateKey(
     key: Uint8Array,
     filename: string
 ): Promise<FileCreationStatus> {
-    const salt = randomBytes(secretbox.nonceLength);
-    const derivedKey = await deriveBinaryKey(secret, salt, secretbox.keyLength);
-    const encrypted = secretbox(key, salt, derivedKey);
+    const nonce = randomBytes(secretbox.nonceLength);
+    const derivedKey = await deriveBinaryKey(secret, nonce, secretbox.keyLength);
+    const encrypted = secretbox(key, nonce, derivedKey);
     const encryptedKey = new Uint8Array(secretbox.nonceLength + encrypted.byteLength);
-    encryptedKey.set(salt, 0);
-    encryptedKey.set(encrypted, salt.byteLength);
+    encryptedKey.set(nonce, 0);
+    encryptedKey.set(encrypted, nonce.byteLength);
     return await writeUTF8TextFile(fromByteArrayToBase64(encryptedKey), filename, 'private');
 }
 

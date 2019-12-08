@@ -55,12 +55,10 @@ export interface InstanceOptions {
     initiallyEnabledReverseMapTypes?: Map<OneObjectTypeNames, null | Set<string>>;
 }
 
-import {Instance, OneObjectTypeNames, Person, Recipe, SHA256IdHash} from '@OneCoreTypes';
-
-import {toByteArray as toByteArrayFromBase64} from 'base64-js';
-import {secretbox} from 'tweetnacl';
+import {Instance, OneObjectTypeNames, Recipe, SHA256IdHash} from '@OneCoreTypes';
 
 import {createError} from './errors';
+import {authenticateOwner} from './instance-crypto';
 import {createMessageBus} from './message-bus';
 import {
     addRecipeToRuntime,
@@ -73,14 +71,12 @@ import {
     createSingleObjectThroughPurePlan,
     PlanReturnTypeSingle
 } from './plan';
-import {getAllValues} from './reverse-map-query';
 import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {VERSION_UPDATES} from './storage-base-common';
 import {addEnabledRvMapType, clearRvMapTypes} from './storage-references-handler';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {getObjectByIdHash} from './storage-versioned-objects';
-import {deriveBinaryKey} from './system/crypto-scrypt';
-import {initStorage, readUTF8TextFile} from './system/storage-base';
+import {initStorage} from './system/storage-base';
 import {calculateIdHashOfObj} from './util/object';
 import {isObject, isString} from './util/type-checks';
 
@@ -104,46 +100,6 @@ export function getInstanceName(): void | string {
  */
 export function getInstanceIdHash(): void | SHA256IdHash<Instance> {
     return instanceIdHash;
-}
-
-/**
- * Look for the (one and only) PersonKey object for the given owner Person ID. We only need
- * the hash and not the object itself. The hash leads to the file in the "private" storage
- * area holding the secret key encrypted using the "secret".
- * We attempt to decrypt this file using the secret given to us. We don't actually use any of
- * the public or secret keys of the owner - merely decrypting the secret key *is* the
- * authentication. That works because TweetNaCl's  "secretbox" includes authentication. That
- * means we don't need to check the decrypted result for validity any more.
- * @private
- * @param {string} secret
- * @param {SHA256IdHash<Person>} owner
- * @returns {Promise<void>}
- */
-async function authenticateOwner(secret: string, owner: SHA256IdHash<Person>): Promise<void> {
-    const personKeyLink = await getAllValues(owner, true, 'Keys');
-
-    // Instance creation is the only place where a PersonKey object is created for the owner. If
-    // there is none instance creation failed, if there are more somebody manually created
-    // another one of managed to run instance initialization somehow. In any case, this is
-    // completely unexpected and needs to be dealt with manually.
-    if (personKeyLink.length !== 1) {
-        throw createError('IN-AUTH1', {owner, nr: personKeyLink.length});
-    }
-
-    const encryptedKey = toByteArrayFromBase64(
-        await readUTF8TextFile(`${personKeyLink[0].toHash}.owner.encrypt`, 'private')
-    );
-
-    const salt = encryptedKey.slice(0, secretbox.nonceLength);
-    const encryptedSecretKey = encryptedKey.slice(secretbox.nonceLength);
-    const derivedKey = await deriveBinaryKey(secret, salt, secretbox.keyLength);
-    const secretKey = secretbox.open(encryptedSecretKey, salt, derivedKey);
-
-    if (secretKey === null) {
-        throw createError('IN-AUTH2', {owner});
-    }
-
-    MessageBus.send('log', `Instance owner ${owner} successfully authenticated`);
 }
 
 /**

@@ -1,0 +1,200 @@
+/**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2018
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * This module contains crypto functions based on the {@link Instance} and the {@link Person} of
+ * the instance owner. During runtime it will hold the decrypted secret key of the instance
+ * owner. It exports functions to use the owner's secret key to enc- and to decrypt messages.
+ * The secret key remains private within this module.
+ * @module
+ */
+
+import {Person, SHA256IdHash} from '@OneCoreTypes';
+
+import {toByteArray as toByteArrayFromBase64} from 'base64-js';
+import {randomBytes, secretbox} from 'tweetnacl';
+
+import {createError} from './errors';
+import {createMessageBus} from './message-bus';
+import {getAllValues} from './reverse-map-query';
+import {deriveBinaryKey} from './system/crypto-scrypt';
+import {readUTF8TextFile} from './system/storage-base';
+
+const MessageBus = createMessageBus('instance-crypto');
+
+/**
+ * This key should never be exposed so that PROGRAMMERS don't do something bad with it. This
+ * guards against coding errors from people e.g. saving or transmitting or otherwise exposing
+ * the key in code somehow - it is not meant as a runtime security feature (anyone able to read
+ * RAM can get it no matter in which module or scope it is "hidden", here it is "private" at
+ * least for other JS code).
+ *
+ * The value is set to the owner's secret key only after authenticateOwner() was able to
+ * authenticate the owner by using a secret to decrypt the stored encrypted secret key.
+ * @private
+ * @type {null|Uint8Array}
+ */
+let secretEncryptionKey: null | Uint8Array = null;
+
+/**
+ * Same as {@link secretEncryptionKey} but for the secret signature key.
+ * @private
+ * @type {null|Uint8Array}
+ */
+let secretSignKey: null | Uint8Array = null;
+
+/**
+ * Converts a UTF-8 JavaScript string to a binary view Uint8Array
+ * @static
+ * @param {string} s
+ * @returns {Uint8Array}
+ */
+export function stringToUint8Array(s: string): Uint8Array {
+    const encoder = new TextEncoder();
+    return encoder.encode(s);
+}
+
+/**
+ * Converts a binary view Uint8Array to a UTF-8 JavaScript string
+ * @static
+ * @param {ArrayBuffer|Uint8Array} buf
+ * @returns {string}
+ */
+export function Uint8ArrayToString(buf: ArrayBuffer | Uint8Array): string {
+    const decoder = new TextDecoder();
+    return decoder.decode(buf);
+}
+
+/**
+ * Helper function for owner authentication to bundle handling of the decryption of both the owner's
+ * encrypted secret encryption key and the encrypted secret signature key. They are stored in
+ * files encrypted using a key derived from a "secret" (string).
+ * @private
+ * @param {string} secret
+ * @param {string} filename
+ * @returns {Promise<Uint8Array>}
+ */
+async function decryptSecretKey(secret: string, filename: string): Promise<Uint8Array | null> {
+    const encryptedBase64Key = await readUTF8TextFile(filename, 'private');
+    const nonceAndencryptedKey = toByteArrayFromBase64(encryptedBase64Key);
+
+    const nonce = nonceAndencryptedKey.slice(0, secretbox.nonceLength);
+    const encryptedSecretKey = nonceAndencryptedKey.slice(secretbox.nonceLength);
+    const derivedKey = await deriveBinaryKey(secret, nonce, secretbox.keyLength);
+
+    return secretbox.open(encryptedSecretKey, nonce, derivedKey);
+}
+
+/**
+ * Look for the (one and only) PersonKey object for the given owner Person ID. We only need
+ * the hash and not the object itself. The hash leads to the file in the "private" storage
+ * area holding the secret key encrypted using the "secret".
+ * We attempt to decrypt this file using the secret given to us. We don't actually use any of
+ * the public or secret keys of the owner - merely decrypting the secret key *is* the
+ * authentication. That works because TweetNaCl's  encrypted box format includes authentication.
+ * That means we don't need to check the decrypted result for validity any more.
+ * @static
+ * @param {string} secret - The secret used to encrypt the secret encryption as well as the
+ * secret signature keys of the owner to be able to decrypt those files
+ * @param {SHA256IdHash<Person>} owner - The ID of the owner of the instance
+ * @returns {Promise<void>}
+ */
+export async function authenticateOwner(
+    secret: string,
+    owner: SHA256IdHash<Person>
+): Promise<void> {
+    const personKeyLink = await getAllValues(owner, true, 'Keys');
+
+    // Instance creation is the only place where a PersonKey object is created for the owner. If
+    // there is none instance creation failed, if there are more somebody manually created
+    // another one of managed to run instance initialization somehow. In any case, this is
+    // completely unexpected and needs to be dealt with manually.
+    if (personKeyLink.length !== 1) {
+        throw createError('IN-AUTH1', {owner, nr: personKeyLink.length});
+    }
+
+    [secretEncryptionKey, secretSignKey] = await Promise.all([
+        decryptSecretKey(secret, `${personKeyLink[0].toHash}.owner.encrypt`),
+        decryptSecretKey(secret, `${personKeyLink[0].toHash}.owner.sign`)
+    ]);
+
+    if (secretEncryptionKey === null || secretSignKey === null) {
+        throw createError('IN-AUTH2', {owner});
+    }
+
+    MessageBus.send('log', `Instance owner ${owner} successfully authenticated`);
+}
+
+/**
+ * Encrypts a binary Uint8Array buffer with the instance owner's secret key. The message can be
+ * decrypted by others using the public key of the owner.
+ * @static
+ * @param {ArrayBuffer} msg
+ * @returns {Uint8Array} Returns a Uint8Array buffer with the nonce value and the encrypted message
+ */
+export function encryptBufferWithOwnerKey(msg: Uint8Array): Uint8Array {
+    if (secretEncryptionKey === null) {
+        throw createError('IN-EBUF1');
+    }
+
+    const nonce = randomBytes(secretbox.nonceLength);
+    const encryptedMsg = secretbox(msg, nonce, secretEncryptionKey);
+    const encryptedNonceAndMsg = new Uint8Array(secretbox.nonceLength + encryptedMsg.byteLength);
+    encryptedNonceAndMsg.set(nonce, 0);
+    encryptedNonceAndMsg.set(encryptedMsg, nonce.byteLength);
+
+    return encryptedNonceAndMsg;
+}
+
+/**
+ * Decrypts a binary Uint8Array buffer with the instance owner's secret key. The message was
+ * encrypted by others using the public key of the owner.
+ * @static
+ * @param {ArrayBuffer} encryptedBox
+ * @returns {Uint8Array|null} Returns a Uint8Array buffer with the decrypted message, or `null`
+ * if the message could not be decrypted
+ */
+export function decryptBufferWithOwnerKey(encryptedBox: Uint8Array): Uint8Array | null {
+    if (secretEncryptionKey === null) {
+        throw createError('IN-DBUF1');
+    }
+
+    return secretbox.open(
+        encryptedBox.slice(secretbox.nonceLength),
+        encryptedBox.slice(0, secretbox.nonceLength),
+        secretEncryptionKey
+    );
+}
+
+/**
+ * Encrypts a string with the instance owner's secret key, after converting the string to a
+ * Uint8Array. The (binary) message can be decrypted by others using the public key of the owner.
+ * @static
+ * @param {string} msg
+ * @returns {Uint8Array} Returns a Uint8Array buffer with the nonce value and the encrypted message
+ */
+export function encryptStringWithOwnerKey(msg: string): Uint8Array {
+    return encryptBufferWithOwnerKey(stringToUint8Array(msg));
+}
+
+/**
+ * Decrypts a binary Uint8Array buffer with the instance owner's secret key. The message was
+ * a string (or so we presume) encrypted by others using the public key of the owner.
+ * @static
+ * @param {ArrayBuffer} encryptedBox
+ * @returns {string|null} Returns a Uint8Array buffer with the decrypted message, or `null`
+ * if the message could not be decrypted
+ */
+export function decryptStringWithOwnerKey(encryptedBox: Uint8Array): string | null {
+    const decrypted = decryptBufferWithOwnerKey(encryptedBox);
+
+    if (decrypted === null) {
+        return decrypted;
+    }
+
+    return Uint8ArrayToString(decrypted);
+}
