@@ -286,7 +286,8 @@ const ERRORS = {
         'objectHash: $objectHash',
 
     'WSP-ESV': 'Key "$key" value $value ("$typeofValue") is not allowed',
-    'WSP-CRWS1': 'Mandatory parameter "WriteStorage" is missing',
+    'WSP-CRWS1': 'Mandatory parameter "WriteStorage" is missing or does not have a function ' +
+        '"createFileWriteStream"; value: $WriteStorage',
     'WSP-CRWS2': 'There are no services for channel $channel',
     'WSP-CRWS3': 'There are no services for channel $channel',
     'WSP-CRWS4': 'There are no services for channel $channel',
