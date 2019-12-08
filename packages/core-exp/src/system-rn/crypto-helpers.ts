@@ -86,7 +86,7 @@ export function createRandomString(length: number = 64, hex: boolean = false): P
             arr[i] = CHARS.charCodeAt(v % n);
         }
 
-        resolve(new TextDecoder('utf-8').decode(arr));
+        resolve(new TextDecoder().decode(arr));
     });
 }
 
