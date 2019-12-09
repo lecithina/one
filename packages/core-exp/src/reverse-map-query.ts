@@ -80,7 +80,10 @@ export interface HashAndIdHashAndTimestamp<
 
 import {
     HashTypes,
-    OneObjectTypes,
+    OneObjectInterfaces,
+    OneObjectTypeNames,
+    OneVersionedObjectInterfaces,
+    OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
     SHA256Hash,
     SHA256IdHash
@@ -119,11 +122,11 @@ import {getNthVersionMapEntry} from './version-map-query';
  * hashes (undefined for unversioned object hashes) of objects referencing the object(s) the
  * reverse map is for. If the map file does not exist an empty array is returned.
  */
-export function getAllValues<T extends OneObjectTypes>(
+export function getAllValues<T extends OneObjectTypeNames>(
     fromHash: SHA256Hash<HashTypes> | SHA256IdHash,
     fromHashIsIdHash: boolean,
-    toType: T['type']
-): Promise<ReverseMapEntry<T>[]> {
+    toType: T
+): Promise<ReverseMapEntry<OneObjectInterfaces[T]>[]> {
     const mapName = `${fromHash}.${fromHashIsIdHash ? 'I' : 'H'}.${toType}`;
 
     return serializeWithType('ReverseMap ' + mapName, async () => {
@@ -164,9 +167,9 @@ export function getAllValues<T extends OneObjectTypes>(
                     ([actualFromHash, toIdHash, toHash]) =>
                         ({
                             fromHash: ensureHash(actualFromHash),
-                            toHash: ensureHash<T>(toHash),
+                            toHash: ensureHash<OneObjectInterfaces[T]>(toHash),
                             toIdHash: toIdHash === '' ? undefined : ensureIdHash(toIdHash)
-                        } as ReverseMapEntry<T>)
+                        } as ReverseMapEntry<OneObjectInterfaces[T]>)
                 )
         );
     });
@@ -284,19 +287,19 @@ async function filterNonCurrentLinks<T extends OneVersionedObjectTypes>(
  * @throws {Error} Throws an error if the given 2nd parameter `toType` is not a versioned object
  * type (only versioned objects can have a "most current" version)
  */
-export async function getAllValuesLinkingMostCurrent<T extends OneVersionedObjectTypes>(
+export async function getAllValuesLinkingMostCurrent<T extends OneVersionedObjectTypeNames>(
     fromHash: SHA256Hash<HashTypes> | SHA256IdHash,
     fromHashIsIdHash: boolean,
-    toType: T['type'],
+    toType: T,
     createdAfter?: number
-): Promise<HashAndIdHashAndTimestamp<T>[]> {
+): Promise<HashAndIdHashAndTimestamp<OneVersionedObjectInterfaces[T]>[]> {
     if (!isVersionedObjectType(toType)) {
         throw createError('RMQ-AVMC1', {fromHash, toType});
     }
 
     const values = await getAllValues<T>(fromHash, fromHashIsIdHash, toType);
 
-    return await filterNonCurrentLinks<T>(values, createdAfter);
+    return await filterNonCurrentLinks<OneObjectInterfaces[T]>(values, createdAfter);
 }
 
 /**
@@ -325,11 +328,11 @@ export async function getAllValuesLinkingMostCurrent<T extends OneVersionedObjec
  * map for an unversioned object). The values are arrays of pairs of {@link ReverseMapEntry}
  * objects.
  */
-export function getAllEntries<T extends OneObjectTypes>(
+export function getAllEntries<T extends OneObjectTypeNames>(
     fromHash: SHA256Hash<HashTypes> | SHA256IdHash,
     fromHashIsIdHash: boolean,
-    toType: T['type']
-): Promise<Map<SHA256Hash<HashTypes>, ReverseMapEntry<T>[]>> {
+    toType: T
+): Promise<Map<SHA256Hash<HashTypes>, ReverseMapEntry<OneObjectInterfaces[T]>[]>> {
     const mapName = `${fromHash}.${fromHashIsIdHash ? 'I' : 'H'}.${toType}`;
 
     return serializeWithType('ReverseMap ' + mapName, async () => {
@@ -351,7 +354,7 @@ export function getAllEntries<T extends OneObjectTypes>(
 
         const from1HashToNTargets = createArrayValueMap<
             SHA256Hash<HashTypes>,
-            ReverseMapEntry<T>
+            ReverseMapEntry<OneObjectInterfaces[T]>
         >();
 
         mapData
@@ -369,9 +372,10 @@ export function getAllEntries<T extends OneObjectTypes>(
                 // the function.
                 from1HashToNTargets.add(actualFromHash, {
                     fromHash: actualFromHash,
-                    toHash: ensureHash<T>(toHash),
-                    toIdHash: toIdHash === '' ? undefined : ensureHash<T>(toIdHash)
-                } as ReverseMapEntry<T>);
+                    toHash: ensureHash<OneObjectInterfaces[T]>(toHash),
+                    toIdHash:
+                        toIdHash === '' ? undefined : ensureHash<OneObjectInterfaces[T]>(toIdHash)
+                } as ReverseMapEntry<OneObjectInterfaces[T]>);
             });
 
         return from1HashToNTargets.mapObj;
