@@ -385,9 +385,9 @@ export async function exists(
  * @static
  * @returns {Promise<SHA256Hash[]>}
  */
-export function listAllObjectHashes(): Promise<SHA256Hash<HashTypes>[]> {
+export function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>>> {
     return new Promise((resolve, _reject) => {
-        resolve(readdir() as SHA256Hash<HashTypes>[]);
+        resolve(readdir() as Array<SHA256Hash<HashTypes>>);
     });
 }
 

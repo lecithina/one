@@ -185,7 +185,7 @@ export async function exists(
  * @async
  * @returns {Promise<SHA256Hash[]>}
  */
-export async function listAllObjectHashes(): Promise<SHA256Hash<HashTypes>[]> {
+export async function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>>> {
     throw createError('DUMMY');
 }
 

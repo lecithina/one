@@ -37,7 +37,7 @@ export interface LoadModule {
     exports: unknown;
     // The concrete Module (and with it the code CLOB code file) for the name
     hash?: SHA256Hash<Module>;
-    moduleDependencies: SHA256Hash<Module>[];
+    moduleDependencies: Array<SHA256Hash<Module>>;
     namedDependencies: string[];
 }
 
@@ -254,7 +254,7 @@ async function loadModuleFromOneStorage(name: string): Promise<LoadModule> {
 
             return accumulator;
         },
-        [] as SHA256Hash<Module>[] // Can be empty => needs initial value
+        [] as Array<SHA256Hash<Module>> // Can be empty => needs initial value
     );
 
     const namedDependencies = dependencies.reduce(

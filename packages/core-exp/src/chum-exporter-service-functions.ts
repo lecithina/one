@@ -370,7 +370,7 @@ export function createSendObjectFn(
  * @returns {function(SHA256Hash[])} Returns a function that handles ACKNOWLEDGE requests
  */
 export function createAcknowledgeFn(
-    onAcknowledgeMsg: (hashes: SHA256Hash<HashTypes>[]) => void
+    onAcknowledgeMsg: (hashes: Array<SHA256Hash<HashTypes>>) => void
 ): AcknowledgeFn {
     return (data: unknown): void => {
         MessageBus.send('log', 'ACKNOWLEDGE: ' + JSON.stringify(data));

@@ -54,7 +54,7 @@ export const ORDERED_BY = {
  * @static
  * @type {Recipe[]}
  */
-export const CORE_RECIPES: ReadonlyArray<Recipe> = [
+export const CORE_RECIPES: readonly Recipe[] = [
     {
         type: 'Recipe',
         name: 'Access',

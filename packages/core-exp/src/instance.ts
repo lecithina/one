@@ -51,7 +51,7 @@ export interface InstanceOptions {
     wipeStorage?: boolean;
     directory?: string;
     nHashCharsForSubDirs?: number;
-    initialRecipes?: ReadonlyArray<Recipe>;
+    initialRecipes?: readonly Recipe[];
     initiallyEnabledReverseMapTypes?: Map<OneObjectTypeNames, null | Set<string>>;
 }
 

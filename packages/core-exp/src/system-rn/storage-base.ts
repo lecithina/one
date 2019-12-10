@@ -374,8 +374,8 @@ export async function exists(
  * @async
  * @returns {Promise<SHA256Hash[]>}
  */
-export async function listAllObjectHashes(): Promise<SHA256Hash<HashTypes>[]> {
-    return (await ls(STORAGE_DIR.objects)) as SHA256Hash<HashTypes>[];
+export async function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>>> {
+    return (await ls(STORAGE_DIR.objects)) as Array<SHA256Hash<HashTypes>>;
 }
 
 /**

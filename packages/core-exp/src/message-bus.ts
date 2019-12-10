@@ -178,7 +178,7 @@ function remove(type: string, fn: MessageHandlerCb): void {
  * @param {...*} [messages]
  * @returns {undefined}
  */
-function send(src: string, type: string, ...messages: ReadonlyArray<unknown>): void {
+function send(src: string, type: string, ...messages: readonly unknown[]): void {
     const callbacks: MessageHandlerCb[] = [];
 
     // Notify listeners that want to be notified of this event only if it comes from the

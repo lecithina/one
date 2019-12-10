@@ -153,7 +153,7 @@ export function createStopIteratorError(): StopIteratorError {
  * true`, otherwise there may be many hashes for each ID hash.
  */
 async function getHashesForIdHashes(
-    idHashes: ReadonlyArray<SHA256IdHash>,
+    idHashes: readonly SHA256IdHash[],
     idObjectsLatestOnly: boolean = false
 ): Promise<HashAndIdHashAndTimestamp[]> {
     return idObjectsLatestOnly
@@ -198,7 +198,7 @@ async function getHashesForIdHashes(
  */
 async function walk(
     hash: SHA256Hash,
-    path: ReadonlyArray<SHA256Hash>,
+    path: readonly SHA256Hash[],
     cb: (param: IteratorCbParam) => void | Promise<void>,
     {
         idObjectsLatestOnly = false,

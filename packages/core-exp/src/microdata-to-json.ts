@@ -202,7 +202,7 @@ function parseArray(
  */
 function parseNestedData(
     html: string,
-    rules: ReadonlyArray<RecipeRule>,
+    rules: readonly RecipeRule[],
     position: number,
     itemprop: string
 ): ValueAndPosition<undefined | string> {
@@ -281,7 +281,7 @@ function parseNestedData(
 function parseData(
     html: string,
     position: number,
-    rules: ReadonlyArray<RecipeRule>
+    rules: readonly RecipeRule[]
 ): ValueAndPosition<string> {
     // The object that hangs at the "data" property of a "OneObject" object, holding the actual
     // values, here in JSON format.

@@ -126,7 +126,7 @@ export function getAllValues<T extends OneObjectTypeNames>(
     fromHash: SHA256Hash<HashTypes> | SHA256IdHash,
     fromHashIsIdHash: boolean,
     toType: T
-): Promise<ReverseMapEntry<OneObjectInterfaces[T]>[]> {
+): Promise<Array<ReverseMapEntry<OneObjectInterfaces[T]>>> {
     const mapName = `${fromHash}.${fromHashIsIdHash ? 'I' : 'H'}.${toType}`;
 
     return serializeWithType('ReverseMap ' + mapName, async () => {
@@ -190,9 +190,9 @@ export function getAllValues<T extends OneObjectTypeNames>(
  * there will be only and exactly one concrete object hash for any given ID hash.
  */
 async function filterNonCurrentLinks<T extends OneVersionedObjectTypes>(
-    values: ReverseMapEntry<T>[],
+    values: Array<ReverseMapEntry<T>>,
     createdAfter: number = 0
-): Promise<HashAndIdHashAndTimestamp<T>[]> {
+): Promise<Array<HashAndIdHashAndTimestamp<T>>> {
     // STEP 1 -- Preparation: Transform the array of reverse map entries to get a Map
 
     // This Map is used to group reverse map entries by ID hash. Key: An ID hash, Value: Set of
@@ -247,7 +247,7 @@ async function filterNonCurrentLinks<T extends OneVersionedObjectTypes>(
 
     // Filter all reverse map entries for ID hashes where that ID object's latest version does
     // not link to the object the current reverse map is for.
-    return rawResults.filter(Boolean) as HashAndIdHashAndTimestamp<T>[];
+    return rawResults.filter(Boolean) as Array<HashAndIdHashAndTimestamp<T>>;
 }
 
 /**
@@ -292,7 +292,7 @@ export async function getAllValuesLinkingMostCurrent<T extends OneVersionedObjec
     fromHashIsIdHash: boolean,
     toType: T,
     createdAfter?: number
-): Promise<HashAndIdHashAndTimestamp<OneVersionedObjectInterfaces[T]>[]> {
+): Promise<Array<HashAndIdHashAndTimestamp<OneVersionedObjectInterfaces[T]>>> {
     if (!isVersionedObjectType(toType)) {
         throw createError('RMQ-AVMC1', {fromHash, toType});
     }
@@ -332,7 +332,7 @@ export function getAllEntries<T extends OneObjectTypeNames>(
     fromHash: SHA256Hash<HashTypes> | SHA256IdHash,
     fromHashIsIdHash: boolean,
     toType: T
-): Promise<Map<SHA256Hash<HashTypes>, ReverseMapEntry<OneObjectInterfaces[T]>[]>> {
+): Promise<Map<SHA256Hash<HashTypes>, Array<ReverseMapEntry<OneObjectInterfaces[T]>>>> {
     const mapName = `${fromHash}.${fromHashIsIdHash ? 'I' : 'H'}.${toType}`;
 
     return serializeWithType('ReverseMap ' + mapName, async () => {

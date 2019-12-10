@@ -45,7 +45,7 @@ import {createError} from '../errors';
  * @returns {NamesAndLinks}
  */
 function findAllNamesAndLinks(
-    rules: ReadonlyArray<RecipeRule>,
+    rules: readonly RecipeRule[],
     names: Map<string, RecipeRule> = new Map(),
     links: Set<RecipeRule> = new Set()
 ): NamesAndLinks {
@@ -89,7 +89,7 @@ function findAllNamesAndLinks(
  * @throws {Error} Throws a Error a) if there are multiple rules using the same name, or
  * b) if there is no rule of the name given in a link
  */
-export function findAllLinkedRules(rules: ReadonlyArray<RecipeRule>): Map<RecipeRule, RecipeRule> {
+export function findAllLinkedRules(rules: readonly RecipeRule[]): Map<RecipeRule, RecipeRule> {
     const {names, links} = findAllNamesAndLinks(rules);
 
     const namedLinks: Map<RecipeRule, RecipeRule> = new Map();

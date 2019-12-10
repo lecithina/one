@@ -57,7 +57,7 @@ export async function isAccessObjectForPerson(
  */
 export async function findForGroup(
     groupIdHash: SHA256IdHash
-): Promise<HashAndIdHashAndTimestamp<Access | IdAccess>[]> {
+): Promise<Array<HashAndIdHashAndTimestamp<Access | IdAccess>>> {
     return concatArrays(
         await getAllValuesLinkingMostCurrent(groupIdHash, true, 'Access'),
         await getAllValuesLinkingMostCurrent(groupIdHash, true, 'AccessMutable'),

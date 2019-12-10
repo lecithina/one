@@ -91,7 +91,7 @@ const RESUME_THRESHOLD = 50;
  * that sends an ACCESSIBLE_OBJECTS_EVENT message
  */
 function createSendAccessibleObjectsEventFn(
-    wsSend: (type: number, ...args: ReadonlyArray<unknown>) => Promise<unknown>,
+    wsSend: (type: number, ...args: readonly unknown[]) => Promise<unknown>,
     activeSendPromises: Set<Promise<unknown>>
 ): AccessibleObjectsEventFn {
     return async (data: AccessibleObjectsEventData): Promise<void> => {

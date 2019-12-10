@@ -53,7 +53,7 @@ import {createError} from './errors';
  */
 export async function createObjects(
     WriteStorage: WriteStorageApi,
-    ...objects: ReadonlyArray<OneObjectTypes>
+    ...objects: readonly OneObjectTypes[]
 ): Promise<AnyObjectCreation[]> {
     if (objects.length === 1 && Array.isArray(objects[0])) {
         // This happens when this is called with an array argument without spreading it. Instead

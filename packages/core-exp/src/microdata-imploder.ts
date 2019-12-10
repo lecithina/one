@@ -256,7 +256,7 @@ function createGetFile(
 function createMapFn(objType: OneObjectTypeNames, getFile: GetFileFn): MapFn {
     return async (
         itemprop: string,
-        values: ReadonlyArray<ImploderSectionWithReference>
+        values: readonly ImploderSectionWithReference[]
     ): Promise<ImploderSectionWithMicrodata> => {
         const rule = getRecipe(objType).rule.find(r => r.itemprop === itemprop);
 

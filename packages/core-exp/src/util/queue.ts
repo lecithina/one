@@ -30,7 +30,7 @@
  */
 export interface SimpleQueue<T> {
     enqueue: (item: T) => void;
-    enqueueN: (items: ReadonlyArray<T>) => void;
+    enqueueN: (items: readonly T[]) => void;
     dequeue: () => T;
     dequeueN: (count: number) => T[];
     size: () => number;
@@ -112,7 +112,7 @@ export function createSimpleQueue<T>(): SimpleQueue<T> {
         count += 1;
     }
 
-    function enqueueN(data: ReadonlyArray<T>): void {
+    function enqueueN(data: readonly T[]): void {
         data.forEach(enqueue);
     }
 

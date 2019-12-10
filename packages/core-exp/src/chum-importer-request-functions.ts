@@ -40,7 +40,7 @@ export interface ImporterRequestFunctions {
     sendAccessibleObjectsEventsRequest: (
         options?: AccessibleObjectsRequestOptions
     ) => Promise<void>;
-    sendAcknowledgement: (ackHashes: SHA256Hash<HashTypes>[]) => Promise<void>;
+    sendAcknowledgement: (ackHashes: Array<SHA256Hash<HashTypes>>) => Promise<void>;
     sendAuthenticationRequest: (
         personIdHash: SHA256IdHash<Person>,
         personPasswordHash: SHA256Hash<any>
@@ -49,7 +49,7 @@ export interface ImporterRequestFunctions {
     getCLOB: (hash: SHA256Hash<CLOB>) => Promise<FileCreation<CLOB>>;
     getObject: <T extends OneObjectTypes>(
         hash: SHA256Hash<T>,
-        hashesForIdReferences: null | SHA256Hash<OneVersionedObjectTypes>[]
+        hashesForIdReferences: null | Array<SHA256Hash<OneVersionedObjectTypes>>
     ) => Promise<AnyObjectCreation<T>>;
     getRecipe: (type: string) => Promise<VersionedObjectResult<Recipe>>;
 }
@@ -195,7 +195,7 @@ export function createRequestFunctions(
      */
     async function waitForDependencies(
         obj: Readonly<OneObjectTypes>,
-        hashesForIdReferences: null | SHA256Hash<OneVersionedObjectTypes>[]
+        hashesForIdReferences: null | Array<SHA256Hash<OneVersionedObjectTypes>>
     ): Promise<void> {
         // Find all hash links in the object. We will wait until they have been stored before we
         // store the current object, in order to guarantee that the tree below this object
@@ -297,7 +297,7 @@ export function createRequestFunctions(
      */
     async function sendGetObjectRequest<T extends OneObjectTypes>(
         hash: SHA256Hash<T>,
-        hashesForIdReferences: null | SHA256Hash<OneVersionedObjectTypes>[]
+        hashesForIdReferences: null | Array<SHA256Hash<OneVersionedObjectTypes>>
     ): Promise<AnyObjectCreation<T>> {
         const microdata = await wsSend(MESSAGE_TYPES.GET_OBJECT, hash);
 
@@ -393,7 +393,7 @@ export function createRequestFunctions(
      * @param {SHA256Hash[]} list
      * @returns {Promise<undefined>}
      */
-    async function sendAcknowledgement(list: SHA256Hash<HashTypes>[]): Promise<void> {
+    async function sendAcknowledgement(list: Array<SHA256Hash<HashTypes>>): Promise<void> {
         const response = await wsSend(MESSAGE_TYPES.ACKNOWLEDGE, list);
 
         // It may seem excessive to check "nothing", but if we get something else this is worth

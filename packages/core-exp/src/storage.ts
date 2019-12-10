@@ -473,8 +473,8 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
 export interface SetAccessParam {
     object?: SHA256Hash;
     id?: SHA256IdHash;
-    person: SHA256IdHash<Person>[];
-    group: SHA256IdHash<Group>[];
+    person: Array<SHA256IdHash<Person>>;
+    group: Array<SHA256IdHash<Group>>;
     mode: SetAccessMode;
 }
 
@@ -538,22 +538,22 @@ export interface WriteStorageApi {
 
     createSingleObjectThroughPureSubPlan<M extends string>(
         planOptions: PlanOptions<M>,
-        ...args: ReadonlyArray<any>
+        ...args: readonly any[]
     ): Promise<PlanReturnTypeSingle<M>>;
 
     createManyObjectsThroughPureSubPlan<M extends string>(
         planOptions: PlanOptions<M>,
-        ...args: ReadonlyArray<any>
+        ...args: readonly any[]
     ): Promise<PlanReturnTypeMany<M>>;
 
     createSingleObjectThroughImpureSubPlan<M extends string>(
         planOptions: PlanOptions<M>,
-        ...args: ReadonlyArray<any>
+        ...args: readonly any[]
     ): Promise<PlanReturnTypeSingle<M>>;
 
     createManyObjectsThroughImpureSubPlan<M extends string>(
         planOptions: PlanOptions<M>,
-        ...args: ReadonlyArray<any>
+        ...args: readonly any[]
     ): Promise<PlanReturnTypeMany<M>>;
 }
 

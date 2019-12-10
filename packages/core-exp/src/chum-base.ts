@@ -58,7 +58,7 @@ export interface AccessibleObjectsRequestOptions {
 export type AccessibleObjectsList = [
     SHA256Hash<HashTypes>,
     OneObjectTypeNames | 'BLOB' | 'CLOB',
-    null | SHA256Hash<HashTypes>[]
+    null | Array<SHA256Hash<HashTypes>>
 ];
 
 /**

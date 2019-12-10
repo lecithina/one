@@ -118,16 +118,16 @@ function actualStringify(
             // WE CANNOT USE Array.prototype.map: map() skips over undefined array items, but
             // JSON.stringify of an array with holes produces "null" for each hole. We MUST use
             // a loop that does not skip undefined array items.
-            for (let i = 0; i < (obj as any[]).length; i++) {
+            for (const item of obj as any[]) {
                 // Each call needs an independent copy of "seenObjects"
                 stringifiedItems.push(
                     actualStringify(
-                        (obj as any[])[i],
+                        item,
                         // BRANCHING: Each item creates a different branch and therefore needs a
                         // copy, otherwise the branches would detect objects in another branch which
                         // are not a circle.
                         // Optimization: The (expensive) clone operation is only needed for objects.
-                        isObject((obj as any[])[i]) ? new Set(seenObjects as Set<unknown>) : null
+                        isObject(item) ? new Set(seenObjects as Set<unknown>) : null
                     )
                 );
             }

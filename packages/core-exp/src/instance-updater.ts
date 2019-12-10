@@ -21,7 +21,7 @@
  */
 export interface InstanceUpdaterOptions {
     recipes: InstanceOptions['initialRecipes'];
-    modules: ReadonlyArray<Module>;
+    modules: readonly Module[];
 }
 
 import {Instance, Module} from '@OneCoreTypes';

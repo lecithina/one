@@ -205,7 +205,7 @@ export function getHashLinkTypeFromRule(rule: RecipeRule): HashLinkType | void {
  * @returns {string} microdata (HTML)
  * @throws {Error}
  */
-function convertBasicType(rule: Readonly<RecipeRule>, values: ReadonlyArray<any>): string {
+function convertBasicType(rule: Readonly<RecipeRule>, values: readonly any[]): string {
     const hashLinkType = getHashLinkTypeFromRule(rule);
 
     return maybeSortAndCreateString(

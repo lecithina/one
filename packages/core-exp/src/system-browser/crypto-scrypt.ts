@@ -16,8 +16,8 @@
 // Source: https://github.com/ricmoo/scrypt-js/blob/master/scrypt.js#L443
 // @types: https://github.com/DefinitelyTyped/DefinitelyTyped/blob/master/types/scrypt-js/index.d.ts
 declare function scryptJs(
-    password: Buffer | ReadonlyArray<number> | Uint8Array,
-    salt: Buffer | ReadonlyArray<number> | Uint8Array,
+    password: Buffer | readonly number[] | Uint8Array,
+    salt: Buffer | readonly number[] | Uint8Array,
     N: number,
     r: number,
     p: number,
