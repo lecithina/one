@@ -15,12 +15,16 @@
 
 import {Person, SHA256IdHash} from '@OneCoreTypes';
 
-import {toByteArray as toByteArrayFromBase64} from 'base64-js';
+import {
+    fromByteArray as fromByteArrayToBase64,
+    toByteArray as toByteArrayFromBase64
+} from 'base64-js';
 import {randomBytes, secretbox} from 'tweetnacl';
 
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {getAllValues} from './reverse-map-query';
+import {getObjectWithType} from './storage-unversioned-objects';
 import {deriveBinaryKey} from './system/crypto-scrypt';
 import {readUTF8TextFile} from './system/storage-base';
 
@@ -40,12 +44,16 @@ const MessageBus = createMessageBus('instance-crypto');
  */
 let secretEncryptionKey: null | Uint8Array = null;
 
+let publicEncryptionKey: null | Uint8Array = null;
+
 /**
  * Same as {@link secretEncryptionKey} but for the secret signature key.
  * @private
  * @type {null|Uint8Array}
  */
 let secretSignKey: null | Uint8Array = null;
+
+let publicSignKey: null | Uint8Array = null;
 
 /**
  * Converts a UTF-8 JavaScript string to a binary view Uint8Array
@@ -67,6 +75,32 @@ export function stringToUint8Array(s: string): Uint8Array {
 export function Uint8ArrayToString(buf: ArrayBuffer | Uint8Array): string {
     const decoder = new TextDecoder();
     return decoder.decode(buf);
+}
+
+/**
+ * Returns the instance's owner's public encryption key in Base64 string format.
+ * @static
+ * @returns {string}
+ */
+export function getPublicEncryptionKeyAsBase64(): string {
+    if (publicEncryptionKey === null) {
+        throw createError('IN-GPEK1');
+    }
+
+    return fromByteArrayToBase64(publicEncryptionKey);
+}
+
+/**
+ * Returns the instance's owner's public signature key in Base64 string format.
+ * @static
+ * @returns {string}
+ */
+export function getPublicSignKeyAsBase64(): string {
+    if (publicSignKey === null) {
+        throw createError('IN-GPSK1');
+    }
+
+    return fromByteArrayToBase64(publicSignKey);
 }
 
 /**
@@ -116,6 +150,10 @@ export async function authenticateOwner(
     if (personKeyLink.length !== 1) {
         throw createError('IN-AUTH1', {owner, nr: personKeyLink.length});
     }
+
+    const pubKeys = await getObjectWithType(personKeyLink[0].toHash, 'Keys');
+    publicEncryptionKey = toByteArrayFromBase64(pubKeys.publicKey);
+    publicSignKey = toByteArrayFromBase64(pubKeys.publicSignKey);
 
     [secretEncryptionKey, secretSignKey] = await Promise.all([
         decryptSecretKey(secret, `${personKeyLink[0].toHash}.owner.encrypt`),
