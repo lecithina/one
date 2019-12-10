@@ -71,5 +71,5 @@ export function createRandomString(length: number = 64, hex: boolean = false): P
  * @returns {Promise<SHA256Hash>}
  */
 export function createRandomSHA256Hash(): Promise<SHA256Hash<any>> {
-    return createRandomString(64, true) as Promise<SHA256Hash<any>>;
+    throw createError('DUMMY');
 }

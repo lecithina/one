@@ -97,7 +97,7 @@ function createSendAccessibleObjectsEventFn(
     return async (data: AccessibleObjectsEventData): Promise<void> => {
         // "timestamp" needs to be sent in any case, but no data and also no "timestamp" does not
         if (data.timestamp === undefined && data.list.length === 0) {
-            return Promise.resolve();
+            return;
         }
 
         const responsePromise = wsSend(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT, data);
@@ -168,14 +168,14 @@ function createWaitForRemoteToCatchUpFn(
     // Assumption: We ALWAYS wait for the next ACK message from the remote. We don't check the
     // current state of the wait-condition, we just assume it tells us to wait at least until
     // the next such message. Every call produces a fresh promise.
-    return (): Promise<void> => {
+    return async (): Promise<void> => {
         if (lastAccessibleObjectsSize < RESUME_THRESHOLD) {
-            return Promise.resolve();
+            return;
         }
 
         const p = createTrackingPromise<void>();
         waitPromises.push(p);
-        return p.promise;
+        return await p.promise;
     };
 }
 
@@ -230,7 +230,7 @@ export function createChumExporterCollector(
      * @param {number} [timestamp]
      * @returns {Promise<undefined>}
      */
-    function sendNow(timestamp?: number): Promise<void> {
+    async function sendNow(timestamp?: number): Promise<void> {
         // Clone and then empty the array
         const copy = Array.from(collectedHashes);
         collectedHashes.length = 0;
@@ -242,7 +242,7 @@ export function createChumExporterCollector(
         // eslint-disable-next-line @typescript-eslint/no-use-before-define
         cancelThrottled();
 
-        return sendAccessibleObjectsEvent({
+        return await sendAccessibleObjectsEvent({
             list: copy,
             timestamp
         });

@@ -158,7 +158,7 @@ async function getHashesForIdHashes(
 ): Promise<HashAndIdHashAndTimestamp[]> {
     return idObjectsLatestOnly
         ? // 1:1 mapping per ID Reference (only latest version is used)
-          Promise.all(
+          await Promise.all(
               idHashes.map(async idHash => {
                   const entry = await getNthVersionMapEntry(idHash);
                   return {

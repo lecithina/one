@@ -110,7 +110,7 @@ import {serializeWithType} from './util/promise';
  * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
  * write (the key/value pair to be added is already present in the map).
  */
-export function createReverseMapOrAppendEntry(
+export async function createReverseMapOrAppendEntry(
     // FROM - This is the target of the reference
     // fromHash is undefined for ID references
     // fromIdHash is undefined for references to unversioned objects, CLOBs, BLOBs
@@ -122,16 +122,16 @@ export function createReverseMapOrAppendEntry(
     toIdHash: SHA256IdHash | '' = ''
 ): Promise<FileCreationStatus> {
     if ((fromHash === undefined && fromIdHash === undefined) || toHash === undefined) {
-        return Promise.reject(createError('RMU-CE1', {fromHash, fromIdHash, toType, toHash}));
+        throw createError('RMU-CE1', {fromHash, fromIdHash, toType, toHash});
     }
 
     if (isVersionedObjectType(toType) && toIdHash === undefined) {
-        return Promise.reject(createError('RMU-CE2', {fromHash, fromIdHash, toType, toHash}));
+        throw createError('RMU-CE2', {fromHash, fromIdHash, toType, toHash});
     }
 
     const mapName = (fromIdHash === undefined ? fromHash + '.H.' : fromIdHash + '.I.') + toType;
 
-    return serializeWithType(
+    return await serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
         // there were two createReverseMapOrAppendEntry() calls one might load the file, then the
@@ -195,7 +195,7 @@ export function createReverseMapOrAppendEntry(
  * @returns {Promise<boolean>} A promise that resolves with `true` if the given entry was
  * removed and with `false` if it could not be found and therefore not be removed.
  */
-export function removeReverseMapEntryAtomic(
+export async function removeReverseMapEntryAtomic(
     // FROM - This is the target of the reference
     // fromHash is undefined for ID references
     // fromIdHash is undefined for references to unversioned objects, CLOBs, BLOBs
@@ -210,12 +210,12 @@ export function removeReverseMapEntryAtomic(
         toHash === undefined ||
         toType === undefined
     ) {
-        return Promise.reject(createError('RMU-CE1', {fromHash, fromIdHash, toType, toHash}));
+        throw createError('RMU-CE1', {fromHash, fromIdHash, toType, toHash});
     }
 
     const mapName = (fromIdHash === undefined ? fromHash + '.H.' : fromIdHash + '.I.') + toType;
 
-    return serializeWithType(
+    return await serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
         // there were two createReverseMapOrAppendEntry() calls one might load the file, then the

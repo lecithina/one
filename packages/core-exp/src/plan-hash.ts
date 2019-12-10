@@ -30,8 +30,8 @@ import {createCryptoHash} from './system/crypto-helpers';
  * @param {Plan} plan
  * @returns {Promise<SHA256Hash>} Hash under which a Plan object is stored
  */
-export function calculatePlanHash(plan: Plan): Promise<SHA256Hash<Plan>> {
-    return createCryptoHash<Plan>(
+export async function calculatePlanHash(plan: Plan): Promise<SHA256Hash<Plan>> {
+    return await createCryptoHash<Plan>(
         '<span itemscope itemtype="http://refin.io/Plan">' +
             // INPUT PARAMETERS
             `<span itemprop="parameters">${plan.parameters}</span>` +

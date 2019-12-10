@@ -42,10 +42,10 @@ export const MICRODATA_START = '<span itemscope itemtype="http://refin.io/';
  * can also be of type {@link OneIdObjectTypes}.
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash
  */
-export function calculateHashOfObj<T extends OneObjectTypes>(obj: T): Promise<SHA256Hash<T>> {
+export async function calculateHashOfObj<T extends OneObjectTypes>(obj: T): Promise<SHA256Hash<T>> {
     // This function will do the Error throwing for us if the object is not a valid ONE object
     const microdata = convertObjToMicrodata(obj);
-    return createCryptoHash<T>(microdata);
+    return await createCryptoHash<T>(microdata);
 }
 
 /**
@@ -59,7 +59,7 @@ export function calculateHashOfObj<T extends OneObjectTypes>(obj: T): Promise<SH
  * object for such an object
  * @returns {Promise<SHA256IdHash>} ID hash of the given versioned ONE object
  */
-export function calculateIdHashOfObj<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
+export async function calculateIdHashOfObj<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
     obj: T
 ): Promise<SHA256IdHash<OneVersionedObjectInterfaces[T['type']]>> {
     // This function will do the Error throwing for us if the object is not a valid ONE object
@@ -69,11 +69,11 @@ export function calculateIdHashOfObj<T extends OneVersionedObjectTypes | OneIdOb
     // don't want SHA256IdHash to use ID objects, since those objects never really exist apart
     // from right here and their interface declarations would mess with the real ones and cause
     // problems.
-    return (createCryptoHash(microdata) as unknown) as Promise<
+    return ((await createCryptoHash(microdata)) as unknown) as SHA256IdHash<
         // Using OneVersionedObjectInterfaces[T['type']] because if we used T directly it would
         // include ID object interfaces, using this construct we always get the non-ID interface of
         // the object type
-        SHA256IdHash<OneVersionedObjectInterfaces[T['type']]>
+        OneVersionedObjectInterfaces[T['type']]
     >;
 }
 
