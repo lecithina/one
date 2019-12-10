@@ -144,7 +144,7 @@ LOG_LEVELS.forEach(level => {
  * @param {Array<*>} messages
  * @returns {undefined}
  */
-function log(type: string, src: string, messages: ReadonlyArray<unknown>): void {
+function log(type: string, src: string, messages: readonly unknown[]): void {
     const level = LOG_LEVELS.includes(type as any) ? type : 'debug';
 
     Log[level](

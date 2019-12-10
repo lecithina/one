@@ -79,9 +79,7 @@ export type GraphIteratorFn = (o: HashAndIdHashAndTimestamp) => Promise<boolean>
  * @param {HashAndIdHashAndTimestamp} hashAndIdHashAndTimestamp
  * @returns {Promise<boolean>} Returns a promise that resolves with `true` or `false`
  */
-export type ProcessAccessObjsDataFn = (
-    o: ReadonlyArray<HashAndIdHashAndTimestamp>
-) => Promise<boolean>;
+export type ProcessAccessObjsDataFn = (o: readonly HashAndIdHashAndTimestamp[]) => Promise<boolean>;
 
 import {HashTypes, OneVersionedObjectTypes, Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {AddHashToCollectionAndWait, createChumExporterCollector} from './chum-exporter-collector';
@@ -273,7 +271,7 @@ function createProcessAccessObjDataFn(
     addIdLinkHashes: (hashes: SHA256IdHash[]) => void,
     idObjectsLatestOnly: boolean
 ): ProcessAccessObjsDataFn {
-    return async (accessObjectData: ReadonlyArray<HashAndIdHashAndTimestamp>): Promise<boolean> => {
+    return async (accessObjectData: readonly HashAndIdHashAndTimestamp[]): Promise<boolean> => {
         const iterateOverAccessibleGraph = createIterateOverAccessibleGraphFn(
             onIteratorObject,
             createdAfter,

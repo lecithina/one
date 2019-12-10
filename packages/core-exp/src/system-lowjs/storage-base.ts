@@ -473,7 +473,7 @@ export function exists(filename: string, type: StorageDirTypes = 'objects'): Pro
  * @static
  * @returns {Promise<SHA256Hash[]>}
  */
-export function listAllObjectHashes(): Promise<SHA256Hash<HashTypes>[]> {
+export function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>>> {
     return new Promise((resolve, reject) => {
         readdir(STORAGE_DIR.objects, (err, files) => {
             if (err) {
@@ -481,7 +481,7 @@ export function listAllObjectHashes(): Promise<SHA256Hash<HashTypes>[]> {
             } else {
                 resolve(
                     // No checks: We assume the storage state to be normal.
-                    files as SHA256Hash<HashTypes>[]
+                    files as Array<SHA256Hash<HashTypes>>
                 );
             }
         });

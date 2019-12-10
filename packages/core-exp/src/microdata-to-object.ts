@@ -455,7 +455,7 @@ export function parseArrayOfValues(rule: RecipeRule, CONTEXT: ParseContext): voi
  * @throws {Error}
  */
 function parseNestedData(
-    rules: ReadonlyArray<RecipeRule>,
+    rules: readonly RecipeRule[],
     itemprop: string,
     CONTEXT: ParseContext
 ): void | AnyObject {
@@ -529,7 +529,7 @@ function parseNestedData(
  */
 export function parseData<K extends OneObjectTypeNames>(
     type: K,
-    rules: ReadonlyArray<RecipeRule>,
+    rules: readonly RecipeRule[],
     CONTEXT: ParseContext
 ): OneObjectInterfaces[K] {
     // The ONE object to add the parsed data to, pre-filled with the "type" property.

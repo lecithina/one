@@ -315,7 +315,7 @@ async function parseArrayOfValues(
 async function parseNestedData(
     WriteStorage: WriteStorageApi,
     html: string,
-    rules: ReadonlyArray<RecipeRule>,
+    rules: readonly RecipeRule[],
     position: number,
     itemprop: string
 ): Promise<ValueAndPosition<undefined | Record<string, any>>> {
@@ -401,7 +401,7 @@ async function parseData(
     type: OneObjectTypeNames,
     html: string,
     position: number,
-    rules: ReadonlyArray<RecipeRule>
+    rules: readonly RecipeRule[]
 ): Promise<ValueAndPosition<OneObjectTypes>> {
     // The ONE object to add the parsed data to, pre-filled with the "type" property.
     const obj: Record<string, any> = {type};
@@ -840,7 +840,7 @@ async function parseObject(
 export async function explode(
     WriteStorage: WriteStorageApi,
     html: string,
-    expectedType: OneObjectTypeNames | '*' | ReadonlyArray<OneObjectTypeNames> = '*'
+    expectedType: OneObjectTypeNames | '*' | readonly OneObjectTypeNames[] = '*'
 ): Promise<AnyObjectCreation> {
     if (html === undefined) {
         throw createError('MEX-PEXPL1');

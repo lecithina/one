@@ -143,7 +143,7 @@ export async function getNthVersionMapEntry<T extends OneVersionedObjectTypes>(
  */
 export function getAllVersionMapEntries<T extends OneVersionedObjectTypes>(
     idHash: SHA256IdHash<T>
-): Promise<VersionMapEntry<T>[]> {
+): Promise<Array<VersionMapEntry<T>>> {
     return serializeWithType('VersionMap ' + idHash, async () => {
         const mapData = await readUTF8TextFile(idHash, 'version-maps');
 

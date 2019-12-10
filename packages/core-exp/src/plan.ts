@@ -62,7 +62,7 @@ export type PlanReturnTypeMany<M extends string> = PlanResultTypes[M]['result'] 
     : PlanResultTypes[M]['result'] extends void
     ? AnyObjectCreation[]
     : PlanResultTypes[M]['result'] extends VersionedObjectResult | UnversionedObjectResult
-    ? PlanResultTypes[M]['result'][]
+    ? Array<PlanResultTypes[M]['result']>
     : never;
 
 /**
@@ -137,7 +137,7 @@ export interface WritersResults {
     objects: ObjectCreationResult[];
     blobs: BlobCreationResult[];
     clobs: ClobCreationResult[];
-    subPlans: SHA256Hash<Plan>[];
+    subPlans: Array<SHA256Hash<Plan>>;
     errors: Error[];
 }
 
@@ -265,7 +265,7 @@ async function collectWriterResults(writers: PlanWritersPromises): Promise<Write
             }
 
             return acc;
-        }, [] as SHA256Hash<Plan>[]),
+        }, [] as Array<SHA256Hash<Plan>>),
 
         errors
     };
@@ -285,7 +285,7 @@ async function createNewPlanResult<M extends string>(
     planOptions: PlanOptions<M>,
     planHash: SHA256Hash<Plan>,
     planObj: Plan,
-    args: ReadonlyArray<any>
+    args: readonly any[]
 ): Promise<PlanResult<M>> {
     const initialPlanObjMicrodata = convertObjToMicrodata(planObj);
     const planStatus = await writeUTF8TextFile(initialPlanObjMicrodata, planHash, 'tmp');
@@ -472,7 +472,7 @@ let counterForPurePlanDummyParam = 0;
 async function buildInitialPlanObj(
     planOptions: PlanOptions,
     pure: boolean,
-    args: ReadonlyArray<unknown>
+    args: readonly unknown[]
 ): Promise<Plan> {
     const planStartTime = Date.now();
 
@@ -552,7 +552,7 @@ function checkPlanParams(planOptions: PlanOptions): void {
  */
 async function createObjectsWithPurePlan<M extends string>(
     planOptions: PlanOptions<M>,
-    args: ReadonlyArray<any>
+    args: readonly any[]
 ): Promise<PlanResult<M>> {
     checkPlanParams(planOptions);
 
@@ -594,7 +594,7 @@ async function createObjectsWithPurePlan<M extends string>(
  */
 async function createObjectsWithImpurePlan<M extends string>(
     planOptions: PlanOptions<M>,
-    args: ReadonlyArray<any>
+    args: readonly any[]
 ): Promise<PlanResult<M>> {
     checkPlanParams(planOptions);
 
@@ -614,7 +614,7 @@ async function createObjectsWithImpurePlan<M extends string>(
  */
 export async function createManyObjectsThroughPurePlan<M extends string>(
     planOptions: PlanOptions<M>,
-    ...args: ReadonlyArray<any>
+    ...args: readonly any[]
 ): Promise<PlanReturnTypeMany<M>> {
     const planResult = await createObjectsWithPurePlan(planOptions, args);
     return planResult.results;
@@ -630,7 +630,7 @@ export async function createManyObjectsThroughPurePlan<M extends string>(
  */
 export async function createSingleObjectThroughPurePlan<M extends string>(
     planOptions: PlanOptions<M>,
-    ...args: ReadonlyArray<any>
+    ...args: readonly any[]
 ): Promise<PlanReturnTypeSingle<M>> {
     const planResult = await createObjectsWithPurePlan(planOptions, args);
 
@@ -651,7 +651,7 @@ export async function createSingleObjectThroughPurePlan<M extends string>(
  */
 export async function createManyObjectsThroughImpurePlan<M extends string>(
     planOptions: PlanOptions<M>,
-    ...args: ReadonlyArray<any>
+    ...args: readonly any[]
 ): Promise<PlanReturnTypeMany<M>> {
     const planResult = await createObjectsWithImpurePlan(planOptions, args);
     return planResult.results;
@@ -667,7 +667,7 @@ export async function createManyObjectsThroughImpurePlan<M extends string>(
  */
 export async function createSingleObjectThroughImpurePlan<M extends string>(
     planOptions: PlanOptions<M>,
-    ...args: ReadonlyArray<any>
+    ...args: readonly any[]
 ): Promise<PlanReturnTypeSingle<M>> {
     const planResult = await createObjectsWithImpurePlan(planOptions, args);
 

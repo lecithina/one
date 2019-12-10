@@ -143,7 +143,7 @@ function createLogSentObjectFn(hashes: SHA256Hash[]): (hash: SHA256Hash) => void
  * @returns {function(SHA256Hash)}
  */
 function createLogSentBlobFn(
-    blobs: SHA256Hash<BLOB | CLOB>[]
+    blobs: Array<SHA256Hash<BLOB | CLOB>>
 ): (hash: SHA256Hash<BLOB | CLOB>) => void {
     return (hash: SHA256Hash<BLOB | CLOB>): void => {
         blobs.push(hash);

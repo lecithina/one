@@ -18,7 +18,7 @@
  */
 export interface StorageObjectsOverview {
     nrFiles: number;
-    unfinishedPlans: SHA256Hash<Plan>[];
+    unfinishedPlans: Array<SHA256Hash<Plan>>;
     typeCounts: Record<string | 'BLOB', number>;
 }
 
@@ -62,7 +62,7 @@ export async function storageObjectsOverview(): Promise<StorageObjectsOverview> 
         // Array "types" was created 1:1 from "allHashes", i.e. we can simply use the current
         // index to see the type for "hash" in that array.
         (_hash, index) => types[index] === 'Plan'
-    ) as SHA256Hash<Plan>[];
+    ) as Array<SHA256Hash<Plan>>;
 
     const planEndObjectExists = await Promise.all(
         planHashes.map(planHash => exists(planHash, 'tmp'))
@@ -77,7 +77,7 @@ export async function storageObjectsOverview(): Promise<StorageObjectsOverview> 
 
             return arr;
         },
-        [] as SHA256Hash<Plan>[] // Can be empty => needs initial value
+        [] as Array<SHA256Hash<Plan>> // Can be empty => needs initial value
     );
 
     return {

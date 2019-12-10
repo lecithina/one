@@ -534,13 +534,13 @@ export async function exists(
  * @async
  * @returns {Promise<SHA256Hash[]>}
  */
-export async function listAllObjectHashes(): Promise<SHA256Hash<HashTypes>[]> {
+export async function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>>> {
     // See the note at the top about the use of .catch()
 
     if (SUB_DIR_LVL === 0) {
         return (await readdir(STORAGE_DIR.objects).catch((err: NodeJS.ErrnoException) => {
             throw createError('SB-LH', err);
-        })) as SHA256Hash<HashTypes>[];
+        })) as Array<SHA256Hash<HashTypes>>;
     }
 
     const subdirs = await readdir(STORAGE_DIR.objects).catch((err: NodeJS.ErrnoException) => {
@@ -555,7 +555,7 @@ export async function listAllObjectHashes(): Promise<SHA256Hash<HashTypes>[]> {
         )
     );
 
-    return flat(files) as SHA256Hash<HashTypes>[];
+    return flat(files) as Array<SHA256Hash<HashTypes>>;
 }
 
 /**

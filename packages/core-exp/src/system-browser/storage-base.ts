@@ -535,7 +535,7 @@ export function exists(filename: string, type: StorageDirTypes = 'objects'): Pro
  * @returns {Promise<SHA256Hash[]>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-export function listAllObjectHashes(): Promise<SHA256Hash<HashTypes>[]> {
+export function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>>> {
     return new Promise((resolve, reject) => {
         const transaction = getDbInstance().transaction('objects');
 
@@ -548,7 +548,7 @@ export function listAllObjectHashes(): Promise<SHA256Hash<HashTypes>[]> {
 
         // For a read task we can resolve from the request's success handler, no need to wait
         // for the transaction's "oncomplete" handler.
-        request.onsuccess = () => resolve(request.result as SHA256Hash<HashTypes>[]);
+        request.onsuccess = () => resolve(request.result as Array<SHA256Hash<HashTypes>>);
     });
 }
 

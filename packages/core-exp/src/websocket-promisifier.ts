@@ -117,7 +117,7 @@ export interface MsgRequestObject {
     // Request type - present only in requests sent to the other party
     type: number;
     // Request data - parameters for the local service function
-    args: undefined | ReadonlyArray<unknown>;
+    args: undefined | readonly unknown[];
     // Used to report stream errors - on the CLIENT that requested the stream. Our errors are
     // reported in response objects, but streams are special: They require the continued
     // cooperation of sender and receiver. For all other requests we don't care if the client
@@ -489,7 +489,7 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
     // an error or because it is shut down, so that we don't leave promises hanging.
     const requests: Map<number, [PromiseResolveCb<any>, PromiseRejectCb]> = new Map();
 
-    function sendFn(type: number, ...args: ReadonlyArray<unknown>): Promise<unknown> {
+    function send(type: number, ...args: readonly unknown[]): Promise<unknown> {
         return new Promise((resolve, reject) => {
             if (ws === undefined) {
                 return reject(
@@ -520,6 +520,15 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
                 );
             }
 
+            // Always >0 because "0" is the initial message sent by connect(), and there is no
+            // open websocket (ws) before that. So a collision of the initial value of
+            // requestsSentTotal of 0 with that hard-coded-as-request-ID-of-0 initial request
+            // with the first request here is not possible.
+            // Ideally that would follow from the code without having to laboriously follow the
+            // sequence of events at runtime, but either we would have to initialize the
+            // statistics to 1, which might raise eyebrows of anyone looking at that value
+            // before connect() was called, or we add an additional variable. I went with the
+            // "write a very long comment" solution :-)
             const requestId = statistics.requestsSentTotal;
 
             statistics.requestsSentTotal += 1;

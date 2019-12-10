@@ -438,7 +438,7 @@ function ensureRecipeRule(
     if (/[<>.\s]+/.test(thing.itemprop)) {
         // Very basic check: We only guard against HTML-breaking characters "<", ">", whitespace
         // and ".". The dot is used in some pieces of code to express a path to an itemprop
-        // through a nested object, where it is used to seperate the itemprops of each level.
+        // through a nested object, where it is used to separate the itemprops of each level.
         throw createError('UTC-ERECI8', {index});
     }
 
@@ -600,7 +600,7 @@ function ensureRecipeRule(
  * @param {RecipeRule[]} rules
  * @returns {undefined}
  */
-function checkItempropsForDuplicates(rules: ReadonlyArray<RecipeRule>): void {
+function checkItempropsForDuplicates(rules: readonly RecipeRule[]): void {
     const seen: Set<string> = new Set();
 
     // No need to consider possible rule inheritance since this iterates over every single rule
@@ -677,9 +677,9 @@ export function ensureRecipeObj(thing: unknown): Recipe {
  * @throws {Error} Throws a Error when the given data is not an array of (only) SHA-256
  * hashes
  */
-export function ensureArrayOfSHA256Hash(thing: unknown): SHA256Hash<HashTypes>[] {
+export function ensureArrayOfSHA256Hash(thing: unknown): Array<SHA256Hash<HashTypes>> {
     if (Array.isArray(thing) && thing.every(item => isHash(item))) {
-        return thing as SHA256Hash<HashTypes>[];
+        return thing as Array<SHA256Hash<HashTypes>>;
     }
 
     throw createError('UTC-AHASH', {thing});

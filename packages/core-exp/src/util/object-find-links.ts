@@ -38,8 +38,8 @@
 export interface LinkedObjectsHashList {
     references: SHA256Hash[];
     idReferences: SHA256IdHash[];
-    blobs: SHA256Hash<BLOB>[];
-    clobs: SHA256Hash<CLOB>[];
+    blobs: Array<SHA256Hash<BLOB>>;
+    clobs: Array<SHA256Hash<CLOB>>;
 }
 
 /**
@@ -65,10 +65,10 @@ export interface LinkedObjectsHashList {
  * @property {Array<{itemprop:string,hash:SHA256Hash<'CLOB'>}>} clobs
  */
 export interface LinkedObjectsHashAndItempropList {
-    references: {itemprop: string; hash: SHA256Hash}[];
-    idReferences: {itemprop: string; hash: SHA256IdHash}[];
-    blobs: {itemprop: string; hash: SHA256Hash<BLOB>}[];
-    clobs: {itemprop: string; hash: SHA256Hash<CLOB>}[];
+    references: Array<{itemprop: string; hash: SHA256Hash}>;
+    idReferences: Array<{itemprop: string; hash: SHA256IdHash}>;
+    blobs: Array<{itemprop: string; hash: SHA256Hash<BLOB>}>;
+    clobs: Array<{itemprop: string; hash: SHA256Hash<CLOB>}>;
 }
 
 /**
@@ -116,7 +116,7 @@ function concatPropString(parent: string, prop: string): string {
  */
 function iterateObjectUsingRecipe(
     obj: Readonly<Record<string, any>>,
-    rules: ReadonlyArray<RecipeRule>,
+    rules: readonly RecipeRule[],
     collectorFn: CollectorFn,
     parent: string = ''
 ): void {

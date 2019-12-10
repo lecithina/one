@@ -412,7 +412,7 @@ export function flat<T>(arr: ReadonlyArray<T[] | T>, depth: number = 1): T[] {
  * @param {T[]} array - An array potentially with duplicate items
  * @returns {T[]} Returns a new array without duplicate entries
  */
-export function uniqueArrayFromArray<T>(array: ReadonlyArray<T>): T[] {
+export function uniqueArrayFromArray<T>(array: readonly T[]): T[] {
     return array.filter((item, index, arr) => arr.indexOf(item) === index);
 }
 
@@ -423,25 +423,25 @@ export function uniqueArrayFromArray<T>(array: ReadonlyArray<T>): T[] {
 export function concatArrays<T1, T2>(
     array1: T1[] | T1 | undefined | void | null,
     array2: T2[] | T2 | undefined | void | null
-): (T1 | T2)[];
+): Array<T1 | T2>;
 export function concatArrays<T1, T2, T3>(
     array1: T1[] | T1 | undefined | void | null,
     array2: T2[] | T2 | undefined | void | null,
     array3: T3[] | T3 | undefined | void | null
-): (T1 | T2 | T3)[];
+): Array<T1 | T2 | T3>;
 export function concatArrays<T1, T2, T3, T4>(
     array1: T1[] | T1 | undefined | void | null,
     array2: T2[] | T2 | undefined | void | null,
     array3: T3[] | T3 | undefined | void | null,
     array4: T4[] | T4 | undefined | void | null
-): (T1 | T2 | T3 | T4)[];
+): Array<T1 | T2 | T3 | T4>;
 export function concatArrays<T1, T2, T3, T4, T5>(
     array1: T1[] | T1 | undefined | void | null,
     array2: T2[] | T2 | undefined | void | null,
     array3: T3[] | T3 | undefined | void | null,
     array4: T4[] | T4 | undefined | void | null,
     array5: T5[] | T5 | undefined | void | null
-): (T1 | T2 | T3 | T4 | T5)[];
+): Array<T1 | T2 | T3 | T4 | T5>;
 export function concatArrays<T1, T2, T3, T4, T5, T6>(
     array1: T1[] | T1 | undefined | void | null,
     array2: T2[] | T2 | undefined | void | null,
@@ -449,7 +449,7 @@ export function concatArrays<T1, T2, T3, T4, T5, T6>(
     array4: T4[] | T4 | undefined | void | null,
     array5: T5[] | T5 | undefined | void | null,
     array6: T6[] | T6 | undefined | void | null
-): (T1 | T2 | T3 | T4 | T5 | T6)[];
+): Array<T1 | T2 | T3 | T4 | T5 | T6>;
 
 /**
  * Spreading into a new array using `[...arr1, ...ar2]` syntax still is unreliable. Example:
@@ -461,7 +461,7 @@ export function concatArrays<T1, T2, T3, T4, T5, T6>(
  * into one new array (in the given order)
  * @returns {T[]}
  */
-export function concatArrays<T>(...arrays: (T[] | T | undefined | void | null)[]): T[] {
+export function concatArrays<T>(...arrays: Array<T[] | T | undefined | void | null>): T[] {
     return Array.prototype.concat.apply(
         [],
         arrays.filter(arr => arr !== undefined && arr !== null)
@@ -482,7 +482,7 @@ export function concatArrays<T>(...arrays: (T[] | T | undefined | void | null)[]
  */
 export function memoize<T extends AnyFunction>(
     fn: T,
-    keyFunc: (arr: ReadonlyArray<unknown>) => unknown = args => args[0]
+    keyFunc: (arr: readonly unknown[]) => unknown = args => args[0]
 ): T {
     const cache: Map<unknown, ReturnType<T>> = new Map();
 

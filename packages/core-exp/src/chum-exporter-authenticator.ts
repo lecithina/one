@@ -15,7 +15,7 @@
  * the remote side has authenticated itself.
  * @typedef {object} ChumOnAuthenticatedOpts
  */
-export type ChumOnAuthenticatedOpts = {
+export interface ChumOnAuthenticatedOpts {
     WebsocketObj: WebsocketPromisifierAPI;
     exporterTracker: TrackingPromiseObj<void>;
     authenticationTracker: TrackingPromiseObj<SHA256IdHash<Person>>;
@@ -25,7 +25,7 @@ export type ChumOnAuthenticatedOpts = {
     logSentBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
     logError: (error: Error) => void;
     localKeepRunningSetting: boolean;
-};
+}
 
 import {AnyFunction, BLOB, CLOB, HashTypes, Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {MESSAGE_TYPES} from './chum-base';
@@ -129,7 +129,7 @@ export function createOnAuthenticatedFn({
             onAckSubscribers.add(fn);
         }
 
-        function onAcknowledgeMsg(hashesAcknowledgedByRemote: SHA256Hash<HashTypes>[]): void {
+        function onAcknowledgeMsg(hashesAcknowledgedByRemote: Array<SHA256Hash<HashTypes>>): void {
             MessageBus.send(
                 'log',
                 'onAcknowledgeMsg: [' + hashesAcknowledgedByRemote.join(',') + ']'

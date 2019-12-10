@@ -70,11 +70,11 @@ export function createPlanStorageAPI(
     checkPlanParams: (opt: PlanOptions) => void,
     createObjectsWithPurePlan: <M extends string>(
         opt: PlanOptions<M>,
-        args: ReadonlyArray<any>
+        args: readonly any[]
     ) => Promise<PlanResult<M>>,
     createObjectsWithImpurePlan: <M extends string>(
         opt: PlanOptions<M>,
-        args: ReadonlyArray<any>
+        args: readonly any[]
     ) => Promise<PlanResult<M>>
 ): PlanStorageApiAndWriters {
     // Containers to collect all promises for the respective object type writers created by the
@@ -126,10 +126,10 @@ export function createPlanStorageAPI(
 
     function createSingleObjectFn<M extends string>(
         pure: boolean
-    ): (opt: PlanOptions<M>, ...args: ReadonlyArray<any>) => Promise<PlanReturnTypeSingle<M>> {
+    ): (opt: PlanOptions<M>, ...args: readonly any[]) => Promise<PlanReturnTypeSingle<M>> {
         return async (
             planOptions: PlanOptions<M>,
-            ...args: ReadonlyArray<any>
+            ...args: readonly any[]
         ): Promise<PlanReturnTypeSingle<M>> => {
             checkPlanParams(planOptions);
 
@@ -152,10 +152,10 @@ export function createPlanStorageAPI(
 
     function createManyObjectsFn<M extends string>(
         pure: boolean
-    ): (opt: PlanOptions<M>, ...args: ReadonlyArray<any>) => Promise<PlanReturnTypeMany<M>> {
+    ): (opt: PlanOptions<M>, ...args: readonly any[]) => Promise<PlanReturnTypeMany<M>> {
         return async (
             planOptions: PlanOptions<M>,
-            ...args: ReadonlyArray<any>
+            ...args: readonly any[]
         ): Promise<PlanReturnTypeMany<M>> => {
             checkPlanParams(planOptions);
 
