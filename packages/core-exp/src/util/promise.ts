@@ -257,7 +257,6 @@ function serialize<T>(...functions: Array<(...args: any[]) => Promise<T>>): Prom
     // rejected promises here has nothing to do with what goes on where those promises are
     // actually created and used, which is why we insert the catch() only here, internally. The
     // promises returned by the serializer remain uncaught!
-    // TODO if the while() does nothing, do they?
     p = p.catch((err: Error) => err);
 
     while (functions.length > 0) {
@@ -396,8 +395,8 @@ export async function serializeWithType<T>(
  * @param {Array<Promise<T>>} promises - An array of Promise objects
  * @returns {Promise<AllSettled<T>>}
  */
-export function allSettled<T>(promises: Iterable<Promise<T>>): Promise<Array<AllSettled<T>>> {
-    return Promise.all(
+export async function allSettled<T>(promises: Iterable<Promise<T>>): Promise<Array<AllSettled<T>>> {
+    return await Promise.all(
         // Array.isArray refinement loses the array's type
         // TypeScript issue https://github.com/microsoft/TypeScript/issues/32497
         (Array.isArray(promises) ? promises : [...promises]).map((promise: Promise<T>) =>
@@ -435,7 +434,7 @@ async function retryFn<T>(
         if (retries > 0) {
             MessageBus.send('debug', 'Retries left: ' + String(retries), err);
             await wait(delay * delayMultiplier);
-            return retryFn(fn, delay * delayMultiplier, delayMultiplier, retries - 1);
+            return await retryFn(fn, delay * delayMultiplier, delayMultiplier, retries - 1);
         }
 
         throw err;

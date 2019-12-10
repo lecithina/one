@@ -251,8 +251,8 @@ function createIterateOverAccessibleGraphFn(
         };
 
         return accessObj.type === 'IdAccess'
-            ? iterateGraphFromAllVersionsOfIdObject(accessObj.id, collector, options)
-            : iterateGraphFromObject(accessObj.object, collector, options);
+            ? await iterateGraphFromAllVersionsOfIdObject(accessObj.id, collector, options)
+            : await iterateGraphFromObject(accessObj.object, collector, options);
     };
 }
 

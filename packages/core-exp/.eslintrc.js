@@ -79,6 +79,7 @@ module.exports = {
             }
         ],
         '@typescript-eslint/no-use-before-define': 'off',
+        '@typescript-eslint/return-await': ['off', 'always'],
         '@typescript-eslint/unbound-method': 'off',
 
         // Disallow async functions which have no await expression

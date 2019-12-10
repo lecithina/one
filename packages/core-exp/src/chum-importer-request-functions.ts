@@ -117,7 +117,7 @@ export function createRequestFunctions(
         return ((
             hash: SHA256Hash<HashTypes>,
             ...otherArgs
-        ): Promise<AnyObjectCreation | FileCreation<any>> => {
+        ): Promise<AnyObjectCreation | FileCreation<BLOB | CLOB>> => {
             let transfer = objectTransfers.get(hash);
 
             if (transfer === undefined) {
@@ -137,18 +137,37 @@ export function createRequestFunctions(
     }
 
     /**
+     * Used by waitForDependencies()
      * A promise created when a dependency (hash) neither exists locally, nor has a request to
      * retrieve it from the remote exporter been made yet. It is resolved when that request is made.
      * @private
-     * @param {SHA256Hash} hash
-     * @returns {TrackingPromiseObj<Promise<AnyObjectCreation|FileCreation>>}
+     * @param {SHA256Hash<HashTypes>} hash
+     * @returns {Promise<undefined|AnyObjectCreation|FileCreation<BLOB|CLOB>>}
      */
-    function createWaitingPromise(
+    async function getOrCreateTransferPromise(
         hash: SHA256Hash<HashTypes>
-    ): TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation<any>>> {
-        const p = createTrackingPromise<Promise<AnyObjectCreation | FileCreation<any>>>();
+    ): Promise<undefined | AnyObjectCreation | FileCreation<BLOB | CLOB>> {
+        const transfer = objectTransfers.get(hash);
+
+        if (transfer !== undefined) {
+            return transfer;
+        }
+
+        if (await exists(hash)) {
+            return;
+        }
+
+        const awaitedTransfer = awaitedTransfers.get(hash);
+
+        // TODO - later EDIT: I forgot why I added "TODO" here... let this be a lesson, ALWAYS
+        //  write a text!
+        if (awaitedTransfer !== undefined) {
+            return awaitedTransfer.promise;
+        }
+
+        const p = createTrackingPromise<Promise<AnyObjectCreation | FileCreation<BLOB | CLOB>>>();
         awaitedTransfers.set(hash, p);
-        return p;
+        return p.promise;
     }
 
     /**
@@ -192,26 +211,7 @@ export function createRequestFunctions(
                 // Sent by the remote exporter: the concrete object hashes that ID references in
                 // the object let us access (if any, empty array if there are no ID references)
                 hashesForIdReferences
-            ).map(async hash => {
-                const transfer = objectTransfers.get(hash);
-
-                if (transfer !== undefined) {
-                    return transfer;
-                }
-
-                if (await exists(hash)) {
-                    return;
-                }
-
-                const awaitedTransfer = awaitedTransfers.get(hash);
-
-                // TODO
-                if (awaitedTransfer !== undefined) {
-                    return awaitedTransfer.promise;
-                }
-
-                return createWaitingPromise(hash).promise;
-            })
+            ).map(hash => getOrCreateTransferPromise(hash))
         );
     }
 
@@ -383,8 +383,8 @@ export function createRequestFunctions(
      * @param {SHA256Hash} hash
      * @returns {Promise<FileCreation>}
      */
-    function sendGetClobRequest(hash: SHA256Hash<CLOB>): Promise<FileCreation<CLOB>> {
-        return sendGetBlobRequest(hash, true);
+    async function sendGetClobRequest(hash: SHA256Hash<CLOB>): Promise<FileCreation<CLOB>> {
+        return await sendGetBlobRequest(hash, true);
     }
 
     /**
