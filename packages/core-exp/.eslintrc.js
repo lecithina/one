@@ -3,9 +3,11 @@ module.exports = {
     // eslint recommended defaults can be found in [INSTALL_DIR]/eslint/conf/eslint.json
     extends: [
         'eslint:recommended',
+        'plugin:@typescript-eslint/eslint-recommended',
         'plugin:@typescript-eslint/recommended',
         'plugin:@typescript-eslint/recommended-requiring-type-checking',
-        'plugin:@typescript-eslint/eslint-recommended'
+        'prettier',
+        'prettier/@typescript-eslint'
     ],
     parser: '@typescript-eslint/parser',
     parserOptions: {
@@ -19,7 +21,7 @@ module.exports = {
         node: true,
         browser: true
     },
-    plugins: ['@typescript-eslint', 'jsdoc'],
+    plugins: ['@typescript-eslint', 'jsdoc','prettier'],
     rules: {
         'jsdoc/check-alignment': 'error',
         'jsdoc/check-examples': 'off',
@@ -48,9 +50,13 @@ module.exports = {
         'jsdoc/require-returns': 'error',
         'jsdoc/valid-types': 'error',
 
+        '@typescript-eslint/array-type': ['error', {default: 'array-simple'}],
+        "@typescript-eslint/brace-style": ['error', '1tbs', {allowSingleLine: false}],
         '@typescript-eslint/camelcase': ['error', {properties: 'never'}],
+        '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
+        'func-call-spacing': 'off',
+        '@typescript-eslint/func-call-spacing': ['error'],
         '@typescript-eslint/no-extra-parens': 'off', // 'all',{'nestedBinaryExpressions': false}
-        '@typescript-eslint/array-type': 'off',
         '@typescript-eslint/consistent-type-assertions': 'off',
         '@typescript-eslint/explicit-function-return-type': [
             'error',
@@ -79,7 +85,12 @@ module.exports = {
             }
         ],
         '@typescript-eslint/no-use-before-define': 'off',
+        '@typescript-eslint/prefer-for-of': ['error'],
+
+        // ENABLE TEMPORARILY: Used to check the whole code, but left disabled because we have
+        // too many false positives which we don't want to disable individually
         '@typescript-eslint/return-await': ['off', 'always'],
+
         '@typescript-eslint/unbound-method': 'off',
 
         // Disallow async functions which have no await expression
