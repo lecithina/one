@@ -29,7 +29,6 @@ declare function scryptJs(
 // @ts-ignore
 // eslint-disable-next-line no-redeclare
 import scryptJs from 'scrypt-js';
-import {TextEncoder} from 'util';
 
 /**
  * Uses https://github.com/ricmoo/scrypt-js
