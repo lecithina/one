@@ -162,10 +162,10 @@ import {createPlanStorageAPI} from './plan-storage-api';
 import {
     AnyObjectCreation,
     FileCreation,
-    getObjectWithType,
     PlanOptions,
     UnversionedObjectResult
 } from './storage';
+import {getObjectWithType} from './storage-unversioned-objects';
 import {CREATION_STATUS} from './storage-base-common';
 import {referenceObjectsHandler} from './storage-references-handler';
 import {writeUTF8TextFile} from './system/storage-base';
