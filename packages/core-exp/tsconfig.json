@@ -1,7 +1,6 @@
 {
     "compilerOptions": {
         "noEmit": true,
-        "alwaysStrict": true,
         "outDir": "lib",
         "isolatedModules": false,
         "moduleResolution": "node",
@@ -22,7 +21,13 @@
         "removeComments": true,
         "preserveConstEnums": true,
         "forceConsistentCasingInFileNames": true,
-        "noImplicitReturns": true
+        "noImplicitReturns": true,
+        "baseUrl": ".",
+        "paths": {
+            "@OneCoreTypes": [
+                "./@OneCoreTypes.d.ts"
+            ]
+        }
     },
     "include": [
         "src/*.ts",
