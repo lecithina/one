@@ -4,7 +4,7 @@ declare module '@OneCoreTypes' {
     export interface PlanResultTypes {
         '@module/CreateObjGraphIteratorTestObjs': {
             args: any;
-            result: VersionedObjectResult<OneTest$VersionedReferenceTest>[];
+            result: Array<VersionedObjectResult<OneTest$VersionedReferenceTest>>;
         };
         '@module/ImploderTestFileCreation': {
             args: any;
@@ -40,7 +40,7 @@ declare module '@OneCoreTypes' {
         };
         '@module/StorageBaseTestCreateUnversionedSingleTest': {
             args: any;
-            result: UnversionedObjectResult<OneTest$TestUnversioned>[];
+            result: Array<UnversionedObjectResult<OneTest$TestUnversioned>>;
         };
         '@module/StorageReverseMapReferenceTestPlan': {
             args: any;
@@ -134,8 +134,8 @@ declare module '@OneCoreTypes' {
         boolean?: boolean[];
         number?: number[];
         object?: object;
-        Map?: Map<any, any>[];
-        Set?: Set<any>[];
+        Map?: Array<Map<any, any>>;
+        Set?: Array<Set<any>>;
     }
 
     export interface OneTest$Email {
@@ -167,18 +167,18 @@ declare module '@OneCoreTypes' {
 
     export interface OneTest$ReferenceTest {
         type: 'OneTest$ReferenceTest';
-        versionedRef?: SHA256Hash<OneVersionedObjectTypes>[];
-        unversionedRef?: SHA256Hash<OneUnversionedObjectTypes>[];
+        versionedRef?: Array<SHA256Hash<OneVersionedObjectTypes>>;
+        unversionedRef?: Array<SHA256Hash<OneUnversionedObjectTypes>>;
         idRef?: SHA256IdHash[];
-        clob?: SHA256Hash<CLOB>[];
-        blob?: SHA256Hash<BLOB>[];
+        clob?: Array<SHA256Hash<CLOB>>;
+        blob?: Array<SHA256Hash<BLOB>>;
     }
 
     export interface OneTest$VersionedReferenceTest {
         type: 'OneTest$VersionedReferenceTest';
         name: string;
-        versionedRef?: SHA256Hash<OneVersionedObjectTypes>[];
-        unversionedRef?: SHA256Hash<OneUnversionedObjectTypes>[];
+        versionedRef?: Array<SHA256Hash<OneVersionedObjectTypes>>;
+        unversionedRef?: Array<SHA256Hash<OneUnversionedObjectTypes>>;
         idRef?: SHA256IdHash[];
         clob?: string[];
         blob?: string[];
