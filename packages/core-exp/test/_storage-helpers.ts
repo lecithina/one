@@ -160,8 +160,8 @@ export interface StorageHelpersInitOpts {
 }
 
 /**
- * @param {string} email
  * @param {object} [options={}]
+ * @param {string} [options.email]
  * @param {string} [options.name]
  * @param {string} [options.dbKey]
  * @param {boolean} [options.addTypes]
