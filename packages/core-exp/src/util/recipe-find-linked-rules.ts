@@ -43,6 +43,8 @@ import {createError} from '../errors';
  * property of the named rule; Value: the entire named rule object
  * @param {Set<RecipeRule>} [links=new Set()] - All rules that inherit from another rule
  * @returns {NamesAndLinks}
+ * @throws {Error} Throws an Error if a duplicate rule "name" is discovered in the array of
+ * {@link RecipeRule} objects including any nested object rules
  */
 function findAllNamesAndLinks(
     rules: readonly RecipeRule[],
@@ -86,7 +88,7 @@ function findAllNamesAndLinks(
  * @param {RecipeRule[]} rules
  * @returns {Map<RecipeRule, RecipeRule>} Returns a Map where the key is the rule that inherits
  * from another rule, and the value is the rule it inherits from
- * @throws {Error} Throws a Error a) if there are multiple rules using the same name, or
+ * @throws {Error} Throws an Error a) if there are multiple rules using the same name, or
  * b) if there is no rule of the name given in a link
  */
 export function findAllLinkedRules(rules: readonly RecipeRule[]): Map<RecipeRule, RecipeRule> {

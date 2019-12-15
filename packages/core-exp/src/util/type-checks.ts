@@ -42,8 +42,6 @@ import {FileCreation} from '../storage';
 import {CREATION_STATUS, SimpleReadStream} from '../storage-base-common';
 import {OneEventSource, OneEventSourceConsumer} from './one-event-source';
 import {findAllLinkedRules} from './recipe-find-linked-rules';
-// Used to create debug messages because JSON.stringify shows Set and Map objects as empty objects
-import {stringify} from './sorted-stringify';
 
 /**
  * A regular expression that can be used to verify that a given string looks like a
@@ -651,7 +649,7 @@ export function ensureRecipeObj(thing: unknown): Recipe {
     // will only see the specific rule that caused the error and may have to guess to which
     // recipe it belongs.
     try {
-        const rules: RecipeRule[] = thing.rule.map((rule: unknown, index: number) =>
+        const rules = thing.rule.map((rule: unknown, index: number) =>
             ensureRecipeRule(recipeName, rule, index)
         );
 
@@ -659,11 +657,14 @@ export function ensureRecipeObj(thing: unknown): Recipe {
         // looking at all rules together. Those functions presume that the rules are correct
         // individually (i.e. properties and their types are correct).
         checkItempropsForDuplicates(rules);
+        // While the result is ignored, this function is called because it performs checks:
+        // Throws a Error a) if there are multiple rules using the same name, or b) if there is
+        // no rule of the name given in a link
         findAllLinkedRules(rules);
     } catch (err) {
         // No need to createError() here, this already is one and it has this function in its
         // stack trace too. But the message thus far only has the one offending rule.
-        err.message += ';\n  Recipe: ' + stringify(thing);
+        err.message += ';\n  Recipe: ' + JSON.stringify(thing);
         throw err;
     }
 
