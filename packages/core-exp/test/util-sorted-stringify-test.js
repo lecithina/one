@@ -108,16 +108,21 @@ describe('Sorted-stringify tests', () => {
   it('Should FAIL to stringify objects with circular references', () => {
     const o = {
       foo: 'bar',
-      circle: undefined
+      circle: undefined,
+      bar: {
+        deep: {
+          deepCircle: undefined
+        }
+      }
     };
     o.circle = o;
-    (0, _chai.expect)(() => (0, _sortedStringify.stringify)(o)).to.throw(Error, 'Object cannot be stringified because it has a circle');
+    (0, _chai.expect)(() => (0, _sortedStringify.stringify)(o)).to.throw(Error, 'Object cannot be stringified because it has a circle; property: circle');
     o.circle = new Map([[1, o], [2, o]]);
-    (0, _chai.expect)(() => (0, _sortedStringify.stringify)(o)).to.throw(Error, 'Object cannot be stringified because it has a circle');
+    (0, _chai.expect)(() => (0, _sortedStringify.stringify)(o)).to.throw(Error, 'Object cannot be stringified because it has a circle; property: circle');
     o.circle = new Set([o, o]);
-    (0, _chai.expect)(() => (0, _sortedStringify.stringify)(o)).to.throw(Error, 'Object cannot be stringified because it has a circle');
+    (0, _chai.expect)(() => (0, _sortedStringify.stringify)(o)).to.throw(Error, 'Object cannot be stringified because it has a circle; property: circle');
     o.circle = [o, o];
-    (0, _chai.expect)(() => (0, _sortedStringify.stringify)(o)).to.throw(Error, 'Object cannot be stringified because it has a circle');
+    (0, _chai.expect)(() => (0, _sortedStringify.stringify)(o)).to.throw(Error, 'Object cannot be stringified because it has a circle; property: circle');
     const a = {
       otherObj: o
     };
@@ -126,7 +131,45 @@ describe('Sorted-stringify tests', () => {
         foo: a
       }
     };
-    (0, _chai.expect)(() => (0, _sortedStringify.stringify)(o)).to.throw(Error, 'Object cannot be stringified because it has a circle');
+    (0, _chai.expect)(() => (0, _sortedStringify.stringify)(o)).to.throw(Error, 'Object cannot be stringified because it has a circle; property: circle');
+    o.circle = undefined;
+    o.bar.deep.deepCircle = o;
+    (0, _chai.expect)(() => (0, _sortedStringify.stringify)(o)).to.throw(Error, 'Object cannot be stringified because it has a circle; property: bar.deep.deepCircle');
+    o.bar.deep.deepCircle = {
+      inner: {
+        foo: a
+      }
+    };
+    (0, _chai.expect)(() => (0, _sortedStringify.stringify)(o)).to.throw(Error, 'Object cannot be stringified because it has a circle; property: bar.deep.deepCircle.inner.foo.otherObj');
+  });
+  it('Should META-ENCODE circular references when asked', () => {
+    const o = {
+      circle1: undefined,
+      foo: 'bar',
+      nested: {
+        prop: 111
+      },
+      zar: {
+        deep: {
+          circle2: undefined,
+          prop: 1
+        },
+        notCircle: undefined
+      }
+    };
+    o.circle1 = o;
+    o.zar.notCircle = o.nested;
+    o.zar.deep.circle2 = o.zar;
+    (0, _chai.expect)((0, _sortedStringify.stringifyWithCircles)(o)).to.equal('{"circle1":"$$CIRCLE:/$$","foo":"bar","nested":{"prop":111},"zar":{"deep":{"circle2":"$$CIRCLE:zar$$","prop":1},"notCircle":{"prop":111}}}');
+    const a = {
+      a: undefined,
+      b: 42
+    };
+    a.a = a;
+    (0, _chai.expect)((0, _sortedStringify.stringifyWithCircles)(a)).to.equal('{"a":"$$CIRCLE:/$$","b":42}');
+    const arr = [0, 1, 2, 3];
+    arr[0] = arr;
+    (0, _chai.expect)((0, _sortedStringify.stringifyWithCircles)(arr)).to.equal('["$$CIRCLE:/$$",1,2,3]');
   });
   it('Should stringify objects with repeated but non-circular references', () => {
     const a = {
@@ -258,6 +301,16 @@ describe('Sorted-stringify tests', () => {
     (0, _chai.expect)(() => (0, _sortedStringify.stringify)({
       foo: new Promise((_resolve, _reject) => undefined)
     })).to.throw(Error, 'USS-STR4: Promise, Function or Symbol are not allowed: Promise');
+  });
+  it('Should stringify promises and symbols', () => {
+    (0, _chai.expect)((0, _sortedStringify.stringifyWithCircles)(Symbol.for('test'))).to.equal('"$$SYMBOL$$"');
+    (0, _chai.expect)((0, _sortedStringify.stringifyWithCircles)({
+      foo: Symbol.for('test')
+    })).to.equal('{"foo":"$$SYMBOL$$"}');
+    (0, _chai.expect)((0, _sortedStringify.stringifyWithCircles)(new Promise((_resolve, _reject) => undefined))).to.equal('"$$PROMISE$$"');
+    (0, _chai.expect)((0, _sortedStringify.stringifyWithCircles)({
+      foo: new Promise((_resolve, _reject) => undefined)
+    })).to.equal('{"foo":"$$PROMISE$$"}');
   });
   it.skip('Should not stringify functions', () => {
     function test() {}

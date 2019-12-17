@@ -12,7 +12,8 @@
 import {AnyObject} from '@OneCoreTypes';
 import {createError} from '../errors';
 import {uniqueArrayFromArray} from './function';
-import {getObjTypeName, isFunction, isObject, isString, isSymbol} from './type-checks';
+import {getObjTypeName} from './object';
+import {isFunction, isObject, isString, isSymbol} from './type-checks';
 
 /**
  * Internal JSON string build function for (pure) objects and for Error objects (common code
@@ -20,15 +21,21 @@ import {getObjTypeName, isFunction, isObject, isString, isSymbol} from './type-c
  * @private
  * @param {object} obj
  * @param {string[]} keys - MUTATED (sorted in place)
- * @param {Set<*>} seenObjects - Here it is never `null` because this function only is
+ * @param {Map<*,null|string>} seenObjects - Here it is never `null` because this function only is
  * called for objects, and when the thing to stringify is an object there always is a `Set` on
  * this parameter in the parent function `actualStringify`
+ * @param {boolean} convertUnconvertibles - When `true` circles, promises, functions and symbols
+ * are meta-encoded instead of reported with an error
+ * @param {string} property - When called for a nested sub-object this is the property name of
+ * the parent object. It is `null` when called for the root object.
  * @returns {string}
  */
 function buildObjString(
     obj: Readonly<AnyObject>,
     keys: string[],
-    seenObjects: Set<unknown>
+    seenObjects: Map<unknown, null | string>,
+    convertUnconvertibles: boolean,
+    property: null | string
 ): string {
     // Leads to predictable insertion-order independent iteration sequence
     keys.sort();
@@ -38,7 +45,7 @@ function buildObjString(
     for (const key of keys) {
         // Compatibility with JSON.stringify: object properties that are undefined or point to a
         // symbol are excluded
-        if (obj[key] !== undefined && !isSymbol(obj[key])) {
+        if (obj[key] !== undefined && (!isSymbol(obj[key]) || convertUnconvertibles)) {
             // If a property is undefined it is skipped, so checking what we added to the JSON
             // string thus far is a better option than the others that I thought of, including
             // building an array and then calling join(',') on it (wasted memory allocation).
@@ -52,11 +59,13 @@ function buildObjString(
                 '":' +
                 actualStringify(
                     obj[key],
+                    convertUnconvertibles,
                     // BRANCHING: Each item creates a different branch and therefore needs a
                     // copy, otherwise the branches would detect objects in another branch which
                     // are not a circle.
                     // Optimization: The (expensive) clone operation is only needed for objects.
-                    isObject(obj[key]) ? new Set(seenObjects) : null
+                    isObject(obj[key]) ? new Map(seenObjects) : null,
+                    property === null ? key : `${property}.${key}`
                 );
         }
     }
@@ -69,15 +78,19 @@ function buildObjString(
 // Alternative typing:
 // function actualStringify<T extends unknown> (
 //     obj: T,
-//     seenObjects: T extends AnyObject ? Set<unknown> : null
+//     seenObjects: T extends AnyObject ? Map<unknown,null|string> : null
 // ): string {
 
 /**
  * Inner stringify function: The "seenObjects" parameter is not visible in the public function.
  * @private
  * @param {*} obj - A value or an object.
- * @param {Set<*>|null} seenObjects - This is set to `null` when the `obj` parameter is not
- * an object, otherwise it is a Set
+ * @param {boolean} convertUnconvertibles - When `true` circles, promises, functions and symbols
+ * are meta-encoded instead of reported with an error
+ * @param {Map<*,null|string>|null} seenObjects - This is set to `null` when the `obj` parameter
+ * is not an object, otherwise it is a Set
+ * @param {null|string} property - When called for a nested sub-object this is the property name of
+ * the parent object. It is `null` when called for the root object.
  * @param {boolean} [unorderedArray=false] - This parameter is used during recursion for Set and
  * Map objects: Those objects are turned into arrays, for which the function is then called
  * recursively. Since Set and Map objects are unordered but are iterated over in insertion order
@@ -92,7 +105,9 @@ function buildObjString(
  */
 function actualStringify(
     obj: unknown,
-    seenObjects: null | Set<unknown>,
+    convertUnconvertibles: boolean,
+    seenObjects: null | Map<unknown, null | string>,
+    property: null | string,
     unorderedArray: boolean = false
 ): string {
     // Circle detection - Like the native stringify function we do not handle circles, but we want
@@ -102,16 +117,24 @@ function actualStringify(
     // is not used at all and cloning the Set would be useless. So if seenObjects is null there
     // already was an isObject check before the recursive call to this function.
     if (seenObjects !== null) {
+        const seen = seenObjects.get(obj);
+
         // obj is an object and not a simple value, and it could lead to a circle through its
         // sub-items (array items or object properties can be objects we already encountered)
-        if (seenObjects.has(obj)) {
-            throw createError('USS-STR1');
+        if (seen !== undefined) {
+            if (convertUnconvertibles) {
+                return `"$$CIRCLE:${seen === null ? '/' : seen}$$"`;
+            } else {
+                throw createError('USS-STR1', {property});
+            }
         }
 
-        seenObjects.add(obj);
+        seenObjects.set(obj, property);
     }
 
-    switch (getObjTypeName(obj)) {
+    const objName = getObjTypeName(obj);
+
+    switch (objName) {
         case 'Array': {
             const stringifiedItems = [];
 
@@ -123,11 +146,13 @@ function actualStringify(
                 stringifiedItems.push(
                     actualStringify(
                         item,
+                        convertUnconvertibles,
                         // BRANCHING: Each item creates a different branch and therefore needs a
                         // copy, otherwise the branches would detect objects in another branch which
                         // are not a circle.
                         // Optimization: The (expensive) clone operation is only needed for objects.
-                        isObject(item) ? new Set(seenObjects as Set<unknown>) : null
+                        isObject(item) ? new Map(seenObjects as Map<unknown, string>) : null,
+                        property
                     )
                 );
             }
@@ -152,11 +177,18 @@ function actualStringify(
             // new (but identical) one each time so circle detection would fail, but it was already
             // done before we get here using the original object.
             return isFunction((obj as AnyObject).toJSON)
-                ? actualStringify((obj as AnyObject).toJSON(), seenObjects)
+                ? actualStringify(
+                      (obj as AnyObject).toJSON(),
+                      convertUnconvertibles,
+                      seenObjects,
+                      property
+                  )
                 : buildObjString(
                       obj as AnyObject,
                       Reflect.ownKeys(obj as AnyObject).filter(isString),
-                      seenObjects as Set<unknown>
+                      seenObjects as Map<unknown, null | string>,
+                      convertUnconvertibles,
+                      property
                   );
 
         case 'Error':
@@ -175,7 +207,9 @@ function actualStringify(
                     // Any additional Error object properties
                     ...Reflect.ownKeys(obj as Error).filter(isString)
                 ]),
-                seenObjects as Set<unknown>
+                seenObjects as Map<unknown, null | string>,
+                convertUnconvertibles,
+                property
             );
 
         case 'RegExp':
@@ -186,12 +220,20 @@ function actualStringify(
 
         case 'Set':
             // seenObjects always is a Set when obj is an object (null only for primitive types)
-            return actualStringify(Array.from(obj as Set<any>), seenObjects as Set<unknown>, true);
+            return actualStringify(
+                Array.from(obj as Set<any>),
+                convertUnconvertibles,
+                seenObjects as Map<unknown, null | string>,
+                property,
+                true
+            );
 
         case 'Map':
             return actualStringify(
                 Array.from(obj as Map<any, any>),
-                seenObjects as Set<unknown>,
+                convertUnconvertibles,
+                seenObjects as Map<unknown, null | string>,
+                property,
                 true
             );
 
@@ -207,9 +249,15 @@ function actualStringify(
 
         // case 'Function':
         case 'Promise':
-        case 'Symbol':
-            // We cannot pass the object - createError() will call sortedStringify and cause a loop
-            throw createError('USS-STR4', {obj: getObjTypeName(obj)});
+        case 'Symbol': {
+            if (convertUnconvertibles) {
+                return `"$$${objName.toUpperCase()}$$"`;
+            } else {
+                // Error message parameter: We cannot pass the entire object - createError() will call
+                // sortedStringify and cause a loop
+                throw createError('USS-STR4', {obj: objName});
+            }
+        }
 
         default:
             // All simple types incl. special values such as NaN
@@ -224,7 +272,12 @@ function actualStringify(
  *
  * ## Features
  *
- * - Circle detection (results in an error)
+ * - Circle detection: By default and if the 2nd parameter "`convertCircles`" is `false` a
+ *   circular structure results in an error. However, if the parameter is set to `true` circles
+ *   will be converted into meta-information inside the JSON string. This can be used either for
+ *   debug or error output, where a circle should be reported rather than preventing all output,
+ *   or it can be used by a recipient to recreate the circle when reviving an object from the
+ *   JSON string.
  * - Determinism is achieved by sorting object keys instead of using the natural Javascript
  *   iteration sequence determined by property insertion order.
  * - Supports everything native `JSON.stringify` does, except that...
@@ -261,6 +314,8 @@ function actualStringify(
  * @static
  * @param {*} obj - A value or an object.
  * @returns {string} Returns a JSON string
+ * @throws {Error} Throws an error if a circle is detected or if a Function, Promise or Symbol
+ * is detected.
  */
 export function stringify<T extends void | unknown>(obj: unknown): T extends void ? void : string {
     // RETURN TYPE CASTS for the conditional function return type as recommended here:
@@ -272,5 +327,37 @@ export function stringify<T extends void | unknown>(obj: unknown): T extends voi
 
     // Use an inner function to hide the internal circle detection array parameter and for the
     // special undefined value return that is only used for the parent value.
-    return actualStringify(obj, isObject(obj) ? new Set() : null) as T extends void ? void : string;
+    return actualStringify(obj, false, isObject(obj) ? new Map() : null, null) as T extends void
+        ? void
+        : string;
+}
+
+/**
+ * Same as {@link stringify}, but when a circle is detected it is meta-encoded in the JSON
+ * string result instead of throwing an error. Recreating the original object from that JSON
+ * string will require a special reviver that uses the metadata to recreate the circle.
+ * The main use case though is when this stringifier is used to create readable string output
+ * for errors messages or for debugging. In tose cases knowing that there is a circle is
+ * infinitely better than getting another error from inside the original error because some
+ * object that was meant to be part of the error message cold not be stringified because of a
+ * circle.
+ * @static
+ * @param {*} obj - A value or an object.
+ * @returns {string} Returns a JSON string
+ */
+export function stringifyWithCircles<T extends void | unknown>(
+    obj: unknown
+): T extends void ? void : string {
+    // RETURN TYPE CASTS for the conditional function return type as recommended here:
+    // https://github.com/Microsoft/TypeScript/issues/22735#issuecomment-374817151
+
+    if (obj === undefined) {
+        return undefined as T extends void ? void : string;
+    }
+
+    // Use an inner function to hide the internal circle detection array parameter and for the
+    // special undefined value return that is only used for the parent value.
+    return actualStringify(obj, true, isObject(obj) ? new Map() : null, null) as T extends void
+        ? void
+        : string;
 }
