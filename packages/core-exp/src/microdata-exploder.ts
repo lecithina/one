@@ -80,7 +80,8 @@ import {createError} from './errors';
 import {CONVERSION_FUNCTIONS, unescapeFromHtml} from './microdata-to-object';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {AnyObjectCreation, WriteStorageApi} from './storage';
-import {ensureHash, ensureIdHash, isString} from './util/type-checks';
+import {ensureHash, ensureIdHash} from './util/type-checks';
+import {isString} from './util/type-checks-basic';
 
 /**
  * This is the opening tag of included CLOB and BLOB (base64 encoded) files. 64 is the hash

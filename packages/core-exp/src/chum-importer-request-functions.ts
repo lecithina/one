@@ -76,7 +76,8 @@ import {USE_BASE64} from './system/storage-streams';
 import {concatArrays} from './util/function';
 import {findLinkedHashesInObject} from './util/object-find-links';
 import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
-import {isFileCreationResult, isString} from './util/type-checks';
+import {isFileCreationResult} from './util/type-checks';
+import {isString} from './util/type-checks-basic';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 /**

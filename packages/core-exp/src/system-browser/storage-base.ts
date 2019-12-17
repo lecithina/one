@@ -78,7 +78,8 @@ import {createError} from '../errors';
 import {FileCreation, FileCreationStatus} from '../storage';
 import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
-import {isHash, isString} from '../util/type-checks';
+import {isHash} from '../util/type-checks';
+import {isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
 
 let database: null | IDBDatabase = null;

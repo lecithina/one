@@ -9,8 +9,7 @@ import {
     createRethrowingAsyncErrorWrapper,
     flat,
     memoize,
-    throttleWithFixedDelay,
-    uniqueArrayFromArray
+    throttleWithFixedDelay
 } from '../lib/util/function.js';
 
 import {wait} from '../lib/util/promise';
@@ -92,7 +91,9 @@ describe('Function helpers tests', () => {
 
     it('Should create arrays without duplicates', () => {
         expect(
-            uniqueArrayFromArray([1, 2, 88, 3, 1, 2, 3, 4, 5, 6, 88, 7, 1, 2, 3, 8, 9, 88])
+            [1, 2, 88, 3, 1, 2, 3, 4, 5, 6, 88, 7, 1, 2, 3, 8, 9, 88].filter(
+                (item, index, arr) => arr.indexOf(item) === index
+            )
         ).to.deep.equal([1, 2, 88, 3, 4, 5, 6, 7, 8, 9]);
     });
 

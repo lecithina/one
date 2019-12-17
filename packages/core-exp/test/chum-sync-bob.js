@@ -10,6 +10,8 @@ var _object = require("../lib/util/object");
 
 var _typeChecks = require("../lib/util/type-checks");
 
+var _typeChecksBasic = require("../lib/util/type-checks-basic");
+
 var _chumSyncCommon = require("./_chum-sync-common");
 
 var StorageHelpers = require("./_storage-helpers");
@@ -25,7 +27,7 @@ let Conf;
 let waitedForInit = false;
 
 function send(obj) {
-  if (!(0, _typeChecks.isFunction)(process.send)) {
+  if (!(0, _typeChecksBasic.isFunction)(process.send)) {
     throw new Error('process.send is not defined');
   }
 

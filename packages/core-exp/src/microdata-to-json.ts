@@ -45,7 +45,7 @@ import {createError} from './errors';
 import {unescapeFromHtml} from './microdata-to-object';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {getHashLinkTypeFromRule} from './object-to-microdata';
-import {isString} from './util/type-checks';
+import {isString} from './util/type-checks-basic';
 
 /**
  * To convert the strings we got from the microdata format to JSON format we need to wrap actual

@@ -62,7 +62,7 @@ import {getObjectByIdObj} from './storage-versioned-objects';
 import {systemLoader} from './system/module-loader';
 import {readUTF8TextFile} from './system/storage-base';
 import {serializeWithType} from './util/promise';
-import {isString} from './util/type-checks';
+import {isString} from './util/type-checks-basic';
 
 const MessageBus = createMessageBus('module-loader');
 

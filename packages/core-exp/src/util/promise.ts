@@ -74,7 +74,7 @@ export const AllSettledStatus = {
 
 import {createError} from '../errors';
 import {createMessageBus} from '../message-bus';
-import {isFunction, isObject} from './type-checks';
+import {isFunction, isObject} from './type-checks-basic';
 
 const MessageBus = createMessageBus('util/promise');
 

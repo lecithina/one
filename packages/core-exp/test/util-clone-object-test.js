@@ -6,7 +6,7 @@ var _cloneObject = require("../lib/util/clone-object");
 
 var _function = require("../lib/util/function");
 
-var _typeChecks = require("../lib/util/type-checks");
+var _typeChecksBasic = require("../lib/util/type-checks-basic");
 
 const sparseArray = [];
 sparseArray[5] = 10;
@@ -76,7 +76,7 @@ describe('Object deep clone tests', () => {
 
   function errObjConverter(value) {
     if (value instanceof Error) {
-      return (0, _function.uniqueArrayFromArray)(['name', 'message', 'stack', ...Reflect.ownKeys(value).filter(_typeChecks.isString)]).reduce((obj, key) => {
+      return (0, _function.uniqueArrayFromArray)(['name', 'message', 'stack', ...Reflect.ownKeys(value).filter(_typeChecksBasic.isString)]).reduce((obj, key) => {
         obj[key] = value[key];
         return obj;
       }, {});

@@ -1,5 +1,3 @@
-import {Instance, Module, Recipe, VersionedObjectResult} from '@OneCoreTypes';
-
 /**
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
@@ -168,7 +166,7 @@ declare module '@OneCoreTypes' {
     export interface PlanResultTypes {
         '@one/access': {
             args: any;
-            result: VersionedObjectResult<Access | IdAccess>[];
+            result: Array<VersionedObjectResult<Access | IdAccess>>;
         };
         '@one/identity': {
             args: any;
@@ -482,8 +480,8 @@ declare module '@OneCoreTypes' {
     export interface Access {
         type: 'Access' | 'AccessMutable';
         object: SHA256Hash;
-        person: SHA256IdHash<Person>[];
-        group: SHA256IdHash<Group>[];
+        person: Array<SHA256IdHash<Person>>;
+        group: Array<SHA256IdHash<Group>>;
     }
 
     /**
@@ -504,8 +502,8 @@ declare module '@OneCoreTypes' {
     export interface IdAccess {
         type: 'IdAccess';
         id: SHA256IdHash;
-        person: SHA256IdHash<Person>[];
-        group: SHA256IdHash<Group>[];
+        person: Array<SHA256IdHash<Person>>;
+        group: Array<SHA256IdHash<Group>>;
     }
 
     /**
@@ -582,8 +580,8 @@ declare module '@OneCoreTypes' {
         highestRemoteTimestamp: number;
         AtoBObjects: SHA256Hash[];
         BtoAObjects: SHA256Hash[];
-        AtoBOther: SHA256Hash<BLOB | CLOB>[];
-        BtoAOther: SHA256Hash<BLOB | CLOB>[];
+        AtoBOther: Array<SHA256Hash<BLOB | CLOB>>;
+        BtoAOther: Array<SHA256Hash<BLOB | CLOB>>;
         errors: Error[];
         unacknowledged?: Set<SHA256Hash<HashTypes>>;
         statistics?: WebsocketStatistics;
@@ -623,7 +621,7 @@ declare module '@OneCoreTypes' {
     export interface Group {
         type: 'Group';
         name: string;
-        person: SHA256IdHash<Person>[];
+        person: Array<SHA256IdHash<Person>>;
     }
 
     /**
@@ -681,8 +679,8 @@ declare module '@OneCoreTypes' {
         type: 'Instance';
         name: string;
         owner: SHA256IdHash<Person>;
-        recipe: SHA256Hash<Recipe>[];
-        module: SHA256Hash<Module>[];
+        recipe: Array<SHA256Hash<Recipe>>;
+        module: Array<SHA256Hash<Module>>;
         enabledReverseMapTypes: Map<OneObjectTypeNames, null | Set<string>>;
     }
 
@@ -938,13 +936,13 @@ declare module '@OneCoreTypes' {
         impureParam?: string;
         moduleName: string;
         moduleHash?: SHA256Hash<Module>;
-        moduleDependency?: SHA256Hash<Module>[];
+        moduleDependency?: Array<SHA256Hash<Module>>;
         namedDependency?: string[];
         // This property is not used to compute the Plan hash
         startTime?: number;
         // From here on all properties are only present in finished Plans
         endTime?: number;
-        child?: SHA256Hash<Plan>[];
+        child?: Array<SHA256Hash<Plan>>;
         object?: ObjectCreationResult[];
         blob?: BlobCreationResult[];
         clob?: ClobCreationResult[];

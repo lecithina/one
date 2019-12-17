@@ -39,7 +39,7 @@ import {fromByteArray as fromByteArrayToBase64} from 'base64-js';
 import {InstanceOptions} from './instance';
 import {FileCreationStatus, VersionedObjectResult, WriteStorageApi} from './storage';
 import {deriveBinaryKey} from './system/crypto-scrypt';
-import {ensureRecipeObj} from './util/type-checks';
+import {ensureRecipeObj} from './util/recipe-checks';
 import {writeUTF8TextFile} from './system/storage-base';
 
 /**

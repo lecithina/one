@@ -78,7 +78,7 @@ import {getObjectWithType} from './storage-unversioned-objects';
 import {getObjectByIdHash} from './storage-versioned-objects';
 import {initStorage} from './system/storage-base';
 import {calculateIdHashOfObj} from './util/object';
-import {isObject, isString} from './util/type-checks';
+import {isObject, isString} from './util/type-checks-basic';
 
 const MessageBus = createMessageBus('instance');
 

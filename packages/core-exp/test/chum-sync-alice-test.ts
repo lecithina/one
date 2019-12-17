@@ -38,7 +38,7 @@ import {storeUTF8Clob} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
 import * as CommunicationServer from '../lib/tools/communication-server';
 import {wait} from '../lib/util/promise';
-import {isObject} from '../lib/util/type-checks';
+import {isObject} from '../lib/util/type-checks-basic';
 import {
     checkExistence,
     createObj,

@@ -115,7 +115,7 @@ export interface ThrottledFunction {
 
 import {AnyAsyncFunction, AnyFunction} from '@OneCoreTypes';
 import {createError} from '../errors';
-import {isFunction} from './type-checks';
+import {isFunction} from './type-checks-basic';
 
 /**
  * This function creates an asynchronous wrapper (function) that catches exceptions thrown by the
@@ -403,17 +403,6 @@ export function flat<T>(arr: ReadonlyArray<T[] | T>, depth: number = 1): T[] {
     }
 
     return flatten(arr, depth);
-}
-
-/**
- * Helper function for arrays that creates a new array without duplicates.
- * Source: https://medium.com/dailyjs/how-to-remove-array-duplicates-in-es6-5daa8789641c
- * Benchmarks: https://blog.usejournal.com/performance-of-javascript-array-ops-2690aed47a50
- * @param {T[]} array - An array potentially with duplicate items
- * @returns {T[]} Returns a new array without duplicate entries
- */
-export function uniqueArrayFromArray<T>(array: readonly T[]): T[] {
-    return array.filter((item, index, arr) => arr.indexOf(item) === index);
 }
 
 // HACK: I could not get TypeScript to accept arguments of different types. It would infer what

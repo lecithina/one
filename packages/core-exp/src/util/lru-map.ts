@@ -12,7 +12,7 @@
  */
 
 import {createError} from '../errors';
-import {isNumber} from './type-checks';
+import {isNumber} from './type-checks-basic';
 
 /**
  * Implementation of an LRU collection with a given maximum size. Internally it uses a `Map`

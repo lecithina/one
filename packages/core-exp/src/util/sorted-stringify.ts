@@ -11,9 +11,7 @@
 
 import {AnyObject} from '@OneCoreTypes';
 import {createError} from '../errors';
-import {uniqueArrayFromArray} from './function';
-import {getObjTypeName} from './object';
-import {isFunction, isObject, isString, isSymbol} from './type-checks';
+import {getObjTypeName, isFunction, isObject, isString, isSymbol} from './type-checks-basic';
 
 /**
  * Internal JSON string build function for (pure) objects and for Error objects (common code
@@ -199,14 +197,14 @@ function actualStringify(
             // a Set object conversion and back to an array
             return buildObjString(
                 obj as AnyObject,
-                uniqueArrayFromArray([
+                [
                     // Guaranteed to be included on any platform:
                     'name',
                     'message',
                     'stack',
                     // Any additional Error object properties
                     ...Reflect.ownKeys(obj as Error).filter(isString)
-                ]),
+                ].filter((item, index, arr) => arr.indexOf(item) === index),
                 seenObjects as Map<unknown, null | string>,
                 convertUnconvertibles,
                 property
@@ -337,7 +335,7 @@ export function stringify<T extends void | unknown>(obj: unknown): T extends voi
  * string result instead of throwing an error. Recreating the original object from that JSON
  * string will require a special reviver that uses the metadata to recreate the circle.
  * The main use case though is when this stringifier is used to create readable string output
- * for errors messages or for debugging. In tose cases knowing that there is a circle is
+ * for errors messages or for debugging. In those cases knowing that there is a circle is
  * infinitely better than getting another error from inside the original error because some
  * object that was meant to be part of the error message cold not be stringified because of a
  * circle.

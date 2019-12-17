@@ -11,7 +11,7 @@ exports.FUNCTION = void 0;
 
 var _storage = require("../lib/storage");
 
-var _typeChecks = require("../lib/util/type-checks");
+var _typeChecksBasic = require("../lib/util/type-checks-basic");
 
 const FUNCTION = {
   init: 'init',
@@ -28,7 +28,7 @@ exports.FUNCTION = FUNCTION;
 
 function errObjConverter(_key, value) {
   if (value instanceof Error) {
-    return [...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(value).filter(_typeChecks.isString)])].reduce((obj, key) => {
+    return [...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(value).filter(_typeChecksBasic.isString)])].reduce((obj, key) => {
       obj[key] = value[key];
       return obj;
     }, {});

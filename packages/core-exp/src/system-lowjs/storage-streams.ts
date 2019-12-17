@@ -25,7 +25,7 @@ import {
 } from '../storage-base-common';
 import {createEventSource} from '../util/one-event-source';
 import {createTrackingPromise} from '../util/promise';
-import {isString} from '../util/type-checks';
+import {isString} from '../util/type-checks-basic';
 import {getStorageDirForFileType} from './storage-base';
 import {deleteFile} from './storage-base-delete-file';
 

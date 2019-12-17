@@ -11,7 +11,8 @@ import {
     VersionedObjectResult
 } from '../lib/storage';
 import {calculateIdHashOfObj} from '../lib/util/object';
-import {ensureHash, isFunction} from '../lib/util/type-checks';
+import {ensureHash} from '../lib/util/type-checks';
+import {isFunction} from '../lib/util/type-checks-basic';
 
 import {
     checkExistence,

@@ -23,7 +23,7 @@ const fs = require('fs');
 const {basename, dirname, join, sep} = require('path');
 const {execSync} = require('child_process');
 
-const {chmod, lstat, mkdir, rmdir, readdir, readFile, writeFile, rename, unlink} = fs.promises;
+const {chmod, mkdir, rmdir, readdir, readFile, writeFile, rename, unlink} = fs.promises;
 
 // @ts-ignore
 const babel = require('@babel/core');
@@ -142,14 +142,13 @@ function mkDirExistOkay(dir) {
 
 /**
  * @param {string} dir
- * @param {string} file
+ * @param {object} dirent - A node.js `Dirent` object
  * @returns {Promise<void>}
  */
-async function deleteFile(dir, file) {
-    const filePath = join(dir, file);
-    const stats = await lstat(filePath);
+async function deleteFile(dir, dirent) {
+    const filePath = join(dir, dirent.name);
 
-    if (stats.isDirectory()) {
+    if (dirent.isDirectory()) {
         return deleteDirectory(filePath);
     } else {
         return unlink(filePath);
@@ -164,7 +163,7 @@ async function deleteDirectory(dir) {
     let files;
 
     try {
-        files = await readdir(dir);
+        files = await readdir(dir, {withFileTypes: true});
     } catch (err) {
         if (err.code === 'ENOENT') {
             // Nothing to remove? That's okay!
@@ -174,7 +173,7 @@ async function deleteDirectory(dir) {
         }
     }
 
-    await Promise.all(files.map(file => deleteFile(dir, file)));
+    await Promise.all(files.map(dirent => deleteFile(dir, dirent)));
 
     await rmdir(dir);
 }
@@ -204,9 +203,11 @@ function transform(code, options) {
  * @param {string} targetDir - Where to write the transpiled file to
  * @param {string} srcDir - Directory relative to PROJECT_ROOT
  * @param {string} file - The filename without path
+ * @param {string} system - nodejs, browser, rn, lowjs, moddable
+ * @param {string} moduleTarget - commonjs, es2015, systemjs, umd
  * @returns {Promise<void>}
  */
-async function transformAndWriteJsFile(targetDir, srcDir, file) {
+async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTarget) {
     if (file.endsWith('.d.ts') || !file.endsWith('.ts')) {
         return;
     }
@@ -225,11 +226,14 @@ async function transformAndWriteJsFile(targetDir, srcDir, file) {
 
     BABEL_OPTS.filename = file;
 
+    const fileExtension =
+        targetDir !== 'test' && system === 'nodejs' && moduleTarget === 'es2015' ? '.mjs' : '.js';
+
     const transformedCode = await transform(code, BABEL_OPTS);
-    await writeFile(destination + '.js', transformedCode, {flag: 'w'});
+    await writeFile(destination + fileExtension, transformedCode, {flag: 'w'});
 
     if (destination.endsWith(join('tools', file.replace(/\.ts$/, '')))) {
-        await chmod(destination + '.js', '755');
+        await chmod(destination + fileExtension, '755');
     }
 }
 
@@ -237,9 +241,10 @@ async function transformAndWriteJsFile(targetDir, srcDir, file) {
  * @param {string} srcDir
  * @param {string} targetDir
  * @param {string} system
+ * @param {string} moduleTarget - One of commonjs, es2015, systemjs, umd
  * @returns {Promise<void>}
  */
-async function processAllFiles(srcDir, targetDir, system) {
+async function processAllFiles(srcDir, targetDir, system, moduleTarget) {
     console.log(`=> Processing directory ${srcDir}...`);
 
     const files = await readdir(join(__dirname, srcDir));
@@ -249,10 +254,15 @@ async function processAllFiles(srcDir, targetDir, system) {
 
         if (stats.isDirectory()) {
             if (file.includes('system-' + system) || !file.startsWith('system')) {
-                await processAllFiles(join(srcDir, file), join(targetDir, file), system);
+                await processAllFiles(
+                    join(srcDir, file),
+                    join(targetDir, file),
+                    system,
+                    moduleTarget
+                );
             }
         } else {
-            await transformAndWriteJsFile(targetDir, srcDir, file);
+            await transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTarget);
         }
     }
 }
@@ -446,15 +456,21 @@ async function run() {
             destination = join(targetDir, 'system');
         }
 
-        return transformAndWriteJsFile(destination, dirname(singleFile), basename(singleFile));
+        return transformAndWriteJsFile(
+            destination,
+            dirname(singleFile),
+            basename(singleFile),
+            system,
+            moduleTarget
+        );
     }
 
     console.log(`\n========== Begin building one.core (${moduleTarget}/${system}) ==========`);
 
     await deleteDirectory(targetDir);
-    await processAllFiles('src', targetDir, system);
+    await processAllFiles('src', targetDir, system, moduleTarget);
     await createDeclarationFiles(targetDir);
-    await processAllFiles('test', 'test', system);
+    await processAllFiles('test', 'test', system, moduleTarget);
 
     console.log(`========== Done building one.core (${moduleTarget}/${system}) ==========\n`);
 }

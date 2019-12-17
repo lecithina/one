@@ -54,7 +54,7 @@ import {MsgResponseObject} from './websocket-promisifier';
 import {SimpleWriteStream} from './storage-base-common';
 import {WriteStorageApi} from './storage';
 import {createMessageBus} from './message-bus';
-import {isFunction, isObject, isString} from './util/type-checks';
+import {isFunction, isObject, isString} from './util/type-checks-basic';
 
 const MessageBus = createMessageBus('websocket-request-handler');
 

@@ -27,10 +27,9 @@
 /**
  * The API assumes that all communication goes through a communication server that forwards
  * messages between clients that usually could not connect directly to one another. Client code
- * receives the API object of this type once at least one other client has connected to the same
- * group on the same communication server, so that an end-to-end connection exists. Therefore,
- * the only methods in the API object are for sending and for closing the connection, and an
- * event callback hook for normal and abnormal close events.
+ * receives the API object of this type when the other client has connected to the same
+ * communication server, so that an end-to-end connection exists with the comm.server in the
+ * middle as forwarding agent.
  *
  * Use `send()` to send requests, use `close()` to end the connection. The final close status
  * consisting of code and reason from the WebSocket's CloseEvent (see
@@ -404,9 +403,10 @@ function createJsonMessageHandler(
  */
 export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): WebsocketPromisifierAPI {
     // Writing to storage is only allowed if we got a WriteStorageApi object as a storage write
-    // interface from a Plan-module.
-    if (!isObject(WriteStorage)) {
-        throw createError('WSP-CRWS1');
+    // interface from a Plan-module. The only storage write function used by the promisifier is
+    // createFileWriteStream() to save a requested CLOB or BLOB stream (websocket-response-handler).
+    if (!isObject(WriteStorage) || !isFunction(WriteStorage.createFileWriteStream)) {
+        throw createError('WSP-CRWS1', {WriteStorage});
     }
 
     // These are the services we make available to remote ONE instances.

@@ -10,21 +10,21 @@ var _recipes = require("../lib/recipes");
 
 var _sortedStringify = require("../lib/util/sorted-stringify");
 
-var _typeChecks = require("../lib/util/type-checks");
+var _recipeChecks = require("../lib/util/recipe-checks");
 
 var _registerTypes = require("./_register-types");
 
 describe('Object Recipes tests', () => {
   it('should type-check the core recipes', () => {
     for (const recipe of _recipes.CORE_RECIPES) {
-      (0, _typeChecks.ensureRecipeObj)(recipe);
+      (0, _recipeChecks.ensureRecipeObj)(recipe);
     }
 
     (0, _chai.expect)(true).to.be.true;
   });
   it('should type-check the test recipes', () => {
     for (const recipe of _registerTypes.RECIPES) {
-      (0, _typeChecks.ensureRecipeObj)(recipe);
+      (0, _recipeChecks.ensureRecipeObj)(recipe);
     }
 
     (0, _chai.expect)(true).to.be.true;

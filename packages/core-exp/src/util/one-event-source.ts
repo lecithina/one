@@ -127,7 +127,7 @@ export interface OneEventSource<T> {
 }
 
 import {createError} from '../errors';
-import {isFunction} from './type-checks';
+import {isFunction} from './type-checks-basic';
 
 /**
  * Creates an {@link OneEventSource} with an {@link OneEventSourceConsumer} object with public methods

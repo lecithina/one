@@ -31,8 +31,7 @@
 import {AnyObject} from '@OneCoreTypes';
 import {getInstanceName} from './instance';
 import {createMessageBus} from './message-bus';
-import {uniqueArrayFromArray} from './util/function';
-import {getObjTypeName, isObject, isString} from './util/type-checks';
+import {getObjTypeName, isObject, isString} from './util/type-checks-basic';
 
 const MessageBus = createMessageBus('logger');
 
@@ -157,12 +156,13 @@ function log(type: string, src: string, messages: readonly unknown[]): void {
                     if (isString(msg.message) && isString(msg.stack)) {
                         // Make sure to include all guaranteed-to-be-there Error properties on all
                         // platforms, and go through a set to ensure we include them only once
-                        return uniqueArrayFromArray([
+                        return [
                             'name',
                             'message',
                             'stack',
                             ...Reflect.ownKeys(msg).filter(isString)
-                        ])
+                        ]
+                            .filter((item, index, arr) => arr.indexOf(item) === index)
                             .map(key => msg[key])
                             .join(' ');
                     }
