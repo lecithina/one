@@ -71,7 +71,8 @@ import {getIdHash} from './storage-id-hash-cache';
 import {readUTF8TextFile} from './system/storage-base';
 import {ArrayValueMap, createArrayValueMap} from './util/function';
 import {MICRODATA_START} from './util/object';
-import {isHash, isString} from './util/type-checks';
+import {isHash} from './util/type-checks';
+import {isString} from './util/type-checks-basic';
 import {getNthVersionMapEntry} from './version-map-query';
 
 /**

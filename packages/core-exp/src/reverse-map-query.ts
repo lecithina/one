@@ -94,7 +94,8 @@ import {ReverseMapEntry} from './reverse-map-updater';
 import {readUTF8TextFile} from './system/storage-base';
 import {createArrayValueMap} from './util/function';
 import {serializeWithType} from './util/promise';
-import {ensureHash, ensureIdHash, isString} from './util/type-checks';
+import {ensureHash, ensureIdHash} from './util/type-checks';
+import {isString} from './util/type-checks-basic';
 import {getNthVersionMapEntry} from './version-map-query';
 
 /**

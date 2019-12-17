@@ -47,7 +47,8 @@ type ReadStreamHandler = (msg: MsgRequestObject, stream: SimpleReadStream) => vo
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {SimpleReadStream} from './storage-base-common';
-import {isFunction, isSimpleReadStream, isString} from './util/type-checks';
+import {isSimpleReadStream} from './util/type-checks';
+import {isFunction, isString} from './util/type-checks-basic';
 import {
     FindServiceByChannelAndId,
     MsgRequestObject,

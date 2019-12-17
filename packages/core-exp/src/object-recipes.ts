@@ -31,7 +31,7 @@ import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {CORE_RECIPES} from './recipes';
 import {findAllLinkedRules} from './util/recipe-find-linked-rules';
-import {ensureRecipeObj} from './util/type-checks';
+import {ensureRecipeObj} from './util/recipe-checks';
 
 const MessageBus = createMessageBus('object-recipes');
 

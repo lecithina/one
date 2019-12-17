@@ -11,7 +11,7 @@
  */
 
 import {PLATFORMS} from '../platforms';
-import {getObjTypeName} from '../util/type-checks';
+import {getObjTypeName} from '../util/type-checks-basic';
 
 /**
  * Platform-specific string constant, here: platforms:PLATFORMS.REACT_NATIVE

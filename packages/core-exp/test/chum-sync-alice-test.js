@@ -24,7 +24,7 @@ var CommunicationServer = require("../lib/tools/communication-server");
 
 var _promise = require("../lib/util/promise");
 
-var _typeChecks = require("../lib/util/type-checks");
+var _typeChecksBasic = require("../lib/util/type-checks-basic");
 
 var _chumSyncCommon = require("./_chum-sync-common");
 
@@ -105,7 +105,7 @@ describe('ChumSync Alice tests', () => {
       stdio: ['pipe', 'pipe', 'pipe', 'ipc']
     });
 
-    if (!(0, _typeChecks.isObject)(BobsProcess.stdout)) {
+    if (!(0, _typeChecksBasic.isObject)(BobsProcess.stdout)) {
       throw new Error('No stdout on Bob');
     }
 
@@ -121,7 +121,7 @@ describe('ChumSync Alice tests', () => {
         throw new Error('No resolve or reject (undefined), id: ' + msg.id);
       }
 
-      if ((0, _typeChecks.isObject)(msg.error)) {
+      if ((0, _typeChecksBasic.isObject)(msg.error)) {
         reject(msg.error);
       } else {
         resolve(msg.data);

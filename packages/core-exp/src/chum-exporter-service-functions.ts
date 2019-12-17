@@ -53,15 +53,8 @@ import {readUTF8TextFile} from './system/storage-base';
 import {createFileReadStream} from './system/storage-streams';
 import {NeverFailAsyncErrorWrappedFn} from './util/function';
 import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
-import {
-    ensureArrayOfSHA256Hash,
-    ensureHash,
-    ensureIdHash,
-    isEncoding,
-    isNumber,
-    isObject,
-    isString
-} from './util/type-checks';
+import {ensureArrayOfSHA256Hash, ensureHash, ensureIdHash, isEncoding} from './util/type-checks';
+import {isNumber, isObject, isString} from './util/type-checks-basic';
 import {getNthVersionMapHash} from './version-map-query';
 
 const MessageBus = createMessageBus('chum-exporter-service-functions');
@@ -83,7 +76,7 @@ export function createAuthenticateFn(
 ): AuthenticateFn {
     return async (
         data: unknown, // expecting SHA256IdHash (Person ID hash)
-        secret: unknown // expecting SHA256Hash (of a password string)
+        secret: unknown // expecting Base64 encoded TweetNaCl box
     ): Promise<void> => {
         // RECEIVES NETWORK DATA
         // No need to check "passwordHash" because we compare it to the secret

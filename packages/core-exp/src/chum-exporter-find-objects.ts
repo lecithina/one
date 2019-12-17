@@ -96,7 +96,7 @@ import {
 import {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {TrackingPromiseObj} from './util/promise';
-import {isNumber} from './util/type-checks';
+import {isNumber} from './util/type-checks-basic';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('chum-exporter-find-objects');

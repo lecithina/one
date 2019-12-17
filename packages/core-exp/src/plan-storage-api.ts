@@ -51,7 +51,7 @@ import {storeUnversionedObject as internalStoreUnversionedObjectFn} from './stor
 import {storeVersionedObject as internalStoreVersionedObjectFn} from './storage-versioned-objects';
 import {storeUTF8Clob} from './system/storage-base';
 import {createFileWriteStream, storeNodeJSReadStream} from './system/storage-streams';
-import {isFunction} from './util/type-checks';
+import {isFunction} from './util/type-checks-basic';
 
 /**
  * Helper function for the plan module's internal function `createPlanResult()` that creates a

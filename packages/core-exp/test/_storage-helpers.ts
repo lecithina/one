@@ -9,7 +9,7 @@ import {
 } from '../lib/storage';
 import * as StorageBase from '../lib/system/storage-base';
 import {retry} from '../lib/util/promise';
-import {getObjTypeName} from '../lib/util/type-checks';
+import {getObjTypeName} from '../lib/util/type-checks-basic';
 import * as TestTypes from './_register-types';
 
 // eslint-disable-next-line no-var

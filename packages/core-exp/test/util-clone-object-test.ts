@@ -5,8 +5,7 @@ import {AnyObject} from '@OneCoreTypes';
 import {expect} from 'chai';
 
 import {clone} from '../lib/util/clone-object';
-import {uniqueArrayFromArray} from '../lib/util/function';
-import {isString} from '../lib/util/type-checks';
+import {isString} from '../lib/util/type-checks-basic';
 
 const sparseArray = [];
 sparseArray[5] = 10;
@@ -17,7 +16,10 @@ const original = {
     bool: true,
     date: new Date('Sat Feb 14 2009 00:31:30 GMT+0100'),
     arr: [1, 2, 3, 4, 5],
-    map: new Map([['key1', 'value1'], ['key2', 'value2']]),
+    map: new Map([
+        ['key1', 'value1'],
+        ['key2', 'value2']
+    ]),
     set: new Set(['value1', 'value2']),
     regex: /^[123]*.*$/gi,
     specialVals: {
@@ -98,15 +100,12 @@ describe('Object deep clone tests', () => {
      */
     function errObjConverter(value: any): any {
         if (value instanceof Error) {
-            return uniqueArrayFromArray([
-                'name',
-                'message',
-                'stack',
-                ...Reflect.ownKeys(value).filter(isString)
-            ]).reduce((obj: AnyObject, key: string) => {
-                obj[key] = (value as AnyObject)[key];
-                return obj;
-            }, {});
+            return ['name', 'message', 'stack', ...Reflect.ownKeys(value).filter(isString)]
+                .filter((item, index, arr) => arr.indexOf(item) === index)
+                .reduce((obj: AnyObject, key: string) => {
+                    obj[key] = (value as AnyObject)[key];
+                    return obj;
+                }, {});
         }
 
         return value;

@@ -20,7 +20,7 @@ import {concatenateArrayBuffers} from '../storage-blob';
 import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 import {createEventSource, OneEventSource} from '../util/one-event-source';
 import {createTrackingPromise, TrackingPromiseObj} from '../util/promise';
-import {isString} from '../util/type-checks';
+import {isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
 import {getDbInstance, writeUTF8TextFile} from './storage-base';
 import {createError} from '../errors';

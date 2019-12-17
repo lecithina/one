@@ -13,8 +13,8 @@
  * @module
  */
 
-import {stringify} from './util/sorted-stringify';
-import {isObject, isString} from './util/type-checks';
+import {stringifyWithCircles} from './util/sorted-stringify';
+import {isObject, isString} from './util/type-checks-basic';
 
 const ERRORS = {
     DUMMY:
@@ -286,7 +286,8 @@ const ERRORS = {
         'objectHash: $objectHash',
 
     'WSP-ESV': 'Key "$key" value $value ("$typeofValue") is not allowed',
-    'WSP-CRWS1': 'Mandatory parameter "WriteStorage" is missing or does not have a function ' +
+    'WSP-CRWS1':
+        'Mandatory parameter "WriteStorage" is missing or does not have a function ' +
         '"createFileWriteStream"; value: $WriteStorage',
     'WSP-CRWS2': 'There are no services for channel $channel',
     'WSP-CRWS3': 'There are no services for channel $channel',
@@ -334,57 +335,64 @@ const ERRORS = {
     'UPR-TO': 'Timeout: $txt',
 
     'UTC-EHASH': 'Value "$thing" is not a SHA-256 hash',
-    'UTC-EREF': 'Value "$thing" is not a ONE Reference object',
-    'UTC-RRP1': 'No "Recipe" recipe',
-    'UTC-RRP2': 'Cannot find the nested RecipeRule objects array in Recipe recipe',
-    'UTC-ERECI1': 'Not an object but "$type"',
-    'UTC-ERECI2': 'Rule #$index "isId" is set but not allowed in a nested rule',
-    'UTC-ERECI3': 'Rule #$index has an unknown property $prop',
-    'UTC-ERECI4': 'Rule #$index: "$prop" is missing but is not marked as optional',
-    'UTC-ERECI5': 'Rule #$index: "$prop" must be $valueType but is $propType',
-    'UTC-ERECI6': 'Rule #$index: "$prop" must be a Map but is $oName',
-    'UTC-ERECI7': 'Rule #$index: "$prop" must be a Set but is $oName',
-    'UTC-ERECI8': 'Rule #$index: mandatory "itemprop" must not contain <, >, ., or whitespace',
-    'UTC-ERECI9': '"list" must be one of undefined, $optVals but is $thingList',
-    'UTC-ERECI10': '"isId" and "optional" cannot both be true since ID properties are mandatory',
-    'UTC-ERECI12':
+    'UTC-AHASH': 'Expected Array<SHA256Hash>, got $thing',
+
+    'URC-EREF': 'Value "$thing" is not a ONE Reference object',
+    'URC-RRP1': 'No "Recipe" recipe',
+    'URC-RRP2': 'Cannot find the nested RecipeRule objects array in Recipe recipe',
+
+    'URC-ERECI1': 'Not an object but "$type"',
+    'URC-ERECI2': 'Rule #$index "isId" is set but not allowed in a nested rule',
+    'URC-ERECI3': 'Rule #$index has an unknown property $prop',
+    'URC-ERECI4': 'Rule #$index: "$prop" is missing but is not marked as optional',
+    'URC-ERECI5': 'Rule #$index: "$prop" must be $valueType but is $propType',
+    'URC-ERECI6': 'Rule #$index: "$prop" must be a Map but is $oName',
+    'URC-ERECI7': 'Rule #$index: "$prop" must be a Set but is $oName',
+    'URC-ERECI8': 'Rule #$index: mandatory "itemprop" must not contain <, >, ., or whitespace',
+    'URC-ERECI9': '"list" must be one of undefined, $optVals but is $thingList',
+    'URC-ERECI10': '"isId" and "optional" cannot both be true since ID properties are mandatory',
+    'URC-ERECI12':
         'Only one of "referenceToObj", "referenceToId", "referenceToBlob" or "referenceToClob" ' +
         'can be used in one rule. Rule: $rule',
-    'UTC-ERECI13': 'Only one of "name" or "inheritFromNamedRule" can be used in one rule',
-    'UTC-ERECI14':
+    'URC-ERECI13': 'Only one of "name" or "inheritFromNamedRule" can be used in one rule',
+    'URC-ERECI14':
         'Rule #$index: "referenceToObj" must be a Set of ONE object type strings or "*",\n' +
         'but it is currently set to $ref ($oName)',
-    'UTC-ERECI15':
+    'URC-ERECI15':
         'Rule #$index: "referenceToId" must be a Set of ONE object type strings or "*",\n' +
         'but it is currently set to $ref ($refName)',
-    'UTC-ERECI16':
+    'URC-ERECI16':
         'Rule #$index: "referenceToBlob" must be boolean,\n' +
         'but it is currently set to  $ref ($refName)',
-    'UTC-ERECI17':
+    'URC-ERECI17':
         'Rule #$index: "referenceToClob" must be boolean,\n' +
         'but it is currently set to  $ref ($refName)',
-    'UTC-ERECI18':
+    'URC-ERECI18':
         'Rule #$index: Only one of "referenceToObj", "referenceToBlob", "referenceToClob", ' +
         '"referenceToId" can be used',
-    'UTC-ERECI19':
+    'URC-ERECI19':
         'Rule #$index: optional "valueType" must be one of $jsTypeStrings but is $valueType',
-    'UTC-ERECI20':
+    'URC-ERECI20':
         'Rule #$index: when "valueType" is "object" (i.e. JSON) also setting "list" is useless: ' +
         'You get the entire array stored anyway, just as a single value (JSON); Rule: $thing',
-    'UTC-ERECI21':
+    'URC-ERECI21':
         'Rule #$index: "regexp" can only be used on properties with string values; Rule: $thing',
-    'UTC-ERECI22': 'Rule #$index: "regexp" is not a RegExp object $thing',
-    'UTC-ERECI23':
+    'URC-ERECI22': 'Rule #$index: "regexp" is not a RegExp object $thing',
+    'URC-ERECI23':
         'Rule #$index: optional "rule" must be non-empty array of RecipeRule objects; ' +
         'Property "rule": $rule',
-    'UTC-ERECI24':
+    'URC-ERECI24':
         'Rule #$index: "rule" can only be combined with [$allowed]; All keys: [$thingKeys]',
-    'UTC-CIT1': '"$itemprop" found more than once in rules',
-    'UTC-ERCP1': 'Not an object but "$type"',
-    'UTC-ERCP2': 'Not a "Recipe" object but "$type"',
-    'UTC-ERCP3': 'Type "$recipeName" must not be empty or contain <, > or whitespace',
-    'UTC-ERCP4': 'Recipe for "$recipeName" must be array of RecipeRule',
-    'UTC-AHASH': 'Expected Array<SHA256Hash>, got $thing'
+    'URC-ERECI25':
+        'Rule #$index: Property "rule" exists but its value is "undefined" - While this could be' +
+        ' intentional it could also be a signe of a mistake, for example when an array of rules' +
+        ' is imported from another module but because of a circular reference issue ends up' +
+        ' being undefined.',
+    'URC-CIT1': '"$itemprop" found more than once in rules',
+    'URC-ERCP1': 'Not an object but "$type"',
+    'URC-ERCP2': 'Not a "Recipe" object but "$type"',
+    'URC-ERCP3': 'Type "$recipeName" must not be empty or contain <, > or whitespace',
+    'URC-ERCP4': 'Recipe for "$recipeName" must be array of RecipeRule'
 } as const;
 
 /**
@@ -413,7 +421,7 @@ export type ERROR_CODES = keyof typeof ERRORS;
 function txtReplace(msg: string, additionalProps: Readonly<Record<string, any>>): string {
     return msg.replace(/\$([A-Za-z_0-9]+)/g, (_$item, item) =>
         isObject(additionalProps[item])
-            ? stringify(additionalProps[item])
+            ? stringifyWithCircles(additionalProps[item])
             : additionalProps[item] === undefined
             ? 'undefined'
             : additionalProps[item]

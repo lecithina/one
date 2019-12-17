@@ -172,7 +172,7 @@ import {writeUTF8TextFile} from './system/storage-base';
 import {deleteFile} from './system/storage-base-delete-file';
 import {allSettled, AllSettledStatus, timeout} from './util/promise';
 import {stringify} from './util/sorted-stringify';
-import {isFunction, isObject, isString} from './util/type-checks';
+import {isFunction, isObject, isString} from './util/type-checks-basic';
 
 // import {createMessageBus} from './message-bus';
 // const MessageBus = createMessageBus('plan');

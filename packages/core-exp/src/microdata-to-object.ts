@@ -202,7 +202,8 @@ import {createError} from './errors';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {getHashLinkTypeFromRule} from './object-to-microdata';
 import {MICRODATA_START} from './util/object';
-import {isHash, isString} from './util/type-checks';
+import {isHash} from './util/type-checks';
+import {isString} from './util/type-checks-basic';
 
 /**
  * Strings saved inside microdata had to have some special characters replaced (see

@@ -70,7 +70,8 @@ import {createError} from './errors';
 import {getRecipe, resolveRuleInheritance} from './object-recipes';
 import {ORDERED_BY} from './recipes';
 import {stringify} from './util/sorted-stringify';
-import {getObjTypeName, isHash, isObject} from './util/type-checks';
+import {isHash} from './util/type-checks';
+import {getObjTypeName, isObject} from './util/type-checks-basic';
 
 /**
  * ID objects have an attribute data-id-object="true" in their outer span tag. This replaces

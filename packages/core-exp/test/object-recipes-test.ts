@@ -5,7 +5,7 @@ import {convertMicrodataToObject} from '../lib/microdata-to-object';
 import {convertObjToMicrodata} from '../lib/object-to-microdata';
 import {CORE_RECIPES} from '../lib/recipes';
 import {stringify} from '../lib/util/sorted-stringify';
-import {ensureRecipeObj} from '../lib/util/type-checks';
+import {ensureRecipeObj} from '../lib/util/recipe-checks';
 import {RECIPES} from './_register-types';
 
 describe('Object Recipes tests', () => {

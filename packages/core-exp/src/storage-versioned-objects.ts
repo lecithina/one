@@ -33,7 +33,7 @@ import {storeUTF8Clob} from './system/storage-base';
 import {clone} from './util/clone-object';
 import {createEventSource, OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
 import {calculateIdHashOfObj} from './util/object';
-import {isObject} from './util/type-checks';
+import {isObject} from './util/type-checks-basic';
 import {getNthVersionMapEntry} from './version-map-query';
 import {createVersionMapOrAppendEntry} from './version-map-updater';
 

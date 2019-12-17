@@ -13,7 +13,7 @@
  * @module
  */
 
-import {isObject} from './type-checks';
+import {isObject} from './type-checks-basic';
 
 /**
  * The inner clone function.

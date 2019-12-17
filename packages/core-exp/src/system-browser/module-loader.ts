@@ -11,7 +11,7 @@
  */
 
 import {AnyObject} from '@OneCoreTypes';
-import {isObject} from '../util/type-checks';
+import {isObject} from '../util/type-checks-basic';
 
 /**
  * If this module loader returns the exports through a promise or synchronously directly depends

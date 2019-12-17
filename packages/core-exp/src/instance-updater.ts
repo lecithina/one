@@ -30,7 +30,7 @@ import {createError} from './errors';
 import {getInstanceIdHash, InstanceOptions} from './instance';
 import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {getObjectByIdHash} from './storage-versioned-objects';
-import {ensureRecipeObj} from './util/type-checks';
+import {ensureRecipeObj} from './util/recipe-checks';
 
 /**
  * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for

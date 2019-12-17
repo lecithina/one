@@ -7,7 +7,7 @@ import {
     exists,
     VERSION_UPDATES
 } from '../lib/storage';
-import {isString} from '../lib/util/type-checks';
+import {isString} from '../lib/util/type-checks-basic';
 import {VersionUpdatePolicyValues} from '../src/storage';
 
 // string values because the debug output is much easier to read
