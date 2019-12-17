@@ -325,7 +325,7 @@ const ERRORS = {
     'UQ-DEQ': 'Queue is empty',
     'UQ-DEQN': 'Queue does not have enough elements',
 
-    'USS-STR1': 'Object cannot be stringified because it has a circle',
+    'USS-STR1': 'Object cannot be stringified because it has a circle; property: $property',
     'USS-STR4': 'Promise, Function or Symbol are not allowed: $obj',
 
     'UPR-TO1':
