@@ -384,10 +384,10 @@ const ERRORS = {
     'URC-ERECI24':
         'Rule #$index: "rule" can only be combined with [$allowed]; All keys: [$thingKeys]',
     'URC-ERECI25':
-        'Rule #$index: Property "rule" exists but its value is "undefined" - While this could be' +
-        ' intentional it could also be a signe of a mistake, for example when an array of rules' +
-        ' is imported from another module but because of a circular reference issue ends up' +
-        ' being undefined.',
+        'Rule #$index, itemprop "$itemprop": Property "rule" exists but its value is "undefined"' +
+        ' - While this could be intentional it could also be a signe of a mistake, for example' +
+        ' when an array of rules is imported from another module but because of a circular' +
+        ' reference issue ends up being undefined.',
     'URC-CIT1': '"$itemprop" found more than once in rules',
     'URC-ERCP1': 'Not an object but "$type"',
     'URC-ERCP2': 'Not a "Recipe" object but "$type"',
