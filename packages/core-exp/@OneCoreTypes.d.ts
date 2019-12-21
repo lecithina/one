@@ -21,6 +21,7 @@ declare module '@OneCoreTypes' {
         | UnversionedObjectResult<T extends OneUnversionedObjectTypes ? T : never>
         | VersionedObjectResult<T extends OneVersionedObjectTypes ? T : never>;
     type FileCreationStatus = 'new' | 'exists';
+
     interface UnversionedObjectResult<
         T extends OneUnversionedObjectTypes = OneUnversionedObjectTypes
     > {
@@ -30,6 +31,7 @@ declare module '@OneCoreTypes' {
         status: FileCreationStatus;
         timestamp?: void;
     }
+
     interface VersionedObjectResult<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> {
         readonly obj: T;
         hash: SHA256Hash<T>;
@@ -37,6 +39,7 @@ declare module '@OneCoreTypes' {
         status: FileCreationStatus;
         timestamp: undefined | number;
     }
+
     // =====================================================================================
     // END OF HACK SECTION
     // =====================================================================================
@@ -1130,8 +1133,7 @@ declare module '@OneCoreTypes' {
      * *inherits* all properties of the linked rule and can override them or add to them with its
      * own properties.
      * **Note: It is only possible to link to rules in the same recipe.** Forward-links to rules at
-     * higher positions in the rules array are allowed. Linked rules can be used to define
-     *     recursive
+     * higher positions in the rules array are allowed. Linked rules can be used to define recursive
      * nested structures. **Note:** We only support single inheritance (one level). It is not
      * possible to have both "`name`" and "`inheritFromNamedRule`" in the same rule because a rule
      * that inherits may not be inherited from by another rule.
