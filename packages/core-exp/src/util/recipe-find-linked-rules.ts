@@ -39,6 +39,7 @@ import {createError} from '../errors';
  * The two collections are returned, during *this* function no connection is made between them.
  * @private
  * @param {RecipeRule[]} rules
+ * @param {Set<RecipeRule[]>} [seenRulesArrays=new Set()] - To prevent infinite recursion
  * @param {Map<string, RecipeRule>} [names=new Map()] - A Map for fast access by name. Key: "name"
  * property of the named rule; Value: the entire named rule object
  * @param {Set<RecipeRule>} [links=new Set()] - All rules that inherit from another rule
@@ -48,6 +49,7 @@ import {createError} from '../errors';
  */
 function findAllNamesAndLinks(
     rules: readonly RecipeRule[],
+    seenRulesArrays = new Set(),
     names: Map<string, RecipeRule> = new Map(),
     links: Set<RecipeRule> = new Set()
 ): NamesAndLinks {
@@ -68,8 +70,9 @@ function findAllNamesAndLinks(
         }
 
         // Recursion, nested rules for nested objects
-        if (Array.isArray(rule.rule)) {
-            findAllNamesAndLinks(rule.rule, names, links);
+        if (Array.isArray(rule.rule) && !seenRulesArrays.has(rule.rule)) {
+            seenRulesArrays.add(rule.rule);
+            findAllNamesAndLinks(rule.rule, seenRulesArrays, names, links);
         }
     }
 

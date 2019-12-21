@@ -145,6 +145,8 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
  * @param {RecipeRule} thing - The particular rule to check
  * @param {number} [index=0] - The position in the array of rules that is the entire recipe, used
  * to produce more useful error messages
+ * @param {Set<RecipeRule[]>} seenRulesArrays - To prevent infinite recursion if nested object
+ * definitions form a circle
  * @param {boolean} [isNested]
  * @returns {RecipeRule} Returns the RecipeRule ONE object
  * @throws {Error} Throws a Error when there is an error in the recipe that our
@@ -154,6 +156,7 @@ function ensureRecipeRule(
     objType: string,
     thing: unknown,
     index: number,
+    seenRulesArrays: Set<RecipeRule[]>,
     isNested: boolean = false
 ): RecipeRule {
     if (!isObject(thing)) {
@@ -212,7 +215,7 @@ function ensureRecipeRule(
     // version of the code ended up with "undefined" for imported rules due to circular imports
     // (an issue with the timing-dependent require() imports).
     if (Reflect.getOwnPropertyDescriptor(thing, 'rule') !== undefined && thing.rule === undefined) {
-        throw createError('URC-ERECI25', {index});
+        throw createError('URC-ERECI25', {index, itemprop: thing.itemprop});
     }
 
     if (/[<>.\s]+/.test(thing.itemprop)) {
@@ -336,16 +339,12 @@ function ensureRecipeRule(
     }
 
     // RECURSION: Rules for a nested object or an array of nested objects, depending on thing.list
-    if (
-        thing.rule !== undefined &&
-        !(
-            Array.isArray(thing.rule) &&
-            thing.rule.length > 0 &&
-            thing.rule.every((rule: unknown): boolean =>
-                isObject(ensureRecipeRule(objType, rule, index, true))
-            )
-        )
-    ) {
+    if (Array.isArray(thing.rule) && !seenRulesArrays.has(thing.rule)) {
+        seenRulesArrays.add(thing.rule);
+        thing.rule.forEach(rule => ensureRecipeRule(objType, rule, index, seenRulesArrays, true));
+    }
+
+    if (thing.rule !== undefined && !(Array.isArray(thing.rule) && thing.rule.length > 0)) {
         throw createError('URC-ERECI23', {index, rule: thing.rule});
     }
 
@@ -378,9 +377,15 @@ function ensureRecipeRule(
  * are in).
  * @private
  * @param {RecipeRule[]} rules
+ * @param {Set<RecipeRule[]>} [seenRulesArrays=new Set()] - To prevent infinite recursion
  * @returns {undefined}
  */
-function checkItempropsForDuplicates(rules: readonly RecipeRule[]): void {
+function checkItempropsForDuplicates(
+    rules: readonly RecipeRule[],
+    seenRulesArrays = new Set()
+): void {
+    // Only within the same level, no recursion, because object property name duplication in
+    // nested objects is not an issue
     const seen: Set<string> = new Set();
 
     // No need to consider possible rule inheritance since this iterates over every single rule
@@ -392,9 +397,10 @@ function checkItempropsForDuplicates(rules: readonly RecipeRule[]): void {
 
         seen.add(rule.itemprop);
 
-        if (Array.isArray(rule.rule)) {
+        if (Array.isArray(rule.rule) && !seenRulesArrays.has(rule.rule)) {
+            seenRulesArrays.add(rule.rule);
             // Nested objects form independent namespaces
-            checkItempropsForDuplicates(rule.rule);
+            checkItempropsForDuplicates(rule.rule, seenRulesArrays);
         }
     }
 }
@@ -432,7 +438,7 @@ export function ensureRecipeObj(thing: unknown): Recipe {
     // recipe it belongs.
     try {
         const rules = thing.rule.map((rule: unknown, index: number) =>
-            ensureRecipeRule(recipeName, rule, index)
+            ensureRecipeRule(recipeName, rule, index, new Set())
         );
 
         // AFTER all rules have been checked individually, perform these checks that require
