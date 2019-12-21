@@ -388,6 +388,9 @@ const ERRORS = {
         ' - While this could be intentional it could also be a signe of a mistake, for example' +
         ' when an array of rules is imported from another module but because of a circular' +
         ' reference issue ends up being undefined.',
+    'URC-ERECI26':
+        'Rule #$index, itemprop "$itemprop": This nested object rule creates a circle and' +
+        ' infinite recursion. ONE object recipes must be tree structured without circles.',
     'URC-CIT1': '"$itemprop" found more than once in rules',
     'URC-ERCP1': 'Not an object but "$type"',
     'URC-ERCP2': 'Not a "Recipe" object but "$type"',
