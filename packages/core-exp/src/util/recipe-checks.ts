@@ -145,8 +145,8 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
  * @param {RecipeRule} thing - The particular rule to check
  * @param {number} [index=0] - The position in the array of rules that is the entire recipe, used
  * to produce more useful error messages
- * @param {Set<RecipeRule[]>} seenRulesArrays - To prevent infinite recursion if nested object
- * definitions form a circle
+ * @param {Set<RecipeRule[]>} [seenRulesArrays=new Set()] - To detect infinite recursion if
+ * nested object definitions form a circle
  * @param {boolean} [isNested]
  * @returns {RecipeRule} Returns the RecipeRule ONE object
  * @throws {Error} Throws a Error when there is an error in the recipe that our
@@ -156,7 +156,7 @@ function ensureRecipeRule(
     objType: string,
     thing: unknown,
     index: number,
-    seenRulesArrays: Set<RecipeRule[]>,
+    seenRulesArrays: Set<RecipeRule[]> = new Set(),
     isNested: boolean = false
 ): RecipeRule {
     if (!isObject(thing)) {
@@ -207,15 +207,6 @@ function ensureRecipeRule(
         if (valueType === 'Set' && getObjTypeName(thing[prop]) !== 'Set') {
             throw createError('URC-ERECI7', {index, prop, oName: getObjTypeName(thing[prop])});
         }
-    }
-
-    // While this could be intentional, since it could also be an error we make the choice to
-    // FORBID intentionally setting this value to undefined. We had the problem in one.recipes
-    // where every ONE object recipe is in its own module, and the CommonJS module node.js
-    // version of the code ended up with "undefined" for imported rules due to circular imports
-    // (an issue with the timing-dependent require() imports).
-    if (Reflect.getOwnPropertyDescriptor(thing, 'rule') !== undefined && thing.rule === undefined) {
-        throw createError('URC-ERECI25', {index, itemprop: thing.itemprop});
     }
 
     if (/[<>.\s]+/.test(thing.itemprop)) {
@@ -338,10 +329,29 @@ function ensureRecipeRule(
         throw createError('URC-ERECI22', {index, thing});
     }
 
+    // While this could be intentional, since it could also be an error we make the choice to
+    // FORBID intentionally setting this value to undefined. We had the problem in one.recipes
+    // where every ONE object recipe is in its own module, and the CommonJS module node.js
+    // version of the code ended up with "undefined" for imported rules due to circular imports
+    // (an issue with the timing-dependent require() imports).
+    if (Reflect.getOwnPropertyDescriptor(thing, 'rule') !== undefined && thing.rule === undefined) {
+        throw createError('URC-ERECI25', {index, itemprop: thing.itemprop});
+    }
+
+    // INFINITE RECURSION
+    if (Array.isArray(thing.rule) && seenRulesArrays.has(thing.rule)) {
+        throw createError('URC-ERECI26', {index, rule: thing.rule});
+    }
+
     // RECURSION: Rules for a nested object or an array of nested objects, depending on thing.list
-    if (Array.isArray(thing.rule) && !seenRulesArrays.has(thing.rule)) {
+    if (Array.isArray(thing.rule)) {
         seenRulesArrays.add(thing.rule);
-        thing.rule.forEach(rule => ensureRecipeRule(objType, rule, index, seenRulesArrays, true));
+        // Parameter "seenRulesArrays": Each item creates a different branch and therefore needs a
+        // copy, otherwise the branches would detect objects in another branch which do not form a
+        // circle.
+        thing.rule.forEach(rule =>
+            ensureRecipeRule(objType, rule, index, new Set(seenRulesArrays), true)
+        );
     }
 
     if (thing.rule !== undefined && !(Array.isArray(thing.rule) && thing.rule.length > 0)) {
@@ -377,13 +387,9 @@ function ensureRecipeRule(
  * are in).
  * @private
  * @param {RecipeRule[]} rules
- * @param {Set<RecipeRule[]>} [seenRulesArrays=new Set()] - To prevent infinite recursion
  * @returns {undefined}
  */
-function checkItempropsForDuplicates(
-    rules: readonly RecipeRule[],
-    seenRulesArrays = new Set()
-): void {
+function checkItempropsForDuplicates(rules: readonly RecipeRule[]): void {
     // Only within the same level, no recursion, because object property name duplication in
     // nested objects is not an issue
     const seen: Set<string> = new Set();
@@ -397,10 +403,9 @@ function checkItempropsForDuplicates(
 
         seen.add(rule.itemprop);
 
-        if (Array.isArray(rule.rule) && !seenRulesArrays.has(rule.rule)) {
-            seenRulesArrays.add(rule.rule);
+        if (Array.isArray(rule.rule)) {
             // Nested objects form independent namespaces
-            checkItempropsForDuplicates(rule.rule, seenRulesArrays);
+            checkItempropsForDuplicates(rule.rule);
         }
     }
 }
@@ -438,7 +443,7 @@ export function ensureRecipeObj(thing: unknown): Recipe {
     // recipe it belongs.
     try {
         const rules = thing.rule.map((rule: unknown, index: number) =>
-            ensureRecipeRule(recipeName, rule, index, new Set())
+            ensureRecipeRule(recipeName, rule, index)
         );
 
         // AFTER all rules have been checked individually, perform these checks that require
