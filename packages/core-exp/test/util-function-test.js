@@ -37,7 +37,7 @@ describe('Function helpers tests', () => {
     }
   });
   it('Should create arrays without duplicates', () => {
-    (0, _chai.expect)((0, _function.uniqueArrayFromArray)([1, 2, 88, 3, 1, 2, 3, 4, 5, 6, 88, 7, 1, 2, 3, 8, 9, 88])).to.deep.equal([1, 2, 88, 3, 4, 5, 6, 7, 8, 9]);
+    (0, _chai.expect)([1, 2, 88, 3, 1, 2, 3, 4, 5, 6, 88, 7, 1, 2, 3, 8, 9, 88].filter((item, index, arr) => arr.indexOf(item) === index)).to.deep.equal([1, 2, 88, 3, 4, 5, 6, 7, 8, 9]);
   });
   it('Should create one array from a list of arrays', () => {
     (0, _chai.expect)((0, _function.concatArrays)([1, 2, 88], [3], [1, 2, 3, 4, 5, 6, 88, 7, 1, 2], [3, 8, 9, 88])).to.deep.equal([1, 2, 88, 3, 1, 2, 3, 4, 5, 6, 88, 7, 1, 2, 3, 8, 9, 88]);
