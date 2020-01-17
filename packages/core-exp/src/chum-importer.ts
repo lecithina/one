@@ -29,7 +29,8 @@ import {WriteStorageApi} from './storage';
 import {exists} from './system/storage-base';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise, serializeWithType} from './util/promise';
-import {ensureArrayOfSHA256Hash, isHash, isNumber, isObject, isString} from './util/type-checks';
+import {ensureArrayOfSHA256Hash, isHash} from './util/type-checks';
+import {isNumber, isObject, isString} from './util/type-checks-basic';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('chum-importer');
@@ -119,7 +120,7 @@ function createProcessHashesFn(
                 // ensures null is only allowed when type is BINARY or UTF8
                 const {hash} = await RequestFunctions.getObject(
                     objHash as SHA256Hash,
-                    idRefDependencies as SHA256Hash<OneVersionedObjectTypes>[]
+                    idRefDependencies as Array<SHA256Hash<OneVersionedObjectTypes>>
                 );
                 onObjectSaved(hash);
             })

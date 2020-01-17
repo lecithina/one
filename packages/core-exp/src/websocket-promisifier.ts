@@ -59,7 +59,7 @@ export interface WebsocketPromisifierAPI {
         commServerGroupName: string,
         timeout?: number
     ) => Promise<void>;
-    send: (type: number, ...args: ReadonlyArray<unknown>) => Promise<unknown>;
+    send: (type: number, ...args: readonly unknown[]) => Promise<unknown>;
     close: () => void;
     stats: Readonly<WebsocketStatistics>;
 }
@@ -159,7 +159,7 @@ import {WriteStorageApi} from './storage';
 import {createWebSocket} from './system/websocket';
 import {createReadonlyTrackingObj} from './util/object';
 import {createTrackingPromise, PromiseRejectCb, PromiseResolveCb} from './util/promise';
-import {isFunction, isNumber, isObject, isSymbol, isString} from './util/type-checks';
+import {isFunction, isNumber, isObject, isSymbol, isString} from './util/type-checks-basic';
 import {createRequestHandler, WebsocketRequestHandler} from './websocket-request-handler';
 import {createResponseHandler, WebsocketResponseHandler} from './websocket-response-handler';
 import {createError} from './errors';
@@ -489,7 +489,7 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
     // an error or because it is shut down, so that we don't leave promises hanging.
     const requests: Map<number, [PromiseResolveCb<any>, PromiseRejectCb]> = new Map();
 
-    function send(type: number, ...args: readonly unknown[]): Promise<unknown> {
+    function sendFn(type: number, ...args: readonly unknown[]): Promise<unknown> {
         return new Promise((resolve, reject) => {
             if (ws === undefined) {
                 return reject(
