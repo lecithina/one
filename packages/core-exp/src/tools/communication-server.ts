@@ -32,18 +32,13 @@ import {isNumber, isObject, isString} from '../util/type-checks-basic';
  * @property {0} channel - Always 0
  * @property {number} requestId
  * @property {0} type - Always 0
- * @property {object[]} args
+ * @property {string[]} args
  */
 interface RegistrationRequestMsg {
     channel: 0;
     requestId: number;
     type: 0;
-    args: [
-        {
-            connectionPartnerKey: string;
-            publicKey: string;
-        }
-    ];
+    args: [string];
 }
 
 /**
@@ -113,15 +108,7 @@ function ensureRegistrationMsg(thing: unknown): RegistrationRequestMsg {
         throw createRegistrationError('Expected type to be 0 (registration request)');
     }
 
-    if (
-        !Array.isArray(thing.args) ||
-        thing.args.length !== 1 ||
-        // Comm.server group name
-        !isObject(thing.args[0]) ||
-        // Optional public encryption key for this connection, base 64 encoded
-        (thing.args[1] !== undefined &&
-            (!isString(thing.args[1]) || !/^[A-Za-z0-9+/]{43}=$/.test(thing.args[1])))
-    ) {
+    if (!Array.isArray(thing.args) || thing.args.length !== 1 || !isString(thing.args[0])) {
         throw createRegistrationError('Expected args to be a one-string array with the group name');
     }
 
@@ -162,14 +149,14 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
     }
 
     // Saved in a const for static type analysis to accept that it is immutable
-    const [{connectionPartnerKey}] = msgObj.args;
+    const [groupName] = msgObj.args;
 
-    const currentMembers: undefined | Set<WebSocket> = Groups.get(connectionPartnerKey);
+    const currentMembers: undefined | Set<WebSocket> = Groups.get(groupName);
 
     if (currentMembers === undefined) {
-        Groups.set(connectionPartnerKey, new Set([ws]));
+        Groups.set(groupName, new Set([ws]));
         // Still waiting for the 2nd group member
-        return connectionPartnerKey;
+        return groupName;
     }
 
     if (currentMembers.size === 2) {
@@ -187,7 +174,7 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
     // Send a message back - to the group! - when the second client connects. Setting the
     // responseId to the requestId causes the promise opened by the request to resolve.
     broadcastMessageToGroup(
-        connectionPartnerKey,
+        groupName,
         stringifyResponseMsg({
             channel: 0,
             responseId: msgObj.requestId,
@@ -197,26 +184,26 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
         })
     );
 
-    return connectionPartnerKey;
+    return groupName;
 }
 
 /**
  * @private
- * @param {string} connectionPartnerKey
+ * @param {string} groupName
  * @param {*} message
  * @param {WebSocket} [msgOriginWs] - The WebSocket connection through which we received the
  * message, or undefined if we ourselves are the sender
  * @returns {undefined}
  */
 function broadcastMessageToGroup(
-    connectionPartnerKey: string,
+    groupName: string,
     message: string | ArrayBuffer,
     msgOriginWs?: WebSocket
 ): void {
-    const allMemberWs: undefined | Set<WebSocket> = Groups.get(connectionPartnerKey);
+    const allMemberWs: undefined | Set<WebSocket> = Groups.get(groupName);
 
     if (!allMemberWs) {
-        throw new Error(`No member Set object for group ${connectionPartnerKey}`);
+        throw new Error(`No member Set object for group ${groupName}`);
     }
 
     for (const memberWs of allMemberWs.values()) {
@@ -272,7 +259,7 @@ function onConnection(ws: WebSocket): void {
     log('A client connected.');
 
     // This variable is also used as "isConnected?" flag
-    let connectionPartnerKey: void | string;
+    let groupName: void | string;
 
     let isAlive = true;
 
@@ -282,7 +269,7 @@ function onConnection(ws: WebSocket): void {
             return ws.ping();
         }
 
-        log(`Terminate a client in grou ${connectionPartnerKey}.`);
+        log(`Terminate a client in grou ${groupName}.`);
 
         ws.terminate();
     }, 30000);
@@ -292,15 +279,15 @@ function onConnection(ws: WebSocket): void {
     });
 
     ws.onclose = () => {
-        log(`Client in group "${connectionPartnerKey}" disconnected.`);
+        log(`Client in group "${groupName}" disconnected.`);
 
         clearInterval(interval);
 
-        if (isString(connectionPartnerKey)) {
-            const currentMembers: undefined | Set<WebSocket> = Groups.get(connectionPartnerKey);
+        if (isString(groupName)) {
+            const currentMembers: undefined | Set<WebSocket> = Groups.get(groupName);
 
             if (!currentMembers) {
-                throw new Error(`No member Set object for group ${connectionPartnerKey}`);
+                throw new Error(`No member Set object for group ${groupName}`);
             }
 
             currentMembers.delete(ws);
@@ -311,7 +298,7 @@ function onConnection(ws: WebSocket): void {
             );
 
             if (currentMembers.size === 0) {
-                Groups.delete(connectionPartnerKey);
+                Groups.delete(groupName);
             }
         }
     };
@@ -328,10 +315,10 @@ function onConnection(ws: WebSocket): void {
         } else if (isCommandMessage(message)) {
             client = ws;
             server.send(message);
-        } else if (isString(connectionPartnerKey)) {
-            broadcastMessageToGroup(connectionPartnerKey, message, ws);
+        } else if (isString(groupName)) {
+            broadcastMessageToGroup(groupName, message, ws);
         } else {
-            connectionPartnerKey = registerNewClient(ws, message);
+            groupName = registerNewClient(ws, message);
         }
     };
 
