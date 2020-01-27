@@ -245,9 +245,7 @@ export function extractIdObject<T extends OneObjectTypeNames>(
             // <span itemprop="idPropertyA"...>.....</span> (one or many concatenated)
             // substring()'s 2nd parameter is the index of the first character to EXCLUDE from
             // the returned substring.
-            const idTagSection = microdata.substring(firstTagStart, tagEndPosition);
-
-            idMicrodata += idTagSection;
+            idMicrodata += microdata.substring(firstTagStart, tagEndPosition);
 
             // Advance to the character position immediately after the matched section
             firstTagStart = tagEndPosition;

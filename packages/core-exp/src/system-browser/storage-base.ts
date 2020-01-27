@@ -78,6 +78,7 @@ import {createError} from '../errors';
 import {FileCreation, FileCreationStatus} from '../storage';
 import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
+import {substrForceMemCopy} from '../util/string';
 import {isHash} from '../util/type-checks';
 import {isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
@@ -500,7 +501,9 @@ export async function getNCharacters(
 
     const value = await readUTF8TextFile(filename);
 
-    return value.substr(position, length);
+    // Force allocation of a new string: Otherwise the runtime may keep the entire potentially
+    // large original string in memory.
+    return substrForceMemCopy(value, position, length);
 }
 
 /**
