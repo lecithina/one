@@ -24,6 +24,7 @@ import {createError} from '../errors';
 import {BINARY} from '../object-recipes';
 import {convertObjToMicrodata} from '../object-to-microdata';
 import {createCryptoHash} from '../system/crypto-helpers';
+import {sliceForceMemCopy} from './string';
 
 /**
  * A string constant containing the string any ONE microdata object would start with.
@@ -69,12 +70,10 @@ export async function calculateIdHashOfObj<T extends OneVersionedObjectTypes | O
     // don't want SHA256IdHash to use ID objects, since those objects never really exist apart
     // from right here and their interface declarations would mess with the real ones and cause
     // problems.
-    return ((await createCryptoHash(microdata)) as unknown) as SHA256IdHash<
-        // Using OneVersionedObjectInterfaces[T['type']] because if we used T directly it would
+    return ((await createCryptoHash(microdata)) as unknown) as SHA256IdHash<// Using OneVersionedObjectInterfaces[T['type']] because if we used T directly it would
         // include ID object interfaces, using this construct we always get the non-ID interface of
         // the object type
-        OneVersionedObjectInterfaces[T['type']]
-    >;
+        OneVersionedObjectInterfaces[T['type']]>;
 }
 
 /**
@@ -95,7 +94,8 @@ export function getTypeFromMicrodata(microdata: string): string | 'BLOB' {
 
     // Extracts the TYPE string from the opening span tag:
     // <span itemscope itemtype="http://refin.io/TYPE">
-    const type = microdata.slice(
+    const type = sliceForceMemCopy(
+        microdata,
         MICRODATA_START.length, // from
         microdata.indexOf('">', MICRODATA_START.length) // to
     );

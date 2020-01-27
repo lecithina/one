@@ -33,6 +33,7 @@ import {createError} from './errors';
 import {VersionMapEntry} from './storage';
 import {readUTF8TextFile} from './system/storage-base';
 import {serializeWithType} from './util/promise';
+import {substrForceMemCopy} from './util/string';
 import {ensureHash} from './util/type-checks';
 
 /**
@@ -78,7 +79,7 @@ function getNthLineSerialized(idHash: SHA256IdHash, index: number = -1): Promise
         }
 
         // NO CHECKS: We expect this data loaded from storage to be correct.
-        return mapData.substr(LINE_LENGTH * newIndex, LINE_LENGTH);
+        return substrForceMemCopy(mapData, LINE_LENGTH * newIndex, LINE_LENGTH);
     });
 }
 
@@ -103,7 +104,7 @@ export async function getNthVersionMapHash<T extends OneVersionedObjectTypes>(
     const entry = await getNthLineSerialized(idHash, index);
 
     // The object hash starts at position 16 + 1 + 64 + 1
-    return ensureHash(entry.substr(82, 64));
+    return ensureHash(substrForceMemCopy(entry, 82, 64));
 }
 
 /**
@@ -126,9 +127,9 @@ export async function getNthVersionMapEntry<T extends OneVersionedObjectTypes>(
     const entry = await getNthLineSerialized(idHash, index);
 
     return {
-        timestamp: +entry.substr(0, 16),
-        planHash: ensureHash(entry.substr(17, 64)),
-        hash: ensureHash(entry.substr(82, 64))
+        timestamp: +substrForceMemCopy(entry, 0, 16),
+        planHash: ensureHash(substrForceMemCopy(entry, 17, 64)),
+        hash: ensureHash(substrForceMemCopy(entry, 82, 64))
     };
 }
 

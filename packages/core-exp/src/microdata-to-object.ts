@@ -202,6 +202,7 @@ import {createError} from './errors';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {getHashLinkTypeFromRule} from './object-to-microdata';
 import {MICRODATA_START} from './util/object';
+import {sliceForceMemCopy} from './util/string';
 import {isHash} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
 
@@ -387,7 +388,7 @@ export function parseValue(rule: RecipeRule, CONTEXT: ParseContext): unknown {
 
     // Slice between the end of the opening tag and the beginning of the closing tag.
     // Example: <span itemprop="name">My Name</span> => returns "My Name"
-    const valueStr = CONTEXT.html.slice(valueStart, valueEnd);
+    const valueStr = sliceForceMemCopy(CONTEXT.html, valueStart, valueEnd);
 
     if (hashLinkType && !isHash(valueStr)) {
         throw createError('M2O-PV1', {itemprop: rule.itemprop, valueStr});
@@ -485,9 +486,9 @@ function parseNestedData(
         const value =
             actualRule.list === undefined
                 ? // Returns one value (string|number|boolean|Object)
-                  parseValue(actualRule, CONTEXT)
+                parseValue(actualRule, CONTEXT)
                 : // Returns array of (string|number|boolean|Object)
-                  parseArrayOfValues(actualRule, CONTEXT);
+                parseArrayOfValues(actualRule, CONTEXT);
 
         if (value === undefined && actualRule.optional !== true) {
             throw createError('M2O-PND1', {itemprop: actualRule.itemprop});
@@ -545,9 +546,9 @@ export function parseData<K extends OneObjectTypeNames>(
         const value =
             actualRule.list === undefined
                 ? // Returns one value (string|number|boolean|Object)
-                  parseValue(actualRule, CONTEXT)
+                parseValue(actualRule, CONTEXT)
                 : // Returns array of (string|number|boolean|Object)
-                  parseArrayOfValues(actualRule, CONTEXT);
+                parseArrayOfValues(actualRule, CONTEXT);
 
         if (value === undefined && actualRule.optional !== true) {
             throw createError('M2O-PD1', {itemprop: actualRule.itemprop, html: CONTEXT.html});
@@ -577,7 +578,8 @@ function parseHeaderMain<K extends OneObjectTypeNames>(
 ): K {
     // Find the type string: between the end of startStr and "> completing the tag
     const type = ensureValidTypeName(
-        CONTEXT.html.slice(
+        sliceForceMemCopy(
+            CONTEXT.html,
             CONTEXT.position, // from
             CONTEXT.html.indexOf('">', CONTEXT.position) // to
         )
