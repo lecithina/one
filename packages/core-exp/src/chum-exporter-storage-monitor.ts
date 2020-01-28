@@ -87,7 +87,7 @@ function createOnNewGroupObjectFn(
     personIdHashUsedByRemote: SHA256IdHash<Person>,
     processAccessObjData: ProcessAccessObjsDataFn
 ): ProcessNewGroupObjFn {
-    return async (newGroupObjectData: Readonly<VersionedObjectResult<Group>>): Promise<void> => {
+    return async function ProcessNewGroupObjFn(newGroupObjectData) {
         MessageBus.send('log', 'onNewGroupObjectFn: ' + JSON.stringify(newGroupObjectData));
 
         if (!newGroupObjectData.obj.person.some(ref => ref === personIdHashUsedByRemote)) {
@@ -113,9 +113,7 @@ function createOnNewAccessObjectFn(
     personIdHashUsedByRemote: SHA256IdHash<Person>,
     processAccessObjData: ProcessAccessObjsDataFn
 ): ProcessNewAccessObjFn {
-    return async (
-        newAccessObjectData: Readonly<VersionedObjectResult<Access | IdAccess>>
-    ): Promise<void> => {
+    return async function ProcessNewAccessObjFn(newAccessObjectData) {
         const isForPerson = await isAccessObjectForPerson(
             personIdHashUsedByRemote,
             newAccessObjectData.obj
@@ -165,7 +163,7 @@ function createIterateOverNewObjectVersionFn(
     collector: HashesCollectorFn,
     idObjectsLatestOnly: boolean
 ): GraphIteratorFn {
-    return async ({hash, timestamp}: HashAndIdHashAndTimestamp): Promise<boolean> => {
+    return async function GraphIteratorFunc({hash, timestamp}) {
         return await iterateGraphFromObject(hash, collector, {
             // IMPORTANT - leave nodes first. This means that the remote importer that asks for
             // a ONE object can be sure that it already received at least all the hashes of all
@@ -202,7 +200,7 @@ function createOnNewVersionedObjectFn(
     isMonitoredIdHash: (hash: SHA256IdHash) => boolean,
     createdAfter: number = Date.now() - 1
 ): ProcessNewObjFn {
-    return async (newObjectData: Readonly<VersionedObjectResult>): Promise<void> => {
+    return async function ProcessNewObjFn(newObjectData) {
         MessageBus.send('log', 'onNewObjectFn: ' + JSON.stringify(newObjectData));
 
         // Regardless of whether this is a Group, Access or new version of an ID-hash linked

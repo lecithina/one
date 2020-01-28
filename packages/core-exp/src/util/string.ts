@@ -13,6 +13,8 @@
 /**
  * **JS RUNTIME OPTIMIZATION PREVENTION HACK**
  *
+ * Workaround for {@link https://bugs.chromium.org/p/v8/issues/detail?id=2869}
+ *
  * This is the same as the standard string function `substr`, but it forces the JS runtime to
  * allocate new memory.
  *
@@ -34,6 +36,8 @@ export function substrForceMemCopy(s: string, start: number, length: number): st
 
 /**
  * **JS RUNTIME OPTIMIZATION PREVENTION HACK**
+ *
+ * Workaround for {@link https://bugs.chromium.org/p/v8/issues/detail?id=2869}
  *
  * This is the same as the standard string function `slicer`, but it forces the JS runtime to
  * allocate new memory.
