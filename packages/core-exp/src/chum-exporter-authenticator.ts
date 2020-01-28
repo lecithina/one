@@ -11,6 +11,11 @@
  */
 
 /**
+ * @typedef {Function} OnAuthenticatedFn
+ */
+type OnAuthenticatedFn = (idHash: SHA256IdHash<Person>) => void;
+
+/**
  * Options for Chum's `createOnAuthenticatedFn` function which creates the function called after
  * the remote side has authenticated itself.
  * @typedef {object} ChumOnAuthenticatedOpts
@@ -72,8 +77,8 @@ export function createOnAuthenticatedFn({
     logSentBlob,
     logError,
     localKeepRunningSetting
-}: ChumOnAuthenticatedOpts): (idHash: SHA256IdHash<Person>) => void {
-    return (remotePersonIdHash: SHA256IdHash<Person>): void => {
+}: ChumOnAuthenticatedOpts): OnAuthenticatedFn {
+    return function OnAuthenticatedFn(remotePersonIdHash) {
         MessageBus.send('log', 'onAuthenticated: ' + remotePersonIdHash);
 
         // The remote instance gets only one chance to call the authentication service

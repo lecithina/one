@@ -74,10 +74,8 @@ const MessageBus = createMessageBus('chum-exporter-service-functions');
 export function createAuthenticateFn(
     onAuthenticated: (personIdHash: SHA256IdHash<Person>) => void
 ): AuthenticateFn {
-    return async (
-        data: unknown, // expecting SHA256IdHash (Person ID hash)
-        secret: unknown // expecting Base64 encoded TweetNaCl box
-    ): Promise<void> => {
+    // Expecting SHA256IdHash (Person ID hash), Base64 encoded TweetNaCl box
+    return async function AuthenticateFn(data, secret) {
         // RECEIVES NETWORK DATA
         // No need to check "passwordHash" because we compare it to the secret
         const personIdHash = ensureIdHash<Person>(data);
@@ -136,7 +134,7 @@ export function createRunFindAccessibleObjectsFn(
     findAccessibleObjectsDETACHED: NeverFailAsyncErrorWrappedFn<FindAccessibleObjectsFn>,
     keepRunningLocalSetting: boolean
 ): RunFindAccessibleObjectsFn {
-    return (options: unknown): void => {
+    return function RunFindAccessibleObjectsFn(options) {
         MessageBus.send('log', 'FIND-ACCESSIBLE-OBJECTS: ' + JSON.stringify(options));
 
         // RECEIVES NETWORK DATA
@@ -186,7 +184,7 @@ export function createRunFindAccessibleObjectsFn(
  * and returns a ONE Recipe object in microdata form
  */
 export function createSendRecipeFn(logSentObject: (hash: SHA256Hash) => void): SendRecipeFn {
-    return async (type: unknown): Promise<string> => {
+    return async function SendRecipeFn(type) {
         MessageBus.send('log', 'SEND-RECIPE: ' + JSON.stringify(type));
 
         // RECEIVES NETWORK DATA
@@ -243,7 +241,7 @@ export function createSendBlobFn(
     getAccessibleHashStatus: (hash: SHA256Hash<HashTypes>) => void | boolean,
     addToUnacknowledgedList: (hash: SHA256Hash<HashTypes>) => void
 ): SendBlobFn {
-    return (data: unknown, encoding?: unknown): SimpleReadStream => {
+    return function SendBlobFn(data, encoding) {
         MessageBus.send('log', 'SEND-BLOB: ' + JSON.stringify(data));
 
         // RECEIVES NETWORK DATA
@@ -309,7 +307,7 @@ export function createSendObjectFn(
     getAccessibleHashStatus: (hash: SHA256Hash<HashTypes>) => void | boolean,
     addToUnacknowledgedList: (hash: SHA256Hash<HashTypes>) => void
 ): SendObjectFn {
-    return async (data: unknown): Promise<string> => {
+    return async function SendObjectFn(data) {
         MessageBus.send('log', 'SEND-OBJECT: ' + JSON.stringify(data));
 
         // RECEIVES NETWORK DATA (type enforced below)
@@ -365,7 +363,7 @@ export function createSendObjectFn(
 export function createAcknowledgeFn(
     onAcknowledgeMsg: (hashes: Array<SHA256Hash<HashTypes>>) => void
 ): AcknowledgeFn {
-    return (data: unknown): void => {
+    return function AcknowledgeFn(data) {
         MessageBus.send('log', 'ACKNOWLEDGE: ' + JSON.stringify(data));
 
         // RECEIVES NETWORK DATA - check that it is an array of SHA256Hash

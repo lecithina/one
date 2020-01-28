@@ -10,6 +10,12 @@
  * @module
  */
 
+/**
+ * Type of the function called for incoming websocket "AccessibleObject" event messages
+ * @typedef {Function} ProcessHashesFn
+ */
+type ProcessHashesFn = (data: unknown) => Promise<void>;
+
 import {
     BLOB,
     CLOB,
@@ -48,7 +54,7 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
         (data.timestamp === undefined || isNumber(data.timestamp)) &&
         Array.isArray(data.list) &&
         data.list.every(
-            (item: unknown): boolean =>
+            item =>
                 Array.isArray(item) &&
                 item.length === 3 &&
                 isHash(item[0]) &&
@@ -83,10 +89,8 @@ function createProcessHashesFn(
     onObjectSaved: (hash: SHA256Hash) => void,
     onBlobSaved: (hash: SHA256Hash<BLOB | CLOB>) => void,
     onNewRecipe: (recipe: Recipe) => void
-): (data: unknown) => Promise<void> {
-    return async (
-        data: unknown // AccessibleObjectsEventData
-    ): Promise<void> => {
+): ProcessHashesFn {
+    return async function ProcessHashesFn(data) {
         const {list, timestamp} = ensureAccessibleObjectsEventData(data);
 
         MessageBus.send('log', 'Process received hashes ' + JSON.stringify(data));
@@ -122,6 +126,7 @@ function createProcessHashesFn(
                     objHash as SHA256Hash,
                     idRefDependencies as Array<SHA256Hash<OneVersionedObjectTypes>>
                 );
+
                 onObjectSaved(hash);
             })
         );

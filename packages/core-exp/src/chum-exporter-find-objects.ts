@@ -144,7 +144,7 @@ function createIteratorObjectCb(
     addIdLinkHashes: (hashes: SHA256IdHash[]) => void,
     addHashAndWaitForRemote: AddHashToCollectionAndWait
 ): HashesCollectorFn {
-    return async (objectData: IteratorCbParam): Promise<void> => {
+    return async function HashesCollectorFn(objectData) {
         if (shouldStop()) {
             // Throwing this specific error stops the iterator without letting its promise
             // reject. This enables us to let only actual (unexpected) errors cause that promise
@@ -213,10 +213,7 @@ function createIterateOverAccessibleGraphFn(
     addIdLinkHashes: (hashes: SHA256IdHash[]) => void,
     idObjectsLatestOnly: boolean
 ): GraphIteratorFn {
-    return async ({
-        hash,
-        timestamp
-    }: HashAndTimestamp | HashAndIdHashAndTimestamp): Promise<boolean> => {
+    return async function GraphIteratorFn({hash, timestamp}) {
         // Reason for not loading the Access object:
         // 1) The object graph iterator should not traverse it because it is not meant for the
         // remote instance, 2) if we filtered in the iterator's callback function we might catch
@@ -271,7 +268,7 @@ function createProcessAccessObjDataFn(
     addIdLinkHashes: (hashes: SHA256IdHash[]) => void,
     idObjectsLatestOnly: boolean
 ): ProcessAccessObjsDataFn {
-    return async (accessObjectData: readonly HashAndIdHashAndTimestamp[]): Promise<boolean> => {
+    return async function ProcessAccessObjsDataFn(accessObjectData) {
         const iterateOverAccessibleGraph = createIterateOverAccessibleGraphFn(
             onIteratorObject,
             createdAfter,
@@ -343,12 +340,12 @@ export function createFindAccessibleObjects(
     findObjectsTracker: TrackingPromiseObj<void>,
     logError: (error: Error) => void
 ): FindAccessibleObjectsFn {
-    return async (
-        createdAfter: number,
-        idObjectsLatestOnly: boolean,
-        keepRunning: boolean,
-        maxNotificationDelay: number
-    ): Promise<void> => {
+    return async function FindAccessibleObjectsFn(
+        createdAfter,
+        idObjectsLatestOnly,
+        keepRunning,
+        maxNotificationDelay
+    ) {
         // Mark the time when we start looking for all currently accessible objects. If we manage
         // to finish this task and manage to iterate over all accessible graphs pointed to by
         // Access[Mutable] objects as root nodes, and also send all collected hashes to the remote
