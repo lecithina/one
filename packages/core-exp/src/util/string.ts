@@ -10,6 +10,8 @@
  * @module
  */
 
+import {createError} from '../errors';
+
 /**
  * **JS RUNTIME OPTIMIZATION PREVENTION HACK**
  *
@@ -28,6 +30,10 @@
  * @returns {string}
  */
 export function substrForceMemCopy(s: string, start: number, length: number): string {
+    if (length === 0) {
+        return '';
+    }
+
     // Adding the last character in a string concatenation operation *should* work around any
     // current string operation optimizations and force the runtime to allocate new memory for the
     // resulting string.
@@ -52,6 +58,15 @@ export function substrForceMemCopy(s: string, start: number, length: number): st
  * @returns {string}
  */
 export function sliceForceMemCopy(s: string, start: number, end: number): string {
+    if (start === end) {
+        return '';
+    }
+
+    // No problem for the standard slice() function, but here it is not supported
+    if (end < start) {
+        throw createError('US-SFMC1');
+    }
+
     // Adding the last character in a string concatenation operation *should* work around any
     // current string operation optimizations and force the runtime to allocate new memory for the
     // resulting string.
