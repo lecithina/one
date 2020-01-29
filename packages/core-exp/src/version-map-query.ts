@@ -35,15 +35,16 @@ import {readUTF8TextFile} from './system/storage-base';
 import {serializeWithType} from './util/promise';
 import {substrForceMemCopy} from './util/string';
 import {ensureHash} from './util/type-checks';
+import {TIMESTAMP_LENGTH} from './version-map-updater';
 
 /**
- * Each entry is "timestamp,hash,hash\n" where the timestamp is a fixed-length 16 characters
- * and each SHA-256 hash is 64 (hexadecimal) characters long.
- * Total: 16 + 1 + 64 + 1 + 64 + 1 = 147 characters per entry
+ * Each entry is "timestamp,hash,hash\n" where the timestamp is a fixed-length string and each
+ * SHA-256 hash is 64 (hexadecimal) characters long.
+ * Total: TIMESTAMP_LENGTH + 1 + 64 + 1 + 64 + 1
  * @private
- * @type {148}
+ * @type {number}
  */
-const LINE_LENGTH = 147;
+const LINE_LENGTH = TIMESTAMP_LENGTH + 131;
 
 /**
  * @private
@@ -58,8 +59,8 @@ const LINE_LENGTH = 147;
  * map. THERE ARE NO SANITY CHECKS: We expect this data loaded from storage to be correct.
  */
 function getNthLineSerialized(idHash: SHA256IdHash, index: number = -1): Promise<string> {
-    return serializeWithType('VersionMap ' + idHash, async function getNthLineSerializedCb() {
-        // Our policy: Keep the function parameter immutable
+    async function getNthLineSerializedCb(): Promise<string> {
+        // Our policy: No writing to function parameters, even if it's a primitive value
         let newIndex = index;
 
         const mapData = await readUTF8TextFile(idHash, 'version-maps');
@@ -80,7 +81,9 @@ function getNthLineSerialized(idHash: SHA256IdHash, index: number = -1): Promise
 
         // NO CHECKS: We expect this data loaded from storage to be correct.
         return substrForceMemCopy(mapData, LINE_LENGTH * newIndex, LINE_LENGTH);
-    });
+    }
+
+    return serializeWithType('VersionMap ' + idHash, getNthLineSerializedCb);
 }
 
 /**
@@ -103,8 +106,8 @@ export async function getNthVersionMapHash<T extends OneVersionedObjectTypes>(
     // timestamp,Plan-hash,object-hash\n
     const entry = await getNthLineSerialized(idHash, index);
 
-    // The object hash starts at position 16 + 1 + 64 + 1
-    return ensureHash(substrForceMemCopy(entry, 82, 64));
+    // The object hash starts at position TIMESTAMP_LENGTH + 1 + 64 + 1
+    return ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 66, 64));
 }
 
 /**
@@ -127,9 +130,9 @@ export async function getNthVersionMapEntry<T extends OneVersionedObjectTypes>(
     const entry = await getNthLineSerialized(idHash, index);
 
     return {
-        timestamp: +substrForceMemCopy(entry, 0, 16),
-        planHash: ensureHash(substrForceMemCopy(entry, 17, 64)),
-        hash: ensureHash(substrForceMemCopy(entry, 82, 64))
+        timestamp: +substrForceMemCopy(entry, 0, TIMESTAMP_LENGTH),
+        planHash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 1, 64)),
+        hash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 66, 64))
     };
 }
 
@@ -145,17 +148,18 @@ export async function getNthVersionMapEntry<T extends OneVersionedObjectTypes>(
 export function getAllVersionMapEntries<T extends OneVersionedObjectTypes>(
     idHash: SHA256IdHash<T>
 ): Promise<Array<VersionMapEntry<T>>> {
-    return serializeWithType('VersionMap ' + idHash, async () => {
+    async function getEntries(): Promise<Array<VersionMapEntry<T>>> {
         const mapData = await readUTF8TextFile(idHash, 'version-maps');
 
         return mapData
             .slice(0, -1) // Remove the final newline character
             .split('\n')
-            .map(line => line.split(',')) // Exactly three items per line
-            .map(([timestamp, planHash, hash]) => ({
-                timestamp: +timestamp,
-                planHash: ensureHash(planHash),
-                hash: ensureHash(hash)
+            .map(entry => ({
+                timestamp: +substrForceMemCopy(entry, 0, TIMESTAMP_LENGTH),
+                planHash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 1, 64)),
+                hash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 66, 64))
             }));
-    });
+    }
+
+    return serializeWithType('VersionMap ' + idHash, getEntries);
 }

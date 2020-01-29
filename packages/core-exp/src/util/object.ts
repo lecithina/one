@@ -24,7 +24,7 @@ import {createError} from '../errors';
 import {BINARY} from '../object-recipes';
 import {convertObjToMicrodata} from '../object-to-microdata';
 import {createCryptoHash} from '../system/crypto-helpers';
-import {sliceForceMemCopy} from './string';
+import {substrForceMemCopy} from './string';
 
 /**
  * A string constant containing the string any ONE microdata object would start with.
@@ -94,10 +94,10 @@ export function getTypeFromMicrodata(microdata: string): string | 'BLOB' {
 
     // Extracts the TYPE string from the opening span tag:
     // <span itemscope itemtype="http://refin.io/TYPE">
-    const type = sliceForceMemCopy(
+    const type = substrForceMemCopy(
         microdata,
-        MICRODATA_START.length, // from
-        microdata.indexOf('">', MICRODATA_START.length) // to
+        MICRODATA_START.length,
+        microdata.indexOf('">', MICRODATA_START.length) - MICRODATA_START.length
     );
 
     // This is not a core responsibility of this function, but if this happens then something is

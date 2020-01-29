@@ -334,6 +334,10 @@ const ERRORS = {
         'the timeout should occur right away without waiting for the promise?',
     'UPR-TO': 'Timeout: $txt',
 
+    'US-SSFMC1':
+        'Start and length must be non-negative integers; start: $start, length: ' +
+        '$length, string: $s',
+
     'UTC-EHASH': 'Value "$thing" is not a SHA-256 hash',
     'UTC-AHASH': 'Expected Array<SHA256Hash>, got $thing',
 
