@@ -278,7 +278,7 @@
       <scope name="one.core Source and Tests" level="ERROR" enabled="false" />
     </inspection_tool>
     <inspection_tool class="JSDuplicatedDeclaration" enabled="true" level="WARNING" enabled_by_default="false">
-      <scope name="one.core Source and Tests" level="WARNING" enabled="true" />
+      <scope name="one.core Source and Tests" level="WARNING" enabled="false" />
     </inspection_tool>
     <inspection_tool class="JSFileReferences" enabled="false" level="WARNING" enabled_by_default="false">
       <scope name="one.core Source and Tests" level="WARNING" enabled="false" />
