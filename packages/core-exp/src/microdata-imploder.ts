@@ -255,10 +255,7 @@ function createGetFile(
  * @returns {function(string,ImploderSectionWithReference[]):ImploderSectionWithMicrodata}
  */
 function createMapFn(objType: OneObjectTypeNames, getFile: GetFileFn): MapFn {
-    return async (
-        itemprop: string,
-        values: readonly ImploderSectionWithReference[]
-    ): Promise<ImploderSectionWithMicrodata> => {
+    return async function MapFn(itemprop, values) {
         const rule = getRecipe(objType).rule.find(r => r.itemprop === itemprop);
 
         if (rule === undefined) {

@@ -12,6 +12,14 @@
  */
 
 /**
+ * @typedef {Function} SingleObjectFn
+ */
+type SingleObjectFn<M extends string> = (
+    opt: PlanOptions<M>,
+    ...args: readonly any[]
+) => Promise<PlanReturnTypeSingle<M>>;
+
+/**
  * This is a helper object to return two items from the function that creates the write API
  * object for every Plan.
  * @private
@@ -124,13 +132,8 @@ export function createPlanStorageAPI(
         return await writerPromise;
     }
 
-    function createSingleObjectFn<M extends string>(
-        pure: boolean
-    ): (opt: PlanOptions<M>, ...args: readonly any[]) => Promise<PlanReturnTypeSingle<M>> {
-        return async (
-            planOptions: PlanOptions<M>,
-            ...args: readonly any[]
-        ): Promise<PlanReturnTypeSingle<M>> => {
+    function createSingleObjectFn<M extends string>(pure: boolean): SingleObjectFn<M> {
+        return async function SingleObjectFn(planOptions, ...args) {
             checkPlanParams(planOptions);
 
             const plan = pure

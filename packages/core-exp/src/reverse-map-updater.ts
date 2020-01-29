@@ -121,6 +121,35 @@ export async function createReverseMapOrAppendEntry(
     toHash: SHA256Hash,
     toIdHash: SHA256IdHash | '' = ''
 ): Promise<FileCreationStatus> {
+    async function createEntry(): Promise<FileCreationStatus> {
+        const newEntry =
+            // fromHash is undefined if it is an ID reference, and the first column always
+            // is the exact target (value) of the reference so in that case it must be the ID
+            // hash
+            (fromHash === undefined ? fromIdHash : fromHash) + ',' + toIdHash + ',' + toHash + '\n';
+
+        let mapContents = '';
+
+        try {
+            mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
+        } catch (err) {
+            if (err.name !== 'FileNotFoundError') {
+                throw err;
+            }
+        }
+
+        // DUPLICATES ARE UNNECESSARY
+        if (mapContents.includes(newEntry)) {
+            return CREATION_STATUS.EXISTS;
+        }
+
+        // We can ignore the result of the write operation: The status returned will always be
+        // "NEW" and the name is fixed anyway.
+        await appendUTF8SystemMapFile(newEntry, mapName, 'reverse-maps');
+
+        return CREATION_STATUS.NEW;
+    }
+
     if ((fromHash === undefined && fromIdHash === undefined) || toHash === undefined) {
         throw createError('RMU-CE1', {fromHash, fromIdHash, toType, toHash});
     }
@@ -138,39 +167,7 @@ export async function createReverseMapOrAppendEntry(
         // other, then one writes the new file, then the other. We can also limit serialization
         // to operations on one and the same map file.
         'ReverseMap ' + mapName,
-        async () => {
-            const newEntry =
-                // fromHash is undefined if it is an ID reference, and the first column always
-                // is the exact target (value) of the reference so in that case it must be the ID
-                // hash
-                (fromHash === undefined ? fromIdHash : fromHash) +
-                ',' +
-                toIdHash +
-                ',' +
-                toHash +
-                '\n';
-
-            let mapContents = '';
-
-            try {
-                mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
-            } catch (err) {
-                if (err.name !== 'FileNotFoundError') {
-                    throw err;
-                }
-            }
-
-            // DUPLICATES ARE UNNECESSARY
-            if (mapContents.includes(newEntry)) {
-                return CREATION_STATUS.EXISTS;
-            }
-
-            // We can ignore the result of the write operation: The status returned will always be
-            // "NEW" and the name is fixed anyway.
-            await appendUTF8SystemMapFile(newEntry, mapName, 'reverse-maps');
-
-            return CREATION_STATUS.NEW;
-        }
+        createEntry
     );
 }
 
@@ -205,6 +202,27 @@ export async function removeReverseMapEntryAtomic(
     toType: OneObjectTypeNames,
     toHash: SHA256Hash
 ): Promise<boolean> {
+    async function removeEntry(): Promise<boolean> {
+        const mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
+        const newMapContents = mapContents.replace(
+            // Match any SHA-256 hash + ',' separator plus optional ID hash plus the given "to"
+            // hash, plus line separator \n "global" flag: If there is more than one entry it
+            // means the same (versioned) object has "Reference" objects pointing to different
+            // versions of the same ID object. Probably exceedingly rare but certainly not
+            // impossible.
+            new RegExp('[0-9a-f]{64},[0-9a-f]{64}?,' + toHash + '\n', 'g'),
+            // remove the match(es)
+            ''
+        );
+
+        if (mapContents.length !== newMapContents.length) {
+            await writeUTF8SystemMapFile(newMapContents, mapName, 'reverse-maps');
+            return true;
+        }
+
+        return false;
+    }
+
     if (
         (fromHash === undefined && fromIdHash === undefined) ||
         toHash === undefined ||
@@ -222,25 +240,6 @@ export async function removeReverseMapEntryAtomic(
         // other, then one writes the new file, then the other. We can also limit serialization to
         // operations on one and the same map file.
         'ReverseMap ' + mapName,
-        async () => {
-            const mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
-            const newMapContents = mapContents.replace(
-                // Match any SHA-256 hash + ',' separator plus optional ID hash plus the given "to"
-                // hash, plus line separator \n "global" flag: If there is more than one entry it
-                // means the same (versioned) object has "Reference" objects pointing to different
-                // versions of the same ID object. Probably exceedingly rare but certainly not
-                // impossible.
-                new RegExp('[0-9a-f]{64},[0-9a-f]{64}?,' + toHash + '\n', 'g'),
-                // remove the match(es)
-                ''
-            );
-
-            if (mapContents.length !== newMapContents.length) {
-                await writeUTF8SystemMapFile(newMapContents, mapName, 'reverse-maps');
-                return true;
-            }
-
-            return false;
-        }
+        removeEntry
     );
 }
