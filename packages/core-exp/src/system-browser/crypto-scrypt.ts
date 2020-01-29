@@ -28,7 +28,7 @@ declare function scryptJs(
 // eslint-disable-next-line @typescript-eslint/ban-ts-ignore
 // @ts-ignore
 // eslint-disable-next-line no-redeclare
-import scryptJs from 'scrypt-js';
+import {scrypt as scryptJs} from 'scrypt-js';
 
 /**
  * Uses https://github.com/ricmoo/scrypt-js
