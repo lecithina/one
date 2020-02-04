@@ -91,7 +91,7 @@ export function createRequestFunctions(
     wsSend: WebsocketPromisifierAPI['send']
 ): ImporterRequestFunctions {
     // Already started (and possibly completed) transfers of ONE objects, CLOBs, BLOBs.
-    // This is always growing, completed transfers remain in the Map.
+    // Entries are removed for all hashes for which "acknowledge" messages where sent.
     const objectTransfers: Map<
         SHA256Hash<HashTypes>,
         Promise<AnyObjectCreation | FileCreation<any>>
@@ -395,6 +395,10 @@ export function createRequestFunctions(
      * @returns {Promise<undefined>}
      */
     async function sendAcknowledgement(list: Array<SHA256Hash<HashTypes>>): Promise<void> {
+        // No need to remember transfers for completed hashes - the exporter does not send any
+        // hash more than once.
+        list.forEach(hash => objectTransfers.delete(hash));
+
         const response = await wsSend(MESSAGE_TYPES.ACKNOWLEDGE, list);
 
         // It may seem excessive to check "nothing", but if we get something else this is worth
