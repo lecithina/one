@@ -114,7 +114,7 @@ export function getInstanceIdHash(): void | SHA256IdHash<Instance> {
  * @static
  * @async
  * @param {InstanceOptions} options - A mandatory object with options properties
- * @returns {Promise<instanceName>} Returns the Instance object
+ * @returns {Promise<Instance>} Returns the Instance object
  */
 export async function initInstance({
     name,
@@ -190,6 +190,8 @@ export async function initInstance({
         .map(recipe => addRecipeToRuntime(recipe));
 
     instance.obj.enabledReverseMapTypes.forEach((props, type) => addEnabledRvMapType(type, props));
+
+    instanceName = name;
 
     return instance.obj;
 }
