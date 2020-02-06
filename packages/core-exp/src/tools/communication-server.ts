@@ -151,6 +151,14 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
     // Saved in a const for static type analysis to accept that it is immutable
     const [groupName] = msgObj.args;
 
+    if (!isString(groupName) || groupName.length < 3) {
+        log('Groupname not a string, is ' + typeof groupName);
+        return ws.close(
+            CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED,
+            'Groupname not a string, is ' + typeof groupName
+        );
+    }
+
     const currentMembers: undefined | Set<WebSocket> = Groups.get(groupName);
 
     if (currentMembers === undefined) {
