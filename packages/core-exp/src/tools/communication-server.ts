@@ -280,7 +280,7 @@ function onConnection(ws: WebSocket): void {
             return ws.ping();
         }
 
-        log(`Terminate a client in grou ${groupName}.`);
+        log(`Terminate a client in group ${groupName}.`);
 
         ws.terminate();
     }, 30000);
@@ -290,7 +290,7 @@ function onConnection(ws: WebSocket): void {
     });
 
     ws.onclose = () => {
-        log(`Client in group "${groupName}" disconnected.`);
+        log(`Client in group "${isString(groupName) ? groupName : '[no group]'}" disconnected.`);
 
         clearInterval(interval);
 
