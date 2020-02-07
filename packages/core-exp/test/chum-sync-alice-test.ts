@@ -917,7 +917,7 @@ describe('ChumSync Alice tests', () => {
 
     it('should send the module to bob, load it there and check some of the content', async function() {
         // eslint-disable-next-line no-invalid-this
-        this.timeout(5000);
+        this.timeout(10000);
 
         const fnName = 'someFunction';
         const code = `module.exports.${fnName} = msg => console.log(msg);`;

@@ -70,10 +70,11 @@ export type AccessibleObjectsList = [
  * type information to select the right method to request the hash: ONE objects are transferred
  * as microdata strings, everything else (type "BLOB") as a binary stream.
  * @property {number} timestamp - When a timestamp is sent it indicates that the hashes of all
- * accessible objects created up to this point in time have been sent. If the importer manages
- * to process all those hashes (obtain them or find that it already has the file) it can use the
- * timestamp as parameter for the next synchronization to tell the remote exporter to only send
- * hashes created after the given time.
+ * accessible objects created up to this point in time have been sent. A timestamp is only sent
+ * if graph iteration completed successfully.
+ * If the importer manages to process all those hashes (obtain them or find that it already has
+ * the file) it can use the timestamp as parameter for the next synchronization to tell the
+ * remote exporter to only send hashes created after the given time.
  */
 export interface AccessibleObjectsEventData {
     list: AccessibleObjectsList[];

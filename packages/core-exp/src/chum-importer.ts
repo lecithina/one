@@ -19,7 +19,6 @@ type ProcessHashesFn = (data: unknown) => Promise<void>;
 import {
     BLOB,
     CLOB,
-    HashTypes,
     OneVersionedObjectTypes,
     Person,
     Recipe,
@@ -46,7 +45,7 @@ const MessageBus = createMessageBus('chum-importer');
  * @private
  * @type {number}
  */
-const MAX_SIMULTANEOUS_REQUESTS = 10;
+const MAX_SIMULTANEOUS_REQUESTS = 1;
 
 /**
  * @private
@@ -102,64 +101,61 @@ function createProcessHashesFn(
 
         MessageBus.send('log', 'Process received hashes ' + JSON.stringify(data));
 
-        const processedHashes: Array<SHA256Hash<HashTypes>> = [];
+        if (list.length === 0) {
+            await RequestFunctions.sendAcknowledgement([]);
+        }
 
         while (list.length > 0) {
             // Results not needed because they are logged a) into the Chum object, b) by the Plan
             // SERIAL EXECUTION in constant small steps - no use issuing too much I/O
-            processedHashes.push(
-                // eslint-disable-next-line no-await-in-loop
-                ...(await Promise.all(
-                    list
-                        .splice(-MAX_SIMULTANEOUS_REQUESTS)
-                        .map(async ([objHash, type, idRefDependencies]) => {
-                            if (await exists(objHash)) {
-                                return objHash;
-                            }
+            // eslint-disable-next-line no-await-in-loop
+            const processedHashes = await Promise.all(
+                list
+                    .splice(0, MAX_SIMULTANEOUS_REQUESTS)
+                    .map(async ([objHash, type, idRefDependencies]) => {
+                        if (await exists(objHash)) {
+                            return objHash;
+                        }
 
-                            if (type === BINARY) {
-                                const {hash} = await RequestFunctions.getBLOB(
-                                    objHash as SHA256Hash<BLOB>
-                                );
-                                onBlobSaved(hash);
-                                return hash;
-                            }
+                        if (type === BINARY) {
+                            await RequestFunctions.getBLOB(objHash as SHA256Hash<BLOB>);
+                            onBlobSaved(objHash as SHA256Hash<BLOB>);
+                            return objHash;
+                        }
 
-                            if (type === UTF8) {
-                                const {hash} = await RequestFunctions.getCLOB(
-                                    objHash as SHA256Hash<CLOB>
-                                );
-                                onBlobSaved(hash);
-                                return hash;
-                            }
+                        if (type === UTF8) {
+                            await RequestFunctions.getCLOB(objHash as SHA256Hash<CLOB>);
+                            onBlobSaved(objHash as SHA256Hash<CLOB>);
+                            return objHash;
+                        }
 
-                            if (!hasRecipe(type)) {
-                                const {obj, hash} = await RequestFunctions.getRecipe(type);
-                                onObjectSaved(hash);
-                                onNewRecipe(obj);
-                            }
-
-                            // "idRefDependencies" cannot be null, ensureAccessibleObjectsEventData()
-                            // ensures null is only allowed when type is BINARY or UTF8
-                            const {hash} = await RequestFunctions.getObject(
-                                objHash as SHA256Hash,
-                                idRefDependencies as Array<SHA256Hash<OneVersionedObjectTypes>>
-                            );
-
+                        if (!hasRecipe(type)) {
+                            const {obj, hash} = await RequestFunctions.getRecipe(type);
                             onObjectSaved(hash);
+                            onNewRecipe(obj);
+                        }
 
-                            return hash;
-                        })
-                ))
+                        // "idRefDependencies" cannot be null, ensureAccessibleObjectsEventData()
+                        // ensures null is only allowed when type is BINARY or UTF8
+                        await RequestFunctions.getObject(
+                            objHash as SHA256Hash,
+                            idRefDependencies as Array<SHA256Hash<OneVersionedObjectTypes>>
+                        );
+
+                        onObjectSaved(objHash as SHA256Hash);
+
+                        return objHash;
+                    })
             );
-        }
 
-        // We send an acknowledgement to increase the quality of the data in the remote instance's
-        // exporter section of its Chum object transfer log. With the importer's acknowledgement the
-        // exporter can be sure files that it sent were successfully imported by the recipient.
-        // The exporter knows if we requested the file. There is no need to differentiate between
-        // "we already have that file" and real transfers.
-        await RequestFunctions.sendAcknowledgement(processedHashes);
+            // We send an acknowledgement to increase the quality of the data in the remote
+            // instance's exporter section of its Chum object transfer log. With the importer's
+            // acknowledgement the exporter can be sure files that it sent were successfully
+            // imported by the recipient. The exporter knows if we requested the file. There is no
+            // need to differentiate between "we already have that file" and real transfers.
+            // eslint-disable-next-line no-await-in-loop
+            await RequestFunctions.sendAcknowledgement(processedHashes);
+        }
 
         if (isNumber(timestamp)) {
             // There may still be new events when keepRunning===true, but the first one is received

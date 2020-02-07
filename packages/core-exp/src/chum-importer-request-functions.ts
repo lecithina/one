@@ -71,11 +71,11 @@ import {convertMicrodataToObject} from './microdata-to-object';
 import {addRecipeToRuntime} from './object-recipes';
 import {AnyObjectCreation, FileCreation, VersionedObjectResult, WriteStorageApi} from './storage';
 import {createCryptoHash} from './system/crypto-helpers';
-import {exists} from './system/storage-base';
+// import {exists} from './system/storage-base';
 import {USE_BASE64} from './system/storage-streams';
-import {concatArrays} from './util/function';
-import {findLinkedHashesInObject} from './util/object-find-links';
-import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
+// import {concatArrays} from './util/function';
+// import {findLinkedHashesInObject} from './util/object-find-links';
+// import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
 import {isFileCreationResult} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
@@ -104,10 +104,10 @@ export function createRequestFunctions(
     // already take care of that.
     // This map keeps *temporary* promises when we encounter hashes which neither exist locally
     // nor is there a transfer even requested yet.
-    const awaitedTransfers: Map<
-        SHA256Hash<HashTypes>,
-        TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation<any>>>
-    > = new Map();
+    // const awaitedTransfers: Map<
+    //     SHA256Hash<HashTypes>,
+    //     TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation<any>>>
+    // > = new Map();
 
     /**
      * @private
@@ -126,95 +126,95 @@ export function createRequestFunctions(
                 objectTransfers.set(hash, transfer);
             }
 
-            const awaitedTransfer = awaitedTransfers.get(hash);
+            // const awaitedTransfer = awaitedTransfers.get(hash);
 
-            if (awaitedTransfer !== undefined) {
-                awaitedTransfer.resolve(transfer);
-                awaitedTransfers.delete(hash);
-            }
+            // if (awaitedTransfer !== undefined) {
+            //     awaitedTransfer.resolve(transfer);
+            //     awaitedTransfers.delete(hash);
+            // }
 
             return transfer;
         }) as T;
     }
 
-    /**
-     * Used by waitForDependencies()
-     * A promise created when a dependency (hash) neither exists locally, nor has a request to
-     * retrieve it from the remote exporter been made yet. It is resolved when that request is made.
-     * @private
-     * @param {SHA256Hash<HashTypes>} hash
-     * @returns {Promise<undefined|AnyObjectCreation|FileCreation<BLOB|CLOB>>}
-     */
-    async function getOrCreateTransferPromise(
-        hash: SHA256Hash<HashTypes>
-    ): Promise<undefined | AnyObjectCreation | FileCreation<BLOB | CLOB>> {
-        const transfer = objectTransfers.get(hash);
+    // /**
+    //  * Used by waitForDependencies()
+    //  * A promise created when a dependency (hash) neither exists locally, nor has a request to
+    //  * retrieve it from the remote exporter been made yet. It is resolved when that request is made.
+    //  * @private
+    //  * @param {SHA256Hash<HashTypes>} hash
+    //  * @returns {Promise<undefined|AnyObjectCreation|FileCreation<BLOB|CLOB>>}
+    //  */
+    // async function getOrCreateTransferPromise(
+    //     hash: SHA256Hash<HashTypes>
+    // ): Promise<undefined | AnyObjectCreation | FileCreation<BLOB | CLOB>> {
+    //     const transfer = objectTransfers.get(hash);
+    //
+    //     if (transfer !== undefined) {
+    //         return transfer;
+    //     }
+    //
+    //     if (await exists(hash)) {
+    //         return;
+    //     }
+    //
+    //     const awaitedTransfer = awaitedTransfers.get(hash);
+    //
+    //     // TODO - later EDIT: I forgot why I added "TODO" here... let this be a lesson, ALWAYS
+    //     //  write a text!
+    //     if (awaitedTransfer !== undefined) {
+    //         return awaitedTransfer.promise;
+    //     }
+    //
+    //     const p = createTrackingPromise<Promise<AnyObjectCreation | FileCreation<BLOB | CLOB>>>();
+    //     awaitedTransfers.set(hash, p);
+    //     return p.promise;
+    // }
 
-        if (transfer !== undefined) {
-            return transfer;
-        }
-
-        if (await exists(hash)) {
-            return;
-        }
-
-        const awaitedTransfer = awaitedTransfers.get(hash);
-
-        // TODO - later EDIT: I forgot why I added "TODO" here... let this be a lesson, ALWAYS
-        //  write a text!
-        if (awaitedTransfer !== undefined) {
-            return awaitedTransfer.promise;
-        }
-
-        const p = createTrackingPromise<Promise<AnyObjectCreation | FileCreation<BLOB | CLOB>>>();
-        awaitedTransfers.set(hash, p);
-        return p.promise;
-    }
-
-    /**
-     * For every single hash of
-     * - a ONE object,
-     * - a ONE ID object (resolved into its versioned objects), or
-     * - CLOB or
-     * - BLOB link
-     * wait until it has been stored locally.
-     *
-     * There are three possibilities:
-     * - The object has been requested from the remote exporter.
-     * - We already have the object in storage.
-     * - If neither of the above is true, since we know that the remote exporter sends us _all_
-     *   hashes of an object's dependencies eventually we create a "waiting promise" that is
-     *   resolved into the transfer promise (from the first option above) when that request is
-     *   made.
-     *
-     * When the promise returned by this function resolves we know we have all dependencies of
-     * the object in storage.
-     * @private
-     * @param {OneObjectTypes} obj
-     * @param {SHA256Hash[]} hashesForIdReferences
-     * @returns {Promise<undefined>}
-     */
-    async function waitForDependencies(
-        obj: Readonly<OneObjectTypes>,
-        hashesForIdReferences: null | Array<SHA256Hash<OneVersionedObjectTypes>>
-    ): Promise<void> {
-        // Find all hash links in the object. We will wait until they have been stored before we
-        // store the current object, in order to guarantee that the tree below this object
-        // exists locally. ID references get special treatment though, since we cannot determine
-        // the concrete object hashes.
-        const links = findLinkedHashesInObject(obj);
-
-        await Promise.all(
-            concatArrays(
-                links.references,
-                links.clobs,
-                links.blobs,
-                // Sent by the remote exporter: the concrete object hashes that ID references in
-                // the object let us access (if any, empty array if there are no ID references)
-                hashesForIdReferences
-            ).map(hash => getOrCreateTransferPromise(hash))
-        );
-    }
+    // /**
+    //  * For every single hash of
+    //  * - a ONE object,
+    //  * - a ONE ID object (resolved into its versioned objects), or
+    //  * - CLOB or
+    //  * - BLOB link
+    //  * wait until it has been stored locally.
+    //  *
+    //  * There are three possibilities:
+    //  * - The object has been requested from the remote exporter.
+    //  * - We already have the object in storage.
+    //  * - If neither of the above is true, since we know that the remote exporter sends us _all_
+    //  *   hashes of an object's dependencies eventually we create a "waiting promise" that is
+    //  *   resolved into the transfer promise (from the first option above) when that request is
+    //  *   made.
+    //  *
+    //  * When the promise returned by this function resolves we know we have all dependencies of
+    //  * the object in storage.
+    //  * @private
+    //  * @param {OneObjectTypes} obj
+    //  * @param {SHA256Hash[]} hashesForIdReferences
+    //  * @returns {Promise<undefined>}
+    //  */
+    // async function waitForDependencies(
+    //     obj: Readonly<OneObjectTypes>,
+    //     hashesForIdReferences: null | Array<SHA256Hash<OneVersionedObjectTypes>>
+    // ): Promise<void> {
+    //     // Find all hash links in the object. We will wait until they have been stored before we
+    //     // store the current object, in order to guarantee that the tree below this object
+    //     // exists locally. ID references get special treatment though, since we cannot determine
+    //     // the concrete object hashes.
+    //     const links = findLinkedHashesInObject(obj);
+    //
+    //     await Promise.all(
+    //         concatArrays(
+    //             links.references,
+    //             links.clobs,
+    //             links.blobs,
+    //             // Sent by the remote exporter: the concrete object hashes that ID references in
+    //             // the object let us access (if any, empty array if there are no ID references)
+    //             hashesForIdReferences
+    //         ).map(hash => getOrCreateTransferPromise(hash))
+    //     );
+    // }
 
     /**
      * The Chum importer identifies itself to the Chum exporter.
@@ -289,7 +289,7 @@ export function createRequestFunctions(
      * been received and saved, and apps waiting for certain objects to be saved can be sure
      * that the complete subtree for which the current object is the root is available.
      * @param {SHA256Hash} hash
-     * @param {SHA256Hash[]} hashesForIdReferences - Hashes of versioned objects accessible
+     * @param {SHA256Hash[]} _hashesForIdReferences - Hashes of versioned objects accessible
      * through ID references in the object this function downloads. They were sent by the
      * remote exporter, on the importer side we only see the ID reference (ID hash) in the
      * object, but we have no way of knowing what the concrete object hashes are of the accessible
@@ -298,7 +298,7 @@ export function createRequestFunctions(
      */
     async function sendGetObjectRequest<T extends OneObjectTypes>(
         hash: SHA256Hash<T>,
-        hashesForIdReferences: null | Array<SHA256Hash<OneVersionedObjectTypes>>
+        _hashesForIdReferences: null | Array<SHA256Hash<OneVersionedObjectTypes>>
     ): Promise<AnyObjectCreation<T>> {
         const microdata = await wsSend(MESSAGE_TYPES.GET_OBJECT, hash);
 
@@ -323,7 +323,7 @@ export function createRequestFunctions(
         // need to add any additional "if"-checks.
         const obj = convertMicrodataToObject(microdata) as T;
 
-        await waitForDependencies(obj, hashesForIdReferences);
+        // await waitForDependencies(obj, hashesForIdReferences);
 
         // Once all referenced/linked sub-objects have been stored it is finally okay to store
         // the object.
