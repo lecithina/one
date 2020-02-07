@@ -45,7 +45,7 @@ const MessageBus = createMessageBus('chum-importer');
  * @private
  * @type {number}
  */
-const MAX_SIMULTANEOUS_REQUESTS = 1;
+const MAX_SIMULTANEOUS_REQUESTS = 5;
 
 /**
  * @private
