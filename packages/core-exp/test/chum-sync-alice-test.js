@@ -553,7 +553,7 @@ describe('ChumSync Alice tests', () => {
     (0, _chai.expect)(errors.length, errors.join('\n')).to.equal(0);
   });
   it('should send the module to bob, load it there and check some of the content', async function () {
-    this.timeout(5000);
+    this.timeout(10000);
     const fnName = 'someFunction';
     const code = `module.exports.${fnName} = msg => console.log(msg);`;
     const moduleName = 'ChumSyncAliceTest';
