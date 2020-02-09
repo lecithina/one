@@ -15,6 +15,10 @@ declare module '@OneCoreTypes' {
                 VersionedObjectResult<OneTest$Email>
             ];
         };
+        '@module/LargeChumTestPlan': {
+            args: any;
+            result: UnversionedObjectResult<OneTest$NestedReferenceTest>;
+        };
         '@module/MicrodataToIdHashTestObjsCreation': {
             args: any;
             result: [
@@ -126,6 +130,16 @@ declare module '@OneCoreTypes' {
 
     export interface OneTest$NestedReferenceTest {
         type: 'OneTest$NestedReferenceTest';
+        name: string;
+        reference?: SHA256Hash[];
+        preorderedReferenceItem?: Array<{
+            name: string;
+            nestedReference1: SHA256Hash[];
+        }>;
+        unorderedReferenceItem?: Array<{
+            name: string;
+            nestedReference2: SHA256Hash[];
+        }>;
     }
 
     export interface OneTest$TypeTest {

@@ -1,13 +1,6 @@
 /* eslint-disable no-await-in-loop, no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
-import {
-    BLOB,
-    Module,
-    OneObjectTypeNames,
-    OneTest$Email,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
+import {BLOB, OneObjectTypeNames, OneTest$Email, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 
 import {expect} from 'chai';
 // Load the logger module - it will listen on the MessageBus and log certain events
@@ -21,7 +14,6 @@ import {
     createManyObjectsThroughPurePlan,
     readBlobAsArrayBuffer,
     VERSION_UPDATES,
-    VersionedObjectResult,
     WriteStorageApi
 } from '../lib/storage';
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
@@ -72,7 +64,7 @@ async function fn(WriteStorage: WriteStorageApi): Promise<AnyObjectCreation[]> {
 
     const email = await WriteStorage.storeVersionedObject(versionedObj);
 
-    const clobResult /*: FileCreation*/ = await WriteStorage.storeUTF8Clob(
+    const clobResult = await WriteStorage.storeUTF8Clob(
         `
 <h2>5.3 Somatosensory Neurons have Receptive Fields</h2>h2>
 
@@ -96,7 +88,7 @@ receptive fields are required.</p>
 `.repeat(4)
     );
 
-    const blob1Stream /*: SimpleWriteStream*/ = WriteStorage.createFileWriteStream();
+    const blob1Stream = WriteStorage.createFileWriteStream();
     blob1Stream.promise.catch(err => console.log(err));
 
     for (let i = 1; i < 2; i++) {
@@ -109,9 +101,9 @@ receptive fields are required.</p>
         blob1Stream.write(uint8Array.buffer);
     }
 
-    const blob1Result /*: FileCreation*/ = await blob1Stream.end();
+    const blob1Result = await blob1Stream.end();
 
-    const blob2Stream /*: SimpleWriteStream*/ = WriteStorage.createFileWriteStream();
+    const blob2Stream = WriteStorage.createFileWriteStream();
     blob2Stream.promise.catch(err => console.log(err));
 
     const uint8Array = new Uint8Array(256);
@@ -122,7 +114,7 @@ receptive fields are required.</p>
 
     blob2Stream.write(uint8Array.buffer);
 
-    const blob2Result /*: FileCreation*/ = await blob2Stream.end();
+    const blob2Result = await blob2Stream.end();
 
     const refParent = await WriteStorage.storeUnversionedObject({
         type: 'OneTest$ReferenceTest',
@@ -141,10 +133,10 @@ describe('Storage reverse map test', () => {
     after(() => StorageTestInit.deleteTestDB());
 
     it('should create cross-referencing versioned and unversioned objects and reverse maps"', async () => {
-        const moduleCodeForReferenceTestPlan /*: string*/ = `'use strict;'
+        const moduleCodeForReferenceTestPlan = `'use strict;'
             module.exports.createObjects = ${fn.toString()}`;
 
-        const codeCreationResult: VersionedObjectResult<Module> = await StorageTestInit.createCodeModule(
+        const codeCreationResult = await StorageTestInit.createCodeModule(
             'StorageReverseMapReferenceTestPlan',
             moduleCodeForReferenceTestPlan
         );
