@@ -210,13 +210,13 @@ describe('ChumSync Alice Deep Graph tests', () => {
     console.log('TEST FILE CREATION - START');
     const testFileCreationStart = Date.now();
 
-    for (let nrAccessibleGraphs = 0; nrAccessibleGraphs < 1; nrAccessibleGraphs++) {
+    for (let nrAccessibleGraphs = 0; nrAccessibleGraphs < 10; nrAccessibleGraphs++) {
       const root = await (0, _storage.createSingleObjectThroughPurePlan)({
         module: '@module/LargeChumTestPlan',
         versionMapPolicy: {
           '*': _storage.VERSION_UPDATES.ALWAYS
         }
-      }, _cryptoHelpers.createRandomString, 1000);
+      }, _cryptoHelpers.createRandomString, 10000);
       await (0, _storage.createSingleObjectThroughPurePlan)({
         module: '@one/access'
       }, [{
@@ -236,7 +236,15 @@ describe('ChumSync Alice Deep Graph tests', () => {
     const alice = await (0, _storage.createSingleObjectThroughImpurePlan)({
       module: '@one/chum-sync'
     }, defaultInitialChumObj, Conf.alice.instance.name);
-    console.log(JSON.stringify(alice, null, 4));
+    console.log('ALICE Chum object');
+    console.log('Errors', alice.obj.errors);
+    console.log('AtoBObjects (nr)', alice.obj.AtoBObjects.length);
+    console.log('BtoAObjects (nr)', alice.obj.BtoAObjects.length);
+    console.log('AtoBOther (nr)', alice.obj.AtoBOther.length);
+    console.log('BtoAOther (nr)', alice.obj.BtoAOther.length);
+    console.log('Statistics', alice.obj.statistics);
+    console.log('Unacknowledged', alice.obj.unacknowledged);
+    console.log(`CHUM - DONE ${Math.round((Date.now() - chumStart) / 1000)} s`);
     await Promise.all(roots.map(async root => {
       const result = await sendToBob(_chumSyncCommon.FUNCTION.checkExistence, root.hash);
       (0, _chai.expect)(result).to.equal(true);
@@ -251,7 +259,7 @@ describe('ChumSync Alice Deep Graph tests', () => {
       (0, _chai.expect)(false, err).to.be.true;
     }
 
-    console.log(`CHUM - DONE ${Math.round((Date.now() - chumStart) / 1000)} s`);
+    console.log('ALL DONE');
   });
   after(async function () {
     this.timeout(10000);

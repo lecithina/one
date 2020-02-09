@@ -286,7 +286,7 @@ describe('ChumSync Alice Deep Graph tests', () => {
          * Each iteration creates a new deep graph that has to be iterated
          * over by the chum-exporter: EDIT NR OF ITERATIONS
          * =================================================================== */
-        for (let nrAccessibleGraphs = 0; nrAccessibleGraphs < 1; nrAccessibleGraphs++) {
+        for (let nrAccessibleGraphs = 0; nrAccessibleGraphs < 10; nrAccessibleGraphs++) {
             const root = await createSingleObjectThroughPurePlan(
                 {
                     module: '@module/LargeChumTestPlan',
@@ -296,7 +296,7 @@ describe('ChumSync Alice Deep Graph tests', () => {
                 /* ===================================================================
                  * EDIT GRAPH DEPTH HERE
                  * =================================================================== */
-                1000
+                10000
             );
 
             await createSingleObjectThroughPurePlan({module: '@one/access'}, [
@@ -330,7 +330,17 @@ describe('ChumSync Alice Deep Graph tests', () => {
         );
 
         // Chum object
-        console.log(JSON.stringify(alice, null, 4));
+        // console.log(JSON.stringify(alice, null, 4));
+        console.log('ALICE Chum object');
+        console.log('Errors', alice.obj.errors);
+        console.log('AtoBObjects (nr)', alice.obj.AtoBObjects.length);
+        console.log('BtoAObjects (nr)', alice.obj.BtoAObjects.length);
+        console.log('AtoBOther (nr)', alice.obj.AtoBOther.length);
+        console.log('BtoAOther (nr)', alice.obj.BtoAOther.length);
+        console.log('Statistics', alice.obj.statistics);
+        console.log('Unacknowledged', alice.obj.unacknowledged);
+
+        console.log(`CHUM - DONE ${Math.round((Date.now() - chumStart) / 1000)} s`);
 
         // tell bob to check fore the testPersonObj it should have arrived after the chum sync
         await Promise.all(
@@ -351,7 +361,7 @@ describe('ChumSync Alice Deep Graph tests', () => {
             expect(false, err).to.be.true;
         }
 
-        console.log(`CHUM - DONE ${Math.round((Date.now() - chumStart) / 1000)} s`);
+        console.log('ALL DONE');
     });
 
     after(async function() {
