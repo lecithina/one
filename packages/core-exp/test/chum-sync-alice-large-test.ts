@@ -144,7 +144,7 @@ async function fn(
     return lastRoot;
 }
 
-describe('ChumSync Alice tests', () => {
+describe('ChumSync Alice Deep Graph tests', () => {
     let defaultInitialChumObj: AnyObject;
     let BobsProcess: ChildProcess;
     let bobIdRef: SHA256IdHash<Person>;
@@ -278,6 +278,10 @@ describe('ChumSync Alice tests', () => {
 
         const roots = [];
 
+        console.log('TEST FILE CREATION - START');
+
+        const testFileCreationStart = Date.now();
+
         /* ===================================================================
          * Each iteration creates a new deep graph that has to be iterated
          * over by the chum-exporter: EDIT NR OF ITERATIONS
@@ -292,7 +296,7 @@ describe('ChumSync Alice tests', () => {
                 /* ===================================================================
                  * EDIT GRAPH DEPTH HERE
                  * =================================================================== */
-                10000
+                1000
             );
 
             await createSingleObjectThroughPurePlan({module: '@one/access'}, [
@@ -307,6 +311,14 @@ describe('ChumSync Alice tests', () => {
             roots.push(root);
         }
 
+        console.log(
+            `TEST FILE CREATION - DONE ${Math.round((Date.now() - testFileCreationStart) / 1000)} s`
+        );
+
+        console.log('CHUM - START');
+
+        const chumStart = Date.now();
+
         const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
 
         bobPromise.catch(e => console.log('BOB:', e));
@@ -316,6 +328,8 @@ describe('ChumSync Alice tests', () => {
             defaultInitialChumObj,
             Conf.alice.instance.name
         );
+
+        // Chum object
         console.log(JSON.stringify(alice, null, 4));
 
         // tell bob to check fore the testPersonObj it should have arrived after the chum sync
@@ -336,9 +350,14 @@ describe('ChumSync Alice tests', () => {
             MessageBus.send('error', err);
             expect(false, err).to.be.true;
         }
+
+        console.log(`CHUM - DONE ${Math.round((Date.now() - chumStart) / 1000)} s`);
     });
 
-    after(async () => {
+    after(async function() {
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(10000);
+
         MessageBus.send('log', 'END OF CHUM TESTS - Cleaning up');
         await sendToBob(FUNCTION.deleteTestDB);
         await deleteTestDB(Conf.alice.initialDataObj.directory);
