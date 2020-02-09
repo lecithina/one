@@ -264,7 +264,7 @@ describe('ChumSync Alice tests', () => {
 
     it('should run a full sync with object access and few but deep graphs', async function() {
         // eslint-disable-next-line no-invalid-this
-        this.timeout(10000);
+        this.timeout(1000000);
 
         const chumTestPlan = `'use strict;'
             module.exports.createObjects = ${fn.toString()}`;
