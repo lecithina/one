@@ -106,7 +106,7 @@ async function fn(WriteStorage, moduleCreateRandomString, depth = 1000) {
   return lastRoot;
 }
 
-describe('ChumSync Alice tests', () => {
+describe('ChumSync Alice Deep Graph tests', () => {
   let defaultInitialChumObj;
   let BobsProcess;
   let bobIdRef;
@@ -207,6 +207,8 @@ describe('ChumSync Alice tests', () => {
     (0, _chai.expect)(codeCreationResult.obj.requires.length).to.equal(0);
     (0, _chai.expect)(codeCreationResult.obj.code).to.equal((await (0, _cryptoHelpers.createCryptoHash)(chumTestPlan)));
     const roots = [];
+    console.log('TEST FILE CREATION - START');
+    const testFileCreationStart = Date.now();
 
     for (let nrAccessibleGraphs = 0; nrAccessibleGraphs < 1; nrAccessibleGraphs++) {
       const root = await (0, _storage.createSingleObjectThroughPurePlan)({
@@ -214,7 +216,7 @@ describe('ChumSync Alice tests', () => {
         versionMapPolicy: {
           '*': _storage.VERSION_UPDATES.ALWAYS
         }
-      }, _cryptoHelpers.createRandomString, 10000);
+      }, _cryptoHelpers.createRandomString, 1000);
       await (0, _storage.createSingleObjectThroughPurePlan)({
         module: '@one/access'
       }, [{
@@ -226,6 +228,9 @@ describe('ChumSync Alice tests', () => {
       roots.push(root);
     }
 
+    console.log(`TEST FILE CREATION - DONE ${Math.round((Date.now() - testFileCreationStart) / 1000)} s`);
+    console.log('CHUM - START');
+    const chumStart = Date.now();
     const bobPromise = sendToBob(_chumSyncCommon.FUNCTION.emptyChum);
     bobPromise.catch(e => console.log('BOB:', e));
     const alice = await (0, _storage.createSingleObjectThroughImpurePlan)({
@@ -245,8 +250,11 @@ describe('ChumSync Alice tests', () => {
       MessageBus.send('error', err);
       (0, _chai.expect)(false, err).to.be.true;
     }
+
+    console.log(`CHUM - DONE ${Math.round((Date.now() - chumStart) / 1000)} s`);
   });
-  after(async () => {
+  after(async function () {
+    this.timeout(10000);
     MessageBus.send('log', 'END OF CHUM TESTS - Cleaning up');
     await sendToBob(_chumSyncCommon.FUNCTION.deleteTestDB);
     await (0, _storageHelpers.deleteTestDB)(Conf.alice.initialDataObj.directory);
