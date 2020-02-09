@@ -1,6 +1,8 @@
 lib/**
 
 test/testDB/**
+test/Alice/**
+test/Bob/**
 
 .idea/usage.statistics.xml
 
