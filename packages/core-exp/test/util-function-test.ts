@@ -133,10 +133,10 @@ describe('Function helpers tests', () => {
             error = err;
         }
 
-        const errorWrapper /*: NeverFailAsyncErrorWrapper*/ = createRethrowingAsyncErrorWrapper(
+        const errorWrapper = createRethrowingAsyncErrorWrapper(
             onError
         );
-        const wrappedFunc /*: NeverFailAsyncErrorWrappedFn<typeof func>*/ = errorWrapper(func);
+        const wrappedFunc = errorWrapper(func);
 
         expect(await wrappedFunc(5)).to.equal(5);
         expect(error).to.be.null;
@@ -170,10 +170,10 @@ describe('Function helpers tests', () => {
             error = err;
         }
 
-        const errorWrapper /*: NeverFailAsyncErrorWrapper*/ = createNeverFailAsyncErrorWrapper(
+        const errorWrapper = createNeverFailAsyncErrorWrapper(
             onError
         );
-        const wrappedFunc /*: NeverFailAsyncErrorWrappedFn<typeof func>*/ = errorWrapper(func);
+        const wrappedFunc = errorWrapper(func);
 
         expect(await wrappedFunc(5)).to.be.undefined;
         expect(error).to.be.null;
@@ -200,8 +200,8 @@ describe('Function helpers tests', () => {
             return Date.now();
         }
 
-        const memoizedRandomFunc /*: typeof randomFunc*/ = memoize(randomFunc);
-        const memoizedGetTimeFunc /*: typeof getTime*/ = memoize(getTime);
+        const memoizedRandomFunc = memoize(randomFunc);
+        const memoizedGetTimeFunc = memoize(getTime);
 
         const firstRunVal = memoizedRandomFunc(1);
         const firstRunTime = memoizedGetTimeFunc();
@@ -229,7 +229,7 @@ describe('Function helpers tests', () => {
 
         const DELAY = 50;
 
-        const {throttled} /*: ThrottledFunction*/ = throttleWithFixedDelay(testFn, DELAY);
+        const {throttled} = throttleWithFixedDelay(testFn, DELAY);
 
         for (let i = 0; i < 200; i++) {
             await wait(1);
@@ -253,7 +253,7 @@ describe('Function helpers tests', () => {
 
         const DELAY = 50;
 
-        const {cancel, throttled} /*: ThrottledFunction*/ = throttleWithFixedDelay(testFn, DELAY);
+        const {cancel, throttled} = throttleWithFixedDelay(testFn, DELAY);
 
         throttled();
 

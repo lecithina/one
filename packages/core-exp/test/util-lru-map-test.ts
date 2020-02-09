@@ -6,7 +6,7 @@ import {createLruMap} from '../lib/util/lru-map';
 
 describe('LRU Map tests', () => {
     it('should create an LRU map and set and get items', () => {
-        const m /*: LruMapObj<number, number>*/ = createLruMap(10);
+        const m = createLruMap(10);
 
         for (let i = 0; i < 20; i++) {
             m.set(i, i);

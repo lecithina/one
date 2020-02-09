@@ -686,7 +686,7 @@ describe('Microdata to Object conversion tests', () => {
     });
 
     it('should convert object with RegExp-checked string value', () => {
-        const microdata /*: string*/ = convertMicrodataToObject(
+        const microdata = convertMicrodataToObject(
             [
                 '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
                 '<span itemprop="string">winfried</span>',
