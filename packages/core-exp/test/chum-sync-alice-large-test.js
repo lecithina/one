@@ -29,7 +29,7 @@ var _storageHelpers = require("./_storage-helpers");
 const MessageBus = (0, _messageBus.createMessageBus)('test:chum-sync-alice');
 let Conf;
 
-async function fn(WriteStorage, moduleCreateRandomString, depth = 1000) {
+async function fn(WriteStorage, moduleCreateRandomString, depth = 1000, previousLastRoot) {
   function createRandKVMapObj() {
     return WriteStorage.storeUnversionedObject({
       type: 'OneTest$KeyValueMap',
@@ -86,7 +86,7 @@ async function fn(WriteStorage, moduleCreateRandomString, depth = 1000) {
     return await WriteStorage.storeUTF8Clob((await moduleCreateRandomString(Math.floor(Math.random() * 2049) + 100)));
   }
 
-  let lastRoot;
+  let lastRoot = previousLastRoot;
 
   for (let i = 0; i < depth; i++) {
     lastRoot = await WriteStorage.storeUnversionedObject({
@@ -210,13 +210,13 @@ describe('ChumSync Alice Deep Graph tests', () => {
     console.log('TEST FILE CREATION - START');
     const testFileCreationStart = Date.now();
 
-    for (let nrAccessibleGraphs = 0; nrAccessibleGraphs < 10; nrAccessibleGraphs++) {
+    for (let nrAccessibleGraphs = 0; nrAccessibleGraphs < 20; nrAccessibleGraphs++) {
       const root = await (0, _storage.createSingleObjectThroughPurePlan)({
         module: '@module/LargeChumTestPlan',
         versionMapPolicy: {
           '*': _storage.VERSION_UPDATES.ALWAYS
         }
-      }, _cryptoHelpers.createRandomString, 10000);
+      }, _cryptoHelpers.createRandomString, 15000);
       await (0, _storage.createSingleObjectThroughPurePlan)({
         module: '@one/access'
       }, [{

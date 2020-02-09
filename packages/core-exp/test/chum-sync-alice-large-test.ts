@@ -56,7 +56,8 @@ let Conf: any;
 async function fn(
     WriteStorage: WriteStorageApi,
     moduleCreateRandomString: typeof createRandomString,
-    depth: number = 1000
+    depth: number = 1000,
+    previousLastRoot?: UnversionedObjectResult<OneTest$ReferenceTest>
 ): Promise<UnversionedObjectResult<OneTest$ReferenceTest>> {
     function createRandKVMapObj(): Promise<UnversionedObjectResult<OneTest$KeyValueMap>> {
         return WriteStorage.storeUnversionedObject({
@@ -121,7 +122,7 @@ async function fn(
         );
     }
 
-    let lastRoot: UnversionedObjectResult<OneTest$ReferenceTest> | undefined;
+    let lastRoot: UnversionedObjectResult<OneTest$ReferenceTest> | undefined = previousLastRoot;
 
     for (let i = 0; i < depth; i++) {
         lastRoot = await WriteStorage.storeUnversionedObject({
@@ -286,7 +287,7 @@ describe('ChumSync Alice Deep Graph tests', () => {
          * Each iteration creates a new deep graph that has to be iterated
          * over by the chum-exporter: EDIT NR OF ITERATIONS
          * =================================================================== */
-        for (let nrAccessibleGraphs = 0; nrAccessibleGraphs < 10; nrAccessibleGraphs++) {
+        for (let nrAccessibleGraphs = 0; nrAccessibleGraphs < 20; nrAccessibleGraphs++) {
             const root = await createSingleObjectThroughPurePlan(
                 {
                     module: '@module/LargeChumTestPlan',
@@ -296,7 +297,7 @@ describe('ChumSync Alice Deep Graph tests', () => {
                 /* ===================================================================
                  * EDIT GRAPH DEPTH HERE
                  * =================================================================== */
-                10000
+                15000
             );
 
             await createSingleObjectThroughPurePlan({module: '@one/access'}, [
