@@ -69,7 +69,7 @@ async function fn(WriteStorage, moduleCreateRandomString, depth = 1000) {
     const blob1Stream = WriteStorage.createFileWriteStream();
     blob1Stream.promise.catch(err => console.log(err));
 
-    for (let i = 1; i < 2; i++) {
+    for (let i = 1; i < Math.floor(Math.random() * 32) + 2; i++) {
       const uint8Array = new Uint8Array(256);
 
       for (let j = 0; j < uint8Array.byteLength; j++) {
@@ -83,7 +83,7 @@ async function fn(WriteStorage, moduleCreateRandomString, depth = 1000) {
   }
 
   async function createRandomClob() {
-    return await WriteStorage.storeUTF8Clob((await moduleCreateRandomString(Math.floor(Math.random() * 2049))));
+    return await WriteStorage.storeUTF8Clob((await moduleCreateRandomString(Math.floor(Math.random() * 2049) + 100)));
   }
 
   let lastRoot;
@@ -214,7 +214,7 @@ describe('ChumSync Alice tests', () => {
         versionMapPolicy: {
           '*': _storage.VERSION_UPDATES.ALWAYS
         }
-      }, _cryptoHelpers.createRandomString, 100);
+      }, _cryptoHelpers.createRandomString, 10000);
       await (0, _storage.createSingleObjectThroughPurePlan)({
         module: '@one/access'
       }, [{
