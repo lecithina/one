@@ -1,0 +1,348 @@
+/* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens, @typescript-eslint/no-var-requires,no-await-in-loop */
+
+/*
+ * If you want to adjust the directory you will have to do it here and in chumSyncTestBob
+ * Conf.NAME.initialDataObj.directory
+ */
+
+import {
+    AnyObject,
+    BLOB,
+    Chum,
+    CLOB,
+    OneTest$Email,
+    OneTest$KeyValueMap,
+    OneTest$ReferenceTest,
+    Person,
+    SHA256IdHash
+} from '@OneCoreTypes';
+
+import {expect} from 'chai';
+
+import {ChildProcess, fork} from 'child_process';
+
+import {start} from '../lib/logger';
+
+import {createMessageBus} from '../lib/message-bus';
+import {
+    createManyObjectsThroughPurePlan,
+    createSingleObjectThroughImpurePlan,
+    createSingleObjectThroughPurePlan,
+    FileCreation,
+    UnversionedObjectResult,
+    VERSION_UPDATES,
+    VersionedObjectResult,
+    WriteStorageApi
+} from '../lib/storage';
+import {SET_ACCESS_MODE} from '../lib/storage-base-common';
+import {createCryptoHash, createRandomString} from '../lib/system/crypto-helpers';
+// import {createCryptoHash} from '../lib/system/crypto-helpers';
+import * as CommunicationServer from '../lib/tools/communication-server';
+import {isObject} from '../lib/util/type-checks-basic';
+import {FUNCTION, getConfiguration} from './_chum-sync-common';
+import {createCodeModule, deleteTestDB, init} from './_storage-helpers';
+
+// start({includeInstanceName: true, types: ['log', 'alert', 'error']});
+start({includeInstanceName: true, types: ['error']});
+
+const MessageBus = createMessageBus('test:chum-sync-alice');
+
+let Conf: any;
+
+/* ========================================================================================
+ * LEAF NODE OBJECTS
+ * ======================================================================================== */
+
+async function fn(
+    WriteStorage: WriteStorageApi,
+    moduleCreateRandomString: typeof createRandomString,
+    depth: number = 1000
+): Promise<UnversionedObjectResult<OneTest$ReferenceTest>> {
+    function createRandKVMapObj(): Promise<UnversionedObjectResult<OneTest$KeyValueMap>> {
+        return WriteStorage.storeUnversionedObject({
+            type: 'OneTest$KeyValueMap',
+            name: `Demo Map ${Math.floor(Math.random() * 10000)}`,
+            keyJsType: 'string',
+            valueJsType: 'string',
+            item: Array.from({length: Math.floor(Math.random() * 26) + 2}, (_x, i) => ({
+                key: String(i * 10),
+                value: [String(i * 100)]
+            }))
+        });
+    }
+
+    async function createRandEmailObj(
+        versionCount: number = 1
+    ): Promise<VersionedObjectResult<OneTest$Email>> {
+        const messageId = await moduleCreateRandomString(64);
+
+        // To create "many" for ID references; will not run when creating only 1 email object
+        for (let i = 0; i < versionCount - 1; i++) {
+            // eslint-disable-next-line no-await-in-loop
+            await WriteStorage.storeVersionedObject({
+                type: 'OneTest$Email',
+                messageID: messageId,
+                date: Date.now() - Math.floor(Math.random() * 10000),
+                // eslint-disable-next-line no-await-in-loop
+                subject: await moduleCreateRandomString(100)
+            });
+        }
+
+        // The only object created when versionCount is 1. When creating many, any of them can
+        // be returned, because the ID hash is the same.
+        return await WriteStorage.storeVersionedObject({
+            type: 'OneTest$Email',
+            messageID: messageId,
+            date: Date.now() - Math.floor(Math.random() * 10000),
+            subject: await moduleCreateRandomString(100)
+        });
+    }
+
+    async function createRandomBlob(): Promise<FileCreation<BLOB>> {
+        const blob1Stream = WriteStorage.createFileWriteStream();
+        blob1Stream.promise.catch(err => console.log(err));
+
+        for (let i = 1; i < 2; i++) {
+            const uint8Array = new Uint8Array(256);
+
+            for (let j = 0; j < uint8Array.byteLength; j++) {
+                uint8Array[j] = (i * j) % 255;
+            }
+
+            blob1Stream.write(uint8Array.buffer);
+        }
+
+        return await blob1Stream.end();
+    }
+
+    async function createRandomClob(): Promise<FileCreation<CLOB>> {
+        return await WriteStorage.storeUTF8Clob(
+            await moduleCreateRandomString(Math.floor(Math.random() * 2049))
+        );
+    }
+
+    let lastRoot: UnversionedObjectResult<OneTest$ReferenceTest> | undefined;
+
+    for (let i = 0; i < depth; i++) {
+        lastRoot = await WriteStorage.storeUnversionedObject({
+            type: 'OneTest$ReferenceTest',
+            versionedRef: Math.random() < 0.6 ? [(await createRandEmailObj()).hash] : undefined,
+            unversionedRef: lastRoot ? [lastRoot.hash] : [(await createRandKVMapObj()).hash],
+            idRef:
+                Math.random() < 0.01
+                    ? [(await createRandEmailObj(Math.floor(Math.random() * 100))).idHash]
+                    : undefined,
+            blob: Math.random() < 0.1 ? [(await createRandomBlob()).hash] : undefined,
+            clob: Math.random() < 0.1 ? [(await createRandomClob()).hash] : undefined
+        });
+    }
+
+    if (lastRoot === undefined) {
+        throw new Error('lastRoot is undefined, "depth": ' + depth);
+    }
+
+    return lastRoot;
+}
+
+describe('ChumSync Alice tests', () => {
+    let defaultInitialChumObj: AnyObject;
+    let BobsProcess: ChildProcess;
+    let bobIdRef: SHA256IdHash<Person>;
+    // let aliceIdRef: SHA256IdHash<Person>;
+    // let instance;
+
+    const requests: Map<number, [Function, Function]> = new Map();
+    let requestId = 0;
+
+    function sendToBob(type: string, data?: any): any {
+        return new Promise((resolve, reject) => {
+            MessageBus.send(
+                'log',
+                'sendToBob ' + type + (data === undefined ? '' : ', ' + JSON.stringify(data))
+            );
+
+            BobsProcess.send({
+                type,
+                id: requestId,
+                data
+            });
+
+            requests.set(requestId, [resolve, reject]);
+            requestId += 1;
+        });
+    }
+
+    beforeEach(async () => {
+        MessageBus.send('log', 'TEST SETUP "BEFORE EACH"');
+
+        CommunicationServer.stop();
+        CommunicationServer.start({silent: true});
+
+        try {
+            await sendToBob(FUNCTION.init);
+        } catch (err) {
+            MessageBus.send('error', err);
+        }
+
+        // instance =
+        await init({
+            email: Conf.alice.initialDataObj.email,
+            name: Conf.alice.initialDataObj.instanceName,
+            dbKey: Conf.alice.initialDataObj.directory
+        });
+
+        // need to store both users for the authentication to work
+        const [alice, bob] = await createManyObjectsThroughPurePlan(
+            {
+                module: '@one/identity',
+                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
+            },
+            Conf.alice.person,
+            Conf.bob.person
+        );
+
+        defaultInitialChumObj = {
+            commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
+            commServerGroupName: `${Conf.alice.person.name}:${Conf.bob.person.name}`,
+            chumName: 'MochaTest',
+            localInstanceName: Conf.alice.instance.name,
+            remoteInstanceName: Conf.bob.instance.name,
+            personForAuthAtRemote: alice.idHash,
+            secretForAuthAtRemote: Conf.alice.person.secret,
+            getStopFunction: (wsClose: any) => wsClose,
+            keepRunning: false,
+            idObjectLatestOnly: false,
+            maxNotificationDelay: 20
+        } as const;
+
+        bobIdRef = bob.idHash;
+        // aliceIdRef = alice.idHash;
+    });
+
+    before(() => {
+        MessageBus.send('log', 'TEST SETUP "BEFORE" (forks Bob)');
+
+        Conf = getConfiguration();
+
+        BobsProcess = fork('./test/chum-sync-bob', undefined, {
+            stdio: ['pipe', 'pipe', 'pipe', 'ipc']
+        });
+
+        if (!isObject(BobsProcess.stdout)) {
+            throw new Error('No stdout on Bob');
+        }
+
+        // get Bobs logs
+        BobsProcess.stdout.on('data', data => {
+            const buff = Buffer.from(data);
+            // It already is console.log() output when we receive it, so just dump it to stdout
+            process.stdout.write(buff.toString('utf8'));
+            // If we used yet another console.log we'd have to remove the trailing newline.
+            // console.log(buff.toString('utf8').replace(/\n$/, ''));
+        });
+
+        BobsProcess.on('message', (json: string): void => {
+            const msg = JSON.parse(json);
+
+            // MessageBus.send('log', 'Reply from Bob: ' + JSON.stringify(msg));
+
+            const [resolve, reject] = requests.get(msg.id) || [undefined, undefined];
+
+            if (!resolve || !reject) {
+                throw new Error('No resolve or reject (undefined), id: ' + msg.id);
+            }
+
+            if (isObject(msg.error)) {
+                reject(msg.error);
+            } else {
+                resolve(msg.data);
+            }
+
+            requests.delete(msg.id);
+        });
+    });
+
+    it('should run a full sync with object access and few but deep graphs', async function() {
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(10000);
+
+        const chumTestPlan = `'use strict;'
+            module.exports.createObjects = ${fn.toString()}`;
+
+        const codeCreationResult = await createCodeModule('LargeChumTestPlan', chumTestPlan);
+
+        expect(codeCreationResult.obj.type).to.equal('Module');
+        expect(codeCreationResult.obj.name).to.equal('@module/LargeChumTestPlan');
+        expect((codeCreationResult.obj.requires as any).length).to.equal(0);
+        expect(codeCreationResult.obj.code).to.equal(await createCryptoHash(chumTestPlan));
+
+        const roots = [];
+
+        /* ===================================================================
+         * Each iteration creates a new deep graph that has to be iterated
+         * over by the chum-exporter: EDIT NR OF ITERATIONS
+         * =================================================================== */
+        for (let nrAccessibleGraphs = 0; nrAccessibleGraphs < 1; nrAccessibleGraphs++) {
+            const root = await createSingleObjectThroughPurePlan(
+                {
+                    module: '@module/LargeChumTestPlan',
+                    versionMapPolicy: {'*': VERSION_UPDATES.ALWAYS}
+                },
+                createRandomString,
+                /* ===================================================================
+                 * EDIT GRAPH DEPTH HERE
+                 * =================================================================== */
+                100
+            );
+
+            await createSingleObjectThroughPurePlan({module: '@one/access'}, [
+                {
+                    object: root.hash,
+                    person: [bobIdRef],
+                    group: [],
+                    mode: SET_ACCESS_MODE.REPLACE
+                }
+            ]);
+
+            roots.push(root);
+        }
+
+        const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
+
+        bobPromise.catch(e => console.log('BOB:', e));
+
+        const alice = await createSingleObjectThroughImpurePlan(
+            {module: '@one/chum-sync'},
+            defaultInitialChumObj,
+            Conf.alice.instance.name
+        );
+        console.log(JSON.stringify(alice, null, 4));
+
+        // tell bob to check fore the testPersonObj it should have arrived after the chum sync
+        await Promise.all(
+            roots.map(async root => {
+                const result = await sendToBob(FUNCTION.checkExistence, root.hash);
+                expect(result).to.equal(true);
+            })
+        );
+
+        try {
+            const bob = await bobPromise;
+            expect(alice.obj.errors.length).to.equal(0);
+            expect(bob.obj.errors.length).to.equal(0);
+            // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+            // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
+        } catch (err) {
+            MessageBus.send('error', err);
+            expect(false, err).to.be.true;
+        }
+    });
+
+    after(async () => {
+        MessageBus.send('log', 'END OF CHUM TESTS - Cleaning up');
+        await sendToBob(FUNCTION.deleteTestDB);
+        await deleteTestDB(Conf.alice.initialDataObj.directory);
+        BobsProcess.disconnect();
+        CommunicationServer.stop();
+    });
+});
