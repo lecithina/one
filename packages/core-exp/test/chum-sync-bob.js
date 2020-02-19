@@ -1,5 +1,7 @@
 "use strict";
 
+var _logger = require("../lib/logger");
+
 var _messageBus = require("../lib/message-bus");
 
 var _moduleLoader = require("../lib/module-loader");
@@ -16,14 +18,11 @@ var _chumSyncCommon = require("./_chum-sync-common");
 
 var StorageHelpers = require("./_storage-helpers");
 
-var _logger = require("../lib/logger");
-
 (0, _logger.start)({
   includeInstanceName: true,
   types: ['error']
 });
 const MessageBus = (0, _messageBus.createMessageBus)('test:chum-sync-bob');
-let Conf;
 let waitedForInit = false;
 
 function send(obj) {
@@ -34,20 +33,19 @@ function send(obj) {
   process.send(JSON.stringify(obj, _chumSyncCommon.errObjConverter));
 }
 
-async function init() {
+async function init(dir = _chumSyncCommon.CONFIGURATION.bob.initialDataObj.directory) {
   MessageBus.send('log', 'init');
-  Conf = (0, _chumSyncCommon.getConfiguration)();
   await StorageHelpers.init({
-    email: Conf.bob.initialDataObj.email,
-    name: Conf.bob.initialDataObj.instanceName,
-    dbKey: Conf.bob.initialDataObj.directory
+    email: _chumSyncCommon.CONFIGURATION.bob.initialDataObj.email,
+    name: _chumSyncCommon.CONFIGURATION.bob.initialDataObj.instanceName,
+    dbKey: dir
   });
   await (0, _storage.createManyObjectsThroughPurePlan)({
     module: '@one/identity',
     versionMapPolicy: {
       '*': _storage.VERSION_UPDATES.NONE_IF_LATEST
     }
-  }, Conf.alice.person, Conf.bob.person);
+  }, _chumSyncCommon.CONFIGURATION.alice.person, _chumSyncCommon.CONFIGURATION.bob.person);
 }
 
 async function emptyChum() {
@@ -59,19 +57,19 @@ async function emptyChum() {
   }
 
   const initialChumObj = {
-    commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
-    commServerGroupName: `${Conf.alice.person.name}:${Conf.bob.person.name}`,
+    commServerUrl: `ws://${_chumSyncCommon.CONFIGURATION.testConnection.host}:${_chumSyncCommon.CONFIGURATION.testConnection.port}`,
+    commServerGroupName: `${_chumSyncCommon.CONFIGURATION.alice.person.name}:${_chumSyncCommon.CONFIGURATION.bob.person.name}`,
     chumName: 'MochaTest',
-    localInstanceName: Conf.bob.instance.name,
-    remoteInstanceName: Conf.alice.instance.name,
-    personForAuthAtRemote: await (0, _object.calculateIdHashOfObj)(Conf.bob.person),
-    secretForAuthAtRemote: Conf.bob.person.secret,
+    localInstanceName: _chumSyncCommon.CONFIGURATION.bob.instance.name,
+    remoteInstanceName: _chumSyncCommon.CONFIGURATION.alice.instance.name,
+    personForAuthAtRemote: await (0, _object.calculateIdHashOfObj)(_chumSyncCommon.CONFIGURATION.bob.person),
+    secretForAuthAtRemote: 'fcfbfb1301e2cd426744d8d8f81794547f9225371b8c4e122ecea1596b441d81',
     getStopFunction: ignore => undefined,
     keepRunning: false
   };
   return (0, _storage.createSingleObjectThroughImpurePlan)({
     module: '@one/chum-sync'
-  }, initialChumObj, Conf.bob.instance.name);
+  }, initialChumObj);
 }
 
 async function onGoingChum() {
@@ -79,18 +77,18 @@ async function onGoingChum() {
   return (0, _storage.createSingleObjectThroughImpurePlan)({
     module: '@one/chum-sync'
   }, {
-    commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
-    commServerGroupName: `${Conf.alice.person.name}:${Conf.bob.person.name}`,
+    commServerUrl: `ws://${_chumSyncCommon.CONFIGURATION.testConnection.host}:${_chumSyncCommon.CONFIGURATION.testConnection.port}`,
+    commServerGroupName: `${_chumSyncCommon.CONFIGURATION.alice.person.name}:${_chumSyncCommon.CONFIGURATION.bob.person.name}`,
     chumName: 'MochaTest',
-    localInstanceName: Conf.bob.instance.name,
-    remoteInstanceName: Conf.alice.instance.name,
-    personForAuthAtRemote: await (0, _object.calculateIdHashOfObj)(Conf.bob.person),
-    secretForAuthAtRemote: Conf.bob.person.secret,
+    localInstanceName: _chumSyncCommon.CONFIGURATION.bob.instance.name,
+    remoteInstanceName: _chumSyncCommon.CONFIGURATION.alice.instance.name,
+    personForAuthAtRemote: await (0, _object.calculateIdHashOfObj)(_chumSyncCommon.CONFIGURATION.bob.person),
+    secretForAuthAtRemote: 'fcfbfb1301e2cd426744d8d8f81794547f9225371b8c4e122ecea1596b441d81',
     getStopFunction: ignore => undefined,
     keepRunning: true,
     idObjectsLatestOnly: false,
     maxNotificationDelay: 20
-  }, Conf.bob.instance.name);
+  });
 }
 
 process.on('message', msg => {
@@ -114,7 +112,7 @@ process.on('message', msg => {
 
       case _chumSyncCommon.FUNCTION.deleteTestDB:
         {
-          StorageHelpers.deleteTestDB(Conf.bob.initialDataObj.directory).then(result => send({
+          StorageHelpers.deleteTestDB(_chumSyncCommon.CONFIGURATION.bob.initialDataObj.directory).then(result => send({
             id: msg.id,
             data: result
           })).catch(err => {
@@ -233,7 +231,7 @@ process.on('message', msg => {
             const module = (0, _moduleLoader.requireModule)(moduleName);
             return send({
               id: msg.id,
-              data: Object.prototype.hasOwnProperty.call(module, fnName)
+              data: Object.prototype.hasOwnProperty.call(module, fnName) && (0, _typeChecksBasic.isFunction)(module[fnName])
             });
           }).catch(err => {
             MessageBus.send('error', err);
@@ -245,9 +243,17 @@ process.on('message', msg => {
           break;
         }
 
+      case _chumSyncCommon.FUNCTION.reportMemoryUsage:
+        {
+          return send({
+            id: msg.id,
+            data: process.memoryUsage()
+          });
+        }
+
       default:
         {
-          MessageBus.send('log', msg);
+          console.error(`Unknown function ${msg.type}`);
         }
     }
   } catch (err) {

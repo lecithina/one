@@ -4,6 +4,10 @@ var _chai = require("chai");
 
 var _child_process = require("child_process");
 
+var _access = require("../lib/access");
+
+var _chumSync = require("../lib/chum-sync");
+
 var _logger = require("../lib/logger");
 
 var _messageBus = require("../lib/message-bus");
@@ -12,7 +16,15 @@ var _storage = require("../lib/storage");
 
 var _storageBaseCommon = require("../lib/storage-base-common");
 
+var _storageUnversionedObjects = require("../lib/storage-unversioned-objects");
+
+var _storageVersionedObjects = require("../lib/storage-versioned-objects");
+
 var _cryptoHelpers = require("../lib/system/crypto-helpers");
+
+var _storageBase = require("../lib/system/storage-base");
+
+var _storageStreams = require("../lib/system/storage-streams");
 
 var CommunicationServer = require("../lib/tools/communication-server");
 
@@ -27,9 +39,16 @@ var _storageHelpers = require("./_storage-helpers");
   types: ['error']
 });
 const MessageBus = (0, _messageBus.createMessageBus)('test:chum-sync-alice');
-let Conf;
+const TIMEOUT = 1000000;
+const FAKE_STORAGE_WRITE_API = {
+  storeUnversionedObject: _storageUnversionedObjects.storeUnversionedObject,
+  createFileWriteStream: _storageStreams.createFileWriteStream,
+  storeVersionedObject: obj => (0, _storageVersionedObjects.storeVersionedObject)(obj, '0'.repeat(64)),
+  storeUTF8Clob: _storageBase.storeUTF8Clob,
+  createManyObjectsThroughPureSubPlan: (planOptions, ...args) => (0, _storage.createManyObjectsThroughPurePlan)(planOptions, args)
+};
 
-async function fn(WriteStorage, moduleCreateRandomString, depth = 1000, previousLastRoot) {
+async function createTestFiles(WriteStorage, moduleCreateRandomString, depth = 1000, previousLastRoot) {
   function createRandKVMapObj() {
     return WriteStorage.storeUnversionedObject({
       type: 'OneTest$KeyValueMap',
@@ -112,6 +131,7 @@ describe('ChumSync Alice Deep Graph tests', () => {
   let bobIdRef;
   const requests = new Map();
   let requestId = 0;
+  const roots = [];
 
   function sendToBob(type, data) {
     return new Promise((resolve, reject) => {
@@ -126,59 +146,23 @@ describe('ChumSync Alice Deep Graph tests', () => {
     });
   }
 
-  beforeEach(async () => {
-    MessageBus.send('log', 'TEST SETUP "BEFORE EACH"');
-    CommunicationServer.stop();
-    CommunicationServer.start({
-      silent: true
-    });
-
-    try {
-      await sendToBob(_chumSyncCommon.FUNCTION.init);
-    } catch (err) {
-      MessageBus.send('error', err);
-    }
-
-    await (0, _storageHelpers.init)({
-      email: Conf.alice.initialDataObj.email,
-      name: Conf.alice.initialDataObj.instanceName,
-      dbKey: Conf.alice.initialDataObj.directory
-    });
-    const [alice, bob] = await (0, _storage.createManyObjectsThroughPurePlan)({
-      module: '@one/identity',
-      versionMapPolicy: {
-        '*': _storage.VERSION_UPDATES.NONE_IF_LATEST
-      }
-    }, Conf.alice.person, Conf.bob.person);
-    defaultInitialChumObj = {
-      commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
-      commServerGroupName: `${Conf.alice.person.name}:${Conf.bob.person.name}`,
-      chumName: 'MochaTest',
-      localInstanceName: Conf.alice.instance.name,
-      remoteInstanceName: Conf.bob.instance.name,
-      personForAuthAtRemote: alice.idHash,
-      secretForAuthAtRemote: Conf.alice.person.secret,
-      getStopFunction: wsClose => wsClose,
-      keepRunning: false,
-      idObjectLatestOnly: false,
-      maxNotificationDelay: 20
-    };
-    bobIdRef = bob.idHash;
-  });
-  before(() => {
+  before(async function runBefore() {
     MessageBus.send('log', 'TEST SETUP "BEFORE" (forks Bob)');
-    Conf = (0, _chumSyncCommon.getConfiguration)();
     BobsProcess = (0, _child_process.fork)('./test/chum-sync-bob', undefined, {
       stdio: ['pipe', 'pipe', 'pipe', 'ipc']
     });
 
-    if (!(0, _typeChecksBasic.isObject)(BobsProcess.stdout)) {
-      throw new Error('No stdout on Bob');
+    if (!(0, _typeChecksBasic.isObject)(BobsProcess.stdout) || !(0, _typeChecksBasic.isObject)(BobsProcess.stderr)) {
+      throw new Error('No stdout or stderr on Bob');
     }
 
     BobsProcess.stdout.on('data', data => {
       const buff = Buffer.from(data);
-      process.stdout.write(buff.toString('utf8'));
+      process.stdout.write('[BOB] ' + buff.toString('utf8'));
+    });
+    BobsProcess.stderr.on('data', data => {
+      const buff = Buffer.from(data);
+      process.stdout.write('[BOB] ERROR: ' + buff.toString('utf8'));
     });
     BobsProcess.on('message', json => {
       const msg = JSON.parse(json);
@@ -196,46 +180,85 @@ describe('ChumSync Alice Deep Graph tests', () => {
 
       requests.delete(msg.id);
     });
+    CommunicationServer.stop();
+    CommunicationServer.start({
+      silent: true
+    });
+    await Promise.all([sendToBob(_chumSyncCommon.FUNCTION.init), (0, _storageHelpers.init)({
+      email: _chumSyncCommon.CONFIGURATION.alice.initialDataObj.email,
+      name: _chumSyncCommon.CONFIGURATION.alice.initialDataObj.instanceName,
+      dbKey: _chumSyncCommon.CONFIGURATION.alice.initialDataObj.directory + '-large',
+      deleteDb: false
+    })]);
+    const [alice, bob] = await (0, _storage.createManyObjectsThroughPurePlan)({
+      module: '@one/identity',
+      versionMapPolicy: {
+        '*': _storage.VERSION_UPDATES.NONE_IF_LATEST
+      }
+    }, _chumSyncCommon.CONFIGURATION.alice.person, _chumSyncCommon.CONFIGURATION.bob.person);
+    bobIdRef = bob.idHash;
+    defaultInitialChumObj = {
+      commServerUrl: `ws://${_chumSyncCommon.CONFIGURATION.testConnection.host}:${_chumSyncCommon.CONFIGURATION.testConnection.port}`,
+      commServerGroupName: `${_chumSyncCommon.CONFIGURATION.alice.person.name}:${_chumSyncCommon.CONFIGURATION.bob.person.name}`,
+      chumName: 'MochaTest',
+      localInstanceName: _chumSyncCommon.CONFIGURATION.alice.instance.name,
+      remoteInstanceName: _chumSyncCommon.CONFIGURATION.bob.instance.name,
+      personForAuthAtRemote: alice.idHash,
+      secretForAuthAtRemote: 'fcfbfb1301e2cd426744d8d8f81794547f9225371b8c4e122ecea1596b441d81',
+      getStopFunction: wsClose => wsClose,
+      keepRunning: false,
+      idObjectLatestOnly: false,
+      maxNotificationDelay: 20
+    };
   });
-  it('should run a full sync with object access and few but deep graphs', async function () {
-    this.timeout(1000000);
+  after(async function runAfter() {
+    BobsProcess.disconnect();
+    CommunicationServer.stop();
+  });
+  it('should create a lot of test files', async function () {
+    this.timeout(TIMEOUT);
+
+    if ((await (0, _storageBase.listAllIdHashes)()).length > 20) {
+      console.log('Test files already exist');
+      return;
+    }
+
     const chumTestPlan = `'use strict;'
-            module.exports.createObjects = ${fn.toString()}`;
+            module.exports.createObjects = ${createTestFiles.toString()}`;
     const codeCreationResult = await (0, _storageHelpers.createCodeModule)('LargeChumTestPlan', chumTestPlan);
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/LargeChumTestPlan');
     (0, _chai.expect)(codeCreationResult.obj.requires.length).to.equal(0);
     (0, _chai.expect)(codeCreationResult.obj.code).to.equal((await (0, _cryptoHelpers.createCryptoHash)(chumTestPlan)));
-    const roots = [];
     console.log('TEST FILE CREATION - START');
     const testFileCreationStart = Date.now();
 
     for (let nrAccessibleGraphs = 0; nrAccessibleGraphs < 20; nrAccessibleGraphs++) {
-      const root = await (0, _storage.createSingleObjectThroughPurePlan)({
-        module: '@module/LargeChumTestPlan',
-        versionMapPolicy: {
-          '*': _storage.VERSION_UPDATES.ALWAYS
-        }
-      }, _cryptoHelpers.createRandomString, 15000);
-      await (0, _storage.createSingleObjectThroughPurePlan)({
-        module: '@one/access'
-      }, [{
+      const root = await createTestFiles(FAKE_STORAGE_WRITE_API, _cryptoHelpers.createRandomString, 10000);
+      roots.push(root);
+      await (0, _access.createObjects)(FAKE_STORAGE_WRITE_API, [{
         object: root.hash,
         person: [bobIdRef],
         group: [],
         mode: _storageBaseCommon.SET_ACCESS_MODE.REPLACE
       }]);
-      roots.push(root);
     }
 
     console.log(`TEST FILE CREATION - DONE ${Math.round((Date.now() - testFileCreationStart) / 1000)} s`);
-    console.log('CHUM - START');
+  });
+  it('should run a full sync using previously created objects', async function () {
+    this.timeout(TIMEOUT);
     const chumStart = Date.now();
     const bobPromise = sendToBob(_chumSyncCommon.FUNCTION.emptyChum);
     bobPromise.catch(e => console.log('BOB:', e));
-    const alice = await (0, _storage.createSingleObjectThroughImpurePlan)({
-      module: '@one/chum-sync'
-    }, defaultInitialChumObj, Conf.alice.instance.name);
+    console.log('ALICE [START]: ', JSON.stringify(process.memoryUsage()));
+    const alicePromise = (0, _chumSync.createObjects)(FAKE_STORAGE_WRITE_API, defaultInitialChumObj);
+    const reportInterval = setInterval(() => {
+      console.log('ALICE: ', JSON.stringify(process.memoryUsage()));
+      sendToBob('report memory usage').then(data => console.log('BOB: ', JSON.stringify(data)));
+    }, 1000);
+    const alice = await alicePromise;
+    clearInterval(reportInterval);
     console.log('ALICE Chum object');
     console.log('Errors', alice.obj.errors);
     console.log('AtoBObjects (nr)', alice.obj.AtoBObjects.length);
@@ -258,15 +281,5 @@ describe('ChumSync Alice Deep Graph tests', () => {
       MessageBus.send('error', err);
       (0, _chai.expect)(false, err).to.be.true;
     }
-
-    console.log('ALL DONE');
-  });
-  after(async function () {
-    this.timeout(10000);
-    MessageBus.send('log', 'END OF CHUM TESTS - Cleaning up');
-    await sendToBob(_chumSyncCommon.FUNCTION.deleteTestDB);
-    await (0, _storageHelpers.deleteTestDB)(Conf.alice.initialDataObj.directory);
-    BobsProcess.disconnect();
-    CommunicationServer.stop();
   });
 });

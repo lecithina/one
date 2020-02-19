@@ -28,7 +28,7 @@ const imapAcctObj: OneTest$ImapAccount = {
     email: 'hasenstein@yahoo.com',
     host: 'demo.somewhere.com',
     user: 'testuser',
-    password: 'secret',
+    password: 'fcfbfb1301e2cd426744d8d8f81794547f9225371b8c4e122ecea1596b441d81' as SHA256Hash,
     port: 42
 } as const;
 
