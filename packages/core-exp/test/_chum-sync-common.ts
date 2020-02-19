@@ -18,9 +18,47 @@ export const FUNCTION = {
     grantAccess: 'grant access',
     checkExistence: 'check existence',
     createObj: 'create object',
-    getAllVersionMapEntries: 'getAllVersionMapEntries',
+    getAllVersionMapEntries: 'get all version-map entries',
     onGoingChum: 'forever Chum',
-    moduleTest: 'modulTest'
+    moduleTest: 'module test',
+    reportMemoryUsage: 'report memory usage'
+} as const;
+
+export const CONFIGURATION = {
+    testConnection: {
+        host: '127.0.0.1',
+        port: 8000
+    },
+    alice: {
+        person: {
+            type: 'Person',
+            email: 'alice@mail.com'
+        } as Person,
+        instance: {
+            type: 'Instance',
+            name: 'MainAlice'
+        } as Instance,
+        initialDataObj: {
+            email: 'alice@mail.com',
+            instanceName: 'MainAlice',
+            directory: 'Alice'
+        }
+    },
+    bob: {
+        person: {
+            type: 'Person',
+            email: 'bob@mail.com'
+        } as Person,
+        instance: {
+            type: 'Instance',
+            name: 'MainBob'
+        } as Instance,
+        initialDataObj: {
+            email: 'bob@mail.com',
+            instanceName: 'MainBob',
+            directory: 'Bob'
+        }
+    }
 } as const;
 
 /**
@@ -67,46 +105,4 @@ export async function createObj<T extends OneObjectTypes>(
         },
         object
     );
-}
-
-/**
- * @returns {Promise<object>}
- */
-export function getConfiguration(): AnyObject {
-    return {
-        testConnection: {
-            host: '127.0.0.1',
-            port: 8000
-        },
-        alice: {
-            person: {
-                type: 'Person',
-                email: 'alice@mail.com'
-            } as Person,
-            instance: {
-                type: 'Instance',
-                name: 'MainAlice'
-            } as Instance,
-            initialDataObj: {
-                email: 'alice@mail.com',
-                instanceName: 'MainAlice',
-                directory: 'Alice'
-            }
-        },
-        bob: {
-            person: {
-                type: 'Person',
-                email: 'bob@mail.com'
-            } as Person,
-            instance: {
-                type: 'Instance',
-                name: 'MainBob'
-            } as Instance,
-            initialDataObj: {
-                email: 'bob@mail.com',
-                instanceName: 'MainBob',
-                directory: 'Bob'
-            }
-        }
-    } as const;
 }

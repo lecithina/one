@@ -36,7 +36,6 @@ var _storageHelpers = require("./_storage-helpers");
 });
 const MessageBus = (0, _messageBus.createMessageBus)('test:chum-sync-alice');
 const readFile = _fs.promises.readFile;
-let Conf;
 describe('ChumSync Alice tests', () => {
   let defaultInitialChumObj;
   let BobsProcess;
@@ -72,24 +71,24 @@ describe('ChumSync Alice tests', () => {
     }
 
     await (0, _storageHelpers.init)({
-      email: Conf.alice.initialDataObj.email,
-      name: Conf.alice.initialDataObj.instanceName,
-      dbKey: Conf.alice.initialDataObj.directory
+      email: _chumSyncCommon.CONFIGURATION.alice.initialDataObj.email,
+      name: _chumSyncCommon.CONFIGURATION.alice.initialDataObj.instanceName,
+      dbKey: _chumSyncCommon.CONFIGURATION.alice.initialDataObj.directory
     });
     const [alice, bob] = await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@one/identity',
       versionMapPolicy: {
         '*': _storage.VERSION_UPDATES.NONE_IF_LATEST
       }
-    }, Conf.alice.person, Conf.bob.person);
+    }, _chumSyncCommon.CONFIGURATION.alice.person, _chumSyncCommon.CONFIGURATION.bob.person);
     defaultInitialChumObj = {
-      commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
-      commServerGroupName: `${Conf.alice.person.name}:${Conf.bob.person.name}`,
+      commServerUrl: `ws://${_chumSyncCommon.CONFIGURATION.testConnection.host}:${_chumSyncCommon.CONFIGURATION.testConnection.port}`,
+      commServerGroupName: `${_chumSyncCommon.CONFIGURATION.alice.person.name}:${_chumSyncCommon.CONFIGURATION.bob.person.name}`,
       chumName: 'MochaTest',
-      localInstanceName: Conf.alice.instance.name,
-      remoteInstanceName: Conf.bob.instance.name,
+      localInstanceName: _chumSyncCommon.CONFIGURATION.alice.instance.name,
+      remoteInstanceName: _chumSyncCommon.CONFIGURATION.bob.instance.name,
       personForAuthAtRemote: alice.idHash,
-      secretForAuthAtRemote: Conf.alice.person.secret,
+      secretForAuthAtRemote: 'secret',
       getStopFunction: wsClose => wsClose,
       keepRunning: false,
       idObjectLatestOnly: false,
@@ -100,7 +99,6 @@ describe('ChumSync Alice tests', () => {
   });
   before(() => {
     MessageBus.send('log', 'TEST SETUP "BEFORE" (forks Bob)');
-    Conf = (0, _chumSyncCommon.getConfiguration)();
     BobsProcess = (0, _child_process.fork)('./test/chum-sync-bob', undefined, {
       stdio: ['pipe', 'pipe', 'pipe', 'ipc']
     });
@@ -137,7 +135,7 @@ describe('ChumSync Alice tests', () => {
     try {
       await (0, _storage.createSingleObjectThroughImpurePlan)({
         module: '@one/chum-sync'
-      }, defaultInitialChumObj, Conf.alice.instance.name);
+      }, defaultInitialChumObj);
     } catch (err) {
       MessageBus.send('error', err);
       (0, _chai.expect)(false, err).to.be.true;
@@ -157,7 +155,7 @@ describe('ChumSync Alice tests', () => {
     try {
       await (0, _storage.createSingleObjectThroughImpurePlan)({
         module: '@one/chum-sync'
-      }, defaultInitialChumObj, Conf.alice.instance.name);
+      }, defaultInitialChumObj);
     } catch (err) {
       MessageBus.send('error', err);
       (0, _chai.expect)(false, err).to.be.true;
@@ -188,7 +186,7 @@ describe('ChumSync Alice tests', () => {
     bobPromise.catch(e => console.log('BOB:', e));
     const alice = await (0, _storage.createSingleObjectThroughImpurePlan)({
       module: '@one/chum-sync'
-    }, defaultInitialChumObj, Conf.alice.instance.name);
+    }, defaultInitialChumObj);
     const result = await sendToBob(_chumSyncCommon.FUNCTION.checkExistence, testRes.hash);
     (0, _chai.expect)(result).to.equal(true);
 
@@ -252,7 +250,7 @@ describe('ChumSync Alice tests', () => {
       },
       idObjectsLatestOnly: false,
       maxNotificationDelay: 20
-    }), Conf.alice.instance.name);
+    }));
     alicePromise.catch(e => console.log('ALICE:', e));
     const bobPromise = sendToBob(_chumSyncCommon.FUNCTION.onGoingChum);
     bobPromise.catch(e => console.log('BOB:', e));
@@ -362,7 +360,7 @@ describe('ChumSync Alice tests', () => {
       },
       idObjectsLatestOnly: false,
       maxNotificationDelay: 20
-    }), Conf.alice.instance.name);
+    }));
     alicePromise.catch(console.log);
     const bobPromise = sendToBob(_chumSyncCommon.FUNCTION.onGoingChum);
     bobPromise.catch(console.log);
@@ -460,7 +458,7 @@ describe('ChumSync Alice tests', () => {
       },
       idObjectsLatestOnly: false,
       maxNotificationDelay: 20
-    }), Conf.alice.instance.name);
+    }));
     alicePromise.catch(console.log);
     await (0, _promise.wait)(1000);
     const testObjResult = await (0, _chumSyncCommon.createObj)({
@@ -502,7 +500,7 @@ describe('ChumSync Alice tests', () => {
       },
       idObjectsLatestOnly: false,
       maxNotificationDelay: 20
-    }), Conf.alice.instance.name);
+    }));
     alicePromise.catch(console.log);
     await (0, _promise.wait)(1000);
     const testPersonObjResult = await (0, _chumSyncCommon.createObj)({
@@ -574,7 +572,7 @@ describe('ChumSync Alice tests', () => {
     bobPromise.catch(e => console.log('BOB:', e));
     const alice = await (0, _storage.createSingleObjectThroughImpurePlan)({
       module: '@one/chum-sync'
-    }, defaultInitialChumObj, Conf.alice.instance.name);
+    }, defaultInitialChumObj);
     const result = await sendToBob(_chumSyncCommon.FUNCTION.checkExistence, moduleRes.hash);
     (0, _chai.expect)(result).to.equal(true);
     const hasSameFunction = await sendToBob(_chumSyncCommon.FUNCTION.moduleTest, {
@@ -595,7 +593,7 @@ describe('ChumSync Alice tests', () => {
   after(async () => {
     MessageBus.send('log', 'END OF CHUM TESTS - Cleaning up');
     await sendToBob(_chumSyncCommon.FUNCTION.deleteTestDB);
-    await (0, _storageHelpers.deleteTestDB)(Conf.alice.initialDataObj.directory);
+    await (0, _storageHelpers.deleteTestDB)(_chumSyncCommon.CONFIGURATION.alice.initialDataObj.directory);
     BobsProcess.disconnect();
     CommunicationServer.stop();
   });

@@ -14,6 +14,7 @@ import {
     OneTest$ClobAttachment,
     OneTest$Email,
     Person,
+    SHA256Hash,
     SHA256IdHash
 } from '@OneCoreTypes';
 
@@ -41,10 +42,10 @@ import {wait} from '../lib/util/promise';
 import {isObject} from '../lib/util/type-checks-basic';
 import {
     checkExistence,
+    CONFIGURATION,
     createObj,
     errObjConverter,
-    FUNCTION,
-    getConfiguration
+    FUNCTION
 } from './_chum-sync-common';
 import {createCodeModule, deleteTestDB, init} from './_storage-helpers';
 
@@ -54,8 +55,6 @@ start({includeInstanceName: true, types: ['error']});
 const MessageBus = createMessageBus('test:chum-sync-alice');
 
 const readFile = promises.readFile;
-
-let Conf: any;
 
 describe('ChumSync Alice tests', () => {
     let defaultInitialChumObj: AnyObject;
@@ -99,9 +98,9 @@ describe('ChumSync Alice tests', () => {
 
         // instance =
         await init({
-            email: Conf.alice.initialDataObj.email,
-            name: Conf.alice.initialDataObj.instanceName,
-            dbKey: Conf.alice.initialDataObj.directory
+            email: CONFIGURATION.alice.initialDataObj.email,
+            name: CONFIGURATION.alice.initialDataObj.instanceName,
+            dbKey: CONFIGURATION.alice.initialDataObj.directory
         });
 
         // need to store both users for the authentication to work
@@ -110,18 +109,18 @@ describe('ChumSync Alice tests', () => {
                 module: '@one/identity',
                 versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
             },
-            Conf.alice.person,
-            Conf.bob.person
+            CONFIGURATION.alice.person,
+            CONFIGURATION.bob.person
         );
 
         defaultInitialChumObj = {
-            commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
-            commServerGroupName: `${Conf.alice.person.name}:${Conf.bob.person.name}`,
+            commServerUrl: `ws://${CONFIGURATION.testConnection.host}:${CONFIGURATION.testConnection.port}`,
+            commServerGroupName: `${CONFIGURATION.alice.person.name}:${CONFIGURATION.bob.person.name}`,
             chumName: 'MochaTest',
-            localInstanceName: Conf.alice.instance.name,
-            remoteInstanceName: Conf.bob.instance.name,
+            localInstanceName: CONFIGURATION.alice.instance.name,
+            remoteInstanceName: CONFIGURATION.bob.instance.name,
             personForAuthAtRemote: alice.idHash,
-            secretForAuthAtRemote: Conf.alice.person.secret,
+            secretForAuthAtRemote: 'fcfbfb1301e2cd426744d8d8f81794547f9225371b8c4e122ecea1596b441d81' as SHA256Hash,
             getStopFunction: (wsClose: any) => wsClose,
             keepRunning: false,
             idObjectLatestOnly: false,
@@ -134,8 +133,6 @@ describe('ChumSync Alice tests', () => {
 
     before(() => {
         MessageBus.send('log', 'TEST SETUP "BEFORE" (forks Bob)');
-
-        Conf = getConfiguration();
 
         BobsProcess = fork('./test/chum-sync-bob', undefined, {
             stdio: ['pipe', 'pipe', 'pipe', 'ipc']
@@ -184,8 +181,7 @@ describe('ChumSync Alice tests', () => {
         try {
             await createSingleObjectThroughImpurePlan(
                 {module: '@one/chum-sync'},
-                defaultInitialChumObj,
-                Conf.alice.instance.name
+                defaultInitialChumObj
             );
         } catch (err) {
             MessageBus.send('error', err);
@@ -213,8 +209,7 @@ describe('ChumSync Alice tests', () => {
         try {
             await createSingleObjectThroughImpurePlan(
                 {module: '@one/chum-sync'},
-                defaultInitialChumObj,
-                Conf.alice.instance.name
+                defaultInitialChumObj
             );
         } catch (err) {
             MessageBus.send('error', err);
@@ -255,8 +250,7 @@ describe('ChumSync Alice tests', () => {
 
         const alice = await createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},
-            defaultInitialChumObj,
-            Conf.alice.instance.name
+            defaultInitialChumObj
         );
 
         // tell bob to check fore the testPersonObj it should have arrived after the chum sync
@@ -355,8 +349,7 @@ describe('ChumSync Alice tests', () => {
                 },
                 idObjectsLatestOnly: false,
                 maxNotificationDelay: 20
-            }),
-            Conf.alice.instance.name
+            })
         );
 
         // In case there is a process-stopping error between promise creation and the
@@ -473,13 +466,14 @@ describe('ChumSync Alice tests', () => {
         // getAllVersionMapEntries(person2Result.idHash); const bobVersionMapEntriesBefore =
         // await sendToBob( FUNCTION.getAllVersionMapEntries, person2Result.idHash );
         // expect(bobVersionMapEntriesBefore.length).to.equal(aliceVersionMapEntriesBefore.length);
-        //  const person3Result: VersionedObjectResult<Person> = await
+        // const person3Result: VersionedObjectResult<Person> = await
         // sendToBob(FUNCTION.createObj, { obj: person2Result.obj, policy:
         // VERSION_UPDATES.ALWAYS }); expect(person3Result.status).to.equal('exists');  await
         // wait(500);  const aliceVersionMapEntriesAfter = await
         // getAllVersionMapEntries(person2Result.idHash); const bobVersionMapEntriesAfter =
         // await sendToBob( FUNCTION.getAllVersionMapEntries, person2Result.idHash );
-        // expect(bobVersionMapEntriesAfter.length).to.equal(aliceVersionMapEntriesAfter.length + 1);
+        // expect(bobVersionMapEntriesAfter.length).to.equal(aliceVersionMapEntriesAfter.length
+        // + 1);
 
         await wait(500);
 
@@ -569,8 +563,7 @@ describe('ChumSync Alice tests', () => {
                 },
                 idObjectsLatestOnly: false,
                 maxNotificationDelay: 20
-            }),
-            Conf.alice.instance.name
+            })
         );
 
         // In case there is a process-stopping error between promise creation and the
@@ -755,8 +748,7 @@ describe('ChumSync Alice tests', () => {
                 },
                 idObjectsLatestOnly: false,
                 maxNotificationDelay: 20
-            }),
-            Conf.alice.instance.name
+            })
         );
 
         // In case there is a process-stopping error between promise creation and the
@@ -834,8 +826,7 @@ describe('ChumSync Alice tests', () => {
                 },
                 idObjectsLatestOnly: false,
                 maxNotificationDelay: 20
-            }),
-            Conf.alice.instance.name
+            })
         );
 
         // In case there is a process-stopping error between promise creation and the
@@ -949,8 +940,7 @@ describe('ChumSync Alice tests', () => {
 
         const alice = await createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},
-            defaultInitialChumObj,
-            Conf.alice.instance.name
+            defaultInitialChumObj
         );
 
         // tell bob to check fore the module hash
@@ -977,7 +967,7 @@ describe('ChumSync Alice tests', () => {
     after(async () => {
         MessageBus.send('log', 'END OF CHUM TESTS - Cleaning up');
         await sendToBob(FUNCTION.deleteTestDB);
-        await deleteTestDB(Conf.alice.initialDataObj.directory);
+        await deleteTestDB(CONFIGURATION.alice.initialDataObj.directory);
         BobsProcess.disconnect();
         CommunicationServer.stop();
     });
