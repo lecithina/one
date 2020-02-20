@@ -45,7 +45,7 @@ import {listAllIdHashes, storeUTF8Clob} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
 // import {createCryptoHash} from '../lib/system/crypto-helpers';
 import * as CommunicationServer from '../lib/tools/communication-server';
-import {isObject} from '../lib/util/type-checks-basic';
+import {isObject, isNumber} from '../lib/util/type-checks-basic';
 import {CONFIGURATION, FUNCTION} from './_chum-sync-common';
 import {createCodeModule, init} from './_storage-helpers';
 
@@ -70,6 +70,33 @@ const FAKE_STORAGE_WRITE_API = {
         ...args: readonly any[]
     ) => createManyObjectsThroughPurePlan(planOptions, args)
 } as WriteStorageApi;
+
+/**
+ * Converts a raw byte count number to an easily human readable string.
+ * Thanks to {@link https://stackoverflow.com/a/20732091/544779}
+ * @param {number} size
+ * @returns {string}
+ */
+function humanReadablyByteCount(size: number): string {
+    const i = size === 0 ? 0 : Math.floor(Math.log(size) / Math.log(1024));
+    return Number(size / Math.pow(1024, i)).toFixed(2) + ' ' + ['B', 'kB', 'MB', 'GB', 'TB'][i];
+}
+
+/**
+ * Convert an object one level deep and with numeric values to a string for debugging output
+ * with human readable numbers.
+ * @param {AnyObject} obj
+ * @returns {string}
+ */
+function objWithNumberValuesToReadableStr(obj: AnyObject): string {
+    return Object.keys(obj)
+        .map(key =>
+            isNumber(obj[key])
+                ? `${key}: ${humanReadablyByteCount(obj[key])}`
+                : JSON.stringify(obj[key])
+        )
+        .join(', ');
+}
 
 /* ========================================================================================
  * LEAF NODE OBJECTS
@@ -282,7 +309,7 @@ describe('ChumSync Alice Deep Graph tests', () => {
     });
 
     after(async function runAfter() {
-        // await sendToBob(FUNCTION.deleteTestDB);
+        await sendToBob(FUNCTION.deleteTestDB);
         // await deleteTestDB(Conf.alice.initialDataObj.directory);
 
         BobsProcess.disconnect();
@@ -374,14 +401,14 @@ describe('ChumSync Alice Deep Graph tests', () => {
         //     defaultInitialChumObj
         // );
 
-        console.log('ALICE [START]: ', JSON.stringify(process.memoryUsage()));
+        console.log('ALICE [START]: ', objWithNumberValuesToReadableStr(process.memoryUsage()));
 
         const alicePromise = performCumSync(FAKE_STORAGE_WRITE_API, defaultInitialChumObj);
 
         const reportInterval = setInterval(() => {
-            console.log('ALICE: ', JSON.stringify(process.memoryUsage()));
+            console.log('ALICE: ', objWithNumberValuesToReadableStr(process.memoryUsage()));
             sendToBob('report memory usage').then((data: AnyObject) =>
-                console.log('BOB: ', JSON.stringify(data))
+                console.log('BOB: ', objWithNumberValuesToReadableStr(data))
             );
         }, 1000);
 
