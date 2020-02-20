@@ -48,6 +48,15 @@ const FAKE_STORAGE_WRITE_API = {
   createManyObjectsThroughPureSubPlan: (planOptions, ...args) => (0, _storage.createManyObjectsThroughPurePlan)(planOptions, args)
 };
 
+function humanReadablyByteCount(size) {
+  const i = size === 0 ? 0 : Math.floor(Math.log(size) / Math.log(1024));
+  return Number(size / Math.pow(1024, i)).toFixed(2) + ' ' + ['B', 'kB', 'MB', 'GB', 'TB'][i];
+}
+
+function objWithNumberValuesToReadableStr(obj) {
+  return Object.keys(obj).map(key => (0, _typeChecksBasic.isNumber)(obj[key]) ? `${key}: ${humanReadablyByteCount(obj[key])}` : JSON.stringify(obj[key])).join(', ');
+}
+
 async function createTestFiles(WriteStorage, moduleCreateRandomString, depth = 1000, previousLastRoot) {
   function createRandKVMapObj() {
     return WriteStorage.storeUnversionedObject({
@@ -212,6 +221,7 @@ describe('ChumSync Alice Deep Graph tests', () => {
     };
   });
   after(async function runAfter() {
+    await sendToBob(_chumSyncCommon.FUNCTION.deleteTestDB);
     BobsProcess.disconnect();
     CommunicationServer.stop();
   });
@@ -251,11 +261,11 @@ describe('ChumSync Alice Deep Graph tests', () => {
     const chumStart = Date.now();
     const bobPromise = sendToBob(_chumSyncCommon.FUNCTION.emptyChum);
     bobPromise.catch(e => console.log('BOB:', e));
-    console.log('ALICE [START]: ', JSON.stringify(process.memoryUsage()));
+    console.log('ALICE [START]: ', objWithNumberValuesToReadableStr(process.memoryUsage()));
     const alicePromise = (0, _chumSync.createObjects)(FAKE_STORAGE_WRITE_API, defaultInitialChumObj);
     const reportInterval = setInterval(() => {
-      console.log('ALICE: ', JSON.stringify(process.memoryUsage()));
-      sendToBob('report memory usage').then(data => console.log('BOB: ', JSON.stringify(data)));
+      console.log('ALICE: ', objWithNumberValuesToReadableStr(process.memoryUsage()));
+      sendToBob('report memory usage').then(data => console.log('BOB: ', objWithNumberValuesToReadableStr(data)));
     }, 1000);
     const alice = await alicePromise;
     clearInterval(reportInterval);
