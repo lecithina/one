@@ -8,6 +8,7 @@
   no-console,
   require-jsdoc,
   no-sync,
+  jsdoc/valid-types,
   @typescript-eslint/ban-ts-ignore,
   @typescript-eslint/explicit-function-return-type,
   @typescript-eslint/no-use-before-define,
@@ -142,7 +143,7 @@ function mkDirExistOkay(dir) {
 
 /**
  * @param {string} dir
- * @param {object} dirent - A node.js `Dirent` object
+ * @param {fs.Dirent} dirent - A node.js `Dirent` object
  * @returns {Promise<void>}
  */
 async function deleteFile(dir, dirent) {
@@ -187,7 +188,7 @@ function transform(code, options) {
     return new Promise((resolve, reject) => {
         // See https://babeljs.io/docs/en/babel-core
         // result: {code, map, ast}
-        babel.transform(code, options, (/** @type {Error}*/ err, /** @type {object}*/ result) => {
+        babel.transform(code, options, (/** @type {Error}*/ err, /** @type {any}*/ result) => {
             if (err) {
                 return reject(err);
             }
@@ -272,7 +273,7 @@ async function processAllFiles(srcDir, targetDir, system, moduleTarget) {
  * <PROJECT_ROOT>/@OneCoreTypes.d.ts. There is no way for the code below to know what an
  * imported type _is_. Here I hard-code those names and what to replace them with during the
  * declaration file creation par of the build.
- * @type {object}
+ * @type {Record<string,string>}
  */
 const IMPORTED_TYPES = {
     VersionedObjectResult: `interface VersionedObjectResult<O> {
@@ -298,10 +299,13 @@ async function createDeclarationFiles(targetDir) {
         /** @type {string} */ p1,
         _offset,
         _string
-    ) => {
-        const items = p1.replace(/ /g, '').split(',');
-        return items.map(item => IMPORTED_TYPES[item]).join('\n');
-    });
+    ) =>
+        p1
+            .replace(/ /g, '')
+            .split(',')
+            .map(item => IMPORTED_TYPES[item])
+            .join('\n')
+    );
     await writeFile(OneCoreTypesFile, tmpCode, {flag: 'w'});
 
     console.log('Calling tsc to create declaration and map files...');
