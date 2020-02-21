@@ -19,7 +19,7 @@ import {
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as StorageBase from '../lib/system/storage-base';
 import {ensureHash} from '../lib/util/type-checks';
-import * as StorageTestInit from './_storage-helpers';
+import * as StorageTestInit from './_helpers';
 
 start({types: ['error']});
 

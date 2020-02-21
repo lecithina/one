@@ -23,7 +23,7 @@ import {
     errObjConverter,
     FUNCTION
 } from './_chum-sync-common';
-import * as StorageHelpers from './_storage-helpers';
+import * as StorageHelpers from './_helpers';
 
 // start({includeInstanceName: true, types: ['log', 'alert', 'error']});
 start({includeInstanceName: true, types: ['error']});

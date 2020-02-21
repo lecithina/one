@@ -18,7 +18,7 @@ import {createCryptoHash} from '../lib/system/crypto-helpers';
 // to access the functions
 import * as ObjectUtils from '../lib/util/object';
 
-import {createCodeModule, deleteTestDB, init} from './_storage-helpers';
+import {createCodeModule, deleteTestDB, init} from './_helpers';
 
 start({types: ['error']});
 

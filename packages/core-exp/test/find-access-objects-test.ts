@@ -27,7 +27,7 @@ import {
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectUtils from '../lib/util/object';
 import * as TypeChecks from '../lib/util/type-checks';
-import * as StorageTestInit from './_storage-helpers';
+import * as StorageTestInit from './_helpers';
 
 // Load the logger module - it will listen on the MessageBus and log certain events
 // import {start} from '../lib/logger';

@@ -23,7 +23,7 @@ import {
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectUtils from '../lib/util/object';
 
-import * as StorageTestInit from './_storage-helpers';
+import * as StorageTestInit from './_helpers';
 
 /**
  * @param {object} WriteStorage

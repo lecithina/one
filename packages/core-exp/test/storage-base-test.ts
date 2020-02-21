@@ -47,7 +47,7 @@ import {isHash} from '../lib/util/type-checks';
 import {getAllVersionMapEntries} from '../lib/version-map-query';
 import {RECIPES as TEST_RECIPES} from './_register-types';
 
-import * as StorageTestInit from './_storage-helpers';
+import * as StorageTestInit from './_helpers';
 
 start({types: ['error']});
 

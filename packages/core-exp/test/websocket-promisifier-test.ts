@@ -23,7 +23,7 @@ import * as StorageStreams from '../lib/system/storage-streams';
 import * as PromiseUtils from '../lib/util/promise';
 import {getObjTypeName} from '../lib/util/type-checks-basic';
 import {createWebsocketPromisifier, WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
-import * as StorageTestInit from './_storage-helpers';
+import * as StorageTestInit from './_helpers';
 
 // eslint-disable-next-line no-var
 declare var WorkerGlobalScope: any;
