@@ -22,7 +22,7 @@ var _storageStreams = require("../lib/system/storage-streams");
 
 var _sortedStringify = require("../lib/util/sorted-stringify");
 
-var StorageTestInit = require("./_storage-helpers");
+var StorageTestInit = require("./_helpers");
 
 (0, _logger.start)({
   includeInstanceName: true,

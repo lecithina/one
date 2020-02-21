@@ -12,7 +12,7 @@ var _cryptoHelpers = require("../lib/system/crypto-helpers");
 
 var ObjectUtils = require("../lib/util/object");
 
-var _storageHelpers = require("./_storage-helpers");
+var _helpers = require("./_helpers");
 
 (0, _logger.start)({
   types: ['error']
@@ -111,10 +111,10 @@ describe('Object graph iterator test', () => {
     return testObjsByHash.get(hash);
   }
 
-  before(() => (0, _storageHelpers.init)());
+  before(() => (0, _helpers.init)());
   it('Should create test object graph', async () => {
     const moduleCode = '"use strict;"\n' + "const {clone} = require('@one/util/clone-object.js');\n" + "const ObjectUtils = require('@one/util/object.js');\n" + 'module.exports.createObjects = ' + createTestObjects.toString();
-    const result = await (0, _storageHelpers.createCodeModule)('CreateObjGraphIteratorTestObjs', moduleCode);
+    const result = await (0, _helpers.createCodeModule)('CreateObjGraphIteratorTestObjs', moduleCode);
     (0, _chai.expect)(result.obj.type).to.equal('Module');
     (0, _chai.expect)(result.obj.name).to.equal('@module/CreateObjGraphIteratorTestObjs');
     (0, _chai.expect)(result.obj.requires).to.deep.equal(['@one/util/clone-object.js', '@one/util/object.js']);
@@ -286,5 +286,5 @@ describe('Object graph iterator test', () => {
     (0, _chai.expect)(seqBottomUp.length).to.equal(10);
     (0, _chai.expect)(seqBottomUp).to.deep.equal([['root', 'o1', 'o11', 'o111'], ['root', 'o1', 'o11'], ['root', 'o1', 'o12'], ['root', 'o1'], ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'], ['root', 'o2', 'o21', 'o211', 'o2111'], ['root', 'o2', 'o21', 'o211'], ['root', 'o2', 'o21'], ['root', 'o2', 'o22'], ['root', 'o2', 'o23']]);
   });
-  after(() => (0, _storageHelpers.deleteTestDB)());
+  after(() => (0, _helpers.deleteTestDB)());
 });
