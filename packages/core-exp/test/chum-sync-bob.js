@@ -16,7 +16,7 @@ var _typeChecksBasic = require("../lib/util/type-checks-basic");
 
 var _chumSyncCommon = require("./_chum-sync-common");
 
-var StorageHelpers = require("./_storage-helpers");
+var StorageHelpers = require("./_helpers");
 
 (0, _logger.start)({
   includeInstanceName: true,

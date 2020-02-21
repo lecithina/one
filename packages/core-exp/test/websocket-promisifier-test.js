@@ -14,7 +14,7 @@ var _typeChecksBasic = require("../lib/util/type-checks-basic");
 
 var _websocketPromisifier = require("../lib/websocket-promisifier");
 
-var StorageTestInit = require("./_storage-helpers");
+var StorageTestInit = require("./_helpers");
 
 const isBrowser = typeof window !== 'undefined' && (0, _typeChecksBasic.getObjTypeName)(window) === 'Window' || typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
 const commServerModule = '../lib/tools/communication-server.js';

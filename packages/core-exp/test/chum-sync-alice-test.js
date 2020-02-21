@@ -28,7 +28,7 @@ var _typeChecksBasic = require("../lib/util/type-checks-basic");
 
 var _chumSyncCommon = require("./_chum-sync-common");
 
-var _storageHelpers = require("./_storage-helpers");
+var _helpers = require("./_helpers");
 
 (0, _logger.start)({
   includeInstanceName: true,
@@ -70,7 +70,7 @@ describe('ChumSync Alice tests', () => {
       MessageBus.send('error', err);
     }
 
-    await (0, _storageHelpers.init)({
+    await (0, _helpers.init)({
       email: _chumSyncCommon.CONFIGURATION.alice.initialDataObj.email,
       name: _chumSyncCommon.CONFIGURATION.alice.initialDataObj.instanceName,
       dbKey: _chumSyncCommon.CONFIGURATION.alice.initialDataObj.directory
@@ -88,7 +88,7 @@ describe('ChumSync Alice tests', () => {
       localInstanceName: _chumSyncCommon.CONFIGURATION.alice.instance.name,
       remoteInstanceName: _chumSyncCommon.CONFIGURATION.bob.instance.name,
       personForAuthAtRemote: alice.idHash,
-      secretForAuthAtRemote: 'secret',
+      secretForAuthAtRemote: 'fcfbfb1301e2cd426744d8d8f81794547f9225371b8c4e122ecea1596b441d81',
       getStopFunction: wsClose => wsClose,
       keepRunning: false,
       idObjectLatestOnly: false,
@@ -556,7 +556,7 @@ describe('ChumSync Alice tests', () => {
     const code = `module.exports.${fnName} = msg => console.log(msg);`;
     const moduleName = 'ChumSyncAliceTest';
     const moduleRef = `@module/${moduleName}`;
-    const moduleRes = await (0, _storageHelpers.createCodeModule)(moduleName, code);
+    const moduleRes = await (0, _helpers.createCodeModule)(moduleName, code);
     await (0, _moduleLoader.load)(moduleRef);
     const requiredModule = (0, _moduleLoader.requireModule)(moduleRef);
     (0, _chai.expect)(Object.prototype.hasOwnProperty.call(requiredModule, fnName)).to.be.true;
@@ -593,7 +593,7 @@ describe('ChumSync Alice tests', () => {
   after(async () => {
     MessageBus.send('log', 'END OF CHUM TESTS - Cleaning up');
     await sendToBob(_chumSyncCommon.FUNCTION.deleteTestDB);
-    await (0, _storageHelpers.deleteTestDB)(_chumSyncCommon.CONFIGURATION.alice.initialDataObj.directory);
+    await (0, _helpers.deleteTestDB)(_chumSyncCommon.CONFIGURATION.alice.initialDataObj.directory);
     BobsProcess.disconnect();
     CommunicationServer.stop();
   });

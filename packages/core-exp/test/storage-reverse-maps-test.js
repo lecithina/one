@@ -20,7 +20,7 @@ var StorageBase = require("../lib/system/storage-base");
 
 var _typeChecks = require("../lib/util/type-checks");
 
-var StorageTestInit = require("./_storage-helpers");
+var StorageTestInit = require("./_helpers");
 
 (0, _logger.start)({
   types: ['error']

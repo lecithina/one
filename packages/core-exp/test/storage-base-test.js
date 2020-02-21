@@ -28,7 +28,7 @@ var _versionMapQuery = require("../lib/version-map-query");
 
 var _registerTypes = require("./_register-types");
 
-var StorageTestInit = require("./_storage-helpers");
+var StorageTestInit = require("./_helpers");
 
 (0, _logger.start)({
   types: ['error']

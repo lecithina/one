@@ -10,7 +10,7 @@ var CryptoHelpers = require("../lib/system/crypto-helpers");
 
 var ObjectUtils = require("../lib/util/object");
 
-var StorageTestInit = require("./_storage-helpers");
+var StorageTestInit = require("./_helpers");
 
 async function fn(WriteStorage) {
   const p1 = await WriteStorage.storeVersionedObject({

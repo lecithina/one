@@ -12,7 +12,7 @@ var ObjectUtils = require("../lib/util/object");
 
 var TypeChecks = require("../lib/util/type-checks");
 
-var StorageTestInit = require("./_storage-helpers");
+var StorageTestInit = require("./_helpers");
 
 const isHash = TypeChecks.isHash;
 const person1 = {
