@@ -27,6 +27,7 @@ import {calculateIdHashOfObj} from '../lib/util/object';
 import {isObject} from '../lib/util/type-checks-basic';
 import {CONFIGURATION, FUNCTION} from './_chum-sync-common';
 import {init, objWithNumberValuesToReadableStr} from './_helpers';
+import {closeInstance} from '../lib/instance';
 
 const FAKE_STORAGE_WRITE_API = {
     storeUnversionedObject,
@@ -204,14 +205,18 @@ async function chumTest(dir: string): Promise<void> {
     await sendToBob(FUNCTION.deleteTestDB);
     // await deleteTestDB(Conf.alice.initialDataObj.directory);
 
-    bobsProcess.disconnect();
+    closeInstance();
+
     CommunicationServer.stop();
 }
 
 async function run(): Promise<void> {
     forkBob();
+
     await chumTest(CONFIGURATION.alice.initialDataObj.directory + '-large-deep');
     await chumTest(CONFIGURATION.alice.initialDataObj.directory + '-large-shallow');
+
+    bobsProcess.disconnect();
 }
 
 run()

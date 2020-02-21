@@ -28,6 +28,8 @@ var _chumSyncCommon = require("./_chum-sync-common");
 
 var _helpers = require("./_helpers");
 
+var _instance = require("../lib/instance");
+
 const FAKE_STORAGE_WRITE_API = {
   storeUnversionedObject: _storageUnversionedObjects.storeUnversionedObject,
   createFileWriteStream: _storageStreams.createFileWriteStream,
@@ -142,7 +144,7 @@ async function chumTest(dir) {
   console.log('Alice errors: ', alice.obj.errors.length);
   console.log('Bob errors: ', bob.obj.errors.length);
   await sendToBob(_chumSyncCommon.FUNCTION.deleteTestDB);
-  bobsProcess.disconnect();
+  (0, _instance.closeInstance)();
   CommunicationServer.stop();
 }
 
@@ -150,6 +152,7 @@ async function run() {
   forkBob();
   await chumTest(_chumSyncCommon.CONFIGURATION.alice.initialDataObj.directory + '-large-deep');
   await chumTest(_chumSyncCommon.CONFIGURATION.alice.initialDataObj.directory + '-large-shallow');
+  bobsProcess.disconnect();
 }
 
 run().then(console.log).catch(err => {
