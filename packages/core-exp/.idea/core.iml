@@ -8,7 +8,8 @@
       <excludeFolder url="file://$MODULE_DIR$/lib" />
       <excludeFolder url="file://$MODULE_DIR$/temp" />
       <excludeFolder url="file://$MODULE_DIR$/test/Alice" />
-      <excludeFolder url="file://$MODULE_DIR$/test/Alice-large" />
+      <excludeFolder url="file://$MODULE_DIR$/test/Alice-large-deep" />
+      <excludeFolder url="file://$MODULE_DIR$/test/Alice-large-shallow" />
       <excludeFolder url="file://$MODULE_DIR$/test/Bob" />
       <excludeFolder url="file://$MODULE_DIR$/tmp" />
     </content>
