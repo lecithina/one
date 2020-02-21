@@ -2,7 +2,8 @@ lib/**
 
 test/testDB/**
 test/Alice/**
-test/Alice-large/**
+test/Alice-large*/**
+test/Alice-large*/**
 test/Bob/**
 
 .idea/usage.statistics.xml
