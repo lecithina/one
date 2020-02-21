@@ -21,7 +21,7 @@ import {
     WriteStorageApi
 } from '../lib/storage';
 import {readBlobAsBase64} from '../lib/storage-blob';
-import {createCodeModule, deleteTestDB, init} from './_storage-helpers';
+import {createCodeModule, deleteTestDB, init} from './_helpers';
 
 start({includeInstanceName: true, types: ['error']});
 

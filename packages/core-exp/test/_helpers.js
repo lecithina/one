@@ -6,6 +6,8 @@ Object.defineProperty(exports, "__esModule", {
 exports.createCodeModule = createCodeModule;
 exports.init = init;
 exports.getAllFileHashesOfType = getAllFileHashesOfType;
+exports.humanReadablyByteCount = humanReadablyByteCount;
+exports.objWithNumberValuesToReadableStr = objWithNumberValuesToReadableStr;
 exports.deleteTestDB = void 0;
 
 var _instance = require("../lib/instance");
@@ -22,7 +24,8 @@ var TestTypes = require("./_register-types");
 
 const isBrowser = typeof window !== 'undefined' && (0, _typeChecksBasic.getObjTypeName)(window) === 'Window' || typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
 const defaultDbName = 'testDb';
-const deleteTestDB = isBrowser ? (dbKey = defaultDbName) => {
+
+function deleteBrowserDb(dbKey = defaultDbName) {
   return new Promise((resolve, reject) => {
     (0, _instance.closeInstance)();
     let database = null;
@@ -45,7 +48,9 @@ const deleteTestDB = isBrowser ? (dbKey = defaultDbName) => {
       resolve();
     };
   });
-} : (folder = defaultDbName) => {
+}
+
+function deleteNodeJsDb(folder = defaultDbName) {
   const nodeModules = ['fs', 'path'];
 
   const fs = require(nodeModules.shift());
@@ -106,7 +111,9 @@ const deleteTestDB = isBrowser ? (dbKey = defaultDbName) => {
   }), {
     delay: 250
   });
-};
+}
+
+const deleteTestDB = isBrowser ? deleteBrowserDb : deleteNodeJsDb;
 exports.deleteTestDB = deleteTestDB;
 
 function createCodeModule(name, code) {
@@ -128,7 +135,8 @@ async function init({
   name = 'test',
   dbKey = defaultDbName,
   addTypes = true,
-  deleteDb = true
+  deleteDb = true,
+  initiallyEnabledReverseMapTypes = [['OneTest$Email', null], ['OneTest$ReferenceTest', null], ['Plan', null]]
 } = {}) {
   if (deleteDb) {
     await module.exports.deleteTestDB(dbKey);
@@ -140,7 +148,7 @@ async function init({
     secret,
     wipeStorage: deleteDb,
     directory: isBrowser ? dbKey : 'test/' + dbKey,
-    initiallyEnabledReverseMapTypes: new Map([['OneTest$Email', null], ['OneTest$ReferenceTest', null], ['Plan', null]])
+    initiallyEnabledReverseMapTypes: new Map(initiallyEnabledReverseMapTypes)
   });
 
   if (addTypes) {
@@ -154,4 +162,13 @@ async function getAllFileHashesOfType(type) {
   const hashes = await StorageBase.listAllObjectHashes();
   const types = await Promise.all(hashes.map(StorageBase.getFileType));
   return hashes.filter((_hash, index) => types[index] === type);
+}
+
+function humanReadablyByteCount(size) {
+  const i = size === 0 ? 0 : Math.floor(Math.log(size) / Math.log(1024));
+  return Number(size / Math.pow(1024, i)).toFixed(2) + ' ' + ['B', 'kB', 'MB', 'GB', 'TB'][i];
+}
+
+function objWithNumberValuesToReadableStr(obj) {
+  return Object.keys(obj).map(key => (0, _typeChecksBasic.isNumber)(obj[key]) ? `${key}: ${humanReadablyByteCount(obj[key])}` : JSON.stringify(obj[key])).join(', ');
 }

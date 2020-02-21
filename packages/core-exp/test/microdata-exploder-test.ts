@@ -26,7 +26,7 @@ import * as StorageBase from '../lib/system/storage-base';
 import {createFileReadStream} from '../lib/system/storage-streams';
 
 import {stringify as sortedStringify} from '../lib/util/sorted-stringify';
-import * as StorageTestInit from './_storage-helpers';
+import * as StorageTestInit from './_helpers';
 
 start({includeInstanceName: true, types: ['error']});
 

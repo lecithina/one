@@ -47,7 +47,7 @@ import {
     errObjConverter,
     FUNCTION
 } from './_chum-sync-common';
-import {createCodeModule, deleteTestDB, init} from './_storage-helpers';
+import {createCodeModule, deleteTestDB, init} from './_helpers';
 
 // start({includeInstanceName: true, types: ['log', 'alert', 'error']});
 start({includeInstanceName: true, types: ['error']});

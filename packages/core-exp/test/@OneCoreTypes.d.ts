@@ -15,7 +15,7 @@ declare module '@OneCoreTypes' {
                 VersionedObjectResult<OneTest$Email>
             ];
         };
-        '@module/LargeChumTestPlan': {
+        '@module/LargeTestFileCreation': {
             args: any;
             result: UnversionedObjectResult<OneTest$NestedReferenceTest>;
         };
