@@ -113,7 +113,7 @@ async function createTestFiles(WriteStorage, moduleCreateRandomString, depth = 1
 
 (0, _logger.start)({
   includeInstanceName: true,
-  types: ['error']
+  types: ['alert', 'error']
 });
 let reportInterval;
 

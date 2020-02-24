@@ -14,7 +14,7 @@ var _instance = require("../lib/instance");
 
 (0, _logger.start)({
   includeInstanceName: true,
-  types: ['error']
+  types: ['alert', 'error']
 });
 let reportInterval;
 

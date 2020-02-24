@@ -18,7 +18,7 @@ import {closeInstance} from '../lib/instance';
 // const MessageBus = createMessageBus('test:chum-sync-alice');
 
 // startLogger({includeInstanceName: true, types: ['log', 'alert', 'error']});
-startLogger({includeInstanceName: true, types: ['error']});
+startLogger({includeInstanceName: true, types: ['alert', 'error']});
 
 let reportInterval: undefined | NodeJS.Timeout;
 

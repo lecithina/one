@@ -47,7 +47,7 @@ const FAKE_STORAGE_WRITE_API = {
 const MessageBus = createMessageBus('test:chum-sync-alice');
 
 // startLogger({includeInstanceName: true, types: ['log', 'alert', 'error']});
-startLogger({includeInstanceName: true, types: ['error']});
+startLogger({includeInstanceName: true, types: ['alert', 'error']});
 
 let bobsProcess: ChildProcess;
 let reportInterval: undefined | NodeJS.Timeout;
@@ -141,7 +141,7 @@ async function chumTest(dir: string): Promise<void> {
 
     bobPromise.catch(e => console.log('BOB:', e));
 
-    console.log('ALICE [START]: ', objWithNumberValuesToReadableStr(process.memoryUsage()));
+    console.log('\n\nALICE [START]: ', objWithNumberValuesToReadableStr(process.memoryUsage()));
 
     // const alice = await createSingleObjectThroughImpurePlan(
     //     {module: '@one/chum-sync'},
@@ -173,17 +173,6 @@ async function chumTest(dir: string): Promise<void> {
 
     clearInterval(reportInterval);
 
-    // Chum object
-    // console.log(JSON.stringify(alice, null, 4));
-    console.log('ALICE Chum object');
-    console.log('Errors', alice.obj.errors);
-    console.log('AtoBObjects (nr)', alice.obj.AtoBObjects.length);
-    console.log('BtoAObjects (nr)', alice.obj.BtoAObjects.length);
-    console.log('AtoBOther (nr)', alice.obj.AtoBOther.length);
-    console.log('BtoAOther (nr)', alice.obj.BtoAOther.length);
-    console.log('Statistics', alice.obj.statistics);
-    console.log('Unacknowledged', alice.obj.unacknowledged);
-
     console.log(`CHUM - DONE ${Math.round((Date.now() - chumStart) / 1000)} s`);
 
     // await Promise.all(
@@ -196,8 +185,27 @@ async function chumTest(dir: string): Promise<void> {
 
     const bob = await bobPromise;
 
-    console.log('Alice errors: ', alice.obj.errors.length);
-    console.log('Bob errors: ', bob.obj.errors.length);
+    // Chum object
+    // console.log(JSON.stringify(alice, null, 4));
+    console.log('\nALICE Chum object');
+    console.log('Errors', alice.obj.errors);
+    console.log('AtoBObjects (nr)', alice.obj.AtoBObjects.length);
+    console.log('BtoAObjects (nr)', alice.obj.BtoAObjects.length);
+    console.log('AtoBOther (nr)', alice.obj.AtoBOther.length);
+    console.log('BtoAOther (nr)', alice.obj.BtoAOther.length);
+    console.log('Statistics', alice.obj.statistics);
+    console.log('Unacknowledged', alice.obj.unacknowledged);
+    console.log('Alice errors: ', alice.obj.errors);
+
+    console.log('\nBOB Chum object');
+    console.log('Errors', bob.obj.errors);
+    console.log('AtoBObjects (nr)', bob.obj.AtoBObjects.length);
+    console.log('BtoAObjects (nr)', bob.obj.BtoAObjects.length);
+    console.log('AtoBOther (nr)', bob.obj.AtoBOther.length);
+    console.log('BtoAOther (nr)', bob.obj.BtoAOther.length);
+    console.log('Statistics', bob.obj.statistics);
+    console.log('Unacknowledged', bob.obj.unacknowledged);
+    console.log('Bob errors: ', bob.obj.errors);
 
     // console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
     // console.log('ALICE', JSON.stringify(alice, errObjConverter, 4));

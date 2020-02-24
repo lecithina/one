@@ -152,7 +152,7 @@ async function createTestFiles(
 // const MessageBus = createMessageBus('test:large-db-create-files');
 
 // startLogger({includeInstanceName: true, types: ['log', 'alert', 'error']});
-startLogger({includeInstanceName: true, types: ['error']});
+startLogger({includeInstanceName: true, types: ['alert', 'error']});
 
 let reportInterval: undefined | NodeJS.Timeout;
 
