@@ -40,7 +40,7 @@ const FAKE_STORAGE_WRITE_API = {
 const MessageBus = (0, _messageBus.createMessageBus)('test:chum-sync-alice');
 (0, _logger.start)({
   includeInstanceName: true,
-  types: ['error']
+  types: ['alert', 'error']
 });
 let bobsProcess;
 let reportInterval;
@@ -111,7 +111,7 @@ async function chumTest(dir) {
   const chumStart = Date.now();
   const bobPromise = sendToBob(_chumSyncCommon.FUNCTION.emptyChum);
   bobPromise.catch(e => console.log('BOB:', e));
-  console.log('ALICE [START]: ', (0, _helpers.objWithNumberValuesToReadableStr)(process.memoryUsage()));
+  console.log('\n\nALICE [START]: ', (0, _helpers.objWithNumberValuesToReadableStr)(process.memoryUsage()));
   const alicePromise = (0, _chumSync.createObjects)(FAKE_STORAGE_WRITE_API, {
     commServerUrl: `ws://${_chumSyncCommon.CONFIGURATION.testConnection.host}:${_chumSyncCommon.CONFIGURATION.testConnection.port}`,
     commServerGroupName: `${_chumSyncCommon.CONFIGURATION.alice.person.name}:${_chumSyncCommon.CONFIGURATION.bob.person.name}`,
@@ -131,7 +131,9 @@ async function chumTest(dir) {
   }, 1000);
   const alice = await alicePromise;
   clearInterval(reportInterval);
-  console.log('ALICE Chum object');
+  console.log(`CHUM - DONE ${Math.round((Date.now() - chumStart) / 1000)} s`);
+  const bob = await bobPromise;
+  console.log('\nALICE Chum object');
   console.log('Errors', alice.obj.errors);
   console.log('AtoBObjects (nr)', alice.obj.AtoBObjects.length);
   console.log('BtoAObjects (nr)', alice.obj.BtoAObjects.length);
@@ -139,10 +141,16 @@ async function chumTest(dir) {
   console.log('BtoAOther (nr)', alice.obj.BtoAOther.length);
   console.log('Statistics', alice.obj.statistics);
   console.log('Unacknowledged', alice.obj.unacknowledged);
-  console.log(`CHUM - DONE ${Math.round((Date.now() - chumStart) / 1000)} s`);
-  const bob = await bobPromise;
-  console.log('Alice errors: ', alice.obj.errors.length);
-  console.log('Bob errors: ', bob.obj.errors.length);
+  console.log('Alice errors: ', alice.obj.errors);
+  console.log('\nBOB Chum object');
+  console.log('Errors', bob.obj.errors);
+  console.log('AtoBObjects (nr)', bob.obj.AtoBObjects.length);
+  console.log('BtoAObjects (nr)', bob.obj.BtoAObjects.length);
+  console.log('AtoBOther (nr)', bob.obj.AtoBOther.length);
+  console.log('BtoAOther (nr)', bob.obj.BtoAOther.length);
+  console.log('Statistics', bob.obj.statistics);
+  console.log('Unacknowledged', bob.obj.unacknowledged);
+  console.log('Bob errors: ', bob.obj.errors);
   await sendToBob(_chumSyncCommon.FUNCTION.deleteTestDB);
   (0, _instance.closeInstance)();
   CommunicationServer.stop();
