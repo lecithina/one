@@ -2,6 +2,7 @@
 
 import {AnyObject, Chum, SHA256Hash} from '@OneCoreTypes';
 
+import {closeInstance} from '../lib/instance';
 import {start} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
 import {load, requireModule} from '../lib/module-loader';
@@ -134,6 +135,7 @@ process.on('message', msg => {
             }
 
             case FUNCTION.deleteTestDB: {
+                closeInstance();
                 StorageHelpers.deleteTestDB(CONFIGURATION.bob.initialDataObj.directory)
                     .then(result => send({id: msg.id, data: result}))
                     .catch((err: any) => {
