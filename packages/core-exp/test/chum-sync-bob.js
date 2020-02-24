@@ -1,5 +1,7 @@
 "use strict";
 
+var _instance = require("../lib/instance");
+
 var _logger = require("../lib/logger");
 
 var _messageBus = require("../lib/message-bus");
@@ -112,6 +114,7 @@ process.on('message', msg => {
 
       case _chumSyncCommon.FUNCTION.deleteTestDB:
         {
+          (0, _instance.closeInstance)();
           StorageHelpers.deleteTestDB(_chumSyncCommon.CONFIGURATION.bob.initialDataObj.directory).then(result => send({
             id: msg.id,
             data: result
