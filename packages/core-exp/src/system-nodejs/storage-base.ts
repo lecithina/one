@@ -269,7 +269,7 @@ export async function initStorage(
     }
 
     // In case we get a slash-using path string, normalize for the current platform
-    const normalizedBaseDir = join(...directory.split('/'));
+    const normalizedBaseDir = join(directory.startsWith('/') ? '/' : '', ...directory.split('/'));
 
     const instanceDir = join(normalizedBaseDir, instanceIdHash);
 
