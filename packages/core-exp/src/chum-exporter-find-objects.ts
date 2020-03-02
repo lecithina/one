@@ -116,7 +116,7 @@ const MessageBus = createMessageBus('chum-exporter-find-objects');
  * @private
  * @type {number}
  */
-const SIMULTANEOUS_ITERATORS = 2;
+const SIMULTANEOUS_ITERATORS = 1;
 
 /**
  * Creates a function that is used as the callback function for the object-graph-iterator and
