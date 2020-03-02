@@ -94,7 +94,7 @@ function createSendAccessibleObjectsEventFn(
     wsSend: (type: number, ...args: readonly unknown[]) => Promise<unknown>,
     activeSendPromises: Set<Promise<unknown>>
 ): AccessibleObjectsEventFn {
-    return async function AccessibleObjectsEventFn(data) {
+    return async function sendAccessibleObjectsEventFn(data) {
         // "timestamp" needs to be sent in any case, but no data and also no "timestamp" does not
         if (data.timestamp === undefined && data.list.length === 0) {
             return;
@@ -168,7 +168,7 @@ function createWaitForRemoteToCatchUpFn(
     // Assumption: We ALWAYS wait for the next ACK message from the remote. We don't check the
     // current state of the wait-condition, we just assume it tells us to wait at least until
     // the next such message. Every call produces a fresh promise.
-    return async function WaitForRemoteToCatchUpFunc() {
+    return async function waitForRemoteToCatchUpFn() {
         if (lastAccessibleObjectsSize < RESUME_THRESHOLD) {
             return;
         }

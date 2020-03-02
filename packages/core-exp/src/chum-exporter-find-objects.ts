@@ -128,7 +128,7 @@ const SIMULTANEOUS_ITERATORS = 2;
  * a number for sure. We only collect the object and send it to the remote instance if it's
  * `createdAtOrBefore` timestamp is later than this cutoff timestamp, because that means it was
  * created after the last synchronization took place.
- * @param {function(SHA256Hash)} addIdLinkHashes - The cache used to subscribe to version map
+ * @param {function(SHA256Hash)} addIdLinkHashesForMonitoring - The cache used to subscribe to version map
  * update events
  * @param {function(*)} addHashAndWaitForRemote
  * @returns {HashesCollectorFn} Returns function to collect hash and type from the iterator and
@@ -138,13 +138,13 @@ const SIMULTANEOUS_ITERATORS = 2;
  * to stop the iterator it is called from. The iterator will stop but then not itself throw an
  * error if it sees this specially named error.
  */
-function createIteratorObjectCb(
+function createCollectHashesCb(
     shouldStop: () => boolean,
     cutoffTimestamp: number,
-    addIdLinkHashes: (hashes: SHA256IdHash[]) => void,
+    addIdLinkHashesForMonitoring: (hashes: SHA256IdHash[]) => void,
     addHashAndWaitForRemote: AddHashToCollectionAndWait
 ): HashesCollectorFn {
-    return async function HashesCollectorFn(objectData) {
+    return async function collectHashesCb(objectData) {
         if (shouldStop()) {
             // Throwing this specific error stops the iterator without letting its promise
             // reject. This enables us to let only actual (unexpected) errors cause that promise
@@ -159,8 +159,10 @@ function createIteratorObjectCb(
         // components (the actual concrete objects). Unlike the immutable links to hashes of
         // concrete objects ID object links may get new members (versions) and since they are
         // accessible to the remote instance if keepRunning=true we have to inform the remote
-        // instance when new versions are created.
-        addIdLinkHashes(objectData.links.idReferences);
+        // instance when new versions are created. That is why we need to collect them here, so
+        // that they can be monitored if/when new versions are saved while the keepRunning=true
+        // chum remains connected.
+        addIdLinkHashesForMonitoring(objectData.links.idReferences);
 
         // #2
         // Don't send objects to the remote instance that were created before the timestamp of the
@@ -213,7 +215,7 @@ function createIterateOverAccessibleGraphFn(
     addIdLinkHashes: (hashes: SHA256IdHash[]) => void,
     idObjectsLatestOnly: boolean
 ): GraphIteratorFn {
-    return async function GraphIteratorFn({hash, timestamp}) {
+    return async function iterateOverAccessibleGraph({hash, timestamp}) {
         // Reason for not loading the Access object:
         // 1) The object graph iterator should not traverse it because it is not meant for the
         // remote instance, 2) if we filtered in the iterator's callback function we might catch
@@ -268,7 +270,7 @@ function createProcessAccessObjDataFn(
     addIdLinkHashes: (hashes: SHA256IdHash[]) => void,
     idObjectsLatestOnly: boolean
 ): ProcessAccessObjsDataFn {
-    return async function ProcessAccessObjsDataFn(accessObjectData) {
+    return async function processAccessObjData(accessObjectData) {
         const iterateOverAccessibleGraph = createIterateOverAccessibleGraphFn(
             onIteratorObject,
             createdAfter,
@@ -340,7 +342,7 @@ export function createFindAccessibleObjects(
     findObjectsTracker: TrackingPromiseObj<void>,
     logError: (error: Error) => void
 ): FindAccessibleObjectsFn {
-    return async function FindAccessibleObjectsFn(
+    return async function findAccessibleObjects(
         createdAfter,
         idObjectsLatestOnly,
         keepRunning,
@@ -388,7 +390,8 @@ export function createFindAccessibleObjects(
                 hashesCollection.stop();
             })
             // exporterTracker promise failure is handled elsewhere, but we need to handle
-            // rejections of the new Promise created by the finally() method
+            // rejections of the new Promise created by the finally() method, which rejects if
+            // exporterTracker.promise rejects.
             .catch(ignore => undefined);
 
         // STEP #1
@@ -399,11 +402,6 @@ export function createFindAccessibleObjects(
         const accessObjectData = await findAccessObjsForPerson(
             personIdHashUsedByRemote,
             createdAfter
-        );
-
-        MessageBus.send(
-            'log',
-            'Found Access[Mutable] object hashes: ' + JSON.stringify(accessObjectData)
         );
 
         // Used when keepRunning is true, then we need to monitor ID object link hashes for updates
@@ -420,7 +418,7 @@ export function createFindAccessibleObjects(
         // STEP #3
         // Iterator callback to collect output from the find-accessible-hashes iterator(s).
         // ERRORS are reported through the calling iterator.
-        const onIteratorObject = createIteratorObjectCb(
+        const onIteratorObject = createCollectHashesCb(
             () => stopIterator,
             createdAfter,
             addIdLinkHashes,
