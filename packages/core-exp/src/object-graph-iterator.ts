@@ -231,7 +231,7 @@ async function walk(
     seenHashes.add(hash);
 
     // Create a copy: Don't mutate input params unless necessary
-    // TODO Cannot use the much simpler spread syntax because of issue on "Moddable" platform
+    // Cannot use the much simpler spread syntax because of issue on "Moddable" platform
     //  https://github.com/Moddable-OpenSource/moddable/issues/140
     const newPath = Array.from(path);
     newPath.push(hash);
