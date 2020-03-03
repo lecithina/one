@@ -5,11 +5,9 @@
  * Conf.NAME.initialDataObj.directory
  */
 
-import {Person, SHA256IdHash} from '@OneCoreTypes';
-
 import {start as startLogger} from '../lib/logger';
 import {iterateGraphFromObject} from '../lib/object-graph-iterator';
-import {getAllEntries} from '../lib/reverse-map-query';
+import {getAllValues} from '../lib/reverse-map-query';
 import {CONFIGURATION} from './_chum-sync-common';
 import {init, objWithNumberValuesToReadableStr} from './_helpers';
 import {calculateIdHashOfObj} from '../lib/util/object';
@@ -33,38 +31,55 @@ async function iteratorTest(dir: string): Promise<void> {
 
     const bobId = await calculateIdHashOfObj(CONFIGURATION.bob.person);
 
-    const accessObjs = await getAllEntries(bobId, true, 'Access');
-    const mutAccessObjs = await getAllEntries(bobId, true, 'AccessMutable');
-    // const idAccessObjs = await getAllEntries(bobId, true, 'IdAccess');
+    const accessObjHashes = [
+        ...(await getAllValues(bobId, true, 'Access')),
+        ...(await getAllValues(bobId, true, 'AccessMutable'))
+    ].map(entry => entry.toHash);
 
-    console.log('ACCESS:', accessObjs);
-    console.log('ACCESSMUTABLE:', mutAccessObjs);
+    // const idAccessObjs = await getAllValues(bobId, true, 'IdAccess');
 
-    // reportInterval = setInterval(() => {
-    //     console.log('ALICE: ', objWithNumberValuesToReadableStr(process.memoryUsage()));
-    // }, 1000);
-    //
-    // await iterateGraphFromObject(rootHash, ({hash, links, path, hashesForIdReferences}) => {}, {
-    //     topDown: false,
-    //     idObjectsLatestOnly: false
-    // });
-    //
-    // clearInterval(reportInterval);
+    let count = 0;
 
-    // const seqTopDown: Array<[SHA256Hash, Array<undefined | string>, SHA256Hash[]]> = [];
-    //
-    // const status2 = await iterateGraphFromObject(
-    //     rootHash,
-    //     ({hash, path, hashesForIdReferences}) => {
-    //         seqTopDown.push([hash, path.map(h => getName(h)), hashesForIdReferences]);
-    //     },
-    //     {
-    //         topDown: true,
-    //         idObjectsLatestOnly: false
-    //     }
-    // );
-    //
-    // expect(status2).to.be.true;
+    reportInterval = setInterval(() => {
+        const mem = objWithNumberValuesToReadableStr(process.memoryUsage());
+        console.log(`Current tree #${count}, ${mem}`);
+    }, 1000);
+
+    console.log('\nBottom-up, nr. trees: ', accessObjHashes.length);
+
+    for (const accessObjHash of accessObjHashes) {
+        count += 1;
+        await iterateGraphFromObject(
+            accessObjHash,
+            ({hash, links, path, hashesForIdReferences}) => {
+                // ...
+            },
+            {
+                topDown: false,
+                idObjectsLatestOnly: false
+            }
+        );
+    }
+
+    count = 0;
+
+    console.log('\nTop-down, nr. trees: ', accessObjHashes.length);
+
+    for (const accessObjHash of accessObjHashes) {
+        count += 1;
+        await iterateGraphFromObject(
+            accessObjHash,
+            ({hash, links, path, hashesForIdReferences}) => {
+                // ...
+            },
+            {
+                topDown: true,
+                idObjectsLatestOnly: false
+            }
+        );
+    }
+
+    clearInterval(reportInterval);
 
     closeInstance();
 }
