@@ -211,7 +211,6 @@ async function chumTest(dir: string): Promise<void> {
     // console.log('ALICE', JSON.stringify(alice, errObjConverter, 4));
 
     await sendToBob(FUNCTION.deleteTestDB);
-    // await deleteTestDB(Conf.alice.initialDataObj.directory);
 
     closeInstance();
 
@@ -221,7 +220,7 @@ async function chumTest(dir: string): Promise<void> {
 async function run(): Promise<void> {
     forkBob();
 
-    await chumTest(CONFIGURATION.alice.initialDataObj.directory + '-large-deep');
+    // await chumTest(CONFIGURATION.alice.initialDataObj.directory + '-large-deep');
     await chumTest(CONFIGURATION.alice.initialDataObj.directory + '-large-shallow');
 
     bobsProcess.disconnect();

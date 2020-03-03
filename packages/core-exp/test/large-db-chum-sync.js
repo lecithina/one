@@ -158,7 +158,6 @@ async function chumTest(dir) {
 
 async function run() {
   forkBob();
-  await chumTest(_chumSyncCommon.CONFIGURATION.alice.initialDataObj.directory + '-large-deep');
   await chumTest(_chumSyncCommon.CONFIGURATION.alice.initialDataObj.directory + '-large-shallow');
   bobsProcess.disconnect();
 }
