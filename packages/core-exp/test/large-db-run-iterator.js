@@ -2,6 +2,8 @@
 
 var _logger = require("../lib/logger");
 
+var _objectGraphIterator = require("../lib/object-graph-iterator");
+
 var _reverseMapQuery = require("../lib/reverse-map-query");
 
 var _chumSyncCommon = require("./_chum-sync-common");
@@ -27,10 +29,44 @@ async function iteratorTest(dir) {
     initiallyEnabledReverseMapTypes: []
   });
   const bobId = await (0, _object.calculateIdHashOfObj)(_chumSyncCommon.CONFIGURATION.bob.person);
-  const accessObjs = await (0, _reverseMapQuery.getAllEntries)(bobId, true, 'Access');
-  const mutAccessObjs = await (0, _reverseMapQuery.getAllEntries)(bobId, true, 'AccessMutable');
-  console.log('ACCESS:', accessObjs);
-  console.log('ACCESSMUTABLE:', mutAccessObjs);
+  const accessObjHashes = [...(await (0, _reverseMapQuery.getAllValues)(bobId, true, 'Access')), ...(await (0, _reverseMapQuery.getAllValues)(bobId, true, 'AccessMutable'))].map(entry => entry.toHash);
+  let count = 0;
+  reportInterval = setInterval(() => {
+    const mem = (0, _helpers.objWithNumberValuesToReadableStr)(process.memoryUsage());
+    console.log(`Current tree #${count}, ${mem}`);
+  }, 1000);
+  console.log('\nBottom-up, nr. trees: ', accessObjHashes.length);
+
+  for (const accessObjHash of accessObjHashes) {
+    count += 1;
+    await (0, _objectGraphIterator.iterateGraphFromObject)(accessObjHash, ({
+      hash,
+      links,
+      path,
+      hashesForIdReferences
+    }) => {}, {
+      topDown: false,
+      idObjectsLatestOnly: false
+    });
+  }
+
+  count = 0;
+  console.log('\nTop-down, nr. trees: ', accessObjHashes.length);
+
+  for (const accessObjHash of accessObjHashes) {
+    count += 1;
+    await (0, _objectGraphIterator.iterateGraphFromObject)(accessObjHash, ({
+      hash,
+      links,
+      path,
+      hashesForIdReferences
+    }) => {}, {
+      topDown: true,
+      idObjectsLatestOnly: false
+    });
+  }
+
+  clearInterval(reportInterval);
   (0, _instance.closeInstance)();
 }
 
