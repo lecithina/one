@@ -238,7 +238,6 @@ async function walk(
 
     const obj = await getObject(hash);
     const links = findLinkedHashesInObject(obj);
-    const hashes = Array.from(links.references);
 
     // ID links need to be resolved into concrete object links before we begin and not just
     // when we iterate over those objects, because the `topDown` callback wants
@@ -264,7 +263,7 @@ async function walk(
 
     // SEQUENTIAL asynchronous iteration to avoid too many simultaneous operations. This way
     // we follow a single path to a single leaf node to the end before exploring the next path.
-    for (const childHash of hashes) {
+    for (const childHash of links.references) {
         // eslint-disable-next-line no-await-in-loop
         await walk(childHash, newPath, cb, options, seenHashes);
     }
