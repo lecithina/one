@@ -167,8 +167,8 @@ async function setupStorage(dir, nrOfTrees, depthOfTrees) {
 }
 
 async function run() {
-  await setupStorage(_chumSyncCommon.CONFIGURATION.alice.initialDataObj.directory + '-large-deep', 10, 1000);
-  await setupStorage(_chumSyncCommon.CONFIGURATION.alice.initialDataObj.directory + '-large-shallow', 1000, 10);
+  await setupStorage(_chumSyncCommon.CONFIGURATION.alice.initialDataObj.directory + '-large-deep', 10, 2500);
+  await setupStorage(_chumSyncCommon.CONFIGURATION.alice.initialDataObj.directory + '-large-shallow', 2500, 10);
 }
 
 run().then(console.log).catch(err => {

@@ -256,8 +256,8 @@ async function setupStorage(dir: string, nrOfTrees: number, depthOfTrees: number
 }
 
 async function run(): Promise<void> {
-    await setupStorage(CONFIGURATION.alice.initialDataObj.directory + '-large-deep', 10, 1000);
-    await setupStorage(CONFIGURATION.alice.initialDataObj.directory + '-large-shallow', 1000, 10);
+    await setupStorage(CONFIGURATION.alice.initialDataObj.directory + '-large-deep', 10, 2500);
+    await setupStorage(CONFIGURATION.alice.initialDataObj.directory + '-large-shallow', 2500, 10);
 }
 
 run()
