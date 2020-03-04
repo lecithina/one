@@ -255,9 +255,7 @@ async function walk(
             links,
             path: newPath,
             createdAtOrBefore: rootCreationTimestamp,
-            hashesForIdReferences: hashesForIdReferences.map(
-                (o: HashAndIdHashAndTimestamp): SHA256Hash => o.hash
-            )
+            hashesForIdReferences: hashesForIdReferences.map(o => o.hash)
         });
     }
 
@@ -287,9 +285,7 @@ async function walk(
             links,
             path: newPath,
             createdAtOrBefore: rootCreationTimestamp,
-            hashesForIdReferences: hashesForIdReferences.map(
-                (o: HashAndIdHashAndTimestamp): SHA256Hash => o.hash
-            )
+            hashesForIdReferences: hashesForIdReferences.map(o => o.hash)
         });
     }
 }
