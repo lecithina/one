@@ -29,9 +29,14 @@
  * @property {SHA256Hash} hash - The hash of the current object
  * @property {OneObjectTypes} obj - The current object
  * @property {LinkedObjectsHashList} links - All links in the current object including links to
- * BLOBs and CLOBs in `links.hashes`
- * @property {SHA256Hash[]} path - The path through the graph taken by the iterator to get
- * to this object, starting with the root object hash the iterator was started from
+ * BLOBs and CLOBs in `links.hashes`. **Do not mutate `links.references` in a top-down iteration
+ * because the array there is used by the iterator too.** It is not a copy to conserve a bit of
+ * memory.
+ * @property {SHA256Hash[]} path - The path through the graph taken by the iterator to get to
+ * this object, starting with the root object hash the iterator was started from. **Declared
+ * read-only because this is not a copy of the internally kept path but the thing itself, to
+ * conserve a bit of memory.** The next callback gets the path based on the contents of this
+ * array.
  * @property {SHA256Hash[]} hashesForIdReferences - When called from walkIdReference() this
  * is the list of concrete object hashes used for the ID reference
  * @property {number} [createdAtOrBefore] - Creation timestamp of either the object itself (only if
@@ -47,7 +52,7 @@ export interface IteratorCbParam {
     hash: SHA256Hash;
     obj: OneObjectTypes;
     links: LinkedObjectsHashList;
-    path: SHA256Hash[];
+    path: readonly SHA256Hash[];
     hashesForIdReferences: SHA256Hash[];
     createdAtOrBefore?: number;
 }
@@ -190,7 +195,10 @@ async function getHashesForIdHashes(
  * @param {SHA256Hash[]} path
  * @param {function(IteratorCbParam)} cb - Callback called for each object
  * @param {ObjectGraphIteratorOptions} options
- * @param {Set<SHA256Hash>} seenHashes - Internal parameter to avoid duplicates
+ * @param {Set<SHA256Hash>} [seenHashes] - Internal parameter to avoid duplicates. It is
+ * supposed to be set to a new empty Set at the beginning of the iteration, so when calling this
+ * function this should be a new empty Set or undefined. Subsequent recursive iteration passes
+ * this Set through so that it is "global" for all iterations.
  * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
@@ -205,7 +213,7 @@ async function walk(
         topDown = false,
         rootCreationTimestamp
     }: ObjectGraphIteratorOptions = {},
-    seenHashes: Set<SHA256Hash>
+    seenHashes: Set<SHA256Hash> = new Set()
 ): Promise<void> {
     // This should only ever be possible at iteration start, but we place it in the recursive
     // function just in case there is anything weird in the data.
@@ -230,12 +238,6 @@ async function walk(
 
     seenHashes.add(hash);
 
-    // Create a copy: Don't mutate input params unless necessary
-    // Cannot use the much simpler spread syntax because of issue on "Moddable" platform
-    //  https://github.com/Moddable-OpenSource/moddable/issues/140
-    const newPath = Array.from(path);
-    newPath.push(hash);
-
     const obj = await getObject(hash);
     const links = findLinkedHashesInObject(obj);
 
@@ -246,6 +248,11 @@ async function walk(
         links.idReferences,
         idObjectsLatestOnly
     );
+
+    // Optimization: Create a copy only once.
+    // WARNING: This array could be mutated by the callback if it's called. If we want a
+    // guarantee we would have to copy this array. I'm not doing that now to save the memory.
+    const newPath = [...path, hash];
 
     // Parent before children (top down)
     if (topDown) {
@@ -261,6 +268,8 @@ async function walk(
 
     // SEQUENTIAL asynchronous iteration to avoid too many simultaneous operations. This way
     // we follow a single path to a single leaf node to the end before exploring the next path.
+    // WARNING: links.references could have been mutated by the callback if it was called. If we
+    // want a guarantee we would have to copy this array. I'm not doing that now to save the memory.
     for (const childHash of links.references) {
         // eslint-disable-next-line no-await-in-loop
         await walk(childHash, newPath, cb, options, seenHashes);
@@ -358,10 +367,8 @@ export async function iterateGraphFromObject(
         rootCreationTimestamp
     };
 
-    const seenHashes: Set<SHA256Hash> = new Set();
-
     try {
-        await walk(hash, [], cb, options, seenHashes);
+        await walk(hash, [], cb, options);
     } catch (err) {
         // If the callback function throws this particular error the iterator just stops, but
         // the overall promise status remains a success.
@@ -406,8 +413,6 @@ export async function iterateGraphFromAllVersionsOfIdObject(
         rootCreationTimestamp: undefined
     };
 
-    const seenHashes: Set<SHA256Hash> = new Set();
-
     try {
         const hashesForIdReferences = await getHashesForIdHashes([idHash], idObjectsLatestOnly);
 
@@ -424,7 +429,7 @@ export async function iterateGraphFromAllVersionsOfIdObject(
             options.rootCreationTimestamp = timestamp;
 
             // eslint-disable-next-line no-await-in-loop
-            await walk(childHash, [], cb, options, seenHashes);
+            await walk(childHash, [], cb, options);
         }
     } catch (err) {
         // If the callback function throws this particular error the iterator just stops, but
