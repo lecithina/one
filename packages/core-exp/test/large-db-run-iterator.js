@@ -31,11 +31,13 @@ async function iteratorTest(dir) {
   const bobId = await (0, _object.calculateIdHashOfObj)(_chumSyncCommon.CONFIGURATION.bob.person);
   const accessObjHashes = [...(await (0, _reverseMapQuery.getAllValues)(bobId, true, 'Access')), ...(await (0, _reverseMapQuery.getAllValues)(bobId, true, 'AccessMutable'))].map(entry => entry.toHash);
   let count = 0;
+  let maxHeapUsed = 0;
+  let maxHeapTotal = 0;
   reportInterval = setInterval(() => {
     const mem = (0, _helpers.objWithNumberValuesToReadableStr)(process.memoryUsage());
     console.log(`Current tree #${count}, ${mem}`);
   }, 1000);
-  console.log('\nBottom-up, nr. trees: ', accessObjHashes.length);
+  console.log(`\nBottom-up, nr. trees: ${accessObjHashes.length}\n`);
 
   for (const accessObjHash of accessObjHashes) {
     count += 1;
@@ -44,14 +46,30 @@ async function iteratorTest(dir) {
       links,
       path,
       hashesForIdReferences
-    }) => {}, {
+    }) => {
+      const {
+        heapUsed,
+        heapTotal
+      } = process.memoryUsage();
+
+      if (heapUsed > maxHeapUsed) {
+        maxHeapUsed = heapUsed;
+      }
+
+      if (heapTotal > maxHeapTotal) {
+        maxHeapTotal = heapTotal;
+      }
+    }, {
       topDown: false,
       idObjectsLatestOnly: false
     });
   }
 
+  console.log(`\nBottom-up, max heapUsed/heapTotal: ${(0, _helpers.humanReadablyByteCount)(maxHeapUsed)}/${(0, _helpers.humanReadablyByteCount)(maxHeapTotal)}`);
   count = 0;
-  console.log('\nTop-down, nr. trees: ', accessObjHashes.length);
+  maxHeapUsed = 0;
+  maxHeapTotal = 0;
+  console.log(`\nTop-down, nr. trees: ${accessObjHashes.length}\n`);
 
   for (const accessObjHash of accessObjHashes) {
     count += 1;
@@ -60,18 +78,31 @@ async function iteratorTest(dir) {
       links,
       path,
       hashesForIdReferences
-    }) => {}, {
+    }) => {
+      const {
+        heapUsed,
+        heapTotal
+      } = process.memoryUsage();
+
+      if (heapUsed > maxHeapUsed) {
+        maxHeapUsed = heapUsed;
+      }
+
+      if (heapTotal > maxHeapTotal) {
+        maxHeapTotal = heapTotal;
+      }
+    }, {
       topDown: true,
       idObjectsLatestOnly: false
     });
   }
 
+  console.log(`\nTop-down, max heapUsed/heapTotal: ${(0, _helpers.humanReadablyByteCount)(maxHeapUsed)}/${(0, _helpers.humanReadablyByteCount)(maxHeapTotal)}\n`);
   clearInterval(reportInterval);
   (0, _instance.closeInstance)();
 }
 
 async function run() {
-  await iteratorTest(_chumSyncCommon.CONFIGURATION.alice.initialDataObj.directory + '-large-deep');
   await iteratorTest(_chumSyncCommon.CONFIGURATION.alice.initialDataObj.directory + '-large-shallow');
 }
 
