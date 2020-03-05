@@ -236,3 +236,32 @@ export function decryptStringWithOwnerKey(encryptedBox: Uint8Array): string | nu
 
     return Uint8ArrayToString(decrypted);
 }
+
+
+//  -----------------   TESTING USAGE   -------------------
+/**
+ * Returns the instance's owner's private encryption key in Base64 string format.
+ * @static
+ * @returns {Uint8Array}
+ */
+export function getPrivateEncryptionKeyAsUint8Array(): Uint8Array {
+    if (secretEncryptionKey === null) {
+        throw createError('IN-GPSK1');
+    }
+
+    return secretEncryptionKey;
+}
+
+/**
+ * Returns the instance's owner's public encryption key in Base64 string format.
+ * @static
+ * @returns {Uint8Array}
+ */
+export function getPublicEncryptionKeyAsUint8Array(): Uint8Array {
+    if (publicEncryptionKey === null) {
+        throw createError('IN-GPEK1');
+    }
+
+    return (publicEncryptionKey);
+}
+
