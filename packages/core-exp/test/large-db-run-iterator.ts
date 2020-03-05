@@ -39,6 +39,7 @@ async function iteratorTest(dir: string): Promise<void> {
     // const idAccessObjs = await getAllValues(bobId, true, 'IdAccess');
 
     let count = 0;
+    let maxRSS = 0;
     let maxHeapUsed = 0;
     let maxHeapTotal = 0;
 
@@ -55,7 +56,11 @@ async function iteratorTest(dir: string): Promise<void> {
         await iterateGraphFromObject(
             accessObjHash,
             ({hash, links, path, hashesForIdReferences}) => {
-                const {heapUsed, heapTotal} = process.memoryUsage();
+                const {rss, heapUsed, heapTotal} = process.memoryUsage();
+
+                if (rss > maxRSS) {
+                    maxRSS = rss;
+                }
 
                 if (heapUsed > maxHeapUsed) {
                     maxHeapUsed = heapUsed;
@@ -73,12 +78,13 @@ async function iteratorTest(dir: string): Promise<void> {
     }
 
     console.log(
-        `\nBottom-up, max heapUsed/heapTotal: ${humanReadablyByteCount(
+        `\nBottom-up, max RSS ${humanReadablyByteCount(maxRSS)}, heapUsed ${humanReadablyByteCount(
             maxHeapUsed
-        )}/${humanReadablyByteCount(maxHeapTotal)}`
+        )}, heapTotal ${humanReadablyByteCount(maxHeapTotal)}`
     );
 
     count = 0;
+    maxRSS = 0;
     maxHeapUsed = 0;
     maxHeapTotal = 0;
 
@@ -89,7 +95,11 @@ async function iteratorTest(dir: string): Promise<void> {
         await iterateGraphFromObject(
             accessObjHash,
             ({hash, links, path, hashesForIdReferences}) => {
-                const {heapUsed, heapTotal} = process.memoryUsage();
+                const {rss, heapUsed, heapTotal} = process.memoryUsage();
+
+                if (rss > maxRSS) {
+                    maxRSS = rss;
+                }
 
                 if (heapUsed > maxHeapUsed) {
                     maxHeapUsed = heapUsed;
@@ -107,9 +117,9 @@ async function iteratorTest(dir: string): Promise<void> {
     }
 
     console.log(
-        `\nTop-down, max heapUsed/heapTotal: ${humanReadablyByteCount(
+        `\nTop-down, max RSS ${humanReadablyByteCount(maxRSS)}, heapUsed ${humanReadablyByteCount(
             maxHeapUsed
-        )}/${humanReadablyByteCount(maxHeapTotal)}\n`
+        )}, heapTotal ${humanReadablyByteCount(maxHeapTotal)}`
     );
 
     clearInterval(reportInterval);
@@ -117,8 +127,8 @@ async function iteratorTest(dir: string): Promise<void> {
 }
 
 async function run(): Promise<void> {
-    // await iteratorTest(CONFIGURATION.alice.initialDataObj.directory + '-large-deep');
-    await iteratorTest(CONFIGURATION.alice.initialDataObj.directory + '-large-shallow');
+    await iteratorTest(CONFIGURATION.alice.initialDataObj.directory + '-large-deep');
+    // await iteratorTest(CONFIGURATION.alice.initialDataObj.directory + '-large-shallow');
 }
 
 run()
