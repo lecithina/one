@@ -252,28 +252,15 @@ export function getPublicEncryptionKeyAsUint8Array(): Uint8Array {
 
 /**
  * @param {Uint8Array} receiverPublicKey
- * @param {SHA256IdHash<Person>} senderIdHash
- * @param {string} senderSecret
  * @param {string} message
- * @returns {Promise<Uint8Array>}
+ * @returns {Uint8Array}
  */
-export async function encrypt(
-    receiverPublicKey: Uint8Array,
-    senderIdHash: SHA256IdHash<Person>,
-    senderSecret: string,
-    message: string
-): Promise<Uint8Array> {
-    const personKeyLink = await getAllValues(senderIdHash, true, 'Keys');
-    const senderPrivateKey = await decryptSecretKey(
-        senderSecret,
-        `${personKeyLink[0].toHash}.owner.encrypt`
-    );
-
-    if (senderPrivateKey === null) {
-        throw createError('IN-AUTH2', {senderIdHash});
+export function encrypt(receiverPublicKey: Uint8Array, message: string): Uint8Array {
+    if (secretEncryptionKey === null) {
+        throw createError('IN-ECRYPT');
     }
 
-    const secretOrSharedKey = box.before(receiverPublicKey, senderPrivateKey);
+    const secretOrSharedKey = box.before(receiverPublicKey, secretEncryptionKey);
     const nonce = randomBytes(box.nonceLength);
     const messageUint8 = stringToUint8Array(message);
     const encrypted = box.after(messageUint8, nonce, secretOrSharedKey);
@@ -287,28 +274,15 @@ export async function encrypt(
 
 /**
  * @param {Uint8Array} receiverPublicKey
- * @param {SHA256IdHash<Person>} senderIdHash
- * @param {string} senderSecret
  * @param {Uint8Array} messageWithNonce
- * @returns {Promise<string>}
+ * @returns {string}
  */
-export async function decrypt(
-    receiverPublicKey: Uint8Array,
-    senderIdHash: SHA256IdHash<Person>,
-    senderSecret: string,
-    messageWithNonce: Uint8Array
-): Promise<string> {
-    const personKeyLink = await getAllValues(senderIdHash, true, 'Keys');
-    const senderPrivateKey = await decryptSecretKey(
-        senderSecret,
-        `${personKeyLink[0].toHash}.owner.encrypt`
-    );
-
-    if (senderPrivateKey === null) {
-        throw createError('IN-AUTH2', {senderIdHash});
+export function decrypt(receiverPublicKey: Uint8Array, messageWithNonce: Uint8Array): string {
+    if (secretEncryptionKey === null) {
+        throw createError('IN-DECRYPT');
     }
 
-    const secretOrSharedKey = box.before(receiverPublicKey, senderPrivateKey);
+    const secretOrSharedKey = box.before(receiverPublicKey, secretEncryptionKey);
     const messageWithNonceAsUint8Array = messageWithNonce;
     const nonce = messageWithNonceAsUint8Array.slice(0, box.nonceLength);
     const message = messageWithNonceAsUint8Array.slice(box.nonceLength, messageWithNonce.length);
