@@ -237,10 +237,8 @@ export function decryptStringWithOwnerKey(encryptedBox: Uint8Array): string | nu
     return Uint8ArrayToString(decrypted);
 }
 
-
-//  -----------------   TESTING USAGE   -------------------
 /**
- * Returns the instance's owner's private encryption key in Base64 string format.
+ * Returns the instance's owner's private encryption key as Uint8Array.
  * @static
  * @returns {Uint8Array}
  */
@@ -253,7 +251,7 @@ export function getPrivateEncryptionKeyAsUint8Array(): Uint8Array {
 }
 
 /**
- * Returns the instance's owner's public encryption key in Base64 string format.
+ * Returns the instance's owner's public encryption key as Uint8Array.
  * @static
  * @returns {Uint8Array}
  */
