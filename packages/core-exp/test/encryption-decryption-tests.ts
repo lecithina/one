@@ -5,13 +5,9 @@ import {
     stringToUint8Array,
     Uint8ArrayToString
 } from '../lib/instance-crypto';
-import { box, randomBytes } from 'tweetnacl';
+import {box, randomBytes} from 'tweetnacl';
 
-function encrypt(
-    secretOrSharedKey: Uint8Array,
-    json: any,
-    key?: Uint8Array
-): Uint8Array {
+function encrypt(secretOrSharedKey: Uint8Array, json: any, key?: Uint8Array): Uint8Array {
     const nonce = randomBytes(box.nonceLength);
     const messageUint8 = stringToUint8Array(JSON.stringify(json));
     const encrypted = key
@@ -30,12 +26,9 @@ function decrypt(
     messageWithNonce: Uint8Array,
     key?: Uint8Array
 ): string {
-    const messageWithNonceAsUint8Array = (messageWithNonce);
+    const messageWithNonceAsUint8Array = messageWithNonce;
     const nonce = messageWithNonceAsUint8Array.slice(0, box.nonceLength);
-    const message = messageWithNonceAsUint8Array.slice(
-        box.nonceLength,
-        messageWithNonce.length
-    );
+    const message = messageWithNonceAsUint8Array.slice(box.nonceLength, messageWithNonce.length);
 
     const decrypted = key
         ? box.open(message, nonce, key, secretOrSharedKey)
@@ -49,43 +42,42 @@ function decrypt(
     return JSON.parse(base64DecryptedMessage);
 }
 
-async function main(): Promise<void> {
-    const instanceAOptions = {
-        name: 'personA',
-        email: 'personA',
-        secret: 'personA',
-        directory: 'OneStorage'
-    };
+describe('ChumSync Alice tests', function() {
+    it('should do ???', async function() {
+        const instanceAOptions = {
+            name: 'personA',
+            email: 'personA',
+            secret: 'personA',
+            directory: 'OneStorage'
+        };
 
-    await initInstance(instanceAOptions);
+        await initInstance(instanceAOptions);
 
-    const personAPublicEncKey = (getPublicEncryptionKeyAsUint8Array());
-    const personAPrivateEncKey = (getPrivateEncryptionKeyAsUint8Array());
+        const personAPublicEncKey = getPublicEncryptionKeyAsUint8Array();
+        const personAPrivateEncKey = getPrivateEncryptionKeyAsUint8Array();
 
-    closeInstance();
+        closeInstance();
 
-    const instanceBOptions = {
-        name: 'personB',
-        email: 'personB',
-        secret: 'personB',
-        directory: 'OneStorage'
-    };
+        const instanceBOptions = {
+            name: 'personB',
+            email: 'personB',
+            secret: 'personB',
+            directory: 'OneStorage'
+        };
 
-    await initInstance(instanceBOptions);
+        await initInstance(instanceBOptions);
 
-    const personBPublicEncKey = (getPublicEncryptionKeyAsUint8Array());
-    const personBPrivateEncKey = (getPrivateEncryptionKeyAsUint8Array());
+        const personBPublicEncKey = getPublicEncryptionKeyAsUint8Array();
+        const personBPrivateEncKey = getPrivateEncryptionKeyAsUint8Array();
 
-    const obj = { hello: 'world' };
-    const sharedA = box.before(personBPublicEncKey, personAPrivateEncKey);
-    const sharedB = box.before(personAPublicEncKey, personBPrivateEncKey);
-    const encrypted = encrypt(sharedA, obj);
-    const decrypted = decrypt(sharedB, encrypted);
-    // eslint-disable-next-line no-console
-    console.log(obj, '\n', encrypted, '\n', decrypted);
+        const obj = {hello: 'world'};
+        const sharedA = box.before(personBPublicEncKey, personAPrivateEncKey);
+        const sharedB = box.before(personAPublicEncKey, personBPrivateEncKey);
+        const encrypted = encrypt(sharedA, obj);
+        const decrypted = decrypt(sharedB, encrypted);
+        // eslint-disable-next-line no-console
+        console.log(obj, '\n', encrypted, '\n', decrypted);
 
-    closeInstance();
-}
-
-// eslint-disable-next-line @typescript-eslint/no-floating-promises
-main();
+        closeInstance();
+    });
+});
