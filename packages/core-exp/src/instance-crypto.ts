@@ -19,7 +19,7 @@ import {
     fromByteArray as fromByteArrayToBase64,
     toByteArray as toByteArrayFromBase64
 } from 'base64-js';
-import {randomBytes, secretbox} from 'tweetnacl';
+import {box, randomBytes, secretbox} from 'tweetnacl';
 
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
@@ -238,19 +238,6 @@ export function decryptStringWithOwnerKey(encryptedBox: Uint8Array): string | nu
 }
 
 /**
- * Returns the instance's owner's private encryption key as Uint8Array.
- * @static
- * @returns {Uint8Array}
- */
-export function getPrivateEncryptionKeyAsUint8Array(): Uint8Array {
-    if (secretEncryptionKey === null) {
-        throw createError('IN-GPSK1');
-    }
-
-    return secretEncryptionKey;
-}
-
-/**
  * Returns the instance's owner's public encryption key as Uint8Array.
  * @static
  * @returns {Uint8Array}
@@ -260,6 +247,77 @@ export function getPublicEncryptionKeyAsUint8Array(): Uint8Array {
         throw createError('IN-GPEK1');
     }
 
-    return (publicEncryptionKey);
+    return publicEncryptionKey;
 }
 
+/**
+ * @param {Uint8Array} receiverPublicKey
+ * @param {SHA256IdHash<Person>} senderIdHash
+ * @param {string} senderSecret
+ * @param {string} message
+ * @returns {Promise<Uint8Array>}
+ */
+export async function encrypt(
+    receiverPublicKey: Uint8Array,
+    senderIdHash: SHA256IdHash<Person>,
+    senderSecret: string,
+    message: string
+): Promise<Uint8Array> {
+    const personKeyLink = await getAllValues(senderIdHash, true, 'Keys');
+    const senderPrivateKey = await decryptSecretKey(
+        senderSecret,
+        `${personKeyLink[0].toHash}.owner.encrypt`
+    );
+
+    if (senderPrivateKey === null) {
+        throw createError('IN-AUTH2', {senderIdHash});
+    }
+
+    const secretOrSharedKey = box.before(receiverPublicKey, senderPrivateKey);
+    const nonce = randomBytes(box.nonceLength);
+    const messageUint8 = stringToUint8Array(message);
+    const encrypted = box.after(messageUint8, nonce, secretOrSharedKey);
+
+    const fullMessage = new Uint8Array(nonce.length + encrypted.length);
+    fullMessage.set(nonce);
+    fullMessage.set(encrypted, nonce.length);
+
+    return fullMessage;
+}
+
+/**
+ * @param {Uint8Array} receiverPublicKey
+ * @param {SHA256IdHash<Person>} senderIdHash
+ * @param {string} senderSecret
+ * @param {Uint8Array} messageWithNonce
+ * @returns {Promise<string>}
+ */
+export async function decrypt(
+    receiverPublicKey: Uint8Array,
+    senderIdHash: SHA256IdHash<Person>,
+    senderSecret: string,
+    messageWithNonce: Uint8Array
+): Promise<string> {
+    const personKeyLink = await getAllValues(senderIdHash, true, 'Keys');
+    const senderPrivateKey = await decryptSecretKey(
+        senderSecret,
+        `${personKeyLink[0].toHash}.owner.encrypt`
+    );
+
+    if (senderPrivateKey === null) {
+        throw createError('IN-AUTH2', {senderIdHash});
+    }
+
+    const secretOrSharedKey = box.before(receiverPublicKey, senderPrivateKey);
+    const messageWithNonceAsUint8Array = messageWithNonce;
+    const nonce = messageWithNonceAsUint8Array.slice(0, box.nonceLength);
+    const message = messageWithNonceAsUint8Array.slice(box.nonceLength, messageWithNonce.length);
+
+    const decrypted = box.open.after(message, nonce, secretOrSharedKey);
+
+    if (!decrypted) {
+        throw new Error('Could not decrypt message');
+    }
+
+    return Uint8ArrayToString(decrypted);
+}
