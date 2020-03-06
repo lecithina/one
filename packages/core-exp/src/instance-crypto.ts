@@ -255,7 +255,7 @@ export function getPublicEncryptionKeyAsUint8Array(): Uint8Array {
  * @param {string} message
  * @returns {Uint8Array}
  */
-export function encrypt(receiverPublicKey: Uint8Array, message: string): Uint8Array {
+export function encryptWithPublicKey(receiverPublicKey: Uint8Array, message: string): Uint8Array {
     if (secretEncryptionKey === null) {
         throw createError('IN-ECRYPT');
     }
@@ -274,20 +274,65 @@ export function encrypt(receiverPublicKey: Uint8Array, message: string): Uint8Ar
 
 /**
  * @param {Uint8Array} receiverPublicKey
- * @param {Uint8Array} messageWithNonce
+ * @param {Uint8Array} messageWithNonceAsUint8Array
  * @returns {string}
  */
-export function decrypt(receiverPublicKey: Uint8Array, messageWithNonce: Uint8Array): string {
+export function decryptWithPublicKey(
+    receiverPublicKey: Uint8Array,
+    messageWithNonceAsUint8Array: Uint8Array
+): string {
     if (secretEncryptionKey === null) {
         throw createError('IN-DECRYPT');
     }
 
     const secretOrSharedKey = box.before(receiverPublicKey, secretEncryptionKey);
-    const messageWithNonceAsUint8Array = messageWithNonce;
+    const messageWithNonce = Uint8ArrayToString(messageWithNonceAsUint8Array);
     const nonce = messageWithNonceAsUint8Array.slice(0, box.nonceLength);
     const message = messageWithNonceAsUint8Array.slice(box.nonceLength, messageWithNonce.length);
 
     const decrypted = box.open.after(message, nonce, secretOrSharedKey);
+
+    if (!decrypted) {
+        throw new Error('Could not decrypt message');
+    }
+
+    return Uint8ArrayToString(decrypted);
+}
+
+/**
+ * @param {Uint8Array} key
+ * @param {string} message
+ * @returns {Uint8Array}
+ */
+export function encryptWithSymmetricKey(key: Uint8Array, message: string): Uint8Array {
+    const nonce = randomBytes(secretbox.nonceLength);
+    const messageUint8 = stringToUint8Array(message);
+    const symmetricKeyBox = secretbox(messageUint8, nonce, key);
+
+    const fullMessage = new Uint8Array(nonce.length + symmetricKeyBox.length);
+    fullMessage.set(nonce);
+    fullMessage.set(symmetricKeyBox, nonce.length);
+
+    return fullMessage;
+}
+
+/**
+ * @param {Uint8Array} key
+ * @param {Uint8Array} messageWithNonceAsUint8Array
+ * @returns {string}
+ */
+export function decryptWithSymmetricKey(
+    key: Uint8Array,
+    messageWithNonceAsUint8Array: Uint8Array
+): string {
+    const messageWithNonce = Uint8ArrayToString(messageWithNonceAsUint8Array);
+    const nonce = messageWithNonceAsUint8Array.slice(0, secretbox.nonceLength);
+    const message = messageWithNonceAsUint8Array.slice(
+        secretbox.nonceLength,
+        messageWithNonce.length
+    );
+
+    const decrypted = secretbox.open(message, nonce, key);
 
     if (!decrypted) {
         throw new Error('Could not decrypt message');
