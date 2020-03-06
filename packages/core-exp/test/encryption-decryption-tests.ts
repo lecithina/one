@@ -1,11 +1,7 @@
 import {initInstance, closeInstance} from '../lib/instance';
-import {
-    getPublicEncryptionKeyAsUint8Array,
-    getPrivateEncryptionKeyAsUint8Array
-} from '../lib/instance-crypto';
-import {box} from 'tweetnacl';
-import {encrypt, decrypt} from '../lib/util/encryption-decryption';
+import {getPublicEncryptionKeyAsUint8Array, encrypt, decrypt} from '../lib/instance-crypto';
 import {expect} from 'chai';
+import {calculateIdHashOfObj} from '../lib/util/object';
 
 describe('Send encrypted message and decrypt it at destination', function() {
     it(
@@ -21,8 +17,11 @@ describe('Send encrypted message and decrypt it at destination', function() {
 
             await initInstance(instanceAOptions);
 
+            const personAIdHash = await calculateIdHashOfObj({
+                type: 'Person',
+                email: instanceAOptions.email
+            });
             const personAPublicEncKey = getPublicEncryptionKeyAsUint8Array();
-            const personAPrivateEncKey = getPrivateEncryptionKeyAsUint8Array();
 
             closeInstance();
 
@@ -35,16 +34,27 @@ describe('Send encrypted message and decrypt it at destination', function() {
 
             await initInstance(instanceBOptions);
 
+            const personBIdHash = await calculateIdHashOfObj({
+                type: 'Person',
+                email: instanceBOptions.email
+            });
             const personBPublicEncKey = getPublicEncryptionKeyAsUint8Array();
-            const personBPrivateEncKey = getPrivateEncryptionKeyAsUint8Array();
 
             closeInstance();
 
             const obj = 'Hello World!';
-            const sharedA = box.before(personBPublicEncKey, personAPrivateEncKey);
-            const sharedB = box.before(personAPublicEncKey, personBPrivateEncKey);
-            const encrypted = encrypt(sharedA, obj);
-            const decrypted = decrypt(sharedB, encrypted);
+            const encrypted = await encrypt(
+                personBPublicEncKey,
+                personAIdHash,
+                instanceAOptions.secret,
+                obj
+            );
+            const decrypted = await decrypt(
+                personAPublicEncKey,
+                personBIdHash,
+                instanceBOptions.secret,
+                encrypted
+            );
             expect(decrypted).to.be.equal(obj);
         }
     );
