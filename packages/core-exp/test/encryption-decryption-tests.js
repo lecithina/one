@@ -53,7 +53,22 @@ describe('Send encrypted message and decrypt it at destination', function () {
     const decrypted = (0, _instanceCrypto.decryptWithSymmetricKey)(symmetricKeyA, encrypted);
     (0, _chai.expect)(decrypted).to.deep.equal((0, _instanceCrypto.stringToUint8Array)(JSON.stringify(obj)));
   });
-  it('transfer and validate signed message', async function () {
+  it('should sign, transfer and validate a message', async function () {
+    const message = {
+      hello: 'world'
+    };
+    const messageUint8 = (0, _instanceCrypto.stringToUint8Array)(JSON.stringify(message));
+    await (0, _instance.initInstance)(instanceAOptions);
+    const personAPublicSignKey = (0, _base64Js.toByteArray)((0, _instanceCrypto.getPublicSignKeyAsBase64)());
+    const signedMessage = (0, _instanceCrypto.createSignature)(messageUint8);
+    (0, _instance.closeInstance)();
+
+    const encryptedMessage = _tweetnacl.sign.open(signedMessage, personAPublicSignKey);
+
+    (0, _chai.expect)(encryptedMessage).to.be.not.null;
+    (0, _chai.expect)(encryptedMessage).to.deep.equal(messageUint8);
+  });
+  it('should sign, transfer and validate an encrypted message', async function () {
     const message = {
       hello: 'world'
     };

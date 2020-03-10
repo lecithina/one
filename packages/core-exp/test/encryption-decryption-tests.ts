@@ -50,7 +50,7 @@ describe('Send encrypted message and decrypt it at destination', function() {
         // close PersonB instance
         closeInstance();
     });
-    it('transfer symmetric keys using public key encryption', async function() {
+    it('should transfer symmetric keys using public key encryption', async function() {
         // The symmetric key will be sent from PersonA to PersonB, so first we ned to reopen
         // PersonA's instance. Then the message will be encrypted and the instance of
         // PersonA will be closed.
@@ -72,7 +72,7 @@ describe('Send encrypted message and decrypt it at destination', function() {
         expect(symmetricKeyA).to.deep.equal(symmetricKeyB);
     });
 
-    it('transfer message using symmetric key encription', function() {
+    it('should transfer message using symmetric key encription', function() {
         // message that will be sent encrypted
         const obj = {hello: 'world'};
         // The message will be sent from PersonB to PersonA, so for encryption we are going to
@@ -83,6 +83,21 @@ describe('Send encrypted message and decrypt it at destination', function() {
         const decrypted = decryptWithSymmetricKey(symmetricKeyA, encrypted);
         // verify if the decrypted message is the same as the sent one
         expect(decrypted).to.deep.equal(stringToUint8Array(JSON.stringify(obj)));
+    });
+
+    it('should sign, transfer and validate a message', async function() {
+        const message = {hello: 'world'};
+        const messageUint8 = stringToUint8Array(JSON.stringify(message));
+
+        await initInstance(instanceAOptions);
+
+        const personAPublicSignKey = toByteArray(getPublicSignKeyAsBase64());
+        const signedMessage = createSignature(messageUint8);
+        closeInstance();
+
+        const encryptedMessage = sign.open(signedMessage, personAPublicSignKey);
+        expect(encryptedMessage).to.be.not.null;
+        expect(encryptedMessage).to.deep.equal(messageUint8);
     });
 
     it('should sign, transfer and validate an encrypted message', async function() {
