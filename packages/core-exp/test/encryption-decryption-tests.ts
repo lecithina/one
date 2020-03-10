@@ -1,12 +1,15 @@
-import {secretbox, randomBytes} from 'tweetnacl';
+import {toByteArray} from 'base64-js';
+import {secretbox, randomBytes, sign} from 'tweetnacl';
 import {initInstance, closeInstance} from '../lib/instance';
 import {
     getPublicEncryptionKeyAsUint8Array,
+    getPublicSignKeyAsBase64,
     encryptWithPublicKey,
     decryptWithPublicKey,
     decryptWithSymmetricKey,
     encryptWithSymmetricKey,
-    stringToUint8Array
+    stringToUint8Array,
+    createSignature
 } from '../lib/instance-crypto';
 import {expect} from 'chai';
 
@@ -80,5 +83,20 @@ describe('Send encrypted message and decrypt it at destination', function() {
         const decrypted = decryptWithSymmetricKey(symmetricKeyA, encrypted);
         // verify if the decrypted message is the same as the sent one
         expect(decrypted).to.deep.equal(stringToUint8Array(JSON.stringify(obj)));
+    });
+
+    it('transfer and validate signed message', async function() {
+        const message = {hello: 'world'};
+        const encrypted = encryptWithSymmetricKey(symmetricKeyB, message);
+
+        await initInstance(instanceAOptions);
+
+        const personAPublicSignKey = toByteArray(getPublicSignKeyAsBase64());
+        const signedMessage = createSignature(encrypted);
+        closeInstance();
+
+        const encryptedMessage = sign.open(signedMessage, personAPublicSignKey);
+        expect(encryptedMessage).to.be.not.null;
+        expect(encryptedMessage).to.deep.equal(encrypted);
     });
 });

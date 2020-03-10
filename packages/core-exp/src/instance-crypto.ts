@@ -19,7 +19,7 @@ import {
     fromByteArray as fromByteArrayToBase64,
     toByteArray as toByteArrayFromBase64
 } from 'base64-js';
-import {box, randomBytes, secretbox} from 'tweetnacl';
+import {box, randomBytes, secretbox, sign} from 'tweetnacl';
 
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
@@ -342,4 +342,17 @@ export function decryptWithSymmetricKey(
     }
 
     return decrypted;
+}
+
+/**
+ * Wrapper around nacl.sign because we don't export the secret keys
+ * @param {Uint8Array} msg
+ * @returns {Uint8Array}
+ */
+export function createSignature(msg: Uint8Array): Uint8Array {
+    if (secretSignKey === null) {
+        throw createError('IN-SIGN');
+    }
+
+    return sign(msg, secretSignKey);
 }
