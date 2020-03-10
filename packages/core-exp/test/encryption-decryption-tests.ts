@@ -85,7 +85,7 @@ describe('Send encrypted message and decrypt it at destination', function() {
         expect(decrypted).to.deep.equal(stringToUint8Array(JSON.stringify(obj)));
     });
 
-    it('transfer and validate signed message', async function() {
+    it('should sign, transfer and validate an encrypted message', async function() {
         const message = {hello: 'world'};
         const encrypted = encryptWithSymmetricKey(symmetricKeyB, message);
 
