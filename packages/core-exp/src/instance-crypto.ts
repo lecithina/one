@@ -304,11 +304,29 @@ export function decryptWithPublicKey(
 }
 
 /**
+ * Use Json type for messages that would be encrypted so the implementation
+ * will be a generic one which will accept any type of object that ca be
+ * converted to a JSON format.
+ */
+type Json = null | boolean | number | string | Json[] | {[prop: string]: Json};
+
+type JsonCompatible<T> = {
+    [P in keyof T]: T[P] extends Json
+        ? T[P]
+        : Pick<T, P> extends Required<Pick<T, P>>
+        ? never
+        : JsonCompatible<T[P]>;
+};
+
+/**
  * @param {Uint8Array} key
  * @param {JSON} message
  * @returns {Uint8Array}
  */
-export function encryptWithSymmetricKey(key: Uint8Array, message: JSON): Uint8Array {
+export function encryptWithSymmetricKey<T extends JsonCompatible<T>>(
+    key: Uint8Array,
+    message: T
+): Uint8Array {
     const nonce = randomBytes(secretbox.nonceLength);
     const messageUint8 = stringToUint8Array(JSON.stringify(message));
     const symmetricKeyBox = secretbox(messageUint8, nonce, key);
