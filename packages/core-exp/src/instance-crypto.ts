@@ -13,7 +13,7 @@
  * @module
  */
 
-import {Person, SHA256IdHash} from '@OneCoreTypes';
+import {Instance, Person, SHA256IdHash} from '@OneCoreTypes';
 
 import {
     fromByteArray as fromByteArrayToBase64,
@@ -373,4 +373,92 @@ export function createSignature(msg: Uint8Array): Uint8Array {
     }
 
     return sign(msg, secretSignKey);
+}
+
+async function getInstanceEncryptionSecretKey(
+    senderInstanceIdHash: SHA256IdHash<Instance>,
+    instanceSecret: string
+): Promise<Uint8Array | null> {
+    const instanceKeyLink = await getAllValues(senderInstanceIdHash, true, 'Keys');
+
+    if (instanceKeyLink.length !== 1) {
+        throw createError('IN-ENCRYPT-INSTANCE');
+    }
+
+    const pubKeys = await getObjectWithType(instanceKeyLink[0].toHash, 'Keys');
+    publicEncryptionKey = toByteArrayFromBase64(pubKeys.publicKey);
+    publicSignKey = toByteArrayFromBase64(pubKeys.publicSignKey);
+
+    return await decryptSecretKey(instanceSecret, `${instanceKeyLink[0].toHash}.instance.encrypt`);
+}
+
+/**
+ * @param {SHA256IdHash<Instance>} senderInstanceIdHash
+ * @param {string} instanceSecret
+ * @param {Uint8Array} receiverPublicKey
+ * @param {string} messageUint8
+ * @returns {Promise<Uint8Array>}
+ */
+export async function encryptWithInstancePublicKey(
+    senderInstanceIdHash: SHA256IdHash<Instance>,
+    instanceSecret: string,
+    receiverPublicKey: Uint8Array,
+    messageUint8: Uint8Array
+): Promise<Uint8Array> {
+    const secretInstanceEncryptionKey = await getInstanceEncryptionSecretKey(
+        senderInstanceIdHash,
+        instanceSecret
+    );
+
+    if (secretInstanceEncryptionKey === null) {
+        throw createError('IN-ECRYPT');
+    }
+
+    const secretOrSharedKey = box.before(receiverPublicKey, secretInstanceEncryptionKey);
+    const nonce = randomBytes(box.nonceLength);
+    const encrypted = box.after(messageUint8, nonce, secretOrSharedKey);
+
+    const fullMessage = new Uint8Array(nonce.length + encrypted.length);
+    fullMessage.set(nonce);
+    fullMessage.set(encrypted, nonce.length);
+
+    return fullMessage;
+}
+
+/**
+ * @param {SHA256IdHash<Instance>} senderInstanceIdHash
+ * @param {string} instanceSecret
+ * @param {Uint8Array} receiverPublicKey
+ * @param {string} messageWithNonceAsUint8Array
+ * @returns {Promise<Uint8Array>}
+ */
+export async function decryptWithInstancePublicKey(
+    senderInstanceIdHash: SHA256IdHash<Instance>,
+    instanceSecret: string,
+    receiverPublicKey: Uint8Array,
+    messageWithNonceAsUint8Array: Uint8Array
+): Promise<Uint8Array> {
+    const secretInstanceEncryptionKey = await getInstanceEncryptionSecretKey(
+        senderInstanceIdHash,
+        instanceSecret
+    );
+
+    if (secretInstanceEncryptionKey === null) {
+        throw createError('IN-DECRYPT');
+    }
+
+    const secretOrSharedKey = box.before(receiverPublicKey, secretInstanceEncryptionKey);
+    const nonce = messageWithNonceAsUint8Array.slice(0, box.nonceLength);
+    const message = messageWithNonceAsUint8Array.slice(
+        box.nonceLength,
+        messageWithNonceAsUint8Array.length
+    );
+
+    const decrypted = box.open.after(message, nonce, secretOrSharedKey);
+
+    if (!decrypted) {
+        throw new Error('Could not decrypt message');
+    }
+
+    return decrypted;
 }
