@@ -68,15 +68,6 @@ let secretInstanceEncryptionKey: null | Uint8Array = null;
 let publicInstanceEncryptionKey: null | Uint8Array = null;
 
 /**
- * Same as {@link secretEncryptionKey} but for the secret signature key.
- * @private
- * @type {null|Uint8Array}
- */
-let secretInstanceSignKey: null | Uint8Array = null;
-
-let publicInstanceSignKey: null | Uint8Array = null;
-
-/**
  * Converts a UTF-8 JavaScript string to a binary view Uint8Array
  * @static
  * @param {string} s
@@ -122,19 +113,6 @@ export function getPublicSignKeyAsBase64(): string {
     }
 
     return fromByteArrayToBase64(publicSignKey);
-}
-
-/**
- * Returns the instance's public signature key in Base64 string format.
- * @static
- * @returns {string}
- */
-export function getPublicInstanceSignKeyAsBase64(): string {
-    if (publicInstanceSignKey === null) {
-        throw createError('IN-GPISK1');
-    }
-
-    return fromByteArrayToBase64(publicInstanceSignKey);
 }
 
 /**
@@ -242,14 +220,12 @@ export async function loadInstanceKeys(
 
     const pubKeys = await getObjectWithType(instanceKeyLink[0].toHash, 'Keys');
     publicInstanceEncryptionKey = toByteArrayFromBase64(pubKeys.publicKey);
-    publicInstanceSignKey = toByteArrayFromBase64(pubKeys.publicSignKey);
 
-    [secretInstanceEncryptionKey, secretInstanceSignKey] = await Promise.all([
-        decryptSecretKey(secret, `${instanceKeyLink[0].toHash}.instance.encrypt`),
-        decryptSecretKey(secret, `${instanceKeyLink[0].toHash}.instance.sign`)
+    [secretInstanceEncryptionKey] = await Promise.all([
+        decryptSecretKey(secret, `${instanceKeyLink[0].toHash}.instance.encrypt`)
     ]);
 
-    if (secretInstanceEncryptionKey === null || secretInstanceSignKey === null) {
+    if (secretInstanceEncryptionKey === null) {
         throw createError('IN-INST_KEYS2', {instance});
     }
 
