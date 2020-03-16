@@ -344,15 +344,85 @@ export function getPublicEncryptionKeyAsUint8Array(): Uint8Array {
  * @param {string} messageUint8
  * @returns {Uint8Array}
  */
-export function encryptWithPublicKey(
+export function encryptWithPersonPublicKey(
     receiverPublicKey: Uint8Array,
     messageUint8: Uint8Array
 ): Uint8Array {
     if (secretEncryptionKey === null) {
-        throw createError('IN-ECRYPT');
+        throw createError('IN-PERSON-ECRYPT');
     }
 
-    const secretOrSharedKey = box.before(receiverPublicKey, secretEncryptionKey);
+    return encryptWithPublicKey(receiverPublicKey, messageUint8, secretEncryptionKey);
+}
+
+/**
+ * @param {Uint8Array} receiverPublicKey
+ * @param {Uint8Array} messageWithNonceAsUint8Array
+ * @returns {Uint8Array}
+ */
+export function decryptWithPersonPublicKey(
+    receiverPublicKey: Uint8Array,
+    messageWithNonceAsUint8Array: Uint8Array
+): Uint8Array {
+    if (secretEncryptionKey === null) {
+        throw createError('IN-PERSON-DECRYPT');
+    }
+
+    return decryptWithPublicKey(
+        receiverPublicKey,
+        messageWithNonceAsUint8Array,
+        secretEncryptionKey
+    );
+}
+
+/**
+ * @param {Uint8Array} receiverPublicKey
+ * @param {string} messageUint8
+ * @returns {Uint8Array}
+ */
+export function encryptWithInstancePublicKey(
+    receiverPublicKey: Uint8Array,
+    messageUint8: Uint8Array
+): Uint8Array {
+    if (secretInstanceEncryptionKey === null) {
+        throw createError('IN-INSTANCE-ECRYPT');
+    }
+
+    return encryptWithPublicKey(receiverPublicKey, messageUint8, secretInstanceEncryptionKey);
+}
+
+/**
+ * @param {Uint8Array} receiverPublicKey
+ * @param {string} messageWithNonceAsUint8Array
+ * @returns {Uint8Array}
+ */
+export function decryptWithInstancePublicKey(
+    receiverPublicKey: Uint8Array,
+    messageWithNonceAsUint8Array: Uint8Array
+): Uint8Array {
+    if (secretInstanceEncryptionKey === null) {
+        throw createError('IN-INSTANCE-DECRYPT');
+    }
+
+    return decryptWithPublicKey(
+        receiverPublicKey,
+        messageWithNonceAsUint8Array,
+        secretInstanceEncryptionKey
+    );
+}
+
+/**
+ * @param {Uint8Array} receiverPublicKey
+ * @param {string} messageUint8
+ * @param {Uint8Array} senderPrivateKey
+ * @returns {Uint8Array}
+ */
+function encryptWithPublicKey(
+    receiverPublicKey: Uint8Array,
+    messageUint8: Uint8Array,
+    senderPrivateKey: Uint8Array
+): Uint8Array {
+    const secretOrSharedKey = box.before(receiverPublicKey, senderPrivateKey);
     const nonce = randomBytes(box.nonceLength);
     const encrypted = box.after(messageUint8, nonce, secretOrSharedKey);
 
@@ -365,18 +435,16 @@ export function encryptWithPublicKey(
 
 /**
  * @param {Uint8Array} receiverPublicKey
- * @param {Uint8Array} messageWithNonceAsUint8Array
+ * @param {string} messageWithNonceAsUint8Array
+ * @param {Uint8Array} senderPrivateKey
  * @returns {Uint8Array}
  */
-export function decryptWithPublicKey(
+function decryptWithPublicKey(
     receiverPublicKey: Uint8Array,
-    messageWithNonceAsUint8Array: Uint8Array
+    messageWithNonceAsUint8Array: Uint8Array,
+    senderPrivateKey: Uint8Array
 ): Uint8Array {
-    if (secretEncryptionKey === null) {
-        throw createError('IN-DECRYPT');
-    }
-
-    const secretOrSharedKey = box.before(receiverPublicKey, secretEncryptionKey);
+    const secretOrSharedKey = box.before(receiverPublicKey, senderPrivateKey);
     const nonce = messageWithNonceAsUint8Array.slice(0, box.nonceLength);
     const message = messageWithNonceAsUint8Array.slice(
         box.nonceLength,
@@ -462,57 +530,4 @@ export function createSignature(msg: Uint8Array): Uint8Array {
     }
 
     return sign(msg, secretSignKey);
-}
-
-/**
- * @param {Uint8Array} receiverPublicKey
- * @param {string} messageUint8
- * @returns {Uint8Array}
- */
-export function encryptWithInstancePublicKey(
-    receiverPublicKey: Uint8Array,
-    messageUint8: Uint8Array
-): Uint8Array {
-    if (secretInstanceEncryptionKey === null) {
-        throw createError('IN-ECRYPT');
-    }
-
-    const secretOrSharedKey = box.before(receiverPublicKey, secretInstanceEncryptionKey);
-    const nonce = randomBytes(box.nonceLength);
-    const encrypted = box.after(messageUint8, nonce, secretOrSharedKey);
-
-    const fullMessage = new Uint8Array(nonce.length + encrypted.length);
-    fullMessage.set(nonce);
-    fullMessage.set(encrypted, nonce.length);
-
-    return fullMessage;
-}
-
-/**
- * @param {Uint8Array} receiverPublicKey
- * @param {string} messageWithNonceAsUint8Array
- * @returns {Uint8Array}
- */
-export function decryptWithInstancePublicKey(
-    receiverPublicKey: Uint8Array,
-    messageWithNonceAsUint8Array: Uint8Array
-): Uint8Array {
-    if (secretInstanceEncryptionKey === null) {
-        throw createError('IN-DECRYPT');
-    }
-
-    const secretOrSharedKey = box.before(receiverPublicKey, secretInstanceEncryptionKey);
-    const nonce = messageWithNonceAsUint8Array.slice(0, box.nonceLength);
-    const message = messageWithNonceAsUint8Array.slice(
-        box.nonceLength,
-        messageWithNonceAsUint8Array.length
-    );
-
-    const decrypted = box.open.after(message, nonce, secretOrSharedKey);
-
-    if (!decrypted) {
-        throw new Error('Could not decrypt message');
-    }
-
-    return decrypted;
 }

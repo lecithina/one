@@ -13,6 +13,10 @@ import {
 } from '../lib/instance-crypto';
 import {expect} from 'chai';
 import * as Logger from '../lib/logger';
+import {
+    getPublicInstanceEncryptionKeyAsBase64,
+    getPublicInstanceSignKeyAsBase64
+} from '../src/instance-crypto';
 
 Logger.start({includeInstanceName: true});
 
@@ -20,8 +24,17 @@ describe('Send encrypted message and decrypt it at destination', function() {
     let personAPublicEncKey: Uint8Array;
     let personBPublicEncKey: Uint8Array;
 
+    let personAPublicSignKey: Uint8Array;
+    let personBPublicSignKey: Uint8Array;
+
     let symmetricKeyA: Uint8Array;
     let symmetricKeyB: Uint8Array;
+
+    let instanceAPublicEncKey: Uint8Array;
+    let instanceBPublicEncKey: Uint8Array;
+
+    let instanceAPublicSignKey: Uint8Array;
+    let instanceBPublicSignKey: Uint8Array;
 
     const instanceAOptions = {
         name: 'personA',
@@ -42,6 +55,12 @@ describe('Send encrypted message and decrypt it at destination', function() {
 
         // get the PersonA public key
         personAPublicEncKey = getPublicEncryptionKeyAsUint8Array();
+        // get PersonA signing key
+        personAPublicSignKey = toByteArray(getPublicSignKeyAsBase64());
+        // get InstanceA public key
+        instanceAPublicEncKey = toByteArray(getPublicInstanceEncryptionKeyAsBase64());
+        // get InstanceA signing key
+        instanceAPublicSignKey = toByteArray(getPublicInstanceSignKeyAsBase64());
         // close PersonA instance
         closeInstance();
 
@@ -50,6 +69,12 @@ describe('Send encrypted message and decrypt it at destination', function() {
 
         // get the PersonB public key
         personBPublicEncKey = getPublicEncryptionKeyAsUint8Array();
+        // get PersonB signing key
+        personAPublicSignKey = toByteArray(getPublicSignKeyAsBase64());
+        // get InstanceB public key
+        instanceBPublicEncKey = toByteArray(getPublicInstanceEncryptionKeyAsBase64());
+        // get InstanceB signing key
+        instanceBPublicSignKey = toByteArray(getPublicInstanceSignKeyAsBase64());
         // close PersonB instance
         closeInstance();
     });
@@ -92,13 +117,12 @@ describe('Send encrypted message and decrypt it at destination', function() {
         const message = {hello: 'world'};
         const messageUint8 = stringToUint8Array(JSON.stringify(message));
 
-        await initInstance(instanceAOptions);
+        await initInstance(instanceBOptions);
 
-        const personAPublicSignKey = toByteArray(getPublicSignKeyAsBase64());
         const signedMessage = createSignature(messageUint8);
         closeInstance();
 
-        const encryptedMessage = sign.open(signedMessage, personAPublicSignKey);
+        const encryptedMessage = sign.open(signedMessage, personBPublicSignKey);
         expect(encryptedMessage).to.be.not.null;
         expect(encryptedMessage).to.deep.equal(messageUint8);
     });
@@ -109,7 +133,6 @@ describe('Send encrypted message and decrypt it at destination', function() {
 
         await initInstance(instanceAOptions);
 
-        const personAPublicSignKey = toByteArray(getPublicSignKeyAsBase64());
         const signedMessage = createSignature(encrypted);
         closeInstance();
 
