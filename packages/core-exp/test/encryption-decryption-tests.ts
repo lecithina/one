@@ -12,6 +12,9 @@ import {
     createSignature
 } from '../lib/instance-crypto';
 import {expect} from 'chai';
+import * as Logger from '../lib/logger';
+
+Logger.start({includeInstanceName: true});
 
 describe('Send encrypted message and decrypt it at destination', function() {
     let personAPublicEncKey: Uint8Array;

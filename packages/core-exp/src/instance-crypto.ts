@@ -56,6 +56,27 @@ let secretSignKey: null | Uint8Array = null;
 let publicSignKey: null | Uint8Array = null;
 
 /**
+ * See secretEncryptionKey
+ *
+ * The value is set to the instance's secret key only after loadInstanceKeys() was able to
+ * load the instance keys by using a secret to decrypt the stored encrypted secret key.
+ * @private
+ * @type {null|Uint8Array}
+ */
+let secretInstanceEncryptionKey: null | Uint8Array = null;
+
+let publicInstanceEncryptionKey: null | Uint8Array = null;
+
+/**
+ * Same as {@link secretEncryptionKey} but for the secret signature key.
+ * @private
+ * @type {null|Uint8Array}
+ */
+let secretInstanceSignKey: null | Uint8Array = null;
+
+let publicInstanceSignKey: null | Uint8Array = null;
+
+/**
  * Converts a UTF-8 JavaScript string to a binary view Uint8Array
  * @static
  * @param {string} s
@@ -101,6 +122,32 @@ export function getPublicSignKeyAsBase64(): string {
     }
 
     return fromByteArrayToBase64(publicSignKey);
+}
+
+/**
+ * Returns the instance's public signature key in Base64 string format.
+ * @static
+ * @returns {string}
+ */
+export function getPublicInstanceSignKeyAsBase64(): string {
+    if (publicInstanceSignKey === null) {
+        throw createError('IN-GPISK1');
+    }
+
+    return fromByteArrayToBase64(publicInstanceSignKey);
+}
+
+/**
+ * Returns the instance's public encryption key in Base64 string format.
+ * @static
+ * @returns {string}
+ */
+export function getPublicInstanceEncryptionKeyAsBase64(): string {
+    if (publicInstanceEncryptionKey === null) {
+        throw createError('IN-GPIEK1');
+    }
+
+    return fromByteArrayToBase64(publicInstanceEncryptionKey);
 }
 
 /**
@@ -165,6 +212,48 @@ export async function authenticateOwner(
     }
 
     MessageBus.send('log', `Instance owner ${owner} successfully authenticated`);
+}
+
+/** Look for the InstanceKey object for the given Instance ID. We only need
+ * the hash and not the object itself. The hash leads to the file in the "private" storage
+ * area holding the secret key encrypted using the "secret".
+ * We attempt to decrypt this file using the secret given to us. We don't actually use any of
+ * the public or secret keys of the owner - merely decrypting the secret key *is* the
+ * authentication. That works because TweetNaCl's  encrypted box format includes authentication.
+ * That means we don't need to check the decrypted result for validity any more.
+ * @static
+ * @param {string} secret
+ * @param {SHA256IdHash<Instance>} instance
+ * @returns {Promise<void>}
+ */
+export async function loadInstanceKeys(
+    secret: string,
+    instance: SHA256IdHash<Instance>
+): Promise<void> {
+    const instanceKeyLink = await getAllValues(instance, true, 'Keys');
+
+    // Instance creation is the only place where a InstanceKey object is created for the
+    // instance, owner. If there is none instance creation failed, if there are more somebody
+    // manually created another one of managed to run instance initialization somehow.
+    // In any case, this is completely unexpected and needs to be dealt with manually.
+    if (instanceKeyLink.length !== 1) {
+        throw createError('IN-INST_KEYS1', {instance, nr: instanceKeyLink.length});
+    }
+
+    const pubKeys = await getObjectWithType(instanceKeyLink[0].toHash, 'Keys');
+    publicInstanceEncryptionKey = toByteArrayFromBase64(pubKeys.publicKey);
+    publicInstanceSignKey = toByteArrayFromBase64(pubKeys.publicSignKey);
+
+    [secretInstanceEncryptionKey, secretInstanceSignKey] = await Promise.all([
+        decryptSecretKey(secret, `${instanceKeyLink[0].toHash}.instance.encrypt`),
+        decryptSecretKey(secret, `${instanceKeyLink[0].toHash}.instance.sign`)
+    ]);
+
+    if (secretInstanceEncryptionKey === null || secretInstanceSignKey === null) {
+        throw createError('IN-INST_KEYS2', {instance});
+    }
+
+    MessageBus.send('log', `Instance keys ${instance} successfully loaded`);
 }
 
 /**
@@ -375,41 +464,15 @@ export function createSignature(msg: Uint8Array): Uint8Array {
     return sign(msg, secretSignKey);
 }
 
-async function getInstanceEncryptionSecretKey(
-    senderInstanceIdHash: SHA256IdHash<Instance>,
-    instanceSecret: string
-): Promise<Uint8Array | null> {
-    const instanceKeyLink = await getAllValues(senderInstanceIdHash, true, 'Keys');
-
-    if (instanceKeyLink.length !== 1) {
-        throw createError('IN-ENCRYPT-INSTANCE');
-    }
-
-    const pubKeys = await getObjectWithType(instanceKeyLink[0].toHash, 'Keys');
-    publicEncryptionKey = toByteArrayFromBase64(pubKeys.publicKey);
-    publicSignKey = toByteArrayFromBase64(pubKeys.publicSignKey);
-
-    return await decryptSecretKey(instanceSecret, `${instanceKeyLink[0].toHash}.instance.encrypt`);
-}
-
 /**
- * @param {SHA256IdHash<Instance>} senderInstanceIdHash
- * @param {string} instanceSecret
  * @param {Uint8Array} receiverPublicKey
  * @param {string} messageUint8
- * @returns {Promise<Uint8Array>}
+ * @returns {Uint8Array}
  */
-export async function encryptWithInstancePublicKey(
-    senderInstanceIdHash: SHA256IdHash<Instance>,
-    instanceSecret: string,
+export function encryptWithInstancePublicKey(
     receiverPublicKey: Uint8Array,
     messageUint8: Uint8Array
-): Promise<Uint8Array> {
-    const secretInstanceEncryptionKey = await getInstanceEncryptionSecretKey(
-        senderInstanceIdHash,
-        instanceSecret
-    );
-
+): Uint8Array {
     if (secretInstanceEncryptionKey === null) {
         throw createError('IN-ECRYPT');
     }
@@ -426,23 +489,14 @@ export async function encryptWithInstancePublicKey(
 }
 
 /**
- * @param {SHA256IdHash<Instance>} senderInstanceIdHash
- * @param {string} instanceSecret
  * @param {Uint8Array} receiverPublicKey
  * @param {string} messageWithNonceAsUint8Array
- * @returns {Promise<Uint8Array>}
+ * @returns {Uint8Array}
  */
-export async function decryptWithInstancePublicKey(
-    senderInstanceIdHash: SHA256IdHash<Instance>,
-    instanceSecret: string,
+export function decryptWithInstancePublicKey(
     receiverPublicKey: Uint8Array,
     messageWithNonceAsUint8Array: Uint8Array
-): Promise<Uint8Array> {
-    const secretInstanceEncryptionKey = await getInstanceEncryptionSecretKey(
-        senderInstanceIdHash,
-        instanceSecret
-    );
-
+): Uint8Array {
     if (secretInstanceEncryptionKey === null) {
         throw createError('IN-DECRYPT');
     }
