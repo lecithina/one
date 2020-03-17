@@ -110,7 +110,7 @@ describe('WebSocket promisifier and Streams tests', () => {
   }
 
   const commServerUrl = 'ws://127.0.0.1:8000/';
-  const commServerGroupName = 'tests-' + UUID;
+  const connectionPartnerPubKey = 'tests-' + UUID;
   const fakeWritestorageApiObj = {
     createFileWriteStream: StorageStreams.createFileWriteStream
   };
@@ -138,7 +138,7 @@ describe('WebSocket promisifier and Streams tests', () => {
     WS2.addService(0, MESSAGE_TYPES.DO_MATH, doMath);
     WS2.addService(0, MESSAGE_TYPES.DO_NOTHING, doNothing);
     WS2.addService(0, MESSAGE_TYPES.WAIT, wait);
-    await Promise.all([WS1.connect(commServerUrl, commServerGroupName, 3000), WS2.connect(commServerUrl, commServerGroupName, 3000)]).catch(err => {
+    await Promise.all([WS1.connect(commServerUrl, connectionPartnerPubKey, 3000), WS2.connect(commServerUrl, connectionPartnerPubKey, 3000)]).catch(err => {
       console.log('\nMake sure the communication server is running at localhost:8000\n');
       console.log(err);
       throw err;
@@ -175,7 +175,7 @@ describe('WebSocket promisifier and Streams tests', () => {
     const wsObj = (0, _websocketPromisifier.createWebsocketPromisifier)(fakeWritestorageApiObj);
 
     try {
-      await wsObj.connect(commServerUrl, commServerGroupName);
+      await wsObj.connect(commServerUrl, connectionPartnerPubKey);
     } catch (err) {
       error = err;
     }
