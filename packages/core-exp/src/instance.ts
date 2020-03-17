@@ -183,6 +183,9 @@ export async function initInstance({
                 initiallyEnabledReverseMapTypes
             }
         );
+
+        // needed for memorising in the instance-crypto file the values for the owner keys
+        await authenticateOwner(secret, instance.obj.owner);
     }
 
     await loadInstanceKeys(secret, instanceIdHash);

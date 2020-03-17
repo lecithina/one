@@ -155,11 +155,7 @@ export type WebsocketError = Error & {
 export type FindServiceByChannelAndId = (channel: number, id: number) => void | AnyFunction;
 
 import {AnyFunction, WebsocketStatistics} from '@OneCoreTypes';
-import {
-    encryptStringWithOwnerKey,
-    getPublicEncryptionKeyAsBase64,
-    Uint8ArrayToString
-} from './instance-crypto';
+import {getPublicInstanceEncryptionKeyAsBase64} from './instance-crypto';
 import {createMessageBus} from './message-bus';
 import {WriteStorageApi} from './storage';
 import {createWebSocket} from './system/websocket';
@@ -660,10 +656,8 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
                         type: 0, // Reserved type number for the initial registration request
                         args: [
                             {
-                                connectionPartnerKey: Uint8ArrayToString(
-                                    encryptStringWithOwnerKey(connectionPartnerPubKey)
-                                ),
-                                publicKey: getPublicEncryptionKeyAsBase64()
+                                connectionPartnerKey: connectionPartnerPubKey,
+                                publicKey: getPublicInstanceEncryptionKeyAsBase64()
                             }
                         ]
                     })
