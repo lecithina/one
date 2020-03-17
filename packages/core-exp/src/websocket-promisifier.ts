@@ -12,9 +12,6 @@
  * communication server as middleman so that clients that themselves cannot provide a network
  * service can act as service providers through the middleman.
  *
- * The communication server middleman allows the construction of groups of more than two
- * participating clients at the same time.
- *
  * Receiving events from the communication partner(s) is possible by providing an
  * event-message receiving service on the client's side.
  *
@@ -43,11 +40,15 @@
  *
  * Note that none of the API functions need to be bound (they don't use `this`).
  * @typedef {object} WebsocketPromisifierAPI
- * @property {Promise<{code:number,reason:string}>} promise Promise tracking the websocket state
- * @property {function(string,string,number=):Promise<undefined>} connect Params: URL, group name
- * @property {function(number,...*)} send 1st param: Service ID, rest: params for service function
- * @property {function()} close Initiate connection shutdown, results are in `promise`
- * @property {WebsocketStatistics} stats Read-only access to sent/received bytes statistics
+ * @property {Promise<{code:number,reason:string}>} promise - Promise tracking the websocket state
+ * @property {function(number,number,AnyFunction)} addService
+ * @property {function(number,number)} removeService
+ * @property {function(number)} clearServices
+ * @property {function(string,string,number=):Promise<undefined>} connect
+ * @property {function(number,...*)} send - 1st param: Service ID, rest: params for service function
+ * @property {function()} close - Initiate connection shutdown, results are in `promise`
+ * @property {WebsocketStatistics} stats - Read-only access to sent/received bytes and nr.
+ * of requests statistics
  */
 export interface WebsocketPromisifierAPI {
     promise: Promise<WebsocketStatistics>;
@@ -56,7 +57,7 @@ export interface WebsocketPromisifierAPI {
     clearServices: (channel: number) => void;
     connect: (
         commServerUrl: string,
-        commServerGroupName: string,
+        connectionPartnerPubKey: string,
         timeout?: number
     ) => Promise<void>;
     send: (type: number, ...args: readonly unknown[]) => Promise<unknown>;
@@ -154,6 +155,11 @@ export type WebsocketError = Error & {
 export type FindServiceByChannelAndId = (channel: number, id: number) => void | AnyFunction;
 
 import {AnyFunction, WebsocketStatistics} from '@OneCoreTypes';
+import {
+    encryptStringWithOwnerKey,
+    getPublicEncryptionKeyAsBase64,
+    Uint8ArrayToString
+} from './instance-crypto';
 import {createMessageBus} from './message-bus';
 import {WriteStorageApi} from './storage';
 import {createWebSocket} from './system/websocket';
@@ -462,7 +468,7 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
     const statistics: WebsocketStatistics = {
         // Counted in the wrapper for the original ws.send function
         sent: 0,
-        // Counted in the sendFn function
+        // Counted in the send function
         requestsSentTotal: 0,
         // Counted in ws.onmessage handler
         received: 0,
@@ -489,7 +495,7 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
     // an error or because it is shut down, so that we don't leave promises hanging.
     const requests: Map<number, [PromiseResolveCb<any>, PromiseRejectCb]> = new Map();
 
-    function sendFn(type: number, ...args: readonly unknown[]): Promise<unknown> {
+    function send(type: number, ...args: readonly unknown[]): Promise<unknown> {
         return new Promise((resolve, reject) => {
             if (ws === undefined) {
                 return reject(
@@ -555,7 +561,7 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
         });
     }
 
-    function closeFn(): void {
+    function close(): void {
         if (ws === undefined) {
             throw createError('WSP-CL', {name: 'WebsocketError', code: CLOSE_CODES.ERROR});
         }
@@ -566,28 +572,28 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
     /**
      * @param {string} commServerUrl - The URL of the WebSocket communication server that allows two
      * WebSocket clients to talk to each other.
-     * @param {string} commServerGroupName - The group name for the communication server
-     * intermediary
+     * @param {string} connectionPartnerPubKey - The Base64 format public key of the instance
+     * (owner) that we want to connect to. We encrypt it using this instance's owner's secret
+     * key. The communication server uses this instance's owner's public key to decrypt it. This
+     * proofs to the comm. server that the public key is correct. If the comm. server keeps a
+     * list of allowed public keys or not, knowing that whoever requested the connection has the
+     * corresponding secret key ensures that nobody can claim to be someone else and sent
+     * somebody else's public key.
      * @param {number} [timeout=120000] - If the promise is not resolved within this amount of
      * time it is rejected. Default is 2 minutes (2 * 60 seconds * 1,000)
      * @returns {Promise<any>}
      */
-    function connectFn(
+    function connect(
         commServerUrl: string,
-        commServerGroupName: string,
+        connectionPartnerPubKey: string,
         timeout: number = 120000
     ): Promise<void> {
         return new Promise((resolve, reject) => {
-            MessageBus.send(
-                'log',
-                'Connect to ' + commServerUrl + ', group: ' + commServerGroupName
-            );
+            MessageBus.send('log', 'Connect to ' + commServerUrl);
 
             ws = createWebSocket(commServerUrl);
 
             const sendOrig = ws.send.bind(ws);
-
-            const connectRequestId = statistics.requestsSentTotal;
 
             statistics.requestsSentTotal += 1;
 
@@ -602,7 +608,9 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
                 );
             }, timeout);
 
-            function wrappedResolve(): void {
+            // Now we are finally connected to the communication partner and not just to the
+            // communication server
+            function onConnected(): void {
                 clearTimeout(timeoutId);
                 resolve();
             }
@@ -648,13 +656,20 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
                 ws.send(
                     stringifyRequestMsg({
                         channel: 0,
-                        requestId: connectRequestId,
+                        requestId: 0,
                         type: 0, // Reserved type number for the initial registration request
-                        args: [commServerGroupName]
+                        args: [
+                            {
+                                connectionPartnerKey: Uint8ArrayToString(
+                                    encryptStringWithOwnerKey(connectionPartnerPubKey)
+                                ),
+                                publicKey: getPublicEncryptionKeyAsBase64()
+                            }
+                        ]
                     })
                 );
 
-                requests.set(connectRequestId, [wrappedResolve, wrappedReject]);
+                requests.set(0, [onConnected, wrappedReject]);
             };
 
             // The error leads to the closing of the connection, so the wsTracker promise will be
@@ -713,7 +728,7 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
                 // upon close" error message (added below). This request will already have been
                 // removed if there was no error, but we don't need to check if there was since
                 // attempting to delete a non-existing key just returns false (ignored) but works.
-                requests.delete(connectRequestId);
+                requests.delete(0);
 
                 // This is a purely internal cleanup canceling any open read and write streams
                 // and is independent of rejection of all open requests above
@@ -768,9 +783,9 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
         addService,
         removeService,
         clearServices,
-        connect: connectFn,
-        send: sendFn,
-        close: closeFn,
+        connect,
+        send,
+        close,
         stats: pubStats
     };
 }
