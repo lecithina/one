@@ -16,12 +16,19 @@ endlegend
 
 == Connection establishment ==
 
-Instance1 -> Instance1 : generate expiring QR code {pubKey1, authTag, connectionTag} (store in RAM)
-Instance1 <-> CommServer : send {connectionTag (identifies expected partner), pubKey1}
-Instance1 -> Instance2 : send {QR code} over a secure channel (in person)
-Instance2 -> CommServer : send {connectionTag, pubKey2, pubKey1}
-CommServer -> CommServer: connects them via pubKey1 + connectionTag
-
+alt public keys need to be exchanged
+    Instance1 -> Instance1 : generate expiring QR code {pubKey1, authTag, connectionTag} (store in RAM)
+    Instance1 <-> CommServer : send {connectionTag (identifies expected partner), pubKey1}
+    Instance1 -> Instance2 : send {QR code} over a secure channel (in person)
+    Instance2 -> CommServer : send {connectionTag, pubKey2, pubKey1}
+    CommServer -> CommServer: connects them via pubKey1 + connectionTag
+else keys are exchanged
+    Instance1 -> CommServer : send {pubKey2, pubKey1}
+    Instance2 -> CommServer : send {pubKey2, pubKey1}
+    CommServer -> CommServer: connects them via pubKey1 + pubKey2
+    Instance1 -> Instance1 : generate authTag, encrypt(pubKey2, authTag)
+    Instance1 -> CommServer : send {encryptedAuthTag}
+end
 == Authentication ==
 
 Instance2 -> Instance2: encrypt(privKey2, authTag)
