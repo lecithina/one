@@ -1,0 +1,42 @@
+@startuml
+title: Two people meet in real live and connect via QR-Code instances
+
+participant Instance1
+participant CommServer
+participant Instance2
+
+legend
+|= Abbreviation |= Description |
+| pubKey1 | Instance1 public Key |
+| privKey1 | Instance1 private Key |
+| pubKey2 | Instance2 public Key |
+| privKey2 | Instance2 private Key |
+| authTag | authentication Tag|
+endlegend
+
+== Connection establishment ==
+
+Instance1 -> Instance1 : generate expiring QR code {pubKey1, authTag, connectionTag} (store in RAM)
+Instance1 <-> CommServer : send {connectionTag (identifies expected partner), pubKey1}
+Instance1 -> Instance2 : send {QR code} over a secure channel (in person)
+Instance2 -> CommServer : send {connectionTag, pubKey2, pubKey1}
+CommServer -> CommServer: connects them via pubKey1 + connectionTag
+
+== Authentication ==
+
+Instance2 -> Instance2: encrypt(privKey2, authTag)
+Instance2 -> Instance1: send {encryptedAuthTag, pubKey2}
+Instance1 -> Instance1: decrypt(pubKey2, encryptedAuthTag)
+Instance1 -> Instance1: compare authTag and authTagDecrypted -> Instance1 authenticated Instance2
+
+Instance1 -> Instance1: encrypt(privKey1, authTag)
+Instance1 -> Instance2: send encryptedAuthTag
+Instance2 -> Instance2: decrypt(pubKey1, encryptedAuthTag)
+Instance2 -> Instance2: compare authTag and authTagDecrypted -> Instance2 authenticated Instance1
+
+note over Instance1, Instance2
+ Public keys are exchanged and parties are authenticated.
+ Continue with default symmetrically encrypted communication see [[https://github.com/dchest/tweetnacl-js/wiki/Examples#secretbox TweetNaCl]] documentation.
+end note
+
+@enduml
