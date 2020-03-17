@@ -32,7 +32,7 @@ Instance1 -> Instance1: compare authTag and authTagDecrypted -> Instance1 authen
 Instance1 -> Instance1: encrypt(privKey1, authTag)
 Instance1 -> Instance2: send encryptedAuthTag
 Instance2 -> Instance2: decrypt(pubKey1, encryptedAuthTag)
-Instance2 -> Instance2: compare authTag and authTagDecrypted -> Instance2 authenticated Instance1
+Instance2 -> Instance2: compare authTag and authTagDecrypted \n -> Instance2 authenticated Instance1
 
 note over Instance1, Instance2
  Public keys are exchanged and parties are authenticated.
