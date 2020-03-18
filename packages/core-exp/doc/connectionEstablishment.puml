@@ -15,7 +15,6 @@ legend
 endlegend
 
 == Connection establishment ==
-
 alt public keys need to be exchanged
     Instance1 -> Instance1 : generate expiring QR-Code {pubKey1, authTag, connectionTag} (store in RAM)
     Instance1 <-> CommServer : send {connectionTag (identifies expected partner), pubKey1}
@@ -26,27 +25,25 @@ else keys are exchanged
     Instance1 -> CommServer : send {pubKey2, pubKey1}
     Instance2 -> CommServer : send {pubKey2, pubKey1}
     CommServer -> CommServer: connects them via pubKey1 + pubKey2
-    Instance1 -> Instance1 : generate authTag, encrypt(pubKey2, authTag)
-    Instance1 -> CommServer : send {encryptedAuthTag}
 end
+
 == Authentication ==
 alt public keys need to be exchanged
 Instance2 -> Instance2: extract authTag from QR-Code
-Instance2 -> Instance2: encrypt(privKey2, authTag)
+Instance2 -> Instance2: encrypt(pubKey1,privKey2, authTag)
 Instance2 -> Instance1: send {encryptedAuthTag, pubKey2}
+
 else keys are exchanged
-Instance1 -> Instance1: encrypt(pubKey2, authTag)
-Instance1 -> Instance2: encryptedAuthTag
-Instance2 -> Instance2: decrypt(authTag
+Instance2 -> Instance2 : generate authTag, encrypt(pubKey1, privKey2, authTag)
+Instance2 -> Instance1 : send {encryptedAuthTag}
 end
 
 
-Instance1 -> Instance1: decrypt(pubKey2, encryptedAuthTag)
+Instance1 -> Instance1: decrypt(pubKey2, privKey1, encryptedAuthTag)
 Instance1 -> Instance1: compare authTag and authTagDecrypted -> Instance1 authenticated Instance2
-
-Instance1 -> Instance1: encrypt(privKey1, authTag)
+Instance1 -> Instance1: encrypt(pubKey2, privKey1, authTag)
 Instance1 -> Instance2: send encryptedAuthTag
-Instance2 -> Instance2: decrypt(pubKey1, encryptedAuthTag)
+Instance2 -> Instance2: decrypt (pubKey1, privKey2, encryptedAuthTag)
 Instance2 -> Instance2: compare authTag and authTagDecrypted \n -> Instance2 authenticated Instance1
 
 note over Instance1, Instance2
