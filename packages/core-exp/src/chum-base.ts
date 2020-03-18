@@ -123,5 +123,11 @@ export const MESSAGE_TYPES = {
     GET_BLOB: 7,
 
     // Acknowledge reception of objects (after they have been saved locally)
-    ACKNOWLEDGE: 8
+    ACKNOWLEDGE: 8,
+
+    // Authenticates two instances by exchanging their public keys.
+    AUTHENTICATION_WITH_EXCHANGING_KEYS: 9,
+
+    // Authenticates two instances when they already know each others public keys.
+    AUTHENTICATION_WITHOUT_EXCHANGING_KEYS: 10
 } as const;
