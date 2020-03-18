@@ -17,9 +17,9 @@ endlegend
 == Connection establishment ==
 
 alt public keys need to be exchanged
-    Instance1 -> Instance1 : generate expiring QR code {pubKey1, authTag, connectionTag} (store in RAM)
+    Instance1 -> Instance1 : generate expiring QR-Code {pubKey1, authTag, connectionTag} (store in RAM)
     Instance1 <-> CommServer : send {connectionTag (identifies expected partner), pubKey1}
-    Instance1 -> Instance2 : send {QR code} over a secure channel (in person)
+    Instance1 -> Instance2 : send {QR-Code} over a secure channel (in person)
     Instance2 -> CommServer : send {connectionTag, pubKey2, pubKey1}
     CommServer -> CommServer: connects them via pubKey1 + connectionTag
 else keys are exchanged
@@ -30,9 +30,17 @@ else keys are exchanged
     Instance1 -> CommServer : send {encryptedAuthTag}
 end
 == Authentication ==
-
+alt public keys need to be exchanged
+Instance2 -> Instance2: extract authTag from QR-Code
 Instance2 -> Instance2: encrypt(privKey2, authTag)
 Instance2 -> Instance1: send {encryptedAuthTag, pubKey2}
+else keys are exchanged
+Instance1 -> Instance1: encrypt(pubKey2, authTag)
+Instance1 -> Instance2: encryptedAuthTag
+Instance2 -> Instance2: decrypt(authTag
+end
+
+
 Instance1 -> Instance1: decrypt(pubKey2, encryptedAuthTag)
 Instance1 -> Instance1: compare authTag and authTagDecrypted -> Instance1 authenticated Instance2
 
