@@ -32,19 +32,28 @@ alt public keys need to be exchanged
 Instance2 -> Instance2: extract authTag from QR-Code
 Instance2 -> Instance2: encrypt(pubKey1,privKey2, authTag)
 Instance2 -> Instance1: send {encryptedAuthTag, pubKey2}
-
-else keys are exchanged
-Instance2 -> Instance2 : generate authTag, encrypt(pubKey1, privKey2, authTag)
-Instance2 -> Instance1 : send {encryptedAuthTag}
-end
-
-
 Instance1 -> Instance1: decrypt(pubKey2, privKey1, encryptedAuthTag)
 Instance1 -> Instance1: compare authTag and authTagDecrypted -> Instance1 authenticated Instance2
 Instance1 -> Instance1: encrypt(pubKey2, privKey1, authTag)
 Instance1 -> Instance2: send encryptedAuthTag
 Instance2 -> Instance2: decrypt (pubKey1, privKey2, encryptedAuthTag)
 Instance2 -> Instance2: compare authTag and authTagDecrypted \n -> Instance2 authenticated Instance1
+
+else keys are exchanged
+    group repeat for Instance1
+    Instance2 -> Instance2 : generate authTag
+    Instance2 -> Instance2 : encrypt(pubKey1, privKey2, authTag)
+    Instance2 -> Instance1 : send {encryptedAuthTag}
+    Instance1 -> Instance1: decrypt(pubKey2, privKey1, encryptedAuthTag)
+    Instance1 -> Instance1 : encrypt(pubKey2, privKey1, authTag)
+    Instance1 -> Instance2 : send {encryptedAuthTag}
+    Instance2 -> Instance2: decrypt (pubKey1, privKey2, encryptedAuthTag)
+    Instance2 -> Instance2: compare authTag and authTagDecrypted \n -> Instance2 authenticated Instance1
+    end
+end
+
+
+
 
 note over Instance1, Instance2
  Public keys are exchanged and parties are authenticated.
