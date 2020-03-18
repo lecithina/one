@@ -1,5 +1,5 @@
 @startuml
-title: Two people meet in real live and connect via QR-Code instances
+title Two people meet in real live and connect instances with QR-Code (paring information (PI))
 
 participant Instance1
 participant CommServer
@@ -7,6 +7,7 @@ participant Instance2
 
 legend
 |= Abbreviation |= Description |
+| PI | Pairing information |
 | pubKey1 | Instance1 public Key |
 | privKey1 | Instance1 private Key |
 | pubKey2 | Instance2 public Key |
@@ -16,9 +17,9 @@ endlegend
 
 == Connection establishment ==
 alt public keys need to be exchanged
-    Instance1 -> Instance1 : generate expiring QR-Code {pubKey1, authTag, connectionTag} (store in RAM)
+    Instance1 -> Instance1 : generate expiring PI {pubKey1, authTag, connectionTag} (store in RAM)
     Instance1 <-> CommServer : send {connectionTag (identifies expected partner), pubKey1}
-    Instance1 -> Instance2 : send {QR-Code} over a secure channel (in person)
+    Instance1 -> Instance2 : send {PI} over a secure channel (e.g. QR-Code in person)
     Instance2 -> CommServer : send {connectionTag, pubKey2, pubKey1}
     CommServer -> CommServer: connects them via pubKey1 + connectionTag
 else keys are exchanged
@@ -29,8 +30,9 @@ end
 
 == Authentication ==
 alt public keys need to be exchanged
-Instance2 -> Instance2: extract authTag from QR-Code
+Instance2 -> Instance2: extract authTag from PI
 Instance2 -> Instance2: encrypt(pubKey1,privKey2, authTag)
+note left: encrytion uses **nonce**s and they are send with the messages
 Instance2 -> Instance1: send {encryptedAuthTag, pubKey2}
 Instance1 -> Instance1: decrypt(pubKey2, privKey1, encryptedAuthTag)
 Instance1 -> Instance1: compare authTag and authTagDecrypted -> Instance1 authenticated Instance2
