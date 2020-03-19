@@ -38,7 +38,7 @@ const MESSAGE_TYPES = {
     AUTHENTICATION_WITHOUT_EXCHANGING_KEYS: 10
 };
 
-interface PairingInformation {
+export interface PairingInformation {
     authenticationTag: string;
     publicKeyLocal: string;
     publicKeyRemote: string;
@@ -53,7 +53,7 @@ const isValidFor = 60000; // 1 minute
 /**
  * @returns {Promise<PairingInformation>}
  */
-export async function genareteFirstPairingInformation(): Promise<PairingInformation> {
+export async function generateFirstPairingInformation(): Promise<PairingInformation> {
     const pairingInformation = {
         authenticationTag: await createRandomString(),
         publicKeyRemote: await createRandomString(),
@@ -72,7 +72,7 @@ export async function genareteFirstPairingInformation(): Promise<PairingInformat
  * @param {SHA256IdHash<Person>} partnerIdHash
  * @returns {Promise<PairingInformation>}
  */
-export async function generatePairingInformationFor(
+export async function generateNextPairingInformation(
     partnerIdHash: SHA256IdHash<Person>
 ): Promise<PairingInformation> {
     const partnerKeyLink = await getAllValues(partnerIdHash, true, 'Keys');
@@ -119,7 +119,8 @@ let webSocketObject: WebsocketPromisifierAPI;
 export async function connect(url: string, pairingInformation: PairingInformation): Promise<void> {
     const valid = validateInvitation(pairingInformation.publicKeyRemote);
 
-    if (!valid) {
+    if (valid) {
+        console.log('VALID:', valid);
         throw createError('INVALID-PAIRING-INFORMATION');
     }
 
@@ -131,7 +132,12 @@ export async function connect(url: string, pairingInformation: PairingInformatio
 
     // send just partner public key because in web socket connect function is being taken my
     // public key and with both keys is being open the connection
-    await webSocketObject.connect(url, pairingInformation.publicKeyRemote);
+    await webSocketObject.connect(
+        url,
+        pairingInformation.publicKeyRemote,
+        120000,
+        pairingInformation.publicKeyLocal
+    );
 }
 
 /**
