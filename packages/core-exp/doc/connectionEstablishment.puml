@@ -20,7 +20,7 @@ alt public keys need to be exchanged
     Instance1 -> Instance1 : generate expiring PI {pubKey1, authTag, connectionTag} (store in RAM)
     Instance1 <-> CommServer : send {connectionTag (identifies expected partner), pubKey1}
     Instance1 -> Instance2 : send {PI} over a secure channel (e.g. QR-Code in person)
-    Instance2 -> CommServer : send {connectionTag, pubKey2, pubKey1}
+    Instance2 -> CommServer : send {connectionTag, pubKey1}
     CommServer -> CommServer: connects them via pubKey1 + connectionTag
 else keys are exchanged
     Instance1 -> CommServer : send {pubKey2, pubKey1}
