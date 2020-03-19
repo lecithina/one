@@ -11,6 +11,7 @@
  *
  * @module
  */
+import {Person, SHA256IdHash} from '@OneCoreTypes';
 import {toByteArray} from 'base64-js';
 import {
     decryptWithInstancePublicKey,
@@ -36,25 +37,25 @@ const MESSAGE_TYPES = {
 };
 
 interface PairingInformation {
-    instancePublicKey: string;
     authenticationTag: string;
-    connectionTag: string;
+    publicKeyLocal: string;
+    publicKeyRemote: string;
 }
 
 const pairingInformations = new Map<
-    PairingInformation['connectionTag'],
+    PairingInformation['publicKeyRemote'],
     {pairingInformation: PairingInformation; creationTimestamp: number}
 >();
 const isValidFor = 60000; // 1 minute
 
-async function generateInvitation(): Promise<PairingInformation> {
+async function genareteFirstPairingInformation(): Promise<PairingInformation> {
     const pairingInformation = {
         authenticationTag: await createRandomString(),
-        connectionTag: await createRandomString(),
-        instancePublicKey: getPublicInstanceEncryptionKeyAsBase64()
+        publicKeyRemote: await createRandomString(),
+        publicKeyLocal: getPublicInstanceEncryptionKeyAsBase64()
     };
 
-    pairingInformations.set(pairingInformation.connectionTag, {
+    pairingInformations.set(pairingInformation.publicKeyRemote, {
         pairingInformation,
         creationTimestamp: Date.now()
     });
@@ -62,7 +63,22 @@ async function generateInvitation(): Promise<PairingInformation> {
     return pairingInformation;
 }
 
-function validateInvitation(id: PairingInformation['connectionTag']): boolean {
+async function generatePairingInformationFor(partnerIdHash: SHA256IdHash<Person>) {
+    const pairingInformation = {
+        authenticationTag: await createRandomString(),
+        publicKeyRemote: getPublicInstanceEncryptionKeyAsBase64(), // todo use get keys with partner id hash
+        publicKeyLocal: getPublicInstanceEncryptionKeyAsBase64()
+    };
+
+    pairingInformations.set(pairingInformation.publicKeyRemote, {
+        pairingInformation,
+        creationTimestamp: Date.now()
+    });
+
+    return pairingInformation;
+}
+
+function validateInvitation(id: PairingInformation['publicKeyRemote']): boolean {
     const pairingInformation = pairingInformations.get(id);
 
     let isValid;
@@ -89,8 +105,8 @@ export type AuthenticateFn = () => Uint8Array | undefined;
  * @returns {Promise<void>}
  */
 export async function connect(url: string): Promise<void> {
-    const pairingInformation = await generateInvitation();
-    const valid = validateInvitation(pairingInformation.connectionTag);
+    const pairingInformation = await genareteFirstPairingInformation();
+    const valid = validateInvitation(pairingInformation.publicKeyRemote);
 
     if (valid) {
         // TODO: if invitation is valid, accept the connection the url given as parameter is the
@@ -124,7 +140,7 @@ export async function connect(url: string): Promise<void> {
         authServiceFnErrorWrapper(
             authenticateInstanceWithExchangingPublicKeys(
                 encryptedAuthTag,
-                pairingInformation.instancePublicKey,
+                pairingInformation.publicKeyLocal,
                 pairingInformation.authenticationTag
             )
         )
@@ -135,11 +151,11 @@ export async function connect(url: string): Promise<void> {
         authServiceFnErrorWrapper(
             authenticateInstanceWithoutExchangingPublicKeys(
                 encryptedAuthTag,
-                pairingInformation.instancePublicKey
+                pairingInformation.publicKeyLocal
             )
         )
     );
-    await webSocketObject.connect(url, pairingInformation.connectionTag);
+    await webSocketObject.connect(url, pairingInformation.publicKeyRemote);
 }
 
 function authenticateInstanceWithExchangingPublicKeys(
