@@ -13,18 +13,20 @@
  */
 import {Person, SHA256IdHash} from '@OneCoreTypes';
 import {toByteArray} from 'base64-js';
+import {createError} from './errors';
 import {
     decryptWithInstancePublicKey,
     encryptWithInstancePublicKey,
-    getPublicEncryptionKeyAsUint8Array,
     getPublicInstanceEncryptionKeyAsBase64,
     Uint8ArrayToString
 } from './instance-crypto';
+import {getAllValues} from './reverse-map-query';
 import {WriteStorageApi} from './storage';
+import {getObjectWithType} from './storage-unversioned-objects';
 import {createRandomString} from './system/crypto-helpers';
 import {createRethrowingAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise} from './util/promise';
-import {createWebsocketPromisifier} from './websocket-promisifier';
+import {createWebsocketPromisifier, WebsocketPromisifierAPI} from './websocket-promisifier';
 import * as StorageStreams from '../lib/system/storage-streams';
 
 // This values need to be different from the ones from chum-base.
@@ -48,7 +50,10 @@ const pairingInformations = new Map<
 >();
 const isValidFor = 60000; // 1 minute
 
-async function genareteFirstPairingInformation(): Promise<PairingInformation> {
+/**
+ * @returns {Promise<PairingInformation>}
+ */
+export async function genareteFirstPairingInformation(): Promise<PairingInformation> {
     const pairingInformation = {
         authenticationTag: await createRandomString(),
         publicKeyRemote: await createRandomString(),
@@ -63,10 +68,18 @@ async function genareteFirstPairingInformation(): Promise<PairingInformation> {
     return pairingInformation;
 }
 
-async function generatePairingInformationFor(partnerIdHash: SHA256IdHash<Person>) {
+/**
+ * @param {SHA256IdHash<Person>} partnerIdHash
+ * @returns {Promise<PairingInformation>}
+ */
+export async function generatePairingInformationFor(
+    partnerIdHash: SHA256IdHash<Person>
+): Promise<PairingInformation> {
+    const partnerKeyLink = await getAllValues(partnerIdHash, true, 'Keys');
+    const partnereKeys = await getObjectWithType(partnerKeyLink[0].toHash, 'Keys');
     const pairingInformation = {
         authenticationTag: await createRandomString(),
-        publicKeyRemote: getPublicInstanceEncryptionKeyAsBase64(), // todo use get keys with partner id hash
+        publicKeyRemote: partnereKeys.publicKey,
         publicKeyLocal: getPublicInstanceEncryptionKeyAsBase64()
     };
 
@@ -96,29 +109,42 @@ function validateInvitation(id: PairingInformation['publicKeyRemote']): boolean 
 
 export type AuthenticateFn = () => Uint8Array | undefined;
 
+let webSocketObject: WebsocketPromisifierAPI;
+
 /**
- * Gets the url for now and then it calls the generateInvitation,
- * then it uses the websocket promisifier.
- * Import the message obj and use web socket and rewrite the onopen function
- * if we use the web socket we have the message id.
  * @param {string} url
+ * @param {PairingInformation} pairingInformation
  * @returns {Promise<void>}
  */
-export async function connect(url: string): Promise<void> {
-    const pairingInformation = await genareteFirstPairingInformation();
+export async function connect(url: string, pairingInformation: PairingInformation): Promise<void> {
     const valid = validateInvitation(pairingInformation.publicKeyRemote);
 
-    if (valid) {
-        // TODO: if invitation is valid, accept the connection the url given as parameter is the
-        //  communication server url
+    if (!valid) {
+        throw createError('INVALID-PAIRING-INFORMATION');
     }
 
     const fakeWritestorageApiObj = {
         createFileWriteStream: StorageStreams.createFileWriteStream
     } as WriteStorageApi;
 
-    const webSocketObject = createWebsocketPromisifier(fakeWritestorageApiObj);
+    webSocketObject = createWebsocketPromisifier(fakeWritestorageApiObj);
 
+    // send just partner public key because in web socket connect function is being taken my
+    // public key and with both keys is being open the connection
+    await webSocketObject.connect(url, pairingInformation.publicKeyRemote);
+}
+
+/**
+ * @param {PairingInformation} pairingInformation
+ * @param {Uint8Array} encryptedAuthTag
+ * @param {string} otherInstancePubKey
+ * @returns {void}
+ */
+export function authenticate(
+    pairingInformation: PairingInformation,
+    encryptedAuthTag: Uint8Array,
+    otherInstancePubKey?: string
+): void {
     // Tracks the results of the authentication service function called by the remote instance.
     // The authentication either ends in failure or with an encrypted message.
     const authenticationTracker = createTrackingPromise<Uint8Array>();
@@ -131,16 +157,13 @@ export async function connect(url: string): Promise<void> {
         authenticationTracker.reject
     );
 
-    // TODO: from where do I receive the encrypted authentication tag?
-    const encryptedAuthTag = getPublicEncryptionKeyAsUint8Array();
-
     webSocketObject.addService(
         9,
         MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
         authServiceFnErrorWrapper(
             authenticateInstanceWithExchangingPublicKeys(
                 encryptedAuthTag,
-                pairingInformation.publicKeyLocal,
+                otherInstancePubKey ? otherInstancePubKey : pairingInformation.publicKeyRemote,
                 pairingInformation.authenticationTag
             )
         )
@@ -151,11 +174,10 @@ export async function connect(url: string): Promise<void> {
         authServiceFnErrorWrapper(
             authenticateInstanceWithoutExchangingPublicKeys(
                 encryptedAuthTag,
-                pairingInformation.publicKeyLocal
+                otherInstancePubKey ? otherInstancePubKey : pairingInformation.publicKeyRemote
             )
         )
     );
-    await webSocketObject.connect(url, pairingInformation.publicKeyRemote);
 }
 
 function authenticateInstanceWithExchangingPublicKeys(
