@@ -58,7 +58,8 @@ export interface WebsocketPromisifierAPI {
     connect: (
         commServerUrl: string,
         connectionPartnerPubKey: string,
-        timeout?: number
+        timeout?: number,
+        currentInstancePubKey?: string
     ) => Promise<void>;
     send: (type: number, ...args: readonly unknown[]) => Promise<unknown>;
     close: () => void;
@@ -577,12 +578,15 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
      * somebody else's public key.
      * @param {number} [timeout=120000] - If the promise is not resolved within this amount of
      * time it is rejected. Default is 2 minutes (2 * 60 seconds * 1,000)
+     * @param {string} currentInstancePubKey - The public key of the current instance used for
+     * creating a specific communication group when the saved instance public key is not enough.
      * @returns {Promise<any>}
      */
     function connect(
         commServerUrl: string,
         connectionPartnerPubKey: string,
-        timeout: number = 120000
+        timeout: number = 120000,
+        currentInstancePubKey?: string
     ): Promise<void> {
         return new Promise((resolve, reject) => {
             MessageBus.send('log', 'Connect to ' + commServerUrl);
@@ -657,7 +661,9 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
                         args: [
                             {
                                 connectionPartnerKey: connectionPartnerPubKey,
-                                publicKey: getPublicInstanceEncryptionKeyAsBase64()
+                                publicKey: currentInstancePubKey
+                                    ? currentInstancePubKey
+                                    : getPublicInstanceEncryptionKeyAsBase64()
                             }
                         ]
                     })
