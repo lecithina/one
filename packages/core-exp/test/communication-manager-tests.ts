@@ -1,20 +1,11 @@
-import {toByteArray} from 'base64-js';
 import * as Logger from '../lib/logger';
-import {
-    connect,
-    generateFirstPairingInformation,
-    generateNextPairingInformation,
-    PairingInformation
-} from '../lib/communication-manager';
 import {closeInstance, initInstance} from '../lib/instance';
 import {calculateIdHashOfObj} from '../lib/util/object';
 import {
-    encryptWithInstancePublicKey,
-    getPublicInstanceEncryptionKeyAsBase64,
-    decryptWithInstancePublicKey
-} from '../lib/instance-crypto';
-import {expect} from 'chai';
-import {createRandomString} from '../lib/system/crypto-helpers';
+    CommunicationManagerAPI,
+    createCommunicationManager,
+    PairingInformation
+} from '../lib/communication-manager';
 
 Logger.start({includeInstanceName: true});
 
@@ -32,7 +23,11 @@ describe('Establish a connection between two instances using web sockets', funct
         directory: 'OneStorage'
     };
     const commServerUrl = 'ws://localhost:8000/';
-    let firstGeneratedPairingInformation: PairingInformation;
+
+    let communicationManager1: CommunicationManagerAPI;
+    let communicationManager2: CommunicationManagerAPI;
+
+    let firstGeneratedParingInformation: PairingInformation;
     let nextGeneratedPairingInformation: PairingInformation;
 
     /*
@@ -41,13 +36,13 @@ describe('Establish a connection between two instances using web sockets', funct
     before(async () => {
         // initialise Instance1
         await initInstance(instance1Options);
-
+        communicationManager1 = createCommunicationManager();
         // close Instance1
         closeInstance();
 
         // initialise Instance2
         await initInstance(instance2Options);
-
+        communicationManager2 = createCommunicationManager();
         // close Instance2
         closeInstance();
     });
@@ -70,18 +65,15 @@ describe('Establish a connection between two instances using web sockets', funct
         // initialise Instance1
         await initInstance(instance1Options);
 
-        firstGeneratedPairingInformation = await generateFirstPairingInformation();
+        firstGeneratedParingInformation = await communicationManager1.generateFirstPairingInformation();
 
-        await connect(commServerUrl, firstGeneratedPairingInformation);
-
+        await communicationManager1.connect(commServerUrl, firstGeneratedParingInformation);
         closeInstance();
 
         // we assume that the pairing information were sent from Instance1 to Instance2 via QR code
         // initialise Instance2
         await initInstance(instance2Options);
-
-        await connect(commServerUrl, firstGeneratedPairingInformation);
-
+        await communicationManager2.connect(commServerUrl, firstGeneratedParingInformation);
         closeInstance();
 
         // TODO: tests if the connection between the two instances is being established - sends
@@ -106,13 +98,13 @@ describe('Establish a connection between two instances using web sockets', funct
         // initialise Instance1
         await initInstance(instance1Options);
 
-        const otherPersonIdHash = await calculateIdHashOfObj({
-            type: 'Person',
-            email: instance2Options.email
-        });
-        nextGeneratedPairingInformation = await generateNextPairingInformation(otherPersonIdHash);
+        // TODO: calculate id has of second instance
+        const otherInstanceIdHash = await calculateIdHashOfObj({});
+        nextGeneratedPairingInformation = await communicationManager1.generateNextPairingInformation(
+            otherInstanceIdHash
+        );
 
-        await connect(commServerUrl, nextGeneratedPairingInformation);
+        await communicationManager1.connect(commServerUrl, nextGeneratedPairingInformation);
 
         closeInstance();
 
@@ -120,7 +112,7 @@ describe('Establish a connection between two instances using web sockets', funct
         // initialise Instance2
         await initInstance(instance2Options);
 
-        await connect(commServerUrl, nextGeneratedPairingInformation);
+        await communicationManager2.connect(commServerUrl, nextGeneratedPairingInformation);
 
         closeInstance();
 
@@ -156,25 +148,12 @@ describe('Establish a connection between two instances using web sockets', funct
         // initialise Instance2
         await initInstance(instance2Options);
 
-        const encryptedAuthTag = encryptWithInstancePublicKey(
-            toByteArray(firstGeneratedPairingInformation.publicKeyLocal),
-            toByteArray(firstGeneratedPairingInformation.authenticationTag)
-        );
-
-        const instance2PubKey = toByteArray(getPublicInstanceEncryptionKeyAsBase64());
-
         closeInstance();
 
         // initialise Instance1
         await initInstance(instance1Options);
 
-        const decryptedAuthTag = decryptWithInstancePublicKey(instance2PubKey, encryptedAuthTag);
-        const arrayAuthTag = toByteArray(firstGeneratedPairingInformation.authenticationTag);
-
         closeInstance();
-
-        expect(decryptedAuthTag).to.be.not.null;
-        expect(decryptedAuthTag).to.deep.equal(arrayAuthTag);
     });
     /*
      * authentication for the cases when the public keys of the instances don't need to
@@ -203,39 +182,16 @@ describe('Establish a connection between two instances using web sockets', funct
         // initialise Instance2
         await initInstance(instance2Options);
 
-        const authenticationTag = toByteArray(await createRandomString());
-        const encryptedAuthTagInstance2 = encryptWithInstancePublicKey(
-            toByteArray(nextGeneratedPairingInformation.publicKeyLocal),
-            authenticationTag
-        );
-
         closeInstance();
 
         // initialise Instance1
         await initInstance(instance1Options);
-
-        const decryptedAuthTagInstance1 = decryptWithInstancePublicKey(
-            toByteArray(nextGeneratedPairingInformation.publicKeyRemote),
-            encryptedAuthTagInstance2
-        );
-        const encryptedAuthTagInstance1 = encryptWithInstancePublicKey(
-            toByteArray(nextGeneratedPairingInformation.publicKeyRemote),
-            decryptedAuthTagInstance1
-        );
 
         closeInstance();
 
         // initialise Instance2
         await initInstance(instance2Options);
 
-        const decryptedAuthTagInstance2 = decryptWithInstancePublicKey(
-            toByteArray(nextGeneratedPairingInformation.publicKeyLocal),
-            encryptedAuthTagInstance1
-        );
-
         closeInstance();
-
-        expect(decryptedAuthTagInstance2).to.be.not.null;
-        expect(decryptedAuthTagInstance2).to.deep.equal(authenticationTag);
     });
 });
