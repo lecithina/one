@@ -182,7 +182,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
 
         const valid = validateInvitation(pairingInformation.publicKeyRemote);
 
-        if (!valid) {
+        if (valid) {
             throw createError('INVALID-PAIRING-INFORMATION');
         }
 
