@@ -60,11 +60,11 @@ export interface PairingInformation {
 
 // The exported interface for the communication manager.
 export interface CommunicationManagerAPI {
-    generateFirstPairingInformation: () => Promise<void>;
+    generateFirstPairingInformation: () => Promise<PairingInformation>;
     generateNextPairingInformation: (
         partnerInstanceIdHash: SHA256IdHash<Instance>
-    ) => Promise<void>;
-    connect: (url: string) => Promise<void>;
+    ) => Promise<PairingInformation>;
+    connect: (url: string, pairingInformation: PairingInformation) => Promise<void>;
     addAuthentication: () => void;
     firtsAuthentication: (
         encryptedAuthenticationTag: Uint8Array,
@@ -90,15 +90,15 @@ export function createCommunicationManager(): CommunicationManagerAPI {
     const isValidFor = 60000; // 1 minute
 
     let webSocketObject: WebsocketPromisifierAPI;
-    let pairingInformation: PairingInformation;
+    let pairingInformationObject: PairingInformation;
 
     /**
      * Generates the pairing information for the first connection, when the instances don't know any
      * information about each other.
      * @returns {Promise<PairingInformation>}
      */
-    async function generateFirstPairingInformation(): Promise<void> {
-        pairingInformation = {
+    async function generateFirstPairingInformation(): Promise<PairingInformation> {
+        const pairingInformation = {
             authenticationTag: await createRandomString(),
             publicKeyRemote: await createRandomString(),
             publicKeyLocal: getPublicInstanceEncryptionKeyAsBase64()
@@ -108,6 +108,8 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             pairingInformation,
             creationTimestamp: Date.now()
         });
+
+        return pairingInformation;
     }
 
     /**
@@ -118,13 +120,13 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      */
     async function generateNextPairingInformation(
         partnerInstanceIdHash: SHA256IdHash<Instance>
-    ): Promise<void> {
+    ): Promise<PairingInformation> {
         const partnerInstanceKeyLink = await getAllValues(partnerInstanceIdHash, true, 'Keys');
         const partnerInstanceKeys = await getObjectWithType(
             partnerInstanceKeyLink[0].toHash,
             'Keys'
         );
-        pairingInformation = {
+        const pairingInformation = {
             authenticationTag: await createRandomString(),
             publicKeyRemote: partnerInstanceKeys.publicKey,
             publicKeyLocal: getPublicInstanceEncryptionKeyAsBase64()
@@ -134,6 +136,8 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             pairingInformation,
             creationTimestamp: Date.now()
         });
+
+        return pairingInformation;
     }
 
     /**
@@ -165,14 +169,17 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * throw. If the paring information is valid, then a web socket is being initialised and the
      * connection is started.
      * @param {string} url
+     * @param {PairingInformation} pairingInformation
      * @returns {Promise<void>}
      */
-    async function connect(url: string): Promise<void> {
+    async function connect(url: string, pairingInformation: PairingInformation): Promise<void> {
         const valid = validateInvitation(pairingInformation.publicKeyRemote);
 
         if (!valid) {
             throw createError('INVALID-PAIRING-INFORMATION');
         }
+
+        pairingInformationObject = pairingInformation;
 
         const minimalWritestorageApiObj = {
             createFileWriteStream: StorageStreams.createFileWriteStream
@@ -228,8 +235,8 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         ) {
             const senderPublicKey = otherInstancePubKey
                 ? otherInstancePubKey
-                : pairingInformation.publicKeyRemote;
-            const authenticationTag = pairingInformation.authenticationTag;
+                : pairingInformationObject.publicKeyRemote;
+            const authenticationTag = pairingInformationObject.authenticationTag;
             const otherInstancePublicKeyAsUint8Array = toByteArray(senderPublicKey);
             // decrypt the authentication tag
             const decryptedMessage = Uint8ArrayToString(
@@ -260,7 +267,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         ) {
             const senderPublicKey = otherInstancePubKey
                 ? otherInstancePubKey
-                : pairingInformation.publicKeyRemote;
+                : pairingInformationObject.publicKeyRemote;
             const otherInstancePublicKeyAsUint8Array = toByteArray(senderPublicKey);
             // decrypt the authentication tag
             const decryptedMessage = Uint8ArrayToString(
