@@ -11,7 +11,7 @@
  *
  * @module
  */
-import {Person, SHA256IdHash} from '@OneCoreTypes';
+import {Instance, SHA256IdHash} from '@OneCoreTypes';
 import {toByteArray} from 'base64-js';
 import {createError} from './errors';
 import {
@@ -38,201 +38,287 @@ const MESSAGE_TYPES = {
     AUTHENTICATION_WITHOUT_EXCHANGING_KEYS: 10
 };
 
+// Type of the function called for AUTHENTICATION_WITH_EXCHANGING_KEYS messages.
+export type FirstAuthenticateFn = (
+    encryptedAuthenticationTag: Uint8Array,
+    senderPublicKey: string,
+    authenticationTag: string
+) => Uint8Array | undefined;
+
+// Type of the function called for AUTHENTICATION_WITHOUT_EXCHANGING_KEYS messages.
+export type NextAuthenticateFn = (
+    encryptedAuthenticationTag: Uint8Array,
+    senderPublicKey: string
+) => Uint8Array | undefined;
+
+// The information needed to establish a connection.
 export interface PairingInformation {
     authenticationTag: string;
     publicKeyLocal: string;
     publicKeyRemote: string;
 }
 
-const pairingInformations = new Map<
-    PairingInformation['publicKeyRemote'],
-    {pairingInformation: PairingInformation; creationTimestamp: number}
->();
-const isValidFor = 60000; // 1 minute
-
-/**
- * @returns {Promise<PairingInformation>}
- */
-export async function generateFirstPairingInformation(): Promise<PairingInformation> {
-    const pairingInformation = {
-        authenticationTag: await createRandomString(),
-        publicKeyRemote: await createRandomString(),
-        publicKeyLocal: getPublicInstanceEncryptionKeyAsBase64()
-    };
-
-    pairingInformations.set(pairingInformation.publicKeyRemote, {
-        pairingInformation,
-        creationTimestamp: Date.now()
-    });
-
-    return pairingInformation;
+// The exported interface for the communication manager.
+export interface CommunicationManagerAPI {
+    generateFirstPairingInformation: () => Promise<void>;
+    generateNextPairingInformation: (
+        partnerInstanceIdHash: SHA256IdHash<Instance>
+    ) => Promise<void>;
+    connect: (url: string) => Promise<void>;
+    addAuthentication: () => void;
+    firtsAuthentication: (
+        encryptedAuthenticationTag: Uint8Array,
+        otherInstancePubKey: string
+    ) => Promise<void>;
+    nextAuthentication: (
+        encryptedAuthenticationTag: Uint8Array,
+        otherInstancePubKey: string
+    ) => Promise<void>;
 }
 
 /**
- * @param {SHA256IdHash<Person>} partnerIdHash
- * @returns {Promise<PairingInformation>}
+ * Generates a communication manager object which will have the connection and authentication
+ * functions integrated.
+ * @returns {CommunicationManagerAPI}
  */
-export async function generateNextPairingInformation(
-    partnerIdHash: SHA256IdHash<Person>
-): Promise<PairingInformation> {
-    const partnerKeyLink = await getAllValues(partnerIdHash, true, 'Keys');
-    const partnereKeys = await getObjectWithType(partnerKeyLink[0].toHash, 'Keys');
-    const pairingInformation = {
-        authenticationTag: await createRandomString(),
-        publicKeyRemote: partnereKeys.publicKey,
-        publicKeyLocal: getPublicInstanceEncryptionKeyAsBase64()
-    };
+export function createCommunicationManager(): CommunicationManagerAPI {
+    const pairingInformations = new Map<
+        PairingInformation['publicKeyRemote'],
+        {pairingInformation: PairingInformation; creationTimestamp: number}
+    >();
 
-    pairingInformations.set(pairingInformation.publicKeyRemote, {
-        pairingInformation,
-        creationTimestamp: Date.now()
-    });
+    const isValidFor = 60000; // 1 minute
 
-    return pairingInformation;
-}
+    let webSocketObject: WebsocketPromisifierAPI;
+    let pairingInformation: PairingInformation;
 
-function validateInvitation(id: PairingInformation['publicKeyRemote']): boolean {
-    const pairingInformation = pairingInformations.get(id);
+    /**
+     * Generates the pairing information for the first connection, when the instances don't know any
+     * information about each other.
+     * @returns {Promise<PairingInformation>}
+     */
+    async function generateFirstPairingInformation(): Promise<void> {
+        pairingInformation = {
+            authenticationTag: await createRandomString(),
+            publicKeyRemote: await createRandomString(),
+            publicKeyLocal: getPublicInstanceEncryptionKeyAsBase64()
+        };
 
-    let isValid;
+        pairingInformations.set(pairingInformation.publicKeyRemote, {
+            pairingInformation,
+            creationTimestamp: Date.now()
+        });
+    }
 
-    if (pairingInformation) {
-        isValid = pairingInformation.creationTimestamp <= Date.now() - isValidFor;
+    /**
+     * Generates the pairing information for the next connection, when the instances already know
+     * the public key of the instance with who they want to communicate.
+     * @param {SHA256IdHash<Person>} partnerInstanceIdHash
+     * @returns {Promise<PairingInformation>}
+     */
+    async function generateNextPairingInformation(
+        partnerInstanceIdHash: SHA256IdHash<Instance>
+    ): Promise<void> {
+        const partnerInstanceKeyLink = await getAllValues(partnerInstanceIdHash, true, 'Keys');
+        const partnerInstanceKeys = await getObjectWithType(
+            partnerInstanceKeyLink[0].toHash,
+            'Keys'
+        );
+        pairingInformation = {
+            authenticationTag: await createRandomString(),
+            publicKeyRemote: partnerInstanceKeys.publicKey,
+            publicKeyLocal: getPublicInstanceEncryptionKeyAsBase64()
+        };
 
-        if (isValid) {
-            pairingInformations.delete(id);
+        pairingInformations.set(pairingInformation.publicKeyRemote, {
+            pairingInformation,
+            creationTimestamp: Date.now()
+        });
+    }
+
+    /**
+     * Verifies if the paring information received as argument is valid or not. If the paring
+     *  information was generated for more than one minute (the default validity time) then it is no
+     *  longer valid and an other pairing information needs to be generated before establishing the
+     *  connection.
+     *  @param {PairingInformation} id
+     *  @returns {boolean}
+     */
+    function validateInvitation(id: PairingInformation['publicKeyRemote']): boolean {
+        const thisPairingInformation = pairingInformations.get(id);
+
+        let isValid;
+
+        if (thisPairingInformation) {
+            isValid = thisPairingInformation.creationTimestamp <= Date.now() - isValidFor;
+
+            if (isValid) {
+                pairingInformations.delete(id);
+            }
         }
+
+        return !!isValid;
     }
 
-    return !!isValid;
-}
+    /**
+     * First verifies if the existing paring information is still valid, if not a error is being
+     * throw. If the paring information is valid, then a web socket is being initialised and the
+     * connection is started.
+     * @param {string} url
+     * @returns {Promise<void>}
+     */
+    async function connect(url: string): Promise<void> {
+        const valid = validateInvitation(pairingInformation.publicKeyRemote);
 
-export type AuthenticateFn = () => Uint8Array | undefined;
+        if (!valid) {
+            throw createError('INVALID-PAIRING-INFORMATION');
+        }
 
-let webSocketObject: WebsocketPromisifierAPI;
+        const minimalWritestorageApiObj = {
+            createFileWriteStream: StorageStreams.createFileWriteStream
+        } as WriteStorageApi;
 
-/**
- * @param {string} url
- * @param {PairingInformation} pairingInformation
- * @returns {Promise<void>}
- */
-export async function connect(url: string, pairingInformation: PairingInformation): Promise<void> {
-    const valid = validateInvitation(pairingInformation.publicKeyRemote);
+        webSocketObject = createWebsocketPromisifier(minimalWritestorageApiObj);
 
-    if (valid) {
-        console.log('VALID:', valid);
-        throw createError('INVALID-PAIRING-INFORMATION');
+        // send just partner public key because in web socket connect function is being taken my
+        // public key and with both keys is being open the connection
+        await webSocketObject.connect(
+            url,
+            pairingInformation.publicKeyRemote,
+            120000,
+            pairingInformation.publicKeyLocal
+        );
     }
 
-    const fakeWritestorageApiObj = {
-        createFileWriteStream: StorageStreams.createFileWriteStream
-    } as WriteStorageApi;
+    /**
+     * This function adds the services specific for the two authentication cases: when the
+     * instances don't know any information about each others and when the instances already
+     * know the public key oth the other instance because they were connected in the past.
+     */
+    function addAuthentication(): void {
+        // Tracks the results of the authentication service function called by the remote instance.
+        // The authentication either ends in failure or with an encrypted message.
+        const authenticationTracker = createTrackingPromise<Uint8Array>();
 
-    webSocketObject = createWebsocketPromisifier(fakeWritestorageApiObj);
-
-    // send just partner public key because in web socket connect function is being taken my
-    // public key and with both keys is being open the connection
-    await webSocketObject.connect(
-        url,
-        pairingInformation.publicKeyRemote,
-        120000,
-        pairingInformation.publicKeyLocal
-    );
-}
-
-/**
- * @param {PairingInformation} pairingInformation
- * @param {Uint8Array} encryptedAuthTag
- * @param {string} otherInstancePubKey
- * @returns {void}
- */
-export function authenticate(
-    pairingInformation: PairingInformation,
-    encryptedAuthTag: Uint8Array,
-    otherInstancePubKey?: string
-): void {
-    // Tracks the results of the authentication service function called by the remote instance.
-    // The authentication either ends in failure or with an encrypted message.
-    const authenticationTracker = createTrackingPromise<Uint8Array>();
-
-    // Create an exception-intercepting wrapper function for functions we manage but that
-    // are invoked by the remote instance through the websocket-promisifier connection. The
-    // actual caller only gets a generic error message, the place where the error must be
-    // handled is here, however.
-    const authServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
-        authenticationTracker.reject
-    );
-
-    webSocketObject.addService(
-        9,
-        MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
-        authServiceFnErrorWrapper(
-            authenticateInstanceWithExchangingPublicKeys(
-                encryptedAuthTag,
-                otherInstancePubKey ? otherInstancePubKey : pairingInformation.publicKeyRemote,
-                pairingInformation.authenticationTag
-            )
-        )
-    );
-    webSocketObject.addService(
-        10,
-        MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS,
-        authServiceFnErrorWrapper(
-            authenticateInstanceWithoutExchangingPublicKeys(
-                encryptedAuthTag,
-                otherInstancePubKey ? otherInstancePubKey : pairingInformation.publicKeyRemote
-            )
-        )
-    );
-}
-
-function authenticateInstanceWithExchangingPublicKeys(
-    encryptedAuthenticationTag: Uint8Array,
-    senderPublicKey: string,
-    authenticationTag: string
-): AuthenticateFn {
-    return function AuthenticateFn() {
-        const otherInstancePublicKeyAsUint8Array = toByteArray(senderPublicKey);
-        // decrypt the authentication tag
-        const decryptedMessage = Uint8ArrayToString(
-            decryptWithInstancePublicKey(
-                otherInstancePublicKeyAsUint8Array,
-                encryptedAuthenticationTag
-            )
+        // Create an exception-intercepting wrapper function for functions we manage but that
+        // are invoked by the remote instance through the websocket-promisifier connection. The
+        // actual caller only gets a generic error message, the place where the error must be
+        // handled is here, however.
+        const authServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            authenticationTracker.reject
         );
 
-        // compare the decrypted authentication tag with the already known authentication tag
-        if (decryptedMessage === authenticationTag) {
-            // encrypt the authentication tag with the other instance public key in order for
-            // the other instance to authenticate my instance
+        webSocketObject.addService(
+            9,
+            MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
+            authServiceFnErrorWrapper(authenticateInstanceWithExchangingPublicKeys())
+        );
+
+        webSocketObject.addService(
+            10,
+            MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS,
+            authServiceFnErrorWrapper(authenticateInstanceWithoutExchangingPublicKeys())
+        );
+    }
+
+    function authenticateInstanceWithExchangingPublicKeys(): FirstAuthenticateFn {
+        return function FirstAuthenticateFn(
+            encryptedAuthenticationTag: Uint8Array,
+            otherInstancePubKey: string
+        ) {
+            const senderPublicKey = otherInstancePubKey
+                ? otherInstancePubKey
+                : pairingInformation.publicKeyRemote;
+            const authenticationTag = pairingInformation.authenticationTag;
+            const otherInstancePublicKeyAsUint8Array = toByteArray(senderPublicKey);
+            // decrypt the authentication tag
+            const decryptedMessage = Uint8ArrayToString(
+                decryptWithInstancePublicKey(
+                    otherInstancePublicKeyAsUint8Array,
+                    encryptedAuthenticationTag
+                )
+            );
+
+            // compare the decrypted authentication tag with the already known authentication tag
+            if (decryptedMessage === authenticationTag) {
+                // encrypt the authentication tag with the other instance public key in order for
+                // the other instance to authenticate my instance
+                return encryptWithInstancePublicKey(
+                    otherInstancePublicKeyAsUint8Array,
+                    toByteArray(authenticationTag)
+                );
+            } else {
+                return undefined;
+            }
+        };
+    }
+
+    function authenticateInstanceWithoutExchangingPublicKeys(): NextAuthenticateFn {
+        return function NextAuthenticateFn(
+            encryptedAuthenticationTag: Uint8Array,
+            otherInstancePubKey: string
+        ) {
+            const senderPublicKey = otherInstancePubKey
+                ? otherInstancePubKey
+                : pairingInformation.publicKeyRemote;
+            const otherInstancePublicKeyAsUint8Array = toByteArray(senderPublicKey);
+            // decrypt the authentication tag
+            const decryptedMessage = Uint8ArrayToString(
+                decryptWithInstancePublicKey(
+                    otherInstancePublicKeyAsUint8Array,
+                    encryptedAuthenticationTag
+                )
+            );
+            // encrypt the received authentication tag with other instance public key and send it so
+            // that the other instance can authenticate my instance
             return encryptWithInstancePublicKey(
                 otherInstancePublicKeyAsUint8Array,
-                toByteArray(authenticationTag)
+                toByteArray(decryptedMessage)
             );
-        } else {
-            return undefined;
-        }
-    };
-}
+        };
+    }
 
-function authenticateInstanceWithoutExchangingPublicKeys(
-    encryptedAuthenticationTag: Uint8Array,
-    senderPublicKey: string
-): AuthenticateFn {
-    return function AuthenticateFn() {
-        const otherInstancePublicKeyAsUint8Array = toByteArray(senderPublicKey);
-        // decrypt the authentication tag
-        const decryptedMessage = Uint8ArrayToString(
-            decryptWithInstancePublicKey(
-                otherInstancePublicKeyAsUint8Array,
-                encryptedAuthenticationTag
-            )
+    /**
+     * Sends the authentication message for exchanging instances public keys.
+     * @param {Uint8Array} encryptedAuthenticationTag
+     * @param {string} otherInstancePubKey
+     * @returns {Promise<void>}
+     */
+    async function firtsAuthentication(
+        encryptedAuthenticationTag: Uint8Array,
+        otherInstancePubKey: string
+    ): Promise<void> {
+        await webSocketObject.send(
+            MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
+            encryptedAuthenticationTag,
+            otherInstancePubKey
         );
-        // encrypt the received authentication tag with other instance public key and send it so
-        // that the other instance can authenticate my instance
-        return encryptWithInstancePublicKey(
-            otherInstancePublicKeyAsUint8Array,
-            toByteArray(decryptedMessage)
+    }
+
+    /**
+     * Sends the authentication message when the instance public keys are already known by the
+     * both parties.
+     * @param {Uint8Array} encryptedAuthenticationTag
+     * @param {string} otherInstancePubKey
+     * @returns {Promise<void>}
+     */
+    async function nextAuthentication(
+        encryptedAuthenticationTag: Uint8Array,
+        otherInstancePubKey: string
+    ): Promise<void> {
+        await webSocketObject.send(
+            MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS,
+            encryptedAuthenticationTag,
+            otherInstancePubKey
         );
+    }
+
+    return {
+        generateFirstPairingInformation,
+        generateNextPairingInformation,
+        connect,
+        addAuthentication,
+        firtsAuthentication,
+        nextAuthentication
     };
 }
