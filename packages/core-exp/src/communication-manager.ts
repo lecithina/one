@@ -20,6 +20,7 @@ import {
     getPublicInstanceEncryptionKeyAsBase64,
     Uint8ArrayToString
 } from './instance-crypto';
+import {createMessageBus} from './message-bus';
 import {getAllValues} from './reverse-map-query';
 import {WriteStorageApi} from './storage';
 import {getObjectWithType} from './storage-unversioned-objects';
@@ -28,6 +29,8 @@ import {createRethrowingAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise} from './util/promise';
 import {createWebsocketPromisifier, WebsocketPromisifierAPI} from './websocket-promisifier';
 import * as StorageStreams from '../lib/system/storage-streams';
+
+const MessageBus = createMessageBus('communication-manager');
 
 // This values need to be different from the ones from chum-base.
 const MESSAGE_TYPES = {
@@ -68,11 +71,11 @@ export interface CommunicationManagerAPI {
     addAuthentication: () => void;
     firtsAuthentication: (
         encryptedAuthenticationTag: Uint8Array,
-        otherInstancePubKey: string
+        otherInstancePubKey?: string
     ) => Promise<void>;
     nextAuthentication: (
         encryptedAuthenticationTag: Uint8Array,
-        otherInstancePubKey: string
+        otherInstancePubKey?: string
     ) => Promise<void>;
 }
 
@@ -103,6 +106,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             publicKeyRemote: await createRandomString(),
             publicKeyLocal: getPublicInstanceEncryptionKeyAsBase64()
         };
+        MessageBus.send('log', 'First pairing information generated ' + pairingInformation);
 
         pairingInformations.set(pairingInformation.publicKeyRemote, {
             pairingInformation,
@@ -131,6 +135,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             publicKeyRemote: partnerInstanceKeys.publicKey,
             publicKeyLocal: getPublicInstanceEncryptionKeyAsBase64()
         };
+        MessageBus.send('log', 'Next pairing information generated ' + pairingInformation);
 
         pairingInformations.set(pairingInformation.publicKeyRemote, {
             pairingInformation,
@@ -173,6 +178,8 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * @returns {Promise<void>}
      */
     async function connect(url: string, pairingInformation: PairingInformation): Promise<void> {
+        MessageBus.send('log', 'Connecting to  ' + url + ' using ' + pairingInformation);
+
         const valid = validateInvitation(pairingInformation.publicKeyRemote);
 
         if (!valid) {
@@ -203,6 +210,8 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * know the public key oth the other instance because they were connected in the past.
      */
     function addAuthentication(): void {
+        MessageBus.send('log', 'Adding authentication services.');
+
         // Tracks the results of the authentication service function called by the remote instance.
         // The authentication either ends in failure or with an encrypted message.
         const authenticationTracker = createTrackingPromise<Uint8Array>();
@@ -233,11 +242,8 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             encryptedAuthenticationTag: Uint8Array,
             otherInstancePubKey: string
         ) {
-            const senderPublicKey = otherInstancePubKey
-                ? otherInstancePubKey
-                : pairingInformationObject.publicKeyRemote;
             const authenticationTag = pairingInformationObject.authenticationTag;
-            const otherInstancePublicKeyAsUint8Array = toByteArray(senderPublicKey);
+            const otherInstancePublicKeyAsUint8Array = toByteArray(otherInstancePubKey);
             // decrypt the authentication tag
             const decryptedMessage = Uint8ArrayToString(
                 decryptWithInstancePublicKey(
@@ -265,10 +271,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             encryptedAuthenticationTag: Uint8Array,
             otherInstancePubKey: string
         ) {
-            const senderPublicKey = otherInstancePubKey
-                ? otherInstancePubKey
-                : pairingInformationObject.publicKeyRemote;
-            const otherInstancePublicKeyAsUint8Array = toByteArray(senderPublicKey);
+            const otherInstancePublicKeyAsUint8Array = toByteArray(otherInstancePubKey);
             // decrypt the authentication tag
             const decryptedMessage = Uint8ArrayToString(
                 decryptWithInstancePublicKey(
@@ -293,12 +296,15 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      */
     async function firtsAuthentication(
         encryptedAuthenticationTag: Uint8Array,
-        otherInstancePubKey: string
+        otherInstancePubKey?: string
     ): Promise<void> {
+        const senderPublicKey = otherInstancePubKey
+            ? otherInstancePubKey
+            : pairingInformationObject.publicKeyRemote;
         await webSocketObject.send(
             MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
             encryptedAuthenticationTag,
-            otherInstancePubKey
+            senderPublicKey
         );
     }
 
@@ -311,12 +317,15 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      */
     async function nextAuthentication(
         encryptedAuthenticationTag: Uint8Array,
-        otherInstancePubKey: string
+        otherInstancePubKey?: string
     ): Promise<void> {
+        const senderPublicKey = otherInstancePubKey
+            ? otherInstancePubKey
+            : pairingInformationObject.publicKeyRemote;
         await webSocketObject.send(
             MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS,
             encryptedAuthenticationTag,
-            otherInstancePubKey
+            senderPublicKey
         );
     }
 

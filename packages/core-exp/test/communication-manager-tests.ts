@@ -1,3 +1,4 @@
+import {toByteArray} from 'base64-js';
 import * as Logger from '../lib/logger';
 import {closeInstance, initInstance} from '../lib/instance';
 import {calculateIdHashOfObj} from '../lib/util/object';
@@ -6,6 +7,11 @@ import {
     createCommunicationManager,
     PairingInformation
 } from '../lib/communication-manager';
+import {
+    encryptWithInstancePublicKey,
+    getPublicInstanceEncryptionKeyAsBase64
+} from '../src/instance-crypto';
+import {createRandomString} from '../src/system/crypto-helpers';
 
 Logger.start({includeInstanceName: true});
 
@@ -24,28 +30,15 @@ describe('Establish a connection between two instances using web sockets', funct
     };
     const commServerUrl = 'ws://localhost:8000/';
 
-    let communicationManager1: CommunicationManagerAPI;
-    let communicationManager2: CommunicationManagerAPI;
+    let firstCommunicationManager1: CommunicationManagerAPI;
+    let firstCommunicationManager2: CommunicationManagerAPI;
 
-    let firstGeneratedParingInformation: PairingInformation;
+    let nextCommunicationManager1: CommunicationManagerAPI;
+    let nextCommunicationManager2: CommunicationManagerAPI;
+
+    let firstGeneratedPairingInformation: PairingInformation;
     let nextGeneratedPairingInformation: PairingInformation;
 
-    /*
-     * creates 2 instances: Instance1 and Instance2
-     */
-    before(async () => {
-        // initialise Instance1
-        await initInstance(instance1Options);
-        communicationManager1 = createCommunicationManager();
-        // close Instance1
-        closeInstance();
-
-        // initialise Instance2
-        await initInstance(instance2Options);
-        communicationManager2 = createCommunicationManager();
-        // close Instance2
-        closeInstance();
-    });
     /*
      * connection establishment for the cases when the public keys of the instances need to
      *  be exchanged:
@@ -64,16 +57,16 @@ describe('Establish a connection between two instances using web sockets', funct
     it('connect when the public keys need to be exchanged', async function() {
         // initialise Instance1
         await initInstance(instance1Options);
-
-        firstGeneratedParingInformation = await communicationManager1.generateFirstPairingInformation();
-
-        await communicationManager1.connect(commServerUrl, firstGeneratedParingInformation);
+        firstCommunicationManager1 = createCommunicationManager();
+        firstGeneratedPairingInformation = await firstCommunicationManager1.generateFirstPairingInformation();
+        await firstCommunicationManager1.connect(commServerUrl, firstGeneratedPairingInformation);
         closeInstance();
 
         // we assume that the pairing information were sent from Instance1 to Instance2 via QR code
         // initialise Instance2
         await initInstance(instance2Options);
-        await communicationManager2.connect(commServerUrl, firstGeneratedParingInformation);
+        firstCommunicationManager2 = createCommunicationManager();
+        await firstCommunicationManager2.connect(commServerUrl, firstGeneratedPairingInformation);
         closeInstance();
 
         // TODO: tests if the connection between the two instances is being established - sends
@@ -83,7 +76,7 @@ describe('Establish a connection between two instances using web sockets', funct
      * connection establishment for the cases when the public keys of the instances don't
      *  need to be exchanged:
      * --- Instance1 ---
-     * 1. generate
+     * 1. generateNextPairingInformation() knowing other instance idHash
      * opens a connection using the commServer with the other instance public key and it's
      *  instance public key as communication group name
      *
@@ -98,22 +91,27 @@ describe('Establish a connection between two instances using web sockets', funct
         // initialise Instance1
         await initInstance(instance1Options);
 
-        // TODO: calculate id has of second instance
-        const otherInstanceIdHash = await calculateIdHashOfObj({});
-        nextGeneratedPairingInformation = await communicationManager1.generateNextPairingInformation(
+        const otherPersonIdHash = await calculateIdHashOfObj({
+            type: 'Person',
+            email: instance2Options.email
+        });
+        const otherInstanceIdHash = await calculateIdHashOfObj({
+            type: 'Instance',
+            name: instance2Options.name,
+            owner: otherPersonIdHash
+        });
+        nextCommunicationManager1 = createCommunicationManager();
+        nextGeneratedPairingInformation = await nextCommunicationManager1.generateNextPairingInformation(
             otherInstanceIdHash
         );
-
-        await communicationManager1.connect(commServerUrl, nextGeneratedPairingInformation);
-
+        await nextCommunicationManager1.connect(commServerUrl, nextGeneratedPairingInformation);
         closeInstance();
 
         // we assume that the pairing information were sent from Instance1 to Instance2 via QR code
         // initialise Instance2
         await initInstance(instance2Options);
-
-        await communicationManager2.connect(commServerUrl, nextGeneratedPairingInformation);
-
+        nextCommunicationManager2 = createCommunicationManager();
+        await nextCommunicationManager2.connect(commServerUrl, nextGeneratedPairingInformation);
         closeInstance();
 
         // TODO: tests if the connection between the two instances is being established - sends
@@ -148,12 +146,22 @@ describe('Establish a connection between two instances using web sockets', funct
         // initialise Instance2
         await initInstance(instance2Options);
 
+        const encryptedAuthTag = encryptWithInstancePublicKey(
+            toByteArray(firstGeneratedPairingInformation.publicKeyLocal),
+            toByteArray(firstGeneratedPairingInformation.authenticationTag)
+        );
+        const instance2PubKey = getPublicInstanceEncryptionKeyAsBase64();
+
         closeInstance();
 
         // initialise Instance1
         await initInstance(instance1Options);
 
+        await firstCommunicationManager1.firtsAuthentication(encryptedAuthTag, instance2PubKey);
+
         closeInstance();
+
+        // TODO: tests if the authentication between the two instances was done
     });
     /*
      * authentication for the cases when the public keys of the instances don't need to
@@ -182,16 +190,21 @@ describe('Establish a connection between two instances using web sockets', funct
         // initialise Instance2
         await initInstance(instance2Options);
 
+        const authenticationTag = toByteArray(await createRandomString());
+        const encryptedAuthTagInstance2 = encryptWithInstancePublicKey(
+            toByteArray(nextGeneratedPairingInformation.publicKeyLocal),
+            authenticationTag
+        );
+
         closeInstance();
 
         // initialise Instance1
         await initInstance(instance1Options);
 
-        closeInstance();
-
-        // initialise Instance2
-        await initInstance(instance2Options);
+        await nextCommunicationManager1.nextAuthentication(encryptedAuthTagInstance2);
 
         closeInstance();
+
+        // TODO: tests if the authentication between the two instances was done
     });
 });
