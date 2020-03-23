@@ -38,7 +38,10 @@ const MESSAGE_TYPES = {
     AUTHENTICATION_WITH_EXCHANGING_KEYS: 9,
 
     // Authenticates two instances when they already know each others public keys.
-    AUTHENTICATION_WITHOUT_EXCHANGING_KEYS: 10
+    AUTHENTICATION_WITHOUT_EXCHANGING_KEYS: 10,
+
+    // Send a JSON message from one instance to the other.
+    GENERIC_MESSAGE: 11
 };
 
 // Type of the function called for AUTHENTICATION_WITH_EXCHANGING_KEYS messages.
@@ -53,6 +56,9 @@ export type NextAuthenticateFn = (
     encryptedAuthenticationTag: Uint8Array,
     senderPublicKey: string
 ) => Uint8Array | undefined;
+
+// Type of the function called for GENERIC_MESSAGE messages.
+export type GenericMessageeFn = (message: string) => void;
 
 // The information needed to establish a connection.
 export interface PairingInformation {
@@ -77,6 +83,7 @@ export interface CommunicationManagerAPI {
         encryptedAuthenticationTag: Uint8Array,
         otherInstancePubKey?: string
     ) => Promise<void>;
+    sendGenericMessage: (message: string) => Promise<void>;
 }
 
 /**
@@ -106,7 +113,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             publicKeyRemote: await createRandomString(),
             publicKeyLocal: getPublicInstanceEncryptionKeyAsBase64()
         };
-        MessageBus.send('log', 'First pairing information generated ' + pairingInformation);
+        MessageBus.send('log', 'First pairing information generated.');
 
         pairingInformations.set(pairingInformation.publicKeyRemote, {
             pairingInformation,
@@ -125,6 +132,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
     async function generateNextPairingInformation(
         partnerInstanceIdHash: SHA256IdHash<Instance>
     ): Promise<PairingInformation> {
+        // TODO: think about how we want to identify the keys of someone else in our instance
         const partnerInstanceKeyLink = await getAllValues(partnerInstanceIdHash, true, 'Keys');
         const partnerInstanceKeys = await getObjectWithType(
             partnerInstanceKeyLink[0].toHash,
@@ -135,7 +143,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             publicKeyRemote: partnerInstanceKeys.publicKey,
             publicKeyLocal: getPublicInstanceEncryptionKeyAsBase64()
         };
-        MessageBus.send('log', 'Next pairing information generated ' + pairingInformation);
+        MessageBus.send('log', 'Next pairing information generated.');
 
         pairingInformations.set(pairingInformation.publicKeyRemote, {
             pairingInformation,
@@ -178,7 +186,15 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * @returns {Promise<void>}
      */
     async function connect(url: string, pairingInformation: PairingInformation): Promise<void> {
-        MessageBus.send('log', 'Connecting to  ' + url + ' using ' + pairingInformation);
+        MessageBus.send(
+            'log',
+            'Connecting to  ' +
+                url +
+                ' using ' +
+                pairingInformation.publicKeyRemote +
+                ' and ' +
+                pairingInformation.publicKeyLocal
+        );
 
         const valid = validateInvitation(pairingInformation.publicKeyRemote);
 
@@ -202,12 +218,14 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             120000,
             pairingInformation.publicKeyLocal
         );
+        MessageBus.send('log', 'Connection established.');
     }
 
     /**
      * This function adds the services specific for the two authentication cases: when the
      * instances don't know any information about each others and when the instances already
      * know the public key oth the other instance because they were connected in the past.
+     * It also adds the service for sending a generic message from one instance to the other.
      */
     function addAuthentication(): void {
         MessageBus.send('log', 'Adding authentication services.');
@@ -234,6 +252,26 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             10,
             MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS,
             authServiceFnErrorWrapper(authenticateInstanceWithoutExchangingPublicKeys())
+        );
+        MessageBus.send('log', 'Authentications services added.');
+
+        MessageBus.send('log', 'Adding generic service.');
+
+        // Tracks the results of the message service function called by the remote instance.
+        const messageTracker = createTrackingPromise<void>();
+
+        // Create an exception-intercepting wrapper function for functions we manage but that
+        // are invoked by the remote instance through the websocket-promisifier connection. The
+        // actual caller only gets a generic error message, the place where the error must be
+        // handled is here, however.
+        const messageServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            messageTracker.reject
+        );
+
+        webSocketObject.addService(
+            11,
+            MESSAGE_TYPES.GENERIC_MESSAGE,
+            messageServiceFnErrorWrapper(receiveGenericMessage())
         );
     }
 
@@ -306,6 +344,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             encryptedAuthenticationTag,
             senderPublicKey
         );
+        MessageBus.send('log', 'Authenticate instances for the first time done.');
     }
 
     /**
@@ -327,6 +366,17 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             encryptedAuthenticationTag,
             senderPublicKey
         );
+        MessageBus.send('log', 'Authenticate instances when they already know each other done.');
+    }
+
+    function receiveGenericMessage(): GenericMessageeFn {
+        return function GenericMessageFn(message: string): void {
+            MessageBus.send('log', 'Generic message received: ' + message);
+        };
+    }
+
+    async function sendGenericMessage(message: string): Promise<void> {
+        await webSocketObject.send(MESSAGE_TYPES.GENERIC_MESSAGE, message);
     }
 
     return {
@@ -335,6 +385,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         connect,
         addAuthentication,
         firtsAuthentication,
-        nextAuthentication
+        nextAuthentication,
+        sendGenericMessage
     };
 }
