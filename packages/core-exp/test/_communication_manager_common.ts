@@ -20,6 +20,9 @@ export const CONFIGURATION = {
 
 export const FUNCTION = {
     init: 'init',
-    connect: 'connect',
-    authenticateWithExchangingPubKeys: 'authenticateWithExchangingPubKeys'
+    generateFirstPairingInformation: 'generateFirstPairingInformation',
+    connectFirstTime: 'connect',
+    authenticateWithExchangingPubKeys: 'authenticateWithExchangingPubKeys',
+    connectNextTime: 'connect',
+    authenticateWithoutExchangingPubKeys: 'authenticateWithExchangingPubKeys'
 };

@@ -58,7 +58,7 @@ export type NextAuthenticateFn = (
 ) => Uint8Array | undefined;
 
 // Type of the function called for GENERIC_MESSAGE messages.
-export type GenericMessageeFn = (message: string) => void;
+export type GenericMessageFn = (message: string) => void;
 
 // The information needed to establish a connection.
 export interface PairingInformation {
@@ -78,7 +78,7 @@ export interface CommunicationManagerAPI {
     firtsAuthentication: (
         encryptedAuthenticationTag: Uint8Array,
         otherInstancePubKey?: string
-    ) => Promise<void>;
+    ) => Promise<unknown>;
     nextAuthentication: (
         encryptedAuthenticationTag: Uint8Array,
         otherInstancePubKey?: string
@@ -335,16 +335,17 @@ export function createCommunicationManager(): CommunicationManagerAPI {
     async function firtsAuthentication(
         encryptedAuthenticationTag: Uint8Array,
         otherInstancePubKey?: string
-    ): Promise<void> {
+    ): Promise<unknown> {
+        MessageBus.send('log', 'Authenticate instances for the first time.');
+
         const senderPublicKey = otherInstancePubKey
             ? otherInstancePubKey
             : pairingInformationObject.publicKeyRemote;
-        await webSocketObject.send(
+        return await webSocketObject.send(
             MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
             encryptedAuthenticationTag,
             senderPublicKey
         );
-        MessageBus.send('log', 'Authenticate instances for the first time done.');
     }
 
     /**
@@ -369,12 +370,21 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         MessageBus.send('log', 'Authenticate instances when they already know each other done.');
     }
 
-    function receiveGenericMessage(): GenericMessageeFn {
+    /**
+     * The function called when receiving a generic message - MESSAGE_TYPES.GENERIC_MESSAGE.
+     * @returns {GenericMessageFn}
+     */
+    function receiveGenericMessage(): GenericMessageFn {
         return function GenericMessageFn(message: string): void {
             MessageBus.send('log', 'Generic message received: ' + message);
         };
     }
 
+    /**
+     * Sends a generic message to the web socket object.
+     * @param {string} message
+     * @returns {Promise<void>}
+     */
     async function sendGenericMessage(message: string): Promise<void> {
         await webSocketObject.send(MESSAGE_TYPES.GENERIC_MESSAGE, message);
     }
