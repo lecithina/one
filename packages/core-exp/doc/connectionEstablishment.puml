@@ -54,9 +54,6 @@ else keys are exchanged
     end
 end
 
-
-
-
 note over Instance1, Instance2
  Public keys are exchanged and parties are authenticated.
  Continue with default symmetrically encrypted communication see [[https://github.com/dchest/tweetnacl-js/wiki/Examples#secretbox TweetNaCl]] documentation.
