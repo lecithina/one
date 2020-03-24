@@ -18,6 +18,7 @@ import {
     decryptWithInstancePublicKey,
     encryptWithInstancePublicKey,
     getPublicInstanceEncryptionKeyAsBase64,
+    stringToUint8Array,
     Uint8ArrayToString
 } from './instance-crypto';
 import {createMessageBus} from './message-bus';
@@ -46,16 +47,16 @@ const MESSAGE_TYPES = {
 
 // Type of the function called for AUTHENTICATION_WITH_EXCHANGING_KEYS messages.
 export type FirstAuthenticateFn = (
-    encryptedAuthenticationTag: Uint8Array,
+    encryptedAuthenticationTag: string,
     senderPublicKey: string,
     authenticationTag: string
-) => Uint8Array;
+) => string;
 
 // Type of the function called for AUTHENTICATION_WITHOUT_EXCHANGING_KEYS messages.
 export type NextAuthenticateFn = (
-    encryptedAuthenticationTag: Uint8Array,
+    encryptedAuthenticationTag: string,
     senderPublicKey: string
-) => Uint8Array;
+) => string;
 
 // Type of the function called for GENERIC_MESSAGE messages.
 export type GenericMessageFn = (message: string) => void;
@@ -75,12 +76,12 @@ export interface CommunicationManagerAPI {
     ) => Promise<PairingInformation>;
     connect: (url: string, pairingInformation: PairingInformation) => Promise<void>;
     firtsAuthentication: (
-        encryptedAuthenticationTag: Uint8Array,
+        encryptedAuthenticationTag: string,
         otherInstancePubKey?: string,
         otherInstanceIdHash?: SHA256IdHash<Instance>
     ) => Promise<unknown>;
     nextAuthentication: (
-        encryptedAuthenticationTag: Uint8Array,
+        encryptedAuthenticationTag: string,
         otherInstancePubKey?: string
     ) => Promise<void>;
     sendGenericMessage: (message: string) => Promise<void>;
@@ -238,7 +239,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
 
         // Tracks the results of the authentication service function called by the remote instance.
         // The authentication either ends in failure or with an encrypted message.
-        const authenticationTracker = createTrackingPromise<Uint8Array>();
+        const authenticationTracker = createTrackingPromise<string>();
 
         // Create an exception-intercepting wrapper function for functions we manage but that
         // are invoked by the remote instance through the websocket-promisifier connection. The
@@ -283,9 +284,10 @@ export function createCommunicationManager(): CommunicationManagerAPI {
 
     function authenticateInstanceWithExchangingPublicKeys(): FirstAuthenticateFn {
         return function FirstAuthenticateFn(
-            encryptedAuthenticationTag: Uint8Array,
+            encryptedAuthenticationTagString: string,
             otherInstancePubKey: string
         ) {
+            const encryptedAuthenticationTag = stringToUint8Array(encryptedAuthenticationTagString);
             const authenticationTag = pairingInformationObject.authenticationTag;
             const otherInstancePublicKeyAsUint8Array = toByteArray(otherInstancePubKey);
             // decrypt the authentication tag
@@ -300,9 +302,11 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             if (decryptedMessage === authenticationTag) {
                 // encrypt the authentication tag with the other instance public key in order for
                 // the other instance to authenticate my instance
-                return encryptWithInstancePublicKey(
-                    otherInstancePublicKeyAsUint8Array,
-                    toByteArray(authenticationTag)
+                return Uint8ArrayToString(
+                    encryptWithInstancePublicKey(
+                        otherInstancePublicKeyAsUint8Array,
+                        toByteArray(authenticationTag)
+                    )
                 );
             } else {
                 throw createError('COMM-AUTH-FIRST-TIME');
@@ -312,9 +316,10 @@ export function createCommunicationManager(): CommunicationManagerAPI {
 
     function authenticateInstanceWithoutExchangingPublicKeys(): NextAuthenticateFn {
         return function NextAuthenticateFn(
-            encryptedAuthenticationTag: Uint8Array,
+            encryptedAuthenticationTagString: string,
             otherInstancePubKey: string
         ) {
+            const encryptedAuthenticationTag = stringToUint8Array(encryptedAuthenticationTagString);
             const otherInstancePublicKeyAsUint8Array = toByteArray(otherInstancePubKey);
             // decrypt the authentication tag
             const decryptedMessage = Uint8ArrayToString(
@@ -325,9 +330,11 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             );
             // encrypt the received authentication tag with other instance public key and send it so
             // that the other instance can authenticate my instance
-            return encryptWithInstancePublicKey(
-                otherInstancePublicKeyAsUint8Array,
-                toByteArray(decryptedMessage)
+            return Uint8ArrayToString(
+                encryptWithInstancePublicKey(
+                    otherInstancePublicKeyAsUint8Array,
+                    toByteArray(decryptedMessage)
+                )
             );
         };
     }
@@ -340,7 +347,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * @returns {Promise<void>}
      */
     async function firtsAuthentication(
-        encryptedAuthenticationTag: Uint8Array,
+        encryptedAuthenticationTag: string,
         otherInstancePubKey?: string,
         otherInstanceIdHash?: SHA256IdHash<Instance>
     ): Promise<unknown> {
@@ -374,7 +381,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * @returns {Promise<void>}
      */
     async function nextAuthentication(
-        encryptedAuthenticationTag: Uint8Array,
+        encryptedAuthenticationTag: string,
         otherInstancePubKey?: string
     ): Promise<void> {
         const senderPublicKey = otherInstancePubKey
