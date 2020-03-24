@@ -23,6 +23,7 @@ MatchingServer -> MatchingServer: connects them via email
 == Exchange encrypted public keys ==
 
 Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK : symmetrically encrypt(PSK, pubKey2)
+note left: encrytion uses **nonce**s and they are send with the messages
 Personal_Cloud_Instance_PSK -> New_Instance_PSK : send encrypted pubKey2
 New_Instance_PSK -> New_Instance_PSK: decrypt(PSK, pubKey2)
 New_Instance_PSK -> New_Instance_PSK : symmetrically encrypt(PSK, pubKey1)
@@ -34,6 +35,7 @@ Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: decrypt(PSK, pubKey1
 group repeat for New_Instance_PSK
     Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK : generate authTag
     Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK : encrypt(pubKey1, privKey2, authTag)
+    note left: encrytion uses **nonce**s and they are send with the messages
     Personal_Cloud_Instance_PSK -> New_Instance_PSK : send {encryptedAuthTag}
     New_Instance_PSK -> New_Instance_PSK: decrypt(pubKey2, privKey1, encryptedAuthTag)
     New_Instance_PSK -> New_Instance_PSK : encrypt(pubKey2, privKey1, authTag)
