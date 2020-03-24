@@ -13,11 +13,13 @@ import {expect} from 'chai';
 import {createMessageBus} from '../lib/message-bus';
 import {
     encryptWithInstancePublicKey,
-    getPublicInstanceEncryptionKeyAsBase64
+    getPublicInstanceEncryptionKeyAsBase64,
+    Uint8ArrayToString
 } from '../lib/instance-crypto';
 import {calculateIdHashOfObj} from '../lib/util/object';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {isObject} from '../lib/util/type-checks-basic';
+import * as CommunicationServer from '../lib/tools/communication-server';
 
 Logger.start({includeInstanceName: true});
 
@@ -70,6 +72,9 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
     }
 
     before(async () => {
+        CommunicationServer.stop();
+        CommunicationServer.start({silent: true});
+
         forkBob();
 
         await initInstance(CONFIGURATION.alice.instanceOptions);
@@ -111,7 +116,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         const encryptedAuthTag = encryptWithInstancePublicKey(toByteArray(bobPubKey), authTag);
         const alicePubKey = getPublicInstanceEncryptionKeyAsBase64();
         const encryptedResponse = await sendToBob(FUNCTION.authenticateWithExchangingPubKeys, {
-            encryptedMessage: encryptedAuthTag,
+            encryptedMessage: Uint8ArrayToString(encryptedAuthTag),
             alicePubKey
         });
 
@@ -145,7 +150,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         const bobPubKey = nextGeneratedPairingInformation.publicKeyRemote;
         const encryptedAuthTag = encryptWithInstancePublicKey(toByteArray(bobPubKey), authTag);
         const encryptedResponse = await sendToBob(FUNCTION.authenticateWithoutExchangingPubKeys, {
-            encryptedMessage: encryptedAuthTag
+            encryptedMessage: Uint8ArrayToString(encryptedAuthTag)
         });
 
         // decrypt the response received from Bob
@@ -163,5 +168,6 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         nextCommunicationManager.closeConnection();
         await sendToBob(FUNCTION.closeAllConnections);
         closeInstance();
+        CommunicationServer.stop();
     });
 });

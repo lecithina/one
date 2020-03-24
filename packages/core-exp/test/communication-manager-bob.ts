@@ -89,7 +89,7 @@ async function connectFirstTime(): Promise<void> {
  * @returns {Promise<unknown>}
  */
 async function authenticateWithExchangingPubKeys(
-    encryptedMessage: Uint8Array,
+    encryptedMessage: string,
     alicePubKey: string
 ): Promise<unknown> {
     const aliceInstanceIdHash = await getAliceInstanceIdHash();
@@ -214,6 +214,7 @@ process.on('message', msg => {
             case FUNCTION.closeAllConnections: {
                 closeAllConnections();
                 send({id: msg.id});
+                process.exit(1);
                 break;
             }
 
