@@ -289,7 +289,8 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // Base 64 length: https://stackoverflow.com/q/13378815/544779
                 // TweetNaCl length is n=32 bytes
                 // Base 64 encoded length: Math.ceil(4 * n/3) => 43
-                regexp: /^[A-Za-z0-9+/]{43}=$/
+                regexp: /^[A-Za-z0-9+/]{43}=$/,
+                optional: true
             }
         ]
     },

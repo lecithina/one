@@ -129,13 +129,11 @@ export async function createObjects(
     } as Instance);
 
     const instanceEncryptionKeys = box.keyPair();
-    const instanceSignKeys = sign.keyPair();
 
     const instanceKeys = await WriteStorage.storeUnversionedObject({
         type: 'Keys',
         owner: instance.idHash,
-        publicKey: fromByteArrayToBase64(instanceEncryptionKeys.publicKey),
-        publicSignKey: fromByteArrayToBase64(instanceSignKeys.publicKey)
+        publicKey: fromByteArrayToBase64(instanceEncryptionKeys.publicKey)
     });
 
     // ----------------------------------------------------
@@ -149,8 +147,7 @@ export async function createObjects(
             secret,
             instanceEncryptionKeys.secretKey,
             `${instanceKeys.hash}.instance.encrypt`
-        ),
-        writePrivateKey(secret, instanceSignKeys.secretKey, `${instanceKeys.hash}.instance.sign`)
+        )
     ]);
 
     return instance;
