@@ -134,9 +134,7 @@ async function connectNextTime(): Promise<void> {
  * @param {Uint8Array} encryptedMessage
  * @returns {Promise<unknown>}
  */
-async function authenticateWithoutExchangingPubKeys(
-    encryptedMessage: Uint8Array
-): Promise<unknown> {
+async function authenticateWithoutExchangingPubKeys(encryptedMessage: string): Promise<unknown> {
     return await nextCommunicationManager.nextAuthentication(
         encryptedMessage,
         nextGeneratedPairingInformation.publicKeyRemote
