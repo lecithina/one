@@ -190,16 +190,6 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * @returns {Promise<void>}
      */
     async function connect(url: string, pairingInformation: PairingInformation): Promise<void> {
-        MessageBus.send(
-            'log',
-            'Connecting to  ' +
-                url +
-                ' using ' +
-                pairingInformation.publicKeyRemote +
-                ' and ' +
-                pairingInformation.publicKeyLocal
-        );
-
         const valid = validateInvitation(pairingInformation.publicKeyRemote);
 
         if (valid) {
@@ -235,8 +225,6 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * It also adds the service for sending a generic message from one instance to the other.
      */
     function addAuthentication(): void {
-        MessageBus.send('log', 'Adding authentication services.');
-
         // Tracks the results of the authentication service function called by the remote instance.
         // The authentication either ends in failure or with an encrypted message.
         const authenticationTracker = createTrackingPromise<string>();
@@ -260,9 +248,6 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS,
             authServiceFnErrorWrapper(authenticateInstanceWithoutExchangingPublicKeys())
         );
-        MessageBus.send('log', 'Authentications services added.');
-
-        MessageBus.send('log', 'Adding generic service.');
 
         // Tracks the results of the message service function called by the remote instance.
         const messageTracker = createTrackingPromise<void>();

@@ -54,7 +54,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         BobsProcess = fork('./test/communication-manager-bob.js');
         BobsProcess.on('message', (json: string): void => {
             const msg = JSON.parse(json);
-            MessageBus.send('log', 'Reply from Bob: ' + JSON.stringify(msg));
+            MessageBus.send('log', 'Reply from Bob: ' + JSON.stringify(msg.id));
 
             const [resolve, reject] = requests.get(msg.id) || [undefined, undefined];
 
