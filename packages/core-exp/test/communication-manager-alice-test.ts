@@ -37,13 +37,11 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
     function sendToBob(type: string, data?: any): any {
         return new Promise((resolve, reject) => {
             MessageBus.send('log', 'sendToBob ' + type);
-
             BobsProcess.send({
                 type,
                 id: requestId,
                 data
             });
-
             requests.set(requestId, [resolve, reject]);
             requestId += 1;
         });
@@ -51,12 +49,9 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
 
     function forkBob(): void {
         MessageBus.send('log', 'forks Bob');
-
         BobsProcess = fork('./test/communication-manager-bob.js');
-
         BobsProcess.on('message', (json: string): void => {
             const msg = JSON.parse(json);
-
             MessageBus.send('log', 'Reply from Bob: ' + JSON.stringify(msg));
 
             const [resolve, reject] = requests.get(msg.id) || [undefined, undefined];
@@ -70,25 +65,8 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
             } else {
                 resolve(msg.data);
             }
-
             requests.delete(msg.id);
         });
-    }
-
-    async function generateNextPairingInformation(): Promise<void> {
-        const alicePersonIdHash = await calculateIdHashOfObj({
-            type: 'Person',
-            email: CONFIGURATION.bob.instanceOptions.email
-        });
-        const aliceInstanceIdHash = await calculateIdHashOfObj({
-            type: 'Instance',
-            name: CONFIGURATION.bob.instanceOptions.name,
-            owner: alicePersonIdHash
-        });
-
-        nextGeneratedPairingInformation = await firstCommunicationManager.generateNextPairingInformation(
-            aliceInstanceIdHash
-        );
     }
 
     before(async () => {
@@ -145,13 +123,13 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         );
 
         expect(decrypt).to.not.be.an('undefined');
-
-        // TODO: compare authTag with decrypted authTag
+        expect(decrypt).to.be.deep.equal(authTag);
     });
 
     it('connect and authenticate when the public keys are already exchanged', async function() {
-        await generateNextPairingInformation();
-
+        nextGeneratedPairingInformation = await firstCommunicationManager.generateNextPairingInformation(
+            bobInstanceIdHash
+        );
         // connect Alice to web socket server
         await nextCommunicationManager.connect(
             CONFIGURATION.commServerUrl,
@@ -177,11 +155,13 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         );
 
         expect(decrypt).to.not.be.an('undefined');
-
-        // TODO: compare authTag with decrypted authTag
+        expect(decrypt).to.be.deep.equal(authTag);
     });
 
-    after(() => {
+    after(async () => {
+        firstCommunicationManager.closeConnection();
+        nextCommunicationManager.closeConnection();
+        await sendToBob(FUNCTION.closeAllConnections);
         closeInstance();
     });
 });

@@ -6,7 +6,7 @@ import {
     createCommunicationManager,
     PairingInformation
 } from '../lib/communication-manager';
-import {initInstance} from '../lib/instance';
+import {initInstance, closeInstance} from '../lib/instance';
 import {calculateIdHashOfObj} from '../lib/util/object';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {isFunction} from '../lib/util/type-checks-basic';
@@ -143,6 +143,15 @@ async function authenticateWithoutExchangingPubKeys(
     );
 }
 
+/**
+ * Close all existing connections - both web sockets connections and the existing instance.
+ */
+function closeAllConnections(): void {
+    firstCommunicationManager.closeConnection();
+    nextCommunicationManager.closeConnection();
+    closeInstance();
+}
+
 process.on('message', msg => {
     MessageBus.send('log', 'Received message ' + JSON.stringify(msg.type));
 
@@ -200,6 +209,11 @@ process.on('message', msg => {
                         MessageBus.send('error', err);
                         return send({id: msg.id, error: err});
                     });
+                break;
+            }
+            case FUNCTION.closeAllConnections: {
+                closeAllConnections();
+                send({id: msg.id});
                 break;
             }
 
