@@ -84,6 +84,7 @@ export interface CommunicationManagerAPI {
         otherInstancePubKey?: string
     ) => Promise<void>;
     sendGenericMessage: (message: string) => Promise<void>;
+    closeConnection: () => void;
 }
 
 /**
@@ -406,12 +407,22 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         await webSocketObject.send(MESSAGE_TYPES.GENERIC_MESSAGE, message);
     }
 
+    /**
+     * Closes the connection to the websocket server.
+     */
+    function closeConnection(): void {
+        if (webSocketObject) {
+            webSocketObject.close();
+        }
+    }
+
     return {
         generateFirstPairingInformation,
         generateNextPairingInformation,
         connect,
         firtsAuthentication,
         nextAuthentication,
-        sendGenericMessage
+        sendGenericMessage,
+        closeConnection
     };
 }
