@@ -1,0 +1,40 @@
+@startuml
+title Connect to personal Cloud with Pre-shared-key (PSK) and email
+
+participant New_Instance_PSK
+participant MatchingServer
+participant Personal_Cloud_Instance_PSK
+
+legend
+|= Abbreviation |= Description |
+| PI | Pairing information |
+| pubKey1 | Instance1 public Key |
+| privKey1 | Instance1 private Key |
+| pubKey2 | Instance2 public Key |
+| privKey2 | Instance2 private Key |
+| authTag | authentication Tag|
+endlegend
+
+== Connection establishment ==
+Personal_Cloud_Instance_PSK -> MatchingServer : listen for new devices which want to connect: send {email}
+New_Instance_PSK -> MatchingServer : connect me to: email
+MatchingServer -> MatchingServer: connects them via email
+
+== Authentication ==
+group repeat for New_Instance_PSK
+    Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK : generate authTag
+    Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK : symmetrically encrypt(PSK, authTag)
+    Personal_Cloud_Instance_PSK -> New_Instance_PSK : send {encryptedAuthTag}
+    New_Instance_PSK -> New_Instance_PSK: decrypt(pubKey2, privKey1, encryptedAuthTag)
+    New_Instance_PSK -> New_Instance_PSK : encrypt(pubKey2, privKey1, authTag)
+    New_Instance_PSK -> Personal_Cloud_Instance_PSK : send {encryptedAuthTag}
+    Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: decrypt (pubKey1, privKey2, encryptedAuthTag)
+    Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: compare authTag and authTagDecrypted \n -> Instance2 authenticated Instance1
+end
+
+note over New_Instance_PSK, Personal_Cloud_Instance_PSK
+ Public keys are exchanged and parties are authenticated.
+ Continue with default symmetrically encrypted communication see [[https://github.com/dchest/tweetnacl-js/wiki/Examples#secretbox TweetNaCl]] documentation.
+end note
+
+@enduml
