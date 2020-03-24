@@ -1,5 +1,5 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
-import {AnyObject} from '@OneCoreTypes';
+import {AnyObject, Instance, SHA256IdHash} from '@OneCoreTypes';
 import {createMessageBus} from '../lib/message-bus';
 import {
     CommunicationManagerAPI,
@@ -31,6 +31,18 @@ function send(obj: AnyObject): void {
     }
 
     process.send(JSON.stringify(obj));
+}
+
+async function getAliceInstanceIdHash(): Promise<SHA256IdHash<Instance>> {
+    const alicePersonIdHash = await calculateIdHashOfObj({
+        type: 'Person',
+        email: CONFIGURATION.alice.instanceOptions.email
+    });
+    return await calculateIdHashOfObj({
+        type: 'Instance',
+        name: CONFIGURATION.alice.instanceOptions.name,
+        owner: alicePersonIdHash
+    });
 }
 
 /**
@@ -80,7 +92,12 @@ async function authenticateWithExchangingPubKeys(
     encryptedMessage: Uint8Array,
     alicePubKey: string
 ): Promise<unknown> {
-    return await firstCommunicationManager.firtsAuthentication(encryptedMessage, alicePubKey);
+    const aliceInstanceIdHash = await getAliceInstanceIdHash();
+    return await firstCommunicationManager.firtsAuthentication(
+        encryptedMessage,
+        alicePubKey,
+        aliceInstanceIdHash
+    );
 }
 
 /**
@@ -91,16 +108,7 @@ async function authenticateWithExchangingPubKeys(
  * @returns {Promise<PairingInformation>}
  */
 async function generateNextPairingInformation(): Promise<void> {
-    const alicePersonIdHash = await calculateIdHashOfObj({
-        type: 'Person',
-        email: CONFIGURATION.alice.instanceOptions.email
-    });
-    const aliceInstanceIdHash = await calculateIdHashOfObj({
-        type: 'Instance',
-        name: CONFIGURATION.alice.instanceOptions.name,
-        owner: alicePersonIdHash
-    });
-
+    const aliceInstanceIdHash = await getAliceInstanceIdHash();
     nextGeneratedPairingInformation = await nextCommunicationManager.generateNextPairingInformation(
         aliceInstanceIdHash
     );
@@ -136,7 +144,7 @@ async function authenticateWithoutExchangingPubKeys(
 }
 
 process.on('message', msg => {
-    MessageBus.send('log', 'Received message ' + JSON.stringify(msg));
+    MessageBus.send('log', 'Received message ' + JSON.stringify(msg.type));
 
     try {
         switch (msg.type) {

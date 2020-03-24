@@ -49,13 +49,13 @@ export type FirstAuthenticateFn = (
     encryptedAuthenticationTag: Uint8Array,
     senderPublicKey: string,
     authenticationTag: string
-) => Uint8Array | undefined;
+) => Uint8Array;
 
 // Type of the function called for AUTHENTICATION_WITHOUT_EXCHANGING_KEYS messages.
 export type NextAuthenticateFn = (
     encryptedAuthenticationTag: Uint8Array,
     senderPublicKey: string
-) => Uint8Array | undefined;
+) => Uint8Array;
 
 // Type of the function called for GENERIC_MESSAGE messages.
 export type GenericMessageFn = (message: string) => void;
@@ -74,10 +74,10 @@ export interface CommunicationManagerAPI {
         partnerInstanceIdHash: SHA256IdHash<Instance>
     ) => Promise<PairingInformation>;
     connect: (url: string, pairingInformation: PairingInformation) => Promise<void>;
-    addAuthentication: () => void;
     firtsAuthentication: (
         encryptedAuthenticationTag: Uint8Array,
-        otherInstancePubKey?: string
+        otherInstancePubKey?: string,
+        otherInstanceIdHash?: SHA256IdHash<Instance>
     ) => Promise<unknown>;
     nextAuthentication: (
         encryptedAuthenticationTag: Uint8Array,
@@ -101,6 +101,8 @@ export function createCommunicationManager(): CommunicationManagerAPI {
 
     let webSocketObject: WebsocketPromisifierAPI;
     let pairingInformationObject: PairingInformation;
+
+    let minimalWritestorageApiObj: WriteStorageApi;
 
     /**
      * Generates the pairing information for the first connection, when the instances don't know any
@@ -204,7 +206,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
 
         pairingInformationObject = pairingInformation;
 
-        const minimalWritestorageApiObj = {
+        minimalWritestorageApiObj = {
             createFileWriteStream: StorageStreams.createFileWriteStream
         } as WriteStorageApi;
 
@@ -218,6 +220,9 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             120000,
             pairingInformation.publicKeyLocal
         );
+
+        addAuthentication();
+
         MessageBus.send('log', 'Connection established.');
     }
 
@@ -243,13 +248,13 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         );
 
         webSocketObject.addService(
-            9,
+            0,
             MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
             authServiceFnErrorWrapper(authenticateInstanceWithExchangingPublicKeys())
         );
 
         webSocketObject.addService(
-            10,
+            0,
             MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS,
             authServiceFnErrorWrapper(authenticateInstanceWithoutExchangingPublicKeys())
         );
@@ -269,7 +274,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         );
 
         webSocketObject.addService(
-            11,
+            0,
             MESSAGE_TYPES.GENERIC_MESSAGE,
             messageServiceFnErrorWrapper(receiveGenericMessage())
         );
@@ -299,7 +304,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                     toByteArray(authenticationTag)
                 );
             } else {
-                return undefined;
+                throw createError('COMM-AUTH-FIRST-TIME');
             }
         };
     }
@@ -330,22 +335,34 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * Sends the authentication message for exchanging instances public keys.
      * @param {Uint8Array} encryptedAuthenticationTag
      * @param {string} otherInstancePubKey
+     * @param {SHA256IdHash<Instance>} otherInstanceIdHash
      * @returns {Promise<void>}
      */
     async function firtsAuthentication(
         encryptedAuthenticationTag: Uint8Array,
-        otherInstancePubKey?: string
+        otherInstancePubKey?: string,
+        otherInstanceIdHash?: SHA256IdHash<Instance>
     ): Promise<unknown> {
         MessageBus.send('log', 'Authenticate instances for the first time.');
 
         const senderPublicKey = otherInstancePubKey
             ? otherInstancePubKey
             : pairingInformationObject.publicKeyRemote;
-        return await webSocketObject.send(
+        const response = await webSocketObject.send(
             MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
             encryptedAuthenticationTag,
             senderPublicKey
         );
+
+        if (response && otherInstanceIdHash && otherInstancePubKey) {
+            await minimalWritestorageApiObj.storeUnversionedObject({
+                type: 'Keys',
+                owner: otherInstanceIdHash,
+                publicKey: otherInstancePubKey
+            });
+        }
+
+        return response;
     }
 
     /**
@@ -393,7 +410,6 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         generateFirstPairingInformation,
         generateNextPairingInformation,
         connect,
-        addAuthentication,
         firtsAuthentication,
         nextAuthentication,
         sendGenericMessage

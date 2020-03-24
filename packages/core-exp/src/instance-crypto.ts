@@ -178,7 +178,10 @@ export async function authenticateOwner(
 
     const pubKeys = await getObjectWithType(personKeyLink[0].toHash, 'Keys');
     publicEncryptionKey = toByteArrayFromBase64(pubKeys.publicKey);
-    publicSignKey = toByteArrayFromBase64(pubKeys.publicSignKey);
+
+    if (pubKeys.publicSignKey) {
+        publicSignKey = toByteArrayFromBase64(pubKeys.publicSignKey);
+    }
 
     [secretEncryptionKey, secretSignKey] = await Promise.all([
         decryptSecretKey(secret, `${personKeyLink[0].toHash}.owner.encrypt`),

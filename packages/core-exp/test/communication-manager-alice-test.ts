@@ -1,4 +1,5 @@
 /* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens, @typescript-eslint/no-var-requires */
+import {Instance, SHA256IdHash} from '@OneCoreTypes';
 import {toByteArray} from 'base64-js';
 import {ChildProcess, fork} from 'child_process';
 import * as Logger from '../lib/logger';
@@ -28,16 +29,14 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
     let nextCommunicationManager: CommunicationManagerAPI;
     let firstGeneratedPairingInformation: PairingInformation;
     let nextGeneratedPairingInformation: PairingInformation;
+    let bobInstanceIdHash: SHA256IdHash<Instance>;
 
     const requests: Map<number, [Function, Function]> = new Map();
     let requestId = 0;
 
     function sendToBob(type: string, data?: any): any {
         return new Promise((resolve, reject) => {
-            MessageBus.send(
-                'log',
-                'sendToBob ' + type + (data === undefined ? '' : ', ' + JSON.stringify(data))
-            );
+            MessageBus.send('log', 'sendToBob ' + type);
 
             BobsProcess.send({
                 type,
@@ -100,6 +99,16 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         firstCommunicationManager = createCommunicationManager();
         nextCommunicationManager = createCommunicationManager();
 
+        const bobPersonIdHash = await calculateIdHashOfObj({
+            type: 'Person',
+            email: CONFIGURATION.bob.instanceOptions.email
+        });
+        bobInstanceIdHash = await calculateIdHashOfObj({
+            type: 'Instance',
+            name: CONFIGURATION.bob.instanceOptions.name,
+            owner: bobPersonIdHash
+        });
+
         await sendToBob(FUNCTION.init);
     });
 
@@ -108,14 +117,14 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
             FUNCTION.generateFirstPairingInformation
         );
 
-        // connect Alice to web socket server
-        await firstCommunicationManager.connect(
-            CONFIGURATION.commServerUrl,
-            firstGeneratedPairingInformation
-        );
-
-        // connect Bob to web socket server
-        await sendToBob(FUNCTION.connectFirstTime);
+        // connect Alice and Bob to web socket server
+        await Promise.all([
+            firstCommunicationManager.connect(
+                CONFIGURATION.commServerUrl,
+                firstGeneratedPairingInformation
+            ),
+            sendToBob(FUNCTION.connectFirstTime)
+        ]);
 
         // encrypt the authentication tag from generated pairing information received from Bob
         // and send the encrypted authentication tag together with Alice's public key to Bob.
@@ -131,7 +140,8 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         // decrypt the response received from Bob
         const decrypt = await firstCommunicationManager.firtsAuthentication(
             encryptedResponse,
-            bobPubKey
+            bobPubKey,
+            bobInstanceIdHash
         );
 
         expect(decrypt).to.not.be.an('undefined');
