@@ -701,7 +701,7 @@ declare module '@OneCoreTypes' {
         type: 'Keys';
         owner: SHA256IdHash<Instance | Person>;
         publicKey: string;
-        publicSignKey: string;
+        publicSignKey?: string;
     }
 
     /**
