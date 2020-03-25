@@ -100,6 +100,12 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
             FUNCTION.generateFirstPairingInformation
         );
 
+        // exchange public key information so that bob's public key will be the remote public key
+        const bobPubKey = firstGeneratedPairingInformation.publicKeyLocal;
+        firstGeneratedPairingInformation.publicKeyLocal =
+            firstGeneratedPairingInformation.publicKeyRemote;
+        firstGeneratedPairingInformation.publicKeyRemote = bobPubKey;
+
         // connect Alice and Bob to web socket server
         await Promise.all([
             firstCommunicationManager.connect(
@@ -112,13 +118,14 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         // encrypt the authentication tag from generated pairing information received from Bob
         // and send the encrypted authentication tag together with Alice's public key to Bob.
         const authTag = toByteArray(firstGeneratedPairingInformation.authenticationTag);
-        const bobPubKey = firstGeneratedPairingInformation.publicKeyLocal;
         const encryptedAuthTag = encryptWithInstancePublicKey(toByteArray(bobPubKey), authTag);
         const alicePubKey = getPublicInstanceEncryptionKeyAsBase64();
         const encryptedResponse = await sendToBob(FUNCTION.authenticateWithExchangingPubKeys, {
             encryptedMessage: Uint8ArrayToString(encryptedAuthTag),
             alicePubKey
         });
+
+        expect(encryptedResponse).to.not.be.an('undefined');
 
         // decrypt the response received from Bob
         const decrypt = await firstCommunicationManager.firtsAuthentication(
