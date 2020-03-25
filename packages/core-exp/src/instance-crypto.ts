@@ -224,9 +224,10 @@ export async function loadInstanceKeys(
     const pubKeys = await getObjectWithType(instanceKeyLink[0].toHash, 'Keys');
     publicInstanceEncryptionKey = toByteArrayFromBase64(pubKeys.publicKey);
 
-    [secretInstanceEncryptionKey] = await Promise.all([
-        decryptSecretKey(secret, `${instanceKeyLink[0].toHash}.instance.encrypt`)
-    ]);
+    secretInstanceEncryptionKey = await decryptSecretKey(
+        secret,
+        `${instanceKeyLink[0].toHash}.instance.encrypt`
+    );
 
     if (secretInstanceEncryptionKey === null) {
         throw createError('IN-INST_KEYS2', {instance});
