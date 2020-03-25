@@ -654,14 +654,6 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
                 // partner until the comm.server connects us to them.
                 // FIXED requestId of 0 for this first message
 
-                const pubKey = currentInstancePubKey
-                    ? currentInstancePubKey
-                    : getPublicInstanceEncryptionKeyAsBase64();
-
-                const groupName = [connectionPartnerPubKey, pubKey].sort().toString();
-
-                MessageBus.send('log', 'Connecting using ' + groupName);
-
                 ws.send(
                     stringifyRequestMsg({
                         channel: 0,
@@ -669,8 +661,10 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
                         type: 0, // Reserved type number for the initial registration request
                         args: [
                             {
-                                connectionPartnerKey: groupName,
-                                publicKey: pubKey
+                                connectionPartnerKey: connectionPartnerPubKey,
+                                publicKey: currentInstancePubKey
+                                    ? currentInstancePubKey
+                                    : getPublicInstanceEncryptionKeyAsBase64()
                             }
                         ]
                     })
