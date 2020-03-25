@@ -6,7 +6,7 @@ import {
     createCommunicationManager,
     PairingInformation
 } from '../lib/communication-manager';
-import {initInstance, closeInstance} from '../lib/instance';
+import {initInstance, closeInstance, getInstanceIdHash} from '../lib/instance';
 import {calculateIdHashOfObj} from '../lib/util/object';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {isFunction} from '../lib/util/type-checks-basic';
@@ -18,7 +18,7 @@ const MessageBus = createMessageBus('test:communication-manager-bob');
 
 let firstCommunicationManager: CommunicationManagerAPI;
 let nextCommunicationManager: CommunicationManagerAPI;
-let firstGeneratedFirstPairingInformation: PairingInformation;
+let firstGeneratedPairingInformation: PairingInformation;
 let nextGeneratedPairingInformation: PairingInformation;
 
 /**
@@ -50,8 +50,6 @@ async function getAliceInstanceIdHash(): Promise<SHA256IdHash<Instance>> {
  * @returns {Promise<PairingInformation>}
  */
 async function init(): Promise<void> {
-    MessageBus.send('log', 'init');
-
     await initInstance(CONFIGURATION.bob.instanceOptions);
     firstCommunicationManager = createCommunicationManager();
     nextCommunicationManager = createCommunicationManager();
@@ -63,9 +61,8 @@ async function init(): Promise<void> {
  * @returns {Promise<PairingInformation>}
  */
 async function generateFirstPairingInformation(): Promise<PairingInformation> {
-    firstGeneratedFirstPairingInformation = await firstCommunicationManager.generateFirstPairingInformation();
-
-    return firstGeneratedFirstPairingInformation;
+    firstGeneratedPairingInformation = await firstCommunicationManager.generateFirstPairingInformation();
+    return firstGeneratedPairingInformation;
 }
 
 /**
@@ -75,7 +72,7 @@ async function generateFirstPairingInformation(): Promise<PairingInformation> {
 async function connectFirstTime(): Promise<void> {
     await firstCommunicationManager.connect(
         CONFIGURATION.commServerUrl,
-        firstGeneratedFirstPairingInformation
+        firstGeneratedPairingInformation
     );
 }
 
@@ -85,18 +82,13 @@ async function connectFirstTime(): Promise<void> {
  * authentication tag using Alice's public key, if the authentication fails, the returned value
  * will be undefined.
  * @param {Uint8Array} encryptedMessage
- * @param {string} alicePubKey
  * @returns {Promise<unknown>}
  */
-async function authenticateWithExchangingPubKeys(
-    encryptedMessage: string,
-    alicePubKey: string
-): Promise<unknown> {
-    const aliceInstanceIdHash = await getAliceInstanceIdHash();
+async function authenticateWithExchangingPubKeys(encryptedMessage: string): Promise<unknown> {
     return await firstCommunicationManager.firtsAuthentication(
         encryptedMessage,
-        alicePubKey,
-        aliceInstanceIdHash
+        firstGeneratedPairingInformation.publicKeyLocal,
+        getInstanceIdHash() as SHA256IdHash<Instance>
     );
 }
 
@@ -137,7 +129,7 @@ async function connectNextTime(): Promise<void> {
 async function authenticateWithoutExchangingPubKeys(encryptedMessage: string): Promise<unknown> {
     return await nextCommunicationManager.nextAuthentication(
         encryptedMessage,
-        nextGeneratedPairingInformation.publicKeyRemote
+        nextGeneratedPairingInformation.publicKeyLocal
     );
 }
 
@@ -183,7 +175,7 @@ process.on('message', msg => {
                 break;
             }
             case FUNCTION.authenticateWithExchangingPubKeys: {
-                authenticateWithExchangingPubKeys(msg.data.encryptedMessage, msg.data.alicePubKey)
+                authenticateWithExchangingPubKeys(msg.data)
                     .then(result => send({id: msg.id, data: result}))
                     .catch(err => {
                         MessageBus.send('error', err);
@@ -201,7 +193,7 @@ process.on('message', msg => {
                 break;
             }
             case FUNCTION.authenticateWithoutExchangingPubKeys: {
-                authenticateWithoutExchangingPubKeys(msg.data.encryptedMessage)
+                authenticateWithoutExchangingPubKeys(msg.data)
                     .then(result => send({id: msg.id, data: result}))
                     .catch(err => {
                         MessageBus.send('error', err);

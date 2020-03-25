@@ -23,7 +23,7 @@ export const FUNCTION = {
     generateFirstPairingInformation: 'generateFirstPairingInformation',
     connectFirstTime: 'connect',
     authenticateWithExchangingPubKeys: 'authenticateWithExchangingPubKeys',
-    connectNextTime: 'connect',
-    authenticateWithoutExchangingPubKeys: 'authenticateWithExchangingPubKeys',
+    connectNextTime: 'connectNextTime',
+    authenticateWithoutExchangingPubKeys: 'authenticateWithoutExchangingPubKeys',
     closeAllConnections: 'closeAllConnections'
 };

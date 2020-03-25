@@ -12,19 +12,17 @@
  * @module
  */
 import {Instance, SHA256IdHash} from '@OneCoreTypes';
-import {toByteArray} from 'base64-js';
+import {fromByteArray, toByteArray} from 'base64-js';
 import {createError} from './errors';
 import {
     decryptWithInstancePublicKey,
     encryptWithInstancePublicKey,
-    getPublicInstanceEncryptionKeyAsBase64,
-    stringToUint8Array,
-    Uint8ArrayToString
+    getPublicInstanceEncryptionKeyAsBase64
 } from './instance-crypto';
 import {createMessageBus} from './message-bus';
 import {getAllValues} from './reverse-map-query';
 import {WriteStorageApi} from './storage';
-import {getObjectWithType} from './storage-unversioned-objects';
+import {getObjectWithType, storeUnversionedObject} from './storage-unversioned-objects';
 import {createRandomString} from './system/crypto-helpers';
 import {createRethrowingAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise} from './util/promise';
@@ -49,8 +47,8 @@ const MESSAGE_TYPES = {
 export type FirstAuthenticateFn = (
     encryptedAuthenticationTag: string,
     senderPublicKey: string,
-    authenticationTag: string
-) => string;
+    otherInstanceIdHash: SHA256IdHash<Instance>
+) => Promise<string>;
 
 // Type of the function called for AUTHENTICATION_WITHOUT_EXCHANGING_KEYS messages.
 export type NextAuthenticateFn = (
@@ -83,7 +81,7 @@ export interface CommunicationManagerAPI {
     nextAuthentication: (
         encryptedAuthenticationTag: string,
         otherInstancePubKey?: string
-    ) => Promise<void>;
+    ) => Promise<unknown>;
     sendGenericMessage: (message: string) => Promise<void>;
     closeConnection: () => void;
 }
@@ -199,7 +197,8 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         pairingInformationObject = pairingInformation;
 
         minimalWritestorageApiObj = {
-            createFileWriteStream: StorageStreams.createFileWriteStream
+            createFileWriteStream: StorageStreams.createFileWriteStream,
+            storeUnversionedObject
         } as WriteStorageApi;
 
         webSocketObject = createWebsocketPromisifier(minimalWritestorageApiObj);
@@ -214,8 +213,6 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         );
 
         addAuthentication();
-
-        MessageBus.send('log', 'Connection established.');
     }
 
     /**
@@ -268,29 +265,37 @@ export function createCommunicationManager(): CommunicationManagerAPI {
     }
 
     function authenticateInstanceWithExchangingPublicKeys(): FirstAuthenticateFn {
-        return function FirstAuthenticateFn(
+        return async function FirstAuthenticateFn(
             encryptedAuthenticationTagString: string,
-            otherInstancePubKey: string
+            otherInstancePubKey: string,
+            otherInstanceIdHash: SHA256IdHash<Instance>
         ) {
-            const encryptedAuthenticationTag = stringToUint8Array(encryptedAuthenticationTagString);
-            const authenticationTag = pairingInformationObject.authenticationTag;
+            const encryptedAuthenticationTag = toByteArray(encryptedAuthenticationTagString);
+            const authenticationTag = toByteArray(pairingInformationObject.authenticationTag);
             const otherInstancePublicKeyAsUint8Array = toByteArray(otherInstancePubKey);
             // decrypt the authentication tag
-            const decryptedMessage = Uint8ArrayToString(
-                decryptWithInstancePublicKey(
-                    otherInstancePublicKeyAsUint8Array,
-                    encryptedAuthenticationTag
-                )
+            const decryptedMessage = decryptWithInstancePublicKey(
+                otherInstancePublicKeyAsUint8Array,
+                encryptedAuthenticationTag
             );
 
             // compare the decrypted authentication tag with the already known authentication tag
-            if (decryptedMessage === authenticationTag) {
+            if (decryptedMessage.toString() === authenticationTag.toString()) {
+                if (otherInstanceIdHash && otherInstancePubKey) {
+                    MessageBus.send('log', 'Other instance pub key stored.');
+                    await minimalWritestorageApiObj.storeUnversionedObject({
+                        type: 'Keys',
+                        owner: otherInstanceIdHash,
+                        publicKey: otherInstancePubKey
+                    });
+                }
+
                 // encrypt the authentication tag with the other instance public key in order for
                 // the other instance to authenticate my instance
-                return Uint8ArrayToString(
+                return fromByteArray(
                     encryptWithInstancePublicKey(
                         otherInstancePublicKeyAsUint8Array,
-                        toByteArray(authenticationTag)
+                        authenticationTag
                     )
                 );
             } else {
@@ -304,22 +309,17 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             encryptedAuthenticationTagString: string,
             otherInstancePubKey: string
         ) {
-            const encryptedAuthenticationTag = stringToUint8Array(encryptedAuthenticationTagString);
+            const encryptedAuthenticationTag = toByteArray(encryptedAuthenticationTagString);
             const otherInstancePublicKeyAsUint8Array = toByteArray(otherInstancePubKey);
             // decrypt the authentication tag
-            const decryptedMessage = Uint8ArrayToString(
-                decryptWithInstancePublicKey(
-                    otherInstancePublicKeyAsUint8Array,
-                    encryptedAuthenticationTag
-                )
+            const decryptedMessage = decryptWithInstancePublicKey(
+                otherInstancePublicKeyAsUint8Array,
+                encryptedAuthenticationTag
             );
             // encrypt the received authentication tag with other instance public key and send it so
             // that the other instance can authenticate my instance
-            return Uint8ArrayToString(
-                encryptWithInstancePublicKey(
-                    otherInstancePublicKeyAsUint8Array,
-                    toByteArray(decryptedMessage)
-                )
+            return fromByteArray(
+                encryptWithInstancePublicKey(otherInstancePublicKeyAsUint8Array, decryptedMessage)
             );
         };
     }
@@ -336,26 +336,18 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         otherInstancePubKey?: string,
         otherInstanceIdHash?: SHA256IdHash<Instance>
     ): Promise<unknown> {
-        MessageBus.send('log', 'Authenticate instances for the first time.');
+        MessageBus.send('log', 'first authentication function');
 
         const senderPublicKey = otherInstancePubKey
             ? otherInstancePubKey
             : pairingInformationObject.publicKeyRemote;
-        const response = await webSocketObject.send(
+
+        return await webSocketObject.send(
             MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
             encryptedAuthenticationTag,
-            senderPublicKey
+            senderPublicKey,
+            otherInstanceIdHash
         );
-
-        if (response && otherInstanceIdHash && otherInstancePubKey) {
-            await minimalWritestorageApiObj.storeUnversionedObject({
-                type: 'Keys',
-                owner: otherInstanceIdHash,
-                publicKey: otherInstancePubKey
-            });
-        }
-
-        return response;
     }
 
     /**
@@ -368,16 +360,15 @@ export function createCommunicationManager(): CommunicationManagerAPI {
     async function nextAuthentication(
         encryptedAuthenticationTag: string,
         otherInstancePubKey?: string
-    ): Promise<void> {
+    ): Promise<unknown> {
         const senderPublicKey = otherInstancePubKey
             ? otherInstancePubKey
             : pairingInformationObject.publicKeyRemote;
-        await webSocketObject.send(
+        return await webSocketObject.send(
             MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS,
             encryptedAuthenticationTag,
             senderPublicKey
         );
-        MessageBus.send('log', 'Authenticate instances when they already know each other done.');
     }
 
     /**

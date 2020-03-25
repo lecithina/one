@@ -1,9 +1,9 @@
 /* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens, @typescript-eslint/no-var-requires */
 import {Instance, SHA256IdHash} from '@OneCoreTypes';
-import {toByteArray} from 'base64-js';
+import {fromByteArray, toByteArray} from 'base64-js';
 import {ChildProcess, fork} from 'child_process';
 import * as Logger from '../lib/logger';
-import {closeInstance, initInstance} from '../lib/instance';
+import {closeInstance, initInstance, getInstanceIdHash} from '../lib/instance';
 import {
     CommunicationManagerAPI,
     createCommunicationManager,
@@ -13,8 +13,7 @@ import {expect} from 'chai';
 import {createMessageBus} from '../lib/message-bus';
 import {
     encryptWithInstancePublicKey,
-    getPublicInstanceEncryptionKeyAsBase64,
-    Uint8ArrayToString
+    getPublicInstanceEncryptionKeyAsBase64
 } from '../lib/instance-crypto';
 import {calculateIdHashOfObj} from '../lib/util/object';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
@@ -27,11 +26,16 @@ const MessageBus = createMessageBus('communication-manager-alice-test');
 
 describe('Establish a connection between Alice and Bob using web sockets.', function() {
     let BobsProcess: ChildProcess;
+
     let firstCommunicationManager: CommunicationManagerAPI;
     let nextCommunicationManager: CommunicationManagerAPI;
+
     let firstGeneratedPairingInformation: PairingInformation;
     let nextGeneratedPairingInformation: PairingInformation;
+
     let bobInstanceIdHash: SHA256IdHash<Instance>;
+    let aliceInstanceIdHash: SHA256IdHash<Instance>;
+    let alicePubKey: string;
 
     const requests: Map<number, [Function, Function]> = new Map();
     let requestId = 0;
@@ -91,6 +95,8 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
             name: CONFIGURATION.bob.instanceOptions.name,
             owner: bobPersonIdHash
         });
+        alicePubKey = getPublicInstanceEncryptionKeyAsBase64();
+        aliceInstanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
 
         await sendToBob(FUNCTION.init);
     });
@@ -108,66 +114,66 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
 
         // connect Alice and Bob to web socket server
         await Promise.all([
+            sendToBob(FUNCTION.connectFirstTime),
             firstCommunicationManager.connect(
                 CONFIGURATION.commServerUrl,
                 firstGeneratedPairingInformation
-            ),
-            sendToBob(FUNCTION.connectFirstTime)
+            )
         ]);
 
         // encrypt the authentication tag from generated pairing information received from Bob
         // and send the encrypted authentication tag together with Alice's public key to Bob.
         const authTag = toByteArray(firstGeneratedPairingInformation.authenticationTag);
         const encryptedAuthTag = encryptWithInstancePublicKey(toByteArray(bobPubKey), authTag);
-        const alicePubKey = getPublicInstanceEncryptionKeyAsBase64();
-        const encryptedResponse = await sendToBob(FUNCTION.authenticateWithExchangingPubKeys, {
-            encryptedMessage: Uint8ArrayToString(encryptedAuthTag),
-            alicePubKey
-        });
+
+        const encryptedResponse = await firstCommunicationManager.firtsAuthentication(
+            fromByteArray(encryptedAuthTag),
+            alicePubKey,
+            aliceInstanceIdHash
+        );
 
         expect(encryptedResponse).to.not.be.an('undefined');
 
-        // decrypt the response received from Bob
-        const decrypt = await firstCommunicationManager.firtsAuthentication(
-            encryptedResponse,
-            bobPubKey,
-            bobInstanceIdHash
+        const bobResponse = await sendToBob(
+            FUNCTION.authenticateWithExchangingPubKeys,
+            encryptedResponse
         );
 
-        expect(decrypt).to.not.be.an('undefined');
-        expect(decrypt).to.be.deep.equal(authTag);
+        expect(bobResponse).to.not.be.an('undefined');
     });
 
     it('connect and authenticate when the public keys are already exchanged', async function() {
         nextGeneratedPairingInformation = await firstCommunicationManager.generateNextPairingInformation(
             bobInstanceIdHash
         );
-        // connect Alice to web socket server
-        await nextCommunicationManager.connect(
-            CONFIGURATION.commServerUrl,
-            nextGeneratedPairingInformation
-        );
-
-        // connect Bob to web socket server
-        await sendToBob(FUNCTION.connectNextTime);
+        // connect Alice and Bob to web socket server
+        await Promise.all([
+            sendToBob(FUNCTION.connectNextTime),
+            nextCommunicationManager.connect(
+                CONFIGURATION.commServerUrl,
+                nextGeneratedPairingInformation
+            )
+        ]);
 
         // encrypt the authentication tag from generated pairing information
         // and send the encrypted authentication tag together to Bob
         const authTag = toByteArray(nextGeneratedPairingInformation.authenticationTag);
         const bobPubKey = nextGeneratedPairingInformation.publicKeyRemote;
         const encryptedAuthTag = encryptWithInstancePublicKey(toByteArray(bobPubKey), authTag);
-        const encryptedResponse = await sendToBob(FUNCTION.authenticateWithoutExchangingPubKeys, {
-            encryptedMessage: Uint8ArrayToString(encryptedAuthTag)
-        });
 
-        // decrypt the response received from Bob
-        const decrypt = await firstCommunicationManager.nextAuthentication(
-            encryptedResponse,
-            bobPubKey
+        const encryptedResponse = await firstCommunicationManager.nextAuthentication(
+            fromByteArray(encryptedAuthTag),
+            alicePubKey
         );
 
-        expect(decrypt).to.not.be.an('undefined');
-        expect(decrypt).to.be.deep.equal(authTag);
+        expect(encryptedResponse).to.not.be.an('undefined');
+
+        const bobResponse = await sendToBob(
+            FUNCTION.authenticateWithoutExchangingPubKeys,
+            encryptedResponse
+        );
+
+        expect(bobResponse).to.not.be.an('undefined');
     });
 
     after(async () => {
