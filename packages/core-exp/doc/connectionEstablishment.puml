@@ -8,10 +8,14 @@ participant Instance2
 legend
 |= Abbreviation |= Description |
 | PI | Pairing information |
-| pubKey1 | Instance1 public Key |
-| privKey1 | Instance1 private Key |
-| pubKey2 | Instance2 public Key |
-| privKey2 | Instance2 private Key |
+| pubKey1 | Instance1 public key |
+| privKey1 | Instance1 private key |
+| pubSignKey1 | Instance1's owner person public signing key |
+| privSignKey1 | Instance1's owner person private signing key |
+| pubKey2 | Instance2 public key |
+| privKey2 | Instance2 private key |
+| pubSignKey2 | Instance2's owner person public signing key |
+| privSignKey2 | Instance2's owner person private signing key |
 | authTag | authentication Tag|
 endlegend
 
