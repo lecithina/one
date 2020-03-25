@@ -10,8 +10,10 @@ legend
 | PI | Pairing information |
 | pubKey1 | Instance1 public Key |
 | privKey1 | Instance1 private Key |
+| pubSignKey1 | Instance1's owner person public signing key |
 | pubKey2 | Instance2 public Key |
 | privKey2 | Instance2 private Key |
+| pubSignKey2 | Instance2's owner person public signing key |
 | authTag | authentication Tag|
 endlegend
 
@@ -22,13 +24,13 @@ MatchingServer -> MatchingServer: connects them via email
 
 == Exchange encrypted public keys ==
 
-Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK : symmetrically encrypt(PSK, pubKey2)
+Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK : symmetrically encrypt(PSK, pubKey2),\n symmetrically encrypt(PSK, pubSignKey2)
 note left: encrytion uses **nonce**s and they are send with the messages
-Personal_Cloud_Instance_PSK -> New_Instance_PSK : send encrypted pubKey2
-New_Instance_PSK -> New_Instance_PSK: decrypt(PSK, pubKey2)
-New_Instance_PSK -> New_Instance_PSK : symmetrically encrypt(PSK, pubKey1)
-New_Instance_PSK -> Personal_Cloud_Instance_PSK : send encrypted pubKey1
-Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: decrypt(PSK, pubKey1)
+Personal_Cloud_Instance_PSK -> New_Instance_PSK : send encrypted pubKey2, encrypted pubSignKey2
+New_Instance_PSK -> New_Instance_PSK: decrypt(PSK, pubKey2), decrypt(PSK, pubSignKey2)
+New_Instance_PSK -> New_Instance_PSK : symmetrically encrypt(PSK, pubKey1), encrypt(PSK, pubSignKey1)
+New_Instance_PSK -> Personal_Cloud_Instance_PSK : send encrypted pubKey1, encrypted pubSignKey1
+Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: decrypt(PSK, pubKey1),\n decrypt(PSK, pubSignKey1)
 
 == Authentication ==
 
@@ -42,7 +44,7 @@ group repeat for New_Instance_PSK
     New_Instance_PSK -> Personal_Cloud_Instance_PSK : send {encryptedAuthTag}
     Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: decrypt (pubKey1, privKey2, encryptedAuthTag)
     Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: compare authTag and authTagDecrypted \n -> Instance2 authenticated Instance1
-    Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: store pubKey1
+    Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: store pubKey1, pubSignKey1
 end
 
 
