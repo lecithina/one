@@ -11,12 +11,16 @@
  *
  * @module
  */
-import {Instance, Keys, SHA256IdHash} from '@OneCoreTypes';
+import {Instance, Keys, Person, SHA256IdHash} from '@OneCoreTypes';
 import {fromByteArray, toByteArray} from 'base64-js';
+import {randomBytes, secretbox, sign} from 'tweetnacl';
 import {createError} from './errors';
 import {
+    createSignature,
     decryptWithInstancePublicKey,
+    decryptWithSymmetricKey,
     encryptWithInstancePublicKey,
+    encryptWithSymmetricKey,
     getPublicInstanceEncryptionKeyAsBase64,
     Uint8ArrayToString
 } from './instance-crypto';
@@ -41,7 +45,13 @@ const MESSAGE_TYPES = {
     AUTHENTICATION_WITHOUT_EXCHANGING_KEYS: 10,
 
     // Send the Person key object from one instance to the other.
-    EXCHANGE_PERSON_KEYS: 11
+    EXCHANGE_PERSON_KEYS: 11,
+
+    // Send the symmetric key.
+    EXCHANGE_SYMMETRIC_KEY: 12,
+
+    // Send a message from one instance to the other one.
+    SEND_MESSAGE: 12
 };
 
 // Type of the function called for AUTHENTICATION_WITH_EXCHANGING_KEYS messages.
@@ -63,6 +73,20 @@ export type StoreOtherPersonKeysFn = (
     otherInstancePubKey: string
 ) => Promise<void>;
 
+// Type of the function called for EXCHANGE_SYMMETRIC_KEY messages.
+export type StoreSymmetricKeyFn = (
+    encryptedSymmetricKey: string,
+    otherInstancePubKey: string
+) => void;
+
+// Type of the function called for SEND_MESSAGE messages.
+export type ReceivedEncryptedMessageFn = (
+    encrypted: boolean,
+    signed: boolean,
+    encryptedMessage: string,
+    otherPersonIdHash: SHA256IdHash<Person>
+) => Promise<unknown>;
+
 // The information needed to establish a connection.
 export interface PairingInformation {
     authenticationTag: string;
@@ -70,7 +94,10 @@ export interface PairingInformation {
     publicKeyRemote: string;
 }
 
-// The exported interface for the communication API.
+/** The exported interface for the communication API.
+ * This interface is used inside communication manager to implement the hole connection and
+ * authentication process.
+ */
 export interface CommunicationAPI {
     generateFirstPairingInformation: () => Promise<PairingInformation>;
     generateNextPairingInformation: (
@@ -83,6 +110,8 @@ export interface CommunicationAPI {
     authenticateInstanceWithExchangingPublicKeys: () => FirstAuthenticateFn;
     authenticateInstanceWithoutExchangingPublicKeys: () => NextAuthenticateFn;
     storeOtherPersonKeys: () => StoreOtherPersonKeysFn;
+    storeSymmetricKey: () => StoreSymmetricKeyFn;
+    receivedEncryptedMessage: () => ReceivedEncryptedMessageFn;
     firtsAuthentication: (
         encryptedAuthenticationTag: string,
         otherInstancePubKey?: string,
@@ -96,6 +125,11 @@ export interface CommunicationAPI {
         encryptedPersonKeyObject: string,
         otherInstancePubKey?: string
     ) => Promise<unknown>;
+    sendSymmetricKey: (
+        symmetricKeyObject: Uint8Array,
+        otherInstancePubKey?: string
+    ) => Promise<unknown>;
+    sendMessage: (message: string, encrypted: boolean, signed: boolean) => Promise<unknown>;
     closeConnection: () => void;
 }
 
@@ -116,6 +150,8 @@ export function communicationCreator(): CommunicationAPI {
     let pairingInformationObject: PairingInformation;
 
     let minimalWritestorageApiObj: WriteStorageApi;
+
+    let symmetricKey: Uint8Array;
 
     /**
      * Generates the pairing information for the first connection, when the instances don't know any
@@ -309,6 +345,58 @@ export function communicationCreator(): CommunicationAPI {
         };
     }
 
+    function storeSymmetricKey(): StoreSymmetricKeyFn {
+        return function StoreSymmetricKeyFn(
+            encryptedSymmetricKey: string,
+            otherInstancePubKey: string
+        ) {
+            const encryptedSymmetricKeyAsUint8Array = toByteArray(encryptedSymmetricKey);
+            const otherInstancePublicKeyAsUint8Array = toByteArray(otherInstancePubKey);
+
+            symmetricKey = decryptWithInstancePublicKey(
+                otherInstancePublicKeyAsUint8Array,
+                encryptedSymmetricKeyAsUint8Array
+            );
+        };
+    }
+
+    function receivedEncryptedMessage(): ReceivedEncryptedMessageFn {
+        return async function ReceivedEncryptedMessageFn(
+            encrypted = false,
+            signed = false,
+            encryptedMessage: string,
+            otherPersonIdHash: SHA256IdHash<Person>
+        ) {
+            const partnerPersonKeyLink = await getAllValues(otherPersonIdHash, true, 'Keys');
+            const partnerPersonKeys = await getObjectWithType(
+                partnerPersonKeyLink[0].toHash,
+                'Keys'
+            );
+            const partnerSignKey = partnerPersonKeys.publicSignKey;
+            let encryptedMessageAsUint8Array: Uint8Array | null;
+
+            encryptedMessageAsUint8Array = toByteArray(encryptedMessage);
+
+            if (encrypted) {
+                encryptedMessageAsUint8Array = decryptWithSymmetricKey(
+                    symmetricKey,
+                    encryptedMessageAsUint8Array
+                );
+            }
+
+            if (signed && partnerSignKey) {
+                encryptedMessageAsUint8Array = sign.open(
+                    encryptedMessageAsUint8Array,
+                    toByteArray(partnerSignKey)
+                );
+            }
+
+            return encryptedMessageAsUint8Array
+                ? fromByteArray(encryptedMessageAsUint8Array)
+                : undefined;
+        };
+    }
+
     /**
      * Sends the authentication message for exchanging instances public keys.
      * @param {Uint8Array} encryptedAuthenticationTag
@@ -357,7 +445,7 @@ export function communicationCreator(): CommunicationAPI {
     }
 
     /**
-     * Send the current Person Keys object to the other instance in the web sockets server group.
+     * Send the current Person Keys object to the other instance.
      * @param {string} encryptedPersonKeyObject
      * @param {string} otherInstancePubKey
      * @returns {Promise<unknown>}
@@ -373,6 +461,51 @@ export function communicationCreator(): CommunicationAPI {
             MESSAGE_TYPES.EXCHANGE_PERSON_KEYS,
             encryptedPersonKeyObject,
             senderPublicKey
+        );
+    }
+
+    async function sendSymmetricKey(
+        symmetricKeyObject: Uint8Array,
+        otherInstancePubKey?: string
+    ): Promise<unknown> {
+        symmetricKey = symmetricKeyObject;
+
+        const senderPublicKey = otherInstancePubKey
+            ? otherInstancePubKey
+            : pairingInformationObject.publicKeyRemote;
+
+        const encryptedSymmetricKey = fromByteArray(
+            encryptWithInstancePublicKey(toByteArray(senderPublicKey), symmetricKeyObject)
+        );
+
+        return await webSocketObject.send(
+            MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY,
+            encryptedSymmetricKey,
+            senderPublicKey
+        );
+    }
+
+    async function sendMessage(
+        message: string,
+        encrypted = false,
+        signed = false
+    ): Promise<unknown> {
+        let messageAsUint8Array;
+        messageAsUint8Array = toByteArray(message);
+
+        if (encrypted) {
+            messageAsUint8Array = encryptWithSymmetricKey(symmetricKey, message);
+        }
+
+        if (signed) {
+            messageAsUint8Array = createSignature(messageAsUint8Array);
+        }
+
+        return await webSocketObject.send(
+            MESSAGE_TYPES.SEND_MESSAGE,
+            encrypted,
+            signed,
+            messageAsUint8Array
         );
     }
 
@@ -392,14 +525,21 @@ export function communicationCreator(): CommunicationAPI {
         authenticateInstanceWithExchangingPublicKeys,
         authenticateInstanceWithoutExchangingPublicKeys,
         storeOtherPersonKeys,
+        storeSymmetricKey,
+        receivedEncryptedMessage,
         firtsAuthentication,
         nextAuthentication,
         exchangePersonKeys,
+        sendSymmetricKey,
+        sendMessage,
         closeConnection
     };
 }
 
-// The exported interface for the communication manager.
+/** The exported interface for the communication manager.
+ * This interface is used by the user to connect to a web socket server and communicate to the
+ * other instance.
+ */
 export interface CommunicationManagerAPI {
     getFirstPairingInformation: () => Promise<PairingInformation>;
     getNextPairingInformation: (
@@ -419,10 +559,12 @@ export interface CommunicationManagerAPI {
         encryptedAuthenticationTag: string,
         otherInstancePubKey?: string
     ) => Promise<void>;
+    exchangeSymmetricKey: (otherInstancePubKey?: string) => Promise<void>;
     closeConnection: () => void;
 }
 
 /**
+ * Manages the process for communication using web sockets servers.
  * @returns {CommunicationManagerAPI}
  */
 export function createCommunicationManager(): CommunicationManagerAPI {
@@ -473,6 +615,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             authenticationTracker.reject
         );
 
+        // when the connection is successfully generated, the authentication service is being added
         webSocketObject.addService(
             0,
             MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
@@ -485,6 +628,8 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             otherInstanceIdHash
         );
 
+        // when the authentication is successfully, the authentication service is being
+        // removed and the exchange of the person keys service is being registered
         if (authenticationResponse) {
             webSocketObject.removeService(0, MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS);
 
@@ -510,6 +655,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                 otherInstancePubKey
             );
 
+            // when the exchange of the person keys is successfully, the service is being removed
             if (keysExchangeResponse) {
                 webSocketObject.removeService(0, MESSAGE_TYPES.EXCHANGE_PERSON_KEYS);
             }
@@ -540,6 +686,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             authenticationTracker.reject
         );
 
+        // when the connection is successfully generated, the authentication service is being added
         webSocketObject.addService(
             0,
             MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS,
@@ -553,8 +700,32 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             otherInstancePubKey
         );
 
+        // when the authentication is successfully, the authentication service is being removed
         if (authenticationResponse) {
             webSocketObject.removeService(0, MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS);
+        }
+    }
+
+    async function exchangeSymmetricKey(otherInstancePubKey?: string): Promise<void> {
+        const symmetricKeyTracker = createTrackingPromise<void>();
+        const StoreSymmetricKeyFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            symmetricKeyTracker.reject
+        );
+
+        webSocketObject.addService(
+            0,
+            MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY,
+            StoreSymmetricKeyFnErrorWrapper(communication.storeSymmetricKey())
+        );
+
+        const symmetricKey = randomBytes(secretbox.keyLength);
+        const symmetricKeyExchanged = await communication.sendSymmetricKey(
+            symmetricKey,
+            otherInstancePubKey
+        );
+
+        if (symmetricKeyExchanged) {
+            webSocketObject.removeService(0, MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY);
         }
     }
 
@@ -567,6 +738,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         getNextPairingInformation,
         connectFirstTime,
         connectNextTime,
+        exchangeSymmetricKey,
         closeConnection
     };
 }
