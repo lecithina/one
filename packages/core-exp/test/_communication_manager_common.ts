@@ -25,5 +25,6 @@ export const FUNCTION = {
     authenticateWithExchangingPubKeys: 'authenticateWithExchangingPubKeys',
     connectNextTime: 'connectNextTime',
     authenticateWithoutExchangingPubKeys: 'authenticateWithoutExchangingPubKeys',
+    exchangePersonKeys: 'exchangePersonKeys',
     closeAllConnections: 'closeAllConnections'
 };

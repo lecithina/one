@@ -1,5 +1,6 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 import {AnyObject, Instance, SHA256IdHash} from '@OneCoreTypes';
+import {fromByteArray, toByteArray} from 'base64-js';
 import {createMessageBus} from '../lib/message-bus';
 import {
     CommunicationManagerAPI,
@@ -8,6 +9,13 @@ import {
 } from '../lib/communication-manager';
 import {initInstance, closeInstance, getInstanceIdHash} from '../lib/instance';
 import {calculateIdHashOfObj} from '../lib/util/object';
+import {getAllValues} from '../lib/reverse-map-query';
+import {getObjectWithType} from '../lib/storage';
+import {
+    encryptWithInstancePublicKey,
+    getPublicInstanceEncryptionKeyAsBase64,
+    stringToUint8Array
+} from '../lib/instance-crypto';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {isFunction} from '../lib/util/type-checks-basic';
 import * as Logger from '../lib/logger';
@@ -133,6 +141,25 @@ async function authenticateWithoutExchangingPubKeys(encryptedMessage: string): P
     );
 }
 
+async function exchangePersonKeys(alicePubKey: string): Promise<void> {
+    const bobPersonIdHash = await calculateIdHashOfObj({
+        type: 'Person',
+        email: CONFIGURATION.bob.instanceOptions.email
+    });
+    const bobPersonKeyLink = await getAllValues(bobPersonIdHash, true, 'Keys');
+    const bobPersonKeys = await getObjectWithType(bobPersonKeyLink[0].toHash, 'Keys');
+
+    const encryptedKeysObject = encryptWithInstancePublicKey(
+        toByteArray(alicePubKey),
+        stringToUint8Array(JSON.stringify(bobPersonKeys))
+    );
+
+    await firstCommunicationManager.exchangePersonKeys(
+        fromByteArray(encryptedKeysObject),
+        getPublicInstanceEncryptionKeyAsBase64()
+    );
+}
+
 /**
  * Close all existing connections - both web sockets connections and the existing instance.
  */
@@ -195,6 +222,15 @@ process.on('message', msg => {
             case FUNCTION.authenticateWithoutExchangingPubKeys: {
                 authenticateWithoutExchangingPubKeys(msg.data)
                     .then(result => send({id: msg.id, data: result}))
+                    .catch(err => {
+                        MessageBus.send('error', err);
+                        return send({id: msg.id, error: err});
+                    });
+                break;
+            }
+            case FUNCTION.exchangePersonKeys: {
+                exchangePersonKeys(msg.data)
+                    .then(() => send({id: msg.id}))
                     .catch(err => {
                         MessageBus.send('error', err);
                         return send({id: msg.id, error: err});

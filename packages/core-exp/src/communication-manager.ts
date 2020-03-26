@@ -11,13 +11,14 @@
  *
  * @module
  */
-import {Instance, SHA256IdHash} from '@OneCoreTypes';
+import {Instance, Keys, SHA256IdHash} from '@OneCoreTypes';
 import {fromByteArray, toByteArray} from 'base64-js';
 import {createError} from './errors';
 import {
     decryptWithInstancePublicKey,
     encryptWithInstancePublicKey,
-    getPublicInstanceEncryptionKeyAsBase64
+    getPublicInstanceEncryptionKeyAsBase64,
+    Uint8ArrayToString
 } from './instance-crypto';
 import {createMessageBus} from './message-bus';
 import {getAllValues} from './reverse-map-query';
@@ -39,8 +40,8 @@ const MESSAGE_TYPES = {
     // Authenticates two instances when they already know each others public keys.
     AUTHENTICATION_WITHOUT_EXCHANGING_KEYS: 10,
 
-    // Send a JSON message from one instance to the other.
-    GENERIC_MESSAGE: 11
+    // Send the Person key object from one instance to the other.
+    EXCHANGE_PERSON_KEYS: 11
 };
 
 // Type of the function called for AUTHENTICATION_WITH_EXCHANGING_KEYS messages.
@@ -56,8 +57,11 @@ export type NextAuthenticateFn = (
     senderPublicKey: string
 ) => string;
 
-// Type of the function called for GENERIC_MESSAGE messages.
-export type GenericMessageFn = (message: string) => void;
+// Type of the function called for EXCHANGE_PERSON_KEYS messages.
+export type StoreOtherPersonKeysFn = (
+    encryptedPersonKeyObject: string,
+    otherInstancePubKey: string
+) => Promise<void>;
 
 // The information needed to establish a connection.
 export interface PairingInformation {
@@ -82,7 +86,10 @@ export interface CommunicationManagerAPI {
         encryptedAuthenticationTag: string,
         otherInstancePubKey?: string
     ) => Promise<unknown>;
-    sendGenericMessage: (message: string) => Promise<void>;
+    exchangePersonKeys: (
+        encryptedPersonKeyObject: string,
+        otherInstancePubKey?: string
+    ) => Promise<unknown>;
     closeConnection: () => void;
 }
 
@@ -259,8 +266,8 @@ export function createCommunicationManager(): CommunicationManagerAPI {
 
         webSocketObject.addService(
             0,
-            MESSAGE_TYPES.GENERIC_MESSAGE,
-            messageServiceFnErrorWrapper(receiveGenericMessage())
+            MESSAGE_TYPES.EXCHANGE_PERSON_KEYS,
+            messageServiceFnErrorWrapper(storeOtherPersonKeys())
         );
     }
 
@@ -324,6 +331,26 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         };
     }
 
+    function storeOtherPersonKeys(): StoreOtherPersonKeysFn {
+        return async function StoreOtherPersonKeysFn(
+            encryptedPersonKeyObject: string,
+            otherInstancePubKey: string
+        ): Promise<void> {
+            const encryptedPersonKeyObjectAsUint8Array = toByteArray(encryptedPersonKeyObject);
+            const otherInstancePublicKeyAsUint8Array = toByteArray(otherInstancePubKey);
+            // decrypt the keys object
+            const decryptedMessageAsUint8Array = decryptWithInstancePublicKey(
+                otherInstancePublicKeyAsUint8Array,
+                encryptedPersonKeyObjectAsUint8Array
+            );
+            const decryptedMessage = Uint8ArrayToString(decryptedMessageAsUint8Array);
+            const otherPersonKeys = JSON.parse(decryptedMessage) as Keys;
+
+            await minimalWritestorageApiObj.storeUnversionedObject(otherPersonKeys);
+            MessageBus.send('log', 'Other person pub keys stored.');
+        };
+    }
+
     /**
      * Sends the authentication message for exchanging instances public keys.
      * @param {Uint8Array} encryptedAuthenticationTag
@@ -372,22 +399,23 @@ export function createCommunicationManager(): CommunicationManagerAPI {
     }
 
     /**
-     * The function called when receiving a generic message - MESSAGE_TYPES.GENERIC_MESSAGE.
-     * @returns {GenericMessageFn}
+     * Send the current Person Keys object to the other instance in the web sockets server group.
+     * @param {string} encryptedPersonKeyObject
+     * @param {string} otherInstancePubKey
+     * @returns {Promise<unknown>}
      */
-    function receiveGenericMessage(): GenericMessageFn {
-        return function GenericMessageFn(message: string): void {
-            MessageBus.send('log', 'Generic message received: ' + message);
-        };
-    }
-
-    /**
-     * Sends a generic message to the web socket object.
-     * @param {string} message
-     * @returns {Promise<void>}
-     */
-    async function sendGenericMessage(message: string): Promise<void> {
-        await webSocketObject.send(MESSAGE_TYPES.GENERIC_MESSAGE, message);
+    async function exchangePersonKeys(
+        encryptedPersonKeyObject: string,
+        otherInstancePubKey?: string
+    ): Promise<unknown> {
+        const senderPublicKey = otherInstancePubKey
+            ? otherInstancePubKey
+            : pairingInformationObject.publicKeyRemote;
+        return await webSocketObject.send(
+            MESSAGE_TYPES.EXCHANGE_PERSON_KEYS,
+            encryptedPersonKeyObject,
+            senderPublicKey
+        );
     }
 
     /**
@@ -405,7 +433,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         connect,
         firtsAuthentication,
         nextAuthentication,
-        sendGenericMessage,
+        exchangePersonKeys,
         closeConnection
     };
 }
