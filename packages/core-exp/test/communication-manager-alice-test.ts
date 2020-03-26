@@ -4,11 +4,7 @@ import {fromByteArray, toByteArray} from 'base64-js';
 import {ChildProcess, fork} from 'child_process';
 import * as Logger from '../lib/logger';
 import {closeInstance, initInstance, getInstanceIdHash} from '../lib/instance';
-import {
-    CommunicationManagerAPI,
-    createCommunicationManager,
-    PairingInformation
-} from '../lib/communication-manager';
+import {createCommunicationManager} from '../lib/communication-manager';
 import {expect} from 'chai';
 import {createMessageBus} from '../lib/message-bus';
 import {
@@ -27,13 +23,6 @@ const MessageBus = createMessageBus('communication-manager-alice-test');
 describe('Establish a connection between Alice and Bob using web sockets.', function() {
     let BobsProcess: ChildProcess;
 
-    let firstCommunicationManager: CommunicationManagerAPI;
-    let nextCommunicationManager: CommunicationManagerAPI;
-
-    let firstGeneratedPairingInformation: PairingInformation;
-    let nextGeneratedPairingInformation: PairingInformation;
-
-    let bobInstanceIdHash: SHA256IdHash<Instance>;
     let aliceInstanceIdHash: SHA256IdHash<Instance>;
     let alicePubKey: string;
 
@@ -75,6 +64,18 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         });
     }
 
+    async function calculateBobInstanceIdHash(): Promise<SHA256IdHash<Instance>> {
+        const bobPersonIdHash = await calculateIdHashOfObj({
+            type: 'Person',
+            email: CONFIGURATION.bob.instanceOptions.email
+        });
+        return await calculateIdHashOfObj({
+            type: 'Instance',
+            name: CONFIGURATION.bob.instanceOptions.name,
+            owner: bobPersonIdHash
+        });
+    }
+
     before(async () => {
         CommunicationServer.stop();
         CommunicationServer.start({silent: true});
@@ -83,18 +84,6 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
 
         await initInstance(CONFIGURATION.alice.instanceOptions);
 
-        firstCommunicationManager = createCommunicationManager();
-        nextCommunicationManager = createCommunicationManager();
-
-        const bobPersonIdHash = await calculateIdHashOfObj({
-            type: 'Person',
-            email: CONFIGURATION.bob.instanceOptions.email
-        });
-        bobInstanceIdHash = await calculateIdHashOfObj({
-            type: 'Instance',
-            name: CONFIGURATION.bob.instanceOptions.name,
-            owner: bobPersonIdHash
-        });
         alicePubKey = getPublicInstanceEncryptionKeyAsBase64();
         aliceInstanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
 
@@ -102,7 +91,9 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
     });
 
     it('connect and authenticate when the public keys need to be exchanged', async function() {
-        firstGeneratedPairingInformation = await sendToBob(
+        const firstCommunicationManager = createCommunicationManager();
+
+        const firstGeneratedPairingInformation = await sendToBob(
             FUNCTION.generateFirstPairingInformation
         );
 
@@ -140,10 +131,15 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         );
 
         expect(bobResponse).to.not.be.an('undefined');
+
+        firstCommunicationManager.closeConnection();
     });
 
     it('connect and authenticate when the public keys are already exchanged', async function() {
-        nextGeneratedPairingInformation = await firstCommunicationManager.generateNextPairingInformation(
+        const nextCommunicationManager = createCommunicationManager();
+        const bobInstanceIdHash = await calculateBobInstanceIdHash();
+
+        const nextGeneratedPairingInformation = await nextCommunicationManager.generateNextPairingInformation(
             bobInstanceIdHash
         );
         // connect Alice and Bob to web socket server
@@ -161,7 +157,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         const bobPubKey = nextGeneratedPairingInformation.publicKeyRemote;
         const encryptedAuthTag = encryptWithInstancePublicKey(toByteArray(bobPubKey), authTag);
 
-        const encryptedResponse = await firstCommunicationManager.nextAuthentication(
+        const encryptedResponse = await nextCommunicationManager.nextAuthentication(
             fromByteArray(encryptedAuthTag),
             alicePubKey
         );
@@ -174,11 +170,11 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         );
 
         expect(bobResponse).to.not.be.an('undefined');
+
+        nextCommunicationManager.closeConnection();
     });
 
     after(async () => {
-        firstCommunicationManager.closeConnection();
-        nextCommunicationManager.closeConnection();
         await sendToBob(FUNCTION.closeAllConnections);
         closeInstance();
         CommunicationServer.stop();
