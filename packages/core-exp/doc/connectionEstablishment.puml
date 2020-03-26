@@ -10,10 +10,10 @@ legend
 | PI | Pairing information |
 | pubKey1 | Instance1 public key |
 | privKey1 | Instance1 private key |
-| pubSignKey1 | Instance1's owner person public signing key |
+| personPubKeys1 | Instance1 person id hash, person public encryptoin key, person public sign key |
 | pubKey2 | Instance2 public key |
 | privKey2 | Instance2 private key |
-| pubSignKey2 | Instance2's owner person public signing key |
+| personPubKeys2 | Instance2 person id hash, person public encryptoin key, person public sign key |
 | authTag | authentication Tag|
 endlegend
 
@@ -44,11 +44,11 @@ Instance1 -> Instance2: send encryptedAuthTag
 Instance2 -> Instance2: decrypt (pubKey1, privKey2, encryptedAuthTag)
 Instance2 -> Instance2: compare authTag and authTagDecrypted \n -> Instance2 authenticated Instance1
 Instance2 -> Instance2: store pubKey1
-group repeat for Instance1 (exchange pubSignKeys)
-    Instance2 -> Instance2: encrypt(pubKey1, privKey2, pubSignKey2)
-    Instance2 -> Instance1: send encrypted pubSignKey2
-    Instance1 -> Instance1: decrypt(pubKey2, privKey1, pubSignKey2)
-    Instance1 -> Instance1: store pubSignKey2
+group repeat for Instance1 (exchange person pubKeys)
+    Instance2 -> Instance2: encrypt(pubKey1, privKey2, personPubKeys2)
+    Instance2 -> Instance1: send encrypted personPubKeys2
+    Instance1 -> Instance1: decrypt(pubKey2, privKey1, personPubKeys2)
+    Instance1 -> Instance1: store personPubKeys2
 end
 
 else keys are exchanged
