@@ -9,9 +9,12 @@ import {expect} from 'chai';
 import {createMessageBus} from '../lib/message-bus';
 import {
     encryptWithInstancePublicKey,
-    getPublicInstanceEncryptionKeyAsBase64
+    getPublicInstanceEncryptionKeyAsBase64,
+    stringToUint8Array
 } from '../lib/instance-crypto';
 import {calculateIdHashOfObj} from '../lib/util/object';
+import {getAllValues} from '../lib/reverse-map-query';
+import {getObjectWithType} from '../lib/storage-unversioned-objects';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {isObject} from '../lib/util/type-checks-basic';
 import * as CommunicationServer from '../lib/tools/communication-server';
@@ -113,24 +116,45 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         ]);
 
         // encrypt the authentication tag from generated pairing information received from Bob
-        // and send the encrypted authentication tag together with Alice's public key to Bob.
         const authTag = toByteArray(firstGeneratedPairingInformation.authenticationTag);
         const encryptedAuthTag = encryptWithInstancePublicKey(toByteArray(bobPubKey), authTag);
-
+        // send the encrypted authentication tag together with Alice's public key and instance
+        // id hash to Bob
         const encryptedResponse = await firstCommunicationManager.firtsAuthentication(
             fromByteArray(encryptedAuthTag),
             alicePubKey,
             aliceInstanceIdHash
         );
-
+        // verify if Bob could authenticate Alice's instance
         expect(encryptedResponse).to.not.be.an('undefined');
 
+        // wait for Bob message in order for Alice to authenticate Bob's instance
         const bobResponse = await sendToBob(
             FUNCTION.authenticateWithExchangingPubKeys,
             encryptedResponse
         );
-
+        // verify if Alice could authenticate Bob's instance
         expect(bobResponse).to.not.be.an('undefined');
+
+        // Alice will send it's person Keys object to Bob using instance key encryption
+        const alicePersonIdHash = await calculateIdHashOfObj({
+            type: 'Person',
+            email: CONFIGURATION.alice.instanceOptions.email
+        });
+        const alicePersonKeyLink = await getAllValues(alicePersonIdHash, true, 'Keys');
+        const alicePersonKeys = await getObjectWithType(alicePersonKeyLink[0].toHash, 'Keys');
+
+        const encryptedKeysObject = encryptWithInstancePublicKey(
+            toByteArray(bobPubKey),
+            stringToUint8Array(JSON.stringify(alicePersonKeys))
+        );
+        // send Alice person public encryption key and public signing key to Bob
+        await firstCommunicationManager.exchangePersonKeys(
+            fromByteArray(encryptedKeysObject),
+            alicePubKey
+        );
+        // send Bob person public encryption key and public signing key to Alice
+        await sendToBob(FUNCTION.exchangePersonKeys, alicePubKey);
 
         firstCommunicationManager.closeConnection();
     });
@@ -156,19 +180,20 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         const authTag = toByteArray(nextGeneratedPairingInformation.authenticationTag);
         const bobPubKey = nextGeneratedPairingInformation.publicKeyRemote;
         const encryptedAuthTag = encryptWithInstancePublicKey(toByteArray(bobPubKey), authTag);
-
+        // send the encrypted authentication tag together with Alice's public key to Bob
         const encryptedResponse = await nextCommunicationManager.nextAuthentication(
             fromByteArray(encryptedAuthTag),
             alicePubKey
         );
-
+        // verify if Bob could authenticate Alice's instance
         expect(encryptedResponse).to.not.be.an('undefined');
 
+        // wait for Bob message in order for Alice to authenticate Bob's instance
         const bobResponse = await sendToBob(
             FUNCTION.authenticateWithoutExchangingPubKeys,
             encryptedResponse
         );
-
+        // verify if Alice could authenticate Bob's instance
         expect(bobResponse).to.not.be.an('undefined');
 
         nextCommunicationManager.closeConnection();
