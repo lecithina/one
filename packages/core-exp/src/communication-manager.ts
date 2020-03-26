@@ -70,13 +70,19 @@ export interface PairingInformation {
     publicKeyRemote: string;
 }
 
-// The exported interface for the communication manager.
-export interface CommunicationManagerAPI {
+// The exported interface for the communication API.
+export interface CommunicationAPI {
     generateFirstPairingInformation: () => Promise<PairingInformation>;
     generateNextPairingInformation: (
         partnerInstanceIdHash: SHA256IdHash<Instance>
     ) => Promise<PairingInformation>;
-    connect: (url: string, pairingInformation: PairingInformation) => Promise<void>;
+    connect: (
+        url: string,
+        pairingInformation: PairingInformation
+    ) => Promise<WebsocketPromisifierAPI>;
+    authenticateInstanceWithExchangingPublicKeys: () => FirstAuthenticateFn;
+    authenticateInstanceWithoutExchangingPublicKeys: () => NextAuthenticateFn;
+    storeOtherPersonKeys: () => StoreOtherPersonKeysFn;
     firtsAuthentication: (
         encryptedAuthenticationTag: string,
         otherInstancePubKey?: string,
@@ -94,11 +100,11 @@ export interface CommunicationManagerAPI {
 }
 
 /**
- * Generates a communication manager object which will have the connection and authentication
+ * Generates a communication API object which will have the connection and authentication
  * functions integrated.
- * @returns {CommunicationManagerAPI}
+ * @returns {CommunicationAPI}
  */
-export function createCommunicationManager(): CommunicationManagerAPI {
+export function communicationCreator(): CommunicationAPI {
     const pairingInformations = new Map<
         PairingInformation['publicKeyRemote'],
         {pairingInformation: PairingInformation; creationTimestamp: number}
@@ -141,7 +147,6 @@ export function createCommunicationManager(): CommunicationManagerAPI {
     async function generateNextPairingInformation(
         partnerInstanceIdHash: SHA256IdHash<Instance>
     ): Promise<PairingInformation> {
-        // TODO: think about how we want to identify the keys of someone else in our instance
         const partnerInstanceKeyLink = await getAllValues(partnerInstanceIdHash, true, 'Keys');
         const partnerInstanceKeys = await getObjectWithType(
             partnerInstanceKeyLink[0].toHash,
@@ -192,9 +197,12 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * connection is started.
      * @param {string} url
      * @param {PairingInformation} pairingInformation
-     * @returns {Promise<void>}
+     * @returns {Promise<WebsocketPromisifierAPI>}
      */
-    async function connect(url: string, pairingInformation: PairingInformation): Promise<void> {
+    async function connect(
+        url: string,
+        pairingInformation: PairingInformation
+    ): Promise<WebsocketPromisifierAPI> {
         const valid = validateInvitation(pairingInformation.publicKeyRemote);
 
         if (valid) {
@@ -218,57 +226,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             120000,
             pairingInformation.publicKeyLocal
         );
-
-        addAuthentication();
-    }
-
-    /**
-     * This function adds the services specific for the two authentication cases: when the
-     * instances don't know any information about each others and when the instances already
-     * know the public key oth the other instance because they were connected in the past.
-     * It also adds the service for sending a generic message from one instance to the other.
-     */
-    function addAuthentication(): void {
-        // Tracks the results of the authentication service function called by the remote instance.
-        // The authentication either ends in failure or with an encrypted message.
-        const authenticationTracker = createTrackingPromise<string>();
-
-        // Create an exception-intercepting wrapper function for functions we manage but that
-        // are invoked by the remote instance through the websocket-promisifier connection. The
-        // actual caller only gets a generic error message, the place where the error must be
-        // handled is here, however.
-        const authServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
-            authenticationTracker.reject
-        );
-
-        webSocketObject.addService(
-            0,
-            MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
-            authServiceFnErrorWrapper(authenticateInstanceWithExchangingPublicKeys())
-        );
-
-        webSocketObject.addService(
-            0,
-            MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS,
-            authServiceFnErrorWrapper(authenticateInstanceWithoutExchangingPublicKeys())
-        );
-
-        // Tracks the results of the message service function called by the remote instance.
-        const messageTracker = createTrackingPromise<void>();
-
-        // Create an exception-intercepting wrapper function for functions we manage but that
-        // are invoked by the remote instance through the websocket-promisifier connection. The
-        // actual caller only gets a generic error message, the place where the error must be
-        // handled is here, however.
-        const messageServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
-            messageTracker.reject
-        );
-
-        webSocketObject.addService(
-            0,
-            MESSAGE_TYPES.EXCHANGE_PERSON_KEYS,
-            messageServiceFnErrorWrapper(storeOtherPersonKeys())
-        );
+        return webSocketObject;
     }
 
     function authenticateInstanceWithExchangingPublicKeys(): FirstAuthenticateFn {
@@ -431,9 +389,184 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         generateFirstPairingInformation,
         generateNextPairingInformation,
         connect,
+        authenticateInstanceWithExchangingPublicKeys,
+        authenticateInstanceWithoutExchangingPublicKeys,
+        storeOtherPersonKeys,
         firtsAuthentication,
         nextAuthentication,
         exchangePersonKeys,
+        closeConnection
+    };
+}
+
+// The exported interface for the communication manager.
+export interface CommunicationManagerAPI {
+    getFirstPairingInformation: () => Promise<PairingInformation>;
+    getNextPairingInformation: (
+        partnerInstanceIdHash: SHA256IdHash<Instance>
+    ) => Promise<PairingInformation>;
+    connectFirstTime: (
+        url: string,
+        pairingInformation: PairingInformation,
+        encryptedAuthenticationTag: string,
+        encryptedPersonKeyObject: string,
+        otherInstancePubKey?: string,
+        otherInstanceIdHash?: SHA256IdHash<Instance>
+    ) => Promise<void>;
+    connectNextTime: (
+        url: string,
+        pairingInformation: PairingInformation,
+        encryptedAuthenticationTag: string,
+        otherInstancePubKey?: string
+    ) => Promise<void>;
+    closeConnection: () => void;
+}
+
+/**
+ * @returns {CommunicationManagerAPI}
+ */
+export function createCommunicationManager(): CommunicationManagerAPI {
+    let webSocketObject: WebsocketPromisifierAPI;
+    let communication: CommunicationAPI;
+
+    async function getFirstPairingInformation(): Promise<PairingInformation> {
+        if (!communication) {
+            communication = communicationCreator();
+        }
+
+        return await communication.generateFirstPairingInformation();
+    }
+
+    async function getNextPairingInformation(
+        partnerInstanceIdHash: SHA256IdHash<Instance>
+    ): Promise<PairingInformation> {
+        if (!communication) {
+            communication = communicationCreator();
+        }
+
+        return await communication.generateNextPairingInformation(partnerInstanceIdHash);
+    }
+
+    async function connectFirstTime(
+        url: string,
+        pairingInformation: PairingInformation,
+        encryptedAuthenticationTag: string,
+        encryptedPersonKeyObject: string,
+        otherInstancePubKey?: string,
+        otherInstanceIdHash?: SHA256IdHash<Instance>
+    ): Promise<void> {
+        if (!communication) {
+            communication = communicationCreator();
+        }
+
+        webSocketObject = await communication.connect(url, pairingInformation);
+
+        // Tracks the results of the authentication service function called by the remote instance.
+        // The authentication either ends in failure or with an encrypted message.
+        const authenticationTracker = createTrackingPromise<string>();
+
+        // Create an exception-intercepting wrapper function for functions we manage but that
+        // are invoked by the remote instance through the websocket-promisifier connection. The
+        // actual caller only gets a generic error message, the place where the error must be
+        // handled is here, however.
+        const authServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            authenticationTracker.reject
+        );
+
+        webSocketObject.addService(
+            0,
+            MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
+            authServiceFnErrorWrapper(communication.authenticateInstanceWithExchangingPublicKeys())
+        );
+
+        const authenticationResponse = await communication.firtsAuthentication(
+            encryptedAuthenticationTag,
+            otherInstancePubKey,
+            otherInstanceIdHash
+        );
+
+        if (authenticationResponse) {
+            webSocketObject.removeService(0, MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS);
+
+            // Tracks the results of the message service function called by the remote instance.
+            const messageTracker = createTrackingPromise<void>();
+
+            // Create an exception-intercepting wrapper function for functions we manage but that
+            // are invoked by the remote instance through the websocket-promisifier connection. The
+            // actual caller only gets a generic error message, the place where the error must be
+            // handled is here, however.
+            const messageServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+                messageTracker.reject
+            );
+
+            webSocketObject.addService(
+                0,
+                MESSAGE_TYPES.EXCHANGE_PERSON_KEYS,
+                messageServiceFnErrorWrapper(communication.storeOtherPersonKeys())
+            );
+
+            const keysExchangeResponse = await communication.exchangePersonKeys(
+                encryptedPersonKeyObject,
+                otherInstancePubKey
+            );
+
+            if (keysExchangeResponse) {
+                webSocketObject.removeService(0, MESSAGE_TYPES.EXCHANGE_PERSON_KEYS);
+            }
+        }
+    }
+
+    async function connectNextTime(
+        url: string,
+        pairingInformation: PairingInformation,
+        encryptedAuthenticationTag: string,
+        otherInstancePubKey?: string
+    ): Promise<void> {
+        if (!communication) {
+            communication = communicationCreator();
+        }
+
+        webSocketObject = await communication.connect(url, pairingInformation);
+
+        // Tracks the results of the authentication service function called by the remote instance.
+        // The authentication either ends in failure or with an encrypted message.
+        const authenticationTracker = createTrackingPromise<string>();
+
+        // Create an exception-intercepting wrapper function for functions we manage but that
+        // are invoked by the remote instance through the websocket-promisifier connection. The
+        // actual caller only gets a generic error message, the place where the error must be
+        // handled is here, however.
+        const authServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            authenticationTracker.reject
+        );
+
+        webSocketObject.addService(
+            0,
+            MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS,
+            authServiceFnErrorWrapper(
+                communication.authenticateInstanceWithoutExchangingPublicKeys()
+            )
+        );
+
+        const authenticationResponse = await communication.nextAuthentication(
+            encryptedAuthenticationTag,
+            otherInstancePubKey
+        );
+
+        if (authenticationResponse) {
+            webSocketObject.removeService(0, MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS);
+        }
+    }
+
+    function closeConnection(): void {
+        communication.closeConnection();
+    }
+
+    return {
+        getFirstPairingInformation,
+        getNextPairingInformation,
+        connectFirstTime,
+        connectNextTime,
         closeConnection
     };
 }
