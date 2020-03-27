@@ -618,5 +618,19 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 list: ORDERED_BY.APP
             }
         ]
+    },
+    {
+        type: 'Recipe',
+        name: 'AuthenticatedContact',
+        rule: [
+            {
+                itemprop: 'instanceIdHash',
+                referenceToId: new Set(['Instance'])
+            },
+            {
+                itemprop: 'personIdHash',
+                referenceToId: new Set(['Person'])
+            }
+        ]
     }
 ];
