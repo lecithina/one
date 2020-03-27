@@ -191,6 +191,10 @@ declare module '@OneCoreTypes' {
             args: any;
             result: VersionedObjectResult<Module>;
         };
+        '@one/authenticated-contact': {
+            args: any;
+            result: UnversionedObjectResult<AuthenticatedContact>;
+        };
 
         [module: string]: {
             args: any;
@@ -244,6 +248,7 @@ declare module '@OneCoreTypes' {
     export interface OneUnversionedObjectInterfaces {
         Keys: Keys;
         Plan: Plan;
+        AuthenticatedContact: AuthenticatedContact;
     }
 
     /**
@@ -1181,5 +1186,10 @@ declare module '@OneCoreTypes' {
         // Named rules (also) allow recursion (and reuse).
         name?: string;
         inheritFromNamedRule?: string;
+    }
+
+    export interface AuthenticatedContact {
+        instanceIdHash: SHA256IdHash<Instance>;
+        personIdHash: SHA256IdHash<Person>;
     }
 }
