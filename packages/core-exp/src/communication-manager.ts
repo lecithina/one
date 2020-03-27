@@ -129,7 +129,12 @@ export interface CommunicationAPI {
         symmetricKeyObject: Uint8Array,
         otherInstancePubKey?: string
     ) => Promise<unknown>;
-    sendMessage: (message: string, encrypted: boolean, signed: boolean) => Promise<unknown>;
+    sendMessage: (
+        message: string,
+        encrypted: boolean,
+        signed: boolean,
+        personIdHash: SHA256IdHash<Person>
+    ) => Promise<unknown>;
     closeConnection: () => void;
 }
 
@@ -488,7 +493,8 @@ export function communicationCreator(): CommunicationAPI {
     async function sendMessage(
         message: string,
         encrypted = false,
-        signed = false
+        signed = false,
+        personIdHash: SHA256IdHash<Person>
     ): Promise<unknown> {
         let messageAsUint8Array;
         messageAsUint8Array = toByteArray(message);
@@ -505,7 +511,8 @@ export function communicationCreator(): CommunicationAPI {
             MESSAGE_TYPES.SEND_MESSAGE,
             encrypted,
             signed,
-            messageAsUint8Array
+            messageAsUint8Array,
+            personIdHash
         );
     }
 
@@ -560,6 +567,12 @@ export interface CommunicationManagerAPI {
         otherInstancePubKey?: string
     ) => Promise<void>;
     exchangeSymmetricKey: (otherInstancePubKey?: string) => Promise<void>;
+    sendEncryptedMessage: (
+        message: string,
+        encrypted: boolean,
+        signed: boolean,
+        personIdHash: SHA256IdHash<Person>
+    ) => Promise<void>;
     closeConnection: () => void;
 }
 
@@ -729,6 +742,26 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         }
     }
 
+    async function sendEncryptedMessage(
+        message: string,
+        encrypted: boolean,
+        signed: boolean,
+        personIdHash: SHA256IdHash<Person>
+    ): Promise<void> {
+        const messageTracker = createTrackingPromise<void>();
+        const ReceivedEncryptedMessageFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            messageTracker.reject
+        );
+
+        webSocketObject.addService(
+            0,
+            MESSAGE_TYPES.SEND_MESSAGE,
+            ReceivedEncryptedMessageFnErrorWrapper(communication.receivedEncryptedMessage())
+        );
+
+        await communication.sendMessage(message, encrypted, signed, personIdHash);
+    }
+
     function closeConnection(): void {
         communication.closeConnection();
     }
@@ -739,6 +772,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         connectFirstTime,
         connectNextTime,
         exchangeSymmetricKey,
+        sendEncryptedMessage,
         closeConnection
     };
 }
