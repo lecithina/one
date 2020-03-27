@@ -8,13 +8,19 @@ participant Personal_Cloud_Instance_PSK
 legend
 |= Abbreviation |= Description |
 | PI | Pairing information |
-| pubKey1 | Instance1 public Key |
-| privKey1 | Instance1 private Key |
-| pubSignKey1 | Instance1's owner person public signing key |
-| pubKey2 | Instance2 public Key |
-| privKey2 | Instance2 private Key |
-| pubSignKey2 | Instance2's owner person public signing key |
 | authTag | authentication Tag|
+| instPubKey1 | New_Instance_PSK public Key |
+| persPubSignKey1 | New_Instance_PSK owner person public signing key |
+| persPubEncKey1 | New_Instance_PSK owner person public encrytion key |
+| instPrivKey1 | New_Instance_PSK private Key |
+| persPrivSignKey1 | New_Instance_PSK owner person private signing key |
+| persPrivEncKey1 | New_Instance_PSK owner person private encrytion key |
+| instPubKey2 | Personal_Cloud_Instance_PSK public Key |
+| persPubSignKey2 | Personal_Cloud_Instance_PSK owner person public signing key |
+| persPubEncKey2 | Personal_Cloud_Instance_PSK owner person public encrytion key |
+| instPrivKey2 | Personal_Cloud_Instance_PSK private Key |
+| persPrivSignKey2 | Personal_Cloud_Instance_PSK owner person private signing key |
+| persPrivEncKey2 | Personal_Cloud_Instance_PSK owner person private encrytion key |
 endlegend
 
 == Connection establishment ==
@@ -23,10 +29,7 @@ New_Instance_PSK -> MatchingServer : connect me to: email
 MatchingServer -> MatchingServer: connects them via email
 
 == Exchange encrypted public keys ==
-note over New_Instance_PSK, Personal_Cloud_Instance_PSK
-actually we shouldn't need to exchanged the pub person sign Keys because they should be global
-per person so how do we get the same person keys to a new instance.
-end note
+
 Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK : symmetrically encrypt(PSK, pubKey2),\n symmetrically encrypt(PSK, pubSignKey2)
 note left: encrytion uses **nonce**s and they are send with the messages
 Personal_Cloud_Instance_PSK -> New_Instance_PSK : send encrypted pubKey2, encrypted pubSignKey2
