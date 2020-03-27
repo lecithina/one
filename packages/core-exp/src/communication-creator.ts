@@ -1,4 +1,11 @@
-import {Instance, Keys, Person, SHA256IdHash} from '@OneCoreTypes';
+import {
+    AuthenticatedContact,
+    Instance,
+    Keys,
+    Person,
+    SHA256IdHash,
+    UnversionedObjectResult
+} from '@OneCoreTypes';
 import {fromByteArray, toByteArray} from 'base64-js';
 import {sign} from 'tweetnacl';
 import {createError} from './errors';
@@ -19,9 +26,12 @@ import {createRandomString} from './system/crypto-helpers';
 import {createWebsocketPromisifier, WebsocketPromisifierAPI} from './websocket-promisifier';
 import * as StorageStreams from '../lib/system/storage-streams';
 
-const MessageBus = createMessageBus('communication-manager');
+const MessageBus = createMessageBus('communication-creator');
 
-// This values need to be different from the ones from chum-base.
+/**
+ * --- IMPORTANT ---
+ * This values need to be different from the ones from chum-base.
+ */
 export const MESSAGE_TYPES = {
     // Authenticates two instances by exchanging their public keys.
     AUTHENTICATION_WITH_EXCHANGING_KEYS: 9,
@@ -36,7 +46,7 @@ export const MESSAGE_TYPES = {
     EXCHANGE_SYMMETRIC_KEY: 12,
 
     // Send a message from one instance to the other one.
-    SEND_MESSAGE: 12
+    SEND_MESSAGE: 13
 };
 
 // Type of the function called for AUTHENTICATION_WITH_EXCHANGING_KEYS messages.
@@ -79,9 +89,11 @@ export interface PairingInformation {
     publicKeyRemote: string;
 }
 
-/** The exported interface for the communication API.
- * This interface is used inside communication manager to implement the hole connection and
- * authentication process.
+/**
+ * The exported interface for the communication API.
+ * This interface is used inside communication manager to implement the connection and
+ * authentication process, to add and remove the needed services at a specific time and to
+ * exchange symmetric key, person keys object and encrypted and signed messages.
  */
 export interface CommunicationAPI {
     generateFirstPairingInformation: () => Promise<PairingInformation>;
@@ -103,6 +115,7 @@ export interface CommunicationAPI {
         otherInstanceIdHash?: SHA256IdHash<Instance>
     ) => Promise<unknown>;
     nextAuthentication: (
+        authenticatedContact: AuthenticatedContact,
         encryptedAuthenticationTag: string,
         otherInstancePubKey?: string
     ) => Promise<unknown>;
@@ -114,13 +127,11 @@ export interface CommunicationAPI {
         symmetricKeyObject: Uint8Array,
         otherInstancePubKey?: string
     ) => Promise<unknown>;
-    sendMessage: (
-        message: string,
-        encrypted: boolean,
-        signed: boolean,
-        personIdHash: SHA256IdHash<Person>
-    ) => Promise<unknown>;
+    sendMessage: (message: string, encrypted: boolean, signed: boolean) => Promise<unknown>;
     closeConnection: () => void;
+    getAuthenticatedContact: () => Promise<
+        UnversionedObjectResult<AuthenticatedContact> | undefined
+    >;
 }
 
 /**
@@ -142,6 +153,9 @@ export function communicationCreator(): CommunicationAPI {
     let minimalWritestorageApiObj: WriteStorageApi;
 
     let symmetricKey: Uint8Array;
+
+    let otherInstanceIdHash: SHA256IdHash<Instance>;
+    let otherPersonIdHash: SHA256IdHash<Person>;
 
     /**
      * Generates the pairing information for the first connection, when the instances don't know any
@@ -173,6 +187,8 @@ export function communicationCreator(): CommunicationAPI {
     async function generateNextPairingInformation(
         partnerInstanceIdHash: SHA256IdHash<Instance>
     ): Promise<PairingInformation> {
+        otherInstanceIdHash = partnerInstanceIdHash;
+
         const partnerInstanceKeyLink = await getAllValues(partnerInstanceIdHash, true, 'Keys');
         const partnerInstanceKeys = await getObjectWithType(
             partnerInstanceKeyLink[0].toHash,
@@ -255,12 +271,24 @@ export function communicationCreator(): CommunicationAPI {
         return webSocketObject;
     }
 
+    /**
+     * This function is called when the service AUTHENTICATION_WITH_EXCHANGING_KEYS is being found.
+     * The function takes an encrypted authentication tag, the partners public key and instance
+     * id hash. Decrypts the authentication tag and compares it to the authentication tag from
+     * the generated paired information. If the two authentications tags are equal, then the
+     * instance public key is being memorised and the authentication tag is being encrypted in
+     * order to be sent to partner for him to authenticate my instance. In this case I have
+     * authenticated partner's instance.
+     * @returns {FirstAuthenticateFn}
+     */
     function authenticateInstanceWithExchangingPublicKeys(): FirstAuthenticateFn {
         return async function FirstAuthenticateFn(
             encryptedAuthenticationTagString: string,
             otherInstancePubKey: string,
-            otherInstanceIdHash: SHA256IdHash<Instance>
+            partnerInstanceIdHash: SHA256IdHash<Instance>
         ) {
+            otherInstanceIdHash = partnerInstanceIdHash;
+
             const encryptedAuthenticationTag = toByteArray(encryptedAuthenticationTagString);
             const authenticationTag = toByteArray(pairingInformationObject.authenticationTag);
             const otherInstancePublicKeyAsUint8Array = toByteArray(otherInstancePubKey);
@@ -272,11 +300,11 @@ export function communicationCreator(): CommunicationAPI {
 
             // compare the decrypted authentication tag with the already known authentication tag
             if (decryptedMessage.toString() === authenticationTag.toString()) {
-                if (otherInstanceIdHash && otherInstancePubKey) {
+                if (partnerInstanceIdHash && otherInstancePubKey) {
                     MessageBus.send('log', 'Other instance pub key stored.');
                     await minimalWritestorageApiObj.storeUnversionedObject({
                         type: 'Keys',
-                        owner: otherInstanceIdHash,
+                        owner: partnerInstanceIdHash,
                         publicKey: otherInstancePubKey
                     });
                 }
@@ -295,6 +323,14 @@ export function communicationCreator(): CommunicationAPI {
         };
     }
 
+    /**
+     * This function is called when the service AUTHENTICATION_WITHOUT_EXCHANGING_KEYS is being
+     * found. The function takes an encrypted authentication tag and the partners public key.
+     * Decrypts the authentication tag, then the authentication tag is being encrypted in
+     * order to be sent to partner for him to authenticate my instance. In this case I have
+     * authenticated partner's instance.
+     * @returns {NextAuthenticateFn}
+     */
     function authenticateInstanceWithoutExchangingPublicKeys(): NextAuthenticateFn {
         return function NextAuthenticateFn(
             encryptedAuthenticationTagString: string,
@@ -315,6 +351,15 @@ export function communicationCreator(): CommunicationAPI {
         };
     }
 
+    /**
+     * This function is called when the service EXCHANGE_PERSON_KEYS is being found.
+     * Beside the encrypted person keys object, the other instance public key is needed for
+     * decrypting the received object. After the object is being decrypted, it is stored for
+     * future use: the next messages that the instances will exchange will be signed and using
+     * the stored person keys object the signature can be verified and ensure that the message
+     * comes from the correct person.
+     * @returns {StoreOtherPersonKeysFn}
+     */
     function storeOtherPersonKeys(): StoreOtherPersonKeysFn {
         return async function StoreOtherPersonKeysFn(
             encryptedPersonKeyObject: string,
@@ -331,10 +376,19 @@ export function communicationCreator(): CommunicationAPI {
             const otherPersonKeys = JSON.parse(decryptedMessage) as Keys;
 
             await minimalWritestorageApiObj.storeUnversionedObject(otherPersonKeys);
+
+            otherPersonIdHash = otherPersonKeys.owner as SHA256IdHash<Person>;
             MessageBus.send('log', 'Other person pub keys stored.');
         };
     }
 
+    /**
+     * This function is called when the service EXCHANGE_SYMMETRIC_KEY is being found.
+     * The symmetric key is used for encrypting and decrypting messages after the authentication
+     * step is finished. The symmetric key is being keep in memory, and used in the encryption
+     * and decryption of messages.
+     * @returns {StoreSymmetricKeyFn}
+     */
     function storeSymmetricKey(): StoreSymmetricKeyFn {
         return function StoreSymmetricKeyFn(
             encryptedSymmetricKey: string,
@@ -350,12 +404,18 @@ export function communicationCreator(): CommunicationAPI {
         };
     }
 
+    /**
+     * This function is called when the service SEND_MESSAGE is being found.
+     * The encrypted parameter specifies if the received message was encrypted or not and the
+     * signed parameter tells if the message was signed or not (by default we consider that teh
+     * message was not encrypted nor signed).
+     * @returns {ReceivedEncryptedMessageFn}
+     */
     function receivedEncryptedMessage(): ReceivedEncryptedMessageFn {
         return async function ReceivedEncryptedMessageFn(
             encrypted = false,
             signed = false,
-            encryptedMessage: string,
-            otherPersonIdHash: SHA256IdHash<Person>
+            encryptedMessage: string
         ) {
             const partnerPersonKeyLink = await getAllValues(otherPersonIdHash, true, 'Keys');
             const partnerPersonKeys = await getObjectWithType(
@@ -391,13 +451,13 @@ export function communicationCreator(): CommunicationAPI {
      * Sends the authentication message for exchanging instances public keys.
      * @param {Uint8Array} encryptedAuthenticationTag
      * @param {string} otherInstancePubKey
-     * @param {SHA256IdHash<Instance>} otherInstanceIdHash
+     * @param {SHA256IdHash<Instance>} partnerInstanceIdHash
      * @returns {Promise<void>}
      */
     async function firtsAuthentication(
         encryptedAuthenticationTag: string,
         otherInstancePubKey?: string,
-        otherInstanceIdHash?: SHA256IdHash<Instance>
+        partnerInstanceIdHash?: SHA256IdHash<Instance>
     ): Promise<unknown> {
         MessageBus.send('log', 'first authentication function');
 
@@ -409,24 +469,29 @@ export function communicationCreator(): CommunicationAPI {
             MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
             encryptedAuthenticationTag,
             senderPublicKey,
-            otherInstanceIdHash
+            partnerInstanceIdHash
         );
     }
 
     /**
      * Sends the authentication message when the instance public keys are already known by the
      * both parties.
+     * @param {AuthenticatedContact} authenticatedContact
      * @param {Uint8Array} encryptedAuthenticationTag
      * @param {string} otherInstancePubKey
      * @returns {Promise<void>}
      */
     async function nextAuthentication(
+        authenticatedContact: AuthenticatedContact,
         encryptedAuthenticationTag: string,
         otherInstancePubKey?: string
     ): Promise<unknown> {
         const senderPublicKey = otherInstancePubKey
             ? otherInstancePubKey
             : pairingInformationObject.publicKeyRemote;
+
+        otherInstanceIdHash = authenticatedContact.instanceIdHash;
+        otherPersonIdHash = authenticatedContact.personIdHash;
         return await webSocketObject.send(
             MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS,
             encryptedAuthenticationTag,
@@ -454,6 +519,13 @@ export function communicationCreator(): CommunicationAPI {
         );
     }
 
+    /**
+     * Memorise the received symmetric key and sends it to the other instance. The symmetric key
+     * will be used for encrypting and decrypting message from this point forward.
+     * @param {Uint8Array} symmetricKeyObject
+     * @param {string} otherInstancePubKey
+     * @returns {Promise<unknown>}
+     */
     async function sendSymmetricKey(
         symmetricKeyObject: Uint8Array,
         otherInstancePubKey?: string
@@ -475,11 +547,20 @@ export function communicationCreator(): CommunicationAPI {
         );
     }
 
+    /**
+     * Receives a message and based on the values from encrypted and signed parameters the
+     * message can be encrypted using the symmetric key and/or signed using person signing key.
+     * By default de values for encrypted and signed parameters is false, so the user has to
+     * explicitly specify if he want to encrypt or sign a message.
+     * @param {string} message
+     * @param {boolean} encrypted
+     * @param {boolean} signed
+     * @returns {Promise<unknown>}
+     */
     async function sendMessage(
         message: string,
-        encrypted = false,
-        signed = false,
-        personIdHash: SHA256IdHash<Person>
+        encrypted: boolean,
+        signed: boolean
     ): Promise<unknown> {
         let messageAsUint8Array;
         messageAsUint8Array = toByteArray(message);
@@ -496,8 +577,7 @@ export function communicationCreator(): CommunicationAPI {
             MESSAGE_TYPES.SEND_MESSAGE,
             encrypted,
             signed,
-            messageAsUint8Array,
-            personIdHash
+            messageAsUint8Array
         );
     }
 
@@ -508,6 +588,25 @@ export function communicationCreator(): CommunicationAPI {
         if (webSocketObject) {
             webSocketObject.close();
         }
+    }
+
+    /**
+     * This function creates an AuthenticatedContact object based on instance and person partner
+     * id hash values saved in memory in previous steps.
+     * @returns {Promise<UnversionedObjectResult<AuthenticatedContact> | undefined>}
+     */
+    async function getAuthenticatedContact(): Promise<
+        UnversionedObjectResult<AuthenticatedContact> | undefined
+    > {
+        if (otherInstanceIdHash && otherPersonIdHash) {
+            return await minimalWritestorageApiObj.storeUnversionedObject({
+                type: 'AuthenticatedContact',
+                instanceIdHash: otherInstanceIdHash,
+                personIdHash: otherPersonIdHash
+            });
+        }
+
+        return;
     }
 
     return {
@@ -524,6 +623,7 @@ export function communicationCreator(): CommunicationAPI {
         exchangePersonKeys,
         sendSymmetricKey,
         sendMessage,
-        closeConnection
+        closeConnection,
+        getAuthenticatedContact
     };
 }

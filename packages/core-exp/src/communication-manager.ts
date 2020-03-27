@@ -11,7 +11,14 @@
  *
  * @module
  */
-import {Instance, Person, SHA256IdHash} from '@OneCoreTypes';
+import {
+    AuthenticatedContact,
+    Instance,
+    Person,
+    SHA256IdHash,
+    UnversionedObjectResult
+} from '@OneCoreTypes';
+import {fromByteArray, toByteArray} from 'base64-js';
 import {randomBytes, secretbox} from 'tweetnacl';
 import {
     CommunicationAPI,
@@ -19,40 +26,30 @@ import {
     PairingInformation,
     MESSAGE_TYPES
 } from './communication-creator';
+import {encryptWithInstancePublicKey, stringToUint8Array} from './instance-crypto';
+import {getAllValues} from './reverse-map-query';
+import {getObjectWithType} from './storage-unversioned-objects';
 import {createRethrowingAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise} from './util/promise';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 
-/** The exported interface for the communication manager.
+/**
+ * The exported interface for the communication manager.
  * This interface is used by the user to connect to a web socket server and communicate to the
  * other instance.
  */
 export interface CommunicationManagerAPI {
     getFirstPairingInformation: () => Promise<PairingInformation>;
-    getNextPairingInformation: (
-        partnerInstanceIdHash: SHA256IdHash<Instance>
-    ) => Promise<PairingInformation>;
     connectFirstTime: (
         url: string,
         pairingInformation: PairingInformation,
-        encryptedAuthenticationTag: string,
-        encryptedPersonKeyObject: string,
+        thisPersonIdHash: SHA256IdHash<Person>,
         otherInstancePubKey?: string,
         otherInstanceIdHash?: SHA256IdHash<Instance>
-    ) => Promise<void>;
-    connectNextTime: (
-        url: string,
-        pairingInformation: PairingInformation,
-        encryptedAuthenticationTag: string,
-        otherInstancePubKey?: string
-    ) => Promise<void>;
+    ) => Promise<UnversionedObjectResult<AuthenticatedContact> | undefined>;
+    connectNextTime: (url: string, authenticatedContact: AuthenticatedContact) => Promise<void>;
     exchangeSymmetricKey: (otherInstancePubKey?: string) => Promise<void>;
-    sendEncryptedMessage: (
-        message: string,
-        encrypted: boolean,
-        signed: boolean,
-        personIdHash: SHA256IdHash<Person>
-    ) => Promise<void>;
+    sendEncryptedMessage: (message: string, encrypted: boolean, signed: boolean) => Promise<void>;
     closeConnection: () => void;
 }
 
@@ -64,6 +61,12 @@ export function createCommunicationManager(): CommunicationManagerAPI {
     let websocketPromisifierAPI: WebsocketPromisifierAPI;
     let communicationAPI: CommunicationAPI;
 
+    /**
+     * The generate first pairing information from communication API is called. The pairing
+     * information need to be returned so the user can send them to the other instance with who
+     * want to communicate.
+     * @returns {Promise<PairingInformation>}
+     */
     async function getFirstPairingInformation(): Promise<PairingInformation> {
         if (!communicationAPI) {
             communicationAPI = communicationCreator();
@@ -72,24 +75,50 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         return await communicationAPI.generateFirstPairingInformation();
     }
 
-    async function getNextPairingInformation(
-        partnerInstanceIdHash: SHA256IdHash<Instance>
-    ): Promise<PairingInformation> {
-        if (!communicationAPI) {
-            communicationAPI = communicationCreator();
-        }
+    /**
+     * The service for exchanging of symmetric key need to be added immediately after the
+     * authentication (both authentication cases will have to register this service) because
+     * after the authentication is being done, the messages will be encrypted using just the
+     * symmetric key and not the instance public key as in the connection and authentication steps.
+     */
+    function addExchangeSymmetricKeyService(): void {
+        const symmetricKeyTracker = createTrackingPromise<void>();
+        const StoreSymmetricKeyFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            symmetricKeyTracker.reject
+        );
 
-        return await communicationAPI.generateNextPairingInformation(partnerInstanceIdHash);
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY,
+            StoreSymmetricKeyFnErrorWrapper(communicationAPI.storeSymmetricKey())
+        );
     }
 
+    /**
+     * This function is used for the first connection between instances. After the connection
+     * the authentication step is being done and if the authentication was successfully, the
+     * person keys objects are being exchanged (in order to have access to other person signing
+     * key so that I can verify the future messages that are being sent to me if they belong
+     * indeed to the other instance with who I think I am communicating).
+     * After the keys objects are being exchanged, the service is being removed and the
+     * symmetric key exchange service is being added so that the future message to be encrypted
+     * using symmetric key and not instance public key as in the previous steps.
+     * The returned value will be an AuthenticatedContact object which will contain both instance id
+     * hash and person id hash of my communication partner.
+     * @param {string} url
+     * @param {PairingInformation} pairingInformation
+     * @param {SHA256IdHash<Person>} thisPersonIdHash
+     * @param {string} otherInstancePubKey
+     * @param {SHA256IdHash<Instance>} otherInstanceIdHash
+     * @returns {Promise<UnversionedObjectResult<AuthenticatedContact> | undefined>}
+     */
     async function connectFirstTime(
         url: string,
         pairingInformation: PairingInformation,
-        encryptedAuthenticationTag: string,
-        encryptedPersonKeyObject: string,
+        thisPersonIdHash: SHA256IdHash<Person>,
         otherInstancePubKey?: string,
         otherInstanceIdHash?: SHA256IdHash<Instance>
-    ): Promise<void> {
+    ): Promise<UnversionedObjectResult<AuthenticatedContact> | undefined> {
         if (!communicationAPI) {
             communicationAPI = communicationCreator();
         }
@@ -112,11 +141,22 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         websocketPromisifierAPI.addService(
             0,
             MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
-            authServiceFnErrorWrapper(communicationAPI.authenticateInstanceWithExchangingPublicKeys())
+            authServiceFnErrorWrapper(
+                communicationAPI.authenticateInstanceWithExchangingPublicKeys()
+            )
+        );
+
+        const senderPubKey = otherInstancePubKey
+            ? otherInstancePubKey
+            : pairingInformation.publicKeyRemote;
+
+        const encryptedAuthenticationTag = encryptWithInstancePublicKey(
+            toByteArray(senderPubKey),
+            toByteArray(pairingInformation.authenticationTag)
         );
 
         const authenticationResponse = await communicationAPI.firtsAuthentication(
-            encryptedAuthenticationTag,
+            fromByteArray(encryptedAuthenticationTag),
             otherInstancePubKey,
             otherInstanceIdHash
         );
@@ -124,7 +164,10 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         // when the authentication is successfully, the authentication service is being
         // removed and the exchange of the person keys service is being registered
         if (authenticationResponse) {
-            websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS);
+            websocketPromisifierAPI.removeService(
+                0,
+                MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS
+            );
 
             // Tracks the results of the message service function called by the remote instance.
             const messageTracker = createTrackingPromise<void>();
@@ -143,34 +186,53 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                 messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys())
             );
 
+            const thisPersonKeyLink = await getAllValues(thisPersonIdHash, true, 'Keys');
+            const thisPersonKeys = await getObjectWithType(thisPersonKeyLink[0].toHash, 'Keys');
+            const encryptedPersonKeyObject = encryptWithInstancePublicKey(
+                toByteArray(senderPubKey),
+                stringToUint8Array(JSON.stringify(thisPersonKeys))
+            );
+
             const keysExchangeResponse = await communicationAPI.exchangePersonKeys(
-                encryptedPersonKeyObject,
+                fromByteArray(encryptedPersonKeyObject),
                 otherInstancePubKey
             );
 
             // when the exchange of the person keys is successfully, the service is being removed
             if (keysExchangeResponse) {
                 websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_PERSON_KEYS);
+                // ad the service for exchanging the symmetric key
+                addExchangeSymmetricKeyService();
+
+                return await communicationAPI.getAuthenticatedContact();
             }
-            // todo
-            //  get otherInstance InstanceIdHash and personIdHash from communicationCreator
-            //  create a simple AuthenticatedContact one recipe containing {personIdHash,
-            //  instanceIdHash}
         }
+
+        return;
     }
 
-    // todo refactor arguments to url and AuthenticationContact do generate pairing information
-    //  in function
-    // all of this are whys so they should go into the function comment
+    /**
+     * When the two instances have been connected before, they will know the details of the
+     * communication partner and the AuthenticatedContact object which was returned by the first
+     * connection function is enough for the future connection of the two partners.
+     * @param {string} url
+     * @param {AuthenticatedContact} authenticatedContact
+     * @returns {Promise<void>}
+     */
     async function connectNextTime(
         url: string,
-        pairingInformation: PairingInformation,
-        encryptedAuthenticationTag: string,
-        otherInstancePubKey?: string
+        authenticatedContact: AuthenticatedContact
     ): Promise<void> {
         if (!communicationAPI) {
             communicationAPI = communicationCreator();
         }
+
+        // generate the pairing information based on other instance id hash from authenticated
+        // contact object and my personal information which is accessed directly in the
+        // communication creator
+        const pairingInformation = await communicationAPI.generateNextPairingInformation(
+            authenticatedContact.instanceIdHash
+        );
 
         websocketPromisifierAPI = await communicationAPI.connect(url, pairingInformation);
 
@@ -195,29 +257,35 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             )
         );
 
+        const encryptedAuthenticationTag = encryptWithInstancePublicKey(
+            toByteArray(pairingInformation.publicKeyRemote),
+            toByteArray(pairingInformation.authenticationTag)
+        );
+
         const authenticationResponse = await communicationAPI.nextAuthentication(
-            encryptedAuthenticationTag,
-            otherInstancePubKey
+            authenticatedContact,
+            fromByteArray(encryptedAuthenticationTag),
+            pairingInformation.publicKeyRemote
         );
 
         // when the authentication is successfully, the authentication service is being removed
         if (authenticationResponse) {
-            websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS);
+            websocketPromisifierAPI.removeService(
+                0,
+                MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS
+            );
+            addExchangeSymmetricKeyService();
         }
     }
 
+    /**
+     * After the authentication is being done, the two instances need to exchange a symmetric
+     * key which will be used in the future steps for encrypting and decrypting messages. The
+     * encryption using instance public key is used only in the connection and authentication steps.
+     * @param {string} otherInstancePubKey
+     * @returns {Promise<void>}
+     */
     async function exchangeSymmetricKey(otherInstancePubKey?: string): Promise<void> {
-        const symmetricKeyTracker = createTrackingPromise<void>();
-        const StoreSymmetricKeyFnErrorWrapper = createRethrowingAsyncErrorWrapper(
-            symmetricKeyTracker.reject
-        );
-
-        websocketPromisifierAPI.addService(
-            0,
-            MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY,
-            StoreSymmetricKeyFnErrorWrapper(communicationAPI.storeSymmetricKey())
-        );
-
         const symmetricKey = randomBytes(secretbox.keyLength);
         const symmetricKeyExchanged = await communicationAPI.sendSymmetricKey(
             symmetricKey,
@@ -226,36 +294,48 @@ export function createCommunicationManager(): CommunicationManagerAPI {
 
         if (symmetricKeyExchanged) {
             websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY);
+
+            const messageTracker = createTrackingPromise<void>();
+            const ReceivedEncryptedMessageFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+                messageTracker.reject
+            );
+
+            websocketPromisifierAPI.addService(
+                0,
+                MESSAGE_TYPES.SEND_MESSAGE,
+                ReceivedEncryptedMessageFnErrorWrapper(communicationAPI.receivedEncryptedMessage())
+            );
         }
     }
 
+    /**
+     * For sending an encrypted message the symmetric key need to be exchanged prior to this
+     * operation. If the encrypted parameter is not specified, the default value is set to
+     * false, so the message wil be send without being encrypted. Same goes for the signed
+     * parameter, by default is being set to false, if the user wants to sign with it's person
+     * signing key the message before sending it, then the signed parameter must be set to true.
+     * @param {string} message
+     * @param {boolean} encrypted
+     * @param {boolean} signed
+     * @returns {Promise<void>}
+     */
     async function sendEncryptedMessage(
         message: string,
-        encrypted: boolean,
-        signed: boolean,
-        personIdHash: SHA256IdHash<Person>
+        encrypted = false,
+        signed = false
     ): Promise<void> {
-        const messageTracker = createTrackingPromise<void>();
-        const ReceivedEncryptedMessageFnErrorWrapper = createRethrowingAsyncErrorWrapper(
-            messageTracker.reject
-        );
-
-        websocketPromisifierAPI.addService(
-            0,
-            MESSAGE_TYPES.SEND_MESSAGE,
-            ReceivedEncryptedMessageFnErrorWrapper(communicationAPI.receivedEncryptedMessage())
-        );
-
-        await communicationAPI.sendMessage(message, encrypted, signed, personIdHash);
+        await communicationAPI.sendMessage(message, encrypted, signed);
     }
 
+    /**
+     * This function closes the web socket connection from the communication API.
+     */
     function closeConnection(): void {
         communicationAPI.closeConnection();
     }
 
     return {
         getFirstPairingInformation,
-        getNextPairingInformation,
         connectFirstTime,
         connectNextTime,
         exchangeSymmetricKey,
