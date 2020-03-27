@@ -61,25 +61,25 @@ export interface CommunicationManagerAPI {
  * @returns {CommunicationManagerAPI}
  */
 export function createCommunicationManager(): CommunicationManagerAPI {
-    let webSocketObject: WebsocketPromisifierAPI;
-    let communication: CommunicationAPI;
+    let websocketPromisifierAPI: WebsocketPromisifierAPI;
+    let communicationAPI: CommunicationAPI;
 
     async function getFirstPairingInformation(): Promise<PairingInformation> {
-        if (!communication) {
-            communication = communicationCreator();
+        if (!communicationAPI) {
+            communicationAPI = communicationCreator();
         }
 
-        return await communication.generateFirstPairingInformation();
+        return await communicationAPI.generateFirstPairingInformation();
     }
 
     async function getNextPairingInformation(
         partnerInstanceIdHash: SHA256IdHash<Instance>
     ): Promise<PairingInformation> {
-        if (!communication) {
-            communication = communicationCreator();
+        if (!communicationAPI) {
+            communicationAPI = communicationCreator();
         }
 
-        return await communication.generateNextPairingInformation(partnerInstanceIdHash);
+        return await communicationAPI.generateNextPairingInformation(partnerInstanceIdHash);
     }
 
     async function connectFirstTime(
@@ -90,11 +90,11 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         otherInstancePubKey?: string,
         otherInstanceIdHash?: SHA256IdHash<Instance>
     ): Promise<void> {
-        if (!communication) {
-            communication = communicationCreator();
+        if (!communicationAPI) {
+            communicationAPI = communicationCreator();
         }
 
-        webSocketObject = await communication.connect(url, pairingInformation);
+        websocketPromisifierAPI = await communicationAPI.connect(url, pairingInformation);
 
         // Tracks the results of the authentication service function called by the remote instance.
         // The authentication either ends in failure or with an encrypted message.
@@ -109,13 +109,13 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         );
 
         // when the connection is successfully generated, the authentication service is being added
-        webSocketObject.addService(
+        websocketPromisifierAPI.addService(
             0,
             MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
-            authServiceFnErrorWrapper(communication.authenticateInstanceWithExchangingPublicKeys())
+            authServiceFnErrorWrapper(communicationAPI.authenticateInstanceWithExchangingPublicKeys())
         );
 
-        const authenticationResponse = await communication.firtsAuthentication(
+        const authenticationResponse = await communicationAPI.firtsAuthentication(
             encryptedAuthenticationTag,
             otherInstancePubKey,
             otherInstanceIdHash
@@ -124,7 +124,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         // when the authentication is successfully, the authentication service is being
         // removed and the exchange of the person keys service is being registered
         if (authenticationResponse) {
-            webSocketObject.removeService(0, MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS);
+            websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS);
 
             // Tracks the results of the message service function called by the remote instance.
             const messageTracker = createTrackingPromise<void>();
@@ -137,35 +137,42 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                 messageTracker.reject
             );
 
-            webSocketObject.addService(
+            websocketPromisifierAPI.addService(
                 0,
                 MESSAGE_TYPES.EXCHANGE_PERSON_KEYS,
-                messageServiceFnErrorWrapper(communication.storeOtherPersonKeys())
+                messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys())
             );
 
-            const keysExchangeResponse = await communication.exchangePersonKeys(
+            const keysExchangeResponse = await communicationAPI.exchangePersonKeys(
                 encryptedPersonKeyObject,
                 otherInstancePubKey
             );
 
             // when the exchange of the person keys is successfully, the service is being removed
             if (keysExchangeResponse) {
-                webSocketObject.removeService(0, MESSAGE_TYPES.EXCHANGE_PERSON_KEYS);
+                websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_PERSON_KEYS);
             }
+            // todo
+            //  get otherInstance InstanceIdHash and personIdHash from communicationCreator
+            //  create a simple AuthenticatedContact one recipe containing {personIdHash,
+            //  instanceIdHash}
         }
     }
 
+    // todo refactor arguments to url and AuthenticationContact do generate pairing information
+    //  in function
+    // all of this are whys so they should go into the function comment
     async function connectNextTime(
         url: string,
         pairingInformation: PairingInformation,
         encryptedAuthenticationTag: string,
         otherInstancePubKey?: string
     ): Promise<void> {
-        if (!communication) {
-            communication = communicationCreator();
+        if (!communicationAPI) {
+            communicationAPI = communicationCreator();
         }
 
-        webSocketObject = await communication.connect(url, pairingInformation);
+        websocketPromisifierAPI = await communicationAPI.connect(url, pairingInformation);
 
         // Tracks the results of the authentication service function called by the remote instance.
         // The authentication either ends in failure or with an encrypted message.
@@ -180,22 +187,22 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         );
 
         // when the connection is successfully generated, the authentication service is being added
-        webSocketObject.addService(
+        websocketPromisifierAPI.addService(
             0,
             MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS,
             authServiceFnErrorWrapper(
-                communication.authenticateInstanceWithoutExchangingPublicKeys()
+                communicationAPI.authenticateInstanceWithoutExchangingPublicKeys()
             )
         );
 
-        const authenticationResponse = await communication.nextAuthentication(
+        const authenticationResponse = await communicationAPI.nextAuthentication(
             encryptedAuthenticationTag,
             otherInstancePubKey
         );
 
         // when the authentication is successfully, the authentication service is being removed
         if (authenticationResponse) {
-            webSocketObject.removeService(0, MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS);
+            websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS);
         }
     }
 
@@ -205,20 +212,20 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             symmetricKeyTracker.reject
         );
 
-        webSocketObject.addService(
+        websocketPromisifierAPI.addService(
             0,
             MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY,
-            StoreSymmetricKeyFnErrorWrapper(communication.storeSymmetricKey())
+            StoreSymmetricKeyFnErrorWrapper(communicationAPI.storeSymmetricKey())
         );
 
         const symmetricKey = randomBytes(secretbox.keyLength);
-        const symmetricKeyExchanged = await communication.sendSymmetricKey(
+        const symmetricKeyExchanged = await communicationAPI.sendSymmetricKey(
             symmetricKey,
             otherInstancePubKey
         );
 
         if (symmetricKeyExchanged) {
-            webSocketObject.removeService(0, MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY);
+            websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY);
         }
     }
 
@@ -233,17 +240,17 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             messageTracker.reject
         );
 
-        webSocketObject.addService(
+        websocketPromisifierAPI.addService(
             0,
             MESSAGE_TYPES.SEND_MESSAGE,
-            ReceivedEncryptedMessageFnErrorWrapper(communication.receivedEncryptedMessage())
+            ReceivedEncryptedMessageFnErrorWrapper(communicationAPI.receivedEncryptedMessage())
         );
 
-        await communication.sendMessage(message, encrypted, signed, personIdHash);
+        await communicationAPI.sendMessage(message, encrypted, signed, personIdHash);
     }
 
     function closeConnection(): void {
-        communication.closeConnection();
+        communicationAPI.closeConnection();
     }
 
     return {
