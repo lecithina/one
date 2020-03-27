@@ -1,11 +1,4 @@
-import {
-    AuthenticatedContact,
-    Instance,
-    Keys,
-    Person,
-    SHA256IdHash,
-    UnversionedObjectResult
-} from '@OneCoreTypes';
+import {AuthenticatedContact, Instance, Keys, Person, SHA256IdHash} from '@OneCoreTypes';
 import {fromByteArray, toByteArray} from 'base64-js';
 import {sign} from 'tweetnacl';
 import {createError} from './errors';
@@ -129,9 +122,7 @@ export interface CommunicationAPI {
     ) => Promise<unknown>;
     sendMessage: (message: string, encrypted: boolean, signed: boolean) => Promise<unknown>;
     closeConnection: () => void;
-    getAuthenticatedContact: () => Promise<
-        UnversionedObjectResult<AuthenticatedContact> | undefined
-    >;
+    getAuthenticatedContact: () => AuthenticatedContact;
 }
 
 /**
@@ -154,8 +145,7 @@ export function communicationCreator(): CommunicationAPI {
 
     let symmetricKey: Uint8Array;
 
-    let otherInstanceIdHash: SHA256IdHash<Instance>;
-    let otherPersonIdHash: SHA256IdHash<Person>;
+    let authenticatedContact: AuthenticatedContact;
 
     /**
      * Generates the pairing information for the first connection, when the instances don't know any
@@ -187,7 +177,7 @@ export function communicationCreator(): CommunicationAPI {
     async function generateNextPairingInformation(
         partnerInstanceIdHash: SHA256IdHash<Instance>
     ): Promise<PairingInformation> {
-        otherInstanceIdHash = partnerInstanceIdHash;
+        authenticatedContact.instanceIdHash = partnerInstanceIdHash;
 
         const partnerInstanceKeyLink = await getAllValues(partnerInstanceIdHash, true, 'Keys');
         const partnerInstanceKeys = await getObjectWithType(
@@ -287,7 +277,7 @@ export function communicationCreator(): CommunicationAPI {
             otherInstancePubKey: string,
             partnerInstanceIdHash: SHA256IdHash<Instance>
         ) {
-            otherInstanceIdHash = partnerInstanceIdHash;
+            authenticatedContact.instanceIdHash = partnerInstanceIdHash;
 
             const encryptedAuthenticationTag = toByteArray(encryptedAuthenticationTagString);
             const authenticationTag = toByteArray(pairingInformationObject.authenticationTag);
@@ -377,7 +367,13 @@ export function communicationCreator(): CommunicationAPI {
 
             await minimalWritestorageApiObj.storeUnversionedObject(otherPersonKeys);
 
-            otherPersonIdHash = otherPersonKeys.owner as SHA256IdHash<Person>;
+            authenticatedContact.personIdHash = otherPersonKeys.owner as SHA256IdHash<Person>;
+
+            await minimalWritestorageApiObj.storeUnversionedObject({
+                type: 'AuthenticatedContact',
+                ...authenticatedContact
+            });
+
             MessageBus.send('log', 'Other person pub keys stored.');
         };
     }
@@ -417,7 +413,11 @@ export function communicationCreator(): CommunicationAPI {
             signed = false,
             encryptedMessage: string
         ) {
-            const partnerPersonKeyLink = await getAllValues(otherPersonIdHash, true, 'Keys');
+            const partnerPersonKeyLink = await getAllValues(
+                authenticatedContact.personIdHash,
+                true,
+                'Keys'
+            );
             const partnerPersonKeys = await getObjectWithType(
                 partnerPersonKeyLink[0].toHash,
                 'Keys'
@@ -476,13 +476,13 @@ export function communicationCreator(): CommunicationAPI {
     /**
      * Sends the authentication message when the instance public keys are already known by the
      * both parties.
-     * @param {AuthenticatedContact} authenticatedContact
+     * @param {AuthenticatedContact} availableAuthenticatedContact
      * @param {Uint8Array} encryptedAuthenticationTag
      * @param {string} otherInstancePubKey
      * @returns {Promise<void>}
      */
     async function nextAuthentication(
-        authenticatedContact: AuthenticatedContact,
+        availableAuthenticatedContact: AuthenticatedContact,
         encryptedAuthenticationTag: string,
         otherInstancePubKey?: string
     ): Promise<unknown> {
@@ -490,8 +490,7 @@ export function communicationCreator(): CommunicationAPI {
             ? otherInstancePubKey
             : pairingInformationObject.publicKeyRemote;
 
-        otherInstanceIdHash = authenticatedContact.instanceIdHash;
-        otherPersonIdHash = authenticatedContact.personIdHash;
+        authenticatedContact = availableAuthenticatedContact;
         return await webSocketObject.send(
             MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS,
             encryptedAuthenticationTag,
@@ -595,18 +594,8 @@ export function communicationCreator(): CommunicationAPI {
      * id hash values saved in memory in previous steps.
      * @returns {Promise<UnversionedObjectResult<AuthenticatedContact> | undefined>}
      */
-    async function getAuthenticatedContact(): Promise<
-        UnversionedObjectResult<AuthenticatedContact> | undefined
-    > {
-        if (otherInstanceIdHash && otherPersonIdHash) {
-            return await minimalWritestorageApiObj.storeUnversionedObject({
-                type: 'AuthenticatedContact',
-                instanceIdHash: otherInstanceIdHash,
-                personIdHash: otherPersonIdHash
-            });
-        }
-
-        return;
+    function getAuthenticatedContact(): AuthenticatedContact {
+        return authenticatedContact;
     }
 
     return {

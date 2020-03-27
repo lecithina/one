@@ -191,10 +191,6 @@ declare module '@OneCoreTypes' {
             args: any;
             result: VersionedObjectResult<Module>;
         };
-        '@one/authenticated-contact': {
-            args: any;
-            result: UnversionedObjectResult<AuthenticatedContact>;
-        };
 
         [module: string]: {
             args: any;
