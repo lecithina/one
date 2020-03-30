@@ -2,6 +2,7 @@ import {AuthenticatedContact, Instance, Keys, Person, SHA256IdHash} from '@OneCo
 import {fromByteArray, toByteArray} from 'base64-js';
 import {sign} from 'tweetnacl';
 import {createError} from './errors';
+import {getInstanceIdHash} from './instance';
 import {
     createSignature,
     decryptWithInstancePublicKey,
@@ -9,11 +10,12 @@ import {
     encryptWithInstancePublicKey,
     encryptWithSymmetricKey,
     getPublicInstanceEncryptionKeyAsBase64,
+    stringToUint8Array,
     Uint8ArrayToString
 } from './instance-crypto';
 import {createMessageBus} from './message-bus';
 import {getAllValues} from './reverse-map-query';
-import {getObjectWithType, WriteStorageApi} from './storage';
+import {getObjectByIdHash, getObjectWithType, WriteStorageApi} from './storage';
 import {storeUnversionedObject} from './storage-unversioned-objects';
 import {createRandomString} from './system/crypto-helpers';
 import {createWebsocketPromisifier, WebsocketPromisifierAPI} from './websocket-promisifier';
@@ -103,15 +105,8 @@ export interface CommunicationAPI {
     storeSymmetricKey: () => StoreSymmetricKeyFn;
     receivedEncryptedMessage: () => ReceivedEncryptedMessageFn;
     firtsAuthentication: (thisInstanceKeyObject?: string) => Promise<unknown>;
-    nextAuthentication: (
-        authenticatedContact: AuthenticatedContact,
-        encryptedAuthenticationTag: string,
-        otherInstancePubKey?: string
-    ) => Promise<unknown>;
-    exchangePersonKeys: (
-        encryptedPersonKeyObject: string,
-        otherInstancePubKey?: string
-    ) => Promise<unknown>;
+    nextAuthentication: (authenticatedContact: AuthenticatedContact) => Promise<unknown>;
+    exchangePersonKeys: () => Promise<unknown>;
     sendSymmetricKey: (
         symmetricKeyObject: Uint8Array,
         otherInstancePubKey?: string
@@ -481,18 +476,16 @@ export function communicationCreator(): CommunicationAPI {
      * Sends the authentication message when the instance public keys are already known by the
      * both parties.
      * @param {AuthenticatedContact} availableAuthenticatedContact
-     * @param {Uint8Array} encryptedAuthenticationTag
-     * @param {string} otherInstancePubKey
      * @returns {Promise<void>}
      */
     async function nextAuthentication(
-        availableAuthenticatedContact: AuthenticatedContact,
-        encryptedAuthenticationTag: string,
-        otherInstancePubKey?: string
+        availableAuthenticatedContact: AuthenticatedContact
     ): Promise<unknown> {
-        const senderPublicKey = otherInstancePubKey
-            ? otherInstancePubKey
-            : pairingInformationObject.publicKeyRemote;
+        const senderPublicKey = pairingInformationObject.publicKeyRemote;
+        const encryptedAuthenticationTag = encryptWithInstancePublicKey(
+            toByteArray(pairingInformationObject.publicKeyRemote),
+            toByteArray(pairingInformationObject.authenticationTag)
+        );
 
         authenticatedContact = availableAuthenticatedContact;
         return await webSocketObject.send(
@@ -504,17 +497,20 @@ export function communicationCreator(): CommunicationAPI {
 
     /**
      * Send the current Person Keys object to the other instance.
-     * @param {string} encryptedPersonKeyObject
-     * @param {string} otherInstancePubKey
      * @returns {Promise<unknown>}
      */
-    async function exchangePersonKeys(
-        encryptedPersonKeyObject: string,
-        otherInstancePubKey?: string
-    ): Promise<unknown> {
-        const senderPublicKey = otherInstancePubKey
-            ? otherInstancePubKey
-            : pairingInformationObject.publicKeyRemote;
+    async function exchangePersonKeys(): Promise<unknown> {
+        const senderPublicKey = pairingInformationObject.publicKeyRemote;
+        const thisInsanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
+        const thisInstance = await getObjectByIdHash(thisInsanceIdHash);
+        const thisPersonIdHash = thisInstance.obj.owner;
+
+        const thisPersonKeyLink = await getAllValues(thisPersonIdHash, true, 'Keys');
+        const thisPersonKeys = await getObjectWithType(thisPersonKeyLink[0].toHash, 'Keys');
+        const encryptedPersonKeyObject = encryptWithInstancePublicKey(
+            toByteArray(senderPublicKey),
+            stringToUint8Array(JSON.stringify(thisPersonKeys))
+        );
         return await webSocketObject.send(
             MESSAGE_TYPES.EXCHANGE_PERSON_KEYS,
             encryptedPersonKeyObject,
