@@ -1,21 +1,9 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
-import {AnyObject, Instance, SHA256IdHash} from '@OneCoreTypes';
-import {fromByteArray, toByteArray} from 'base64-js';
+import {AnyObject, AuthenticatedContact} from '@OneCoreTypes';
 import {createMessageBus} from '../lib/message-bus';
-import {
-    CommunicationManagerAPI,
-    createCommunicationManager,
-    PairingInformation
-} from '../lib/communication-manager';
-import {initInstance, closeInstance, getInstanceIdHash} from '../lib/instance';
-import {calculateIdHashOfObj} from '../lib/util/object';
-import {getAllValues} from '../lib/reverse-map-query';
-import {getObjectWithType} from '../lib/storage';
-import {
-    encryptWithInstancePublicKey,
-    getPublicInstanceEncryptionKeyAsBase64,
-    stringToUint8Array
-} from '../lib/instance-crypto';
+import {CommunicationManagerAPI, createCommunicationManager} from '../lib/communication-manager';
+import {initInstance, closeInstance} from '../lib/instance';
+import {PairingInformation} from '../lib/communication-creator';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {isFunction} from '../lib/util/type-checks-basic';
 import * as Logger from '../lib/logger';
@@ -26,8 +14,8 @@ const MessageBus = createMessageBus('test:communication-manager-bob');
 
 let firstCommunicationManager: CommunicationManagerAPI;
 let nextCommunicationManager: CommunicationManagerAPI;
-let firstGeneratedPairingInformation: PairingInformation;
-let nextGeneratedPairingInformation: PairingInformation;
+let generatedPairingInformation: PairingInformation;
+let authenticatedContact: AuthenticatedContact;
 
 /**
  * This function is used for sending messages to Alice.
@@ -39,18 +27,6 @@ function send(obj: AnyObject): void {
     }
 
     process.send(JSON.stringify(obj));
-}
-
-async function getAliceInstanceIdHash(): Promise<SHA256IdHash<Instance>> {
-    const alicePersonIdHash = await calculateIdHashOfObj({
-        type: 'Person',
-        email: CONFIGURATION.alice.instanceOptions.email
-    });
-    return await calculateIdHashOfObj({
-        type: 'Instance',
-        name: CONFIGURATION.alice.instanceOptions.name,
-        owner: alicePersonIdHash
-    });
 }
 
 /**
@@ -69,8 +45,8 @@ async function init(): Promise<void> {
  * @returns {Promise<PairingInformation>}
  */
 async function generateFirstPairingInformation(): Promise<PairingInformation> {
-    firstGeneratedPairingInformation = await firstCommunicationManager.generateFirstPairingInformation();
-    return firstGeneratedPairingInformation;
+    generatedPairingInformation = await firstCommunicationManager.getFirstPairingInformation();
+    return generatedPairingInformation;
 }
 
 /**
@@ -78,40 +54,15 @@ async function generateFirstPairingInformation(): Promise<PairingInformation> {
  * @returns {Promise<void>}
  */
 async function connectFirstTime(): Promise<void> {
-    await firstCommunicationManager.connect(
+    const authenticatedContactResponse = await firstCommunicationManager.connectFirstTime(
         CONFIGURATION.commServerUrl,
-        firstGeneratedPairingInformation
+        generatedPairingInformation,
+        true
     );
-}
 
-/**
- * Using the encrypted message received from Alice and Alice's public key, authenticate Alice's
- * instance. If the authentication is successful, the returned object will be the encrypted
- * authentication tag using Alice's public key, if the authentication fails, the returned value
- * will be undefined.
- * @param {Uint8Array} encryptedMessage
- * @returns {Promise<unknown>}
- */
-async function authenticateWithExchangingPubKeys(encryptedMessage: string): Promise<unknown> {
-    return await firstCommunicationManager.firtsAuthentication(
-        encryptedMessage,
-        firstGeneratedPairingInformation.publicKeyLocal,
-        getInstanceIdHash() as SHA256IdHash<Instance>
-    );
-}
-
-/**
- * Generate the pairing information for the next connection (when the public keys have been
- * exchanged). Each instance will generate it's own pairing information, since the public keys
- * are already known, the pairing information will be the same except fot the authentication tag
- * property, which is a randomly generated string.
- * @returns {Promise<PairingInformation>}
- */
-async function generateNextPairingInformation(): Promise<void> {
-    const aliceInstanceIdHash = await getAliceInstanceIdHash();
-    nextGeneratedPairingInformation = await nextCommunicationManager.generateNextPairingInformation(
-        aliceInstanceIdHash
-    );
+    if (authenticatedContactResponse) {
+        authenticatedContact = authenticatedContactResponse;
+    }
 }
 
 /**
@@ -119,44 +70,9 @@ async function generateNextPairingInformation(): Promise<void> {
  * @returns {Promise<void>}
  */
 async function connectNextTime(): Promise<void> {
-    await generateNextPairingInformation();
-    await nextCommunicationManager.connect(
+    await nextCommunicationManager.connectNextTime(
         CONFIGURATION.commServerUrl,
-        nextGeneratedPairingInformation
-    );
-}
-
-/**
- * Using the encrypted message received from Alice, authenticate Alice's instance. If the
- * authentication is successful, the returned object will be the received authentication tag
- * encrypted using Alice's public key, if the authentication fails, the returned value will be
- * undefined.
- * @param {Uint8Array} encryptedMessage
- * @returns {Promise<unknown>}
- */
-async function authenticateWithoutExchangingPubKeys(encryptedMessage: string): Promise<unknown> {
-    return await nextCommunicationManager.nextAuthentication(
-        encryptedMessage,
-        nextGeneratedPairingInformation.publicKeyLocal
-    );
-}
-
-async function exchangePersonKeys(alicePubKey: string): Promise<void> {
-    const bobPersonIdHash = await calculateIdHashOfObj({
-        type: 'Person',
-        email: CONFIGURATION.bob.instanceOptions.email
-    });
-    const bobPersonKeyLink = await getAllValues(bobPersonIdHash, true, 'Keys');
-    const bobPersonKeys = await getObjectWithType(bobPersonKeyLink[0].toHash, 'Keys');
-
-    const encryptedKeysObject = encryptWithInstancePublicKey(
-        toByteArray(alicePubKey),
-        stringToUint8Array(JSON.stringify(bobPersonKeys))
-    );
-
-    await firstCommunicationManager.exchangePersonKeys(
-        fromByteArray(encryptedKeysObject),
-        getPublicInstanceEncryptionKeyAsBase64()
+        authenticatedContact
     );
 }
 
@@ -201,35 +117,8 @@ process.on('message', msg => {
                     });
                 break;
             }
-            case FUNCTION.authenticateWithExchangingPubKeys: {
-                authenticateWithExchangingPubKeys(msg.data)
-                    .then(result => send({id: msg.id, data: result}))
-                    .catch(err => {
-                        MessageBus.send('error', err);
-                        return send({id: msg.id, error: err});
-                    });
-                break;
-            }
             case FUNCTION.connectNextTime: {
                 connectNextTime()
-                    .then(() => send({id: msg.id}))
-                    .catch(err => {
-                        MessageBus.send('error', err);
-                        return send({id: msg.id, error: err});
-                    });
-                break;
-            }
-            case FUNCTION.authenticateWithoutExchangingPubKeys: {
-                authenticateWithoutExchangingPubKeys(msg.data)
-                    .then(result => send({id: msg.id, data: result}))
-                    .catch(err => {
-                        MessageBus.send('error', err);
-                        return send({id: msg.id, error: err});
-                    });
-                break;
-            }
-            case FUNCTION.exchangePersonKeys: {
-                exchangePersonKeys(msg.data)
                     .then(() => send({id: msg.id}))
                     .catch(err => {
                         MessageBus.send('error', err);

@@ -12,7 +12,6 @@
  * @module
  */
 import {AuthenticatedContact, Instance, SHA256IdHash} from '@OneCoreTypes';
-import {randomBytes, secretbox} from 'tweetnacl';
 import {
     CommunicationAPI,
     communicationCreator,
@@ -36,11 +35,10 @@ export interface CommunicationManagerAPI {
     connectFirstTime: (
         url: string,
         pairingInformation: PairingInformation,
-        invited: boolean,
-        otherInstanceIdHash?: SHA256IdHash<Instance>
+        invited: boolean
     ) => Promise<AuthenticatedContact | undefined>;
     connectNextTime: (url: string, authenticatedContact: AuthenticatedContact) => Promise<void>;
-    exchangeSymmetricKey: (otherInstancePubKey?: string) => Promise<void>;
+    exchangeSymmetricKey: () => Promise<void>;
     sendEncryptedMessage: (message: string, encrypted: boolean, signed: boolean) => Promise<void>;
     closeConnection: () => void;
 }
@@ -264,15 +262,10 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * After the authentication is being done, the two instances need to exchange a symmetric
      * key which will be used in the future steps for encrypting and decrypting messages. The
      * encryption using instance public key is used only in the connection and authentication steps.
-     * @param {string} otherInstancePubKey
      * @returns {Promise<void>}
      */
-    async function exchangeSymmetricKey(otherInstancePubKey?: string): Promise<void> {
-        const symmetricKey = randomBytes(secretbox.keyLength);
-        const symmetricKeyExchanged = await communicationAPI.sendSymmetricKey(
-            symmetricKey,
-            otherInstancePubKey
-        );
+    async function exchangeSymmetricKey(): Promise<void> {
+        const symmetricKeyExchanged = await communicationAPI.sendSymmetricKey();
 
         if (symmetricKeyExchanged) {
             websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY);
