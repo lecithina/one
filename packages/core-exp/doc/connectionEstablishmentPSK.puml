@@ -9,18 +9,12 @@ legend
 |= Abbreviation |= Description |
 | PI | Pairing information |
 | authTag | authentication Tag|
-| instPubKey1 | New_Instance_PSK public Key |
-| persPubSignKey1 | New_Instance_PSK owner person public signing key |
-| persPubEncKey1 | New_Instance_PSK owner person public encrytion key |
-| instPrivKey1 | New_Instance_PSK private Key |
-| persPrivSignKey1 | New_Instance_PSK owner person private signing key |
-| persPrivEncKey1 | New_Instance_PSK owner person private encrytion key |
-| instPubKey2 | Personal_Cloud_Instance_PSK public Key |
-| persPubSignKey2 | Personal_Cloud_Instance_PSK owner person public signing key |
-| persPubEncKey2 | Personal_Cloud_Instance_PSK owner person public encrytion key |
-| instPrivKey2 | Personal_Cloud_Instance_PSK private Key |
-| persPrivSignKey2 | Personal_Cloud_Instance_PSK owner person private signing key |
-| persPrivEncKey2 | Personal_Cloud_Instance_PSK owner person private encrytion key |
+| instPubEncKey1 | New_Instance_PSK public encrytion Key |
+| instPrivEncKey1 | New_Instance_PSK private encrytion Key |
+| instPubEncKey2 | Personal_Cloud_Instance_PSK public encrytion Key |
+| instPrivEncKey2 | Personal_Cloud_Instance_PSK private encrytion Key |
+| persPubKeyPair | Personal_Cloud_Instance_PSK owner person public signing and encrytion key |
+| persPrivKeyPair | Personal_Cloud_Instance_PSK owner person private signing and encrytion key |
 endlegend
 
 == Connection establishment ==
@@ -28,35 +22,42 @@ Personal_Cloud_Instance_PSK -> MatchingServer : listen for new devices which wan
 New_Instance_PSK -> MatchingServer : connect me to: email
 MatchingServer -> MatchingServer: connects them via email
 
-== Exchange encrypted public keys ==
-
-Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK : symmetrically encrypt(PSK, pubKey2),\n symmetrically encrypt(PSK, pubSignKey2)
+== Exchange encrypted public instance keys ==
+Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK : symmetrically encrypt(PSK, instPubEncKey2)
 note left: encrytion uses **nonce**s and they are send with the messages
-Personal_Cloud_Instance_PSK -> New_Instance_PSK : send encrypted pubKey2, encrypted pubSignKey2
-New_Instance_PSK -> New_Instance_PSK: decrypt(PSK, pubKey2), decrypt(PSK, pubSignKey2)
-New_Instance_PSK -> New_Instance_PSK : symmetrically encrypt(PSK, pubKey1), encrypt(PSK, pubSignKey1)
-New_Instance_PSK -> Personal_Cloud_Instance_PSK : send encrypted pubKey1, encrypted pubSignKey1
-Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: decrypt(PSK, pubKey1),\n decrypt(PSK, pubSignKey1)
+Personal_Cloud_Instance_PSK -> New_Instance_PSK : send encrypted instPubEncKey2
+New_Instance_PSK -> New_Instance_PSK: decrypt(PSK, instPubEncKey2)
+New_Instance_PSK -> New_Instance_PSK : symmetrically encrypt(PSK, instPubEncKey1)
+New_Instance_PSK -> Personal_Cloud_Instance_PSK : send encrypted instPubEncKey1
+Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: decrypt(PSK, instPubEncKey1)
 
 == Authentication ==
-
 group repeat for New_Instance_PSK
     Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK : generate authTag
-    Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK : encrypt(pubKey1, privKey2, authTag)
-    note left: encrytion uses **nonce**s and they are send with the messages
+    Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK : encrypt(instPubEncKey1, instPrivEncKey2, authTag)
     Personal_Cloud_Instance_PSK -> New_Instance_PSK : send {encryptedAuthTag}
-    New_Instance_PSK -> New_Instance_PSK: decrypt(pubKey2, privKey1, encryptedAuthTag)
-    New_Instance_PSK -> New_Instance_PSK : encrypt(pubKey2, privKey1, authTag)
+    New_Instance_PSK -> New_Instance_PSK: decrypt(instPubEncKey2, instPrivEncKey1, encryptedAuthTag)
+    New_Instance_PSK -> New_Instance_PSK : encrypt(instPubEncKey2, instPrivEncKey1, authTag)
     New_Instance_PSK -> Personal_Cloud_Instance_PSK : send {encryptedAuthTag}
-    Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: decrypt (pubKey1, privKey2, encryptedAuthTag)
+    Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: decrypt (instPubEncKey1, instPrivEncKey2, encryptedAuthTag)
     Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: compare authTag and authTagDecrypted \n -> Instance2 authenticated Instance1
-    Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: store pubKey1, pubSignKey1
+    Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: store instPubEncKey1
 end
 
 
 note over New_Instance_PSK, Personal_Cloud_Instance_PSK
- Public keys are exchanged and parties are authenticated.
- Continue with default symmetrically encrypted communication see [[https://github.com/dchest/tweetnacl-js/wiki/Examples#secretbox TweetNaCl]] documentation.
+ Authenticated as valid new addition to Personal could
+end note
+
+== share persons key pairs with New_Instance_PSK ==
+New_Instance_PSK <-> Personal_Cloud_Instance_PSK: genarate and share a new symetric key
+Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: encrypt(symetricKey, persPubKeyPair)
+Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: encrypt(symetricKey, persPrivKeyPair)
+Personal_Cloud_Instance_PSK -> New_Instance_PSK: send encryptedPersPubKeyPair, encryptedPersPrivKeyPair
+New_Instance_PSK -> New_Instance_PSK: overwrite local person key pairs with received ones
+
+note over New_Instance_PSK, Personal_Cloud_Instance_PSK
+ Joined personal cloude and now has the same person keys
 end note
 
 @enduml
