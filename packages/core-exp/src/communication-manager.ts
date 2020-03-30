@@ -11,13 +11,7 @@
  *
  * @module
  */
-import {
-    AuthenticatedContact,
-    Instance,
-    Person,
-    SHA256IdHash,
-    UnversionedObjectResult
-} from '@OneCoreTypes';
+import {AuthenticatedContact, Instance, Person, SHA256IdHash} from '@OneCoreTypes';
 import {fromByteArray, toByteArray} from 'base64-js';
 import {randomBytes, secretbox} from 'tweetnacl';
 import {
@@ -46,7 +40,7 @@ export interface CommunicationManagerAPI {
         thisPersonIdHash: SHA256IdHash<Person>,
         otherInstancePubKey?: string,
         otherInstanceIdHash?: SHA256IdHash<Instance>
-    ) => Promise<UnversionedObjectResult<AuthenticatedContact> | undefined>;
+    ) => Promise<AuthenticatedContact | undefined>;
     connectNextTime: (url: string, authenticatedContact: AuthenticatedContact) => Promise<void>;
     exchangeSymmetricKey: (otherInstancePubKey?: string) => Promise<void>;
     sendEncryptedMessage: (message: string, encrypted: boolean, signed: boolean) => Promise<void>;
@@ -110,7 +104,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * @param {SHA256IdHash<Person>} thisPersonIdHash
      * @param {string} otherInstancePubKey
      * @param {SHA256IdHash<Instance>} otherInstanceIdHash
-     * @returns {Promise<UnversionedObjectResult<AuthenticatedContact> | undefined>}
+     * @returns {Promise<AuthenticatedContact | undefined>}
      */
     async function connectFirstTime(
         url: string,
@@ -118,7 +112,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         thisPersonIdHash: SHA256IdHash<Person>,
         otherInstancePubKey?: string,
         otherInstanceIdHash?: SHA256IdHash<Instance>
-    ): Promise<UnversionedObjectResult<AuthenticatedContact> | undefined> {
+    ): Promise<AuthenticatedContact | undefined> {
         if (!communicationAPI) {
             communicationAPI = communicationCreator();
         }
@@ -204,7 +198,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                 // ad the service for exchanging the symmetric key
                 addExchangeSymmetricKeyService();
 
-                return await communicationAPI.getAuthenticatedContact();
+                return communicationAPI.getAuthenticatedContact();
             }
         }
 
