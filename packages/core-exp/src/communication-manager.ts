@@ -20,6 +20,7 @@ import {
     PairingInformation,
     MESSAGE_TYPES
 } from './communication-creator';
+import {getInstanceIdHash} from './instance';
 import {encryptWithInstancePublicKey, stringToUint8Array} from './instance-crypto';
 import {getAllValues} from './reverse-map-query';
 import {getObjectWithType} from './storage-unversioned-objects';
@@ -38,7 +39,7 @@ export interface CommunicationManagerAPI {
         url: string,
         pairingInformation: PairingInformation,
         thisPersonIdHash: SHA256IdHash<Person>,
-        otherInstancePubKey?: string,
+        invited: boolean,
         otherInstanceIdHash?: SHA256IdHash<Instance>
     ) => Promise<AuthenticatedContact | undefined>;
     connectNextTime: (url: string, authenticatedContact: AuthenticatedContact) => Promise<void>;
@@ -102,16 +103,14 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * @param {string} url
      * @param {PairingInformation} pairingInformation
      * @param {SHA256IdHash<Person>} thisPersonIdHash
-     * @param {string} otherInstancePubKey
-     * @param {SHA256IdHash<Instance>} otherInstanceIdHash
+     * @param {boolean} invited - true if I was invited and false if I invited someone
      * @returns {Promise<AuthenticatedContact | undefined>}
      */
     async function connectFirstTime(
         url: string,
         pairingInformation: PairingInformation,
         thisPersonIdHash: SHA256IdHash<Person>,
-        otherInstancePubKey?: string,
-        otherInstanceIdHash?: SHA256IdHash<Instance>
+        invited: boolean
     ): Promise<AuthenticatedContact | undefined> {
         if (!communicationAPI) {
             communicationAPI = communicationCreator();
@@ -131,75 +130,97 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             authenticationTracker.reject
         );
 
-        // when the connection is successfully generated, the authentication service is being added
-        websocketPromisifierAPI.addService(
-            0,
-            MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
-            authServiceFnErrorWrapper(
-                communicationAPI.authenticateInstanceWithExchangingPublicKeys()
-            )
-        );
+        let authenticationResponse;
+        let senderPubKey = pairingInformation.publicKeyRemote;
 
-        const senderPubKey = otherInstancePubKey
-            ? otherInstancePubKey
-            : pairingInformation.publicKeyRemote;
+        if (invited) {
+            const thisInstanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
+            const thisInstanceKeyLink = await getAllValues(thisInstanceIdHash, true, 'Keys');
+            const thisInstanceKeys = await getObjectWithType(thisInstanceKeyLink[0].toHash, 'Keys');
 
-        const encryptedAuthenticationTag = encryptWithInstancePublicKey(
-            toByteArray(senderPubKey),
-            toByteArray(pairingInformation.authenticationTag)
-        );
+            authenticationResponse = await communicationAPI.firtsAuthentication(
+                JSON.stringify(thisInstanceKeys)
+            );
 
-        const authenticationResponse = await communicationAPI.firtsAuthentication(
-            fromByteArray(encryptedAuthenticationTag),
-            otherInstancePubKey,
-            otherInstanceIdHash
-        );
+            // when the connection is successfully generated, the authentication service is being added
+            websocketPromisifierAPI.addService(
+                0,
+                MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
+                authServiceFnErrorWrapper(
+                    communicationAPI.authenticateInstanceWithExchangingPublicKeys()
+                )
+            );
 
-        // when the authentication is successfully, the authentication service is being
-        // removed and the exchange of the person keys service is being registered
+            // when the authentication is successfully, the authentication service is being
+            // removed and the exchange of the person keys service is being registered
+        } else {
+            websocketPromisifierAPI.addService(
+                0,
+                MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
+                authServiceFnErrorWrapper(
+                    communicationAPI.authenticateInstanceWithExchangingPublicKeys()
+                )
+            );
+
+            // TODO: first I need to know that the authentication is completed and inside
+            //  pairing information I have memorised the correct public keys and I no longer
+            //  have the connection tag (which is a random generated string)
+            senderPubKey = communicationAPI.getPairingInformation().publicKeyRemote;
+            authenticationResponse = await communicationAPI.firtsAuthentication();
+        }
+
         if (authenticationResponse) {
             websocketPromisifierAPI.removeService(
                 0,
                 MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS
             );
 
-            // Tracks the results of the message service function called by the remote instance.
-            const messageTracker = createTrackingPromise<void>();
+            return await exchangeSigningKeysService(thisPersonIdHash, senderPubKey);
+        }
 
-            // Create an exception-intercepting wrapper function for functions we manage but that
-            // are invoked by the remote instance through the websocket-promisifier connection. The
-            // actual caller only gets a generic error message, the place where the error must be
-            // handled is here, however.
-            const messageServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
-                messageTracker.reject
-            );
+        return;
+    }
 
-            websocketPromisifierAPI.addService(
-                0,
-                MESSAGE_TYPES.EXCHANGE_PERSON_KEYS,
-                messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys())
-            );
+    async function exchangeSigningKeysService(
+        thisPersonIdHash: SHA256IdHash<Person>,
+        senderPubKey: string
+    ): Promise<AuthenticatedContact | undefined> {
+        // Tracks the results of the message service function called by the remote instance.
+        const messageTracker = createTrackingPromise<void>();
 
-            const thisPersonKeyLink = await getAllValues(thisPersonIdHash, true, 'Keys');
-            const thisPersonKeys = await getObjectWithType(thisPersonKeyLink[0].toHash, 'Keys');
-            const encryptedPersonKeyObject = encryptWithInstancePublicKey(
-                toByteArray(senderPubKey),
-                stringToUint8Array(JSON.stringify(thisPersonKeys))
-            );
+        // Create an exception-intercepting wrapper function for functions we manage but that
+        // are invoked by the remote instance through the websocket-promisifier connection. The
+        // actual caller only gets a generic error message, the place where the error must be
+        // handled is here, however.
+        const messageServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            messageTracker.reject
+        );
 
-            const keysExchangeResponse = await communicationAPI.exchangePersonKeys(
-                fromByteArray(encryptedPersonKeyObject),
-                otherInstancePubKey
-            );
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.EXCHANGE_PERSON_KEYS,
+            messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys())
+        );
 
-            // when the exchange of the person keys is successfully, the service is being removed
-            if (keysExchangeResponse) {
-                websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_PERSON_KEYS);
-                // ad the service for exchanging the symmetric key
-                addExchangeSymmetricKeyService();
+        const thisPersonKeyLink = await getAllValues(thisPersonIdHash, true, 'Keys');
+        const thisPersonKeys = await getObjectWithType(thisPersonKeyLink[0].toHash, 'Keys');
+        const encryptedPersonKeyObject = encryptWithInstancePublicKey(
+            toByteArray(senderPubKey),
+            stringToUint8Array(JSON.stringify(thisPersonKeys))
+        );
 
-                return communicationAPI.getAuthenticatedContact();
-            }
+        const keysExchangeResponse = await communicationAPI.exchangePersonKeys(
+            fromByteArray(encryptedPersonKeyObject),
+            senderPubKey
+        );
+
+        // when the exchange of the person keys is successfully, the service is being removed
+        if (keysExchangeResponse) {
+            websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_PERSON_KEYS);
+            // ad the service for exchanging the symmetric key
+            addExchangeSymmetricKeyService();
+
+            return communicationAPI.getAuthenticatedContact();
         }
 
         return;
