@@ -57,7 +57,7 @@ async function connectFirstTime(): Promise<void> {
     const authenticatedContactResponse = await firstCommunicationManager.connectFirstTime(
         CONFIGURATION.commServerUrl,
         generatedPairingInformation,
-        true
+        false
     );
 
     if (authenticatedContactResponse) {
