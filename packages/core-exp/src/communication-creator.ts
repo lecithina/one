@@ -1,6 +1,6 @@
 import {AuthenticatedContact, Instance, Keys, Person, SHA256IdHash} from '@OneCoreTypes';
 import {fromByteArray, toByteArray} from 'base64-js';
-import {sign} from 'tweetnacl';
+import {randomBytes, secretbox, sign} from 'tweetnacl';
 import {createError} from './errors';
 import {getInstanceIdHash} from './instance';
 import {
@@ -107,10 +107,7 @@ export interface CommunicationAPI {
     firtsAuthentication: (thisInstanceKeyObject?: string) => Promise<unknown>;
     nextAuthentication: (authenticatedContact: AuthenticatedContact) => Promise<unknown>;
     exchangePersonKeys: () => Promise<unknown>;
-    sendSymmetricKey: (
-        symmetricKeyObject: Uint8Array,
-        otherInstancePubKey?: string
-    ) => Promise<unknown>;
+    sendSymmetricKey: () => Promise<unknown>;
     sendMessage: (message: string, encrypted: boolean, signed: boolean) => Promise<unknown>;
     closeConnection: () => void;
     getAuthenticatedContact: () => AuthenticatedContact;
@@ -521,19 +518,14 @@ export function communicationCreator(): CommunicationAPI {
     /**
      * Memorise the received symmetric key and sends it to the other instance. The symmetric key
      * will be used for encrypting and decrypting message from this point forward.
-     * @param {Uint8Array} symmetricKeyObject
-     * @param {string} otherInstancePubKey
      * @returns {Promise<unknown>}
      */
-    async function sendSymmetricKey(
-        symmetricKeyObject: Uint8Array,
-        otherInstancePubKey?: string
-    ): Promise<unknown> {
+    async function sendSymmetricKey(): Promise<unknown> {
+        const symmetricKeyObject = randomBytes(secretbox.keyLength);
+
         symmetricKey = symmetricKeyObject;
 
-        const senderPublicKey = otherInstancePubKey
-            ? otherInstancePubKey
-            : pairingInformationObject.publicKeyRemote;
+        const senderPublicKey = pairingInformationObject.publicKeyRemote;
 
         const encryptedSymmetricKey = fromByteArray(
             encryptWithInstancePublicKey(toByteArray(senderPublicKey), symmetricKeyObject)

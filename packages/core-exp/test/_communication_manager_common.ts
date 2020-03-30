@@ -22,9 +22,6 @@ export const FUNCTION = {
     init: 'init',
     generateFirstPairingInformation: 'generateFirstPairingInformation',
     connectFirstTime: 'connect',
-    authenticateWithExchangingPubKeys: 'authenticateWithExchangingPubKeys',
     connectNextTime: 'connectNextTime',
-    authenticateWithoutExchangingPubKeys: 'authenticateWithoutExchangingPubKeys',
-    exchangePersonKeys: 'exchangePersonKeys',
     closeAllConnections: 'closeAllConnections'
 };
