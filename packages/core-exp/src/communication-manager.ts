@@ -154,9 +154,8 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                 )
             );
 
-            // TODO: first I need to know that the authentication is completed and inside
-            //  pairing information I have memorised the correct public keys and I no longer
-            //  have the connection tag (which is a random generated string)
+            await authenticationTracker.promise;
+
             authenticationResponse = await communicationAPI.firtsAuthentication();
         }
 
