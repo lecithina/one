@@ -11,8 +11,7 @@
  *
  * @module
  */
-import {AuthenticatedContact, Instance, Person, SHA256IdHash} from '@OneCoreTypes';
-import {fromByteArray, toByteArray} from 'base64-js';
+import {AuthenticatedContact, Instance, SHA256IdHash} from '@OneCoreTypes';
 import {randomBytes, secretbox} from 'tweetnacl';
 import {
     CommunicationAPI,
@@ -21,7 +20,6 @@ import {
     MESSAGE_TYPES
 } from './communication-creator';
 import {getInstanceIdHash} from './instance';
-import {encryptWithInstancePublicKey, stringToUint8Array} from './instance-crypto';
 import {getAllValues} from './reverse-map-query';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {createRethrowingAsyncErrorWrapper} from './util/function';
@@ -38,7 +36,6 @@ export interface CommunicationManagerAPI {
     connectFirstTime: (
         url: string,
         pairingInformation: PairingInformation,
-        thisPersonIdHash: SHA256IdHash<Person>,
         invited: boolean,
         otherInstanceIdHash?: SHA256IdHash<Instance>
     ) => Promise<AuthenticatedContact | undefined>;
@@ -102,14 +99,12 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * hash and person id hash of my communication partner.
      * @param {string} url
      * @param {PairingInformation} pairingInformation
-     * @param {SHA256IdHash<Person>} thisPersonIdHash
      * @param {boolean} invited - true if I was invited and false if I invited someone
      * @returns {Promise<AuthenticatedContact | undefined>}
      */
     async function connectFirstTime(
         url: string,
         pairingInformation: PairingInformation,
-        thisPersonIdHash: SHA256IdHash<Person>,
         invited: boolean
     ): Promise<AuthenticatedContact | undefined> {
         if (!communicationAPI) {
@@ -131,7 +126,6 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         );
 
         let authenticationResponse;
-        let senderPubKey = pairingInformation.publicKeyRemote;
 
         if (invited) {
             const thisInstanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
@@ -165,7 +159,6 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             // TODO: first I need to know that the authentication is completed and inside
             //  pairing information I have memorised the correct public keys and I no longer
             //  have the connection tag (which is a random generated string)
-            senderPubKey = communicationAPI.getPairingInformation().publicKeyRemote;
             authenticationResponse = await communicationAPI.firtsAuthentication();
         }
 
@@ -175,52 +168,33 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                 MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS
             );
 
-            return await exchangeSigningKeysService(thisPersonIdHash, senderPubKey);
-        }
+            // Tracks the results of the message service function called by the remote instance.
+            const messageTracker = createTrackingPromise<void>();
 
-        return;
-    }
+            // Create an exception-intercepting wrapper function for functions we manage but that
+            // are invoked by the remote instance through the websocket-promisifier connection. The
+            // actual caller only gets a generic error message, the place where the error must be
+            // handled is here, however.
+            const messageServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+                messageTracker.reject
+            );
 
-    async function exchangeSigningKeysService(
-        thisPersonIdHash: SHA256IdHash<Person>,
-        senderPubKey: string
-    ): Promise<AuthenticatedContact | undefined> {
-        // Tracks the results of the message service function called by the remote instance.
-        const messageTracker = createTrackingPromise<void>();
+            websocketPromisifierAPI.addService(
+                0,
+                MESSAGE_TYPES.EXCHANGE_PERSON_KEYS,
+                messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys())
+            );
 
-        // Create an exception-intercepting wrapper function for functions we manage but that
-        // are invoked by the remote instance through the websocket-promisifier connection. The
-        // actual caller only gets a generic error message, the place where the error must be
-        // handled is here, however.
-        const messageServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
-            messageTracker.reject
-        );
+            const keysExchangeResponse = await communicationAPI.exchangePersonKeys();
 
-        websocketPromisifierAPI.addService(
-            0,
-            MESSAGE_TYPES.EXCHANGE_PERSON_KEYS,
-            messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys())
-        );
+            // when the exchange of the person keys is successfully, the service is being removed
+            if (keysExchangeResponse) {
+                websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_PERSON_KEYS);
+                // ad the service for exchanging the symmetric key
+                addExchangeSymmetricKeyService();
 
-        const thisPersonKeyLink = await getAllValues(thisPersonIdHash, true, 'Keys');
-        const thisPersonKeys = await getObjectWithType(thisPersonKeyLink[0].toHash, 'Keys');
-        const encryptedPersonKeyObject = encryptWithInstancePublicKey(
-            toByteArray(senderPubKey),
-            stringToUint8Array(JSON.stringify(thisPersonKeys))
-        );
-
-        const keysExchangeResponse = await communicationAPI.exchangePersonKeys(
-            fromByteArray(encryptedPersonKeyObject),
-            senderPubKey
-        );
-
-        // when the exchange of the person keys is successfully, the service is being removed
-        if (keysExchangeResponse) {
-            websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_PERSON_KEYS);
-            // ad the service for exchanging the symmetric key
-            addExchangeSymmetricKeyService();
-
-            return communicationAPI.getAuthenticatedContact();
+                return communicationAPI.getAuthenticatedContact();
+            }
         }
 
         return;
@@ -272,15 +246,8 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             )
         );
 
-        const encryptedAuthenticationTag = encryptWithInstancePublicKey(
-            toByteArray(pairingInformation.publicKeyRemote),
-            toByteArray(pairingInformation.authenticationTag)
-        );
-
         const authenticationResponse = await communicationAPI.nextAuthentication(
-            authenticatedContact,
-            fromByteArray(encryptedAuthenticationTag),
-            pairingInformation.publicKeyRemote
+            authenticatedContact
         );
 
         // when the authentication is successfully, the authentication service is being removed
