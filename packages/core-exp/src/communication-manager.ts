@@ -72,7 +72,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * symmetric key and not the instance public key as in the connection and authentication steps.
      */
     function addExchangeSymmetricKeyService(): void {
-        const symmetricKeyTracker = createTrackingPromise<void>();
+        const symmetricKeyTracker = createTrackingPromise<string>();
         const StoreSymmetricKeyFnErrorWrapper = createRethrowingAsyncErrorWrapper(
             symmetricKeyTracker.reject
         );
@@ -289,7 +289,8 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         encrypted = false,
         signed = false
     ): Promise<void> {
-        await communicationAPI.sendMessage(message, encrypted, signed);
+        const response = await communicationAPI.sendMessage(message, encrypted, signed);
+        console.log('MSG:', response);
     }
 
     /**

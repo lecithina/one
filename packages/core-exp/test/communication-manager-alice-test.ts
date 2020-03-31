@@ -90,6 +90,10 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
             )
         ]);
 
+        if (connectResponse[1]) {
+            authenticatedContact = connectResponse[1];
+        }
+
         await communicationManager.exchangeSymmetricKey();
 
         await communicationManager.sendEncryptedMessage(
@@ -97,10 +101,6 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
             true,
             true
         );
-
-        if (connectResponse[1]) {
-            authenticatedContact = connectResponse[1];
-        }
 
         communicationManager.closeConnection();
 

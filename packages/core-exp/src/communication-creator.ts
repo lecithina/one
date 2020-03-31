@@ -54,10 +54,10 @@ export type FirstAuthenticateFn = (
 export type NextAuthenticateFn = (encryptedAuthenticationTag: string) => string;
 
 // Type of the function called for EXCHANGE_PERSON_KEYS messages.
-export type StoreOtherPersonKeysFn = (encryptedPersonKeyObject: string) => Promise<void>;
+export type StoreOtherPersonKeysFn = (encryptedPersonKeyObject: string) => Promise<string>;
 
 // Type of the function called for EXCHANGE_SYMMETRIC_KEY messages.
-export type StoreSymmetricKeyFn = (encryptedSymmetricKey: string) => void;
+export type StoreSymmetricKeyFn = (encryptedSymmetricKey: string) => string;
 
 // Type of the function called for SEND_MESSAGE messages.
 export type ReceivedEncryptedMessageFn = (
@@ -346,7 +346,7 @@ export function communicationCreator(): CommunicationAPI {
     function storeOtherPersonKeys(): StoreOtherPersonKeysFn {
         return async function StoreOtherPersonKeysFn(
             encryptedPersonKeyObject: string
-        ): Promise<void> {
+        ): Promise<string> {
             const encryptedPersonKeyObjectAsUint8Array = toByteArray(encryptedPersonKeyObject);
             const otherInstancePublicKeyAsUint8Array = toByteArray(
                 pairingInformationObject.publicKeyRemote
@@ -366,6 +366,8 @@ export function communicationCreator(): CommunicationAPI {
             await minimalWritestorageApiObj.storeUnversionedObject(authenticatedContact);
 
             MessageBus.send('log', 'Other person pub keys stored.');
+
+            return decryptedMessage;
         };
     }
 
@@ -387,6 +389,8 @@ export function communicationCreator(): CommunicationAPI {
                 otherInstancePublicKeyAsUint8Array,
                 encryptedSymmetricKeyAsUint8Array
             );
+
+            return fromByteArray(symmetricKey);
         };
     }
 
@@ -403,6 +407,8 @@ export function communicationCreator(): CommunicationAPI {
             signed = false,
             encryptedMessage: string
         ) {
+            MessageBus.send('log', 'receivedEncryptedMessage');
+
             const partnerPersonKeyLink = await getAllValues(
                 authenticatedContact.personIdHash,
                 true,
@@ -544,7 +550,7 @@ export function communicationCreator(): CommunicationAPI {
         let messageAsUint8Array;
         messageAsUint8Array = stringToUint8Array(message);
 
-        if (encrypted) {
+        if (encrypted && symmetricKey) {
             messageAsUint8Array = encryptWithSymmetricKey(symmetricKey, message);
         }
 
