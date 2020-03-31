@@ -365,7 +365,7 @@ export function communicationCreator(): CommunicationAPI {
 
             await minimalWritestorageApiObj.storeUnversionedObject(authenticatedContact);
 
-            MessageBus.send('log', 'Other person pub keys stored.');
+            MessageBus.send('log', 'Other person keys stored.');
 
             return decryptedMessage;
         };
@@ -407,7 +407,7 @@ export function communicationCreator(): CommunicationAPI {
             signed = false,
             encryptedMessage: string
         ) {
-            MessageBus.send('log', 'receivedEncryptedMessage');
+            MessageBus.send('log', 'Received encrypted message.');
 
             const partnerPersonKeyLink = await getAllValues(
                 authenticatedContact.personIdHash,
@@ -449,8 +449,6 @@ export function communicationCreator(): CommunicationAPI {
      * @returns {Promise<void>}
      */
     async function firtsAuthentication(thisInstanceKeyObject: string): Promise<unknown> {
-        MessageBus.send('log', 'first authentication function');
-
         const encryptedAuthenticationTag = encryptWithInstancePublicKey(
             toByteArray(pairingInformationObject.publicKeyRemote),
             toByteArray(pairingInformationObject.authenticationTag)
@@ -489,8 +487,6 @@ export function communicationCreator(): CommunicationAPI {
      * @returns {Promise<unknown>}
      */
     async function exchangePersonKeys(): Promise<unknown> {
-        MessageBus.send('log', 'exchangePersonKeys');
-
         const thisInsanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
         const thisInstance = await getObjectByIdHash(thisInsanceIdHash);
         const thisPersonIdHash = thisInstance.obj.owner;

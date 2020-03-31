@@ -289,8 +289,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         encrypted = false,
         signed = false
     ): Promise<void> {
-        const response = await communicationAPI.sendMessage(message, encrypted, signed);
-        console.log('MSG:', response);
+        await communicationAPI.sendMessage(message, encrypted, signed);
     }
 
     /**
