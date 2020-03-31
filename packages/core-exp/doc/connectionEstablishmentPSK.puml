@@ -16,9 +16,15 @@ legend
 | instPrivEncKey2 | Personal_Cloud_Instance_PSK private encrytion Key |
 | persPubKeyPair | Personal_Cloud_Instance_PSK owner person public signing and encrytion key |
 | persPrivKeyPair | Personal_Cloud_Instance_PSK owner person private signing and encrytion key |
+| KDF | Key derivation function e.g. scrypt|
 endlegend
 
 == Connection establishment ==
+note over New_Instance_PSK, Personal_Cloud_Instance_PSK
+ Another problem is how to decide who is suppling and who is receiving
+ especially related to the person private keys that need to be changed but also
+ for who generates the kdfNonce
+end note
 Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: create Supply -> {myId}
 Personal_Cloud_Instance_PSK -> MatchingServer : send Supply match: email
 activate MatchingServer
