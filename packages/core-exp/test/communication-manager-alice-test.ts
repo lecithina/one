@@ -4,7 +4,7 @@ import {ChildProcess, fork} from 'child_process';
 import * as Logger from '../lib/logger';
 import {closeInstance, initInstance} from '../lib/instance';
 import {createCommunicationManager} from '../lib/communication-manager';
-// import {expect} from 'chai';
+import {expect} from 'chai';
 import {createMessageBus} from '../lib/message-bus';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {isObject} from '../lib/util/type-checks-basic';
@@ -92,17 +92,25 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
 
         await communicationManager.exchangeSymmetricKey();
 
-        await communicationManager.sendEncryptedMessage('Hello, Bob!', true, true);
+        await communicationManager.sendEncryptedMessage(
+            JSON.stringify({hello: 'wordl!'}),
+            true,
+            true
+        );
 
         if (connectResponse[1]) {
             authenticatedContact = connectResponse[1];
         }
 
         communicationManager.closeConnection();
+
+        expect(true).to.be.an('boolean');
     });
 
     it('connect and authenticate when the public keys are already exchanged', async function() {
         const communicationManager = createCommunicationManager();
+
+        expect(authenticatedContact).to.not.be.an('undefined');
 
         // connect Alice and Bob to web socket server
         await Promise.all([
@@ -112,9 +120,15 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
 
         await communicationManager.exchangeSymmetricKey();
 
-        await communicationManager.sendEncryptedMessage('Hello, Bob!', true, true);
+        await communicationManager.sendEncryptedMessage(
+            JSON.stringify({hello: 'wordl!'}),
+            true,
+            true
+        );
 
         communicationManager.closeConnection();
+
+        expect(true).to.be.an('boolean');
     });
 
     after(async () => {

@@ -52,29 +52,19 @@ export type FirstAuthenticateFn = (
 ) => Promise<string>;
 
 // Type of the function called for AUTHENTICATION_WITHOUT_EXCHANGING_KEYS messages.
-export type NextAuthenticateFn = (
-    encryptedAuthenticationTag: string,
-    senderPublicKey: string
-) => string;
+export type NextAuthenticateFn = (encryptedAuthenticationTag: string) => string;
 
 // Type of the function called for EXCHANGE_PERSON_KEYS messages.
-export type StoreOtherPersonKeysFn = (
-    encryptedPersonKeyObject: string,
-    otherInstancePubKey: string
-) => Promise<void>;
+export type StoreOtherPersonKeysFn = (encryptedPersonKeyObject: string) => Promise<void>;
 
 // Type of the function called for EXCHANGE_SYMMETRIC_KEY messages.
-export type StoreSymmetricKeyFn = (
-    encryptedSymmetricKey: string,
-    otherInstancePubKey: string
-) => void;
+export type StoreSymmetricKeyFn = (encryptedSymmetricKey: string) => void;
 
 // Type of the function called for SEND_MESSAGE messages.
 export type ReceivedEncryptedMessageFn = (
     encrypted: boolean,
     signed: boolean,
-    encryptedMessage: string,
-    otherPersonIdHash: SHA256IdHash<Person>
+    encryptedMessage: string
 ) => Promise<unknown>;
 
 // The information needed to establish a connection.
@@ -112,6 +102,7 @@ export interface CommunicationAPI {
     closeConnection: () => void;
     getAuthenticatedContact: () => AuthenticatedContact;
     getPairingInformation: () => PairingInformation;
+    otherInstanceKeysStored: Promise<unknown>;
 }
 
 /**
@@ -139,6 +130,15 @@ export function communicationCreator(): CommunicationAPI {
         instanceIdHash: '' as SHA256IdHash<Instance>,
         personIdHash: '' as SHA256IdHash<Person>
     };
+
+    // eslint-disable-next-line func-style
+    let otherInstanceKeysResolveFn = (): void => {
+        // function used for resolving promise when the other instance keys are stored
+    };
+
+    const otherInstanceKeysStored = new Promise(resolve => {
+        otherInstanceKeysResolveFn = resolve;
+    });
 
     /**
      * Generates the pairing information for the first connection, when the instances don't know any
@@ -296,6 +296,8 @@ export function communicationCreator(): CommunicationAPI {
 
                 if (otherInstanceKeys) {
                     await minimalWritestorageApiObj.storeUnversionedObject(otherInstanceKeys);
+
+                    otherInstanceKeysResolveFn();
                 }
 
                 // encrypt the authentication tag with the other instance public key in order for
@@ -321,12 +323,11 @@ export function communicationCreator(): CommunicationAPI {
      * @returns {NextAuthenticateFn}
      */
     function authenticateInstanceWithoutExchangingPublicKeys(): NextAuthenticateFn {
-        return function NextAuthenticateFn(
-            encryptedAuthenticationTagString: string,
-            otherInstancePubKey: string
-        ) {
+        return function NextAuthenticateFn(encryptedAuthenticationTagString: string) {
             const encryptedAuthenticationTag = toByteArray(encryptedAuthenticationTagString);
-            const otherInstancePublicKeyAsUint8Array = toByteArray(otherInstancePubKey);
+            const otherInstancePublicKeyAsUint8Array = toByteArray(
+                pairingInformationObject.publicKeyRemote
+            );
             // decrypt the authentication tag
             const decryptedMessage = decryptWithInstancePublicKey(
                 otherInstancePublicKeyAsUint8Array,
@@ -351,11 +352,12 @@ export function communicationCreator(): CommunicationAPI {
      */
     function storeOtherPersonKeys(): StoreOtherPersonKeysFn {
         return async function StoreOtherPersonKeysFn(
-            encryptedPersonKeyObject: string,
-            otherInstancePubKey: string
+            encryptedPersonKeyObject: string
         ): Promise<void> {
             const encryptedPersonKeyObjectAsUint8Array = toByteArray(encryptedPersonKeyObject);
-            const otherInstancePublicKeyAsUint8Array = toByteArray(otherInstancePubKey);
+            const otherInstancePublicKeyAsUint8Array = toByteArray(
+                pairingInformationObject.publicKeyRemote
+            );
             // decrypt the keys object
             const decryptedMessageAsUint8Array = decryptWithInstancePublicKey(
                 otherInstancePublicKeyAsUint8Array,
@@ -382,12 +384,11 @@ export function communicationCreator(): CommunicationAPI {
      * @returns {StoreSymmetricKeyFn}
      */
     function storeSymmetricKey(): StoreSymmetricKeyFn {
-        return function StoreSymmetricKeyFn(
-            encryptedSymmetricKey: string,
-            otherInstancePubKey: string
-        ) {
+        return function StoreSymmetricKeyFn(encryptedSymmetricKey: string) {
             const encryptedSymmetricKeyAsUint8Array = toByteArray(encryptedSymmetricKey);
-            const otherInstancePublicKeyAsUint8Array = toByteArray(otherInstancePubKey);
+            const otherInstancePublicKeyAsUint8Array = toByteArray(
+                pairingInformationObject.publicKeyRemote
+            );
 
             symmetricKey = decryptWithInstancePublicKey(
                 otherInstancePublicKeyAsUint8Array,
@@ -438,7 +439,7 @@ export function communicationCreator(): CommunicationAPI {
             }
 
             return encryptedMessageAsUint8Array
-                ? fromByteArray(encryptedMessageAsUint8Array)
+                ? Uint8ArrayToString(encryptedMessageAsUint8Array)
                 : undefined;
         };
     }
@@ -472,7 +473,6 @@ export function communicationCreator(): CommunicationAPI {
     async function nextAuthentication(
         availableAuthenticatedContact: AuthenticatedContact
     ): Promise<unknown> {
-        const senderPublicKey = pairingInformationObject.publicKeyRemote;
         const encryptedAuthenticationTag = encryptWithInstancePublicKey(
             toByteArray(pairingInformationObject.publicKeyRemote),
             toByteArray(pairingInformationObject.authenticationTag)
@@ -481,8 +481,7 @@ export function communicationCreator(): CommunicationAPI {
         authenticatedContact = availableAuthenticatedContact;
         return await webSocketObject.send(
             MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS,
-            encryptedAuthenticationTag,
-            senderPublicKey
+            fromByteArray(encryptedAuthenticationTag)
         );
     }
 
@@ -491,21 +490,23 @@ export function communicationCreator(): CommunicationAPI {
      * @returns {Promise<unknown>}
      */
     async function exchangePersonKeys(): Promise<unknown> {
-        const senderPublicKey = pairingInformationObject.publicKeyRemote;
+        MessageBus.send('log', 'exchangePersonKeys');
+
         const thisInsanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
         const thisInstance = await getObjectByIdHash(thisInsanceIdHash);
         const thisPersonIdHash = thisInstance.obj.owner;
 
         const thisPersonKeyLink = await getAllValues(thisPersonIdHash, true, 'Keys');
         const thisPersonKeys = await getObjectWithType(thisPersonKeyLink[0].toHash, 'Keys');
-        const encryptedPersonKeyObject = encryptWithInstancePublicKey(
-            toByteArray(senderPublicKey),
-            stringToUint8Array(JSON.stringify(thisPersonKeys))
+        const encryptedPersonKeyObject = fromByteArray(
+            encryptWithInstancePublicKey(
+                toByteArray(pairingInformationObject.publicKeyRemote),
+                stringToUint8Array(JSON.stringify(thisPersonKeys))
+            )
         );
         return await webSocketObject.send(
             MESSAGE_TYPES.EXCHANGE_PERSON_KEYS,
-            encryptedPersonKeyObject,
-            senderPublicKey
+            encryptedPersonKeyObject
         );
     }
 
@@ -548,7 +549,7 @@ export function communicationCreator(): CommunicationAPI {
         signed: boolean
     ): Promise<unknown> {
         let messageAsUint8Array;
-        messageAsUint8Array = toByteArray(message);
+        messageAsUint8Array = stringToUint8Array(message);
 
         if (encrypted) {
             messageAsUint8Array = encryptWithSymmetricKey(symmetricKey, message);
@@ -562,7 +563,7 @@ export function communicationCreator(): CommunicationAPI {
             MESSAGE_TYPES.SEND_MESSAGE,
             encrypted,
             signed,
-            messageAsUint8Array
+            fromByteArray(messageAsUint8Array)
         );
     }
 
@@ -606,6 +607,7 @@ export function communicationCreator(): CommunicationAPI {
         sendMessage,
         closeConnection,
         getAuthenticatedContact,
-        getPairingInformation
+        getPairingInformation,
+        otherInstanceKeysStored
     };
 }
