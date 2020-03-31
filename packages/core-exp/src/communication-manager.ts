@@ -134,11 +134,11 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             )
         );
 
-        if (invited) {
-            const thisInstanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
-            const thisInstanceKeyLink = await getAllValues(thisInstanceIdHash, true, 'Keys');
-            const thisInstanceKeys = await getObjectWithType(thisInstanceKeyLink[0].toHash, 'Keys');
+        const thisInstanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
+        const thisInstanceKeyLink = await getAllValues(thisInstanceIdHash, true, 'Keys');
+        const thisInstanceKeys = await getObjectWithType(thisInstanceKeyLink[0].toHash, 'Keys');
 
+        if (invited) {
             authenticationResponse = await communicationAPI.firtsAuthentication(
                 JSON.stringify(thisInstanceKeys)
             );
@@ -146,9 +146,10 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             // when the authentication is successfully, the authentication service is being
             // removed and the exchange of the person keys service is being registered
         } else {
-            await authenticationTracker.promise;
-
-            authenticationResponse = await communicationAPI.firtsAuthentication();
+            await communicationAPI.otherInstanceKeysStored;
+            authenticationResponse = await communicationAPI.firtsAuthentication(
+                JSON.stringify(thisInstanceKeys)
+            );
         }
 
         if (authenticationResponse) {
@@ -181,12 +182,10 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                 websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_PERSON_KEYS);
                 // ad the service for exchanging the symmetric key
                 addExchangeSymmetricKeyService();
-
-                return communicationAPI.getAuthenticatedContact();
             }
         }
 
-        return;
+        return communicationAPI.getAuthenticatedContact();
     }
 
     /**

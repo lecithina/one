@@ -80,8 +80,13 @@ async function connectNextTime(): Promise<void> {
  * Close all existing connections - both web sockets connections and the existing instance.
  */
 function closeAllConnections(): void {
-    firstCommunicationManager.closeConnection();
-    nextCommunicationManager.closeConnection();
+    if (firstCommunicationManager) {
+        firstCommunicationManager.closeConnection();
+    }
+
+    if (nextCommunicationManager) {
+        nextCommunicationManager.closeConnection();
+    }
     closeInstance();
 }
 
