@@ -125,6 +125,15 @@ export function createCommunicationManager(): CommunicationManagerAPI {
 
         let authenticationResponse;
 
+        // when the connection is successfully generated, the authentication service is being added
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
+            authServiceFnErrorWrapper(
+                communicationAPI.authenticateInstanceWithExchangingPublicKeys()
+            )
+        );
+
         if (invited) {
             const thisInstanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
             const thisInstanceKeyLink = await getAllValues(thisInstanceIdHash, true, 'Keys');
@@ -134,26 +143,9 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                 JSON.stringify(thisInstanceKeys)
             );
 
-            // when the connection is successfully generated, the authentication service is being added
-            websocketPromisifierAPI.addService(
-                0,
-                MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
-                authServiceFnErrorWrapper(
-                    communicationAPI.authenticateInstanceWithExchangingPublicKeys()
-                )
-            );
-
             // when the authentication is successfully, the authentication service is being
             // removed and the exchange of the person keys service is being registered
         } else {
-            websocketPromisifierAPI.addService(
-                0,
-                MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
-                authServiceFnErrorWrapper(
-                    communicationAPI.authenticateInstanceWithExchangingPublicKeys()
-                )
-            );
-
             await authenticationTracker.promise;
 
             authenticationResponse = await communicationAPI.firtsAuthentication();
