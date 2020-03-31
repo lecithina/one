@@ -102,6 +102,7 @@ export interface CommunicationAPI {
     getAuthenticatedContact: () => AuthenticatedContact;
     getPairingInformation: () => PairingInformation;
     otherInstanceKeysStored: Promise<unknown>;
+    symmetricKeyExchanged: Promise<unknown>;
 }
 
 /**
@@ -137,6 +138,15 @@ export function communicationCreator(): CommunicationAPI {
 
     const otherInstanceKeysStored = new Promise(resolve => {
         otherInstanceKeysResolveFn = resolve;
+    });
+
+    // eslint-disable-next-line func-style
+    let symmetricKeyExchangedResolveFn = (): void => {
+        // function used for resolving promise when the other instance keys are stored
+    };
+
+    const symmetricKeyExchanged = new Promise(resolve => {
+        symmetricKeyExchangedResolveFn = resolve;
     });
 
     /**
@@ -385,10 +395,18 @@ export function communicationCreator(): CommunicationAPI {
                 pairingInformationObject.publicKeyRemote
             );
 
-            symmetricKey = decryptWithInstancePublicKey(
+            const symmetricKeyObject = decryptWithInstancePublicKey(
                 otherInstancePublicKeyAsUint8Array,
                 encryptedSymmetricKeyAsUint8Array
             );
+
+            if (symmetricKey === undefined) {
+                symmetricKey = symmetricKeyObject;
+            }
+
+            symmetricKeyExchangedResolveFn();
+
+            MessageBus.send('log', 'Symmetric key stored');
 
             return fromByteArray(symmetricKey);
         };
@@ -407,8 +425,6 @@ export function communicationCreator(): CommunicationAPI {
             signed = false,
             encryptedMessage: string
         ) {
-            MessageBus.send('log', 'Received encrypted message.');
-
             const partnerPersonKeyLink = await getAllValues(
                 authenticatedContact.personIdHash,
                 true,
@@ -423,6 +439,17 @@ export function communicationCreator(): CommunicationAPI {
 
             encryptedMessageAsUint8Array = toByteArray(encryptedMessage);
 
+            if (signed && partnerSignKey) {
+                const unsiggnedEncryptedMessageAsUint8Array = sign.open(
+                    encryptedMessageAsUint8Array,
+                    toByteArray(partnerSignKey)
+                );
+
+                if (unsiggnedEncryptedMessageAsUint8Array) {
+                    encryptedMessageAsUint8Array = unsiggnedEncryptedMessageAsUint8Array;
+                }
+            }
+
             if (encrypted) {
                 encryptedMessageAsUint8Array = decryptWithSymmetricKey(
                     symmetricKey,
@@ -430,12 +457,13 @@ export function communicationCreator(): CommunicationAPI {
                 );
             }
 
-            if (signed && partnerSignKey) {
-                encryptedMessageAsUint8Array = sign.open(
-                    encryptedMessageAsUint8Array,
-                    toByteArray(partnerSignKey)
-                );
-            }
+            MessageBus.send(
+                'log',
+                'Received message:',
+                encryptedMessageAsUint8Array
+                    ? Uint8ArrayToString(encryptedMessageAsUint8Array)
+                    : undefined
+            );
 
             return encryptedMessageAsUint8Array
                 ? Uint8ArrayToString(encryptedMessageAsUint8Array)
@@ -511,14 +539,13 @@ export function communicationCreator(): CommunicationAPI {
      * @returns {Promise<unknown>}
      */
     async function sendSymmetricKey(): Promise<unknown> {
-        const symmetricKeyObject = randomBytes(secretbox.keyLength);
-
-        symmetricKey = symmetricKeyObject;
+        MessageBus.send('log', 'Generating and sending symmetric key.');
+        symmetricKey = randomBytes(secretbox.keyLength);
 
         const senderPublicKey = pairingInformationObject.publicKeyRemote;
 
         const encryptedSymmetricKey = fromByteArray(
-            encryptWithInstancePublicKey(toByteArray(senderPublicKey), symmetricKeyObject)
+            encryptWithInstancePublicKey(toByteArray(senderPublicKey), symmetricKey)
         );
 
         return await webSocketObject.send(
@@ -603,6 +630,7 @@ export function communicationCreator(): CommunicationAPI {
         closeConnection,
         getAuthenticatedContact,
         getPairingInformation,
-        otherInstanceKeysStored
+        otherInstanceKeysStored,
+        symmetricKeyExchanged
     };
 }

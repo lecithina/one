@@ -72,7 +72,8 @@ async function connectFirstTime(): Promise<void> {
 async function connectNextTime(): Promise<void> {
     await nextCommunicationManager.connectNextTime(
         CONFIGURATION.commServerUrl,
-        authenticatedContact
+        authenticatedContact,
+        false
     );
 }
 

@@ -37,7 +37,11 @@ export interface CommunicationManagerAPI {
         pairingInformation: PairingInformation,
         invited: boolean
     ) => Promise<AuthenticatedContact | undefined>;
-    connectNextTime: (url: string, authenticatedContact: AuthenticatedContact) => Promise<void>;
+    connectNextTime: (
+        url: string,
+        authenticatedContact: AuthenticatedContact,
+        invited: boolean
+    ) => Promise<void>;
     sendEncryptedMessage: (message: string, encrypted: boolean, signed: boolean) => Promise<void>;
     closeConnection: () => void;
 }
@@ -69,8 +73,9 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * authentication (both authentication cases will have to register this service) because
      * after the authentication is being done, the messages will be encrypted using just the
      * symmetric key and not the instance public key as in the connection and authentication steps.
+     * @param {boolean} invited
      */
-    async function exchangeSymmetricKeyService(): Promise<void> {
+    async function exchangeSymmetricKeyService(invited: boolean): Promise<void> {
         const symmetricKeyTracker = createTrackingPromise<string>();
         const StoreSymmetricKeyFnErrorWrapper = createRethrowingAsyncErrorWrapper(
             symmetricKeyTracker.reject
@@ -82,9 +87,11 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             StoreSymmetricKeyFnErrorWrapper(communicationAPI.storeSymmetricKey())
         );
 
-        await communicationAPI.sendSymmetricKey();
-
-        await communicationAPI.symmetricKeyExchanged;
+        if (invited) {
+            await communicationAPI.sendSymmetricKey();
+        } else {
+            await communicationAPI.symmetricKeyExchanged;
+        }
         websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY);
 
         const messageTracker = createTrackingPromise<void>();
@@ -196,7 +203,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             if (keysExchangeResponse) {
                 websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_PERSON_KEYS);
                 // ad the service for exchanging the symmetric key
-                await exchangeSymmetricKeyService();
+                await exchangeSymmetricKeyService(invited);
             }
         }
 
@@ -209,11 +216,13 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * connection function is enough for the future connection of the two partners.
      * @param {string} url
      * @param {AuthenticatedContact} authenticatedContact
+     * @param {boolean} invited
      * @returns {Promise<void>}
      */
     async function connectNextTime(
         url: string,
-        authenticatedContact: AuthenticatedContact
+        authenticatedContact: AuthenticatedContact,
+        invited: boolean
     ): Promise<void> {
         if (!communicationAPI) {
             communicationAPI = communicationCreator();
@@ -259,7 +268,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                 0,
                 MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS
             );
-            await exchangeSymmetricKeyService();
+            await exchangeSymmetricKeyService(invited);
         }
     }
 
