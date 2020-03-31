@@ -168,14 +168,6 @@ export async function authenticateOwner(
 ): Promise<void> {
     const personKeyLink = await getAllValues(owner, true, 'Keys');
 
-    // Instance creation is the only place where a PersonKey object is created for the owner. If
-    // there is none instance creation failed, if there are more somebody manually created
-    // another one of managed to run instance initialization somehow. In any case, this is
-    // completely unexpected and needs to be dealt with manually.
-    if (personKeyLink.length !== 1) {
-        throw createError('IN-AUTH1', {owner, nr: personKeyLink.length});
-    }
-
     const pubKeys = await getObjectWithType(personKeyLink[0].toHash, 'Keys');
     publicEncryptionKey = toByteArrayFromBase64(pubKeys.publicKey);
 
@@ -184,8 +176,8 @@ export async function authenticateOwner(
     }
 
     [secretEncryptionKey, secretSignKey] = await Promise.all([
-        decryptSecretKey(secret, `${personKeyLink[0].toHash}.owner.encrypt`),
-        decryptSecretKey(secret, `${personKeyLink[0].toHash}.owner.sign`)
+        decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1].toHash}.owner.encrypt`),
+        decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1].toHash}.owner.sign`)
     ]);
 
     if (secretEncryptionKey === null || secretSignKey === null) {
