@@ -94,11 +94,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
             authenticatedContact = connectResponse[1];
         }
 
-        await communicationManager.sendEncryptedMessage(
-            JSON.stringify({hello: 'wordl!'}),
-            true,
-            true
-        );
+        await communicationManager.sendEncryptedMessage('Hello world!', true, true);
 
         communicationManager.closeConnection();
 
@@ -113,14 +109,14 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         // connect Alice and Bob to web socket server
         await Promise.all([
             sendToBob(FUNCTION.connectNextTime),
-            communicationManager.connectNextTime(CONFIGURATION.commServerUrl, authenticatedContact)
+            communicationManager.connectNextTime(
+                CONFIGURATION.commServerUrl,
+                authenticatedContact,
+                true
+            )
         ]);
 
-        await communicationManager.sendEncryptedMessage(
-            JSON.stringify({hello: 'wordl!'}),
-            true,
-            true
-        );
+        await communicationManager.sendEncryptedMessage('Hello world!', true, true);
 
         communicationManager.closeConnection();
 
