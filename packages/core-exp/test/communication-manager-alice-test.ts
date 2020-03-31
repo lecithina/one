@@ -94,8 +94,6 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
             authenticatedContact = connectResponse[1];
         }
 
-        await communicationManager.exchangeSymmetricKey();
-
         await communicationManager.sendEncryptedMessage(
             JSON.stringify({hello: 'wordl!'}),
             true,
@@ -117,8 +115,6 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
             sendToBob(FUNCTION.connectNextTime),
             communicationManager.connectNextTime(CONFIGURATION.commServerUrl, authenticatedContact)
         ]);
-
-        await communicationManager.exchangeSymmetricKey();
 
         await communicationManager.sendEncryptedMessage(
             JSON.stringify({hello: 'wordl!'}),
