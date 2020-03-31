@@ -46,9 +46,8 @@ export const MESSAGE_TYPES = {
 
 // Type of the function called for AUTHENTICATION_WITH_EXCHANGING_KEYS messages.
 export type FirstAuthenticateFn = (
-    encryptedAuthenticationTag: string,
-    senderPublicKey: string,
-    otherInstanceIdHash: SHA256IdHash<Instance>
+    encryptedAuthenticationTagString: string,
+    otherInstanceKeysObject: string
 ) => Promise<string>;
 
 // Type of the function called for AUTHENTICATION_WITHOUT_EXCHANGING_KEYS messages.
@@ -94,7 +93,7 @@ export interface CommunicationAPI {
     storeOtherPersonKeys: () => StoreOtherPersonKeysFn;
     storeSymmetricKey: () => StoreSymmetricKeyFn;
     receivedEncryptedMessage: () => ReceivedEncryptedMessageFn;
-    firtsAuthentication: (thisInstanceKeyObject?: string) => Promise<unknown>;
+    firtsAuthentication: (thisInstanceKeyObject: string) => Promise<unknown>;
     nextAuthentication: (authenticatedContact: AuthenticatedContact) => Promise<unknown>;
     exchangePersonKeys: () => Promise<unknown>;
     sendSymmetricKey: () => Promise<unknown>;
@@ -267,17 +266,11 @@ export function communicationCreator(): CommunicationAPI {
     function authenticateInstanceWithExchangingPublicKeys(): FirstAuthenticateFn {
         return async function FirstAuthenticateFn(
             encryptedAuthenticationTagString: string,
-            otherInstanceKeysObject?: string
+            otherInstanceKeysObject: string
         ) {
-            let otherInstanceKeys;
-
-            if (otherInstanceKeysObject) {
-                otherInstanceKeys = JSON.parse(otherInstanceKeysObject) as Keys;
-                authenticatedContact.instanceIdHash = otherInstanceKeys.owner as SHA256IdHash<
-                    Instance
-                >;
-                pairingInformationObject.publicKeyRemote = otherInstanceKeys.publicKey;
-            }
+            const otherInstanceKeys = JSON.parse(otherInstanceKeysObject) as Keys;
+            authenticatedContact.instanceIdHash = otherInstanceKeys.owner as SHA256IdHash<Instance>;
+            pairingInformationObject.publicKeyRemote = otherInstanceKeys.publicKey;
 
             const encryptedAuthenticationTag = toByteArray(encryptedAuthenticationTagString);
             const authenticationTag = toByteArray(pairingInformationObject.authenticationTag);
@@ -449,7 +442,7 @@ export function communicationCreator(): CommunicationAPI {
      * @param {string} thisInstanceKeyObject
      * @returns {Promise<void>}
      */
-    async function firtsAuthentication(thisInstanceKeyObject?: string): Promise<unknown> {
+    async function firtsAuthentication(thisInstanceKeyObject: string): Promise<unknown> {
         MessageBus.send('log', 'first authentication function');
 
         const encryptedAuthenticationTag = encryptWithInstancePublicKey(
