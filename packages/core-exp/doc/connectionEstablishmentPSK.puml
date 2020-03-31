@@ -22,6 +22,7 @@ endlegend
 Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: create Supply -> {myId}
 Personal_Cloud_Instance_PSK -> MatchingServer : send Supply match: email
 activate MatchingServer
+note left: The matching server still operates with the old chum ... \nso that won't work
 New_Instance_PSK -> New_Instance_PSK: create Demand -> {myId}
 New_Instance_PSK -> MatchingServer : send Demand match: email
 MatchingServer -> Personal_Cloud_Instance_PSK: MatchResponse: otherIdentity
