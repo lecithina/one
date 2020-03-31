@@ -41,7 +41,7 @@ Instance1 -> Instance1: decrypt(pubKey2, privKey1, encryptedAuthTag)
 Instance1 -> Instance1: compare authTag and authTagDecrypted -> Instance1 authenticated Instance2
 Instance1 -> Instance1: store pubKey2
 Instance1 -> Instance1: encrypt(pubKey2, privKey1, authTag)
-Instance1 -> Instance2: send encryptedAuthTag
+Instance1 -> Instance2: send {encryptedAuthTag, Instance1Keys}
 Instance2 -> Instance2: decrypt (pubKey1, privKey2, encryptedAuthTag)
 Instance2 -> Instance2: compare authTag and authTagDecrypted \n -> Instance2 authenticated Instance1
 Instance2 -> Instance2: store pubKey1
