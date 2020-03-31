@@ -3,6 +3,7 @@ title Connect new Instace to personal Cloud with Pre-shared-key (PSK) and email
 
 participant New_Instance_PSK
 participant MatchingServer
+participant CommServer
 participant Personal_Cloud_Instance_PSK
 
 legend
@@ -18,18 +19,38 @@ legend
 endlegend
 
 == Connection establishment ==
-Personal_Cloud_Instance_PSK -> MatchingServer : listen for new devices which want to connect: send {email}
-New_Instance_PSK -> MatchingServer : connect me to: email
-MatchingServer -> MatchingServer: connects them via email
+Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: create Supply -> {myId}
+Personal_Cloud_Instance_PSK -> MatchingServer : send Supply match: email
+New_Instance_PSK -> New_Instance_PSK: create Demand -> {myId}
+New_Instance_PSK -> MatchingServer : send Demand match: email
+MatchingServer -> Personal_Cloud_Instance_PSK: MatchResponse: otherIdentity
+MatchingServer -> New_Instance_PSK: MatchResponse: otherIdentity
+note over New_Instance_PSK, Personal_Cloud_Instance_PSK
+ Going over the matching server allows to use the same match property (email) to connect more
+ then 2 instances
+end note
+Personal_Cloud_Instance_PSK -> CommServer : send {pubKey2: otherIdentity, pubKey1: myId}
+New_Instance_PSK -> CommServer : send {pubKey2: otherIdentity, pubKey1: myId}
+CommServer -> CommServer: connects them via pubKey1 + pubKey2
 
 == Exchange encrypted public instance keys ==
+Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: generate kdfNonce
+Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: KDF(password, kdfNonce) => PSK
 Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK : symmetrically encrypt(PSK, instPubEncKey2)
-note left: encrytion uses **nonce**s and they are send with the messages
-Personal_Cloud_Instance_PSK -> New_Instance_PSK : send encrypted instPubEncKey2
+note left: the encrypted instPubEncKey2 has an additional nonce for the message
+Personal_Cloud_Instance_PSK -> New_Instance_PSK : send encrypted instPubEncKey2 + kdfNonce
+New_Instance_PSK -> New_Instance_PSK: KDF(password, kdfNonce) => PSK
+note over New_Instance_PSK, Personal_Cloud_Instance_PSK
+ Both sites now have the same PSK
+end note
 New_Instance_PSK -> New_Instance_PSK: decrypt(PSK, instPubEncKey2)
 New_Instance_PSK -> New_Instance_PSK : symmetrically encrypt(PSK, instPubEncKey1)
 New_Instance_PSK -> Personal_Cloud_Instance_PSK : send encrypted instPubEncKey1
 Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: decrypt(PSK, instPubEncKey1)
+
+note over New_Instance_PSK, Personal_Cloud_Instance_PSK
+ They now exchanged their public instance keys. Remember for future connections
+end note
 
 == Authentication ==
 group repeat for New_Instance_PSK
