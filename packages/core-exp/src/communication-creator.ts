@@ -134,7 +134,11 @@ export function communicationCreator(): CommunicationAPI {
 
     let symmetricKey: Uint8Array;
 
-    let authenticatedContact: AuthenticatedContact;
+    let authenticatedContact: AuthenticatedContact = {
+        type: 'AuthenticatedContact',
+        instanceIdHash: '' as SHA256IdHash<Instance>,
+        personIdHash: '' as SHA256IdHash<Person>
+    };
 
     /**
      * Generates the pairing information for the first connection, when the instances don't know any
@@ -291,10 +295,7 @@ export function communicationCreator(): CommunicationAPI {
                 MessageBus.send('log', 'Other instance pub key stored.');
 
                 if (otherInstanceKeys) {
-                    await minimalWritestorageApiObj.storeUnversionedObject({
-                        type: 'Keys',
-                        ...otherInstanceKeys
-                    });
+                    await minimalWritestorageApiObj.storeUnversionedObject(otherInstanceKeys);
                 }
 
                 // encrypt the authentication tag with the other instance public key in order for
@@ -367,10 +368,7 @@ export function communicationCreator(): CommunicationAPI {
 
             authenticatedContact.personIdHash = otherPersonKeys.owner as SHA256IdHash<Person>;
 
-            await minimalWritestorageApiObj.storeUnversionedObject({
-                type: 'AuthenticatedContact',
-                ...authenticatedContact
-            });
+            await minimalWritestorageApiObj.storeUnversionedObject(authenticatedContact);
 
             MessageBus.send('log', 'Other person pub keys stored.');
         };
@@ -453,18 +451,14 @@ export function communicationCreator(): CommunicationAPI {
     async function firtsAuthentication(thisInstanceKeyObject?: string): Promise<unknown> {
         MessageBus.send('log', 'first authentication function');
 
-        let encryptedAuthenticationTag;
-
-        if (thisInstanceKeyObject) {
-            encryptedAuthenticationTag = encryptWithInstancePublicKey(
-                toByteArray(pairingInformationObject.publicKeyRemote),
-                toByteArray(pairingInformationObject.authenticationTag)
-            );
-        }
+        const encryptedAuthenticationTag = encryptWithInstancePublicKey(
+            toByteArray(pairingInformationObject.publicKeyRemote),
+            toByteArray(pairingInformationObject.authenticationTag)
+        );
 
         return await webSocketObject.send(
             MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
-            encryptedAuthenticationTag,
+            fromByteArray(encryptedAuthenticationTag),
             thisInstanceKeyObject
         );
     }
