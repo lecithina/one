@@ -21,13 +21,15 @@ endlegend
 == Connection establishment ==
 Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: create Supply -> {myId}
 Personal_Cloud_Instance_PSK -> MatchingServer : send Supply match: email
+activate MatchingServer
 New_Instance_PSK -> New_Instance_PSK: create Demand -> {myId}
 New_Instance_PSK -> MatchingServer : send Demand match: email
 MatchingServer -> Personal_Cloud_Instance_PSK: MatchResponse: otherIdentity
 MatchingServer -> New_Instance_PSK: MatchResponse: otherIdentity
+deactivate MatchingServer
 note over New_Instance_PSK, Personal_Cloud_Instance_PSK
  Going over the matching server allows to use the same match property (email) to connect more
- then 2 instances
+ then 2 instances. From here on communication is over the CommServer.
 end note
 Personal_Cloud_Instance_PSK -> CommServer : send {pubKey2: otherIdentity, pubKey1: myId}
 New_Instance_PSK -> CommServer : send {pubKey2: otherIdentity, pubKey1: myId}
