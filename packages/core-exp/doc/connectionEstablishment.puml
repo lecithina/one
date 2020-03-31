@@ -15,6 +15,7 @@ legend
 | privKey2 | Instance2 private key |
 | personPubKeys2 | Instance2 person id hash, person public encryptoin key, person public sign key |
 | authTag | authentication Tag|
+| Instance2Keys | Keys object of Instance2 |
 endlegend
 
 == Connection establishment ==
@@ -35,7 +36,7 @@ alt public keys need to be exchanged
 Instance2 -> Instance2: extract authTag from PI
 Instance2 -> Instance2: encrypt(pubKey1,privKey2, authTag)
 note left: encrytion uses **nonce**s and they are send with the messages
-Instance2 -> Instance1: send {encryptedAuthTag, pubKey2}
+Instance2 -> Instance1: send {encryptedAuthTag, Instance2Keys}
 Instance1 -> Instance1: decrypt(pubKey2, privKey1, encryptedAuthTag)
 Instance1 -> Instance1: compare authTag and authTagDecrypted -> Instance1 authenticated Instance2
 Instance1 -> Instance1: store pubKey2
