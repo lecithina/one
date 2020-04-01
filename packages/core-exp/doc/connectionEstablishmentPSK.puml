@@ -55,6 +55,9 @@ Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: KDF(password, kdfNon
 Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK : symmetrically encrypt(PSK, email)
 note left: the encrypted email has an additional nonce for the message
 Personal_Cloud_Instance_PSK -> New_Instance_PSK : send encrypted email + kdfNonce
+note over New_Instance_PSK, Personal_Cloud_Instance_PSK
+For generating the PSK we need to keep the password in memory
+end note
 New_Instance_PSK -> New_Instance_PSK: KDF(password, kdfNonce) => PSK
 note over New_Instance_PSK, Personal_Cloud_Instance_PSK
  Both sites now have the same PSK
@@ -65,19 +68,6 @@ New_Instance_PSK -> New_Instance_PSK : symmetrically encrypt(PSK, email)
 New_Instance_PSK -> Personal_Cloud_Instance_PSK : send encrypted email
 Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: symmetrically decrypt(PSK, email)
 Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: compare decrypted email with my email
-
-== Authentication - not needed anymore ==
-group repeat for New_Instance_PSK
-    Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK : generate authTag
-    Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK : encrypt(instPubEncKey1, instPrivEncKey2, authTag)
-    Personal_Cloud_Instance_PSK -> New_Instance_PSK : send {encryptedAuthTag}
-    New_Instance_PSK -> New_Instance_PSK: decrypt(instPubEncKey2, instPrivEncKey1, encryptedAuthTag)
-    New_Instance_PSK -> New_Instance_PSK : encrypt(instPubEncKey2, instPrivEncKey1, authTag)
-    New_Instance_PSK -> Personal_Cloud_Instance_PSK : send {encryptedAuthTag}
-    Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: decrypt (instPubEncKey1, instPrivEncKey2, encryptedAuthTag)
-    Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: compare authTag and authTagDecrypted \n -> Instance2 authenticated Instance1
-    Personal_Cloud_Instance_PSK -> Personal_Cloud_Instance_PSK: store instPubEncKey1
-end
 
 note over New_Instance_PSK, Personal_Cloud_Instance_PSK
  Authenticated as valid new addition to Personal could
