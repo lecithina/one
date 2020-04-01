@@ -15,10 +15,12 @@ import {
 } from './instance-crypto';
 import {createMessageBus} from './message-bus';
 import {getAllValues} from './reverse-map-query';
-import {getObjectByIdHash, getObjectWithType, WriteStorageApi} from './storage';
+import {FileCreationStatus, getObjectByIdHash, getObjectWithType, WriteStorageApi} from './storage';
 import {storeUnversionedObject} from './storage-unversioned-objects';
 import {scrypt} from './system-nodejs/crypto-scrypt';
 import {createRandomString} from './system/crypto-helpers';
+import {deriveBinaryKey} from './system/crypto-scrypt';
+import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base';
 import {createWebsocketPromisifier, WebsocketPromisifierAPI} from './websocket-promisifier';
 import * as StorageStreams from '../lib/system/storage-streams';
 
@@ -46,7 +48,10 @@ export const MESSAGE_TYPES = {
 
     // Encrypt with PSK and send the email with the kdfNonce. Decrypt it and generate the PSK
     // using the received kdfNonce. Verify the decrypted email with the current one.
-    VERIFY_PRE_SHARED_KEYS: 14
+    VERIFY_PRE_SHARED_KEYS: 14,
+
+    // sending the person key for other instance to memorise them
+    SHARE_PERSON_KEY_PAIR: 15
 };
 
 // Type of the function called for AUTHENTICATION_WITH_EXCHANGING_KEYS messages.
@@ -73,6 +78,12 @@ export type ReceivedEncryptedMessageFn = (
 
 // Type of the function called for VERIFY_PRE_SHARED_KEYS messages.
 export type StorePSKFn = (saltString: string, encryptedEmail: string) => Promise<string>;
+
+export type StorePersonKeyPairsFn = (
+    encryptedPubKeys: string,
+    encryptedPrivateKey: string,
+    encryptedPrivateSignKey: string
+) => Promise<void>;
 
 // The information needed to establish a connection.
 export interface PairingInformation {
@@ -112,7 +123,10 @@ export interface CommunicationAPI {
     getPairingInformation: () => PairingInformation;
     otherInstanceKeysStored: Promise<unknown>;
     symmetricKeyExchanged: Promise<unknown>;
-    sendPSKToOtherInstance: (passwordString: string) => Promise<unknown>;
+    sendPSKToOtherInstance: () => Promise<unknown>;
+    setPassword: (password: string) => void;
+    sendPersonKeyPairs: () => Promise<unknown>;
+    storePersonKeyPairs: () => StorePersonKeyPairsFn;
 }
 
 /**
@@ -160,6 +174,7 @@ export function communicationCreator(): CommunicationAPI {
     });
 
     let preSharedKey: Uint8Array;
+    let password: Uint8Array;
 
     /**
      * Generates the pairing information for the first connection, when the instances don't know any
@@ -485,11 +500,10 @@ export function communicationCreator(): CommunicationAPI {
 
     function storePSK(): StorePSKFn {
         return async function StorePSKFn(saltString: string, encryptedEmailString: string) {
-            // const salt = stringToUint8Array(saltString);
+            const salt = stringToUint8Array(saltString);
             const encryptedEmail = toByteArray(encryptedEmailString);
 
-            // TODO: where do I get the password from?
-            // preSharedKey = keyDerivationFunction(password, salt);
+            preSharedKey = await keyDerivationFunction(salt);
 
             const decryptedEmail = decryptWithSymmetricKey(preSharedKey, encryptedEmail);
             const thisInsanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
@@ -502,6 +516,57 @@ export function communicationCreator(): CommunicationAPI {
             } else {
                 throw createError('STORE-PSK');
             }
+        };
+    }
+
+    // TODO: duplicated function in instance-creator
+    async function writePrivateKey(
+        secret: string,
+        key: Uint8Array,
+        filename: string
+    ): Promise<FileCreationStatus> {
+        const nonce = randomBytes(secretbox.nonceLength);
+        const derivedKey = await deriveBinaryKey(secret, nonce, secretbox.keyLength);
+        const encrypted = secretbox(key, nonce, derivedKey);
+        const encryptedKey = new Uint8Array(secretbox.nonceLength + encrypted.byteLength);
+        encryptedKey.set(nonce, 0);
+        encryptedKey.set(encrypted, nonce.byteLength);
+        return await writeUTF8TextFile(fromByteArray(encryptedKey), filename, 'private');
+    }
+
+    function storePersonKeyPairs(): StorePersonKeyPairsFn {
+        return async function StorePersonKeyPairsFn(
+            encryptedPubKeys: string,
+            encryptedPrivateKey: string,
+            encryptedPrivateSignKey: string
+        ) {
+            const encryptedPubKeysAsUint8Array = toByteArray(encryptedPubKeys);
+            const encryptedPrivateKeyAsUint8Array = toByteArray(encryptedPrivateKey);
+            const encryptedPrivateSignKeyAsUint8Array = toByteArray(encryptedPrivateSignKey);
+
+            const decryptedPubKeys = decryptWithSymmetricKey(
+                symmetricKey,
+                encryptedPubKeysAsUint8Array
+            );
+            const privateKey = decryptWithSymmetricKey(
+                symmetricKey,
+                encryptedPrivateKeyAsUint8Array
+            );
+            const privateSignKey = decryptWithSymmetricKey(
+                symmetricKey,
+                encryptedPrivateSignKeyAsUint8Array
+            );
+
+            const pubKeys = JSON.parse(Uint8ArrayToString(decryptedPubKeys)) as Keys;
+
+            const personKeys = await minimalWritestorageApiObj.storeUnversionedObject(pubKeys);
+
+            const secret = fromByteArray(password);
+
+            await Promise.all([
+                writePrivateKey(secret, privateKey, `${personKeys.hash}.owner.encrypt`),
+                writePrivateKey(secret, privateSignKey, `${personKeys.hash}.owner.sign`)
+            ]);
         };
     }
 
@@ -648,23 +713,18 @@ export function communicationCreator(): CommunicationAPI {
         return pairingInformationObject;
     }
 
-    async function keyDerivationFunction(
-        password: Uint8Array,
-        salt: Uint8Array
-    ): Promise<Uint8Array> {
+    async function keyDerivationFunction(salt: Uint8Array): Promise<Uint8Array> {
         return await scrypt(password, salt);
     }
 
     /**
-     * @param {string} passwordString
      * @returns {Promise<unknown>}
      */
-    async function sendPSKToOtherInstance(passwordString: string): Promise<unknown> {
+    async function sendPSKToOtherInstance(): Promise<unknown> {
         const generatedSaltString = await createRandomString();
         const generatedSalt = stringToUint8Array(generatedSaltString);
-        const password = stringToUint8Array(passwordString);
 
-        preSharedKey = await keyDerivationFunction(password, generatedSalt);
+        preSharedKey = await keyDerivationFunction(generatedSalt);
 
         const thisInsanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
         const thisInstance = await getObjectByIdHash(thisInsanceIdHash);
@@ -677,6 +737,62 @@ export function communicationCreator(): CommunicationAPI {
             MESSAGE_TYPES.VERIFY_PRE_SHARED_KEYS,
             generatedSaltString,
             fromByteArray(encryptedEmail)
+        );
+    }
+
+    function setPassword(passwordString: string): void {
+        password = toByteArray(passwordString);
+    }
+
+    async function decryptSecretKey(secret: string, filename: string): Promise<Uint8Array | null> {
+        const encryptedBase64Key = await readUTF8TextFile(filename, 'private');
+        const nonceAndencryptedKey = toByteArray(encryptedBase64Key);
+
+        const nonce = nonceAndencryptedKey.slice(0, secretbox.nonceLength);
+        const encryptedSecretKey = nonceAndencryptedKey.slice(secretbox.nonceLength);
+        const derivedKey = await deriveBinaryKey(secret, nonce, secretbox.keyLength);
+
+        return secretbox.open(encryptedSecretKey, nonce, derivedKey);
+    }
+
+    async function sendPersonKeyPairs(): Promise<unknown> {
+        const thisInsanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
+        const thisInstance = await getObjectByIdHash(thisInsanceIdHash);
+        const thisPersonIdHash = thisInstance.obj.owner;
+
+        const personKeyLink = await getAllValues(thisPersonIdHash, true, 'Keys');
+        const pubKeys = await getObjectWithType(personKeyLink[0].toHash, 'Keys');
+
+        const encryptedPubKeys = encryptWithSymmetricKey(symmetricKey, pubKeys);
+
+        // TODO: secret is password? decryptSecretKey function is duplicated in instance-crypto
+        const secret = fromByteArray(password);
+        const [secretEncryptionKey, secretSignKey] = await Promise.all([
+            decryptSecretKey(
+                secret,
+                `${personKeyLink[personKeyLink.length - 1].toHash}.owner.encrypt`
+            ),
+            decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1].toHash}.owner.sign`)
+        ]);
+
+        if (secretEncryptionKey === null || secretSignKey === null) {
+            throw createError('INVALID-PRIVATE-KEY');
+        }
+
+        const encryptedPrivateKey = encryptWithSymmetricKey(
+            symmetricKey,
+            Uint8ArrayToString(secretEncryptionKey)
+        );
+        const encryptedPrivateSignKey = encryptWithSymmetricKey(
+            symmetricKey,
+            Uint8ArrayToString(secretSignKey)
+        );
+
+        return await webSocketObject.send(
+            MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR,
+            fromByteArray(encryptedPubKeys),
+            fromByteArray(encryptedPrivateKey),
+            fromByteArray(encryptedPrivateSignKey)
         );
     }
 
@@ -700,6 +816,9 @@ export function communicationCreator(): CommunicationAPI {
         getPairingInformation,
         otherInstanceKeysStored,
         symmetricKeyExchanged,
-        sendPSKToOtherInstance
+        sendPSKToOtherInstance,
+        setPassword,
+        sendPersonKeyPairs,
+        storePersonKeyPairs
     };
 }
