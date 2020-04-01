@@ -83,9 +83,7 @@
  * @property {boolean} [idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
  */
 export interface ChumSyncOptions {
-    commServerUrl: string;
-    commServerGroupName: string;
-    connectTimeout?: number;
+    connection: WebsocketPromisifierAPI;
     chumName: string;
     localInstanceName: string;
     remoteInstanceName: string;
@@ -115,7 +113,8 @@ import {createMessageBus} from './message-bus';
 import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {getObjectByIdObj} from './storage-versioned-objects';
 import {isFunction} from './util/type-checks-basic';
-import {createWebsocketPromisifier} from './websocket-promisifier';
+
+import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('chum-sync');
 
@@ -177,9 +176,7 @@ function nrOfTotalLoggedTransfers(chumObj: Readonly<Chum>): number {
 export async function createObjects(
     WriteStorage: WriteStorageApi,
     {
-        commServerUrl,
-        commServerGroupName,
-        connectTimeout = 120000,
+        connection,
         chumName,
         localInstanceName,
         remoteInstanceName,
@@ -229,19 +226,17 @@ export async function createObjects(
         }
     }
 
-    const websocketObj = createWebsocketPromisifier(WriteStorage);
-
     // TRICK: Allows exports from inside this module during its runtime to allow limited
     // interaction of the caller with this Plan-module. ONE object creating modules called
     // through a Plan usually only take parameters and then return their result.
     // This allows the caller of this module to control one of its stop conditions (when
     // keepRunning=true) and read-only access to continuously updated statistics.
     if (isFunction(getStopFunction)) {
-        getStopFunction(websocketObj.close);
+        getStopFunction(connection.close);
     }
 
     if (isFunction(getStatisticsObj)) {
-        getStatisticsObj(websocketObj.stats);
+        getStatisticsObj(connection.stats);
     }
 
     // FOR FINDING CODE ISSUES: When the logError function is called and the Chum was already
@@ -272,7 +267,7 @@ export async function createObjects(
     // THIS NEEDS TO HAPPEN BEFORE WE CONNECT to guarantee that the authentication service is
     // available already without even the slightest delay.
     const exporterPromise = createChumExporter({
-        WebsocketObj: websocketObj,
+        WebsocketObj: connection,
         logRemotePersonIdHash,
         logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
         logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
@@ -280,20 +275,9 @@ export async function createObjects(
         localKeepRunningSetting: keepRunning
     });
 
-    try {
-        // Waits until both ONE instances are connected to the communication server and ready to
-        // talk to one another immediately. As long as we are the only one connected to the
-        // communication server because the other party is not there yet the promise remains
-        // unresolved.
-        await websocketObj.connect(commServerUrl, commServerGroupName, connectTimeout);
-    } catch (err) {
-        chumObj.errors.push(err);
-        throw err;
-    }
-
     const importerPromise = createChumImporter({
         WriteStorage,
-        WebsocketObj: websocketObj,
+        WebsocketObj: connection,
         logSavedObject: createLogSentObjectFn(chumObj.AtoBObjects),
         logSavedBlob: createLogSentBlobFn(chumObj.AtoBOther),
         logError,
@@ -342,10 +326,10 @@ export async function createObjects(
         // exporter and importer are done (their promises resolved but the websocket connection
         // still is there). This function is synchronous, its possibly asynchronous effect is
         // reflected by the websocket connection's tracking promise.
-        websocketObj.close();
+        connection.close();
 
         try {
-            chumObj.statistics = await websocketObj.promise;
+            chumObj.statistics = await connection.promise;
         } catch (err) {
             // Websocket errors are websocket close codes other than CLOSE_CODES.NORMAL and
             // CLOSE_CODES.PARTNER_DISCONNECT (defined in websocket-promisifier.js). Both importer
