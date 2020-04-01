@@ -44,9 +44,9 @@ export const MESSAGE_TYPES = {
     // Send a message from one instance to the other one.
     SEND_MESSAGE: 13,
 
-    // Encrypt and send the generated PSK with the kdfNonce. Decrypt it and generate the PSK
-    // using the received kdfNonce.
-    EXCHANGE_PRE_SHARED_KEYS: 14
+    // Encrypt with PSK and send the email with the kdfNonce. Decrypt it and generate the PSK
+    // using the received kdfNonce. Verify the decrypted email with the current one.
+    VERIFY_PRE_SHARED_KEYS: 14
 };
 
 // Type of the function called for AUTHENTICATION_WITH_EXCHANGING_KEYS messages.
@@ -71,7 +71,7 @@ export type ReceivedEncryptedMessageFn = (
     encryptedMessage: string
 ) => Promise<unknown>;
 
-// Type of the function called for EXCHANGE_PRE_SHARED_KEYS messages.
+// Type of the function called for VERIFY_PRE_SHARED_KEYS messages.
 export type StorePSKFn = (saltString: string, encryptedEmail: string) => Promise<string>;
 
 // The information needed to establish a connection.
@@ -674,7 +674,7 @@ export function communicationCreator(): CommunicationAPI {
         const encryptedEmail = encryptWithSymmetricKey(preSharedKey, thisPerson.obj.email);
 
         return await webSocketObject.send(
-            MESSAGE_TYPES.EXCHANGE_PRE_SHARED_KEYS,
+            MESSAGE_TYPES.VERIFY_PRE_SHARED_KEYS,
             generatedSaltString,
             fromByteArray(encryptedEmail)
         );
