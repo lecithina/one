@@ -44,6 +44,7 @@ export interface CommunicationManagerAPI {
     ) => Promise<void>;
     sendEncryptedMessage: (message: string, encrypted: boolean, signed: boolean) => Promise<void>;
     closeConnection: () => void;
+    getWebSocketPromisifier: () => WebsocketPromisifierAPI;
 }
 
 /**
@@ -298,11 +299,16 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         communicationAPI.closeConnection();
     }
 
+    function getWebSocketPromisifier(): WebsocketPromisifierAPI {
+        return websocketPromisifierAPI;
+    }
+
     return {
         getFirstPairingInformation,
         connectFirstTime,
         connectNextTime,
         sendEncryptedMessage,
-        closeConnection
+        closeConnection,
+        getWebSocketPromisifier
     };
 }
