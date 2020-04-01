@@ -17,6 +17,7 @@ import {createMessageBus} from './message-bus';
 import {getAllValues} from './reverse-map-query';
 import {getObjectByIdHash, getObjectWithType, WriteStorageApi} from './storage';
 import {storeUnversionedObject} from './storage-unversioned-objects';
+import {scrypt} from './system-nodejs/crypto-scrypt';
 import {createRandomString} from './system/crypto-helpers';
 import {createWebsocketPromisifier, WebsocketPromisifierAPI} from './websocket-promisifier';
 import * as StorageStreams from '../lib/system/storage-streams';
@@ -103,6 +104,7 @@ export interface CommunicationAPI {
     getPairingInformation: () => PairingInformation;
     otherInstanceKeysStored: Promise<unknown>;
     symmetricKeyExchanged: Promise<unknown>;
+    keyDerivationFunction: (password: Uint8Array, salt: Uint8Array) => Promise<Uint8Array>;
 }
 
 /**
@@ -613,6 +615,13 @@ export function communicationCreator(): CommunicationAPI {
         return pairingInformationObject;
     }
 
+    async function keyDerivationFunction(
+        password: Uint8Array,
+        salt: Uint8Array
+    ): Promise<Uint8Array> {
+        return await scrypt(password, salt);
+    }
+
     return {
         generateFirstPairingInformation,
         generateNextPairingInformation,
@@ -631,6 +640,7 @@ export function communicationCreator(): CommunicationAPI {
         getAuthenticatedContact,
         getPairingInformation,
         otherInstanceKeysStored,
-        symmetricKeyExchanged
+        symmetricKeyExchanged,
+        keyDerivationFunction
     };
 }
