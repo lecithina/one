@@ -42,7 +42,11 @@ export const MESSAGE_TYPES = {
     EXCHANGE_SYMMETRIC_KEY: 12,
 
     // Send a message from one instance to the other one.
-    SEND_MESSAGE: 13
+    SEND_MESSAGE: 13,
+
+    // Encrypt and send the generated PSK with the kdfNonce. Decrypt it and generate the PSK
+    // using the received kdfNonce.
+    EXCHANGE_PRE_SHARED_KEYS: 14
 };
 
 // Type of the function called for AUTHENTICATION_WITH_EXCHANGING_KEYS messages.
@@ -66,6 +70,9 @@ export type ReceivedEncryptedMessageFn = (
     signed: boolean,
     encryptedMessage: string
 ) => Promise<unknown>;
+
+// Type of the function called for EXCHANGE_PRE_SHARED_KEYS messages.
+export type StorePSKFn = (saltString: string, encryptedEmail: string) => Promise<string>;
 
 // The information needed to establish a connection.
 export interface PairingInformation {
@@ -94,6 +101,7 @@ export interface CommunicationAPI {
     storeOtherPersonKeys: () => StoreOtherPersonKeysFn;
     storeSymmetricKey: () => StoreSymmetricKeyFn;
     receivedEncryptedMessage: () => ReceivedEncryptedMessageFn;
+    storePSK: () => StorePSKFn;
     firtsAuthentication: (thisInstanceKeyObject: string) => Promise<unknown>;
     nextAuthentication: (authenticatedContact: AuthenticatedContact) => Promise<unknown>;
     exchangePersonKeys: () => Promise<unknown>;
@@ -104,7 +112,7 @@ export interface CommunicationAPI {
     getPairingInformation: () => PairingInformation;
     otherInstanceKeysStored: Promise<unknown>;
     symmetricKeyExchanged: Promise<unknown>;
-    keyDerivationFunction: (password: Uint8Array, salt: Uint8Array) => Promise<Uint8Array>;
+    sendPSKToOtherInstance: (passwordString: string) => Promise<unknown>;
 }
 
 /**
@@ -150,6 +158,8 @@ export function communicationCreator(): CommunicationAPI {
     const symmetricKeyExchanged = new Promise(resolve => {
         symmetricKeyExchangedResolveFn = resolve;
     });
+
+    let preSharedKey: Uint8Array;
 
     /**
      * Generates the pairing information for the first connection, when the instances don't know any
@@ -473,6 +483,28 @@ export function communicationCreator(): CommunicationAPI {
         };
     }
 
+    function storePSK(): StorePSKFn {
+        return async function StorePSKFn(saltString: string, encryptedEmailString: string) {
+            // const salt = stringToUint8Array(saltString);
+            const encryptedEmail = toByteArray(encryptedEmailString);
+
+            // TODO: where do I get the password from?
+            // preSharedKey = keyDerivationFunction(password, salt);
+
+            const decryptedEmail = decryptWithSymmetricKey(preSharedKey, encryptedEmail);
+            const thisInsanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
+            const thisInstance = await getObjectByIdHash(thisInsanceIdHash);
+            const thisPersonIdHash = thisInstance.obj.owner;
+            const thisPerson = await getObjectByIdHash(thisPersonIdHash);
+
+            if (fromByteArray(decryptedEmail) === thisPerson.obj.email) {
+                return fromByteArray(encryptWithSymmetricKey(preSharedKey, thisPerson.obj.email));
+            } else {
+                throw createError('STORE-PSK');
+            }
+        };
+    }
+
     /**
      * Sends the authentication message for exchanging instances public keys.
      * @param {string} thisInstanceKeyObject
@@ -544,16 +576,17 @@ export function communicationCreator(): CommunicationAPI {
         MessageBus.send('log', 'Generating and sending symmetric key.');
         symmetricKey = randomBytes(secretbox.keyLength);
 
-        const senderPublicKey = pairingInformationObject.publicKeyRemote;
-
         const encryptedSymmetricKey = fromByteArray(
-            encryptWithInstancePublicKey(toByteArray(senderPublicKey), symmetricKey)
+            encryptWithInstancePublicKey(
+                toByteArray(pairingInformationObject.publicKeyRemote),
+                symmetricKey
+            )
         );
 
         return await webSocketObject.send(
             MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY,
             encryptedSymmetricKey,
-            senderPublicKey
+            pairingInformationObject.publicKeyRemote
         );
     }
 
@@ -622,6 +655,31 @@ export function communicationCreator(): CommunicationAPI {
         return await scrypt(password, salt);
     }
 
+    /**
+     * @param {string} passwordString
+     * @returns {Promise<unknown>}
+     */
+    async function sendPSKToOtherInstance(passwordString: string): Promise<unknown> {
+        const generatedSaltString = await createRandomString();
+        const generatedSalt = stringToUint8Array(generatedSaltString);
+        const password = stringToUint8Array(passwordString);
+
+        preSharedKey = await keyDerivationFunction(password, generatedSalt);
+
+        const thisInsanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
+        const thisInstance = await getObjectByIdHash(thisInsanceIdHash);
+        const thisPersonIdHash = thisInstance.obj.owner;
+        const thisPerson = await getObjectByIdHash(thisPersonIdHash);
+
+        const encryptedEmail = encryptWithSymmetricKey(preSharedKey, thisPerson.obj.email);
+
+        return await webSocketObject.send(
+            MESSAGE_TYPES.EXCHANGE_PRE_SHARED_KEYS,
+            generatedSaltString,
+            fromByteArray(encryptedEmail)
+        );
+    }
+
     return {
         generateFirstPairingInformation,
         generateNextPairingInformation,
@@ -631,6 +689,7 @@ export function communicationCreator(): CommunicationAPI {
         storeOtherPersonKeys,
         storeSymmetricKey,
         receivedEncryptedMessage,
+        storePSK,
         firtsAuthentication,
         nextAuthentication,
         exchangePersonKeys,
@@ -641,6 +700,6 @@ export function communicationCreator(): CommunicationAPI {
         getPairingInformation,
         otherInstanceKeysStored,
         symmetricKeyExchanged,
-        keyDerivationFunction
+        sendPSKToOtherInstance
     };
 }
