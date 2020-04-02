@@ -15,7 +15,8 @@ legend
 | pubKey2 | Instance2 public key |
 | privKey2 | Instance2 private key |
 | personPubKeys2 | Instance2 person id hash, person public encryptoin key, person public sign key |
-| authTag | authentication Tag|
+| authTag | authentication tag a randomString |
+| connectionTag | connection tag a randomString |
 | Instance2Keys | Keys object of Instance2 |
 endlegend
 
