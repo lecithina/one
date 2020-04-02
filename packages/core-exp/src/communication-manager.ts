@@ -11,13 +11,14 @@
  *
  * @module
  */
-import {AuthenticatedContact, Instance, SHA256IdHash} from '@OneCoreTypes';
+import {AuthenticatedContact} from '@OneCoreTypes';
 import {
     CommunicationAPI,
     communicationCreator,
     PairingInformation,
     MESSAGE_TYPES
 } from './communication-creator';
+import {createError} from './errors';
 import {getInstanceIdHash} from './instance';
 import {getAllValues} from './reverse-map-query';
 import {getObjectWithType} from './storage-unversioned-objects';
@@ -97,6 +98,10 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY);
 
         if (takeOver) {
+            /**
+             * In this case the instance want to take over another instance because they both
+             * have the same owner. An additional step is required: the overwrite of the owner keys.
+             */
             const personKeysOverwriteTracker = createTrackingPromise<void>();
             const StorePersonKeyPairsFnErrorWrapper = createRethrowingAsyncErrorWrapper(
                 personKeysOverwriteTracker.reject
@@ -115,18 +120,18 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             }
 
             websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR);
+        } else {
+            const messageTracker = createTrackingPromise<void>();
+            const ReceivedEncryptedMessageFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+                messageTracker.reject
+            );
+
+            websocketPromisifierAPI.addService(
+                0,
+                MESSAGE_TYPES.SEND_MESSAGE,
+                ReceivedEncryptedMessageFnErrorWrapper(communicationAPI.receivedEncryptedMessage())
+            );
         }
-
-        const messageTracker = createTrackingPromise<void>();
-        const ReceivedEncryptedMessageFnErrorWrapper = createRethrowingAsyncErrorWrapper(
-            messageTracker.reject
-        );
-
-        websocketPromisifierAPI.addService(
-            0,
-            MESSAGE_TYPES.SEND_MESSAGE,
-            ReceivedEncryptedMessageFnErrorWrapper(communicationAPI.receivedEncryptedMessage())
-        );
     }
 
     /**
@@ -179,7 +184,12 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             )
         );
 
-        const thisInstanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
+        const thisInstanceIdHash = getInstanceIdHash();
+
+        if (!thisInstanceIdHash) {
+            throw createError('CONNECT-FIRST-TIME');
+        }
+
         const thisInstanceKeyLink = await getAllValues(thisInstanceIdHash, true, 'Keys');
         const thisInstanceKeys = await getObjectWithType(thisInstanceKeyLink[0].toHash, 'Keys');
 
