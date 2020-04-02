@@ -519,7 +519,12 @@ export function communicationCreator(): CommunicationAPI {
             preSharedKey = await keyDerivationFunction(salt);
 
             const decryptedEmail = decryptWithSymmetricKey(preSharedKey, encryptedEmail);
-            const thisInsanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
+            const thisInsanceIdHash = getInstanceIdHash();
+
+            if (!thisInsanceIdHash) {
+                throw createError('STORE-PSK-INSTANCE-ERROR');
+            }
+
             const thisInstance = await getObjectByIdHash(thisInsanceIdHash);
             const thisPersonIdHash = thisInstance.obj.owner;
             const thisPerson = await getObjectByIdHash(thisPersonIdHash);
@@ -556,14 +561,11 @@ export function communicationCreator(): CommunicationAPI {
     }
 
     function storePersonKeyPairs(): StorePersonKeyPairsFn {
-        return async function StorePersonKeyPairsFn(
-            encryptedPubKeys: string,
-            encryptedPrivateKey: string,
-            encryptedPrivateSignKey: string
-        ) {
-            const encryptedPubKeysAsUint8Array = toByteArray(encryptedPubKeys);
-            const encryptedPrivateKeyAsUint8Array = toByteArray(encryptedPrivateKey);
-            const encryptedPrivateSignKeyAsUint8Array = toByteArray(encryptedPrivateSignKey);
+        return async function StorePersonKeyPairsFn(personKeyPairsString: string) {
+            const personKeyPairs = JSON.parse(personKeyPairsString);
+            const encryptedPubKeysAsUint8Array = toByteArray(personKeyPairs.pubKeys);
+            const encryptedPrivateKeyAsUint8Array = toByteArray(personKeyPairs.privateKey);
+            const encryptedPrivateSignKeyAsUint8Array = toByteArray(personKeyPairs.privateSignKey);
 
             const decryptedPubKeys = decryptWithSymmetricKey(
                 symmetricKey,
@@ -637,7 +639,12 @@ export function communicationCreator(): CommunicationAPI {
      * @returns {Promise<unknown>}
      */
     async function exchangePersonKeys(): Promise<unknown> {
-        const thisInsanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
+        const thisInsanceIdHash = getInstanceIdHash();
+
+        if (!thisInsanceIdHash) {
+            throw createError('EXCHANGE-PERSON-KEYS');
+        }
+
         const thisInstance = await getObjectByIdHash(thisInsanceIdHash);
         const thisPersonIdHash = thisInstance.obj.owner;
 
@@ -749,7 +756,12 @@ export function communicationCreator(): CommunicationAPI {
 
         preSharedKey = await keyDerivationFunction(generatedSalt);
 
-        const thisInsanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
+        const thisInsanceIdHash = getInstanceIdHash();
+
+        if (!thisInsanceIdHash) {
+            throw createError('STORE-PSK-TO-OTHER-INSTANCE');
+        }
+
         const thisInstance = await getObjectByIdHash(thisInsanceIdHash);
         const thisPersonIdHash = thisInstance.obj.owner;
         const thisPerson = await getObjectByIdHash(thisPersonIdHash);
@@ -787,7 +799,12 @@ export function communicationCreator(): CommunicationAPI {
     }
 
     async function sendPersonKeyPairs(): Promise<unknown> {
-        const thisInsanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
+        const thisInsanceIdHash = getInstanceIdHash();
+
+        if (!thisInsanceIdHash) {
+            throw createError('SEND-PERSON-KEY-PAIRS');
+        }
+
         const thisInstance = await getObjectByIdHash(thisInsanceIdHash);
         const thisPersonIdHash = thisInstance.obj.owner;
 
@@ -818,11 +835,15 @@ export function communicationCreator(): CommunicationAPI {
             Uint8ArrayToString(secretSignKey)
         );
 
+        const personKeyPairs = {
+            pubKeys: fromByteArray(encryptedPubKeys),
+            privateKey: fromByteArray(encryptedPrivateKey),
+            privateSignKey: fromByteArray(encryptedPrivateSignKey)
+        };
+
         return await webSocketObject.send(
             MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR,
-            fromByteArray(encryptedPubKeys),
-            fromByteArray(encryptedPrivateKey),
-            fromByteArray(encryptedPrivateSignKey)
+            JSON.stringify(personKeyPairs)
         );
     }
 
