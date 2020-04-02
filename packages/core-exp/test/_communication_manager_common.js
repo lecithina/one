@@ -31,6 +31,8 @@ const FUNCTION = {
   connectNextTime: 'connectNextTime',
   closeAllConnections: 'closeAllConnections',
   generateTaveOverPairingInformation: 'generateTaveOverPairingInformation',
-  connectForTakeOver: 'connectForTakeOver'
+  connectForTakeOver: 'connectForTakeOver',
+  checkExistence: 'checkExistence',
+  emptyChum: 'emptyChum'
 };
 exports.FUNCTION = FUNCTION;
