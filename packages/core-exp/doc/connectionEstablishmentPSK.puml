@@ -1,6 +1,6 @@
 @startuml
 autonumber
-title Connect new Instace to personal Cloud with Pre-shared-key (PSK) and email
+title Connect new Instance to personal Cloud with Pre-shared-key (PSK) and email
 
 participant New_Instance_PSK
 participant MatchingServer
