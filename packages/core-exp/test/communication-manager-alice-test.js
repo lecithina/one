@@ -96,6 +96,17 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
     communicationManager.closeConnection();
     (0, _chai.expect)(true).to.be.an('boolean');
   });
+  it('instance take over', async function () {
+    const communicationManager = (0, _communicationManager.createCommunicationManager)();
+    const generatedPairingInformation = await sendToBob(_communication_manager_common.FUNCTION.generateTaveOverPairingInformation);
+    const bobPubKey = generatedPairingInformation.publicKeyLocal;
+    generatedPairingInformation.publicKeyLocal = generatedPairingInformation.publicKeyRemote;
+    generatedPairingInformation.publicKeyRemote = bobPubKey;
+    communicationManager.setPassword('password');
+    await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectForTakeOver), communicationManager.connectFirstTime(_communication_manager_common.CONFIGURATION.commServerUrl, generatedPairingInformation, true)]);
+    communicationManager.closeConnection();
+    (0, _chai.expect)(true).to.be.an('boolean');
+  });
   after(async () => {
     await sendToBob(_communication_manager_common.FUNCTION.closeAllConnections);
     (0, _instance.closeInstance)();

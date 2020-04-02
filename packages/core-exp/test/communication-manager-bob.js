@@ -18,6 +18,7 @@ Logger.start({
 const MessageBus = (0, _messageBus.createMessageBus)('test:communication-manager-bob');
 let firstCommunicationManager;
 let nextCommunicationManager;
+let takeOverCommunicationManager;
 let generatedPairingInformation;
 let authenticatedContact;
 
@@ -33,10 +34,17 @@ async function init() {
   await (0, _instance.initInstance)(_communication_manager_common.CONFIGURATION.bob.instanceOptions);
   firstCommunicationManager = (0, _communicationManager.createCommunicationManager)();
   nextCommunicationManager = (0, _communicationManager.createCommunicationManager)();
+  takeOverCommunicationManager = (0, _communicationManager.createCommunicationManager)();
 }
 
 async function generateFirstPairingInformation() {
   generatedPairingInformation = await firstCommunicationManager.getFirstPairingInformation();
+  return generatedPairingInformation;
+}
+
+async function generateTakeOverPairingInformation() {
+  generatedPairingInformation = await takeOverCommunicationManager.getFirstPairingInformation(true);
+  takeOverCommunicationManager.setPassword('password');
   return generatedPairingInformation;
 }
 
@@ -46,6 +54,10 @@ async function connectFirstTime() {
   if (authenticatedContactResponse) {
     authenticatedContact = authenticatedContactResponse;
   }
+}
+
+async function connectForTakeOver() {
+  await takeOverCommunicationManager.connectFirstTime(_communication_manager_common.CONFIGURATION.commServerUrl, generatedPairingInformation, false);
 }
 
 async function connectNextTime() {
@@ -59,6 +71,10 @@ function closeAllConnections() {
 
   if (nextCommunicationManager) {
     nextCommunicationManager.closeConnection();
+  }
+
+  if (takeOverCommunicationManager) {
+    takeOverCommunicationManager.closeConnection();
   }
 
   (0, _instance.closeInstance)();
@@ -133,6 +149,35 @@ process.on('message', msg => {
             id: msg.id
           });
           process.exit(1);
+          break;
+        }
+
+      case _communication_manager_common.FUNCTION.generateTaveOverPairingInformation:
+        {
+          generateTakeOverPairingInformation().then(result => send({
+            id: msg.id,
+            data: result
+          })).catch(err => {
+            MessageBus.send('error', err);
+            return send({
+              id: msg.id,
+              error: err
+            });
+          });
+          break;
+        }
+
+      case _communication_manager_common.FUNCTION.connectForTakeOver:
+        {
+          connectForTakeOver().then(() => send({
+            id: msg.id
+          })).catch(err => {
+            MessageBus.send('error', err);
+            return send({
+              id: msg.id,
+              error: err
+            });
+          });
           break;
         }
 

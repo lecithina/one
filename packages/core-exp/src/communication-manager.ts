@@ -18,10 +18,6 @@ import {
     PairingInformation,
     MESSAGE_TYPES
 } from './communication-creator';
-import {createError} from './errors';
-import {getInstanceIdHash} from './instance';
-import {getAllValues} from './reverse-map-query';
-import {getObjectWithType} from './storage-unversioned-objects';
 import {createRethrowingAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise} from './util/promise';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
@@ -32,7 +28,7 @@ import {WebsocketPromisifierAPI} from './websocket-promisifier';
  * other instance.
  */
 export interface CommunicationManagerAPI {
-    getFirstPairingInformation: () => Promise<PairingInformation>;
+    getFirstPairingInformation: (takeOver?: boolean) => Promise<PairingInformation>;
     connectFirstTime: (
         url: string,
         pairingInformation: PairingInformation,
@@ -46,6 +42,7 @@ export interface CommunicationManagerAPI {
     sendEncryptedMessage: (message: string, encrypted: boolean, signed: boolean) => Promise<void>;
     closeConnection: () => void;
     getWebSocketPromisifier: () => WebsocketPromisifierAPI;
+    setPassword: (password: string) => void;
 }
 
 /**
@@ -60,14 +57,15 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * The generate first pairing information from communication API is called. The pairing
      * information need to be returned so the user can send them to the other instance with who
      * want to communicate.
+     * @param {boolean} takeOver
      * @returns {Promise<PairingInformation>}
      */
-    async function getFirstPairingInformation(): Promise<PairingInformation> {
+    async function getFirstPairingInformation(takeOver = false): Promise<PairingInformation> {
         if (!communicationAPI) {
             communicationAPI = communicationCreator();
         }
 
-        return await communicationAPI.generateFirstPairingInformation();
+        return await communicationAPI.generateFirstPairingInformation(takeOver);
     }
 
     /**
@@ -91,9 +89,9 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         );
 
         if (invited) {
-            await communicationAPI.sendSymmetricKey();
-        } else {
             await communicationAPI.symmetricKeyExchanged;
+        } else {
+            await communicationAPI.sendSymmetricKey();
         }
         websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY);
 
@@ -184,27 +182,14 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             )
         );
 
-        const thisInstanceIdHash = getInstanceIdHash();
-
-        if (!thisInstanceIdHash) {
-            throw createError('CONNECT-FIRST-TIME');
-        }
-
-        const thisInstanceKeyLink = await getAllValues(thisInstanceIdHash, true, 'Keys');
-        const thisInstanceKeys = await getObjectWithType(thisInstanceKeyLink[0].toHash, 'Keys');
-
         if (invited) {
-            authenticationResponse = await communicationAPI.firtsAuthentication(
-                JSON.stringify(thisInstanceKeys)
-            );
-
+            authenticationResponse = await communicationAPI.firtsAuthentication();
+            await communicationAPI.otherInstanceKeysStored;
             // when the authentication is successfully, the authentication service is being
             // removed and the exchange of the person keys service is being registered
         } else {
             await communicationAPI.otherInstanceKeysStored;
-            authenticationResponse = await communicationAPI.firtsAuthentication(
-                JSON.stringify(thisInstanceKeys)
-            );
+            authenticationResponse = await communicationAPI.firtsAuthentication();
         }
 
         if (authenticationResponse) {
@@ -339,12 +324,20 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         return websocketPromisifierAPI;
     }
 
+    function setPassword(password: string): void {
+        if (!communicationAPI) {
+            communicationAPI = communicationCreator();
+        }
+        communicationAPI.setPassword(password);
+    }
+
     return {
         getFirstPairingInformation,
         connectFirstTime,
         connectNextTime,
         sendEncryptedMessage,
         closeConnection,
-        getWebSocketPromisifier
+        getWebSocketPromisifier,
+        setPassword
     };
 }

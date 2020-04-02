@@ -3,7 +3,7 @@ export const CONFIGURATION = {
         instanceOptions: {
             name: 'personAlice',
             email: 'personAlice',
-            secret: 'personAlice',
+            secret: 'password',
             directory: 'OneStorage'
         }
     },
@@ -11,7 +11,7 @@ export const CONFIGURATION = {
         instanceOptions: {
             name: 'personBob',
             email: 'personBob',
-            secret: 'personBob',
+            secret: 'password',
             directory: 'OneStorage'
         }
     },
@@ -23,5 +23,7 @@ export const FUNCTION = {
     generateFirstPairingInformation: 'generateFirstPairingInformation',
     connectFirstTime: 'connect',
     connectNextTime: 'connectNextTime',
-    closeAllConnections: 'closeAllConnections'
+    closeAllConnections: 'closeAllConnections',
+    generateTaveOverPairingInformation: 'generateTaveOverPairingInformation',
+    connectForTakeOver: 'connectForTakeOver'
 };

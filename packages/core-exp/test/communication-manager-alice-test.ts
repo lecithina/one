@@ -123,6 +123,34 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         expect(true).to.be.an('boolean');
     });
 
+    it('instance take over', async function() {
+        const communicationManager = createCommunicationManager();
+        const generatedPairingInformation = await sendToBob(
+            FUNCTION.generateTaveOverPairingInformation
+        );
+
+        // exchange public key information so that bob's public key will be the remote public key
+        const bobPubKey = generatedPairingInformation.publicKeyLocal;
+        generatedPairingInformation.publicKeyLocal = generatedPairingInformation.publicKeyRemote;
+        generatedPairingInformation.publicKeyRemote = bobPubKey;
+
+        communicationManager.setPassword('password');
+
+        // connect Alice and Bob to web socket server
+        await Promise.all([
+            sendToBob(FUNCTION.connectForTakeOver),
+            communicationManager.connectFirstTime(
+                CONFIGURATION.commServerUrl,
+                generatedPairingInformation,
+                true
+            )
+        ]);
+
+        communicationManager.closeConnection();
+
+        expect(true).to.be.an('boolean');
+    });
+
     after(async () => {
         await sendToBob(FUNCTION.closeAllConnections);
         closeInstance();

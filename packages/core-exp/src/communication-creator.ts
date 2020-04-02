@@ -99,7 +99,7 @@ export interface PairingInformation {
  * exchange symmetric key, person keys object and encrypted and signed messages.
  */
 export interface CommunicationAPI {
-    generateFirstPairingInformation: (takeOver?: boolean) => Promise<PairingInformation>;
+    generateFirstPairingInformation: (takeOver: boolean) => Promise<PairingInformation>;
     generateNextPairingInformation: (
         partnerInstanceIdHash: SHA256IdHash<Instance>
     ) => Promise<PairingInformation>;
@@ -113,7 +113,7 @@ export interface CommunicationAPI {
     storeSymmetricKey: () => StoreSymmetricKeyFn;
     receivedEncryptedMessage: () => ReceivedEncryptedMessageFn;
     storePSK: () => StorePSKFn;
-    firtsAuthentication: (thisInstanceKeyObject: string) => Promise<unknown>;
+    firtsAuthentication: () => Promise<unknown>;
     nextAuthentication: (authenticatedContact: AuthenticatedContact) => Promise<unknown>;
     exchangePersonKeys: () => Promise<unknown>;
     sendSymmetricKey: () => Promise<unknown>;
@@ -192,7 +192,7 @@ export function communicationCreator(): CommunicationAPI {
      * @param {boolean} takeOver
      * @returns {Promise<PairingInformation>}
      */
-    async function generateFirstPairingInformation(takeOver = false): Promise<PairingInformation> {
+    async function generateFirstPairingInformation(takeOver: boolean): Promise<PairingInformation> {
         const pairingInformation = {
             authenticationTag: await createRandomString(),
             publicKeyRemote: await createRandomString(),
@@ -562,6 +562,8 @@ export function communicationCreator(): CommunicationAPI {
 
     function storePersonKeyPairs(): StorePersonKeyPairsFn {
         return async function StorePersonKeyPairsFn(personKeyPairsString: string) {
+            MessageBus.send('log', 'Overwriting person key pairs.');
+
             const personKeyPairs = JSON.parse(personKeyPairsString);
             const encryptedPubKeysAsUint8Array = toByteArray(personKeyPairs.pubKeys);
             const encryptedPrivateKeyAsUint8Array = toByteArray(personKeyPairs.privateKey);
@@ -592,15 +594,25 @@ export function communicationCreator(): CommunicationAPI {
             ]);
 
             personKeyPairsOverwrittenResolveFn();
+
+            MessageBus.send('log', 'Instance has been taken over.');
         };
     }
 
     /**
      * Sends the authentication message for exchanging instances public keys.
-     * @param {string} thisInstanceKeyObject
      * @returns {Promise<void>}
      */
-    async function firtsAuthentication(thisInstanceKeyObject: string): Promise<unknown> {
+    async function firtsAuthentication(): Promise<unknown> {
+        const thisInstanceIdHash = getInstanceIdHash();
+
+        if (!thisInstanceIdHash) {
+            throw createError('CONNECT-FIRST-TIME');
+        }
+
+        const thisInstanceKeyLink = await getAllValues(thisInstanceIdHash, true, 'Keys');
+        const thisInstanceKeys = await getObjectWithType(thisInstanceKeyLink[0].toHash, 'Keys');
+
         const encryptedAuthenticationTag = encryptWithInstancePublicKey(
             toByteArray(pairingInformationObject.publicKeyRemote),
             toByteArray(pairingInformationObject.authenticationTag)
@@ -609,7 +621,7 @@ export function communicationCreator(): CommunicationAPI {
         return await webSocketObject.send(
             MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
             fromByteArray(encryptedAuthenticationTag),
-            thisInstanceKeyObject
+            JSON.stringify(thisInstanceKeys)
         );
     }
 
@@ -799,6 +811,11 @@ export function communicationCreator(): CommunicationAPI {
     }
 
     async function sendPersonKeyPairs(): Promise<unknown> {
+        MessageBus.send(
+            'log',
+            'Sending person key pairs for overwriteing them in the other instance.'
+        );
+
         const thisInsanceIdHash = getInstanceIdHash();
 
         if (!thisInsanceIdHash) {
