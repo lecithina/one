@@ -1,4 +1,5 @@
 @startuml
+autonumber
 title Connect new Instace to personal Cloud with Pre-shared-key (PSK) and email
 
 participant New_Instance_PSK
