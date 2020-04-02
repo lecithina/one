@@ -1,4 +1,5 @@
 @startuml
+autonumber
 title Connect new Instace to personal Cloud via QR-Code (paring information (PI))
 
 participant Personal_Cloud_Instance
