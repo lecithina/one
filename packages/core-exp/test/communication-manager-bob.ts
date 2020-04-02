@@ -14,6 +14,7 @@ const MessageBus = createMessageBus('test:communication-manager-bob');
 
 let firstCommunicationManager: CommunicationManagerAPI;
 let nextCommunicationManager: CommunicationManagerAPI;
+let takeOverCommunicationManager: CommunicationManagerAPI;
 let generatedPairingInformation: PairingInformation;
 let authenticatedContact: AuthenticatedContact;
 
@@ -37,6 +38,7 @@ async function init(): Promise<void> {
     await initInstance(CONFIGURATION.bob.instanceOptions);
     firstCommunicationManager = createCommunicationManager();
     nextCommunicationManager = createCommunicationManager();
+    takeOverCommunicationManager = createCommunicationManager();
 }
 
 /**
@@ -46,6 +48,14 @@ async function init(): Promise<void> {
  */
 async function generateFirstPairingInformation(): Promise<PairingInformation> {
     generatedPairingInformation = await firstCommunicationManager.getFirstPairingInformation();
+    return generatedPairingInformation;
+}
+
+async function generateTakeOverPairingInformation(): Promise<PairingInformation> {
+    generatedPairingInformation = await takeOverCommunicationManager.getFirstPairingInformation(
+        true
+    );
+    takeOverCommunicationManager.setPassword('password');
     return generatedPairingInformation;
 }
 
@@ -63,6 +73,14 @@ async function connectFirstTime(): Promise<void> {
     if (authenticatedContactResponse) {
         authenticatedContact = authenticatedContactResponse;
     }
+}
+
+async function connectForTakeOver(): Promise<void> {
+    await takeOverCommunicationManager.connectFirstTime(
+        CONFIGURATION.commServerUrl,
+        generatedPairingInformation,
+        false
+    );
 }
 
 /**
@@ -88,6 +106,11 @@ function closeAllConnections(): void {
     if (nextCommunicationManager) {
         nextCommunicationManager.closeConnection();
     }
+
+    if (takeOverCommunicationManager) {
+        takeOverCommunicationManager.closeConnection();
+    }
+
     closeInstance();
 }
 
@@ -136,6 +159,26 @@ process.on('message', msg => {
                 closeAllConnections();
                 send({id: msg.id});
                 process.exit(1);
+                break;
+            }
+
+            case FUNCTION.generateTaveOverPairingInformation: {
+                generateTakeOverPairingInformation()
+                    .then(result => send({id: msg.id, data: result}))
+                    .catch(err => {
+                        MessageBus.send('error', err);
+                        return send({id: msg.id, error: err});
+                    });
+                break;
+            }
+
+            case FUNCTION.connectForTakeOver: {
+                connectForTakeOver()
+                    .then(() => send({id: msg.id}))
+                    .catch(err => {
+                        MessageBus.send('error', err);
+                        return send({id: msg.id, error: err});
+                    });
                 break;
             }
 
