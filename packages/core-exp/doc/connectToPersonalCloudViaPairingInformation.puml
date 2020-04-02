@@ -13,12 +13,13 @@ legend
 | privKey1 | Personal_Cloud_Instance private key |
 | pubKey2 | New_Instance public key |
 | privKey2 | New_Instance private key |
-| authTag | authentication Tag|
 | New_InstancePubKeys | Keys object of New_Instance {instanceIdHash, pubKey2} |
 | Personal_Cloud_InstancePubKeys | Keys object of Personal_Cloud_Instance {instanceIdHash, pubKey1} |
-| takeoverFlag | Do instance takeover |
 | persPubKeyPair | Personal_Cloud_Instance owner person public signing and encrytion key |
 | persPrivKeyPair | Personal_Cloud_Instance owner person private signing and encrytion key |
+| authTag | authentication Tag|
+| connectionTag | connection tag a randomString |
+| takeoverFlag | Do instance takeover |
 endlegend
 
 == Connection establishment ==
