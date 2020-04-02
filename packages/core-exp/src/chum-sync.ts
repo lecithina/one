@@ -114,7 +114,7 @@ import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {getObjectByIdObj} from './storage-versioned-objects';
 import {isFunction} from './util/type-checks-basic';
 
-import type {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('chum-sync');
 
