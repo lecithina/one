@@ -1,9 +1,20 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
-import {AnyObject, AuthenticatedContact} from '@OneCoreTypes';
+import {
+    AnyObject,
+    AuthenticatedContact,
+    Chum,
+    SHA256Hash,
+    VersionedObjectResult
+} from '@OneCoreTypes';
 import {createMessageBus} from '../lib/message-bus';
 import {CommunicationManagerAPI, createCommunicationManager} from '../lib/communication-manager';
 import {initInstance, closeInstance} from '../lib/instance';
 import {PairingInformation} from '../lib/communication-creator';
+import {ChumSyncOptions} from '../lib/chum-sync';
+import {createSingleObjectThroughImpurePlan} from '../lib/plan';
+import {exists} from '../lib/storage';
+import {calculateIdHashOfObj} from '../lib/util/object';
+import {ensureHash} from '../lib/util/type-checks';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {isFunction} from '../lib/util/type-checks-basic';
 import * as Logger from '../lib/logger';
@@ -114,6 +125,34 @@ function closeAllConnections(): void {
     closeInstance();
 }
 
+async function emptyChum(): Promise<VersionedObjectResult<Chum>> {
+    MessageBus.send('log', 'Running "emptyChum"');
+
+    const bobIdHash = await calculateIdHashOfObj({
+        type: 'Person',
+        email: CONFIGURATION.bob.instanceOptions.email
+    });
+
+    const connection = firstCommunicationManager.getWebSocketPromisifier();
+    const defaultInitialChumObj: ChumSyncOptions = {
+        connection,
+        chumName: 'MochaTest',
+        localInstanceName: CONFIGURATION.alice.instanceOptions.name,
+        remoteInstanceName: CONFIGURATION.bob.instanceOptions.name,
+        personForAuthAtRemote: bobIdHash,
+        secretForAuthAtRemote: 'password' as SHA256Hash,
+        getStopFunction: (wsClose: any) => wsClose,
+        keepRunning: false,
+        maxNotificationDelay: 20
+    };
+
+    return createSingleObjectThroughImpurePlan({module: '@one/chum-sync'}, defaultInitialChumObj);
+}
+
+async function checkExistence(hash: SHA256Hash): Promise<boolean> {
+    return await exists(hash);
+}
+
 process.on('message', msg => {
     MessageBus.send('log', 'Received message ' + JSON.stringify(msg.type));
 
@@ -175,6 +214,28 @@ process.on('message', msg => {
             case FUNCTION.connectForTakeOver: {
                 connectForTakeOver()
                     .then(() => send({id: msg.id}))
+                    .catch(err => {
+                        MessageBus.send('error', err);
+                        return send({id: msg.id, error: err});
+                    });
+                break;
+            }
+
+            case FUNCTION.checkExistence: {
+                MessageBus.send('log', 'Running "checkExistence"');
+
+                checkExistence(ensureHash(msg.data))
+                    .then(result => send({id: msg.id, data: result}))
+                    .catch(err => {
+                        MessageBus.send('error', err);
+                        return send({id: msg.id, error: err});
+                    });
+                break;
+            }
+
+            case FUNCTION.emptyChum: {
+                emptyChum()
+                    .then(result => send({id: msg.id, data: result}))
                     .catch(err => {
                         MessageBus.send('error', err);
                         return send({id: msg.id, error: err});

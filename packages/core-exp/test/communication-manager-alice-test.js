@@ -12,6 +12,14 @@ var _chai = require("chai");
 
 var _messageBus = require("../lib/message-bus");
 
+var _plan = require("../lib/plan");
+
+var _storage = require("../lib/storage");
+
+var _object = require("../lib/util/object");
+
+var _chumSyncCommon = require("./_chum-sync-common");
+
 var _communication_manager_common = require("./_communication_manager_common");
 
 var _typeChecksBasic = require("../lib/util/type-checks-basic");
@@ -73,6 +81,14 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
     await sendToBob(_communication_manager_common.FUNCTION.init);
   });
   it('connect and authenticate when the public keys need to be exchanged', async function () {
+    const aliceIdHash = await (0, _object.calculateIdHashOfObj)({
+      type: 'Person',
+      email: _communication_manager_common.CONFIGURATION.alice.instanceOptions.email
+    });
+    const bobIdHash = await (0, _object.calculateIdHashOfObj)({
+      type: 'Person',
+      email: _communication_manager_common.CONFIGURATION.bob.instanceOptions.email
+    });
     const communicationManager = (0, _communicationManager.createCommunicationManager)();
     const generatedPairingInformation = await sendToBob(_communication_manager_common.FUNCTION.generateFirstPairingInformation);
     const bobPubKey = generatedPairingInformation.publicKeyLocal;
@@ -84,7 +100,40 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
       authenticatedContact = connectResponse[1];
     }
 
-    await communicationManager.sendEncryptedMessage('Hello world!', true, true);
+    const connection = communicationManager.getWebSocketPromisifier();
+    const defaultInitialChumObj = {
+      connection,
+      chumName: 'MochaTest',
+      localInstanceName: _communication_manager_common.CONFIGURATION.alice.instanceOptions.name,
+      remoteInstanceName: _communication_manager_common.CONFIGURATION.bob.instanceOptions.name,
+      personForAuthAtRemote: aliceIdHash,
+      secretForAuthAtRemote: 'password',
+      getStopFunction: wsClose => wsClose,
+      keepRunning: false,
+      maxNotificationDelay: 20
+    };
+    const testRes = await (0, _chumSyncCommon.createObj)({
+      type: 'Person',
+      email: 'testperson@mail.com'
+    });
+    await (0, _plan.createManyObjectsThroughPurePlan)({
+      module: '@one/access'
+    }, [{
+      object: testRes.hash,
+      person: [bobIdHash],
+      group: [],
+      mode: _storage.SET_ACCESS_MODE.REPLACE
+    }]);
+    const bobPromise = sendToBob(_communication_manager_common.FUNCTION.emptyChum);
+    bobPromise.catch(e => console.log('BOB:', e));
+    const alice = await (0, _plan.createSingleObjectThroughImpurePlan)({
+      module: '@one/chum-sync'
+    }, defaultInitialChumObj);
+    const result = await sendToBob(_communication_manager_common.FUNCTION.checkExistence, testRes.hash);
+    (0, _chai.expect)(result).to.equal(true);
+    const bob = await bobPromise;
+    (0, _chai.expect)(alice.obj.errors.length).to.equal(0);
+    (0, _chai.expect)(bob.obj.errors.length).to.equal(0);
     communicationManager.closeConnection();
     (0, _chai.expect)(true).to.be.an('boolean');
   });
