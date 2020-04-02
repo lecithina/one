@@ -75,8 +75,9 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * after the authentication is being done, the messages will be encrypted using just the
      * symmetric key and not the instance public key as in the connection and authentication steps.
      * @param {boolean} invited
+     * @param {boolean} takeOver
      */
-    async function exchangeSymmetricKeyService(invited: boolean): Promise<void> {
+    async function exchangeSymmetricKeyService(invited: boolean, takeOver = false): Promise<void> {
         const symmetricKeyTracker = createTrackingPromise<string>();
         const StoreSymmetricKeyFnErrorWrapper = createRethrowingAsyncErrorWrapper(
             symmetricKeyTracker.reject
@@ -94,6 +95,27 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             await communicationAPI.symmetricKeyExchanged;
         }
         websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY);
+
+        if (takeOver) {
+            const personKeysOverwriteTracker = createTrackingPromise<void>();
+            const StorePersonKeyPairsFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+                personKeysOverwriteTracker.reject
+            );
+
+            websocketPromisifierAPI.addService(
+                0,
+                MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR,
+                StorePersonKeyPairsFnErrorWrapper(communicationAPI.storePersonKeyPairs())
+            );
+
+            if (invited) {
+                await communicationAPI.personKeyPairsOverwritten;
+            } else {
+                await communicationAPI.sendPersonKeyPairs();
+            }
+
+            websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR);
+        }
 
         const messageTracker = createTrackingPromise<void>();
         const ReceivedEncryptedMessageFnErrorWrapper = createRethrowingAsyncErrorWrapper(
@@ -181,30 +203,34 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                 MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS
             );
 
-            // Tracks the results of the message service function called by the remote instance.
-            const messageTracker = createTrackingPromise<void>();
+            if (pairingInformation.takeOver) {
+                await exchangeSymmetricKeyService(invited, pairingInformation.takeOver);
+            } else {
+                // Tracks the results of the message service function called by the remote instance.
+                const messageTracker = createTrackingPromise<void>();
 
-            // Create an exception-intercepting wrapper function for functions we manage but that
-            // are invoked by the remote instance through the websocket-promisifier connection. The
-            // actual caller only gets a generic error message, the place where the error must be
-            // handled is here, however.
-            const messageServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
-                messageTracker.reject
-            );
+                // Create an exception-intercepting wrapper function for functions we manage but that
+                // are invoked by the remote instance through the websocket-promisifier connection. The
+                // actual caller only gets a generic error message, the place where the error must be
+                // handled is here, however.
+                const messageServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+                    messageTracker.reject
+                );
 
-            websocketPromisifierAPI.addService(
-                0,
-                MESSAGE_TYPES.EXCHANGE_PERSON_KEYS,
-                messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys())
-            );
+                websocketPromisifierAPI.addService(
+                    0,
+                    MESSAGE_TYPES.EXCHANGE_PERSON_KEYS,
+                    messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys())
+                );
 
-            const keysExchangeResponse = await communicationAPI.exchangePersonKeys();
+                const keysExchangeResponse = await communicationAPI.exchangePersonKeys();
 
-            // when the exchange of the person keys is successfully, the service is being removed
-            if (keysExchangeResponse) {
-                websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_PERSON_KEYS);
-                // ad the service for exchanging the symmetric key
-                await exchangeSymmetricKeyService(invited);
+                // when the exchange of the person keys is successfully, the service is being removed
+                if (keysExchangeResponse) {
+                    websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_PERSON_KEYS);
+                    // ad the service for exchanging the symmetric key
+                    await exchangeSymmetricKeyService(invited);
+                }
             }
         }
 
