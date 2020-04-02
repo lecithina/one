@@ -89,6 +89,7 @@ export interface PairingInformation {
     authenticationTag: string;
     publicKeyLocal: string;
     publicKeyRemote: string;
+    takeOver: boolean;
 }
 
 /**
@@ -98,7 +99,7 @@ export interface PairingInformation {
  * exchange symmetric key, person keys object and encrypted and signed messages.
  */
 export interface CommunicationAPI {
-    generateFirstPairingInformation: () => Promise<PairingInformation>;
+    generateFirstPairingInformation: (takeOver?: boolean) => Promise<PairingInformation>;
     generateNextPairingInformation: (
         partnerInstanceIdHash: SHA256IdHash<Instance>
     ) => Promise<PairingInformation>;
@@ -122,6 +123,7 @@ export interface CommunicationAPI {
     getPairingInformation: () => PairingInformation;
     otherInstanceKeysStored: Promise<unknown>;
     symmetricKeyExchanged: Promise<unknown>;
+    personKeyPairsOverwritten: Promise<unknown>;
     sendPSKToOtherInstance: () => Promise<unknown>;
     setPassword: (password: string) => void;
     sendPersonKeyPairs: () => Promise<unknown>;
@@ -172,19 +174,30 @@ export function communicationCreator(): CommunicationAPI {
         symmetricKeyExchangedResolveFn = resolve;
     });
 
+    // eslint-disable-next-line func-style
+    let personKeyPairsOverwrittenResolveFn = (): void => {
+        // function used for resolving promise when the other instance keys are stored
+    };
+
+    const personKeyPairsOverwritten = new Promise(resolve => {
+        personKeyPairsOverwrittenResolveFn = resolve;
+    });
+
     let preSharedKey: Uint8Array;
     let password: Uint8Array;
 
     /**
      * Generates the pairing information for the first connection, when the instances don't know any
      * information about each other.
+     * @param {boolean} takeOver
      * @returns {Promise<PairingInformation>}
      */
-    async function generateFirstPairingInformation(): Promise<PairingInformation> {
+    async function generateFirstPairingInformation(takeOver = false): Promise<PairingInformation> {
         const pairingInformation = {
             authenticationTag: await createRandomString(),
             publicKeyRemote: await createRandomString(),
-            publicKeyLocal: getPublicInstanceEncryptionKeyAsBase64()
+            publicKeyLocal: getPublicInstanceEncryptionKeyAsBase64(),
+            takeOver
         };
         MessageBus.send('log', 'First pairing information generated.');
 
@@ -215,7 +228,8 @@ export function communicationCreator(): CommunicationAPI {
         const pairingInformation = {
             authenticationTag: await createRandomString(),
             publicKeyRemote: partnerInstanceKeys.publicKey,
-            publicKeyLocal: getPublicInstanceEncryptionKeyAsBase64()
+            publicKeyLocal: getPublicInstanceEncryptionKeyAsBase64(),
+            takeOver: false
         };
         MessageBus.send('log', 'Next pairing information generated.');
 
@@ -518,7 +532,15 @@ export function communicationCreator(): CommunicationAPI {
         };
     }
 
-    // TODO: duplicated function in instance-creator
+    /**
+     * Duplicated function in instance-creator.
+     * We need this function in order to overwrite person secret keys and we can not export it,
+     * because that will introduce into the system serious security problems.
+     * @param {string} secret
+     * @param {Uint8Array} key
+     * @param {string} filename
+     * @returns {Promise<FileCreationStatus>}
+     */
     async function writePrivateKey(
         secret: string,
         key: Uint8Array,
@@ -566,6 +588,8 @@ export function communicationCreator(): CommunicationAPI {
                 writePrivateKey(secret, privateKey, `${personKeys.hash}.owner.encrypt`),
                 writePrivateKey(secret, privateSignKey, `${personKeys.hash}.owner.sign`)
             ]);
+
+            personKeyPairsOverwrittenResolveFn();
         };
     }
 
@@ -743,6 +767,14 @@ export function communicationCreator(): CommunicationAPI {
         password = toByteArray(passwordString);
     }
 
+    /**
+     * Duplicated function in instance-crypto.
+     * We need this function in order to access person secret keys and we can not export it,
+     * because that will introduce into the system serious security problems.
+     * @param {string} secret
+     * @param {string} filename
+     * @returns {Promise<Uint8Array | null>}
+     */
     async function decryptSecretKey(secret: string, filename: string): Promise<Uint8Array | null> {
         const encryptedBase64Key = await readUTF8TextFile(filename, 'private');
         const nonceAndencryptedKey = toByteArray(encryptedBase64Key);
@@ -764,7 +796,6 @@ export function communicationCreator(): CommunicationAPI {
 
         const encryptedPubKeys = encryptWithSymmetricKey(symmetricKey, pubKeys);
 
-        // TODO: secret is password? decryptSecretKey function is duplicated in instance-crypto
         const secret = fromByteArray(password);
         const [secretEncryptionKey, secretSignKey] = await Promise.all([
             decryptSecretKey(
@@ -818,6 +849,7 @@ export function communicationCreator(): CommunicationAPI {
         sendPSKToOtherInstance,
         setPassword,
         sendPersonKeyPairs,
-        storePersonKeyPairs
+        storePersonKeyPairs,
+        personKeyPairsOverwritten
     };
 }
