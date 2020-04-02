@@ -47,11 +47,11 @@ New_Instance -> New_Instance: compare authTag and authTagDecrypted \n -> New_Ins
 New_Instance -> New_Instance: store Personal_Cloud_InstancePubKeys
 
 == Exchange symetric key ==
-New_Instance -> New_Instance: generates and memorise symmetricKey
-New_Instance -> New_Instance: encrypt(pubKey1, privKey2, symmetricKey)
-New_Instance -> Personal_Cloud_Instance: send encryptedSymmetricKey
-Personal_Cloud_Instance -> Personal_Cloud_Instance: decrypt(pubKey2, privKey1, encryptedSymmetricKey)
-Personal_Cloud_Instance -> Personal_Cloud_Instance: memorise symmetricKey
+Personal_Cloud_Instance -> Personal_Cloud_Instance: generates and memorise symmetricKey
+Personal_Cloud_Instance -> Personal_Cloud_Instance: encrypt(pubKey1, privKey2, symmetricKey)
+Personal_Cloud_Instance -> New_Instance: send encryptedSymmetricKey
+New_Instance -> New_Instance: decrypt(pubKey2, privKey1, encryptedSymmetricKey)
+New_Instance -> New_Instance: memorise symmetricKey
 
 
 == Instance take over ==
