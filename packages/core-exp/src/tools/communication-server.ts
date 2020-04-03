@@ -21,6 +21,7 @@
 
 /* eslint-disable no-console */
 
+import {parse} from 'url';
 import {Server as WebSocketServer, default as WebSocket} from 'ws';
 
 import {CLOSE_CODES, MsgResponseObject} from '../websocket-promisifier';
@@ -385,6 +386,45 @@ export function stop(): void {
     }
 }
 
+const defaultServerUrl = 'ws://localhost:8000';
+
+function printUsage(): void {
+    console.log(`
+Usage: node communication-server.js  
+
+Options:
+
+  h | help | -h | --help    Show this usage text.    
+  -url [URL]             Communication server url,   Default: ${defaultServerUrl}
+  -verbose               Prints console messages, Default: false
+    `);
+}
+
 if (require.main === module) {
-    start();
+    if (
+        process.argv.includes('h') ||
+        process.argv.includes('-h') ||
+        process.argv.includes('help') ||
+        process.argv.includes('--help')
+    ) {
+        printUsage();
+        process.exit(0);
+    }
+
+    let commServerUrl;
+
+    if (process.argv.includes('-url')) {
+        commServerUrl = process.argv[process.argv.findIndex(arg => arg.startsWith('-url')) + 1];
+    } else {
+        commServerUrl = defaultServerUrl;
+    }
+
+    const silent = !process.argv.includes('-verbose');
+
+    const urlObj = parse(commServerUrl);
+    const {hostname, port} = urlObj;
+
+    if (hostname && port) {
+        start({host: hostname, port: parseInt(port, 10), silent});
+    }
 }
