@@ -118,18 +118,18 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             }
 
             websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR);
-        } else {
-            const messageTracker = createTrackingPromise<void>();
-            const ReceivedEncryptedMessageFnErrorWrapper = createRethrowingAsyncErrorWrapper(
-                messageTracker.reject
-            );
-
-            websocketPromisifierAPI.addService(
-                0,
-                MESSAGE_TYPES.SEND_MESSAGE,
-                ReceivedEncryptedMessageFnErrorWrapper(communicationAPI.receivedEncryptedMessage())
-            );
         }
+
+        const messageTracker = createTrackingPromise<void>();
+        const ReceivedEncryptedMessageFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            messageTracker.reject
+        );
+
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.SEND_MESSAGE,
+            ReceivedEncryptedMessageFnErrorWrapper(communicationAPI.receivedEncryptedMessage())
+        );
     }
 
     /**

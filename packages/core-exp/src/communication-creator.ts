@@ -497,17 +497,13 @@ export function communicationCreator(): CommunicationAPI {
                 );
             }
 
-            MessageBus.send(
-                'log',
-                'Received message:',
-                encryptedMessageAsUint8Array
-                    ? Uint8ArrayToString(encryptedMessageAsUint8Array)
-                    : undefined
-            );
-
-            return encryptedMessageAsUint8Array
+            const receivedMessage = encryptedMessageAsUint8Array
                 ? Uint8ArrayToString(encryptedMessageAsUint8Array)
                 : undefined;
+
+            console.log('Received message:', receivedMessage);
+
+            return receivedMessage;
         };
     }
 
