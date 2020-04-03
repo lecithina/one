@@ -465,28 +465,29 @@ export function communicationCreator(): CommunicationAPI {
             signed = false,
             encryptedMessage: string
         ) {
-            const partnerPersonKeyLink = await getAllValues(
-                authenticatedContact.personIdHash,
-                true,
-                'Keys'
-            );
-            const partnerPersonKeys = await getObjectWithType(
-                partnerPersonKeyLink[0].toHash,
-                'Keys'
-            );
-            const partnerSignKey = partnerPersonKeys.publicSignKey;
-            let encryptedMessageAsUint8Array: Uint8Array | null;
+            let encryptedMessageAsUint8Array: Uint8Array | null = toByteArray(encryptedMessage);
 
-            encryptedMessageAsUint8Array = toByteArray(encryptedMessage);
-
-            if (signed && partnerSignKey) {
-                const unsiggnedEncryptedMessageAsUint8Array = sign.open(
-                    encryptedMessageAsUint8Array,
-                    toByteArray(partnerSignKey)
+            if (signed) {
+                const partnerPersonKeyLink = await getAllValues(
+                    authenticatedContact.personIdHash,
+                    true,
+                    'Keys'
                 );
+                const partnerPersonKeys = await getObjectWithType(
+                    partnerPersonKeyLink[0].toHash,
+                    'Keys'
+                );
+                const partnerSignKey = partnerPersonKeys.publicSignKey;
 
-                if (unsiggnedEncryptedMessageAsUint8Array) {
-                    encryptedMessageAsUint8Array = unsiggnedEncryptedMessageAsUint8Array;
+                if (partnerSignKey) {
+                    const unsiggnedEncryptedMessageAsUint8Array = sign.open(
+                        encryptedMessageAsUint8Array,
+                        toByteArray(partnerSignKey)
+                    );
+
+                    if (unsiggnedEncryptedMessageAsUint8Array) {
+                        encryptedMessageAsUint8Array = unsiggnedEncryptedMessageAsUint8Array;
+                    }
                 }
             }
 

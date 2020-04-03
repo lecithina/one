@@ -39,7 +39,7 @@ export interface CommunicationManagerAPI {
         authenticatedContact: AuthenticatedContact,
         invited: boolean
     ) => Promise<void>;
-    sendEncryptedMessage: (message: string, encrypted: boolean, signed: boolean) => Promise<void>;
+    sendEncryptedMessage: (message: string, encrypted?: boolean, signed?: boolean) => Promise<void>;
     closeConnection: () => void;
     getWebSocketPromisifier: () => WebsocketPromisifierAPI;
     setPassword: (password: string) => void;
