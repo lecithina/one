@@ -247,6 +247,7 @@ function actualStringify(
 
         // case 'Function':
         case 'Promise':
+            return '';
         case 'Symbol': {
             if (convertUnconvertibles) {
                 return `"$$${objName.toUpperCase()}$$"`;

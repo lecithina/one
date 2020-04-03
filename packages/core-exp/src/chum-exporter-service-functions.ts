@@ -82,27 +82,6 @@ export function createAuthenticateFn(
 
         MessageBus.send('log', 'AUTHENTICATE: ' + personIdHash + ' with ' + String(secret));
 
-        let storedPerson;
-
-        try {
-            storedPerson = await getObjectByIdHash(personIdHash, 'Person');
-        } catch (err) {
-            if (err.name === 'FileNotFoundError') {
-                throw createError('CES-AUTH', {
-                    personHash: personIdHash,
-                    reason: 'no such ID hash was found'
-                });
-            }
-
-            throw err;
-        }
-
-        // TODO 1 - authentication
-        // TODO 2 - if this fails the whole chum hangs
-        if (!secret || !storedPerson) {
-            // throw createError('CES-AUTH', {personIdHash, reason: 'secrets do not match'});
-        }
-
         // The callback removes the authentication service and enables the services used for the
         // actual synchronization
         onAuthenticated(personIdHash);
