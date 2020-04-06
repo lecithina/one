@@ -19,7 +19,7 @@ Logger.start({includeInstanceName: true});
 
 const MessageBus = createMessageBus('communication-manager-alice-test');
 
-describe('Establish a connection between Alice and Bob using web sockets.', function() {
+describe('Establish a connection between Alice and Bob using web sockets.', function () {
     let BobsProcess: ChildProcess;
 
     const requests: Map<number, [Function, Function]> = new Map();
@@ -73,7 +73,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         await sendToBob(FUNCTION.init);
     });
 
-    it('connect and authenticate when the public keys need to be exchanged', async function() {
+    it('connect and authenticate when the public keys need to be exchanged', async function () {
         const aliceIdHash = await calculateIdHashOfObj({
             type: 'Person',
             email: CONFIGURATION.alice.instanceOptions.email
@@ -138,19 +138,21 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
 
         const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
 
-        bobPromise.catch(e => console.log('BOB:', e));
+        bobPromise.catch((e) => console.log('BOB:', e));
 
-        const alice = await createSingleObjectThroughImpurePlan(
+        const alicePromise = createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},
             defaultInitialChumObj
         );
+
+        const alice = await alicePromise;
+        const bob = await bobPromise;
 
         // tell bob to check fore the testPersonObj it should have arrived after the chum sync
         const result = await sendToBob(FUNCTION.checkExistence, testRes.hash);
 
         expect(result).to.equal(true);
 
-        const bob = await bobPromise;
         expect(alice.obj.errors.length).to.equal(0);
         expect(bob.obj.errors.length).to.equal(0);
 
@@ -159,7 +161,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         expect(true).to.be.an('boolean');
     });
 
-    it('connect and authenticate when the public keys are already exchanged', async function() {
+    it('connect and authenticate when the public keys are already exchanged', async function () {
         const communicationManager = createCommunicationManager();
 
         expect(authenticatedContact).to.not.be.an('undefined');
@@ -181,7 +183,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         expect(true).to.be.an('boolean');
     });
 
-    it('instance take over', async function() {
+    it('instance take over', async function () {
         const communicationManager = createCommunicationManager();
         const generatedPairingInformation = await sendToBob(
             FUNCTION.generateTaveOverPairingInformation

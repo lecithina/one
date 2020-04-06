@@ -126,12 +126,13 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
     }]);
     const bobPromise = sendToBob(_communication_manager_common.FUNCTION.emptyChum);
     bobPromise.catch(e => console.log('BOB:', e));
-    const alice = await (0, _plan.createSingleObjectThroughImpurePlan)({
+    const alicePromise = (0, _plan.createSingleObjectThroughImpurePlan)({
       module: '@one/chum-sync'
     }, defaultInitialChumObj);
+    const alice = await alicePromise;
+    const bob = await bobPromise;
     const result = await sendToBob(_communication_manager_common.FUNCTION.checkExistence, testRes.hash);
     (0, _chai.expect)(result).to.equal(true);
-    const bob = await bobPromise;
     (0, _chai.expect)(alice.obj.errors.length).to.equal(0);
     (0, _chai.expect)(bob.obj.errors.length).to.equal(0);
     communicationManager.closeConnection();
