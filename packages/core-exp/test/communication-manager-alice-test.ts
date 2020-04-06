@@ -1,16 +1,11 @@
 /* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens, @typescript-eslint/no-var-requires */
-import {AuthenticatedContact, Chum, Person, SHA256Hash, VersionedObjectResult} from '@OneCoreTypes';
+import {AuthenticatedContact} from '@OneCoreTypes';
 import {ChildProcess, fork} from 'child_process';
 import * as Logger from '../lib/logger';
 import {closeInstance, initInstance} from '../lib/instance';
 import {createCommunicationManager} from '../lib/communication-manager';
 import {expect} from 'chai';
 import {createMessageBus} from '../lib/message-bus';
-import {ChumSyncOptions} from '../lib/chum-sync';
-import {createManyObjectsThroughPurePlan, createSingleObjectThroughImpurePlan} from '../lib/plan';
-import {SET_ACCESS_MODE} from '../lib/storage';
-import {calculateIdHashOfObj} from '../lib/util/object';
-import {createObj} from './_chum-sync-common';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {isObject} from '../lib/util/type-checks-basic';
 import * as CommunicationServer from '../lib/tools/communication-server';
@@ -74,16 +69,6 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
     });
 
     it('connect and authenticate when the public keys need to be exchanged', async function () {
-        const aliceIdHash = await calculateIdHashOfObj({
-            type: 'Person',
-            email: CONFIGURATION.alice.instanceOptions.email
-        });
-
-        const bobIdHash = await calculateIdHashOfObj({
-            type: 'Person',
-            email: CONFIGURATION.bob.instanceOptions.email
-        });
-
         const communicationManager = createCommunicationManager();
 
         const generatedPairingInformation = await sendToBob(
@@ -108,53 +93,6 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         if (connectResponse[1]) {
             authenticatedContact = connectResponse[1];
         }
-
-        const connection = communicationManager.getWebSocketPromisifier();
-        const defaultInitialChumObj: ChumSyncOptions = {
-            connection,
-            chumName: 'MochaTest',
-            localInstanceName: CONFIGURATION.alice.instanceOptions.name,
-            remoteInstanceName: CONFIGURATION.bob.instanceOptions.name,
-            personForAuthAtRemote: aliceIdHash,
-            secretForAuthAtRemote: 'password' as SHA256Hash,
-            getStopFunction: (wsClose: any) => wsClose,
-            keepRunning: false,
-            maxNotificationDelay: 20
-        };
-
-        const testRes = await createObj({
-            type: 'Person',
-            email: 'testperson@mail.com'
-        } as Person);
-
-        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
-            {
-                object: testRes.hash,
-                person: [bobIdHash],
-                group: [],
-                mode: SET_ACCESS_MODE.REPLACE
-            }
-        ]);
-
-        const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
-
-        bobPromise.catch((e) => console.log('BOB:', e));
-
-        const alicePromise = createSingleObjectThroughImpurePlan(
-            {module: '@one/chum-sync'},
-            defaultInitialChumObj
-        );
-
-        const alice = await alicePromise;
-        const bob = await bobPromise;
-
-        // tell bob to check fore the testPersonObj it should have arrived after the chum sync
-        const result = await sendToBob(FUNCTION.checkExistence, testRes.hash);
-
-        expect(result).to.equal(true);
-
-        expect(alice.obj.errors.length).to.equal(0);
-        expect(bob.obj.errors.length).to.equal(0);
 
         communicationManager.closeConnection();
 
