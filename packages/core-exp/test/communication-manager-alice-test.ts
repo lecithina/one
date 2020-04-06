@@ -194,7 +194,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         generatedPairingInformation.publicKeyLocal = generatedPairingInformation.publicKeyRemote;
         generatedPairingInformation.publicKeyRemote = bobPubKey;
 
-        communicationManager.setPassword('password');
+        communicationManager.setPassword(CONFIGURATION.alice.instanceOptions.secret);
 
         // connect Alice and Bob to web socket server
         await Promise.all([

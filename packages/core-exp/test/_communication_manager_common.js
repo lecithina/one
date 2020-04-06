@@ -9,7 +9,7 @@ const CONFIGURATION = {
     instanceOptions: {
       name: 'personAlice',
       email: 'personAlice',
-      secret: 'password',
+      secret: 'pass1',
       directory: 'OneStorage'
     }
   },
@@ -17,7 +17,7 @@ const CONFIGURATION = {
     instanceOptions: {
       name: 'personBob',
       email: 'personBob',
-      secret: 'password',
+      secret: 'pass1',
       directory: 'OneStorage'
     }
   },

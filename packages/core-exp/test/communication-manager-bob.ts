@@ -66,7 +66,7 @@ async function generateTakeOverPairingInformation(): Promise<PairingInformation>
     generatedPairingInformation = await takeOverCommunicationManager.getFirstPairingInformation(
         true
     );
-    takeOverCommunicationManager.setPassword('password');
+    takeOverCommunicationManager.setPassword(CONFIGURATION.bob.instanceOptions.secret);
     return generatedPairingInformation;
 }
 
@@ -153,7 +153,7 @@ async function checkExistence(hash: SHA256Hash): Promise<boolean> {
     return await exists(hash);
 }
 
-process.on('message', msg => {
+process.on('message', (msg) => {
     MessageBus.send('log', 'Received message ' + JSON.stringify(msg.type));
 
     try {
@@ -161,7 +161,7 @@ process.on('message', msg => {
             case FUNCTION.init: {
                 init()
                     .then(() => send({id: msg.id}))
-                    .catch(err => {
+                    .catch((err) => {
                         MessageBus.send('error', err);
                         return send({id: msg.id, error: err});
                     });
@@ -169,8 +169,8 @@ process.on('message', msg => {
             }
             case FUNCTION.generateFirstPairingInformation: {
                 generateFirstPairingInformation()
-                    .then(result => send({id: msg.id, data: result}))
-                    .catch(err => {
+                    .then((result) => send({id: msg.id, data: result}))
+                    .catch((err) => {
                         MessageBus.send('error', err);
                         return send({id: msg.id, error: err});
                     });
@@ -179,7 +179,7 @@ process.on('message', msg => {
             case FUNCTION.connectFirstTime: {
                 connectFirstTime()
                     .then(() => send({id: msg.id}))
-                    .catch(err => {
+                    .catch((err) => {
                         MessageBus.send('error', err);
                         return send({id: msg.id, error: err});
                     });
@@ -188,7 +188,7 @@ process.on('message', msg => {
             case FUNCTION.connectNextTime: {
                 connectNextTime()
                     .then(() => send({id: msg.id}))
-                    .catch(err => {
+                    .catch((err) => {
                         MessageBus.send('error', err);
                         return send({id: msg.id, error: err});
                     });
@@ -203,8 +203,8 @@ process.on('message', msg => {
 
             case FUNCTION.generateTaveOverPairingInformation: {
                 generateTakeOverPairingInformation()
-                    .then(result => send({id: msg.id, data: result}))
-                    .catch(err => {
+                    .then((result) => send({id: msg.id, data: result}))
+                    .catch((err) => {
                         MessageBus.send('error', err);
                         return send({id: msg.id, error: err});
                     });
@@ -214,7 +214,7 @@ process.on('message', msg => {
             case FUNCTION.connectForTakeOver: {
                 connectForTakeOver()
                     .then(() => send({id: msg.id}))
-                    .catch(err => {
+                    .catch((err) => {
                         MessageBus.send('error', err);
                         return send({id: msg.id, error: err});
                     });
@@ -225,8 +225,8 @@ process.on('message', msg => {
                 MessageBus.send('log', 'Running "checkExistence"');
 
                 checkExistence(ensureHash(msg.data))
-                    .then(result => send({id: msg.id, data: result}))
-                    .catch(err => {
+                    .then((result) => send({id: msg.id, data: result}))
+                    .catch((err) => {
                         MessageBus.send('error', err);
                         return send({id: msg.id, error: err});
                     });
@@ -235,8 +235,8 @@ process.on('message', msg => {
 
             case FUNCTION.emptyChum: {
                 emptyChum()
-                    .then(result => send({id: msg.id, data: result}))
-                    .catch(err => {
+                    .then((result) => send({id: msg.id, data: result}))
+                    .catch((err) => {
                         MessageBus.send('error', err);
                         return send({id: msg.id, error: err});
                     });

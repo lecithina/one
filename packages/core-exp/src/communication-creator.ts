@@ -161,7 +161,7 @@ export function communicationCreator(): CommunicationAPI {
         // function used for resolving promise when the other instance keys are stored
     };
 
-    const otherInstanceKeysStored = new Promise(resolve => {
+    const otherInstanceKeysStored = new Promise((resolve) => {
         otherInstanceKeysResolveFn = resolve;
     });
 
@@ -170,7 +170,7 @@ export function communicationCreator(): CommunicationAPI {
         // function used for resolving promise when the other instance keys are stored
     };
 
-    const symmetricKeyExchanged = new Promise(resolve => {
+    const symmetricKeyExchanged = new Promise((resolve) => {
         symmetricKeyExchangedResolveFn = resolve;
     });
 
@@ -179,7 +179,7 @@ export function communicationCreator(): CommunicationAPI {
         // function used for resolving promise when the other instance keys are stored
     };
 
-    const personKeyPairsOverwritten = new Promise(resolve => {
+    const personKeyPairsOverwritten = new Promise((resolve) => {
         personKeyPairsOverwrittenResolveFn = resolve;
     });
 
@@ -583,7 +583,7 @@ export function communicationCreator(): CommunicationAPI {
 
             const personKeys = await minimalWritestorageApiObj.storeUnversionedObject(pubKeys);
 
-            const secret = fromByteArray(password);
+            const secret = Uint8ArrayToString(password);
 
             await Promise.all([
                 writePrivateKey(secret, privateKey, `${personKeys.hash}.owner.encrypt`),
@@ -785,7 +785,7 @@ export function communicationCreator(): CommunicationAPI {
     }
 
     function setPassword(passwordString: string): void {
-        password = toByteArray(passwordString);
+        password = stringToUint8Array(passwordString);
     }
 
     /**
@@ -827,7 +827,7 @@ export function communicationCreator(): CommunicationAPI {
 
         const encryptedPubKeys = encryptWithSymmetricKey(symmetricKey, pubKeys);
 
-        const secret = fromByteArray(password);
+        const secret = Uint8ArrayToString(password);
         const [secretEncryptionKey, secretSignKey] = await Promise.all([
             decryptSecretKey(
                 secret,
