@@ -85,7 +85,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         websocketPromisifierAPI.addService(
             0,
             MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY,
-            StoreSymmetricKeyFnErrorWrapper(communicationAPI.storeSymmetricKey())
+            StoreSymmetricKeyFnErrorWrapper(communicationAPI.storeSymmetricKey)
         );
 
         if (invited) {
@@ -108,7 +108,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             websocketPromisifierAPI.addService(
                 0,
                 MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR,
-                StorePersonKeyPairsFnErrorWrapper(communicationAPI.storePersonKeyPairs())
+                StorePersonKeyPairsFnErrorWrapper(communicationAPI.storePersonKeyPairs)
             );
 
             if (invited) {
@@ -128,7 +128,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         websocketPromisifierAPI.addService(
             0,
             MESSAGE_TYPES.SEND_MESSAGE,
-            ReceivedEncryptedMessageFnErrorWrapper(communicationAPI.receivedEncryptedMessage())
+            ReceivedEncryptedMessageFnErrorWrapper(communicationAPI.receivedEncryptedMessage)
         );
     }
 
@@ -177,9 +177,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         websocketPromisifierAPI.addService(
             0,
             MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
-            authServiceFnErrorWrapper(
-                communicationAPI.authenticateInstanceWithExchangingPublicKeys()
-            )
+            authServiceFnErrorWrapper(communicationAPI.authenticateInstanceWithExchangingPublicKeys)
         );
 
         if (invited) {
@@ -215,7 +213,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                 websocketPromisifierAPI.addService(
                     0,
                     MESSAGE_TYPES.EXCHANGE_PERSON_KEYS,
-                    messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys())
+                    messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys)
                 );
 
                 const keysExchangeResponse = await communicationAPI.exchangePersonKeys();
@@ -276,7 +274,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             0,
             MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS,
             authServiceFnErrorWrapper(
-                communicationAPI.authenticateInstanceWithoutExchangingPublicKeys()
+                communicationAPI.authenticateInstanceWithoutExchangingPublicKeys
             )
         );
 

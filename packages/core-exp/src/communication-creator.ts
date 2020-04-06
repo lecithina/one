@@ -53,37 +53,6 @@ export const MESSAGE_TYPES = {
     SHARE_PERSON_KEY_PAIR: 15
 };
 
-// Type of the function called for AUTHENTICATION_WITH_EXCHANGING_KEYS messages.
-export type FirstAuthenticateFn = (
-    encryptedAuthenticationTagString: string,
-    otherInstanceKeysObject: string
-) => Promise<string>;
-
-// Type of the function called for AUTHENTICATION_WITHOUT_EXCHANGING_KEYS messages.
-export type NextAuthenticateFn = (encryptedAuthenticationTag: string) => string;
-
-// Type of the function called for EXCHANGE_PERSON_KEYS messages.
-export type StoreOtherPersonKeysFn = (encryptedPersonKeyObject: string) => Promise<string>;
-
-// Type of the function called for EXCHANGE_SYMMETRIC_KEY messages.
-export type StoreSymmetricKeyFn = (encryptedSymmetricKey: string) => string;
-
-// Type of the function called for SEND_MESSAGE messages.
-export type ReceivedEncryptedMessageFn = (
-    encrypted: boolean,
-    signed: boolean,
-    encryptedMessage: string
-) => Promise<unknown>;
-
-// Type of the function called for VERIFY_PRE_SHARED_KEYS messages.
-export type StorePSKFn = (saltString: string, encryptedEmail: string) => Promise<string>;
-
-export type StorePersonKeyPairsFn = (
-    encryptedPubKeys: string,
-    encryptedPrivateKey: string,
-    encryptedPrivateSignKey: string
-) => Promise<void>;
-
 // The information needed to establish a connection.
 export interface PairingInformation {
     authenticationTag: string;
@@ -107,12 +76,19 @@ export interface CommunicationAPI {
         url: string,
         pairingInformation: PairingInformation
     ) => Promise<WebsocketPromisifierAPI>;
-    authenticateInstanceWithExchangingPublicKeys: () => FirstAuthenticateFn;
-    authenticateInstanceWithoutExchangingPublicKeys: () => NextAuthenticateFn;
-    storeOtherPersonKeys: () => StoreOtherPersonKeysFn;
-    storeSymmetricKey: () => StoreSymmetricKeyFn;
-    receivedEncryptedMessage: () => ReceivedEncryptedMessageFn;
-    storePSK: () => StorePSKFn;
+    authenticateInstanceWithExchangingPublicKeys: (
+        encryptedAuthenticationTagString: string,
+        otherInstanceKeysObject: string
+    ) => Promise<string>;
+    authenticateInstanceWithoutExchangingPublicKeys: (encryptedAuthenticationTag: string) => string;
+    storeOtherPersonKeys: (encryptedPersonKeyObject: string) => Promise<string>;
+    storeSymmetricKey: (encryptedSymmetricKey: string) => string;
+    receivedEncryptedMessage: (
+        encrypted: boolean,
+        signed: boolean,
+        encryptedMessage: string
+    ) => Promise<unknown>;
+    storePSK: (saltString: string, encryptedEmail: string) => Promise<string>;
     firtsAuthentication: () => Promise<unknown>;
     nextAuthentication: (authenticatedContact: AuthenticatedContact) => Promise<unknown>;
     exchangePersonKeys: () => Promise<unknown>;
@@ -127,7 +103,11 @@ export interface CommunicationAPI {
     sendPSKToOtherInstance: () => Promise<unknown>;
     setPassword: (password: string) => void;
     sendPersonKeyPairs: () => Promise<unknown>;
-    storePersonKeyPairs: () => StorePersonKeyPairsFn;
+    storePersonKeyPairs: (
+        encryptedPubKeys: string,
+        encryptedPrivateKey: string,
+        encryptedPrivateSignKey: string
+    ) => Promise<void>;
 }
 
 /**
@@ -311,50 +291,47 @@ export function communicationCreator(): CommunicationAPI {
      * instance public key is being memorised and the authentication tag is being encrypted in
      * order to be sent to partner for him to authenticate my instance. In this case I have
      * authenticated partner's instance.
-     * @returns {FirstAuthenticateFn}
+     * @param {string} encryptedAuthenticationTagString
+     * @param {string} otherInstanceKeysObject
+     * @returns {Promise<string>}
      */
-    function authenticateInstanceWithExchangingPublicKeys(): FirstAuthenticateFn {
-        return async function FirstAuthenticateFn(
-            encryptedAuthenticationTagString: string,
-            otherInstanceKeysObject: string
-        ) {
-            const otherInstanceKeys = JSON.parse(otherInstanceKeysObject) as Keys;
-            authenticatedContact.instanceIdHash = otherInstanceKeys.owner as SHA256IdHash<Instance>;
-            pairingInformationObject.publicKeyRemote = otherInstanceKeys.publicKey;
+    async function authenticateInstanceWithExchangingPublicKeys(
+        encryptedAuthenticationTagString: string,
+        otherInstanceKeysObject: string
+    ): Promise<string> {
+        const otherInstanceKeys = JSON.parse(otherInstanceKeysObject) as Keys;
+        authenticatedContact.instanceIdHash = otherInstanceKeys.owner as SHA256IdHash<Instance>;
+        pairingInformationObject.publicKeyRemote = otherInstanceKeys.publicKey;
 
-            const encryptedAuthenticationTag = toByteArray(encryptedAuthenticationTagString);
-            const authenticationTag = toByteArray(pairingInformationObject.authenticationTag);
-            const otherInstancePublicKeyAsUint8Array = toByteArray(
-                pairingInformationObject.publicKeyRemote
-            );
-            // decrypt the authentication tag
-            const decryptedMessage = decryptWithInstancePublicKey(
-                otherInstancePublicKeyAsUint8Array,
-                encryptedAuthenticationTag
-            );
+        const encryptedAuthenticationTag = toByteArray(encryptedAuthenticationTagString);
+        const authenticationTag = toByteArray(pairingInformationObject.authenticationTag);
+        const otherInstancePublicKeyAsUint8Array = toByteArray(
+            pairingInformationObject.publicKeyRemote
+        );
+        // decrypt the authentication tag
+        const decryptedMessage = decryptWithInstancePublicKey(
+            otherInstancePublicKeyAsUint8Array,
+            encryptedAuthenticationTag
+        );
 
-            // compare the decrypted authentication tag with the already known authentication tag
-            if (decryptedMessage.toString() === authenticationTag.toString()) {
-                MessageBus.send('log', 'Other instance pub key stored.');
+        // compare the decrypted authentication tag with the already known authentication tag
+        if (decryptedMessage.toString() === authenticationTag.toString()) {
+            MessageBus.send('log', 'Other instance pub key stored.');
 
-                if (otherInstanceKeys) {
-                    await minimalWritestorageApiObj.storeUnversionedObject(otherInstanceKeys);
+            if (otherInstanceKeys) {
+                await minimalWritestorageApiObj.storeUnversionedObject(otherInstanceKeys);
 
-                    otherInstanceKeysResolveFn();
-                }
-
-                // encrypt the authentication tag with the other instance public key in order for
-                // the other instance to authenticate my instance
-                return fromByteArray(
-                    encryptWithInstancePublicKey(
-                        otherInstancePublicKeyAsUint8Array,
-                        authenticationTag
-                    )
-                );
-            } else {
-                throw createError('COMM-AUTH-FIRST-TIME');
+                otherInstanceKeysResolveFn();
             }
-        };
+
+            // encrypt the authentication tag with the other instance public key in order for
+            // the other instance to authenticate my instance
+            return fromByteArray(
+                encryptWithInstancePublicKey(otherInstancePublicKeyAsUint8Array, authenticationTag)
+            );
+        } else {
+            throw createError('COMM-AUTH-FIRST-TIME');
+        }
     }
 
     /**
@@ -363,25 +340,26 @@ export function communicationCreator(): CommunicationAPI {
      * Decrypts the authentication tag, then the authentication tag is being encrypted in
      * order to be sent to partner for him to authenticate my instance. In this case I have
      * authenticated partner's instance.
-     * @returns {NextAuthenticateFn}
+     * @param {string} encryptedAuthenticationTagString
+     * @returns {string}
      */
-    function authenticateInstanceWithoutExchangingPublicKeys(): NextAuthenticateFn {
-        return function NextAuthenticateFn(encryptedAuthenticationTagString: string) {
-            const encryptedAuthenticationTag = toByteArray(encryptedAuthenticationTagString);
-            const otherInstancePublicKeyAsUint8Array = toByteArray(
-                pairingInformationObject.publicKeyRemote
-            );
-            // decrypt the authentication tag
-            const decryptedMessage = decryptWithInstancePublicKey(
-                otherInstancePublicKeyAsUint8Array,
-                encryptedAuthenticationTag
-            );
-            // encrypt the received authentication tag with other instance public key and send it so
-            // that the other instance can authenticate my instance
-            return fromByteArray(
-                encryptWithInstancePublicKey(otherInstancePublicKeyAsUint8Array, decryptedMessage)
-            );
-        };
+    function authenticateInstanceWithoutExchangingPublicKeys(
+        encryptedAuthenticationTagString: string
+    ): string {
+        const encryptedAuthenticationTag = toByteArray(encryptedAuthenticationTagString);
+        const otherInstancePublicKeyAsUint8Array = toByteArray(
+            pairingInformationObject.publicKeyRemote
+        );
+        // decrypt the authentication tag
+        const decryptedMessage = decryptWithInstancePublicKey(
+            otherInstancePublicKeyAsUint8Array,
+            encryptedAuthenticationTag
+        );
+        // encrypt the received authentication tag with other instance public key and send it so
+        // that the other instance can authenticate my instance
+        return fromByteArray(
+            encryptWithInstancePublicKey(otherInstancePublicKeyAsUint8Array, decryptedMessage)
+        );
     }
 
     /**
@@ -391,34 +369,31 @@ export function communicationCreator(): CommunicationAPI {
      * future use: the next messages that the instances will exchange will be signed and using
      * the stored person keys object the signature can be verified and ensure that the message
      * comes from the correct person.
-     * @returns {StoreOtherPersonKeysFn}
+     * @param {string} encryptedPersonKeyObject
+     * @returns {Promise<string>}
      */
-    function storeOtherPersonKeys(): StoreOtherPersonKeysFn {
-        return async function StoreOtherPersonKeysFn(
-            encryptedPersonKeyObject: string
-        ): Promise<string> {
-            const encryptedPersonKeyObjectAsUint8Array = toByteArray(encryptedPersonKeyObject);
-            const otherInstancePublicKeyAsUint8Array = toByteArray(
-                pairingInformationObject.publicKeyRemote
-            );
-            // decrypt the keys object
-            const decryptedMessageAsUint8Array = decryptWithInstancePublicKey(
-                otherInstancePublicKeyAsUint8Array,
-                encryptedPersonKeyObjectAsUint8Array
-            );
-            const decryptedMessage = Uint8ArrayToString(decryptedMessageAsUint8Array);
-            const otherPersonKeys = JSON.parse(decryptedMessage) as Keys;
+    async function storeOtherPersonKeys(encryptedPersonKeyObject: string): Promise<string> {
+        const encryptedPersonKeyObjectAsUint8Array = toByteArray(encryptedPersonKeyObject);
+        const otherInstancePublicKeyAsUint8Array = toByteArray(
+            pairingInformationObject.publicKeyRemote
+        );
+        // decrypt the keys object
+        const decryptedMessageAsUint8Array = decryptWithInstancePublicKey(
+            otherInstancePublicKeyAsUint8Array,
+            encryptedPersonKeyObjectAsUint8Array
+        );
+        const decryptedMessage = Uint8ArrayToString(decryptedMessageAsUint8Array);
+        const otherPersonKeys = JSON.parse(decryptedMessage) as Keys;
 
-            await minimalWritestorageApiObj.storeUnversionedObject(otherPersonKeys);
+        await minimalWritestorageApiObj.storeUnversionedObject(otherPersonKeys);
 
-            authenticatedContact.personIdHash = otherPersonKeys.owner as SHA256IdHash<Person>;
+        authenticatedContact.personIdHash = otherPersonKeys.owner as SHA256IdHash<Person>;
 
-            await minimalWritestorageApiObj.storeUnversionedObject(authenticatedContact);
+        await minimalWritestorageApiObj.storeUnversionedObject(authenticatedContact);
 
-            MessageBus.send('log', 'Other person keys stored.');
+        MessageBus.send('log', 'Other person keys stored.');
 
-            return decryptedMessage;
-        };
+        return decryptedMessage;
     }
 
     /**
@@ -426,30 +401,29 @@ export function communicationCreator(): CommunicationAPI {
      * The symmetric key is used for encrypting and decrypting messages after the authentication
      * step is finished. The symmetric key is being keep in memory, and used in the encryption
      * and decryption of messages.
-     * @returns {StoreSymmetricKeyFn}
+     * @param {string} encryptedSymmetricKey
+     * @returns {string}
      */
-    function storeSymmetricKey(): StoreSymmetricKeyFn {
-        return function StoreSymmetricKeyFn(encryptedSymmetricKey: string) {
-            const encryptedSymmetricKeyAsUint8Array = toByteArray(encryptedSymmetricKey);
-            const otherInstancePublicKeyAsUint8Array = toByteArray(
-                pairingInformationObject.publicKeyRemote
-            );
+    function storeSymmetricKey(encryptedSymmetricKey: string): string {
+        const encryptedSymmetricKeyAsUint8Array = toByteArray(encryptedSymmetricKey);
+        const otherInstancePublicKeyAsUint8Array = toByteArray(
+            pairingInformationObject.publicKeyRemote
+        );
 
-            const symmetricKeyObject = decryptWithInstancePublicKey(
-                otherInstancePublicKeyAsUint8Array,
-                encryptedSymmetricKeyAsUint8Array
-            );
+        const symmetricKeyObject = decryptWithInstancePublicKey(
+            otherInstancePublicKeyAsUint8Array,
+            encryptedSymmetricKeyAsUint8Array
+        );
 
-            if (symmetricKey === undefined) {
-                symmetricKey = symmetricKeyObject;
-            }
+        if (symmetricKey === undefined) {
+            symmetricKey = symmetricKeyObject;
+        }
 
-            symmetricKeyExchangedResolveFn();
+        symmetricKeyExchangedResolveFn();
 
-            MessageBus.send('log', 'Symmetric key stored');
+        MessageBus.send('log', 'Symmetric key stored');
 
-            return fromByteArray(symmetricKey);
-        };
+        return fromByteArray(symmetricKey);
     }
 
     /**
@@ -457,81 +431,81 @@ export function communicationCreator(): CommunicationAPI {
      * The encrypted parameter specifies if the received message was encrypted or not and the
      * signed parameter tells if the message was signed or not (by default we consider that teh
      * message was not encrypted nor signed).
-     * @returns {ReceivedEncryptedMessageFn}
+     * @param {boolean} encrypted
+     * @param {boolean} signed
+     * @param {string} encryptedMessage
+     * @returns {Promise<unknown>}
      */
-    function receivedEncryptedMessage(): ReceivedEncryptedMessageFn {
-        return async function ReceivedEncryptedMessageFn(
-            encrypted = false,
-            signed = false,
-            encryptedMessage: string
-        ) {
-            let encryptedMessageAsUint8Array: Uint8Array | null = toByteArray(encryptedMessage);
+    async function receivedEncryptedMessage(
+        encrypted = false,
+        signed = false,
+        encryptedMessage: string
+    ): Promise<unknown> {
+        let encryptedMessageAsUint8Array: Uint8Array | null = toByteArray(encryptedMessage);
 
-            if (signed) {
-                const partnerPersonKeyLink = await getAllValues(
-                    authenticatedContact.personIdHash,
-                    true,
-                    'Keys'
+        if (signed) {
+            const partnerPersonKeyLink = await getAllValues(
+                authenticatedContact.personIdHash,
+                true,
+                'Keys'
+            );
+            const partnerPersonKeys = await getObjectWithType(
+                partnerPersonKeyLink[0].toHash,
+                'Keys'
+            );
+            const partnerSignKey = partnerPersonKeys.publicSignKey;
+
+            if (partnerSignKey) {
+                const unsiggnedEncryptedMessageAsUint8Array = sign.open(
+                    encryptedMessageAsUint8Array,
+                    toByteArray(partnerSignKey)
                 );
-                const partnerPersonKeys = await getObjectWithType(
-                    partnerPersonKeyLink[0].toHash,
-                    'Keys'
-                );
-                const partnerSignKey = partnerPersonKeys.publicSignKey;
 
-                if (partnerSignKey) {
-                    const unsiggnedEncryptedMessageAsUint8Array = sign.open(
-                        encryptedMessageAsUint8Array,
-                        toByteArray(partnerSignKey)
-                    );
-
-                    if (unsiggnedEncryptedMessageAsUint8Array) {
-                        encryptedMessageAsUint8Array = unsiggnedEncryptedMessageAsUint8Array;
-                    }
+                if (unsiggnedEncryptedMessageAsUint8Array) {
+                    encryptedMessageAsUint8Array = unsiggnedEncryptedMessageAsUint8Array;
                 }
             }
+        }
 
-            if (encrypted) {
-                encryptedMessageAsUint8Array = decryptWithSymmetricKey(
-                    symmetricKey,
-                    encryptedMessageAsUint8Array
-                );
-            }
+        if (encrypted) {
+            encryptedMessageAsUint8Array = decryptWithSymmetricKey(
+                symmetricKey,
+                encryptedMessageAsUint8Array
+            );
+        }
 
-            const receivedMessage = encryptedMessageAsUint8Array
-                ? Uint8ArrayToString(encryptedMessageAsUint8Array)
-                : undefined;
+        const receivedMessage = encryptedMessageAsUint8Array
+            ? Uint8ArrayToString(encryptedMessageAsUint8Array)
+            : undefined;
 
-            console.log('Received message:', receivedMessage);
+        // eslint-disable-next-line no-console
+        console.log('Received message:', receivedMessage);
 
-            return receivedMessage;
-        };
+        return receivedMessage;
     }
 
-    function storePSK(): StorePSKFn {
-        return async function StorePSKFn(saltString: string, encryptedEmailString: string) {
-            const salt = stringToUint8Array(saltString);
-            const encryptedEmail = toByteArray(encryptedEmailString);
+    async function storePSK(saltString: string, encryptedEmailString: string): Promise<string> {
+        const salt = stringToUint8Array(saltString);
+        const encryptedEmail = toByteArray(encryptedEmailString);
 
-            preSharedKey = await keyDerivationFunction(salt);
+        preSharedKey = await keyDerivationFunction(salt);
 
-            const decryptedEmail = decryptWithSymmetricKey(preSharedKey, encryptedEmail);
-            const thisInsanceIdHash = getInstanceIdHash();
+        const decryptedEmail = decryptWithSymmetricKey(preSharedKey, encryptedEmail);
+        const thisInsanceIdHash = getInstanceIdHash();
 
-            if (!thisInsanceIdHash) {
-                throw createError('STORE-PSK-INSTANCE-ERROR');
-            }
+        if (!thisInsanceIdHash) {
+            throw createError('STORE-PSK-INSTANCE-ERROR');
+        }
 
-            const thisInstance = await getObjectByIdHash(thisInsanceIdHash);
-            const thisPersonIdHash = thisInstance.obj.owner;
-            const thisPerson = await getObjectByIdHash(thisPersonIdHash);
+        const thisInstance = await getObjectByIdHash(thisInsanceIdHash);
+        const thisPersonIdHash = thisInstance.obj.owner;
+        const thisPerson = await getObjectByIdHash(thisPersonIdHash);
 
-            if (fromByteArray(decryptedEmail) === thisPerson.obj.email) {
-                return fromByteArray(encryptWithSymmetricKey(preSharedKey, thisPerson.obj.email));
-            } else {
-                throw createError('STORE-PSK');
-            }
-        };
+        if (fromByteArray(decryptedEmail) === thisPerson.obj.email) {
+            return fromByteArray(encryptWithSymmetricKey(preSharedKey, thisPerson.obj.email));
+        } else {
+            throw createError('STORE-PSK');
+        }
     }
 
     /**
@@ -557,43 +531,38 @@ export function communicationCreator(): CommunicationAPI {
         return await writeUTF8TextFile(fromByteArray(encryptedKey), filename, 'private');
     }
 
-    function storePersonKeyPairs(): StorePersonKeyPairsFn {
-        return async function StorePersonKeyPairsFn(personKeyPairsString: string) {
-            MessageBus.send('log', 'Overwriting person key pairs.');
+    async function storePersonKeyPairs(personKeyPairsString: string): Promise<void> {
+        MessageBus.send('log', 'Overwriting person key pairs.');
 
-            const personKeyPairs = JSON.parse(personKeyPairsString);
-            const encryptedPubKeysAsUint8Array = toByteArray(personKeyPairs.pubKeys);
-            const encryptedPrivateKeyAsUint8Array = toByteArray(personKeyPairs.privateKey);
-            const encryptedPrivateSignKeyAsUint8Array = toByteArray(personKeyPairs.privateSignKey);
+        const personKeyPairs = JSON.parse(personKeyPairsString);
+        const encryptedPubKeysAsUint8Array = toByteArray(personKeyPairs.pubKeys);
+        const encryptedPrivateKeyAsUint8Array = toByteArray(personKeyPairs.privateKey);
+        const encryptedPrivateSignKeyAsUint8Array = toByteArray(personKeyPairs.privateSignKey);
 
-            const decryptedPubKeys = decryptWithSymmetricKey(
-                symmetricKey,
-                encryptedPubKeysAsUint8Array
-            );
-            const privateKey = decryptWithSymmetricKey(
-                symmetricKey,
-                encryptedPrivateKeyAsUint8Array
-            );
-            const privateSignKey = decryptWithSymmetricKey(
-                symmetricKey,
-                encryptedPrivateSignKeyAsUint8Array
-            );
+        const decryptedPubKeys = decryptWithSymmetricKey(
+            symmetricKey,
+            encryptedPubKeysAsUint8Array
+        );
+        const privateKey = decryptWithSymmetricKey(symmetricKey, encryptedPrivateKeyAsUint8Array);
+        const privateSignKey = decryptWithSymmetricKey(
+            symmetricKey,
+            encryptedPrivateSignKeyAsUint8Array
+        );
 
-            const pubKeys = JSON.parse(Uint8ArrayToString(decryptedPubKeys)) as Keys;
+        const pubKeys = JSON.parse(Uint8ArrayToString(decryptedPubKeys)) as Keys;
 
-            const personKeys = await minimalWritestorageApiObj.storeUnversionedObject(pubKeys);
+        const personKeys = await minimalWritestorageApiObj.storeUnversionedObject(pubKeys);
 
-            const secret = Uint8ArrayToString(password);
+        const secret = Uint8ArrayToString(password);
 
-            await Promise.all([
-                writePrivateKey(secret, privateKey, `${personKeys.hash}.owner.encrypt`),
-                writePrivateKey(secret, privateSignKey, `${personKeys.hash}.owner.sign`)
-            ]);
+        await Promise.all([
+            writePrivateKey(secret, privateKey, `${personKeys.hash}.owner.encrypt`),
+            writePrivateKey(secret, privateSignKey, `${personKeys.hash}.owner.sign`)
+        ]);
 
-            personKeyPairsOverwrittenResolveFn();
+        personKeyPairsOverwrittenResolveFn();
 
-            MessageBus.send('log', 'Instance has been taken over.');
-        };
+        MessageBus.send('log', 'Instance has been taken over.');
     }
 
     /**
