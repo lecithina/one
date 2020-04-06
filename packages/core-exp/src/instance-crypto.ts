@@ -205,14 +205,13 @@ export async function loadInstanceKeys(
 ): Promise<void> {
     const instanceKeyLink = await getAllValues(instance, true, 'Keys');
 
-    // Instance creation is the only place where a InstanceKey object is created for the
-    // instance, owner. If there is none instance creation failed, if there are more somebody
-    // manually created another one of managed to run instance initialization somehow.
-    // In any case, this is completely unexpected and needs to be dealt with manually.
-    if (instanceKeyLink.length !== 1) {
+    // If there is no InstanceKey instance creation failed
+    if (instanceKeyLink.length < 1) {
         throw createError('IN-INST_KEYS1', {instance, nr: instanceKeyLink.length});
     }
 
+    // instanceKeyLink can have multiple entries.
+    // We need the first element because we know its the one used to initialize this local instance.
     const pubKeys = await getObjectWithType(instanceKeyLink[0].toHash, 'Keys');
     publicInstanceEncryptionKey = toByteArrayFromBase64(pubKeys.publicKey);
 
