@@ -52,7 +52,7 @@ async function generateFirstPairingInformation() {
 
 async function generateTakeOverPairingInformation() {
   generatedPairingInformation = await takeOverCommunicationManager.getFirstPairingInformation(true);
-  takeOverCommunicationManager.setPassword('password');
+  takeOverCommunicationManager.setPassword(_communication_manager_common.CONFIGURATION.bob.instanceOptions.secret);
   return generatedPairingInformation;
 }
 
