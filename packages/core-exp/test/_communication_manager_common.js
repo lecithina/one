@@ -10,7 +10,7 @@ const CONFIGURATION = {
       name: 'personAlice',
       email: 'personAlice',
       secret: 'pass1',
-      directory: 'OneStorage'
+      directory: 'test/Alice'
     }
   },
   bob: {
@@ -18,7 +18,7 @@ const CONFIGURATION = {
       name: 'personBob',
       email: 'personBob',
       secret: 'pass1',
-      directory: 'OneStorage'
+      directory: 'test/Bob'
     }
   },
   commServerUrl: 'ws://localhost:8000/'
