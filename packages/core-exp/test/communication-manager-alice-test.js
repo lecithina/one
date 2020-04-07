@@ -18,6 +18,8 @@ var _typeChecksBasic = require("../lib/util/type-checks-basic");
 
 var CommunicationServer = require("../lib/tools/communication-server");
 
+var _helpers = require("./_helpers");
+
 Logger.start({
   includeInstanceName: true
 });
@@ -73,6 +75,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
     await sendToBob(_communication_manager_common.FUNCTION.init);
   });
   it('connect and authenticate when the public keys need to be exchanged', async function () {
+    this.timeout(10000);
     const communicationManager = (0, _communicationManager.createCommunicationManager)();
     const generatedPairingInformation = await sendToBob(_communication_manager_common.FUNCTION.generateFirstPairingInformation);
     const bobPubKey = generatedPairingInformation.publicKeyLocal;
@@ -85,17 +88,17 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
     }
 
     communicationManager.closeConnection();
-    (0, _chai.expect)(true).to.be.an('boolean');
+    (0, _chai.expect)(authenticatedContact).to.not.be.an('undefined');
   });
   it('connect and authenticate when the public keys are already exchanged', async function () {
+    this.timeout(10000);
     const communicationManager = (0, _communicationManager.createCommunicationManager)();
-    (0, _chai.expect)(authenticatedContact).to.not.be.an('undefined');
     await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectNextTime), communicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact, true)]);
     await communicationManager.sendEncryptedMessage('Hello world!', true, true);
     communicationManager.closeConnection();
-    (0, _chai.expect)(true).to.be.an('boolean');
   });
   it('instance take over', async function () {
+    this.timeout(10000);
     const communicationManager = (0, _communicationManager.createCommunicationManager)();
     const generatedPairingInformation = await sendToBob(_communication_manager_common.FUNCTION.generateTaveOverPairingInformation);
     const bobPubKey = generatedPairingInformation.publicKeyLocal;
@@ -103,12 +106,14 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
     generatedPairingInformation.publicKeyRemote = bobPubKey;
     communicationManager.setPassword(_communication_manager_common.CONFIGURATION.alice.instanceOptions.secret);
     await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectForTakeOver), communicationManager.connectFirstTime(_communication_manager_common.CONFIGURATION.commServerUrl, generatedPairingInformation, true)]);
+    await communicationManager.sendEncryptedMessage('Hello world!', true, false);
     communicationManager.closeConnection();
-    (0, _chai.expect)(true).to.be.an('boolean');
   });
   after(async () => {
+    await (0, _helpers.deleteTestDB)(_communication_manager_common.CONFIGURATION.alice.instanceOptions.directory);
     await sendToBob(_communication_manager_common.FUNCTION.closeAllConnections);
     (0, _instance.closeInstance)();
+    BobsProcess.disconnect();
     CommunicationServer.stop();
   });
 });

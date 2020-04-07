@@ -13,6 +13,7 @@ import {createObj} from './_chum-sync-common';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import * as CommunicationServer from '../lib/tools/communication-server';
 import * as Logger from '../lib/logger';
+import {deleteTestDB} from './_helpers';
 
 Logger.start({includeInstanceName: true});
 
@@ -39,7 +40,7 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
 
     function forkBob(): void {
         MessageBus.send('log', 'forks Bob');
-        BobsProcess = fork('./test/communication-manager-bob.js');
+        BobsProcess = fork('./test/communication-manager-bob-chum.js');
         BobsProcess.on('message', (json: string): void => {
             const msg = JSON.parse(json);
             MessageBus.send('log', 'Reply from Bob: ' + JSON.stringify(msg.id));
@@ -71,7 +72,8 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
     });
 
     it('connect and authenticate when the public keys need to be exchanged', async function () {
-        this.timeout(15000);
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(10000);
 
         const aliceIdHash = await calculateIdHashOfObj({
             type: 'Person',
@@ -133,6 +135,7 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
 
         const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
 
+        // eslint-disable-next-line no-console
         bobPromise.catch((e) => console.log('BOB:', e));
 
         const alicePromise = createSingleObjectThroughImpurePlan(
@@ -154,8 +157,11 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
         communicationManager.closeConnection();
     });
 
-    after(() => {
+    after(async () => {
+        await deleteTestDB(CONFIGURATION.alice.instanceOptions.directory);
+        await sendToBob(FUNCTION.closeAllConnections);
         closeInstance();
+        BobsProcess.disconnect();
         CommunicationServer.stop();
     });
 });

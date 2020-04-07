@@ -9,6 +9,7 @@ import {createMessageBus} from '../lib/message-bus';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {isObject} from '../lib/util/type-checks-basic';
 import * as CommunicationServer from '../lib/tools/communication-server';
+import {deleteTestDB} from './_helpers';
 
 Logger.start({includeInstanceName: true});
 
@@ -69,6 +70,9 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
     });
 
     it('connect and authenticate when the public keys need to be exchanged', async function () {
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(10000);
+
         const communicationManager = createCommunicationManager();
 
         const generatedPairingInformation = await sendToBob(
@@ -96,13 +100,14 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
 
         communicationManager.closeConnection();
 
-        expect(true).to.be.an('boolean');
+        expect(authenticatedContact).to.not.be.an('undefined');
     });
 
     it('connect and authenticate when the public keys are already exchanged', async function () {
-        const communicationManager = createCommunicationManager();
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(10000);
 
-        expect(authenticatedContact).to.not.be.an('undefined');
+        const communicationManager = createCommunicationManager();
 
         // connect Alice and Bob to web socket server
         await Promise.all([
@@ -117,11 +122,12 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         await communicationManager.sendEncryptedMessage('Hello world!', true, true);
 
         communicationManager.closeConnection();
-
-        expect(true).to.be.an('boolean');
     });
 
     it('instance take over', async function () {
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(10000);
+
         const communicationManager = createCommunicationManager();
         const generatedPairingInformation = await sendToBob(
             FUNCTION.generateTaveOverPairingInformation
@@ -144,14 +150,16 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
             )
         ]);
 
-        communicationManager.closeConnection();
+        await communicationManager.sendEncryptedMessage('Hello world!', true, false);
 
-        expect(true).to.be.an('boolean');
+        communicationManager.closeConnection();
     });
 
     after(async () => {
+        await deleteTestDB(CONFIGURATION.alice.instanceOptions.directory);
         await sendToBob(FUNCTION.closeAllConnections);
         closeInstance();
+        BobsProcess.disconnect();
         CommunicationServer.stop();
     });
 });
