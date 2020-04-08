@@ -78,7 +78,8 @@ export interface CommunicationAPI {
     ) => Promise<WebsocketPromisifierAPI>;
     authenticateInstanceWithExchangingPublicKeys: (
         encryptedAuthenticationTagString: string,
-        otherInstanceKeysObject: string
+        otherInstanceKeysObject: string,
+        invited: boolean
     ) => Promise<string>;
     authenticateInstanceWithoutExchangingPublicKeys: (encryptedAuthenticationTag: string) => string;
     storeOtherPersonKeys: (encryptedPersonKeyObject: string) => Promise<string>;
@@ -89,7 +90,7 @@ export interface CommunicationAPI {
         encryptedMessage: string
     ) => Promise<unknown>;
     storePSK: (saltString: string, encryptedEmail: string) => Promise<string>;
-    firtsAuthentication: () => Promise<unknown>;
+    firtsAuthentication: (invited: boolean) => Promise<unknown>;
     nextAuthentication: (authenticatedContact: AuthenticatedContact) => Promise<unknown>;
     exchangePersonKeys: () => Promise<unknown>;
     sendSymmetricKey: () => Promise<unknown>;
@@ -133,7 +134,8 @@ export function communicationCreator(): CommunicationAPI {
     let authenticatedContact: AuthenticatedContact = {
         type: 'AuthenticatedContact',
         instanceIdHash: '' as SHA256IdHash<Instance>,
-        personIdHash: '' as SHA256IdHash<Person>
+        personIdHash: '' as SHA256IdHash<Person>,
+        invited: true
     };
 
     // eslint-disable-next-line func-style
@@ -293,14 +295,17 @@ export function communicationCreator(): CommunicationAPI {
      * authenticated partner's instance.
      * @param {string} encryptedAuthenticationTagString
      * @param {string} otherInstanceKeysObject
+     * @param {boolean} invited
      * @returns {Promise<string>}
      */
     async function authenticateInstanceWithExchangingPublicKeys(
         encryptedAuthenticationTagString: string,
-        otherInstanceKeysObject: string
+        otherInstanceKeysObject: string,
+        invited: boolean
     ): Promise<string> {
         const otherInstanceKeys = JSON.parse(otherInstanceKeysObject) as Keys;
         authenticatedContact.instanceIdHash = otherInstanceKeys.owner as SHA256IdHash<Instance>;
+        authenticatedContact.invited = invited;
         pairingInformationObject.publicKeyRemote = otherInstanceKeys.publicKey;
 
         const encryptedAuthenticationTag = toByteArray(encryptedAuthenticationTagString);
@@ -567,9 +572,10 @@ export function communicationCreator(): CommunicationAPI {
 
     /**
      * Sends the authentication message for exchanging instances public keys.
+     * @param {boolean} invited
      * @returns {Promise<void>}
      */
-    async function firtsAuthentication(): Promise<unknown> {
+    async function firtsAuthentication(invited: boolean): Promise<unknown> {
         const thisInstanceIdHash = getInstanceIdHash();
 
         if (!thisInstanceIdHash) {
@@ -587,7 +593,8 @@ export function communicationCreator(): CommunicationAPI {
         return await webSocketObject.send(
             MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
             fromByteArray(encryptedAuthenticationTag),
-            JSON.stringify(thisInstanceKeys)
+            JSON.stringify(thisInstanceKeys),
+            invited
         );
     }
 

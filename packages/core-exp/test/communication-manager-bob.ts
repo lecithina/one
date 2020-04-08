@@ -91,8 +91,7 @@ async function connectForTakeOver(): Promise<void> {
 async function connectNextTime(): Promise<void> {
     await nextCommunicationManager.connectNextTime(
         CONFIGURATION.commServerUrl,
-        authenticatedContact,
-        false
+        authenticatedContact
     );
 }
 

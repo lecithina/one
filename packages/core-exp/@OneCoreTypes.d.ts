@@ -1188,5 +1188,6 @@ declare module '@OneCoreTypes' {
         type: 'AuthenticatedContact';
         instanceIdHash: SHA256IdHash<Instance>;
         personIdHash: SHA256IdHash<Person>;
+        invited: boolean;
     }
 }

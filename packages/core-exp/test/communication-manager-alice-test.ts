@@ -112,11 +112,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         // connect Alice and Bob to web socket server
         await Promise.all([
             sendToBob(FUNCTION.connectNextTime),
-            communicationManager.connectNextTime(
-                CONFIGURATION.commServerUrl,
-                authenticatedContact,
-                true
-            )
+            communicationManager.connectNextTime(CONFIGURATION.commServerUrl, authenticatedContact)
         ]);
 
         await communicationManager.sendEncryptedMessage('Hello world!', true, true);
