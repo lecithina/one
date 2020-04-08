@@ -43,10 +43,7 @@ const CommunicationServer = isBrowser ? undefined : require(commServerModule);
 start({types: ['error']});
 
 // Unique ID for the comm.server group in case the comm.server is used by more than one instance
-const UUID =
-    Math.random()
-        .toString(36)
-        .substring(2) + new Date().getTime().toString(36);
+const UUID = Math.random().toString(36).substring(2) + new Date().getTime().toString(36);
 
 // Produce text and binary files for the websocket-stream tests
 const moduleCodeForWsTestFileCreation =
@@ -54,7 +51,7 @@ const moduleCodeForWsTestFileCreation =
 'use strict;'
 
 module.exports.createObjects = ` +
-    async function(WriteStorage: WriteStorageApi) {
+    async function (WriteStorage: WriteStorageApi) {
         const clobResult /** FileCreation*/ = await WriteStorage.storeUTF8Clob(
             `
 5.3 Somatosensory Neurons have Receptive Fields
@@ -81,7 +78,7 @@ receptive fields are required.
 
         const blobStream = WriteStorage.createFileWriteStream();
 
-        blobStream.promise.catch(err => console.log(err));
+        blobStream.promise.catch((err) => console.log(err));
 
         for (let i = 0; i < 16; i++) {
             const uint8Array = new Uint8Array(64 * 1002); // ca. 1 MB - but not exactly
@@ -189,13 +186,13 @@ describe('WebSocket promisifier and Streams tests', () => {
         await Promise.all([
             WS1.connect(commServerUrl, connectionPartnerPubKey, 3000),
             WS2.connect(commServerUrl, connectionPartnerPubKey, 3000)
-        ]).catch(err => {
+        ]).catch((err) => {
             console.log('\nMake sure the communication server is running at localhost:8000\n');
             console.log(err);
             throw err;
         });
 
-        WS1.promise.catch(err => {
+        WS1.promise.catch((err) => {
             console.log(
                 'Client #1 unexpected early close event:',
                 err.code,
@@ -203,7 +200,7 @@ describe('WebSocket promisifier and Streams tests', () => {
             );
         });
 
-        WS2.promise.catch(err => {
+        WS2.promise.catch((err) => {
             console.log(
                 'Client #2 unexpected early close event:',
                 err.code,
@@ -317,7 +314,7 @@ describe('WebSocket promisifier and Streams tests', () => {
         expect(result).to.equal(undefined);
     });
 
-    it('should pass a load test with lots of parallel requests and streams', async function() {
+    it('should pass a load test with lots of parallel requests and streams', async function () {
         // eslint-disable-next-line no-invalid-this
         this.timeout(42000);
 
@@ -331,21 +328,21 @@ describe('WebSocket promisifier and Streams tests', () => {
                 WS1.send(
                     MESSAGE_TYPES.GET_OBJECT,
                     getHashFromResult(fileCreationResult.obj.blob)
-                ).catch(err => err)
+                ).catch((err) => err)
             );
             fileStreams.push(
                 WS1.send(
                     MESSAGE_TYPES.GET_OBJECT,
                     getHashFromResult(fileCreationResult.obj.blob),
                     'base64'
-                ).catch(err => err)
+                ).catch((err) => err)
             );
-            maths.push(WS1.send(MESSAGE_TYPES.DO_MATH, i).catch(err => err));
+            maths.push(WS1.send(MESSAGE_TYPES.DO_MATH, i).catch((err) => err));
         }
 
         const fileStreamResults = await Promise.all(fileStreams);
 
-        fileStreamResults.forEach(result => {
+        fileStreamResults.forEach((result) => {
             expect(result).to.deep.equal({
                 hash: getHashFromResult(fileCreationResult.obj.blob),
                 status: 'exists'
@@ -359,10 +356,10 @@ describe('WebSocket promisifier and Streams tests', () => {
 
         const mathResults = await Promise.all(maths);
 
-        expect(mathResults).to.deep.equal(range(NR_TESTS).map(n => doMath(n)));
+        expect(mathResults).to.deep.equal(range(NR_TESTS).map((n) => doMath(n)));
     });
 
-    it.skip('should pong', async function() {
+    it.skip('should pong', async function () {
         // eslint-disable-next-line no-invalid-this
         this.timeout(80000);
         await WS1.send(MESSAGE_TYPES.WAIT, 60000);
@@ -373,8 +370,14 @@ describe('WebSocket promisifier and Streams tests', () => {
         WS1.close();
         WS2.close();
 
-        const result1 = await WS1.promise.catch(ignore => ({sent: undefined, received: undefined}));
-        const result2 = await WS2.promise.catch(ignore => ({sent: undefined, received: undefined}));
+        const result1 = await WS1.promise.catch((ignore) => ({
+            sent: undefined,
+            received: undefined
+        }));
+        const result2 = await WS2.promise.catch((ignore) => ({
+            sent: undefined,
+            received: undefined
+        }));
 
         expect(typeof result1.sent).to.equal('number');
         expect(typeof result1.received).to.equal('number');
@@ -382,7 +385,7 @@ describe('WebSocket promisifier and Streams tests', () => {
         expect(typeof result2.received).to.equal('number');
     });
 
-    it('should apply a connection timeout', async function() {
+    it('should apply a connection timeout', async function () {
         // eslint-disable-next-line no-invalid-this
         this.timeout(4000);
 

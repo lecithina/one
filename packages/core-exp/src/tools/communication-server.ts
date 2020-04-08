@@ -324,7 +324,7 @@ function onConnection(ws: WebSocket): void {
     ws.onmessage = (ev: {data: WebSocket.Data; type: string; target: WebSocket}) => {
         const message = ev.data as any;
 
-        // log(message);
+        log(message);
 
         if (message === 'server') {
             server = ws;
@@ -414,7 +414,7 @@ if (require.main === module) {
     let commServerUrl;
 
     if (process.argv.includes('-url')) {
-        commServerUrl = process.argv[process.argv.findIndex(arg => arg.startsWith('-url')) + 1];
+        commServerUrl = process.argv[process.argv.findIndex((arg) => arg.startsWith('-url')) + 1];
     } else {
         commServerUrl = defaultServerUrl;
     }

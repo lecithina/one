@@ -190,9 +190,13 @@ export async function initInstance({
 
     await loadInstanceKeys(secret, instanceIdHash);
 
-    (await Promise.all((instance.obj.recipe || []).map(hash => getObjectWithType(hash, 'Recipe'))))
-        .filter(recipe => !hasRecipe(recipe.name))
-        .map(recipe => addRecipeToRuntime(recipe));
+    (
+        await Promise.all(
+            (instance.obj.recipe || []).map((hash) => getObjectWithType(hash, 'Recipe'))
+        )
+    )
+        .filter((recipe) => !hasRecipe(recipe.name))
+        .map((recipe) => addRecipeToRuntime(recipe));
 
     instance.obj.enabledReverseMapTypes.forEach((props, type) => addEnabledRvMapType(type, props));
 
@@ -270,7 +274,7 @@ export async function registerRecipes(
 ): Promise<PlanReturnTypeSingle<'@one/instance-updater'>> {
     // Add the recipes (if any) to the runtime so that they are available in this runtime.
     // This will throw an error if there is a problem with a Recipe object.
-    recipes.filter(recipe => !hasRecipe(recipe.name)).forEach(addRecipeToRuntime);
+    recipes.filter((recipe) => !hasRecipe(recipe.name)).forEach(addRecipeToRuntime);
 
     // If we are given a storage write API object from a running Plan we will use its Plan
     // function instead of the global one, so that the Plan executed to update the instance
@@ -300,7 +304,7 @@ export async function registerRecipes(
 export function closeInstance(): void {
     // Core recipes that must not be deleted are skipped (removeRecipeFromRuntime() returns
     // false), return values (boolean, indicating recipe removal/failure) are ignored
-    getKnownTypes().forEach(type => removeRecipeFromRuntime(type));
+    getKnownTypes().forEach((type) => removeRecipeFromRuntime(type));
     instanceName = undefined;
     instanceIdHash = undefined;
     clearRvMapTypes();
