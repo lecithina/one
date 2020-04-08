@@ -630,6 +630,10 @@ export const CORE_RECIPES: readonly Recipe[] = [
             {
                 itemprop: 'personIdHash',
                 referenceToId: new Set(['Person'])
+            },
+            {
+                itemprop: 'invited',
+                valueType: 'boolean'
             }
         ]
     }

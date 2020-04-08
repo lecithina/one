@@ -63,7 +63,7 @@ async function connectForTakeOver() {
 }
 
 async function connectNextTime() {
-  await nextCommunicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact, false);
+  await nextCommunicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact);
 }
 
 async function closeAllConnections() {

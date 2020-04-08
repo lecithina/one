@@ -34,11 +34,7 @@ export interface CommunicationManagerAPI {
         pairingInformation: PairingInformation,
         invited: boolean
     ) => Promise<AuthenticatedContact | undefined>;
-    connectNextTime: (
-        url: string,
-        authenticatedContact: AuthenticatedContact,
-        invited: boolean
-    ) => Promise<void>;
+    connectNextTime: (url: string, authenticatedContact: AuthenticatedContact) => Promise<void>;
     sendEncryptedMessage: (message: string, encrypted?: boolean, signed?: boolean) => Promise<void>;
     closeConnection: () => void;
     getWebSocketPromisifier: () => WebsocketPromisifierAPI;
@@ -181,13 +177,13 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         );
 
         if (invited) {
-            authenticationResponse = await communicationAPI.firtsAuthentication();
+            authenticationResponse = await communicationAPI.firtsAuthentication(invited);
             await communicationAPI.otherInstanceKeysStored;
             // when the authentication is successfully, the authentication service is being
             // removed and the exchange of the person keys service is being registered
         } else {
             await communicationAPI.otherInstanceKeysStored;
-            authenticationResponse = await communicationAPI.firtsAuthentication();
+            authenticationResponse = await communicationAPI.firtsAuthentication(invited);
         }
 
         if (authenticationResponse) {
@@ -236,13 +232,11 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      * connection function is enough for the future connection of the two partners.
      * @param {string} url
      * @param {AuthenticatedContact} authenticatedContact
-     * @param {boolean} invited
      * @returns {Promise<void>}
      */
     async function connectNextTime(
         url: string,
-        authenticatedContact: AuthenticatedContact,
-        invited: boolean
+        authenticatedContact: AuthenticatedContact
     ): Promise<void> {
         if (!communicationAPI) {
             communicationAPI = communicationCreator();
@@ -288,7 +282,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                 0,
                 MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS
             );
-            await exchangeSymmetricKeyService(invited);
+            await exchangeSymmetricKeyService(authenticatedContact.invited);
         }
     }
 
