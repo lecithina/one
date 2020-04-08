@@ -624,8 +624,8 @@ export const CORE_RECIPES: readonly Recipe[] = [
         name: 'AuthenticatedContact',
         rule: [
             {
-                itemprop: 'instanceIdHash',
-                referenceToId: new Set(['Instance'])
+                itemprop: 'instanceKeysHash',
+                referenceToObj: new Set(['Keys'])
             },
             {
                 itemprop: 'personIdHash',
