@@ -116,14 +116,14 @@ export async function createObjects(
     // ----------------------------------------------------
 
     const recipeResults = await Promise.all(
-        initialRecipes.map(recipe => WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)))
+        initialRecipes.map((recipe) => WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)))
     );
 
     const instance = await WriteStorage.storeVersionedObject({
         type: 'Instance',
         name,
         owner: owner.idHash,
-        recipe: recipeResults.map(r => r.hash),
+        recipe: recipeResults.map((r) => r.hash),
         module: [],
         enabledReverseMapTypes: initiallyEnabledReverseMapTypes
     } as Instance);
