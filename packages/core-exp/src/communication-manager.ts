@@ -246,7 +246,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         // contact object and my personal information which is accessed directly in the
         // communication creator
         const pairingInformation = await communicationAPI.generateNextPairingInformation(
-            authenticatedContact.instanceIdHash
+            authenticatedContact.instanceKeysHash
         );
 
         websocketPromisifierAPI = await communicationAPI.connect(url, pairingInformation);

@@ -1186,7 +1186,7 @@ declare module '@OneCoreTypes' {
 
     export interface AuthenticatedContact {
         type: 'AuthenticatedContact';
-        instanceIdHash: SHA256IdHash<Instance>;
+        instanceKeysHash: SHA256Hash<Keys>;
         personIdHash: SHA256IdHash<Person>;
         invited: boolean;
     }

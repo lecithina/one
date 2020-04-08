@@ -87,6 +87,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
       authenticatedContact = connectResponse[1];
     }
 
+    await communicationManager.sendEncryptedMessage('Hello world!', true, true);
     communicationManager.closeConnection();
     (0, _chai.expect)(authenticatedContact).to.not.be.an('undefined');
   });
@@ -105,8 +106,21 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
     generatedPairingInformation.publicKeyLocal = generatedPairingInformation.publicKeyRemote;
     generatedPairingInformation.publicKeyRemote = bobPubKey;
     communicationManager.setPassword(_communication_manager_common.CONFIGURATION.alice.instanceOptions.secret);
-    await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectForTakeOver), communicationManager.connectFirstTime(_communication_manager_common.CONFIGURATION.commServerUrl, generatedPairingInformation, true)]);
+    const connectResponse = await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectForTakeOver), communicationManager.connectFirstTime(_communication_manager_common.CONFIGURATION.commServerUrl, generatedPairingInformation, true)]);
+
+    if (connectResponse[1]) {
+      authenticatedContact = connectResponse[1];
+    }
+
     await communicationManager.sendEncryptedMessage('Hello world!', true, false);
+    communicationManager.closeConnection();
+  });
+  it('instance take over connect next time', async function () {
+    this.timeout(10000);
+    console.log('AC:', authenticatedContact);
+    const communicationManager = (0, _communicationManager.createCommunicationManager)();
+    await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectNextTime), communicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact)]);
+    await communicationManager.sendEncryptedMessage('Hello world!', false, false);
     communicationManager.closeConnection();
   });
   after(async () => {

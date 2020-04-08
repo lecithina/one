@@ -1,4 +1,4 @@
-import {AuthenticatedContact, Instance, Keys, Person, SHA256IdHash} from '@OneCoreTypes';
+import {AuthenticatedContact, Keys, Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {fromByteArray, toByteArray} from 'base64-js';
 import {randomBytes, secretbox, sign} from 'tweetnacl';
 import {createError} from './errors';
@@ -15,7 +15,13 @@ import {
 } from './instance-crypto';
 import {createMessageBus} from './message-bus';
 import {getAllValues} from './reverse-map-query';
-import {FileCreationStatus, getObjectByIdHash, getObjectWithType, WriteStorageApi} from './storage';
+import {
+    FileCreationStatus,
+    getObject,
+    getObjectByIdHash,
+    getObjectWithType,
+    WriteStorageApi
+} from './storage';
 import {storeUnversionedObject} from './storage-unversioned-objects';
 import {scrypt, deriveBinaryKey} from './system/crypto-scrypt';
 import {createRandomString} from './system/crypto-helpers';
@@ -70,7 +76,7 @@ export interface PairingInformation {
 export interface CommunicationAPI {
     generateFirstPairingInformation: (takeOver: boolean) => Promise<PairingInformation>;
     generateNextPairingInformation: (
-        partnerInstanceIdHash: SHA256IdHash<Instance>
+        partnerInstanceKeysHash: SHA256Hash<Keys>
     ) => Promise<PairingInformation>;
     connect: (
         url: string,
@@ -133,7 +139,7 @@ export function communicationCreator(): CommunicationAPI {
 
     let authenticatedContact: AuthenticatedContact = {
         type: 'AuthenticatedContact',
-        instanceIdHash: '' as SHA256IdHash<Instance>,
+        instanceKeysHash: '' as SHA256Hash<Keys>,
         personIdHash: '' as SHA256IdHash<Person>,
         invited: true
     };
@@ -194,19 +200,15 @@ export function communicationCreator(): CommunicationAPI {
     /**
      * Generates the pairing information for the next connection, when the instances already know
      * the public key of the instance with who they want to communicate.
-     * @param {SHA256IdHash<Person>} partnerInstanceIdHash
+     * @param {SHA256Hash<Keys>} partnerInstanceKeysHash
      * @returns {Promise<PairingInformation>}
      */
     async function generateNextPairingInformation(
-        partnerInstanceIdHash: SHA256IdHash<Instance>
+        partnerInstanceKeysHash: SHA256Hash<Keys>
     ): Promise<PairingInformation> {
-        authenticatedContact.instanceIdHash = partnerInstanceIdHash;
+        authenticatedContact.instanceKeysHash = partnerInstanceKeysHash;
 
-        const partnerInstanceKeyLink = await getAllValues(partnerInstanceIdHash, true, 'Keys');
-        const partnerInstanceKeys = await getObjectWithType(
-            partnerInstanceKeyLink[0].toHash,
-            'Keys'
-        );
+        const partnerInstanceKeys = await getObject(authenticatedContact.instanceKeysHash);
         const pairingInformation = {
             authenticationTag: await createRandomString(),
             publicKeyRemote: partnerInstanceKeys.publicKey,
@@ -304,7 +306,6 @@ export function communicationCreator(): CommunicationAPI {
         invited: boolean
     ): Promise<string> {
         const otherInstanceKeys = JSON.parse(otherInstanceKeysObject) as Keys;
-        authenticatedContact.instanceIdHash = otherInstanceKeys.owner as SHA256IdHash<Instance>;
         authenticatedContact.invited = invited;
         pairingInformationObject.publicKeyRemote = otherInstanceKeys.publicKey;
 
@@ -324,7 +325,10 @@ export function communicationCreator(): CommunicationAPI {
             MessageBus.send('log', 'Other instance pub key stored.');
 
             if (otherInstanceKeys) {
-                await minimalWritestorageApiObj.storeUnversionedObject(otherInstanceKeys);
+                const keysObj = await minimalWritestorageApiObj.storeUnversionedObject(
+                    otherInstanceKeys
+                );
+                authenticatedContact.instanceKeysHash = keysObj.hash;
 
                 otherInstanceKeysResolveFn();
             }
