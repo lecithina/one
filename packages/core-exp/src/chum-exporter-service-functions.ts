@@ -48,7 +48,6 @@ import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {ensureValidTypeName} from './object-recipes';
 import {SimpleReadStream} from './storage-base-common';
-import {getObjectByIdHash} from './storage-versioned-objects';
 import {readUTF8TextFile} from './system/storage-base';
 import {createFileReadStream} from './system/storage-streams';
 import {NeverFailAsyncErrorWrappedFn} from './util/function';
@@ -75,6 +74,7 @@ export function createAuthenticateFn(
     onAuthenticated: (personIdHash: SHA256IdHash<Person>) => void
 ): AuthenticateFn {
     // Expecting SHA256IdHash (Person ID hash), Base64 encoded TweetNaCl box
+    // eslint-disable-next-line @typescript-eslint/require-await
     return async function AuthenticateFn(data, secret) {
         // RECEIVES NETWORK DATA
         // No need to check "passwordHash" because we compare it to the secret
