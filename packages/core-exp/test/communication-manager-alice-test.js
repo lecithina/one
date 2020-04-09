@@ -24,7 +24,7 @@ Logger.start({
   includeInstanceName: true
 });
 const MessageBus = (0, _messageBus.createMessageBus)('communication-manager-alice-test');
-describe('Establish a connection between Alice and Bob using web sockets.', function () {
+describe('Establish a connection between Alice and Bob using web sockets.', () => {
   let BobsProcess;
   const requests = new Map();
   let requestId = 0;
@@ -74,7 +74,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
     await (0, _instance.initInstance)(_communication_manager_common.CONFIGURATION.alice.instanceOptions);
     await sendToBob(_communication_manager_common.FUNCTION.init);
   });
-  it('connect and authenticate when the public keys need to be exchanged', async function () {
+  it('connect and authenticate when the public keys need to be exchanged', async function test2() {
     this.timeout(10000);
     const communicationManager = (0, _communicationManager.createCommunicationManager)();
     const generatedPairingInformation = await sendToBob(_communication_manager_common.FUNCTION.generateFirstPairingInformation);
@@ -91,14 +91,14 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
     communicationManager.closeConnection();
     (0, _chai.expect)(authenticatedContact).to.not.be.an('undefined');
   });
-  it('connect and authenticate when the public keys are already exchanged', async function () {
+  it('connect and authenticate when the public keys are already exchanged', async function test3() {
     this.timeout(10000);
     const communicationManager = (0, _communicationManager.createCommunicationManager)();
     await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectNextTime), communicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact)]);
     await communicationManager.sendEncryptedMessage('Hello world!', true, true);
     communicationManager.closeConnection();
   });
-  it('instance take over', async function () {
+  it('instance take over', async function test4() {
     this.timeout(10000);
     const communicationManager = (0, _communicationManager.createCommunicationManager)();
     const generatedPairingInformation = await sendToBob(_communication_manager_common.FUNCTION.generateTaveOverPairingInformation);

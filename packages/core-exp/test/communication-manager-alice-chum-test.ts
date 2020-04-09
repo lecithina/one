@@ -19,7 +19,7 @@ Logger.start({includeInstanceName: true});
 
 const MessageBus = createMessageBus('communication-manager-alice-chum-test');
 
-describe('Establish a connection between Alice and Bob using and start chums.', function () {
+describe('Establish a connection between Alice and Bob using and start chums.', () => {
     let BobsProcess: ChildProcess;
 
     const requests: Map<number, [Function, Function]> = new Map();
@@ -71,7 +71,7 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
         await sendToBob(FUNCTION.init);
     });
 
-    it('connect and authenticate when the public keys need to be exchanged', async function () {
+    it('connect and authenticate when the public keys need to be exchanged', async function test() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
@@ -136,7 +136,7 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
         const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
 
         // eslint-disable-next-line no-console
-        bobPromise.catch((e) => console.log('BOB:', e));
+        bobPromise.catch(e => console.log('BOB:', e));
 
         const alicePromise = createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},

@@ -15,7 +15,7 @@ Logger.start({includeInstanceName: true});
 
 const MessageBus = createMessageBus('communication-manager-alice-test');
 
-describe('Establish a connection between Alice and Bob using web sockets.', function () {
+describe('Establish a connection between Alice and Bob using web sockets.', () => {
     let BobsProcess: ChildProcess;
 
     const requests: Map<number, [Function, Function]> = new Map();
@@ -69,7 +69,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         await sendToBob(FUNCTION.init);
     });
 
-    it('connect and authenticate when the public keys need to be exchanged', async function () {
+    it('connect and authenticate when the public keys need to be exchanged', async function test2() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
@@ -105,7 +105,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         expect(authenticatedContact).to.not.be.an('undefined');
     });
 
-    it('connect and authenticate when the public keys are already exchanged', async function () {
+    it('connect and authenticate when the public keys are already exchanged', async function test3() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
@@ -122,7 +122,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', func
         communicationManager.closeConnection();
     });
 
-    it('instance take over', async function () {
+    it('instance take over', async function test4() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
