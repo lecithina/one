@@ -420,7 +420,7 @@ if (require.main === module) {
     let commServerUrl;
 
     if (process.argv.includes('-url')) {
-        commServerUrl = process.argv[process.argv.findIndex((arg) => arg.startsWith('-url')) + 1];
+        commServerUrl = process.argv[process.argv.findIndex(arg => arg.startsWith('-url')) + 1];
     } else {
         commServerUrl = defaultServerUrl;
     }

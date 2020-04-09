@@ -34,7 +34,7 @@ import {BINARY, hasRecipe, UTF8} from './object-recipes';
 import {WriteStorageApi} from './storage';
 import {exists} from './system/storage-base';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
-import {createTrackingPromise, serializeWithType} from './util/promise';
+import {createTrackingPromise, serializeWithType, wait} from './util/promise';
 import {ensureArrayOfSHA256Hash, isHash} from './util/type-checks';
 import {isNumber, isObject, isString} from './util/type-checks-basic';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
@@ -236,6 +236,7 @@ export async function createChumImporter({
         `SENT: Authenticate as ${personForAuthAtRemote} with ${secretForAuthAtRemote}`
     );
 
+    await wait(1000);
     // This throws an error if authentication fails (we don't get an exact reason)
     await RequestFunctions.sendAuthenticationRequest(personForAuthAtRemote, secretForAuthAtRemote);
 
