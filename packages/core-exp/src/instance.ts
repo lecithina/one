@@ -55,7 +55,7 @@ export interface InstanceOptions {
     initiallyEnabledReverseMapTypes?: Map<OneObjectTypeNames, null | Set<string>>;
 }
 
-import {Instance, OneObjectTypeNames, Recipe, SHA256IdHash} from '@OneCoreTypes';
+import {Instance, OneObjectTypeNames, Person, Recipe, SHA256IdHash} from '@OneCoreTypes';
 
 import {createError} from './errors';
 import {authenticateOwner, loadInstanceKeys} from './instance-crypto';
@@ -84,13 +84,14 @@ const MessageBus = createMessageBus('instance');
 
 let instanceName: undefined | string;
 let instanceIdHash: undefined | SHA256IdHash<Instance>;
+let instanceOwnerIdHash: undefined | SHA256IdHash<Person>;
 
 /**
  * @static
  * @returns {string|undefined} Returns the `name`property of the {@link Instance} object of the
  * currently active instance, or `undefined` if the instance has not been initialized yet
  */
-export function getInstanceName(): void | string {
+export function getInstanceName(): undefined | string {
     return instanceName;
 }
 
@@ -98,8 +99,16 @@ export function getInstanceName(): void | string {
  * @static
  * @returns {SHA256IdHash<Instance>|undefined} Returns the ID hash of the instance
  */
-export function getInstanceIdHash(): void | SHA256IdHash<Instance> {
+export function getInstanceIdHash(): undefined | SHA256IdHash<Instance> {
     return instanceIdHash;
+}
+
+/**
+ * @static
+ * @returns {void | SHA256IdHash<Person>} Returns the ID hash of the instance owner person object
+ */
+export function getInstanceOwnerIdHash(): undefined | SHA256IdHash<Person> {
+    return instanceOwnerIdHash;
 }
 
 /**
@@ -190,17 +199,14 @@ export async function initInstance({
 
     await loadInstanceKeys(secret, instanceIdHash);
 
-    (
-        await Promise.all(
-            (instance.obj.recipe || []).map((hash) => getObjectWithType(hash, 'Recipe'))
-        )
-    )
-        .filter((recipe) => !hasRecipe(recipe.name))
-        .map((recipe) => addRecipeToRuntime(recipe));
+    (await Promise.all((instance.obj.recipe || []).map(hash => getObjectWithType(hash, 'Recipe'))))
+        .filter(recipe => !hasRecipe(recipe.name))
+        .map(recipe => addRecipeToRuntime(recipe));
 
     instance.obj.enabledReverseMapTypes.forEach((props, type) => addEnabledRvMapType(type, props));
 
     instanceName = name;
+    instanceOwnerIdHash = instance.obj.owner;
 
     return instance.obj;
 }
@@ -274,7 +280,7 @@ export async function registerRecipes(
 ): Promise<PlanReturnTypeSingle<'@one/instance-updater'>> {
     // Add the recipes (if any) to the runtime so that they are available in this runtime.
     // This will throw an error if there is a problem with a Recipe object.
-    recipes.filter((recipe) => !hasRecipe(recipe.name)).forEach(addRecipeToRuntime);
+    recipes.filter(recipe => !hasRecipe(recipe.name)).forEach(addRecipeToRuntime);
 
     // If we are given a storage write API object from a running Plan we will use its Plan
     // function instead of the global one, so that the Plan executed to update the instance
@@ -304,7 +310,7 @@ export async function registerRecipes(
 export function closeInstance(): void {
     // Core recipes that must not be deleted are skipped (removeRecipeFromRuntime() returns
     // false), return values (boolean, indicating recipe removal/failure) are ignored
-    getKnownTypes().forEach((type) => removeRecipeFromRuntime(type));
+    getKnownTypes().forEach(type => removeRecipeFromRuntime(type));
     instanceName = undefined;
     instanceIdHash = undefined;
     clearRvMapTypes();
