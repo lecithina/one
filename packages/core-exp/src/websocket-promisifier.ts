@@ -64,6 +64,8 @@ export interface WebsocketPromisifierAPI {
     send: (type: number, ...args: readonly unknown[]) => Promise<unknown>;
     close: () => void;
     stats: Readonly<WebsocketStatistics>;
+    localPersonIdHash?: SHA256IdHash<Person>;
+    remotePersonIdHash?: SHA256IdHash<Person>;
 }
 
 /**
@@ -155,7 +157,7 @@ export type WebsocketError = Error & {
  */
 export type FindServiceByChannelAndId = (channel: number, id: number) => void | AnyFunction;
 
-import {AnyFunction, WebsocketStatistics} from '@OneCoreTypes';
+import {AnyFunction, Person, SHA256IdHash, WebsocketStatistics} from '@OneCoreTypes';
 import {getPublicInstanceEncryptionKeyAsBase64} from './instance-crypto';
 import {createMessageBus} from './message-bus';
 import {WriteStorageApi} from './storage';
