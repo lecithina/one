@@ -130,7 +130,7 @@ export function communicationCreator(): CommunicationAPI {
 
     const isValidFor = 60000; // 1 minute
 
-    let webSocketObject: WebsocketPromisifierAPI;
+    let websocketPromisifierAPI: WebsocketPromisifierAPI;
     let pairingInformationObject: PairingInformation;
 
     let minimalWritestorageApiObj: WriteStorageApi;
@@ -274,17 +274,17 @@ export function communicationCreator(): CommunicationAPI {
             storeUnversionedObject
         } as WriteStorageApi;
 
-        webSocketObject = createWebsocketPromisifier(minimalWritestorageApiObj);
+        websocketPromisifierAPI = createWebsocketPromisifier(minimalWritestorageApiObj);
 
         // send just partner public key because in web socket connect function is being taken my
         // public key and with both keys is being open the connection
-        await webSocketObject.connect(
+        await websocketPromisifierAPI.connect(
             url,
             pairingInformation.publicKeyRemote,
             120000,
             pairingInformation.publicKeyLocal
         );
-        return webSocketObject;
+        return websocketPromisifierAPI;
     }
 
     /**
@@ -594,7 +594,7 @@ export function communicationCreator(): CommunicationAPI {
             toByteArray(pairingInformationObject.authenticationTag)
         );
 
-        return await webSocketObject.send(
+        return await websocketPromisifierAPI.send(
             MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
             fromByteArray(encryptedAuthenticationTag),
             JSON.stringify(thisInstanceKeys),
@@ -617,7 +617,7 @@ export function communicationCreator(): CommunicationAPI {
         );
 
         authenticatedContact = availableAuthenticatedContact;
-        return await webSocketObject.send(
+        return await websocketPromisifierAPI.send(
             MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS,
             fromByteArray(encryptedAuthenticationTag)
         );
@@ -645,7 +645,7 @@ export function communicationCreator(): CommunicationAPI {
                 stringToUint8Array(JSON.stringify(thisPersonKeys))
             )
         );
-        return await webSocketObject.send(
+        return await websocketPromisifierAPI.send(
             MESSAGE_TYPES.EXCHANGE_PERSON_KEYS,
             encryptedPersonKeyObject
         );
@@ -667,7 +667,7 @@ export function communicationCreator(): CommunicationAPI {
             )
         );
 
-        return await webSocketObject.send(
+        return await websocketPromisifierAPI.send(
             MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY,
             encryptedSymmetricKey,
             pairingInformationObject.publicKeyRemote
@@ -700,7 +700,7 @@ export function communicationCreator(): CommunicationAPI {
             messageAsUint8Array = createSignature(messageAsUint8Array);
         }
 
-        return await webSocketObject.send(
+        return await websocketPromisifierAPI.send(
             MESSAGE_TYPES.SEND_MESSAGE,
             encrypted,
             signed,
@@ -712,8 +712,8 @@ export function communicationCreator(): CommunicationAPI {
      * Closes the connection to the websocket server.
      */
     function closeConnection(): void {
-        if (webSocketObject) {
-            webSocketObject.close();
+        if (websocketPromisifierAPI) {
+            websocketPromisifierAPI.close();
         }
     }
 
@@ -757,7 +757,7 @@ export function communicationCreator(): CommunicationAPI {
 
         const encryptedEmail = encryptWithSymmetricKey(preSharedKey, thisPerson.obj.email);
 
-        return await webSocketObject.send(
+        return await websocketPromisifierAPI.send(
             MESSAGE_TYPES.VERIFY_PRE_SHARED_KEYS,
             generatedSaltString,
             fromByteArray(encryptedEmail)
@@ -835,7 +835,7 @@ export function communicationCreator(): CommunicationAPI {
             privateSignKey: fromByteArray(encryptedPrivateSignKey)
         };
 
-        return await webSocketObject.send(
+        return await websocketPromisifierAPI.send(
             MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR,
             JSON.stringify(personKeyPairs)
         );
