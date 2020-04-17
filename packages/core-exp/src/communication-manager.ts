@@ -11,13 +11,15 @@
  *
  * @module
  */
-import {AuthenticatedContact} from '@OneCoreTypes';
+import {AuthenticatedContact, Instance, Person, SHA256IdHash} from '@OneCoreTypes';
 import {
     CommunicationAPI,
     communicationCreator,
     PairingInformation,
     MESSAGE_TYPES
 } from './communication-creator';
+import {getInstanceIdHash} from './instance';
+import {getObjectByIdHash} from './storage';
 import {createRethrowingAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise} from './util/promise';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
@@ -39,6 +41,13 @@ export interface CommunicationManagerAPI {
     closeConnection: () => void;
     getWebSocketPromisifier: () => WebsocketPromisifierAPI;
     setPassword: (password: string) => void;
+}
+
+async function getInstanceOwnerIdHash(): Promise<SHA256IdHash<Person>> {
+    // we never would get to this point if the instance idHash isn't set
+    const instanceIdHash = getInstanceIdHash() as SHA256IdHash<Instance>;
+
+    return (await getObjectByIdHash(instanceIdHash)).obj.owner;
 }
 
 /**
@@ -186,14 +195,22 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             authenticationResponse = await communicationAPI.firtsAuthentication(invited);
         }
 
+        let authenticatedContact;
+
         if (authenticationResponse) {
             websocketPromisifierAPI.removeService(
                 0,
                 MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS
             );
 
+            const ownerIdHash = await getInstanceOwnerIdHash();
+            websocketPromisifierAPI.localPersonIdHash = ownerIdHash;
+
             if (pairingInformation.takeOver) {
                 await exchangeSymmetricKeyService(invited, pairingInformation.takeOver);
+
+                // if takeover remote and local are the same persons
+                websocketPromisifierAPI.remotePersonIdHash = ownerIdHash;
             } else {
                 // Tracks the results of the message service function called by the remote instance.
                 const messageTracker = createTrackingPromise<void>();
@@ -220,10 +237,13 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                     // ad the service for exchanging the symmetric key
                     await exchangeSymmetricKeyService(invited);
                 }
+                authenticatedContact = communicationAPI.getAuthenticatedContact();
+                // set the remote person id hash from the authenticated contact
+                websocketPromisifierAPI.remotePersonIdHash = authenticatedContact.personIdHash;
             }
         }
 
-        return communicationAPI.getAuthenticatedContact();
+        return authenticatedContact;
     }
 
     /**
