@@ -303,6 +303,10 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                 MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS
             );
             await exchangeSymmetricKeyService(authenticatedContact.invited);
+
+            const ownerIdHash = await getInstanceOwnerIdHash();
+            websocketPromisifierAPI.localPersonIdHash = ownerIdHash;
+            websocketPromisifierAPI.remotePersonIdHash = authenticatedContact.personIdHash;
         }
     }
 
