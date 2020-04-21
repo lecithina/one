@@ -49,21 +49,18 @@ export const MESSAGE_TYPES = {
     // Verify if the other person has the keys which I received in STORE_PERSON_KEYS step.
     STORE_PERSON_KEYS: 12,
 
-    // I will authenticate the person keys object sent to the other instance.
-    // AUTHENTICATE_PERSON_KEYS: 13,
-
     // Send the symmetric key.
-    EXCHANGE_SYMMETRIC_KEY: 14,
+    EXCHANGE_SYMMETRIC_KEY: 13,
 
     // Send a message from one instance to the other one.
-    SEND_MESSAGE: 15,
+    SEND_MESSAGE: 14,
 
     // Encrypt with PSK and send the email with the kdfNonce. Decrypt it and generate the PSK
     // using the received kdfNonce. Verify the decrypted email with the current one.
-    VERIFY_PRE_SHARED_KEYS: 16,
+    VERIFY_PRE_SHARED_KEYS: 15,
 
     // sending the person key for other instance to memorise them
-    SHARE_PERSON_KEY_PAIR: 17
+    SHARE_PERSON_KEY_PAIR: 16
 };
 
 // The information needed to establish a connection.
@@ -96,7 +93,6 @@ export interface CommunicationAPI {
     ) => Promise<string>;
     authenticateInstanceWithoutExchangingPublicKeys: (encryptedAuthenticationTag: string) => string;
     verifyOtherPersonKeys: (encryptedPersonKeyObject: string) => Promise<string>;
-    authenticatePersonKeys: (encryptedVerificationString: string) => string;
     storeOtherPersonKeys: (encryptedPersonKeyObject: string) => Promise<string>;
     storeSymmetricKey: (encryptedSymmetricKey: string) => string;
     receivedEncryptedMessage: (
@@ -125,7 +121,6 @@ export interface CommunicationAPI {
         encryptedPrivateKey: string,
         encryptedPrivateSignKey: string
     ) => Promise<void>;
-    sendPersonKeysConfirmation: (verificationString: string) => Promise<unknown>;
 }
 
 /**
@@ -166,7 +161,7 @@ export function communicationCreator(): CommunicationAPI {
 
     // eslint-disable-next-line func-style
     let otherInstancePersonKeysResolveFn = (): void => {
-        // function used for resolving promise when the other instance keys are stored
+        // function used for resolving promise when the other instance person keys are stored
     };
 
     const otherInstancePersonKeysStored = new Promise(resolve => {
@@ -175,7 +170,7 @@ export function communicationCreator(): CommunicationAPI {
 
     // eslint-disable-next-line func-style
     let symmetricKeyExchangedResolveFn = (): void => {
-        // function used for resolving promise when the other instance keys are stored
+        // function used for resolving promise when the symmetric key exchange is done
     };
 
     const symmetricKeyExchanged = new Promise(resolve => {
@@ -184,7 +179,7 @@ export function communicationCreator(): CommunicationAPI {
 
     // eslint-disable-next-line func-style
     let personKeyPairsOverwrittenResolveFn = (): void => {
-        // function used for resolving promise when the other instance keys are stored
+        // function used for resolving promise when the person keys were overwritten (take over)
     };
 
     const personKeyPairsOverwritten = new Promise(resolve => {
@@ -195,7 +190,7 @@ export function communicationCreator(): CommunicationAPI {
     let password: Uint8Array;
 
     let otherInstancePersonKeysObj: Keys;
-    let verifyOtherInstancePersonKeys: string;
+    let verifyOtherInstancePersonKeys: Uint8Array;
 
     /**
      * Generates the pairing information for the first connection, when the instances don't know any
@@ -417,11 +412,14 @@ export function communicationCreator(): CommunicationAPI {
         // keep keys object in memory until the verification is done
         otherInstancePersonKeysObj = JSON.parse(decryptedMessage) as Keys;
 
-        verifyOtherInstancePersonKeys = await createRandomString();
+        // Generate a random string which will be encrypted using the received person
+        // public encryption key and sent to the other instance to verify if indeed the other
+        // instance person keys are the ones that I received.
+        verifyOtherInstancePersonKeys = toByteArray(await createRandomString());
 
         const encryptedResponse = encryptWithInstancePublicKey(
             toByteArray(otherInstancePersonKeysObj.publicKey),
-            toByteArray(verifyOtherInstancePersonKeys)
+            verifyOtherInstancePersonKeys
         );
 
         MessageBus.send('log', 'Other person keys received.');
@@ -430,34 +428,9 @@ export function communicationCreator(): CommunicationAPI {
     }
 
     /**
-     * This function is called when the service AUTHENTICATE_PERSON_KEYS is being found.
-     * @param {string} encryptedVerificationString
-     * @returns {Promise<string>}
-     */
-    function authenticatePersonKeys(encryptedVerificationString: string): string {
-        const encryptedVerificationStringAsUint8Array = toByteArray(encryptedVerificationString);
-        const otherInstancePublicKeyAsUint8Array = toByteArray(
-            pairingInformationObject.publicKeyRemote
-        );
-        // decrypt the verification string
-        const decryptedMessageAsUint8Array = decryptWithPersonPublicKey(
-            otherInstancePublicKeyAsUint8Array,
-            encryptedVerificationStringAsUint8Array
-        );
-
-        const encryptedResponse = encryptWithInstancePublicKey(
-            otherInstancePublicKeyAsUint8Array,
-            decryptedMessageAsUint8Array
-        );
-
-        MessageBus.send('log', 'Authentication of my person keys object done.');
-
-        return fromByteArray(encryptedResponse);
-    }
-
-    /**
      * This function is called when the service STORE_PERSON_KEYS is being found.
-     * After the verification string is being decrypted, the person keys object is stored for
+     * After the verification string is being decrypted, if the decrypted string is the same
+     * with the sent string from the verification step, then the person keys object is stored for
      * future use: the next messages that the instances will exchange will be signed and using
      * the stored person keys object the signature can be verified and ensure that the message
      * comes from the correct person.
@@ -476,25 +449,20 @@ export function communicationCreator(): CommunicationAPI {
         );
         const decryptedMessage = fromByteArray(decryptedMessageAsUint8Array);
 
-        if (
-            decryptedMessageAsUint8Array.toString() ===
-            toByteArray(verifyOtherInstancePersonKeys).toString()
-        ) {
+        // If the decrypted verification string is the same with the one generated in the
+        // previous step (verifyOtherInstancePersonKeys), the the other instance has confirm
+        // that the person keys that I received (otherInstancePersonKeysObj) belong to him.
+        if (decryptedMessageAsUint8Array.toString() === verifyOtherInstancePersonKeys.toString()) {
             await minimalWritestorageApiObj.storeUnversionedObject(otherInstancePersonKeysObj);
-
             authenticatedContact.personIdHash = otherInstancePersonKeysObj.owner as SHA256IdHash<
                 Person
             >;
-
             await minimalWritestorageApiObj.storeUnversionedObject(authenticatedContact);
-
             MessageBus.send('log', 'Other person keys stored.');
-
             otherInstancePersonKeysResolveFn();
 
             return decryptedMessage;
         }
-
         throw createError('STORE-OTHER-PERSON-PUB-KEYS');
     }
 
@@ -717,7 +685,12 @@ export function communicationCreator(): CommunicationAPI {
     }
 
     /**
-     * Send the current Person Keys object to the other instance.
+     * Send the current Person Keys object to the other instance. Using the other instance
+     * public key for encryption. After the keys object is send, an confirmation step is
+     * required: the random generated string received from the other instance is being
+     * decrypted using this instance person encryption key and other instance public key and the
+     * decrypted value is being encrypted for the other instance (using instance public key)
+     * and sent.
      * @returns {Promise<unknown>}
      */
     async function sendThisInstancePersonKeys(): Promise<unknown> {
@@ -729,7 +702,6 @@ export function communicationCreator(): CommunicationAPI {
 
         const thisInstance = await getObjectByIdHash(thisInsanceIdHash);
         const thisPersonIdHash = thisInstance.obj.owner;
-
         const thisPersonKeyLink = await getAllValues(thisPersonIdHash, true, 'Keys');
         const thisPersonKeys = await getObjectWithType(thisPersonKeyLink[0].toHash, 'Keys');
         const encryptedPersonKeyObject = fromByteArray(
@@ -738,19 +710,25 @@ export function communicationCreator(): CommunicationAPI {
                 stringToUint8Array(JSON.stringify(thisPersonKeys))
             )
         );
-        return await websocketPromisifierAPI.send(
+        const verificationString = await websocketPromisifierAPI.send(
             MESSAGE_TYPES.VERIFY_PERSON_KEYS,
             encryptedPersonKeyObject
         );
-    }
-
-    /**
-     * Confirms that the sent person keys object belongs to me.
-     * @param {string} verificationString
-     * @returns {Promise<unknown>}
-     */
-    async function sendPersonKeysConfirmation(verificationString: string): Promise<unknown> {
-        const response = authenticatePersonKeys(verificationString);
+        const encryptedVerificationStringAsUint8Array = toByteArray(verificationString as string);
+        const otherInstancePublicKeyAsUint8Array = toByteArray(
+            pairingInformationObject.publicKeyRemote
+        );
+        // decrypt the verification string
+        const decryptedMessageAsUint8Array = decryptWithPersonPublicKey(
+            otherInstancePublicKeyAsUint8Array,
+            encryptedVerificationStringAsUint8Array
+        );
+        const encryptedResponse = encryptWithInstancePublicKey(
+            otherInstancePublicKeyAsUint8Array,
+            decryptedMessageAsUint8Array
+        );
+        const response = fromByteArray(encryptedResponse);
+        MessageBus.send('log', 'Authentication of my person keys object done.');
 
         return await websocketPromisifierAPI.send(MESSAGE_TYPES.STORE_PERSON_KEYS, response);
     }
@@ -952,7 +930,6 @@ export function communicationCreator(): CommunicationAPI {
         authenticateInstanceWithExchangingPublicKeys,
         authenticateInstanceWithoutExchangingPublicKeys,
         verifyOtherPersonKeys,
-        authenticatePersonKeys,
         storeOtherPersonKeys,
         storeSymmetricKey,
         receivedEncryptedMessage,
@@ -972,7 +949,6 @@ export function communicationCreator(): CommunicationAPI {
         setPassword,
         sendPersonKeyPairs,
         storePersonKeyPairs,
-        personKeyPairsOverwritten,
-        sendPersonKeysConfirmation
+        personKeyPairsOverwritten
     };
 }
