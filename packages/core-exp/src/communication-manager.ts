@@ -218,8 +218,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                 let keysExchangeResponse = false;
 
                 if (invited) {
-                    const verifyKeys = await communicationAPI.sendThisInstancePersonKeys();
-                    await communicationAPI.sendPersonKeysConfirmation(verifyKeys as string);
+                    await communicationAPI.sendThisInstancePersonKeys();
                     websocketPromisifierAPI.addService(
                         0,
                         MESSAGE_TYPES.STORE_PERSON_KEYS,
@@ -245,8 +244,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                     );
                     await communicationAPI.otherInstancePersonKeysStored;
 
-                    const verifyKeys = await communicationAPI.sendThisInstancePersonKeys();
-                    await communicationAPI.sendPersonKeysConfirmation(verifyKeys as string);
+                    await communicationAPI.sendThisInstancePersonKeys();
                     keysExchangeResponse = true;
                 }
 
