@@ -11,10 +11,12 @@ legend
 | PI | Pairing information |
 | pubKey1 | Instance1 public key |
 | privKey1 | Instance1 private key |
-| personPubKeys1 | Instance1 person id hash, person public encryptoin key, person public sign key |
+| personPubKeys1 | Instance1 person id hash, person public encryption key, person public sign key |
+| personPrivKey1 | Instance1 owner person private encryption key|
 | pubKey2 | Instance2 public key |
 | privKey2 | Instance2 private key |
-| personPubKeys2 | Instance2 person id hash, person public encryptoin key, person public sign key |
+| personPubKeys2 | Instance2 person id hash, person public encryption key, person public sign key |
+| personPrivKey2 | Instance2 owner person private encryption key|
 | authTag | authentication tag a randomString |
 | connectionTag | connection tag a randomString |
 | Instance2Keys | Keys object of Instance2 |
@@ -51,6 +53,14 @@ group repeat for Instance1 (exchange person pubKeys)
     Instance2 -> Instance2: encrypt(pubKey1, privKey2, personPubKeys2)
     Instance2 -> Instance1: send encrypted personPubKeys2
     Instance1 -> Instance1: decrypt(pubKey2, privKey1, personPubKeys2)
+    note over Instance1, Instance2: challenge Instance2 if he has the matching personPrivKey2.
+    Instance1 -> Instance1: generate authTagPersonKeys
+    Instance1 -> Instance1: encrypt(authTagPersonKeys, personPubKeys2)
+    Instance1 -> Instance2: send encrypted authTag
+    Instance2 -> Instance2: decrypt(authTagPersonKeys, personPrivKey2)
+    Instance2 -> Instance2: encrypt(authTagPersonKeys, pubKey1)
+    Instance1 <- Instance2: send encrypted authTagPersonKeys
+    Instance1 -> Instance1: compare authTagPersonKeys and decrypted version \n -> Instance2 has proven to have the matching \n person private key for the personPubKeys2
     Instance1 -> Instance1: store personPubKeys2
 end
 
