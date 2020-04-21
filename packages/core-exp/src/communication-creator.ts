@@ -6,6 +6,7 @@ import {getInstanceIdHash} from './instance';
 import {
     createSignature,
     decryptWithInstancePublicKey,
+    decryptWithPersonPublicKey,
     decryptWithSymmetricKey,
     encryptWithInstancePublicKey,
     encryptWithSymmetricKey,
@@ -43,20 +44,26 @@ export const MESSAGE_TYPES = {
     AUTHENTICATION_WITHOUT_EXCHANGING_KEYS: 10,
 
     // Send the Person key object from one instance to the other.
-    EXCHANGE_PERSON_KEYS: 11,
+    VERIFY_PERSON_KEYS: 11,
+
+    // Verify if the other person has the keys which I received in STORE_PERSON_KEYS step.
+    STORE_PERSON_KEYS: 12,
+
+    // I will authenticate the person keys object sent to the other instance.
+    // AUTHENTICATE_PERSON_KEYS: 13,
 
     // Send the symmetric key.
-    EXCHANGE_SYMMETRIC_KEY: 12,
+    EXCHANGE_SYMMETRIC_KEY: 14,
 
     // Send a message from one instance to the other one.
-    SEND_MESSAGE: 13,
+    SEND_MESSAGE: 15,
 
     // Encrypt with PSK and send the email with the kdfNonce. Decrypt it and generate the PSK
     // using the received kdfNonce. Verify the decrypted email with the current one.
-    VERIFY_PRE_SHARED_KEYS: 14,
+    VERIFY_PRE_SHARED_KEYS: 16,
 
     // sending the person key for other instance to memorise them
-    SHARE_PERSON_KEY_PAIR: 15
+    SHARE_PERSON_KEY_PAIR: 17
 };
 
 // The information needed to establish a connection.
@@ -88,6 +95,8 @@ export interface CommunicationAPI {
         invited: boolean
     ) => Promise<string>;
     authenticateInstanceWithoutExchangingPublicKeys: (encryptedAuthenticationTag: string) => string;
+    verifyOtherPersonKeys: (encryptedPersonKeyObject: string) => Promise<string>;
+    authenticatePersonKeys: (encryptedVerificationString: string) => string;
     storeOtherPersonKeys: (encryptedPersonKeyObject: string) => Promise<string>;
     storeSymmetricKey: (encryptedSymmetricKey: string) => string;
     receivedEncryptedMessage: (
@@ -98,13 +107,14 @@ export interface CommunicationAPI {
     storePSK: (saltString: string, encryptedEmail: string) => Promise<string>;
     firtsAuthentication: (invited: boolean) => Promise<unknown>;
     nextAuthentication: (authenticatedContact: AuthenticatedContact) => Promise<unknown>;
-    exchangePersonKeys: () => Promise<unknown>;
+    sendThisInstancePersonKeys: () => Promise<unknown>;
     sendSymmetricKey: () => Promise<unknown>;
     sendMessage: (message: string, encrypted: boolean, signed: boolean) => Promise<unknown>;
     closeConnection: () => void;
     getAuthenticatedContact: () => AuthenticatedContact;
     getPairingInformation: () => PairingInformation;
     otherInstanceKeysStored: Promise<unknown>;
+    otherInstancePersonKeysStored: Promise<unknown>;
     symmetricKeyExchanged: Promise<unknown>;
     personKeyPairsOverwritten: Promise<unknown>;
     sendPSKToOtherInstance: () => Promise<unknown>;
@@ -115,6 +125,7 @@ export interface CommunicationAPI {
         encryptedPrivateKey: string,
         encryptedPrivateSignKey: string
     ) => Promise<void>;
+    sendPersonKeysConfirmation: (verificationString: string) => Promise<unknown>;
 }
 
 /**
@@ -149,8 +160,17 @@ export function communicationCreator(): CommunicationAPI {
         // function used for resolving promise when the other instance keys are stored
     };
 
-    const otherInstanceKeysStored = new Promise((resolve) => {
+    const otherInstanceKeysStored = new Promise(resolve => {
         otherInstanceKeysResolveFn = resolve;
+    });
+
+    // eslint-disable-next-line func-style
+    let otherInstancePersonKeysResolveFn = (): void => {
+        // function used for resolving promise when the other instance keys are stored
+    };
+
+    const otherInstancePersonKeysStored = new Promise(resolve => {
+        otherInstancePersonKeysResolveFn = resolve;
     });
 
     // eslint-disable-next-line func-style
@@ -158,7 +178,7 @@ export function communicationCreator(): CommunicationAPI {
         // function used for resolving promise when the other instance keys are stored
     };
 
-    const symmetricKeyExchanged = new Promise((resolve) => {
+    const symmetricKeyExchanged = new Promise(resolve => {
         symmetricKeyExchangedResolveFn = resolve;
     });
 
@@ -167,12 +187,15 @@ export function communicationCreator(): CommunicationAPI {
         // function used for resolving promise when the other instance keys are stored
     };
 
-    const personKeyPairsOverwritten = new Promise((resolve) => {
+    const personKeyPairsOverwritten = new Promise(resolve => {
         personKeyPairsOverwrittenResolveFn = resolve;
     });
 
     let preSharedKey: Uint8Array;
     let password: Uint8Array;
+
+    let otherInstancePersonKeysObj: Keys;
+    let verifyOtherInstancePersonKeys: string;
 
     /**
      * Generates the pairing information for the first connection, when the instances don't know any
@@ -372,16 +395,15 @@ export function communicationCreator(): CommunicationAPI {
     }
 
     /**
-     * This function is called when the service EXCHANGE_PERSON_KEYS is being found.
+     * This function is called when the service VERIFY_PERSON_KEYS is being found.
      * Beside the encrypted person keys object, the other instance public key is needed for
-     * decrypting the received object. After the object is being decrypted, it is stored for
-     * future use: the next messages that the instances will exchange will be signed and using
-     * the stored person keys object the signature can be verified and ensure that the message
-     * comes from the correct person.
+     * decrypting the received object. After the object is being decrypted, it is memorised and
+     * a random string is being generated. The random string is being encrypted with the
+     * received person encryption key and sent to the other instance.
      * @param {string} encryptedPersonKeyObject
      * @returns {Promise<string>}
      */
-    async function storeOtherPersonKeys(encryptedPersonKeyObject: string): Promise<string> {
+    async function verifyOtherPersonKeys(encryptedPersonKeyObject: string): Promise<string> {
         const encryptedPersonKeyObjectAsUint8Array = toByteArray(encryptedPersonKeyObject);
         const otherInstancePublicKeyAsUint8Array = toByteArray(
             pairingInformationObject.publicKeyRemote
@@ -392,17 +414,88 @@ export function communicationCreator(): CommunicationAPI {
             encryptedPersonKeyObjectAsUint8Array
         );
         const decryptedMessage = Uint8ArrayToString(decryptedMessageAsUint8Array);
-        const otherPersonKeys = JSON.parse(decryptedMessage) as Keys;
+        // keep keys object in memory until the verification is done
+        otherInstancePersonKeysObj = JSON.parse(decryptedMessage) as Keys;
 
-        await minimalWritestorageApiObj.storeUnversionedObject(otherPersonKeys);
+        verifyOtherInstancePersonKeys = await createRandomString();
 
-        authenticatedContact.personIdHash = otherPersonKeys.owner as SHA256IdHash<Person>;
+        const encryptedResponse = encryptWithInstancePublicKey(
+            toByteArray(otherInstancePersonKeysObj.publicKey),
+            toByteArray(verifyOtherInstancePersonKeys)
+        );
 
-        await minimalWritestorageApiObj.storeUnversionedObject(authenticatedContact);
+        MessageBus.send('log', 'Other person keys received.');
 
-        MessageBus.send('log', 'Other person keys stored.');
+        return fromByteArray(encryptedResponse);
+    }
 
-        return decryptedMessage;
+    /**
+     * This function is called when the service AUTHENTICATE_PERSON_KEYS is being found.
+     * @param {string} encryptedVerificationString
+     * @returns {Promise<string>}
+     */
+    function authenticatePersonKeys(encryptedVerificationString: string): string {
+        const encryptedVerificationStringAsUint8Array = toByteArray(encryptedVerificationString);
+        const otherInstancePublicKeyAsUint8Array = toByteArray(
+            pairingInformationObject.publicKeyRemote
+        );
+        // decrypt the verification string
+        const decryptedMessageAsUint8Array = decryptWithPersonPublicKey(
+            otherInstancePublicKeyAsUint8Array,
+            encryptedVerificationStringAsUint8Array
+        );
+
+        const encryptedResponse = encryptWithInstancePublicKey(
+            otherInstancePublicKeyAsUint8Array,
+            decryptedMessageAsUint8Array
+        );
+
+        MessageBus.send('log', 'Authentication of my person keys object done.');
+
+        return fromByteArray(encryptedResponse);
+    }
+
+    /**
+     * This function is called when the service STORE_PERSON_KEYS is being found.
+     * After the verification string is being decrypted, the person keys object is stored for
+     * future use: the next messages that the instances will exchange will be signed and using
+     * the stored person keys object the signature can be verified and ensure that the message
+     * comes from the correct person.
+     * @param {string} encryptedVerificationString
+     * @returns {Promise<string>}
+     */
+    async function storeOtherPersonKeys(encryptedVerificationString: string): Promise<string> {
+        const encryptedVerificationStringAsUint8Array = toByteArray(encryptedVerificationString);
+        const otherInstancePublicKeyAsUint8Array = toByteArray(
+            pairingInformationObject.publicKeyRemote
+        );
+        // decrypt the verification string
+        const decryptedMessageAsUint8Array = decryptWithInstancePublicKey(
+            otherInstancePublicKeyAsUint8Array,
+            encryptedVerificationStringAsUint8Array
+        );
+        const decryptedMessage = fromByteArray(decryptedMessageAsUint8Array);
+
+        if (
+            decryptedMessageAsUint8Array.toString() ===
+            toByteArray(verifyOtherInstancePersonKeys).toString()
+        ) {
+            await minimalWritestorageApiObj.storeUnversionedObject(otherInstancePersonKeysObj);
+
+            authenticatedContact.personIdHash = otherInstancePersonKeysObj.owner as SHA256IdHash<
+                Person
+            >;
+
+            await minimalWritestorageApiObj.storeUnversionedObject(authenticatedContact);
+
+            MessageBus.send('log', 'Other person keys stored.');
+
+            otherInstancePersonKeysResolveFn();
+
+            return decryptedMessage;
+        }
+
+        throw createError('STORE-OTHER-PERSON-PUB-KEYS');
     }
 
     /**
@@ -627,7 +720,7 @@ export function communicationCreator(): CommunicationAPI {
      * Send the current Person Keys object to the other instance.
      * @returns {Promise<unknown>}
      */
-    async function exchangePersonKeys(): Promise<unknown> {
+    async function sendThisInstancePersonKeys(): Promise<unknown> {
         const thisInsanceIdHash = getInstanceIdHash();
 
         if (!thisInsanceIdHash) {
@@ -646,9 +739,20 @@ export function communicationCreator(): CommunicationAPI {
             )
         );
         return await websocketPromisifierAPI.send(
-            MESSAGE_TYPES.EXCHANGE_PERSON_KEYS,
+            MESSAGE_TYPES.VERIFY_PERSON_KEYS,
             encryptedPersonKeyObject
         );
+    }
+
+    /**
+     * Confirms that the sent person keys object belongs to me.
+     * @param {string} verificationString
+     * @returns {Promise<unknown>}
+     */
+    async function sendPersonKeysConfirmation(verificationString: string): Promise<unknown> {
+        const response = authenticatePersonKeys(verificationString);
+
+        return await websocketPromisifierAPI.send(MESSAGE_TYPES.STORE_PERSON_KEYS, response);
     }
 
     /**
@@ -847,24 +951,28 @@ export function communicationCreator(): CommunicationAPI {
         connect,
         authenticateInstanceWithExchangingPublicKeys,
         authenticateInstanceWithoutExchangingPublicKeys,
+        verifyOtherPersonKeys,
+        authenticatePersonKeys,
         storeOtherPersonKeys,
         storeSymmetricKey,
         receivedEncryptedMessage,
         storePSK,
         firtsAuthentication,
         nextAuthentication,
-        exchangePersonKeys,
+        sendThisInstancePersonKeys,
         sendSymmetricKey,
         sendMessage,
         closeConnection,
         getAuthenticatedContact,
         getPairingInformation,
         otherInstanceKeysStored,
+        otherInstancePersonKeysStored,
         symmetricKeyExchanged,
         sendPSKToOtherInstance,
         setPassword,
         sendPersonKeyPairs,
         storePersonKeyPairs,
-        personKeyPairsOverwritten
+        personKeyPairsOverwritten,
+        sendPersonKeysConfirmation
     };
 }
