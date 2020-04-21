@@ -221,26 +221,26 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                     await communicationAPI.sendThisInstancePersonKeys();
                     websocketPromisifierAPI.addService(
                         0,
-                        MESSAGE_TYPES.STORE_PERSON_KEYS,
-                        messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys)
+                        MESSAGE_TYPES.VERIFY_PERSON_KEYS,
+                        messageServiceFnErrorWrapper(communicationAPI.verifyOtherPersonKeys)
                     );
                     websocketPromisifierAPI.addService(
                         0,
-                        MESSAGE_TYPES.VERIFY_PERSON_KEYS,
-                        messageServiceFnErrorWrapper(communicationAPI.verifyOtherPersonKeys)
+                        MESSAGE_TYPES.STORE_PERSON_KEYS,
+                        messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys)
                     );
                     await communicationAPI.otherInstancePersonKeysStored;
                     keysExchangeResponse = true;
                 } else {
                     websocketPromisifierAPI.addService(
                         0,
-                        MESSAGE_TYPES.STORE_PERSON_KEYS,
-                        messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys)
+                        MESSAGE_TYPES.VERIFY_PERSON_KEYS,
+                        messageServiceFnErrorWrapper(communicationAPI.verifyOtherPersonKeys)
                     );
                     websocketPromisifierAPI.addService(
                         0,
-                        MESSAGE_TYPES.VERIFY_PERSON_KEYS,
-                        messageServiceFnErrorWrapper(communicationAPI.verifyOtherPersonKeys)
+                        MESSAGE_TYPES.STORE_PERSON_KEYS,
+                        messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys)
                     );
                     await communicationAPI.otherInstancePersonKeysStored;
 
