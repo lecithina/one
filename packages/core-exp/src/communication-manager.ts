@@ -45,9 +45,9 @@ export interface CommunicationManagerAPI {
 /**
  * Manages the process for communication using web sockets servers.
  * have to be loaded from storage for each connection
- * @returns {Promise<CommunicationManagerAPI>}
+ * @returns {CommunicationManagerAPI}
  */
-export function createCommunicationManager(): Promise<CommunicationManagerAPI> {
+export function createCommunicationManager(): CommunicationManagerAPI {
     let websocketPromisifierAPI: WebsocketPromisifierAPI;
     let communicationAPI: CommunicationAPI;
 
@@ -215,17 +215,45 @@ export function createCommunicationManager(): Promise<CommunicationManagerAPI> {
                     messageTracker.reject
                 );
 
-                websocketPromisifierAPI.addService(
-                    0,
-                    MESSAGE_TYPES.EXCHANGE_PERSON_KEYS,
-                    messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys)
-                );
+                let keysExchangeResponse = false;
 
-                const keysExchangeResponse = await communicationAPI.exchangePersonKeys();
+                if (invited) {
+                    const verifyKeys = await communicationAPI.sendThisInstancePersonKeys();
+                    await communicationAPI.sendPersonKeysConfirmation(verifyKeys as string);
+                    websocketPromisifierAPI.addService(
+                        0,
+                        MESSAGE_TYPES.STORE_PERSON_KEYS,
+                        messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys)
+                    );
+                    websocketPromisifierAPI.addService(
+                        0,
+                        MESSAGE_TYPES.VERIFY_PERSON_KEYS,
+                        messageServiceFnErrorWrapper(communicationAPI.verifyOtherPersonKeys)
+                    );
+                    await communicationAPI.otherInstancePersonKeysStored;
+                    keysExchangeResponse = true;
+                } else {
+                    websocketPromisifierAPI.addService(
+                        0,
+                        MESSAGE_TYPES.STORE_PERSON_KEYS,
+                        messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys)
+                    );
+                    websocketPromisifierAPI.addService(
+                        0,
+                        MESSAGE_TYPES.VERIFY_PERSON_KEYS,
+                        messageServiceFnErrorWrapper(communicationAPI.verifyOtherPersonKeys)
+                    );
+                    await communicationAPI.otherInstancePersonKeysStored;
+
+                    const verifyKeys = await communicationAPI.sendThisInstancePersonKeys();
+                    await communicationAPI.sendPersonKeysConfirmation(verifyKeys as string);
+                    keysExchangeResponse = true;
+                }
 
                 // when the exchange of the person keys is successfully, the service is being removed
                 if (keysExchangeResponse) {
-                    websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_PERSON_KEYS);
+                    websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.STORE_PERSON_KEYS);
+                    websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.VERIFY_PERSON_KEYS);
                     // ad the service for exchanging the symmetric key
                     await exchangeSymmetricKeyService(invited);
                 }
