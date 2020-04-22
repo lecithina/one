@@ -34,7 +34,7 @@ const MessageBus = createMessageBus('communication-creator');
 
 /**
  * --- IMPORTANT ---
- * This values need to be different from the ones from chum-base.
+ * These values need to be different from the ones from chum-base.
  */
 export const MESSAGE_TYPES = {
     // Authenticates two instances by exchanging their public keys.
@@ -254,7 +254,7 @@ export function communicationCreator(): CommunicationAPI {
     function validateInvitation(id: PairingInformation['publicKeyRemote']): boolean {
         const thisPairingInformation = pairingInformations.get(id);
 
-        let isValid;
+        let isValid = false;
 
         if (thisPairingInformation) {
             isValid = thisPairingInformation.creationTimestamp <= Date.now() - isValidFor;
@@ -264,7 +264,7 @@ export function communicationCreator(): CommunicationAPI {
             }
         }
 
-        return !!isValid;
+        return isValid;
     }
 
     /**
@@ -279,9 +279,7 @@ export function communicationCreator(): CommunicationAPI {
         url: string,
         pairingInformation: PairingInformation
     ): Promise<WebsocketPromisifierAPI> {
-        const valid = validateInvitation(pairingInformation.publicKeyRemote);
-
-        if (valid) {
+        if (validateInvitation(pairingInformation.publicKeyRemote)) {
             throw createError('INVALID-PAIRING-INFORMATION');
         }
 

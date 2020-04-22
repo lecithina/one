@@ -67,8 +67,6 @@
  * @property {string} chumName - Name of the Chum
  * @property {string} localInstanceName - Name of local instance
  * @property {string} remoteInstanceName - Name of remote instance
- * @property {SHA256IdHash} personForAuthAtRemote - Person ID hash to use to authenticate to remote
- * @property {SHA256Hash} secretForAuthAtRemote - Secret to use to authenticate to remote
  * @property {boolean} [keepRunning=false] - The connection remains until stopped explicitly
  * @property {number} maxNotificationDelay - When `keepRunning` is true and the full
  * synchronization is over, what should be the maximum delay between new accessible objects
@@ -87,34 +85,20 @@ export interface ChumSyncOptions {
     chumName: string;
     localInstanceName: string;
     remoteInstanceName: string;
-    personForAuthAtRemote: SHA256IdHash<Person>;
-    secretForAuthAtRemote: SHA256Hash;
     keepRunning?: boolean;
     maxNotificationDelay?: number;
-    getStopFunction?: (fn: () => void) => void;
-    getStatisticsObj?: (stats: Readonly<WebsocketStatistics>) => void;
     idObjectsLatestOnly?: boolean;
 }
 
-import {
-    AnyObject,
-    BLOB,
-    Chum,
-    CLOB,
-    Person,
-    SHA256Hash,
-    SHA256IdHash,
-    WebsocketStatistics
-} from '@OneCoreTypes';
+import {AnyObject, BLOB, Chum, CLOB, SHA256Hash} from '@OneCoreTypes';
 import {createChumExporter} from './chum-exporter';
 import {createChumImporter} from './chum-importer';
-import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {getObjectByIdObj} from './storage-versioned-objects';
-import {isFunction} from './util/type-checks-basic';
 
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {createError} from './errors';
 
 const MessageBus = createMessageBus('chum-sync');
 
@@ -180,29 +164,25 @@ export async function createObjects(
         chumName,
         localInstanceName,
         remoteInstanceName,
-        personForAuthAtRemote,
-        secretForAuthAtRemote,
         keepRunning = false,
         maxNotificationDelay,
-        getStopFunction,
-        getStatisticsObj,
         idObjectsLatestOnly = false
     }: ChumSyncOptions
 ): Promise<VersionedObjectResult<Chum>> {
-    if (keepRunning && !isFunction(getStopFunction)) {
-        throw createError('CS-CRO1');
-    }
-
     MessageBus.send(
         'log',
         'CHUM SYNC START, local: ' + localInstanceName + ', remote: ' + remoteInstanceName
     );
 
+    if (connection.remotePersonIdHash === undefined) {
+        throw createError('CS-CO1');
+    }
+
     const chumObj: Chum = {
         type: 'Chum',
         name: chumName,
         instance: [localInstanceName, remoteInstanceName],
-        person: [personForAuthAtRemote, undefined],
+        person: [connection.remotePersonIdHash, connection.localPersonIdHash],
         highestRemoteTimestamp: 0,
         // The importer and exporter are configured below to add their transfers directly to
         // these arrays
@@ -226,19 +206,6 @@ export async function createObjects(
         }
     }
 
-    // TRICK: Allows exports from inside this module during its runtime to allow limited
-    // interaction of the caller with this Plan-module. ONE object creating modules called
-    // through a Plan usually only take parameters and then return their result.
-    // This allows the caller of this module to control one of its stop conditions (when
-    // keepRunning=true) and read-only access to continuously updated statistics.
-    if (isFunction(getStopFunction)) {
-        getStopFunction(connection.close);
-    }
-
-    if (isFunction(getStatisticsObj)) {
-        getStatisticsObj(connection.stats);
-    }
-
     // FOR FINDING CODE ISSUES: When the logError function is called and the Chum was already
     // written we lose the error.
     let chumEnded = false;
@@ -256,19 +223,11 @@ export async function createObjects(
         chumObj.errors.push(err);
     }
 
-    // Result of the authentication service. The reason we want to get this right away instead
-    // of letting the exporter return it at the end is in case of an error in the exporter
-    // between now and then we already have that piece of data.
-    function logRemotePersonIdHash(idHash: SHA256IdHash<Person>): void {
-        chumObj.person[1] = idHash;
-    }
-
     // NO WAITING, just promise creation. This makes the authentication service available.
     // THIS NEEDS TO HAPPEN BEFORE WE CONNECT to guarantee that the authentication service is
     // available already without even the slightest delay.
     const exporterPromise = createChumExporter({
         WebsocketObj: connection,
-        logRemotePersonIdHash,
         logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
         logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
         logError,
@@ -281,8 +240,6 @@ export async function createObjects(
         logSavedObject: createLogSentObjectFn(chumObj.AtoBObjects),
         logSavedBlob: createLogSentBlobFn(chumObj.AtoBOther),
         logError,
-        personForAuthAtRemote,
-        secretForAuthAtRemote,
         highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
         keepRunning,
         idObjectsLatestOnly,
@@ -329,6 +286,7 @@ export async function createObjects(
         connection.close();
 
         try {
+            // TODO
             chumObj.statistics = await connection.promise;
         } catch (err) {
             // Websocket errors are websocket close codes other than CLOSE_CODES.NORMAL and

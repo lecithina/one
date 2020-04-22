@@ -16,15 +16,7 @@
  */
 type ProcessHashesFn = (data: unknown) => Promise<void>;
 
-import {
-    BLOB,
-    CLOB,
-    OneVersionedObjectTypes,
-    Person,
-    Recipe,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
+import {BLOB, CLOB, OneVersionedObjectTypes, Recipe, SHA256Hash} from '@OneCoreTypes';
 import {AccessibleObjectsEventData, MESSAGE_TYPES} from './chum-base';
 import {createRequestFunctions, ImporterRequestFunctions} from './chum-importer-request-functions';
 import {createError} from './errors';
@@ -34,7 +26,7 @@ import {BINARY, hasRecipe, UTF8} from './object-recipes';
 import {WriteStorageApi} from './storage';
 import {exists} from './system/storage-base';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
-import {createTrackingPromise, serializeWithType, wait} from './util/promise';
+import {createTrackingPromise, serializeWithType} from './util/promise';
 import {ensureArrayOfSHA256Hash, isHash} from './util/type-checks';
 import {isNumber, isObject, isString} from './util/type-checks-basic';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
@@ -163,7 +155,6 @@ function createProcessHashesFn(
  * @param {function(SHA256Hash)} options.logSavedObject
  * @param {function(SHA256Hash)} options.logSavedBlob
  * @param {function(SHA256Hash)} options.logError
- * @param {SHA256Hash} options.personForAuthAtRemote
  * @param {number} [options.highestRemoteTimestamp=0]
  * @param {boolean} [options.keepRunning=false]
  * @param {boolean} [options.idObjectsLatestOnly=false] - See
@@ -178,8 +169,6 @@ export async function createChumImporter({
     logSavedObject,
     logSavedBlob,
     logError,
-    personForAuthAtRemote,
-    secretForAuthAtRemote,
     highestRemoteTimestamp = 0,
     keepRunning = false,
     idObjectsLatestOnly = false,
@@ -190,8 +179,6 @@ export async function createChumImporter({
     logSavedObject: (hash: SHA256Hash) => void;
     logSavedBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
     logError: (err: Error) => void;
-    personForAuthAtRemote: SHA256IdHash<Person>;
-    secretForAuthAtRemote: SHA256Hash<any>;
     highestRemoteTimestamp?: number;
     keepRunning?: boolean;
     idObjectsLatestOnly?: boolean;
@@ -230,17 +217,6 @@ export async function createChumImporter({
     }
 
     const RequestFunctions = createRequestFunctions(WriteStorage, WebsocketObj.send);
-
-    MessageBus.send(
-        'log',
-        `SENT: Authenticate as ${personForAuthAtRemote} with ${secretForAuthAtRemote}`
-    );
-
-    await wait(1000);
-    // This throws an error if authentication fails (we don't get an exact reason)
-    await RequestFunctions.sendAuthenticationRequest(personForAuthAtRemote, secretForAuthAtRemote);
-
-    MessageBus.send('log', 'DONE: Authenticate as ' + personForAuthAtRemote);
 
     // When we need to retrieve a recipe from the remote it is only registered with the running
     // instance in memory. We collect all recipes and only at the end register them with the

@@ -34,7 +34,6 @@ const ERRORS = {
     'ACC-CP1': 'Invalid Set-Access request parameters: $accessRequest',
 
     'CEC-SAOE1': 'Expected undefined, got $response',
-    'CES-AUTH': 'Cannot authenticate $personHash because $reason',
     'CES-RFAO1': 'Bad request: expected options object',
     'CES-RFAO2':
         'Local and remote setting for "keepRunning" differ, ' +
@@ -59,8 +58,6 @@ const ERRORS = {
     'CIRF-ACK1': 'Expected undefined, got $response',
 
     'CR-RS1': 'Maximum length is 65,536, but we got $length',
-
-    'CS-CRO1': 'Missing parameter getStopFunction (required when keepRunning=true)',
 
     'EVS-CR1': 'Function is already subscribed',
     'EVS-CR2': 'Function is not subscribed',

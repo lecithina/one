@@ -81,7 +81,7 @@ export type GraphIteratorFn = (o: HashAndIdHashAndTimestamp) => Promise<boolean>
  */
 export type ProcessAccessObjsDataFn = (o: readonly HashAndIdHashAndTimestamp[]) => Promise<boolean>;
 
-import {HashTypes, OneVersionedObjectTypes, Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {HashTypes, OneVersionedObjectTypes, SHA256Hash, SHA256IdHash, Person} from '@OneCoreTypes';
 import {AddHashToCollectionAndWait, createChumExporterCollector} from './chum-exporter-collector';
 import {initStorageMonitor} from './chum-exporter-storage-monitor';
 import {findForPerson as findAccessObjsForPerson} from './find-access-objects';
@@ -128,8 +128,8 @@ const SIMULTANEOUS_ITERATORS = 1;
  * a number for sure. We only collect the object and send it to the remote instance if it's
  * `createdAtOrBefore` timestamp is later than this cutoff timestamp, because that means it was
  * created after the last synchronization took place.
- * @param {function(SHA256Hash)} addIdLinkHashesForMonitoring - The cache used to subscribe to version map
- * update events
+ * @param {function(SHA256Hash)} addIdLinkHashesForMonitoring - The cache used to subscribe to
+ *     version map update events
  * @param {function(*)} addHashAndWaitForRemote
  * @returns {HashesCollectorFn} Returns function to collect hash and type from the iterator and
  * place them in an array to collect some of them before sending the collected hashes to the
@@ -319,11 +319,10 @@ function createProcessAccessObjDataFn(
  * @static
  * @function
  * @param {WebsocketPromisifierAPI} WebsocketObj
+ * @param {SHA256IdHash} remotePersonIdHash
  * @param {function(SHA256Hash):boolean} addAccessibleHashToCache - The cache is used for access
  * control for incoming requests
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
- * @param {SHA256IdHash} personIdHashUsedByRemote - The remote instance used this Person ID hash
- * for authentication
  * @param {TrackingPromiseObj} exporterTracker - The promise is resolved when a) the iterator
  * @param {TrackingPromiseObj} findObjectsTracker - The promise is resolved when a) the iterator
  * is done and b) the queue of accessible hashes is empty (everything has been sent). The
@@ -335,9 +334,9 @@ function createProcessAccessObjDataFn(
  */
 export function createFindAccessibleObjects(
     WebsocketObj: WebsocketPromisifierAPI,
+    remotePersonIdHash: SHA256IdHash<Person>,
     addAccessibleHashToCache: (hash: SHA256Hash<HashTypes>) => boolean,
     subscribeToOnAcknowledgeMsg: (fn: (a: number, b: number) => void) => void,
-    personIdHashUsedByRemote: SHA256IdHash<Person>,
     exporterTracker: TrackingPromiseObj<void>,
     findObjectsTracker: TrackingPromiseObj<void>,
     logError: (error: Error) => void
@@ -399,10 +398,7 @@ export function createFindAccessibleObjects(
         // the given Person ID. Nodes may be shared between the graphs. The "createdAfter" timestamp
         // is used to filter "Access" graph roots, but not "AccessMutable" roots (they may contain
         // ID hash links which may link to objects newer than the root).
-        const accessObjectData = await findAccessObjsForPerson(
-            personIdHashUsedByRemote,
-            createdAfter
-        );
+        const accessObjectData = await findAccessObjsForPerson(remotePersonIdHash, createdAfter);
 
         // Used when keepRunning is true, then we need to monitor ID object link hashes for updates
         const idLinkHashes: Set<SHA256IdHash> = new Set();
@@ -435,7 +431,7 @@ export function createFindAccessibleObjects(
         const unsubscribeMonitorFunctions = initStorageMonitor({
             keepRunning,
             onError,
-            personIdHashUsedByRemote,
+            remotePersonIdHash,
             isMonitoredIdHash,
             processAccessObjData,
             onIteratorObject,

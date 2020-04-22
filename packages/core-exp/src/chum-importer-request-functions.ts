@@ -31,7 +31,6 @@ type MemoizedTransferFn = (
  * @property {function(AccessibleObjectsRequestOptions):Promise<undefined>}
  *   sendAccessibleObjectsEventsRequest
  * @property {function(SHA256Hash[]):Promise<undefined>} sendAcknowledgement
- * @property {function(SHA256IdHash,SHA256Hash):Promise<undefined>} sendAuthenticationRequest
  * @property {function(string):Promise<VersionedObjectResult>} getRecipe
  * @property {function(SHA256Hash,?'base64'):Promise<FileCreation>} getBLOB
  * @property {function(SHA256Hash):Promise<ObjectCreation>} getObject
@@ -41,10 +40,6 @@ export interface ImporterRequestFunctions {
         options?: AccessibleObjectsRequestOptions
     ) => Promise<void>;
     sendAcknowledgement: (ackHashes: Array<SHA256Hash<HashTypes>>) => Promise<void>;
-    sendAuthenticationRequest: (
-        personIdHash: SHA256IdHash<Person>,
-        personPasswordHash: SHA256Hash<any>
-    ) => Promise<void>;
     getBLOB: (hash: SHA256Hash<BLOB>, clob?: boolean) => Promise<FileCreation<BLOB>>;
     getCLOB: (hash: SHA256Hash<CLOB>) => Promise<FileCreation<CLOB>>;
     getObject: <T extends OneObjectTypes>(
@@ -60,10 +55,8 @@ import {
     HashTypes,
     OneObjectTypes,
     OneVersionedObjectTypes,
-    Person,
     Recipe,
-    SHA256Hash,
-    SHA256IdHash
+    SHA256Hash
 } from '@OneCoreTypes';
 import {AccessibleObjectsRequestOptions, MESSAGE_TYPES} from './chum-base';
 import {createError} from './errors';
@@ -214,27 +207,6 @@ export function createRequestFunctions(
                 hashesForIdReferences
             ).map(hash => getOrCreateTransferPromise(hash))
         );
-    }
-
-    /**
-     * The Chum importer identifies itself to the Chum exporter.
-     * @param {SHA256IdHash} personIdHash
-     * @param {SHA256Hash} personPasswordHash
-     * @returns {Promise<boolean>}
-     */
-    async function sendAuthenticationRequest(
-        personIdHash: SHA256IdHash<Person>,
-        personPasswordHash: SHA256Hash<any>
-    ): Promise<void> {
-        const response = await wsSend(MESSAGE_TYPES.AUTHENTICATE, personIdHash, personPasswordHash);
-
-        // It may seem excessive to check "nothing", but if we get something else this is worth
-        // checking out, because whoever made the function return something probably assumes we
-        // use that value. Since this network-crossing traffic of values cannot be caught by
-        // static type checks we add a dynamic type check.
-        if (response !== undefined) {
-            throw createError('CIRF-AUTH1', {response});
-        }
     }
 
     /**
@@ -411,7 +383,6 @@ export function createRequestFunctions(
     return {
         sendAccessibleObjectsEventsRequest,
         sendAcknowledgement,
-        sendAuthenticationRequest,
         getBLOB: memoizeTransfer(sendGetBlobRequest),
         getCLOB: memoizeTransfer(sendGetClobRequest),
         getObject: memoizeTransfer(sendGetObjectRequest),
