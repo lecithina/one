@@ -305,19 +305,23 @@ export function createResponseHandler(
             return streamEndResponseHandler(msg);
         }
 
-        const [resolve] = requests.get(msg.responseId) || [undefined];
+        const [resolve, reject] = requests.get(msg.responseId) || [undefined, undefined];
 
-        if (!resolve) {
+        if (!resolve || !reject) {
             return MessageBus.send(
                 'alert',
                 'Received response for non-existent request: ' + JSON.stringify(msg)
             );
         }
 
-        // Resolve the pending request promise with the response we got - the type is unknown
-        // to us, we cannot do any checks here. The communicating parties must do their checks
-        // in the code that calls this low-level communications module.
-        resolve(msg.data);
+        if (isString(msg.error)) {
+            reject(new Error(msg.error));
+        } else {
+            // Resolve the pending request promise with the response we got - the type is unknown
+            // to us, we cannot do any checks here. The communicating parties must do their checks
+            // in the code that calls this low-level communications module.
+            resolve(msg.data);
+        }
 
         // Once fulfilled, there is no need to keep this entry. For non-stream requests a single
         // request message is followed by a single response message. If there was an error
