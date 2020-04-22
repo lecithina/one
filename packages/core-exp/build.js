@@ -131,7 +131,7 @@ Options:
 
 /**
  * @param {string} dir
- * @returns {Promise<void>}
+ * @returns {Promise<void|string>}
  */
 function mkDirExistOkay(dir) {
     return mkdir(dir, {recursive: true}).catch(err => {
