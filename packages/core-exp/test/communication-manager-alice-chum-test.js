@@ -83,14 +83,6 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
   });
   it('connect and authenticate when the public keys need to be exchanged', async function test() {
     this.timeout(10000);
-    const aliceIdHash = await (0, _object.calculateIdHashOfObj)({
-      type: 'Person',
-      email: _communication_manager_common.CONFIGURATION.alice.instanceOptions.email
-    });
-    const bobIdHash = await (0, _object.calculateIdHashOfObj)({
-      type: 'Person',
-      email: _communication_manager_common.CONFIGURATION.bob.instanceOptions.email
-    });
     const communicationManager = (0, _communicationManager.createCommunicationManager)();
     const generatedPairingInformation = await sendToBob(_communication_manager_common.FUNCTION.generateFirstPairingInformation);
     const bobPubKey = generatedPairingInformation.publicKeyLocal;
@@ -109,6 +101,10 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
     const testRes = await (0, _chumSyncCommon.createObj)({
       type: 'Person',
       email: 'testperson@mail.com'
+    });
+    const bobIdHash = await (0, _object.calculateIdHashOfObj)({
+      type: 'Person',
+      email: _communication_manager_common.CONFIGURATION.bob.instanceOptions.email
     });
     await (0, _plan.createManyObjectsThroughPurePlan)({
       module: '@one/access'

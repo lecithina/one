@@ -300,6 +300,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         ]);
     } finally {
         MessageBus.send('log', 'AWAIT EXPORTER PROMISE - DONE');
+
         [
             MESSAGE_TYPES.RECIPE,
             MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
