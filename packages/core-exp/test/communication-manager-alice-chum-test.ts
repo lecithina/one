@@ -1,4 +1,4 @@
-import {Chum, Person, SHA256Hash, VersionedObjectResult} from '@OneCoreTypes';
+import {Chum, Person, VersionedObjectResult} from '@OneCoreTypes';
 import {expect} from 'chai';
 import {ChildProcess, fork} from 'child_process';
 import {createMessageBus} from '../lib/message-bus';
@@ -112,9 +112,6 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
             chumName: 'MochaTest',
             localInstanceName: CONFIGURATION.alice.instanceOptions.name,
             remoteInstanceName: CONFIGURATION.bob.instanceOptions.name,
-            personForAuthAtRemote: aliceIdHash,
-            secretForAuthAtRemote: 'password' as SHA256Hash,
-            getStopFunction: (wsClose: any) => wsClose,
             keepRunning: false,
             maxNotificationDelay: 20
         };

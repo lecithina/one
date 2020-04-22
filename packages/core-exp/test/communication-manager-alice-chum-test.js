@@ -103,9 +103,6 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
       chumName: 'MochaTest',
       localInstanceName: _communication_manager_common.CONFIGURATION.alice.instanceOptions.name,
       remoteInstanceName: _communication_manager_common.CONFIGURATION.bob.instanceOptions.name,
-      personForAuthAtRemote: aliceIdHash,
-      secretForAuthAtRemote: 'password',
-      getStopFunction: wsClose => wsClose,
       keepRunning: false,
       maxNotificationDelay: 20
     };

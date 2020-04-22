@@ -86,7 +86,6 @@ import {HashTypes, OneObjectTypeNames, SHA256Hash} from '@OneCoreTypes';
 /**
  * @static
  * @type {object}
- * @property {1} AUTHENTICATE - 1
  * @property {2} ACCESSIBLE_OBJECTS_EVENTS_REQUEST - 2
  * @property {3} ERROR_EVENT - 3
  * @property {4} ACCESSIBLE_OBJECTS_EVENT - 4
@@ -96,10 +95,6 @@ import {HashTypes, OneObjectTypeNames, SHA256Hash} from '@OneCoreTypes';
  * @property {8} ACKNOWLEDGE - 8
  */
 export const MESSAGE_TYPES = {
-    // Checks if the com. partner is known and if the passwords match. Returns true or error as
-    // string. Error example: password doesn't match, person not found.
-    AUTHENTICATE: 1,
-
     // Ask the exporter to send lists of accessible objects as events to the importer
     ACCESSIBLE_OBJECTS_EVENTS_REQUEST: 2,
 
