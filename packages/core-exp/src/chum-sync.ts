@@ -253,6 +253,8 @@ export async function createObjects(
     // 3. Any error independently ends (only) importer or exporter (incl. errors in detached
     //    functions)
     try {
+        MessageBus.send('log', 'AWAIT IMPORTER AND EXPORTER PROMISE');
+
         const [exporterStats, highestRemoteTimestamp] = await Promise.all([
             exporterPromise,
             importerPromise
@@ -273,7 +275,7 @@ export async function createObjects(
         // Logging here would only log the first error coming from either the importer or the
         // exporter but not both, if they both fail.
     } finally {
-        MessageBus.send('log', 'ALMOST END of chum-sync, closing websocket');
+        MessageBus.send('log', 'AWAIT IMPORTER AND EXPORTER PROMISE - DONE');
 
         // For callbacks called after this point by still running asynchronous code
         chumEnded = true;

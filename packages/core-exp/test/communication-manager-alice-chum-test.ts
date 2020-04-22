@@ -75,16 +75,6 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
-        const aliceIdHash = await calculateIdHashOfObj({
-            type: 'Person',
-            email: CONFIGURATION.alice.instanceOptions.email
-        });
-
-        const bobIdHash = await calculateIdHashOfObj({
-            type: 'Person',
-            email: CONFIGURATION.bob.instanceOptions.email
-        });
-
         const communicationManager = createCommunicationManager();
 
         const generatedPairingInformation = await sendToBob(
@@ -120,6 +110,11 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
             type: 'Person',
             email: 'testperson@mail.com'
         } as Person);
+
+        const bobIdHash = await calculateIdHashOfObj({
+            type: 'Person',
+            email: CONFIGURATION.bob.instanceOptions.email
+        });
 
         await createManyObjectsThroughPurePlan({module: '@one/access'}, [
             {

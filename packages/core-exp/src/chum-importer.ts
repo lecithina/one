@@ -26,7 +26,7 @@ import {BINARY, hasRecipe, UTF8} from './object-recipes';
 import {WriteStorageApi} from './storage';
 import {exists} from './system/storage-base';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
-import {createTrackingPromise, serializeWithType} from './util/promise';
+import {createTrackingPromise, serializeWithType, retry} from './util/promise';
 import {ensureArrayOfSHA256Hash, isHash} from './util/type-checks';
 import {isNumber, isObject, isString} from './util/type-checks-basic';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
@@ -273,17 +273,22 @@ export async function createChumImporter({
 
     // Everything above is setup - the next line actually starts the importer. Tell the remote
     // instance's exporter to start sending us "accessible objects" events.
-    await RequestFunctions.sendAccessibleObjectsEventsRequest({
-        createdAfter: highestRemoteTimestamp,
-        idObjectsLatestOnly,
-        keepRunning,
-        maxNotificationDelay
-    });
+    MessageBus.send('debug', 'sendAccessibleObjectsEventsRequest');
+    await retry(() =>
+        RequestFunctions.sendAccessibleObjectsEventsRequest({
+            createdAfter: highestRemoteTimestamp,
+            idObjectsLatestOnly,
+            keepRunning,
+            maxNotificationDelay
+        })
+    );
 
     let importerError;
 
     // This tracking promise lets us wait for one of the end conditions
     try {
+        MessageBus.send('log', 'AWAIT IMPORTER PROMISE');
+
         await Promise.race([
             // End condition #1 - This also is the end condition when keepRunning
             // Ignore websocket errors - the parent logs them
@@ -301,6 +306,8 @@ export async function createChumImporter({
         // be saved first.
         importerError = err;
     } finally {
+        MessageBus.send('log', 'AWAIT IMPORTER PROMISE - DONE');
+
         // Cleanup: Disable the event handler. This should not be necessary, but just in case there
         // is an error somewhere and we continue to get accessible-objects events when we no longer
         // should, this causes an error (for the remote instance's exporter sending the event),

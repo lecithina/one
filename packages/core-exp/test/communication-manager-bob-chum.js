@@ -10,8 +10,6 @@ var _plan = require("../lib/plan");
 
 var _storage = require("../lib/storage");
 
-var _object = require("../lib/util/object");
-
 var _typeChecks = require("../lib/util/type-checks");
 
 var _communication_manager_common = require("./_communication_manager_common");
@@ -62,19 +60,12 @@ async function closeAllConnections() {
 
 async function emptyChum() {
   MessageBus.send('log', 'Running "emptyChum"');
-  const bobIdHash = await (0, _object.calculateIdHashOfObj)({
-    type: 'Person',
-    email: _communication_manager_common.CONFIGURATION.bob.instanceOptions.email
-  });
   const connection = communicationManager.getWebSocketPromisifier();
   const defaultInitialChumObj = {
     connection,
     chumName: 'MochaTest',
     localInstanceName: _communication_manager_common.CONFIGURATION.alice.instanceOptions.name,
     remoteInstanceName: _communication_manager_common.CONFIGURATION.bob.instanceOptions.name,
-    personForAuthAtRemote: bobIdHash,
-    secretForAuthAtRemote: 'password',
-    getStopFunction: wsClose => wsClose,
     keepRunning: false,
     maxNotificationDelay: 20
   };

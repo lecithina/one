@@ -7,7 +7,6 @@ import {PairingInformation} from '../lib/communication-creator';
 import {ChumSyncOptions} from '../lib/chum-sync';
 import {createSingleObjectThroughImpurePlan} from '../lib/plan';
 import {exists} from '../lib/storage';
-import {calculateIdHashOfObj} from '../lib/util/object';
 import {ensureHash} from '../lib/util/type-checks';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {isFunction} from '../lib/util/type-checks-basic';
@@ -80,20 +79,12 @@ async function closeAllConnections(): Promise<void> {
 async function emptyChum(): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send('log', 'Running "emptyChum"');
 
-    const bobIdHash = await calculateIdHashOfObj({
-        type: 'Person',
-        email: CONFIGURATION.bob.instanceOptions.email
-    });
-
     const connection = communicationManager.getWebSocketPromisifier();
     const defaultInitialChumObj: ChumSyncOptions = {
         connection,
         chumName: 'MochaTest',
         localInstanceName: CONFIGURATION.alice.instanceOptions.name,
         remoteInstanceName: CONFIGURATION.bob.instanceOptions.name,
-        personForAuthAtRemote: bobIdHash,
-        secretForAuthAtRemote: 'password' as SHA256Hash,
-        getStopFunction: (wsClose: any) => wsClose,
         keepRunning: false,
         maxNotificationDelay: 20
     };
@@ -105,7 +96,7 @@ async function checkExistence(hash: SHA256Hash): Promise<boolean> {
     return await exists(hash);
 }
 
-process.on('message', (msg) => {
+process.on('message', msg => {
     MessageBus.send('log', 'Received message ' + JSON.stringify(msg.type));
 
     try {
@@ -113,7 +104,7 @@ process.on('message', (msg) => {
             case FUNCTION.init: {
                 init()
                     .then(() => send({id: msg.id}))
-                    .catch((err) => {
+                    .catch(err => {
                         MessageBus.send('error', err);
                         return send({id: msg.id, error: err});
                     });
@@ -121,8 +112,8 @@ process.on('message', (msg) => {
             }
             case FUNCTION.generateFirstPairingInformation: {
                 generateFirstPairingInformation()
-                    .then((result) => send({id: msg.id, data: result}))
-                    .catch((err) => {
+                    .then(result => send({id: msg.id, data: result}))
+                    .catch(err => {
                         MessageBus.send('error', err);
                         return send({id: msg.id, error: err});
                     });
@@ -131,7 +122,7 @@ process.on('message', (msg) => {
             case FUNCTION.connectFirstTime: {
                 connectFirstTime()
                     .then(() => send({id: msg.id}))
-                    .catch((err) => {
+                    .catch(err => {
                         MessageBus.send('error', err);
                         return send({id: msg.id, error: err});
                     });
@@ -143,7 +134,7 @@ process.on('message', (msg) => {
                         send({id: msg.id});
                         process.exit(1);
                     })
-                    .catch((err) => {
+                    .catch(err => {
                         MessageBus.send('error', err);
                         return send({id: msg.id, error: err});
                     });
@@ -153,8 +144,8 @@ process.on('message', (msg) => {
                 MessageBus.send('log', 'Running "checkExistence"');
 
                 checkExistence(ensureHash(msg.data))
-                    .then((result) => send({id: msg.id, data: result}))
-                    .catch((err) => {
+                    .then(result => send({id: msg.id, data: result}))
+                    .catch(err => {
                         MessageBus.send('error', err);
                         return send({id: msg.id, error: err});
                     });
@@ -162,8 +153,8 @@ process.on('message', (msg) => {
             }
             case FUNCTION.emptyChum: {
                 emptyChum()
-                    .then((result) => send({id: msg.id, data: result}))
-                    .catch((err) => {
+                    .then(result => send({id: msg.id, data: result}))
+                    .catch(err => {
                         MessageBus.send('error', err);
                         return send({id: msg.id, error: err});
                     });
