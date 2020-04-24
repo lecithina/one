@@ -190,7 +190,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             authenticationResponse = await communicationAPI.firtsAuthentication(invited);
         }
 
-        let authenticatedContact;
+        let authenticatedContact = communicationAPI.getAuthenticatedContact();
 
         if (authenticationResponse) {
             websocketPromisifierAPI.removeService(
