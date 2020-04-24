@@ -432,7 +432,7 @@ async function retryFn<T>(
         return await fn();
     } catch (err) {
         if (retries > 0) {
-            MessageBus.send('debug', 'Retries left: ' + String(retries), err);
+            MessageBus.send('debug', `Retries left: ${String(retries - 1)} because of ${err}`);
             await wait(delay * delayMultiplier);
             return await retryFn(fn, delay * delayMultiplier, delayMultiplier, retries - 1);
         }
