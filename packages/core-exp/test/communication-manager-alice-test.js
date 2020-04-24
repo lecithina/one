@@ -117,9 +117,8 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
   });
   it('instance take over connect next time', async function () {
     this.timeout(10000);
-    console.log('AC:', authenticatedContact);
     const communicationManager = (0, _communicationManager.createCommunicationManager)();
-    await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectNextTime), communicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact)]);
+    await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectNextTimeTakeOver), communicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact)]);
     await communicationManager.sendEncryptedMessage('Hello world!', false, false);
     communicationManager.closeConnection();
   });

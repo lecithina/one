@@ -21,6 +21,7 @@ const MessageBus = (0, _messageBus.createMessageBus)('test:communication-manager
 let firstCommunicationManager;
 let nextCommunicationManager;
 let takeOverCommunicationManager;
+let takeOverNextCommunicationManager;
 let generatedPairingInformation;
 let authenticatedContact;
 
@@ -37,6 +38,7 @@ async function init() {
   firstCommunicationManager = (0, _communicationManager.createCommunicationManager)();
   nextCommunicationManager = (0, _communicationManager.createCommunicationManager)();
   takeOverCommunicationManager = (0, _communicationManager.createCommunicationManager)();
+  takeOverNextCommunicationManager = (0, _communicationManager.createCommunicationManager)();
 }
 
 async function generateFirstPairingInformation() {
@@ -66,6 +68,10 @@ async function connectNextTime() {
   await nextCommunicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact);
 }
 
+async function connectNextTimeTakeOver() {
+  await takeOverNextCommunicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact);
+}
+
 async function closeAllConnections() {
   if (firstCommunicationManager) {
     firstCommunicationManager.closeConnection();
@@ -77,6 +83,10 @@ async function closeAllConnections() {
 
   if (takeOverCommunicationManager) {
     takeOverCommunicationManager.closeConnection();
+  }
+
+  if (takeOverNextCommunicationManager) {
+    takeOverNextCommunicationManager.closeConnection();
   }
 
   (0, _instance.closeInstance)();
@@ -134,6 +144,20 @@ process.on('message', msg => {
       case _communication_manager_common.FUNCTION.connectNextTime:
         {
           connectNextTime().then(() => send({
+            id: msg.id
+          })).catch(err => {
+            MessageBus.send('error', err);
+            return send({
+              id: msg.id,
+              error: err
+            });
+          });
+          break;
+        }
+
+      case _communication_manager_common.FUNCTION.connectNextTimeTakeOver:
+        {
+          connectNextTimeTakeOver().then(() => send({
             id: msg.id
           })).catch(err => {
             MessageBus.send('error', err);

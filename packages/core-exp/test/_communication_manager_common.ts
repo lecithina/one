@@ -27,5 +27,6 @@ export const FUNCTION = {
     generateTaveOverPairingInformation: 'generateTaveOverPairingInformation',
     connectForTakeOver: 'connectForTakeOver',
     checkExistence: 'checkExistence',
-    emptyChum: 'emptyChum'
+    emptyChum: 'emptyChum',
+    connectNextTimeTakeOver: 'connectNextTimeTakeOver'
 };

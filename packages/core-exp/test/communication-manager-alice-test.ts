@@ -161,13 +161,11 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
-        console.log('AC:', authenticatedContact);
-
         const communicationManager = createCommunicationManager();
 
         // connect Alice and Bob to web socket server
         await Promise.all([
-            sendToBob(FUNCTION.connectNextTime),
+            sendToBob(FUNCTION.connectNextTimeTakeOver),
             communicationManager.connectNextTime(CONFIGURATION.commServerUrl, authenticatedContact)
         ]);
 
