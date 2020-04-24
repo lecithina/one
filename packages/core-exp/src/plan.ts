@@ -159,12 +159,7 @@ import {convertObjToMicrodata} from './object-to-microdata';
 import {handleExistingPurePlan} from './plan-existing-results';
 import {calculatePlanHash} from './plan-hash';
 import {createPlanStorageAPI} from './plan-storage-api';
-import {
-    AnyObjectCreation,
-    FileCreation,
-    PlanOptions,
-    UnversionedObjectResult
-} from './storage';
+import {AnyObjectCreation, FileCreation, PlanOptions, UnversionedObjectResult} from './storage';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {CREATION_STATUS} from './storage-base-common';
 import {referenceObjectsHandler} from './storage-references-handler';

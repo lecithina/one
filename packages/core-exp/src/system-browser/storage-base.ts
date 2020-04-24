@@ -215,9 +215,7 @@ export function initStorage(
             database = request.result;
 
             if (wipeStorage) {
-                wipeStorageFn()
-                    .then(resolve)
-                    .catch(reject);
+                wipeStorageFn().then(resolve).catch(reject);
             } else {
                 resolve();
             }

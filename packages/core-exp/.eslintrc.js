@@ -21,7 +21,7 @@ module.exports = {
         node: true,
         browser: true
     },
-    plugins: ['@typescript-eslint', 'jsdoc','prettier'],
+    plugins: ['@typescript-eslint', 'jsdoc', 'prettier'],
     rules: {
         'jsdoc/check-alignment': 'error',
         'jsdoc/check-examples': 'off',
@@ -51,7 +51,7 @@ module.exports = {
         'jsdoc/valid-types': 'error',
 
         '@typescript-eslint/array-type': ['error', {default: 'array-simple'}],
-        "@typescript-eslint/brace-style": ['error', '1tbs', {allowSingleLine: false}],
+        '@typescript-eslint/brace-style': ['error', '1tbs', {allowSingleLine: false}],
         '@typescript-eslint/camelcase': ['error', {properties: 'never'}],
         '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
         'func-call-spacing': 'off',
@@ -161,7 +161,7 @@ module.exports = {
         // Require newline before return statement
         'newline-before-return': 'off',
         // Require a newline after each call in a method chain
-        'newline-per-chained-call': ['error', {ignoreChainWithDepth: 3}],
+        'newline-per-chained-call': ['error', {ignoreChainWithDepth: 5}],
         'no-alert': 'error',
         // Disallow using an async function as a Promise executor
         'no-async-promise-executor': 'error',
@@ -227,7 +227,7 @@ module.exports = {
         // Disallow the use of object properties of the global object (Math and JSON) as functions
         'no-obj-calls': 'error',
         // Disallow reassignment of function parameters
-        'no-param-reassign':  ['error', { 'props': false }],
+        'no-param-reassign': ['error', {props: false}],
         // Disallow string concatenation when using _dirname and _filename
         'no-path-concat': 'error',
         // Disallow the unary operators ++ and --

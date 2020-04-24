@@ -132,12 +132,16 @@ export function getPublicInstanceEncryptionKeyAsBase64(): string {
  * Helper function for owner authentication to bundle handling of the decryption of both the owner's
  * encrypted secret encryption key and the encrypted secret signature key. They are stored in
  * files encrypted using a key derived from a "secret" (string).
- * @private
+ * @static
+ * @async
  * @param {string} secret
  * @param {string} filename
  * @returns {Promise<Uint8Array>}
  */
-async function decryptSecretKey(secret: string, filename: string): Promise<Uint8Array | null> {
+export async function decryptSecretKey(
+    secret: string,
+    filename: string
+): Promise<Uint8Array | null> {
     const encryptedBase64Key = await readUTF8TextFile(filename, 'private');
     const nonceAndencryptedKey = toByteArrayFromBase64(encryptedBase64Key);
 
@@ -157,6 +161,7 @@ async function decryptSecretKey(secret: string, filename: string): Promise<Uint8
  * authentication. That works because TweetNaCl's  encrypted box format includes authentication.
  * That means we don't need to check the decrypted result for validity any more.
  * @static
+ * @async
  * @param {string} secret - The secret used to encrypt the secret encryption as well as the
  * secret signature keys of the owner to be able to decrypt those files
  * @param {SHA256IdHash<Person>} owner - The ID of the owner of the instance
@@ -431,7 +436,7 @@ function decryptWithPublicKey(
     return decrypted;
 }
 
-/**
+/*
  * Use Json type for messages that would be encrypted so the implementation
  * will be a generic one which will accept any type of object that ca be
  * converted to a JSON format.
