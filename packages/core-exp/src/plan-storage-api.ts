@@ -218,7 +218,9 @@ export function createPlanStorageAPI(
         createManyObjectsThroughImpureSubPlan: createManyObjectsFn(false),
 
         storeNodeJSReadStream: isFunction(storeNodeJSReadStream)
-            ? function(readStream: NodeJS.ReadStream): Promise<FileCreation<BLOB>> {
+            ? function wrappedStoreNodeJSReadStream(
+                  readStream: NodeJS.ReadStream
+              ): Promise<FileCreation<BLOB>> {
                   const stream = ((storeNodeJSReadStream as unknown) as Function)(readStream);
                   writers.blobs.push(stream);
                   return stream;
