@@ -91,9 +91,9 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         } else {
             await communicationAPI.sendSymmetricKey();
         }
-        // todo find point where I can remove the service quick fix to check if it fixes
-        //  connections in one.smiler
-        // websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY);
+        // todo commenting this fixes the instance takeover test but not that the connection in
+        //  one.smiler doesn't work
+        websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY);
 
         if (takeOver) {
             /**
