@@ -91,7 +91,9 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         } else {
             await communicationAPI.sendSymmetricKey();
         }
-        websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY);
+        // todo find point where I can remove the service quick fix to check if it fixes
+        //  connections in one.smiler
+        // websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY);
 
         if (takeOver) {
             /**
