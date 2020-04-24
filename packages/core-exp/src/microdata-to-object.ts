@@ -216,10 +216,7 @@ import {isString} from './util/type-checks-basic';
  * @returns {string} Returns the HTML-escaped string
  */
 export function unescapeFromHtml(html: string): string {
-    return String(html)
-        .replace(/&gt;/g, '>')
-        .replace(/&lt;/g, '<')
-        .replace(/&amp;/g, '&');
+    return String(html).replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
 }
 
 /**
