@@ -220,7 +220,6 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                 let keysExchangeResponse = false;
 
                 if (invited) {
-                    await communicationAPI.sendThisInstancePersonKeys();
                     websocketPromisifierAPI.addService(
                         0,
                         MESSAGE_TYPES.VERIFY_PERSON_KEYS,
@@ -231,6 +230,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                         MESSAGE_TYPES.STORE_PERSON_KEYS,
                         messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys)
                     );
+                    await communicationAPI.sendThisInstancePersonKeys();
                     await communicationAPI.otherInstancePersonKeysStored;
                     keysExchangeResponse = true;
                 } else {
@@ -245,7 +245,6 @@ export function createCommunicationManager(): CommunicationManagerAPI {
                         messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys)
                     );
                     await communicationAPI.otherInstancePersonKeysStored;
-
                     await communicationAPI.sendThisInstancePersonKeys();
                     keysExchangeResponse = true;
                 }
