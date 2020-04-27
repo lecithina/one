@@ -219,31 +219,22 @@ export function createCommunicationManager(): CommunicationManagerAPI {
 
                 let keysExchangeResponse = false;
 
+                websocketPromisifierAPI.addService(
+                    0,
+                    MESSAGE_TYPES.VERIFY_PERSON_KEYS,
+                    messageServiceFnErrorWrapper(communicationAPI.verifyOtherPersonKeys)
+                );
+                websocketPromisifierAPI.addService(
+                    0,
+                    MESSAGE_TYPES.STORE_PERSON_KEYS,
+                    messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys)
+                );
+
                 if (invited) {
-                    websocketPromisifierAPI.addService(
-                        0,
-                        MESSAGE_TYPES.VERIFY_PERSON_KEYS,
-                        messageServiceFnErrorWrapper(communicationAPI.verifyOtherPersonKeys)
-                    );
-                    websocketPromisifierAPI.addService(
-                        0,
-                        MESSAGE_TYPES.STORE_PERSON_KEYS,
-                        messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys)
-                    );
                     await communicationAPI.sendThisInstancePersonKeys();
                     await communicationAPI.otherInstancePersonKeysStored;
                     keysExchangeResponse = true;
                 } else {
-                    websocketPromisifierAPI.addService(
-                        0,
-                        MESSAGE_TYPES.VERIFY_PERSON_KEYS,
-                        messageServiceFnErrorWrapper(communicationAPI.verifyOtherPersonKeys)
-                    );
-                    websocketPromisifierAPI.addService(
-                        0,
-                        MESSAGE_TYPES.STORE_PERSON_KEYS,
-                        messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys)
-                    );
                     await communicationAPI.otherInstancePersonKeysStored;
                     await communicationAPI.sendThisInstancePersonKeys();
                     keysExchangeResponse = true;
