@@ -15,10 +15,7 @@
 
 import {Instance, Person, SHA256IdHash} from '@OneCoreTypes';
 
-import {
-    fromByteArray as fromByteArrayToBase64,
-    toByteArray as toByteArrayFromBase64
-} from 'base64-js';
+import {fromByteArray, toByteArray} from 'base64-js';
 import {box, randomBytes, secretbox, sign} from 'tweetnacl';
 
 import {createError} from './errors';
@@ -99,7 +96,7 @@ export function getPublicEncryptionKeyAsBase64(): string {
         throw createError('IN-GPEK1');
     }
 
-    return fromByteArrayToBase64(publicEncryptionKey);
+    return fromByteArray(publicEncryptionKey);
 }
 
 /**
@@ -112,7 +109,7 @@ export function getPublicSignKeyAsBase64(): string {
         throw createError('IN-GPSK1');
     }
 
-    return fromByteArrayToBase64(publicSignKey);
+    return fromByteArray(publicSignKey);
 }
 
 /**
@@ -125,7 +122,7 @@ export function getPublicInstanceEncryptionKeyAsBase64(): string {
         throw createError('IN-GPIEK1');
     }
 
-    return fromByteArrayToBase64(publicInstanceEncryptionKey);
+    return fromByteArray(publicInstanceEncryptionKey);
 }
 
 /**
@@ -143,7 +140,7 @@ export async function decryptSecretKey(
     filename: string
 ): Promise<Uint8Array | null> {
     const encryptedBase64Key = await readUTF8TextFile(filename, 'private');
-    const nonceAndencryptedKey = toByteArrayFromBase64(encryptedBase64Key);
+    const nonceAndencryptedKey = toByteArray(encryptedBase64Key);
 
     const nonce = nonceAndencryptedKey.slice(0, secretbox.nonceLength);
     const encryptedSecretKey = nonceAndencryptedKey.slice(secretbox.nonceLength);
@@ -174,10 +171,10 @@ export async function authenticateOwner(
     const personKeyLink = await getAllValues(owner, true, 'Keys');
 
     const pubKeys = await getObjectWithType(personKeyLink[0].toHash, 'Keys');
-    publicEncryptionKey = toByteArrayFromBase64(pubKeys.publicKey);
+    publicEncryptionKey = toByteArray(pubKeys.publicKey);
 
     if (pubKeys.publicSignKey) {
-        publicSignKey = toByteArrayFromBase64(pubKeys.publicSignKey);
+        publicSignKey = toByteArray(pubKeys.publicSignKey);
     }
 
     [secretEncryptionKey, secretSignKey] = await Promise.all([
@@ -218,7 +215,7 @@ export async function loadInstanceKeys(
     // instanceKeyLink can have multiple entries.
     // We need the first element because we know its the one used to initialize this local instance.
     const pubKeys = await getObjectWithType(instanceKeyLink[0].toHash, 'Keys');
-    publicInstanceEncryptionKey = toByteArrayFromBase64(pubKeys.publicKey);
+    publicInstanceEncryptionKey = toByteArray(pubKeys.publicKey);
 
     secretInstanceEncryptionKey = await decryptSecretKey(
         secret,

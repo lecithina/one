@@ -35,7 +35,7 @@ import {box, randomBytes, secretbox, sign} from 'tweetnacl';
 
 import {Instance} from '@OneCoreTypes';
 
-import {fromByteArray as fromByteArrayToBase64} from 'base64-js';
+import {fromByteArray} from 'base64-js';
 import {InstanceOptions} from './instance';
 import {FileCreationStatus, VersionedObjectResult, WriteStorageApi} from './storage';
 import {deriveBinaryKey} from './system/crypto-scrypt';
@@ -60,7 +60,7 @@ async function writePrivateKey(
     const encryptedKey = new Uint8Array(secretbox.nonceLength + encrypted.byteLength);
     encryptedKey.set(nonce, 0);
     encryptedKey.set(encrypted, nonce.byteLength);
-    return await writeUTF8TextFile(fromByteArrayToBase64(encryptedKey), filename, 'private');
+    return await writeUTF8TextFile(fromByteArray(encryptedKey), filename, 'private');
 }
 
 /**
@@ -107,8 +107,8 @@ export async function createObjects(
     const personKeys = await WriteStorage.storeUnversionedObject({
         type: 'Keys',
         owner: owner.idHash,
-        publicKey: fromByteArrayToBase64(ownerEncryptionKeys.publicKey),
-        publicSignKey: fromByteArrayToBase64(ownerSignKeys.publicKey)
+        publicKey: fromByteArray(ownerEncryptionKeys.publicKey),
+        publicSignKey: fromByteArray(ownerSignKeys.publicKey)
     });
 
     // ----------------------------------------------------
@@ -133,7 +133,7 @@ export async function createObjects(
     const instanceKeys = await WriteStorage.storeUnversionedObject({
         type: 'Keys',
         owner: instance.idHash,
-        publicKey: fromByteArrayToBase64(instanceEncryptionKeys.publicKey)
+        publicKey: fromByteArray(instanceEncryptionKeys.publicKey)
     });
 
     // ----------------------------------------------------
