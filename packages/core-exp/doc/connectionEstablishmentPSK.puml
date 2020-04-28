@@ -11,10 +11,10 @@ legend
 |= Abbreviation |= Description |
 | PI | Pairing information |
 | authTag | authentication Tag|
-| instPubEncKey1 | New_Instance_PSK public encrytion Key |
-| instPrivEncKey1 | New_Instance_PSK private encrytion Key |
-| instPubEncKey2 | Personal_Cloud_Instance_PSK public encrytion Key |
-| instPrivEncKey2 | Personal_Cloud_Instance_PSK private encrytion Key |
+| inst1PubEncKey | New_Instance_PSK public encrytion Key |
+| inst1PrivEncKey | New_Instance_PSK private encrytion Key |
+| inst2PubEncKey | Personal_Cloud_Instance_PSK public encrytion Key |
+| inst2PrivEncKey | Personal_Cloud_Instance_PSK private encrytion Key |
 | persPubKeyPair | Personal_Cloud_Instance_PSK owner person public signing and encrytion key |
 | persPrivKeyPair | Personal_Cloud_Instance_PSK owner person private signing and encrytion key |
 | KDF | Key derivation function e.g. scrypt|
