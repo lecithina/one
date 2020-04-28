@@ -99,7 +99,7 @@ export interface CommunicationAPI {
         encrypted: boolean,
         signed: boolean,
         encryptedMessage: string
-    ) => Promise<unknown>;
+    ) => Promise<void>;
     storePSK: (saltString: string, encryptedEmail: string) => Promise<string>;
     firtsAuthentication: (invited: boolean) => Promise<unknown>;
     nextAuthentication: (authenticatedContact: AuthenticatedContact) => Promise<unknown>;
@@ -121,6 +121,7 @@ export interface CommunicationAPI {
         encryptedPrivateKey: string,
         encryptedPrivateSignKey: string
     ) => Promise<void>;
+    consumeMessage: () => Promise<string | undefined>;
 }
 
 /**
@@ -181,6 +182,15 @@ export function communicationCreator(): CommunicationAPI {
     const personKeyPairsOverwritten = new Promise(resolve => {
         personKeyPairsOverwrittenResolveFn = resolve;
     });
+
+    // eslint-disable-next-line func-style
+    let receivedMessageResolveFn = (): void => {
+        // function used for resolving promise when the person keys were overwritten (take over)
+    };
+    let receivedMessagePromise = new Promise(resolve => {
+        receivedMessageResolveFn = resolve;
+    });
+    const receivedMessagesList: string[] = [];
 
     let preSharedKey: Uint8Array;
     let password: Uint8Array;
@@ -504,7 +514,7 @@ export function communicationCreator(): CommunicationAPI {
         encrypted = false,
         signed = false,
         encryptedMessage: string
-    ): Promise<unknown> {
+    ): Promise<void> {
         let encryptedMessageAsUint8Array: Uint8Array | null = toByteArray(encryptedMessage);
 
         if (signed) {
@@ -542,11 +552,10 @@ export function communicationCreator(): CommunicationAPI {
             ? Uint8ArrayToString(encryptedMessageAsUint8Array)
             : undefined;
 
-        // eslint-disable-next-line no-console
-        console.log('Received message:', receivedMessage);
-
-        // TODO: notify this thread about the received message (add events?)
-        return receivedMessage;
+        if (receivedMessage) {
+            receivedMessagesList.push(receivedMessage);
+            receivedMessageResolveFn();
+        }
     }
 
     async function storePSK(saltString: string, encryptedEmailString: string): Promise<string> {
@@ -920,6 +929,17 @@ export function communicationCreator(): CommunicationAPI {
         );
     }
 
+    async function consumeMessage(): Promise<string | undefined> {
+        // wait until a message is stored
+        await receivedMessagePromise;
+        // reinitialise the promise object for waiting until a new message is being received
+        receivedMessagePromise = new Promise(resolve => {
+            receivedMessageResolveFn = resolve;
+        });
+        // return the last added message
+        return receivedMessagesList.pop();
+    }
+
     return {
         generateFirstPairingInformation,
         generateNextPairingInformation,
@@ -946,6 +966,7 @@ export function communicationCreator(): CommunicationAPI {
         setPassword,
         sendPersonKeyPairs,
         storePersonKeyPairs,
-        personKeyPairsOverwritten
+        personKeyPairsOverwritten,
+        consumeMessage
     };
 }

@@ -87,16 +87,18 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
       authenticatedContact = connectResponse[1];
     }
 
-    await communicationManager.sendEncryptedMessage('Hello world!', true, true);
+    const message = await communicationManager.consumeReceivedMessage();
     communicationManager.closeConnection();
-    (0, _chai.expect)(authenticatedContact).to.not.be.an('undefined');
+    (0, _chai.expect)(connectResponse[1]).to.not.be.an('undefined');
+    (0, _chai.expect)(message).to.be.equal('"Hello world!"');
   });
   it('connect and authenticate when the public keys are already exchanged', async function test3() {
     this.timeout(10000);
     const communicationManager = (0, _communicationManager.createCommunicationManager)();
     await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectNextTime), communicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact)]);
-    await communicationManager.sendEncryptedMessage('Hello world!', true, true);
+    const message = await communicationManager.consumeReceivedMessage();
     communicationManager.closeConnection();
+    (0, _chai.expect)(message).to.be.equal('"Hello world!"');
   });
   it('instance take over', async function test4() {
     this.timeout(10000);
@@ -112,15 +114,18 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
       authenticatedContact = connectResponse[1];
     }
 
-    await communicationManager.sendEncryptedMessage('Hello world!', true, false);
+    const message = await communicationManager.consumeReceivedMessage();
     communicationManager.closeConnection();
+    (0, _chai.expect)(connectResponse[1]).to.not.be.an('undefined');
+    (0, _chai.expect)(message).to.be.equal('"Hello world!"');
   });
   it('instance take over connect next time', async function () {
     this.timeout(10000);
     const communicationManager = (0, _communicationManager.createCommunicationManager)();
     await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectNextTimeTakeOver), communicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact)]);
-    await communicationManager.sendEncryptedMessage('Hello world!', false, false);
+    const message = await communicationManager.consumeReceivedMessage();
     communicationManager.closeConnection();
+    (0, _chai.expect)(message).to.be.equal('Hello world!');
   });
   after(async () => {
     await (0, _helpers.deleteTestDB)(_communication_manager_common.CONFIGURATION.alice.instanceOptions.directory);

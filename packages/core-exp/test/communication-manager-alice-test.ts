@@ -98,11 +98,11 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
             authenticatedContact = connectResponse[1];
         }
 
-        await communicationManager.sendEncryptedMessage('Hello world!', true, true);
+        const message = await communicationManager.consumeReceivedMessage();
 
         communicationManager.closeConnection();
-
-        expect(authenticatedContact).to.not.be.an('undefined');
+        expect(connectResponse[1]).to.not.be.an('undefined');
+        expect(message).to.be.equal('"Hello world!"');
     });
 
     it('connect and authenticate when the public keys are already exchanged', async function test3() {
@@ -117,9 +117,10 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
             communicationManager.connectNextTime(CONFIGURATION.commServerUrl, authenticatedContact)
         ]);
 
-        await communicationManager.sendEncryptedMessage('Hello world!', true, true);
+        const message = await communicationManager.consumeReceivedMessage();
 
         communicationManager.closeConnection();
+        expect(message).to.be.equal('"Hello world!"');
     });
 
     it('instance take over', async function test4() {
@@ -152,9 +153,11 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
             authenticatedContact = connectResponse[1];
         }
 
-        await communicationManager.sendEncryptedMessage('Hello world!', true, false);
+        const message = await communicationManager.consumeReceivedMessage();
 
         communicationManager.closeConnection();
+        expect(connectResponse[1]).to.not.be.an('undefined');
+        expect(message).to.be.equal('"Hello world!"');
     });
 
     it('instance take over connect next time', async function () {
@@ -169,9 +172,10 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
             communicationManager.connectNextTime(CONFIGURATION.commServerUrl, authenticatedContact)
         ]);
 
-        await communicationManager.sendEncryptedMessage('Hello world!', false, false);
+        const message = await communicationManager.consumeReceivedMessage();
 
         communicationManager.closeConnection();
+        expect(message).to.be.equal('Hello world!');
     });
 
     after(async () => {

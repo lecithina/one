@@ -76,6 +76,8 @@ async function connectFirstTime(): Promise<void> {
     if (authenticatedContactResponse) {
         authenticatedContact = authenticatedContactResponse;
     }
+
+    await firstCommunicationManager.sendEncryptedMessage('Hello world!', true, true);
 }
 
 async function connectForTakeOver(): Promise<void> {
@@ -84,6 +86,8 @@ async function connectForTakeOver(): Promise<void> {
         generatedPairingInformation,
         false
     );
+
+    await takeOverCommunicationManager.sendEncryptedMessage('Hello world!', true, false);
 }
 
 /**
@@ -95,6 +99,8 @@ async function connectNextTime(): Promise<void> {
         CONFIGURATION.commServerUrl,
         authenticatedContact
     );
+
+    await nextCommunicationManager.sendEncryptedMessage('Hello world!', true, true);
 }
 
 /**
@@ -106,6 +112,8 @@ async function connectNextTimeTakeOver(): Promise<void> {
         CONFIGURATION.commServerUrl,
         authenticatedContact
     );
+
+    await takeOverNextCommunicationManager.sendEncryptedMessage('Hello world!', false, false);
 }
 
 /**
