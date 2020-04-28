@@ -40,6 +40,7 @@ export interface CommunicationManagerAPI {
     closeConnection: () => void;
     getWebSocketPromisifier: () => WebsocketPromisifierAPI;
     setPassword: (password: string) => void;
+    consumeReceivedMessage: () => Promise<string | undefined>;
 }
 
 /**
@@ -85,6 +86,16 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             StoreSymmetricKeyFnErrorWrapper(communicationAPI.storeSymmetricKey)
         );
 
+        const messageTracker = createTrackingPromise<void>();
+        const ReceivedEncryptedMessageFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            messageTracker.reject
+        );
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.SEND_MESSAGE,
+            ReceivedEncryptedMessageFnErrorWrapper(communicationAPI.receivedEncryptedMessage)
+        );
+
         if (invited) {
             await communicationAPI.symmetricKeyExchanged;
         } else {
@@ -116,16 +127,6 @@ export function createCommunicationManager(): CommunicationManagerAPI {
 
             websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR);
         }
-
-        const messageTracker = createTrackingPromise<void>();
-        const ReceivedEncryptedMessageFnErrorWrapper = createRethrowingAsyncErrorWrapper(
-            messageTracker.reject
-        );
-        websocketPromisifierAPI.addService(
-            0,
-            MESSAGE_TYPES.SEND_MESSAGE,
-            ReceivedEncryptedMessageFnErrorWrapper(communicationAPI.receivedEncryptedMessage)
-        );
     }
 
     /**
@@ -337,6 +338,10 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         communicationAPI.setPassword(password);
     }
 
+    async function consumeReceivedMessage(): Promise<string | undefined> {
+        return communicationAPI.consumeMessage();
+    }
+
     return {
         getFirstPairingInformation,
         connectFirstTime,
@@ -344,6 +349,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         sendEncryptedMessage,
         closeConnection,
         getWebSocketPromisifier,
-        setPassword
+        setPassword,
+        consumeReceivedMessage
     };
 }

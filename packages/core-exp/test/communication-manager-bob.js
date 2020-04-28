@@ -58,18 +58,23 @@ async function connectFirstTime() {
   if (authenticatedContactResponse) {
     authenticatedContact = authenticatedContactResponse;
   }
+
+  await firstCommunicationManager.sendEncryptedMessage('Hello world!', true, true);
 }
 
 async function connectForTakeOver() {
   await takeOverCommunicationManager.connectFirstTime(_communication_manager_common.CONFIGURATION.commServerUrl, generatedPairingInformation, false);
+  await takeOverCommunicationManager.sendEncryptedMessage('Hello world!', true, false);
 }
 
 async function connectNextTime() {
   await nextCommunicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact);
+  await nextCommunicationManager.sendEncryptedMessage('Hello world!', true, true);
 }
 
 async function connectNextTimeTakeOver() {
   await takeOverNextCommunicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact);
+  await takeOverNextCommunicationManager.sendEncryptedMessage('Hello world!', false, false);
 }
 
 async function closeAllConnections() {
