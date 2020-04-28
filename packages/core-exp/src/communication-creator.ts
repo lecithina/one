@@ -154,7 +154,6 @@ export function communicationCreator(): CommunicationAPI {
     let otherInstanceKeysResolveFn = (): void => {
         // function used for resolving promise when the other instance keys are stored
     };
-
     const otherInstanceKeysStored = new Promise(resolve => {
         otherInstanceKeysResolveFn = resolve;
     });
@@ -163,7 +162,6 @@ export function communicationCreator(): CommunicationAPI {
     let otherInstancePersonKeysResolveFn = (): void => {
         // function used for resolving promise when the other instance person keys are stored
     };
-
     const otherInstancePersonKeysStored = new Promise(resolve => {
         otherInstancePersonKeysResolveFn = resolve;
     });
@@ -172,7 +170,6 @@ export function communicationCreator(): CommunicationAPI {
     let symmetricKeyExchangedResolveFn = (): void => {
         // function used for resolving promise when the symmetric key exchange is done
     };
-
     const symmetricKeyExchanged = new Promise(resolve => {
         symmetricKeyExchangedResolveFn = resolve;
     });
@@ -181,7 +178,6 @@ export function communicationCreator(): CommunicationAPI {
     let personKeyPairsOverwrittenResolveFn = (): void => {
         // function used for resolving promise when the person keys were overwritten (take over)
     };
-
     const personKeyPairsOverwritten = new Promise(resolve => {
         personKeyPairsOverwrittenResolveFn = resolve;
     });
@@ -549,6 +545,7 @@ export function communicationCreator(): CommunicationAPI {
         // eslint-disable-next-line no-console
         console.log('Received message:', receivedMessage);
 
+        // TODO: notify this thread about the received message (add events?)
         return receivedMessage;
     }
 
@@ -577,6 +574,7 @@ export function communicationCreator(): CommunicationAPI {
     }
 
     /**
+     * --- IMPORTANT ---
      * Duplicated function in instance-creator.
      * We need this function in order to overwrite person secret keys and we can not export it,
      * because that will introduce into the system serious security problems.
@@ -849,6 +847,7 @@ export function communicationCreator(): CommunicationAPI {
     }
 
     /**
+     * --- IMPORTANT ---
      * Duplicated function in instance-crypto.
      * We need this function in order to access person secret keys and we can not export it,
      * because that will introduce into the system serious security problems.

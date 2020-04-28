@@ -79,7 +79,6 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         const StoreSymmetricKeyFnErrorWrapper = createRethrowingAsyncErrorWrapper(
             symmetricKeyTracker.reject
         );
-
         websocketPromisifierAPI.addService(
             0,
             MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY,
@@ -91,8 +90,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         } else {
             await communicationAPI.sendSymmetricKey();
         }
-        // todo commenting this fixes the instance takeover test but not that the connection in
-        //  one.smiler doesn't work
+
         websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY);
 
         if (takeOver) {
@@ -104,7 +102,6 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             const StorePersonKeyPairsFnErrorWrapper = createRethrowingAsyncErrorWrapper(
                 personKeysOverwriteTracker.reject
             );
-
             websocketPromisifierAPI.addService(
                 0,
                 MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR,
@@ -124,7 +121,6 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         const ReceivedEncryptedMessageFnErrorWrapper = createRethrowingAsyncErrorWrapper(
             messageTracker.reject
         );
-
         websocketPromisifierAPI.addService(
             0,
             MESSAGE_TYPES.SEND_MESSAGE,
@@ -162,7 +158,6 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         // Tracks the results of the authentication service function called by the remote instance.
         // The authentication either ends in failure or with an encrypted message.
         const authenticationTracker = createTrackingPromise<string>();
-
         // Create an exception-intercepting wrapper function for functions we manage but that
         // are invoked by the remote instance through the websocket-promisifier connection. The
         // actual caller only gets a generic error message, the place where the error must be
@@ -170,15 +165,34 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         const authServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
             authenticationTracker.reject
         );
-
-        let authenticationResponse;
-
         // when the connection is successfully generated, the authentication service is being added
         websocketPromisifierAPI.addService(
             0,
             MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
             authServiceFnErrorWrapper(communicationAPI.authenticateInstanceWithExchangingPublicKeys)
         );
+
+        // Tracks the results of the message service function called by the remote instance.
+        const messageTracker = createTrackingPromise<void>();
+        // Create an exception-intercepting wrapper function for functions we manage but that
+        // are invoked by the remote instance through the websocket-promisifier connection. The
+        // actual caller only gets a generic error message, the place where the error must be
+        // handled is here, however.
+        const messageServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            messageTracker.reject
+        );
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.VERIFY_PERSON_KEYS,
+            messageServiceFnErrorWrapper(communicationAPI.verifyOtherPersonKeys)
+        );
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.STORE_PERSON_KEYS,
+            messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys)
+        );
+
+        let authenticationResponse;
 
         if (invited) {
             authenticationResponse = await communicationAPI.firtsAuthentication(invited);
@@ -201,56 +215,26 @@ export function createCommunicationManager(): CommunicationManagerAPI {
             websocketPromisifierAPI.localPersonIdHash = getInstanceOwnerIdHash();
 
             if (pairingInformation.takeOver) {
-                await exchangeSymmetricKeyService(invited, pairingInformation.takeOver);
-
                 // if takeover remote and local are the same persons
                 websocketPromisifierAPI.remotePersonIdHash = getInstanceOwnerIdHash();
             } else {
-                // Tracks the results of the message service function called by the remote instance.
-                const messageTracker = createTrackingPromise<void>();
-
-                // Create an exception-intercepting wrapper function for functions we manage but that
-                // are invoked by the remote instance through the websocket-promisifier connection. The
-                // actual caller only gets a generic error message, the place where the error must be
-                // handled is here, however.
-                const messageServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
-                    messageTracker.reject
-                );
-
-                let keysExchangeResponse = false;
-
-                websocketPromisifierAPI.addService(
-                    0,
-                    MESSAGE_TYPES.VERIFY_PERSON_KEYS,
-                    messageServiceFnErrorWrapper(communicationAPI.verifyOtherPersonKeys)
-                );
-                websocketPromisifierAPI.addService(
-                    0,
-                    MESSAGE_TYPES.STORE_PERSON_KEYS,
-                    messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys)
-                );
-
                 if (invited) {
                     await communicationAPI.sendThisInstancePersonKeys();
                     await communicationAPI.otherInstancePersonKeysStored;
-                    keysExchangeResponse = true;
                 } else {
                     await communicationAPI.otherInstancePersonKeysStored;
                     await communicationAPI.sendThisInstancePersonKeys();
-                    keysExchangeResponse = true;
                 }
 
                 // when the exchange of the person keys is successfully, the service is being removed
-                if (keysExchangeResponse) {
-                    websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.STORE_PERSON_KEYS);
-                    websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.VERIFY_PERSON_KEYS);
-                    // ad the service for exchanging the symmetric key
-                    await exchangeSymmetricKeyService(invited);
-                }
+                websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.STORE_PERSON_KEYS);
+                websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.VERIFY_PERSON_KEYS);
+
                 authenticatedContact = communicationAPI.getAuthenticatedContact();
                 // set the remote person id hash from the authenticated contact
                 websocketPromisifierAPI.remotePersonIdHash = authenticatedContact.personIdHash;
             }
+            await exchangeSymmetricKeyService(invited, pairingInformation.takeOver);
         }
 
         return authenticatedContact;
@@ -278,13 +262,11 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         const pairingInformation = await communicationAPI.generateNextPairingInformation(
             authenticatedContact.instanceKeysHash
         );
-
         websocketPromisifierAPI = await communicationAPI.connect(url, pairingInformation);
 
         // Tracks the results of the authentication service function called by the remote instance.
         // The authentication either ends in failure or with an encrypted message.
         const authenticationTracker = createTrackingPromise<string>();
-
         // Create an exception-intercepting wrapper function for functions we manage but that
         // are invoked by the remote instance through the websocket-promisifier connection. The
         // actual caller only gets a generic error message, the place where the error must be
@@ -292,7 +274,6 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         const authServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
             authenticationTracker.reject
         );
-
         // when the connection is successfully generated, the authentication service is being added
         websocketPromisifierAPI.addService(
             0,
