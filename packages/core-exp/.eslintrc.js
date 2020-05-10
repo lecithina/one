@@ -3,6 +3,7 @@ module.exports = {
     // eslint recommended defaults can be found in [INSTALL_DIR]/eslint/conf/eslint.json
     extends: [
         'eslint:recommended',
+        // 'plugin:node/recommended',
         'plugin:@typescript-eslint/eslint-recommended',
         'plugin:@typescript-eslint/recommended',
         'plugin:@typescript-eslint/recommended-requiring-type-checking',
@@ -229,7 +230,7 @@ module.exports = {
         // Disallow reassignment of function parameters
         'no-param-reassign': ['error', {props: false}],
         // Disallow string concatenation when using _dirname and _filename
-        'no-path-concat': 'error',
+        // 'node/no-path-concat': 'error',
         // Disallow the unary operators ++ and --
         'no-plusplus': ['off', {allowForLoopAfterthoughts: true}],
         // Disallow redeclaring variables
@@ -245,7 +246,7 @@ module.exports = {
         'no-self-compare': 'error',
         // Disallow variable declarations from shadowing variables declared in the outer scope
         'no-shadow': 'error',
-        'no-sync': 'error',
+        // 'node/no-sync': 'error',
         // Disallow tabs in file
         'no-tabs': 'error',
         // Disallow template literal placeholder syntax in regular strings
