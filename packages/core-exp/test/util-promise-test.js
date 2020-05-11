@@ -132,14 +132,14 @@ describe('Promise helpers tests', () => {
     let counter2 = 1;
     const morePromisesA = new Array(5).fill(0).map((_val, idx) => PromiseUtils.serializeWithType(`test-${idx}`, () => PromiseUtils.wait(10 + idx * 50).then(() => counter2++)));
     const morePromisesB = new Array(5).fill(0).map((_val, idx) => PromiseUtils.serializeWithType(`test-${idx}`, () => PromiseUtils.wait(5 + 5 * idx).then(() => counter2++)));
-    await Promise.all([(0, _chai.expect)((await promises[0])).to.equal(0), (0, _chai.expect)((await promises[1])).to.equal(1), (0, _chai.expect)((await promises[2])).to.equal(2), (0, _chai.expect)((await promises[3])).to.equal(3), (0, _chai.expect)((await promises[4].catch(err => err)) instanceof Error).to.equal(true), (0, _chai.expect)((await promises[4].then(() => ({})).catch(err => err)).message).to.equal('Error: foo2'), (0, _chai.expect)((await promises[5])).to.equal(4), (0, _chai.expect)((await promises[6])).to.equal(5), (0, _chai.expect)((await Promise.all(morePromisesA))).to.deep.equal([1, 3, 5, 7, 9]), (0, _chai.expect)((await Promise.all(morePromisesB))).to.deep.equal([2, 4, 6, 8, 10])]);
+    await Promise.all([(0, _chai.expect)(await promises[0]).to.equal(0), (0, _chai.expect)(await promises[1]).to.equal(1), (0, _chai.expect)(await promises[2]).to.equal(2), (0, _chai.expect)(await promises[3]).to.equal(3), (0, _chai.expect)((await promises[4].catch(err => err)) instanceof Error).to.equal(true), (0, _chai.expect)((await promises[4].then(() => ({})).catch(err => err)).message).to.equal('Error: foo2'), (0, _chai.expect)(await promises[5]).to.equal(4), (0, _chai.expect)(await promises[6]).to.equal(5), (0, _chai.expect)(await Promise.all(morePromisesA)).to.deep.equal([1, 3, 5, 7, 9]), (0, _chai.expect)(await Promise.all(morePromisesB)).to.deep.equal([2, 4, 6, 8, 10])]);
   });
   it('should settle an array of promises', async () => {
     const err1 = new Error('foo3');
     const err2 = new Error('bar');
     const err3 = new TypeError('foo x');
     const promises = [PromiseUtils.wait(9, 1), PromiseUtils.wait(3, 2), PromiseUtils.wait(6, 3), PromiseUtils.wait(9).then(() => Promise.reject(err1)), Promise.reject(err2), PromiseUtils.wait(9).then(() => Promise.resolve(7)), PromiseUtils.wait(9).then(() => Promise.reject(err3))];
-    return (0, _chai.expect)((await PromiseUtils.allSettled(promises))).to.deep.equal([{
+    return (0, _chai.expect)(await PromiseUtils.allSettled(promises)).to.deep.equal([{
       value: 1,
       status: 'fulfilled'
     }, {
@@ -167,7 +167,7 @@ describe('Promise helpers tests', () => {
     const err2 = new Error('bar');
     const err3 = new TypeError('foo x');
     const promises = new Set([PromiseUtils.wait(9, 'foo'), PromiseUtils.wait(3, 'bar'), PromiseUtils.wait(6, 'zoo'), PromiseUtils.wait(9).then(() => Promise.reject(err1)), Promise.reject(err2), PromiseUtils.wait(9).then(() => Promise.resolve('dilbert')), PromiseUtils.wait(9).then(() => Promise.reject(err3))]);
-    return (0, _chai.expect)((await PromiseUtils.allSettled(promises))).to.deep.equal([{
+    return (0, _chai.expect)(await PromiseUtils.allSettled(promises)).to.deep.equal([{
       value: 'foo',
       status: 'fulfilled'
     }, {
@@ -208,11 +208,11 @@ describe('Promise helpers tests', () => {
       return count++ === 3 ? Promise.resolve(42) : Promise.reject(Error('foo'));
     }
 
-    return (0, _chai.expect)((await PromiseUtils.retry(fn, {
+    return (0, _chai.expect)(await PromiseUtils.retry(fn, {
       delay: 10,
       retries: 3,
       delayMultiplier: 1
-    }))).to.equal(42);
+    })).to.equal(42);
   });
   it('should create a tracking-promise', async () => {
     const p1 = PromiseUtils.createTrackingPromise();
@@ -247,7 +247,7 @@ describe('Promise helpers tests', () => {
 
     const p2 = PromiseUtils.createTrackingPromise();
     p2.resolve(42);
-    (0, _chai.expect)((await p2.promise)).to.equal(42);
+    (0, _chai.expect)(await p2.promise).to.equal(42);
     const p3 = PromiseUtils.createTrackingPromise();
     p3.reject(new Error('bar'));
     await PromiseUtils.wait(1);

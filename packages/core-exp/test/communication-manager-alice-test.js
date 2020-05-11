@@ -119,7 +119,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
     (0, _chai.expect)(connectResponse[1]).to.not.be.an('undefined');
     (0, _chai.expect)(message).to.be.equal('"Hello world!"');
   });
-  it('instance take over connect next time', async function () {
+  it('instance take over connect next time', async function test5() {
     this.timeout(10000);
     const communicationManager = (0, _communicationManager.createCommunicationManager)();
     await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectNextTimeTakeOver), communicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact)]);

@@ -92,7 +92,7 @@ async function createTestObjects(WriteStorage) {
   const results = [];
 
   for (const oo of objs) {
-    results.push((await WriteStorage.storeVersionedObject(oo)));
+    results.push(await WriteStorage.storeVersionedObject(oo));
   }
 
   return results;
@@ -118,7 +118,7 @@ describe('Object graph iterator test', () => {
     (0, _chai.expect)(result.obj.type).to.equal('Module');
     (0, _chai.expect)(result.obj.name).to.equal('@module/CreateObjGraphIteratorTestObjs');
     (0, _chai.expect)(result.obj.requires).to.deep.equal(['@one/util/clone-object.js', '@one/util/object.js']);
-    (0, _chai.expect)(result.obj.code).to.equal((await (0, _cryptoHelpers.createCryptoHash)(moduleCode)));
+    (0, _chai.expect)(result.obj.code).to.equal(await (0, _cryptoHelpers.createCryptoHash)(moduleCode));
     const planResults = await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@module/CreateObjGraphIteratorTestObjs',
       versionMapPolicy: {

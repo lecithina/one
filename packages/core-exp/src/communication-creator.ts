@@ -1,10 +1,14 @@
 import {AuthenticatedContact, Keys, Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+
 import {fromByteArray, toByteArray} from 'base64-js';
 import {randomBytes, secretbox, sign} from 'tweetnacl';
+
+import {createFileWriteStream} from '../lib/system/storage-streams';
 import {createError} from './errors';
 import {getInstanceIdHash} from './instance';
 import {
     createSignature,
+    decryptSecretKey,
     decryptWithInstancePublicKey,
     decryptWithPersonPublicKey,
     decryptWithSymmetricKey,
@@ -24,11 +28,10 @@ import {
     WriteStorageApi
 } from './storage';
 import {storeUnversionedObject} from './storage-unversioned-objects';
-import {scrypt, deriveBinaryKey} from './system/crypto-scrypt';
 import {createRandomString} from './system/crypto-helpers';
-import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base';
+import {deriveBinaryKey, scrypt} from './system/crypto-scrypt';
+import {writeUTF8TextFile} from './system/storage-base';
 import {createWebsocketPromisifier, WebsocketPromisifierAPI} from './websocket-promisifier';
-import * as StorageStreams from '../lib/system/storage-streams';
 
 const MessageBus = createMessageBus('communication-creator');
 
@@ -140,7 +143,10 @@ export function communicationCreator(): CommunicationAPI {
     let websocketPromisifierAPI: WebsocketPromisifierAPI;
     let pairingInformationObject: PairingInformation;
 
-    let minimalWritestorageApiObj: WriteStorageApi;
+    const minimalWritestorageApiObj = {
+        createFileWriteStream,
+        storeUnversionedObject
+    } as WriteStorageApi;
 
     let symmetricKey: Uint8Array;
 
@@ -290,11 +296,6 @@ export function communicationCreator(): CommunicationAPI {
         }
 
         pairingInformationObject = pairingInformation;
-
-        minimalWritestorageApiObj = {
-            createFileWriteStream: StorageStreams.createFileWriteStream,
-            storeUnversionedObject
-        } as WriteStorageApi;
 
         websocketPromisifierAPI = createWebsocketPromisifier(minimalWritestorageApiObj);
 
@@ -853,26 +854,6 @@ export function communicationCreator(): CommunicationAPI {
 
     function setPassword(passwordString: string): void {
         password = stringToUint8Array(passwordString);
-    }
-
-    /**
-     * --- IMPORTANT ---
-     * Duplicated function in instance-crypto.
-     * We need this function in order to access person secret keys and we can not export it,
-     * because that will introduce into the system serious security problems.
-     * @param {string} secret
-     * @param {string} filename
-     * @returns {Promise<Uint8Array | null>}
-     */
-    async function decryptSecretKey(secret: string, filename: string): Promise<Uint8Array | null> {
-        const encryptedBase64Key = await readUTF8TextFile(filename, 'private');
-        const nonceAndencryptedKey = toByteArray(encryptedBase64Key);
-
-        const nonce = nonceAndencryptedKey.slice(0, secretbox.nonceLength);
-        const encryptedSecretKey = nonceAndencryptedKey.slice(secretbox.nonceLength);
-        const derivedKey = await deriveBinaryKey(secret, nonce, secretbox.keyLength);
-
-        return secretbox.open(encryptedSecretKey, nonce, derivedKey);
     }
 
     async function sendPersonKeyPairs(): Promise<unknown> {

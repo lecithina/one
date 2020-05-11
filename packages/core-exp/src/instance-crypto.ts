@@ -209,7 +209,7 @@ export async function loadInstanceKeys(
 
     // If there is no InstanceKey instance creation failed
     if (instanceKeyLink.length < 1) {
-        throw createError('IN-INST_KEYS1', {instance, nr: instanceKeyLink.length});
+        throw createError('IN-KEYS1', {instance, nr: instanceKeyLink.length});
     }
 
     // instanceKeyLink can have multiple entries.
@@ -223,7 +223,7 @@ export async function loadInstanceKeys(
     );
 
     if (secretInstanceEncryptionKey === null) {
-        throw createError('IN-INST_KEYS2', {instance});
+        throw createError('IN-KEYS2', {instance});
     }
 
     MessageBus.send('log', `Instance keys ${instance} successfully loaded`);
@@ -322,7 +322,7 @@ export function encryptWithPersonPublicKey(
     messageUint8: Uint8Array
 ): Uint8Array {
     if (secretEncryptionKey === null) {
-        throw createError('IN-PERSON-ECRYPT');
+        throw createError('IN-PEC1');
     }
 
     return encryptWithPublicKey(receiverPublicKey, messageUint8, secretEncryptionKey);
@@ -338,7 +338,7 @@ export function decryptWithPersonPublicKey(
     messageWithNonceAsUint8Array: Uint8Array
 ): Uint8Array {
     if (secretEncryptionKey === null) {
-        throw createError('IN-PERSON-DECRYPT');
+        throw createError('IN-PED1');
     }
 
     return decryptWithPublicKey(
@@ -358,7 +358,7 @@ export function encryptWithInstancePublicKey(
     messageUint8: Uint8Array
 ): Uint8Array {
     if (secretInstanceEncryptionKey === null) {
-        throw createError('IN-INSTANCE-ECRYPT');
+        throw createError('IN-IENCR1');
     }
 
     return encryptWithPublicKey(receiverPublicKey, messageUint8, secretInstanceEncryptionKey);
@@ -374,7 +374,7 @@ export function decryptWithInstancePublicKey(
     messageWithNonceAsUint8Array: Uint8Array
 ): Uint8Array {
     if (secretInstanceEncryptionKey === null) {
-        throw createError('IN-INSTANCE-DECRYPT');
+        throw createError('IN-IDECR1');
     }
 
     return decryptWithPublicKey(
@@ -427,7 +427,7 @@ function decryptWithPublicKey(
     const decrypted = box.open.after(message, nonce, secretOrSharedKey);
 
     if (!decrypted) {
-        throw new Error('Could not decrypt message');
+        throw createError('IN-DECP1');
     }
 
     return decrypted;
@@ -486,7 +486,7 @@ export function decryptWithSymmetricKey(
     const decrypted = secretbox.open(message, nonce, key);
 
     if (!decrypted) {
-        throw new Error('Could not decrypt message');
+        throw createError('IN-DECS1');
     }
 
     return decrypted;

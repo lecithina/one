@@ -170,6 +170,7 @@ export interface StorageHelpersInitOpts {
 /**
  * @param {object} [options={}]
  * @param {string} [options.email]
+ * @param {string} [options.secret]
  * @param {string} [options.name]
  * @param {string} [options.dbKey]
  * @param {boolean} [options.addTypes]

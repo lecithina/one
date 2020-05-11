@@ -122,10 +122,10 @@ describe('Storage reverse map test', () => {
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/StorageReverseMapReferenceTestPlan');
     (0, _chai.expect)(codeCreationResult.obj.requires.length).to.equal(0);
-    (0, _chai.expect)(codeCreationResult.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCodeForReferenceTestPlan)));
-    const filesBeforePlan = new Set((await StorageBase.listAllObjectHashes()));
-    const versionMapFilesBeforePlan = new Set((await StorageBase.listAllIdHashes()));
-    const reverseMapFilesBeforePlan = new Set((await StorageBase.listAllReverseMapNames()));
+    (0, _chai.expect)(codeCreationResult.obj.code).to.equal(await CryptoHelpers.createCryptoHash(moduleCodeForReferenceTestPlan));
+    const filesBeforePlan = new Set(await StorageBase.listAllObjectHashes());
+    const versionMapFilesBeforePlan = new Set(await StorageBase.listAllIdHashes());
+    const reverseMapFilesBeforePlan = new Set(await StorageBase.listAllReverseMapNames());
     const [kvMap,, refParent] = await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@module/StorageReverseMapReferenceTestPlan',
       versionMapPolicy: {
@@ -138,17 +138,17 @@ describe('Storage reverse map test', () => {
     }
 
     const filesAfterPlan = await (async () => {
-      const s = new Set((await StorageBase.listAllObjectHashes()));
+      const s = new Set(await StorageBase.listAllObjectHashes());
       filesBeforePlan.forEach(file => s.delete(file));
       return Array.from(s);
     })();
     const versionMapFilesAfterPlan = await (async () => {
-      const s = new Set((await StorageBase.listAllIdHashes()));
+      const s = new Set(await StorageBase.listAllIdHashes());
       versionMapFilesBeforePlan.forEach(file => s.delete(file));
       return Array.from(s);
     })();
     const reverseMapFilesAfterPlan = await (async () => {
-      const s = new Set((await StorageBase.listAllReverseMapNames()));
+      const s = new Set(await StorageBase.listAllReverseMapNames());
       reverseMapFilesBeforePlan.forEach(file => s.delete(file));
       return Array.from(s);
     })();
@@ -192,7 +192,7 @@ describe('Storage reverse map test', () => {
       console.log('Could not delete expectedReferenceTestObjHash');
     }
 
-    (0, _chai.expect)(actualObjects.get(refParent.obj.clob[0])).to.equal((await StorageBase.readUTF8TextFile(refParent.obj.clob[0])));
+    (0, _chai.expect)(actualObjects.get(refParent.obj.clob[0])).to.equal(await StorageBase.readUTF8TextFile(refParent.obj.clob[0]));
 
     if (!actualObjects.delete(refParent.obj.clob[0])) {
       console.log('Could not delete CLOB');
@@ -214,7 +214,7 @@ describe('Storage reverse map test', () => {
     const expectedReverseMap2ObjHash = expectedKeyValueMapObjHash + '.H.OneTest$ReferenceTest';
     (0, _chai.expect)(actualReverseMaps.get(expectedReverseMap2ObjHash)).to.equal(expectedReverseMap2Obj);
     actualReverseMaps.delete(expectedReverseMap2ObjHash);
-    const actualPlanObj = (0, _microdataToObject.convertMicrodataToObject)((await StorageBase.readUTF8TextFile(expectedPlanObjHash)), 'Plan');
+    const actualPlanObj = (0, _microdataToObject.convertMicrodataToObject)(await StorageBase.readUTF8TextFile(expectedPlanObjHash), 'Plan');
 
     if (!actualPlanObj.object) {
       throw new Error();
@@ -282,7 +282,7 @@ describe('Storage reverse map test', () => {
     (0, _chai.expect)(actualReverseMaps.size).to.equal(0);
   });
   it('should read all values of reverse maps"', async () => {
-    const reverseMapFiles = new Set((await StorageBase.listAllReverseMapNames()));
+    const reverseMapFiles = new Set(await StorageBase.listAllReverseMapNames());
 
     for (const name of reverseMapFiles.keys()) {
       const [fromHash,, toType] = name.split('.');
@@ -291,7 +291,7 @@ describe('Storage reverse map test', () => {
     }
   });
   it('should read all entries of reverse maps"', async () => {
-    const reverseMapFiles = new Set((await StorageBase.listAllReverseMapNames()));
+    const reverseMapFiles = new Set(await StorageBase.listAllReverseMapNames());
 
     for (const name of reverseMapFiles.keys()) {
       const [fromHash,, toType] = name.split('.');

@@ -55,7 +55,7 @@ async function iteratorTest(dir: string): Promise<void> {
         count += 1;
         await iterateGraphFromObject(
             accessObjHash,
-            ({hash, links, path, hashesForIdReferences}) => {
+            () => {
                 const {rss, heapUsed, heapTotal} = process.memoryUsage();
 
                 if (rss > maxRSS) {
@@ -94,7 +94,7 @@ async function iteratorTest(dir: string): Promise<void> {
         count += 1;
         await iterateGraphFromObject(
             accessObjHash,
-            ({hash, links, path, hashesForIdReferences}) => {
+            () => {
                 const {rss, heapUsed, heapTotal} = process.memoryUsage();
 
                 if (rss > maxRSS) {

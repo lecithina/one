@@ -123,7 +123,7 @@ describe('Storage base test', () => {
     }
 
     const blobResult2 = await WriteStorage.storeArrayBufferAsBlob(uint8Array2);
-    const blob2AsBase64Result = await WriteStorage.storeBase64StringAsBlob((await readBlobAsBase64PassedIn(blobResult2.hash)));
+    const blob2AsBase64Result = await WriteStorage.storeBase64StringAsBlob(await readBlobAsBase64PassedIn(blobResult2.hash));
     const referencesResult = await WriteStorage.storeUnversionedObject({
       type: 'OneTest$ReferenceTest',
       blob: [blobResult.hash, blobResult2.hash, blob2AsBase64Result.hash]
@@ -164,7 +164,7 @@ describe('Storage base test', () => {
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/StorageBaseTestCreateTestObjects');
     (0, _chai.expect)(codeCreationResult.obj.requires || []).to.deep.equal([]);
-    (0, _chai.expect)(codeCreationResult.obj.code || []).to.equal((await CryptoHelpers.createCryptoHash(moduleCode)));
+    (0, _chai.expect)(codeCreationResult.obj.code || []).to.equal(await CryptoHelpers.createCryptoHash(moduleCode));
     return await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@module/StorageBaseTestCreateTestObjects',
       versionMapPolicy: {
@@ -186,8 +186,8 @@ describe('Storage base test', () => {
       origArrBuffer[j] = j % 256;
     }
 
-    (0, _chai.expect)(areArrayBuffersEqual(origArrBuffer.buffer, (await (0, _storage.readBlobAsArrayBuffer)(bBuffer)))).to.be.true;
-    (0, _chai.expect)(areArrayBuffersEqual(origArrBuffer.buffer, (await (0, _storage.readBlobAsArrayBuffer)(bBase64)))).to.be.true;
+    (0, _chai.expect)(areArrayBuffersEqual(origArrBuffer.buffer, await (0, _storage.readBlobAsArrayBuffer)(bBuffer))).to.be.true;
+    (0, _chai.expect)(areArrayBuffersEqual(origArrBuffer.buffer, await (0, _storage.readBlobAsArrayBuffer)(bBase64))).to.be.true;
   });
   it('should FAIL to store a versioned object unversioned', async () => {
     function objectCreationFAILModule(WriteStorage) {
@@ -202,7 +202,7 @@ describe('Storage base test', () => {
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/StorageBaseTestFAILtoCreateVersionedObject');
     (0, _chai.expect)(codeCreationResult.obj.requires).to.deep.equal([]);
-    (0, _chai.expect)(codeCreationResult.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCode)));
+    (0, _chai.expect)(codeCreationResult.obj.code).to.equal(await CryptoHelpers.createCryptoHash(moduleCode));
 
     try {
       await (0, _storage.createSingleObjectThroughPurePlan)({
@@ -235,7 +235,7 @@ describe('Storage base test', () => {
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/StorageBaseTestFAILtoCreateUnversionedObject');
     (0, _chai.expect)(codeCreationResult.obj.requires).to.deep.equal([]);
-    (0, _chai.expect)(codeCreationResult.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCode)));
+    (0, _chai.expect)(codeCreationResult.obj.code).to.equal(await CryptoHelpers.createCryptoHash(moduleCode));
 
     try {
       await (0, _storage.createSingleObjectThroughPurePlan)({
@@ -264,15 +264,15 @@ describe('Storage base test', () => {
     returns: ['2222222222222222222222222222222222222222222222222222222222222222']
   };
   it('should store system objects using fixed hash (INTERNAL API)', async () => {
-    (0, _chai.expect)((await StorageBase.writeUTF8TextFile((0, _objectToMicrodata.convertObjToMicrodata)(finalPlanObj), '1111111111111111111111111111111111111111111111111111111111111111'))).to.deep.equal(_storage.CREATION_STATUS.NEW);
+    (0, _chai.expect)(await StorageBase.writeUTF8TextFile((0, _objectToMicrodata.convertObjToMicrodata)(finalPlanObj), '1111111111111111111111111111111111111111111111111111111111111111')).to.deep.equal(_storage.CREATION_STATUS.NEW);
   });
   it('should load the system objects using fixed hash (INTERNAL API)', async () => {
-    (0, _chai.expect)((await (0, _storage.getObjectWithType)('1111111111111111111111111111111111111111111111111111111111111111', 'Plan'))).to.deep.equal(finalPlanObj);
+    (0, _chai.expect)(await (0, _storage.getObjectWithType)('1111111111111111111111111111111111111111111111111111111111111111', 'Plan')).to.deep.equal(finalPlanObj);
   });
   it('should FAIL to load a non-existing object', async () => {
-    (0, _chai.expect)((await (0, _storage.getObject)('INVALID HASH').catch(err => ({
+    (0, _chai.expect)(await (0, _storage.getObject)('INVALID HASH').catch(err => ({
       isFileNotFoundError: err.name === 'FileNotFoundError'
-    })))).to.deep.equal({
+    }))).to.deep.equal({
       isFileNotFoundError: true
     });
   });
@@ -560,7 +560,7 @@ module.exports.createObjects = async function (WriteStorage, subject) {
     (0, _chai.expect)(result.obj.type).to.equal('Module');
     (0, _chai.expect)(result.obj.name).to.equal('@module/StorageBaseTestCreateRandomPerson');
     (0, _chai.expect)(result.obj.requires).to.deep.equal(['@one/system/crypto-helpers.js']);
-    (0, _chai.expect)(result.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCodeForRandomPersonObj)));
+    (0, _chai.expect)(result.obj.code).to.equal(await CryptoHelpers.createCryptoHash(moduleCodeForRandomPersonObj));
     const planResult = await (0, _storage.createSingleObjectThroughPurePlan)({
       module: '@module/StorageBaseTestCreateRandomPerson'
     }, 'Guy');
@@ -598,10 +598,10 @@ module.exports.createObjects = async function (WriteStorage, subject) {
     (0, _chai.expect)(result.obj.type).to.equal('Module');
     (0, _chai.expect)(result.obj.name).to.equal('@module/StorageBaseTestCrashingPlan');
     (0, _chai.expect)(result.obj.requires.length).to.equal(0);
-    (0, _chai.expect)(result.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCodeForCrashingPlan)));
-    const filesBeforePlan = new Set((await StorageBase.listAllObjectHashes()));
-    const versionMapsBeforePlan = new Set((await StorageBase.listAllIdHashes()));
-    const reverseMapsBeforePlan = new Set((await StorageBase.listAllReverseMapNames()));
+    (0, _chai.expect)(result.obj.code).to.equal(await CryptoHelpers.createCryptoHash(moduleCodeForCrashingPlan));
+    const filesBeforePlan = new Set(await StorageBase.listAllObjectHashes());
+    const versionMapsBeforePlan = new Set(await StorageBase.listAllIdHashes());
+    const reverseMapsBeforePlan = new Set(await StorageBase.listAllReverseMapNames());
     const failure = await (0, _storage.createSingleObjectThroughPurePlan)({
       module: '@module/StorageBaseTestCrashingPlan',
       versionMapPolicy: {
@@ -616,9 +616,9 @@ module.exports.createObjects = async function (WriteStorage, subject) {
     }));
     (0, _chai.expect)(failure.isError).to.equal(true);
     (0, _chai.expect)(failure.message).to.equal('CRASH');
-    const filesAfterPlan = new Set((await StorageBase.listAllObjectHashes()));
-    const versionMapsAfterPlan = new Set((await StorageBase.listAllIdHashes()));
-    const reverseMapsAfterPlan = new Set((await StorageBase.listAllReverseMapNames()));
+    const filesAfterPlan = new Set(await StorageBase.listAllObjectHashes());
+    const versionMapsAfterPlan = new Set(await StorageBase.listAllIdHashes());
+    const reverseMapsAfterPlan = new Set(await StorageBase.listAllReverseMapNames());
     filesBeforePlan.forEach(file => filesAfterPlan.delete(file));
     versionMapsBeforePlan.forEach(file => versionMapsAfterPlan.delete(file));
     reverseMapsBeforePlan.forEach(file => reverseMapsAfterPlan.delete(file));
@@ -708,7 +708,7 @@ module.exports.createObjects = async function (WriteStorage, subject) {
     (0, _chai.expect)(result.obj.type).to.equal('Module');
     (0, _chai.expect)(result.obj.name).to.equal('@module/StorageBaseTestCreateUnversionedSingleTest');
     (0, _chai.expect)(result.obj.requires.length).to.equal(0);
-    (0, _chai.expect)(result.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCodeForPerfTestSingle)));
+    (0, _chai.expect)(result.obj.code).to.equal(await CryptoHelpers.createCryptoHash(moduleCodeForPerfTestSingle));
     const startTime = Date.now();
     console.log('Start one-by-one unversioned obj. creation... (this may take a while)');
     await (0, _storage.createManyObjectsThroughPurePlan)({

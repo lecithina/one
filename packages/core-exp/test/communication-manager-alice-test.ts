@@ -160,7 +160,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
         expect(message).to.be.equal('"Hello world!"');
     });
 
-    it('instance take over connect next time', async function () {
+    it('instance take over connect next time', async function test5() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 

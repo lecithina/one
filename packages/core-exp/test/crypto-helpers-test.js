@@ -13,7 +13,7 @@ describe('Crypto-helpers tests', () => {
     testHash = await CryptoHelpers.createCryptoHash('foobar');
   });
   it('should create a correct SHA-256 hash', async () => {
-    (0, _chai.expect)((await CryptoHelpers.createCryptoHash(s1))).to.equal('eef73d17db632e119297fddad49ec496a259706019d1026117abe22a005de0ee');
+    (0, _chai.expect)(await CryptoHelpers.createCryptoHash(s1)).to.equal('eef73d17db632e119297fddad49ec496a259706019d1026117abe22a005de0ee');
   });
   it('should regex-check that string is a valid hash', () => {
     (0, _chai.expect)(TypeChecks.isHash(testHash)).to.equal(true);
@@ -26,9 +26,9 @@ describe('Crypto-helpers tests', () => {
     (0, _chai.expect)((await CryptoHelpers.createRandomString(32)).length).to.equal(32);
     (0, _chai.expect)((await CryptoHelpers.createRandomString(481)).length).to.equal(481);
     (0, _chai.expect)((await CryptoHelpers.createRandomSHA256Hash()).length).to.equal(64);
-    (0, _chai.expect)(TypeChecks.isHash((await CryptoHelpers.createRandomSHA256Hash()))).to.be.true;
-    (0, _chai.expect)(TypeChecks.ensureHash((await CryptoHelpers.createRandomSHA256Hash()))).to.exist;
-    (0, _chai.expect)((await CryptoHelpers.createRandomString(32))).to.not.equal((await CryptoHelpers.createRandomString(32)));
-    (0, _chai.expect)((await CryptoHelpers.createRandomString(332))).to.not.equal((await CryptoHelpers.createRandomString(332)));
+    (0, _chai.expect)(TypeChecks.isHash(await CryptoHelpers.createRandomSHA256Hash())).to.be.true;
+    (0, _chai.expect)(TypeChecks.ensureHash(await CryptoHelpers.createRandomSHA256Hash())).to.exist;
+    (0, _chai.expect)(await CryptoHelpers.createRandomString(32)).to.not.equal(await CryptoHelpers.createRandomString(32));
+    (0, _chai.expect)(await CryptoHelpers.createRandomString(332)).to.not.equal(await CryptoHelpers.createRandomString(332));
   });
 });

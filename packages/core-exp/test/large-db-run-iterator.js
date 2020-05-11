@@ -42,12 +42,7 @@ async function iteratorTest(dir) {
 
   for (const accessObjHash of accessObjHashes) {
     count += 1;
-    await (0, _objectGraphIterator.iterateGraphFromObject)(accessObjHash, ({
-      hash,
-      links,
-      path,
-      hashesForIdReferences
-    }) => {
+    await (0, _objectGraphIterator.iterateGraphFromObject)(accessObjHash, () => {
       const {
         rss,
         heapUsed,
@@ -80,12 +75,7 @@ async function iteratorTest(dir) {
 
   for (const accessObjHash of accessObjHashes) {
     count += 1;
-    await (0, _objectGraphIterator.iterateGraphFromObject)(accessObjHash, ({
-      hash,
-      links,
-      path,
-      hashesForIdReferences
-    }) => {
+    await (0, _objectGraphIterator.iterateGraphFromObject)(accessObjHash, () => {
       const {
         rss,
         heapUsed,

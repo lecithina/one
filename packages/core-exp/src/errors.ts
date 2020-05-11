@@ -209,12 +209,11 @@ const ERRORS = {
 
     'SB-NO-INIT': 'Storage not initialized',
     'SB-CRLVL1': 'Too many subdirectory levels, maximum number supported is $max, but got $val',
-    'SB-INIT1': 'Required parameter "directory" is missing',
-    'SB-INIT2': 'The first parameter is not a hash',
     'SB-INIT3': 'Instance with ID hash $hash does not exist',
     'SB-INIT4':
         'Parameter nHashCharsForSubDirs is $nHashCharsForSubDirs - but only 0 (or undefined) is ' +
         'supported on this platform',
+    'SB-INIT5': 'Storage encryption is unsupported on this platform',
     'SB-INIIT11': 'Upgrade of database "$dbName" blocked by open connections',
     'SB-INIIT12': 'Error opening database "$dbNme"',
     'SB-INIIT13': 'Opening of database "$dbName" aborted',

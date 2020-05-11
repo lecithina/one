@@ -88,7 +88,7 @@ async function createTestFiles(WriteStorage, moduleCreateRandomString, depth = 1
   }
 
   async function createRandomClob() {
-    return await WriteStorage.storeUTF8Clob((await moduleCreateRandomString(Math.floor(Math.random() * 2049) + 100)));
+    return await WriteStorage.storeUTF8Clob(await moduleCreateRandomString(Math.floor(Math.random() * 2049) + 100));
   }
 
   let lastRoot = previousLastRoot;

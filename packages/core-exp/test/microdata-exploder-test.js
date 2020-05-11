@@ -107,12 +107,12 @@ receptive fields are required.</p>
     type: 'Person',
     email: 'Cyetanother@somewhereelse.com'
   }]) {
-    objCreationResults.push((await WriteStorage.storeVersionedObject(p)));
+    objCreationResults.push(await WriteStorage.storeVersionedObject(p));
   }
 
   const [idx1, idx2] = blob1Result.hash < blob2Result.hash ? [0, 1] : [1, 0];
   const attachments = [blob1Result.hash, blob2Result.hash];
-  objCreationResults.push((await WriteStorage.storeVersionedObject({
+  objCreationResults.push(await WriteStorage.storeVersionedObject({
     type: 'OneTest$Email',
     messageID: 'dummy-123.123@dummy.com',
     subject: 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
@@ -121,7 +121,7 @@ receptive fields are required.</p>
     date: 1438418318011,
     html: clobResult.hash,
     attachment: [attachments[idx1], attachments[idx2]]
-  })));
+  }));
   return objCreationResults;
 }.toString();
 
@@ -154,7 +154,7 @@ describe('Microdata Exploder tests', () => {
     }
 
     const [idx1, idx2] = email.obj.attachment[0] < email.obj.attachment[1] ? [0, 1] : [1, 0];
-    emailImploded = '<span itemscope itemtype="http://refin.io/OneTest$Email">' + '<span itemprop="messageID">dummy-123.123@dummy.com</span>' + `<span itemprop="from" data-hash="${person1.hash}" ` + 'itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Asomeone@somewhere.org</span>' + '</span>' + `<span itemprop="to" data-hash="${person2.hash}" ` + 'itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Bsomeother@someother.com</span>' + '</span>' + `<span itemprop="to" data-hash="${person3.hash}" ` + 'itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Cyetanother@somewhereelse.com</span>' + '</span>' + '<span itemprop="date">1438418318011</span>' + '<span itemprop="subject">' + 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' + '</span>' + `<span itemprop="html" data-hash="${email.obj.html}">` + (0, _objectToMicrodata.escapeForHtml)((await (0, _storage.getTextFile)(email.obj.html))) + '</span>' + `<span itemprop="attachment" data-hash="${email.obj.attachment[idx1]}">` + (await readBlobAsBase64(email.obj.attachment[idx1])) + '</span>' + `<span itemprop="attachment" data-hash="${email.obj.attachment[idx2]}">` + (await readBlobAsBase64(email.obj.attachment[idx2])) + '</span>' + '</span>';
+    emailImploded = '<span itemscope itemtype="http://refin.io/OneTest$Email">' + '<span itemprop="messageID">dummy-123.123@dummy.com</span>' + `<span itemprop="from" data-hash="${person1.hash}" ` + 'itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Asomeone@somewhere.org</span>' + '</span>' + `<span itemprop="to" data-hash="${person2.hash}" ` + 'itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Bsomeother@someother.com</span>' + '</span>' + `<span itemprop="to" data-hash="${person3.hash}" ` + 'itemscope itemtype="http://refin.io/Person">' + '<span itemprop="email">Cyetanother@somewhereelse.com</span>' + '</span>' + '<span itemprop="date">1438418318011</span>' + '<span itemprop="subject">' + 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' + '</span>' + `<span itemprop="html" data-hash="${email.obj.html}">` + (0, _objectToMicrodata.escapeForHtml)(await (0, _storage.getTextFile)(email.obj.html)) + '</span>' + `<span itemprop="attachment" data-hash="${email.obj.attachment[idx1]}">` + (await readBlobAsBase64(email.obj.attachment[idx1])) + '</span>' + `<span itemprop="attachment" data-hash="${email.obj.attachment[idx2]}">` + (await readBlobAsBase64(email.obj.attachment[idx2])) + '</span>' + '</span>';
     [mascha, wascha] = await (0, _storage.createManyObjectsThroughPurePlan)(identity, {
       type: 'OneTest$Matryoschka',
       name: 'Mascha',
@@ -184,7 +184,7 @@ describe('Microdata Exploder tests', () => {
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/ExploderExplodeObj');
     (0, _chai.expect)(codeCreationResult.obj.requires).to.deep.equal(['@one/microdata-exploder.js', '@one/object-to-microdata.js']);
-    (0, _chai.expect)(codeCreationResult.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCode)));
+    (0, _chai.expect)(codeCreationResult.obj.code).to.equal(await CryptoHelpers.createCryptoHash(moduleCode));
   });
   it('should explode a OneTest$Email microdata ONE object', async () => {
     const planResults = await (0, _storage.createSingleObjectThroughPurePlan)({
@@ -202,7 +202,7 @@ describe('Microdata Exploder tests', () => {
       namedDependency: ['@one/microdata-exploder', '@one/object-to-microdata']
     };
     expectedPlanObjHash = await (0, _planHash.calculatePlanHash)(expectedPlanObj);
-    const planObj = (0, _microdataToObject.convertMicrodataToObject)((await StorageBase.readUTF8TextFile(expectedPlanObjHash)), 'Plan');
+    const planObj = (0, _microdataToObject.convertMicrodataToObject)(await StorageBase.readUTF8TextFile(expectedPlanObjHash), 'Plan');
 
     if (!planObj.object || !planObj.clob || !planObj.blob) {
       throw new Error('No object, clob or blob');
@@ -228,7 +228,7 @@ describe('Microdata Exploder tests', () => {
       namedDependency: ['@one/microdata-exploder', '@one/object-to-microdata']
     };
     expectedPlanObjHash = await (0, _planHash.calculatePlanHash)(expectedPlanObj);
-    const planObj = (0, _microdataToObject.convertMicrodataToObject)((await StorageBase.readUTF8TextFile(expectedPlanObjHash)), 'Plan');
+    const planObj = (0, _microdataToObject.convertMicrodataToObject)(await StorageBase.readUTF8TextFile(expectedPlanObjHash), 'Plan');
 
     if (!planObj.object) {
       throw new Error('No object, clob or blob');

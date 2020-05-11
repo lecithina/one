@@ -88,7 +88,7 @@ describe('Microdata to ID-hash tests', () => {
     (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/MicrodataToIdHashTestObjsCreation');
     (0, _chai.expect)(codeCreationResult.obj.requires.length).to.equal(0);
-    (0, _chai.expect)(codeCreationResult.obj.code).to.equal((await CryptoHelpers.createCryptoHash(moduleCode)));
+    (0, _chai.expect)(codeCreationResult.obj.code).to.equal(await CryptoHelpers.createCryptoHash(moduleCode));
     testObjs = await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@module/MicrodataToIdHashTestObjsCreation',
       versionMapPolicy: {
