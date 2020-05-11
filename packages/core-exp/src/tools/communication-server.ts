@@ -80,6 +80,7 @@ function log(...args: unknown[]): void {
 }
 
 /**
+ * TODO Use createError() so that such errors can be caught by the error reporting infrastructure
  * @private
  * @param {string} msg
  * @returns {Error}

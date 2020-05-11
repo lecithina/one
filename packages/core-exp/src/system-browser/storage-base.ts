@@ -79,12 +79,20 @@ import {FileCreation, FileCreationStatus} from '../storage';
 import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
 import {substrForceMemCopy} from '../util/string';
-import {isHash} from '../util/type-checks';
 import {isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
+import {
+    decrypt,
+    encrypt,
+    getEncryptAllStorageFlag,
+    initEncryption,
+    setEncryptAllStorageFlag
+} from './storage-crypto';
 
 let database: null | IDBDatabase = null;
 
+// NOTE: "meta" is a storage type that exists only for the browser/IndexedDB system. Other
+// systems based on a filesystem simply use the
 const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps', 'private'];
 
 /**
@@ -137,34 +145,49 @@ function wipeStorageFn(): Promise<void> {
 
 /**
  * @static
- * @param {SHA256IdHash} instanceIdHash
- * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
- * the instance is initialized. All files means *every single file*. Storage is wiped clean.
- * @param {string} [name='OneDB')]
- * @param {number} [nHashCharsForSubDirs=0] - In "object" storage, the first `n` characters of o
- * files name - a hexadecimal SHA-256 hash string - are used to locate the file in a
+ * @param {object} options
+ * @param {SHA256IdHash} options.instanceIdHash
+ * @param {boolean} [options.wipeStorage=false] - If `true` **all files in storage will be
+ * deleted** when the instance is initialized. All files means *every single file*. Storage is
+ * wiped clean.
+ * @param {string} [options.name='OneDB')]
+ * @param {number} [options.nHashCharsForSubDirs=0] - In "object" storage, the first `n` characters
+ * of o files name - a hexadecimal SHA-256 hash string - are used to locate the file in a
  * subdirectory of that name. For example, if a file name (hash) starts with "0fe123...." and
  * n=2, then the file will be located not in directory `objects/` but in directory
  * `objects/0f/`. This hierarchical storage option is only offered on *some* platforms. When
  * this option has a number higher than 0 on a platform that does not support it an error is thrown.
  * **On this platform (browser) this option is not supported.**
+ * @param {boolean} [options.encryptStorage=false] - **Only if the platform supports it.**
+ * If set to `true` all items in all storage spaces are encrypted. Storage space "private" is
+ * always encrypted.
+ * @param {string} [options.secretForStorageKey] - This secret is used to derive a key to be
+ * used to en- and decrypt all items in all storage spaces, or only the ones in "private",
+ * depending on the value of `encryptStorage`.
  * @returns {Promise<undefined>}
  * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
-export function initStorage(
-    instanceIdHash: SHA256IdHash<Instance>,
-    wipeStorage: boolean = false,
-    name: string = 'OneDB',
-    nHashCharsForSubDirs: number = 0
-): Promise<void> {
+export function initStorage({
+    instanceIdHash,
+    wipeStorage = false,
+    name = 'OneDB',
+    nHashCharsForSubDirs = 0,
+    encryptStorage = false,
+    secretForStorageKey
+}: {
+    instanceIdHash: SHA256IdHash<Instance>;
+    wipeStorage: boolean;
+    name: string;
+    nHashCharsForSubDirs: number;
+    encryptStorage: boolean;
+    secretForStorageKey: string;
+}): Promise<void> {
     return new Promise((resolve, reject) => {
-        if (!isHash(instanceIdHash)) {
-            throw createError('SB-INIT2');
-        }
-
         if (nHashCharsForSubDirs > 0) {
             throw createError('SB-INIT4', {nHashCharsForSubDirs});
         }
+
+        setEncryptAllStorageFlag(encryptStorage);
 
         // This initStorage() call is a re-initialization of the instance: First close the old
         // database. SUCCESS NOT GUARANTEED: The function returns right away, but the actual
@@ -215,9 +238,12 @@ export function initStorage(
             database = request.result;
 
             if (wipeStorage) {
-                wipeStorageFn().then(resolve).catch(reject);
+                wipeStorageFn()
+                    .then(() => initEncryption(secretForStorageKey))
+                    .then(resolve)
+                    .catch(reject);
             } else {
-                resolve();
+                initEncryption(secretForStorageKey).then(resolve).catch(reject);
             }
         };
     });
@@ -263,13 +289,21 @@ export function readUTF8TextFile(
         request.onsuccess = () => {
             if (request.result === undefined) {
                 reject(createError('SB-READ2', {name: 'FileNotFoundError', filename, type}));
-            } else if (isString(request.result)) {
+            }
+
+            if (getEncryptAllStorageFlag() || type === 'private') {
+                // TODO add try catch for decrypt() and then reject()
+                const contents = decrypt(request.result);
+
+                if (!isString(contents)) {
+                    throw createError('SB-READ11', {filename});
+                }
+
+                resolve(contents);
+            } else {
                 // For a read task we can resolve from the request's success handler, no need to
                 // wait for the transaction's "oncomplete" handler.
                 resolve(request.result);
-            } else {
-                // Not a string but a binary (since it was a success this is the only explanation)
-                reject(createError('SB-READ11', {filename}));
             }
         };
     });
@@ -317,7 +351,10 @@ export function writeUTF8TextFile(
         //    used, and if a record with the key already exists the request will fail, with
         //    request’s error set to a "ConstraintError" DOMException.
         //    If successful, request’s result will be the record's key."
-        const request = objectStore.add(contents, filename);
+        const request = objectStore.add(
+            getEncryptAllStorageFlag() || type === 'private' ? encrypt(contents) : contents,
+            filename
+        );
 
         // We report success from "oncomplete" of the transaction, but we can report failure
         // from the request event.
@@ -387,7 +424,10 @@ export function writeUTF8SystemMapFile(
         //    used, and if a record with the key already exists the request will fail, with
         //    request’s error set to a "ConstraintError" DOMException.
         //    If successful, request’s result will be the record's key."
-        const request = objectStore.put(contents, filename);
+        const request = objectStore.put(
+            getEncryptAllStorageFlag() ? encrypt(contents) : contents,
+            filename
+        );
 
         // We report success from "oncomplete" of the transaction, but we can report failure
         // from the request event.
@@ -455,15 +495,20 @@ export function appendUTF8SystemMapFile(
         readRequest.onerror = () => reject(createError('SB-APPEND', readRequest.error));
 
         readRequest.onsuccess = () => {
+            const prevContents = getEncryptAllStorageFlag()
+                ? decrypt(readRequest.result)
+                : readRequest.result;
+
             // If the object does not exist (result === undefined) silently create it.
             // See https://developer.mozilla.org/en-US/docs/Web/API/IDBObjectStore/put
             //  "The put() method of the IDBObjectStore interface updates a given record in a
             //   database, or inserts a new record if the given item does not already exist."
             const writeRequest = objectStore.put(
                 // undefined: "File not found" - that's okay
-                (readRequest.result === undefined ? '' : readRequest.result) + contents,
+                (readRequest.result === undefined ? '' : prevContents) + contents,
                 filename
             );
+
             writeRequest.onerror = _event => reject(createError('SB-APPEND', writeRequest.error));
             // writeRequest.onsuccess is unused because success is reported from the transaction
         };

@@ -42,7 +42,6 @@ import {createError} from '../errors';
 import {FileCreation, FileCreationStatus} from '../storage';
 import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
-import {isHash} from '../util/type-checks';
 import {createCryptoHash} from './crypto-helpers';
 
 /**
@@ -171,28 +170,54 @@ function fileExists(file: string): Promise<boolean> {
  * check anyway.
  * @static
  * @async
- * @param {SHA256IdHash} instanceIdHash
- * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
- * the instance is initialized. All files means *every single file*. Storage is wiped clean.
- * @param {string} [directory]
+ * @param {object} options
+ * @param {SHA256IdHash} options.instanceIdHash
+ * @param {boolean} [options.wipeStorage=false] - If `true` **all files in storage will be
+ * deleted** when the instance is initialized. All files means *every single file*. Storage is
+ * wiped clean.
+ * @param {string} [options.name] - Platform dependent optional identifier of the storage location.
+ * One platform where the file system is used, such as node.js, this is a directory. In browsers
+ * this is the name component of the IndexedDB database (the other component is the instance ID
+ * hash).
+ * If this is a directory, **independent of the platform always use "/" as path component
+ * separator here.** *(We have to be flexible handling paths we get from the system, but we have
+ * to standardize the paths we use in our cross-platform code.)*
+ * @param {number} [options.nHashCharsForSubDirs=0] - In "object" storage, the first `n`
+ * characters of o files name - a hexadecimal SHA-256 hash string - are used to locate the file in
+ * a subdirectory of that name. For example, if a file name (hash) starts with "0fe123...." and
+ * n=2, then the file will be located not in directory `objects/` but in directory
+ * `objects/0f/`. This hierarchical storage option is only offered on *some* platforms. When
+ * this option has a number higher than 0 on a platform that does not support it an error is thrown.
+ * @param {boolean} [options.encryptStorage=false] - **Only if the platform supports it.**
+ * If set to `true` all items in all storage spaces are encrypted. Storage space "private" is
+ * always encrypted.
+ * @param {string} [options.secretForStorageKey] - This secret is used to derive a key to be
+ * used to en- and decrypt all items in all storage spaces, or only the ones in "private",
+ * depending on the value of `encryptStorage`.
  * @returns {Promise<undefined>}
  * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
-export async function initStorage(
-    instanceIdHash: SHA256IdHash<Instance>,
-    wipeStorage: boolean = false,
-    directory?: string
-): Promise<void> {
-    if (directory === undefined) {
-        throw createError('Required parameter "directory" is missing');
-    }
-
-    if (!isHash(instanceIdHash)) {
-        throw createError('The first parameter is not a hash');
+export async function initStorage({
+    instanceIdHash, // eslint-disable-line @typescript-eslint/no-unused-vars
+    wipeStorage = false,
+    name = 'data',
+    nHashCharsForSubDirs = 0, // eslint-disable-line @typescript-eslint/no-unused-vars
+    encryptStorage = false,
+    secretForStorageKey // eslint-disable-line @typescript-eslint/no-unused-vars
+}: {
+    instanceIdHash: SHA256IdHash<Instance>;
+    wipeStorage: boolean;
+    name: string;
+    nHashCharsForSubDirs: number;
+    encryptStorage: boolean;
+    secretForStorageKey: string;
+}): Promise<void> {
+    if (encryptStorage) {
+        throw createError('SB-INIT5');
     }
 
     // In case we get a slash-using path string, normalize for the current platform
-    const normalizedBaseDir = join(directory.startsWith('/') ? '/' : '', ...directory.split('/'));
+    const normalizedBaseDir = join(name.startsWith('/') ? '/' : '', ...name.split('/'));
 
     // ======================================================================
     // LOW.JS PLATFORM LIMIT: 127 characters for paths

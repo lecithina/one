@@ -20,6 +20,7 @@
  * @property {string} [ownerName] - The name of the owner (optional)
  * @property {boolean} [wipeStorage] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
+ * @property {boolean} [encryptStorage] - TODO The text...
  * @property {string} [directory] - For filesystem based storage (node.js) the directory
  * where this ONE instances can store and read its objects. On browsers the name of the
  * IndexedDB database, if this is not set a default of "OneDB" is used. This option is
@@ -49,6 +50,7 @@ export interface InstanceOptions {
     secret: string;
     ownerName?: string;
     wipeStorage?: boolean;
+    encryptStorage?: boolean;
     directory?: string;
     nHashCharsForSubDirs?: number;
     initialRecipes?: readonly Recipe[];
@@ -105,7 +107,8 @@ export function getInstanceIdHash(): undefined | SHA256IdHash<Instance> {
 
 /**
  * @static
- * @returns {void | SHA256IdHash<Person>} Returns the ID hash of the instance owner person object
+ * @returns {undefined | SHA256IdHash<Person>} Returns the ID hash of the instance owner person
+ * object
  */
 export function getInstanceOwnerIdHash(): undefined | SHA256IdHash<Person> {
     return instanceOwnerIdHash;
@@ -131,6 +134,7 @@ export async function initInstance({
     secret,
     ownerName,
     wipeStorage = false,
+    encryptStorage = false,
     directory,
     nHashCharsForSubDirs = 0,
     initialRecipes = [],
@@ -163,7 +167,14 @@ export async function initInstance({
         owner: await calculateIdHashOfObj({type: 'Person', email})
     });
 
-    await initStorage(instanceIdHash, wipeStorage, directory, nHashCharsForSubDirs);
+    await initStorage({
+        instanceIdHash,
+        wipeStorage,
+        name: directory || 'data',
+        nHashCharsForSubDirs,
+        encryptStorage,
+        secretForStorageKey: secret
+    });
 
     let instance: undefined | VersionedObjectResult<Instance>;
 

@@ -27,7 +27,7 @@ const UUID = Math.random().toString(36).substring(2) + new Date().getTime().toSt
 const moduleCodeForWsTestFileCreation = `
 'use strict;'
 
-module.exports.createObjects = ` + async function (WriteStorage) {
+module.exports.createObjects = ` + async function createObjects(WriteStorage) {
   const clobResult = await WriteStorage.storeUTF8Clob(`
 5.3 Somatosensory Neurons have Receptive Fields
 
@@ -227,7 +227,7 @@ describe('WebSocket promisifier and Streams tests', () => {
     const result = await WS1.send(MESSAGE_TYPES.DO_NOTHING);
     (0, _chai.expect)(result).to.equal(undefined);
   });
-  it('should pass a load test with lots of parallel requests and streams', async function () {
+  it('should pass a load test with lots of parallel requests and streams', async function test1() {
     this.timeout(42000);
     const NR_TESTS = 50;
     const fileStreams = [];
@@ -256,7 +256,7 @@ describe('WebSocket promisifier and Streams tests', () => {
     const mathResults = await Promise.all(maths);
     (0, _chai.expect)(mathResults).to.deep.equal(range(NR_TESTS).map(n => doMath(n)));
   });
-  it.skip('should pong', async function () {
+  it.skip('should pong', async function test2() {
     this.timeout(80000);
     await WS1.send(MESSAGE_TYPES.WAIT, 60000);
     (0, _chai.expect)(true).to.be.true;
@@ -277,7 +277,7 @@ describe('WebSocket promisifier and Streams tests', () => {
     (0, _chai.expect)(typeof result2.sent).to.equal('number');
     (0, _chai.expect)(typeof result2.received).to.equal('number');
   });
-  it('should apply a connection timeout', async function () {
+  it('should apply a connection timeout', async function test3() {
     this.timeout(4000);
     const extraWS = (0, _websocketPromisifier.createWebsocketPromisifier)(fakeWritestorageApiObj);
 

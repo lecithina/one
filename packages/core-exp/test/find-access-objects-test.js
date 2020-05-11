@@ -329,21 +329,21 @@ describe('Find accessible objects test', () => {
       hash
     } of accessibleHashes1) {
       const accessObj = await (0, _storage.getObjectWithType)(hash, ['Access', 'AccessMutable']);
-      (0, _chai.expect)((await FindAccessObjects.isAccessObjectForPerson(person1IdHash, accessObj))).to.be.true;
+      (0, _chai.expect)(await FindAccessObjects.isAccessObjectForPerson(person1IdHash, accessObj)).to.be.true;
     }
 
     for (const {
       hash
     } of accessibleHashes2) {
       const accessObj = await (0, _storage.getObjectWithType)(hash, ['Access', 'AccessMutable']);
-      (0, _chai.expect)((await FindAccessObjects.isAccessObjectForPerson(person2IdHash, accessObj))).to.be.true;
+      (0, _chai.expect)(await FindAccessObjects.isAccessObjectForPerson(person2IdHash, accessObj)).to.be.true;
     }
 
     for (const {
       hash
     } of [...accessibleHashes1, ...accessibleHashes2, ...accessibleHashes3]) {
       const accessObj = await (0, _storage.getObjectWithType)(hash, ['Access', 'AccessMutable']);
-      (0, _chai.expect)((await FindAccessObjects.isAccessObjectForPerson(person3IdHash, accessObj))).to.be.false;
+      (0, _chai.expect)(await FindAccessObjects.isAccessObjectForPerson(person3IdHash, accessObj)).to.be.false;
     }
   });
   after(() => StorageTestInit.deleteTestDB());

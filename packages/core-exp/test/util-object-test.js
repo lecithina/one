@@ -48,10 +48,10 @@ describe('Object helpers tests', () => {
       date: Date.now(),
       subject: 'Subject line'
     };
-    (0, _chai.expect)((await ObjectUtils.calculateIdHashOfObj(emailObj))).to.not.equal((await ObjectUtils.calculateHashOfObj(emailObj)));
+    (0, _chai.expect)(await ObjectUtils.calculateIdHashOfObj(emailObj)).to.not.equal(await ObjectUtils.calculateHashOfObj(emailObj));
   });
   it('calculateObjIdHash should create object ID', async () => {
-    (0, _chai.expect)((await ObjectUtils.calculateIdHashOfObj(imapAcctObj))).to.equal((await CryptoHelpers.createCryptoHash((0, _objectToMicrodata.convertObjToMicrodata)(imapAcctObj, true))));
+    (0, _chai.expect)(await ObjectUtils.calculateIdHashOfObj(imapAcctObj)).to.equal(await CryptoHelpers.createCryptoHash((0, _objectToMicrodata.convertObjToMicrodata)(imapAcctObj, true)));
   });
   it('calculateIdHashOfObj should throw an error when given an imploded object', async () => {
     try {

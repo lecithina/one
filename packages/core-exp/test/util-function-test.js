@@ -65,7 +65,7 @@ describe('Function helpers tests', () => {
 
     const errorWrapper = (0, _function.createRethrowingAsyncErrorWrapper)(onError);
     const wrappedFunc = errorWrapper(func);
-    (0, _chai.expect)((await wrappedFunc(5))).to.equal(5);
+    (0, _chai.expect)(await wrappedFunc(5)).to.equal(5);
     (0, _chai.expect)(error).to.be.null;
     const r1 = await wrappedFunc(15).catch(err => ({
       isError: err instanceof Error,
@@ -98,7 +98,7 @@ describe('Function helpers tests', () => {
 
     const errorWrapper = (0, _function.createNeverFailAsyncErrorWrapper)(onError);
     const wrappedFunc = errorWrapper(func);
-    (0, _chai.expect)((await wrappedFunc(5))).to.be.undefined;
+    (0, _chai.expect)(await wrappedFunc(5)).to.be.undefined;
     (0, _chai.expect)(error).to.be.null;
     const r1 = await wrappedFunc(15).catch(_err => true);
     (0, _chai.expect)(r1).to.be.undefined;

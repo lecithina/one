@@ -15,15 +15,16 @@ import {
     fromByteArray as fromByteArrayToBase64,
     toByteArray as toByteArrayFromBase64
 } from 'base64-js';
+import {createError} from '../errors';
 import {FileCreation, FileCreationStatus} from '../storage';
-import {concatenateArrayBuffers} from '../storage-blob';
 import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
+import {concatenateArrayBuffers} from '../storage-blob';
 import {createEventSource, OneEventSource} from '../util/one-event-source';
 import {createTrackingPromise, TrackingPromiseObj} from '../util/promise';
 import {isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
 import {getDbInstance, writeUTF8TextFile} from './storage-base';
-import {createError} from '../errors';
+import {decrypt, getEncryptAllStorageFlag} from './storage-crypto';
 
 const BLOB_STORAGE_TYPE = 'objects';
 
@@ -87,7 +88,7 @@ function readStringOrBuffer(filename: string): Promise<string | ArrayBuffer> {
             } else {
                 // For a read task we can resolve from the request's success handler, no need to
                 // wait for the transaction's "oncomplete" handler.
-                resolve(request.result);
+                resolve(getEncryptAllStorageFlag() ? decrypt(request.result) : request.result);
             }
         };
     });
@@ -163,7 +164,7 @@ export function createFileReadStream(
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
     encoding?: undefined | 'base64' | 'utf8'
-): SimpleReadStream<undefined | 'base64' | 'utf8'>;
+): SimpleReadStream;
 
 /**
  * @static
@@ -234,9 +235,7 @@ export function createFileWriteStream(): SimpleWriteStream<undefined>;
 export function createFileWriteStream(encoding: undefined): SimpleWriteStream<undefined>;
 export function createFileWriteStream(encoding: 'base64'): SimpleWriteStream<'base64'>;
 export function createFileWriteStream(encoding: 'utf8'): SimpleWriteStream<'utf8'>;
-export function createFileWriteStream(
-    encoding?: undefined | 'base64' | 'utf8'
-): SimpleWriteStream<undefined | 'base64' | 'utf8'>;
+export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream;
 
 /**
  * This method should not be called directly except for through the Plan, which wraps it to
