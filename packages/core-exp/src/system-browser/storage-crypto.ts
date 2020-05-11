@@ -74,14 +74,15 @@ export function encrypt(contents: string | ArrayBuffer, altNonce?: Uint8Array): 
     // of that length. Decryption has to do the same of course.
     // [0..255] so that the number fits into one byte...
     // ...but divide by 8 (=32 max padding length) to save space
-    const padding = randomBytes(Math.floor(Math.random() * 256) >>> 3);
+    const paddingLength = Math.floor(Math.random() * 256);
+    const padding = randomBytes(paddingLength >>> 3);
 
     // 1. Padding array length 1 byte [PADDING_MIN..PADDING_MAX]
     // 2. Padding array - random length, random bytes
     // 3. Flag 1 byte: string or ArrayBuffer?
     // 4. Content - the actual content, an ArrayBuffer (BLOB) or a string (CLOB or microdata)
     const innerBox = new Uint8Array(2 + padding.byteLength + contentsBuf.byteLength);
-    innerBox.set([padding.byteLength], 0);
+    innerBox.set([paddingLength], 0);
     innerBox.set(padding, 1);
     innerBox.set([isString(contents) ? STRING : BINARY], 1 + padding.byteLength);
     innerBox.set(contentsBuf, 2 + padding.byteLength);
@@ -90,7 +91,6 @@ export function encrypt(contents: string | ArrayBuffer, altNonce?: Uint8Array): 
     const encryptedContents = secretbox(innerBox, nonce, storageEncryptionKey);
 
     const outerBox = new Uint8Array(nonce.byteLength + encryptedContents.byteLength);
-    console.log(outerBox.byteLength + ':' + 1 + ',' + padding.byteLength);
 
     // 1. Nonce
     // 2. Content Box (padding length, padding, text flag, actual content)
@@ -122,17 +122,8 @@ export function decrypt(contents: ArrayBuffer): ArrayBuffer | string {
     }
 
     const paddingLength = innerBox[0] >>> 3;
-    console.log(contents.byteLength + ':' + 2 + ',' + paddingLength);
     const textFlag = innerBox[paddingLength + 1];
-    console.log(
-        innerBox[paddingLength - 1] +
-            ',' +
-            innerBox[paddingLength] +
-            ',' +
-            innerBox[paddingLength + 1] +
-            ',' +
-            innerBox[paddingLength + 2]
-    );
+
     if (textFlag !== STRING && textFlag !== BINARY) {
         throw createError('SC-DEC2');
     }
