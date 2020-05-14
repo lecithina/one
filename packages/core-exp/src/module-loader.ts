@@ -159,7 +159,7 @@ async function loadAndCompile(
         // An added "use strict" is needed to force strict mode if "code" does not already
         // supply it, because indirect calls to eval() don't inherit the strict mode of the
         // calling code.
-        `(function (exports, require, module) {"use strict"; ${code}
+        `(function moduleWrap(exports, require, module) {"use strict"; ${code}
             //# sourceURL=${moduleName}
             });`
     );
