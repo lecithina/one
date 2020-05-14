@@ -133,9 +133,7 @@ describe('Function helpers tests', () => {
             error = err;
         }
 
-        const errorWrapper = createRethrowingAsyncErrorWrapper(
-            onError
-        );
+        const errorWrapper = createRethrowingAsyncErrorWrapper(onError);
         const wrappedFunc = errorWrapper(func);
 
         expect(await wrappedFunc(5)).to.equal(5);
@@ -170,9 +168,7 @@ describe('Function helpers tests', () => {
             error = err;
         }
 
-        const errorWrapper = createNeverFailAsyncErrorWrapper(
-            onError
-        );
+        const errorWrapper = createNeverFailAsyncErrorWrapper(onError);
         const wrappedFunc = errorWrapper(func);
 
         expect(await wrappedFunc(5)).to.be.undefined;
@@ -214,7 +210,7 @@ describe('Function helpers tests', () => {
         expect(memoizedRandomFunc(2)).to.not.equal(firstRunVal);
     });
 
-    it('Should throttle a function', async function() {
+    it('Should throttle a function', async function test24() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(4000);
 

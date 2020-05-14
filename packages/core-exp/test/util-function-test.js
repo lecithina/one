@@ -131,7 +131,7 @@ describe('Function helpers tests', () => {
 
     (0, _chai.expect)(memoizedRandomFunc(2)).to.not.equal(firstRunVal);
   });
-  it('Should throttle a function', async function () {
+  it('Should throttle a function', async function test24() {
     this.timeout(4000);
     const executionTimes = [];
     let timeOfLastExecution = Date.now();

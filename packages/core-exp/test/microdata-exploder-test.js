@@ -49,7 +49,7 @@ function readBlobAsBase64(hash) {
 const moduleCodeForExploderTestFileCreation = `
 'use strict;'
 
-module.exports.createObjects = ` + async function (WriteStorage) {
+module.exports.createObjects = ` + async function createTestObjects(WriteStorage) {
   const clobResult = await WriteStorage.storeUTF8Clob(`
 <h2>5.3 Somatosensory Neurons have Receptive Fields</h2>h2>
 

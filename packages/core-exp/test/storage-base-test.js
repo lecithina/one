@@ -10,8 +10,6 @@ var ObjectRecipes = require("../lib/object-recipes");
 
 var _objectToMicrodata = require("../lib/object-to-microdata");
 
-var _planHash = require("../lib/plan-hash");
-
 var _storage = require("../lib/storage");
 
 var CryptoHelpers = require("../lib/system/crypto-helpers");
@@ -53,8 +51,7 @@ function areArrayBuffersEqual(buf1, buf2) {
 
 describe('Storage base test', () => {
   before(() => StorageTestInit.init());
-  after(() => StorageTestInit.deleteTestDB());
-  it.skip('should create FIRST-RUN bootstrap files', async () => {
+  it('should create FIRST-RUN bootstrap files', async () => {
     const ownerId = {
       type: 'Person',
       email: 'test@test.com'
@@ -65,34 +62,29 @@ describe('Storage base test', () => {
       owner: ownerIdHash,
       name: 'test'
     });
-    const planHash = await (0, _planHash.calculatePlanHash)({
-      type: 'Plan',
-      parameters: '[{"email":"test@test.com","initialRecipes":[],"name":"test","secret":"SECRET PASSWORD"}]',
-      moduleName: '@one/instance-creator'
-    });
     const instanceObjVersionMap = await (0, _versionMapQuery.getAllVersionMapEntries)(instanceIdHash);
     const ownerResult = await (0, _storage.getObjectByIdHash)(ownerIdHash, 'Person');
-    const planObj = await (0, _storage.getObjectWithType)(planHash, 'Plan');
+    const instanceObj = await (0, _storage.getObjectWithType)(instanceObjVersionMap[0].hash, 'Instance');
+    (0, _chai.expect)(instanceObj.name).to.equal('test');
+    (0, _chai.expect)(instanceObj.owner).to.equal(ownerIdHash);
+    (0, _chai.expect)(instanceObj.module).to.deep.equal([]);
+    (0, _chai.expect)(instanceObj.type).to.equal('Instance');
     const instanceTimestamp = instanceObjVersionMap[0].timestamp;
     (0, _chai.expect)(typeof instanceTimestamp).to.equal('number');
-    (0, _chai.expect)(instanceObjVersionMap).to.deep.equal([{
-      timestamp: instanceTimestamp,
-      planHash,
-      hash: await (0, _object.calculateHashOfObj)({
-        type: 'Instance',
-        name: 'test',
-        owner: ownerIdHash,
-        recipe: [],
-        module: [],
-        enabledReverseMapTypes: new Map([['OneTest$Email', null], ['OneTest$ReferenceTest', null], ['Plan', null]])
-      })
-    }]);
+    (0, _chai.expect)(instanceObjVersionMap.length).to.equal(1);
+    (0, _chai.expect)(instanceObjVersionMap[0].timestamp).to.equal(instanceTimestamp);
+    (0, _chai.expect)(instanceObjVersionMap[0].hash).to.equal(await (0, _object.calculateHashOfObj)({
+      type: 'Instance',
+      name: 'test',
+      owner: ownerIdHash,
+      recipe: [],
+      module: [],
+      enabledReverseMapTypes: new Map([['OneTest$Email', null], ['OneTest$ReferenceTest', null], ['Plan', null]])
+    }));
     (0, _chai.expect)(ownerResult.obj).to.deep.equal({
       type: 'Person',
       email: 'test@test.com'
     });
-    (0, _chai.expect)(typeof planObj.startTime).to.equal('number');
-    (0, _chai.expect)(typeof planObj.endTime).to.equal('number');
     (0, _chai.expect)((await StorageBase.listAllIdHashes()).sort()).to.deep.equal([instanceIdHash, ownerResult.idHash].sort());
   });
   it('should detect file types of the startup files', async () => {
@@ -546,7 +538,7 @@ describe('Storage base test', () => {
 
 const createRandomString = require('@one/system/crypto-helpers.js').createRandomString;
 
-module.exports.createObjects = async function (WriteStorage, subject) {
+module.exports.createObjects = async function test42(WriteStorage, subject) {
     return WriteStorage.storeVersionedObject({
         type: 'OneTest$Email',
         messageID: await createRandomString(15) + '@' + await createRandomString(15),
@@ -574,7 +566,7 @@ module.exports.createObjects = async function (WriteStorage, subject) {
     (0, _chai.expect)(typeof planResult.timestamp).to.equal('number');
   });
   it('should rollback a Plan that crashes after creating versioned objects', async () => {
-    const moduleCodeForCrashingPlan = '"use strict;"\nmodule.exports.createObjects = ' + async function (WriteStorage) {
+    const moduleCodeForCrashingPlan = '"use strict;"\nmodule.exports.createObjects = ' + async function test11(WriteStorage) {
       const fromPersonResult = await WriteStorage.storeVersionedObject({
         type: 'Person',
         email: 'from@plan.com'
@@ -653,7 +645,7 @@ module.exports.createObjects = async function (WriteStorage, subject) {
 
     const result = await fn().catch(err => err);
     (0, _chai.expect)(result).to.be.instanceof(Error);
-    (0, _chai.expect)(result.message).to.contain('IN-AUTH2: Authentication failed for owner with ID ');
+    (0, _chai.expect)(result.message).to.contain('SB-DEC1');
   });
   it('should load types stored with an instance', async () => {
     const instanceObjInitial = await StorageTestInit.init({
@@ -689,7 +681,7 @@ module.exports.createObjects = async function (WriteStorage, subject) {
     }
   });
 
-  const moduleCodeForPerfTestSingle = '"use strict;"\nmodule.exports.createObjects = ' + function (WriteStorage) {
+  const moduleCodeForPerfTestSingle = '"use strict;"\nmodule.exports.createObjects = ' + function test12(WriteStorage) {
     const objsPromises = new Array(1000);
 
     for (let i = 0; i < objsPromises.length; i++) {
@@ -702,7 +694,7 @@ module.exports.createObjects = async function (WriteStorage, subject) {
     return Promise.all(objsPromises);
   }.toString();
 
-  it.skip('should create objects in one by one and measure the time it takes', async function () {
+  it.skip('should create objects in one by one and measure the time it takes', async function test13() {
     this.timeout(250000);
     const result = await StorageTestInit.createCodeModule('StorageBaseTestCreateUnversionedSingleTest', moduleCodeForPerfTestSingle);
     (0, _chai.expect)(result.obj.type).to.equal('Module');

@@ -172,7 +172,7 @@ describe('ChumSync Alice tests', () => {
         });
     });
 
-    it('should run a full sync of no accessible objects', async function() {
+    it('should run a full sync of no accessible objects', async function test12() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
@@ -198,7 +198,7 @@ describe('ChumSync Alice tests', () => {
         }
     });
 
-    it('should run a full sync of no accessible objects with delayed start of Bob', async function() {
+    it('should run a full sync of no accessible objects with delayed start of Bob', async function test13() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
@@ -226,7 +226,7 @@ describe('ChumSync Alice tests', () => {
         }
     });
 
-    it('should run a full sync with object access', async function() {
+    it('should run a full sync with object access', async function test14() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
@@ -270,7 +270,7 @@ describe('ChumSync Alice tests', () => {
         }
     });
 
-    it('should run a full sync and then remain connected and send new accessible objects', async function() {
+    it('should run a full sync and then remain connected and send new accessible objects', async function test15() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
@@ -511,7 +511,7 @@ describe('ChumSync Alice tests', () => {
         }
     });
 
-    it('should transfer blobs and clobs', async function() {
+    it('should transfer blobs and clobs', async function test30() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
@@ -726,7 +726,7 @@ describe('ChumSync Alice tests', () => {
         expect(result4).to.equal(true);
     });
 
-    it('should not transfer data without access', async function() {
+    it('should not transfer data without access', async function test31() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
@@ -797,7 +797,7 @@ describe('ChumSync Alice tests', () => {
         }
     });
 
-    it('should handle premature connection closing', async function() {
+    it('should handle premature connection closing', async function test32() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
@@ -906,7 +906,7 @@ describe('ChumSync Alice tests', () => {
         expect(errors.length, errors.join('\n')).to.equal(0);
     });
 
-    it('should send the module to bob, load it there and check some of the content', async function() {
+    it('should send the module to bob, load it there and check some of the content', async function test34() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 

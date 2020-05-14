@@ -36,7 +36,7 @@ const moduleCodeForImploderTestFileCreation =
 'use strict;'
 
 module.exports.createObjects = ` +
-    async function(WriteStorage: WriteStorageApi) {
+    async function createTestObjects(WriteStorage: WriteStorageApi) {
         const clobResult = await WriteStorage.storeUTF8Clob(
             `
 <h2>5.3 Somatosensory Neurons have Receptive Fields</h2>h2>
