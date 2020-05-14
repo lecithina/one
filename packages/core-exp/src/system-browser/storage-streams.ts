@@ -86,9 +86,19 @@ function readStringOrBuffer(filename: string): Promise<string | ArrayBuffer> {
                     })
                 );
             } else {
+                let r = request.result;
+
+                // The try/catch is for the decrypt(), without it any errors thrown from there
+                // would be uncaught
+                try {
+                    r = getEncryptAllStorageFlag() ? decrypt(request.result) : request.result;
+                } catch (err) {
+                    reject(err);
+                }
+
                 // For a read task we can resolve from the request's success handler, no need to
                 // wait for the transaction's "oncomplete" handler.
-                resolve(getEncryptAllStorageFlag() ? decrypt(request.result) : request.result);
+                resolve(r);
             }
         };
     });
