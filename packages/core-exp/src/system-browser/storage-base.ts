@@ -287,23 +287,29 @@ export function readUTF8TextFile(
         //    as when a record exists, but has undefined as value."
         // We should not have any "undefined" values for any key in the database.
         request.onsuccess = () => {
-            if (request.result === undefined) {
-                reject(createError('SB-READ2', {name: 'FileNotFoundError', filename, type}));
-            }
-
-            if (getEncryptAllStorageFlag() || type === 'private') {
-                // TODO add try catch for decrypt() and then reject()
-                const contents = decrypt(request.result);
-
-                if (!isString(contents)) {
-                    throw createError('SB-READ11', {filename});
+            try {
+                if (request.result === undefined) {
+                    return reject(
+                        createError('SB-READ2', {name: 'FileNotFoundError', filename, type})
+                    );
                 }
 
-                resolve(contents);
-            } else {
-                // For a read task we can resolve from the request's success handler, no need to
-                // wait for the transaction's "oncomplete" handler.
-                resolve(request.result);
+                if (getEncryptAllStorageFlag() || type === 'private') {
+                    // TODO add try catch for decrypt() and then reject()
+                    const contents = decrypt(request.result);
+
+                    if (!isString(contents)) {
+                        return reject(createError('SB-READ11', {filename}));
+                    }
+
+                    resolve(contents);
+                } else {
+                    // For a read task we can resolve from the request's success handler, no need to
+                    // wait for the transaction's "oncomplete" handler.
+                    resolve(request.result);
+                }
+            } catch (err) {
+                reject(err);
             }
         };
     });
@@ -495,22 +501,32 @@ export function appendUTF8SystemMapFile(
         readRequest.onerror = () => reject(createError('SB-APPEND', readRequest.error));
 
         readRequest.onsuccess = () => {
-            const prevContents = getEncryptAllStorageFlag()
-                ? decrypt(readRequest.result)
-                : readRequest.result;
+            try {
+                const prevContents =
+                    readRequest.result === undefined
+                        ? undefined
+                        : getEncryptAllStorageFlag()
+                        ? decrypt(readRequest.result)
+                        : readRequest.result;
 
-            // If the object does not exist (result === undefined) silently create it.
-            // See https://developer.mozilla.org/en-US/docs/Web/API/IDBObjectStore/put
-            //  "The put() method of the IDBObjectStore interface updates a given record in a
-            //   database, or inserts a new record if the given item does not already exist."
-            const writeRequest = objectStore.put(
-                // undefined: "File not found" - that's okay
-                (readRequest.result === undefined ? '' : prevContents) + contents,
-                filename
-            );
+                const contentsRaw =
+                    (readRequest.result === undefined ? '' : prevContents) + contents;
 
-            writeRequest.onerror = _event => reject(createError('SB-APPEND', writeRequest.error));
-            // writeRequest.onsuccess is unused because success is reported from the transaction
+                // If the object does not exist (result === undefined) silently create it.
+                // See https://developer.mozilla.org/en-US/docs/Web/API/IDBObjectStore/put
+                //  "The put() method of the IDBObjectStore interface updates a given record in a
+                //   database, or inserts a new record if the given item does not already exist."
+                const writeRequest = objectStore.put(
+                    // undefined: "File not found" - that's okay
+                    getEncryptAllStorageFlag() ? encrypt(contentsRaw) : contentsRaw,
+                    filename
+                );
+
+                writeRequest.onerror = _ev => reject(createError('SB-APPEND', writeRequest.error));
+                // writeRequest.onsuccess is unused because success is reported from the transaction
+            } catch (err) {
+                reject(err);
+            }
         };
     });
 }

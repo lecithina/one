@@ -19,7 +19,10 @@ import {getDbInstance} from './storage-base';
 
 // "private" is always encrypted
 let encryptAllStorage = false;
+
+// Loaded by initEncryption(), kept in RAM
 let storageEncryptionKey: null | Uint8Array = null;
+// Loaded by initEncryption(), kept in RAM - All filenames (hashes) use the same nonce.
 let filenameNonce: null | Uint8Array = null;
 
 // For encryption, to translate between Uint8Array and string. No need to create a new instance
@@ -57,10 +60,9 @@ const STRING = 1;
 /**
  * @private
  * @param {string | Uint8Array} contents
- * @param {Uint8Array} [altNonce]
  * @returns {Uint8Array}
  */
-export function encrypt(contents: string | ArrayBuffer, altNonce?: Uint8Array): ArrayBuffer {
+export function encrypt(contents: string | ArrayBuffer): ArrayBuffer {
     if (storageEncryptionKey === null) {
         throw createError('SC_ENC1');
     }
@@ -87,7 +89,7 @@ export function encrypt(contents: string | ArrayBuffer, altNonce?: Uint8Array): 
     innerBox.set([isString(contents) ? STRING : BINARY], 1 + padding.byteLength);
     innerBox.set(contentsBuf, 2 + padding.byteLength);
 
-    const nonce = altNonce === undefined ? randomBytes(secretbox.nonceLength) : altNonce;
+    const nonce = randomBytes(secretbox.nonceLength);
     const encryptedContents = secretbox(innerBox, nonce, storageEncryptionKey);
 
     const outerBox = new Uint8Array(nonce.byteLength + encryptedContents.byteLength);
@@ -107,7 +109,11 @@ export function encrypt(contents: string | ArrayBuffer, altNonce?: Uint8Array): 
  */
 export function decrypt(contents: ArrayBuffer): ArrayBuffer | string {
     if (storageEncryptionKey === null) {
-        throw createError('SB_DEC1');
+        throw createError('SB-DEC1');
+    }
+
+    if (!(contents instanceof ArrayBuffer)) {
+        throw createError('SB-DEC4');
     }
 
     const outerBox = new Uint8Array(contents);
