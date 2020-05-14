@@ -1,6 +1,7 @@
 lib/**
 
 test/testDB/**
+test/testDb/**
 test/Alice/**
 test/Alice-large*/**
 test/Alice-large*/**
