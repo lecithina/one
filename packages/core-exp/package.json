@@ -42,7 +42,7 @@
         "scrypt-js": "*",
         "systemjs": "^0.21.5",
         "tweetnacl": "*",
-        "typescript": "*",
+        "typescript": "~3.8.3",
         "ws": "*"
     },
     "devDependencies": {
