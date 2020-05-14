@@ -19,7 +19,7 @@ import * as Logger from '../lib/logger';
 
 Logger.start({includeInstanceName: true});
 
-describe('Send encrypted message and decrypt it at destination', function() {
+describe('Send encrypted message and decrypt it at destination', function cryptoTests() {
     let personAPublicEncKey: Uint8Array;
     let personBPublicEncKey: Uint8Array;
 
@@ -63,7 +63,8 @@ describe('Send encrypted message and decrypt it at destination', function() {
         // close PersonB instance
         closeInstance();
     });
-    it('should transfer symmetric keys using public key encryption', async function() {
+
+    it('should transfer symmetric keys using public key encryption', async function test25() {
         // The symmetric key will be sent from PersonA to PersonB, so first we ned to reopen
         // PersonA's instance. Then the message will be encrypted and the instance of
         // PersonA will be closed.
@@ -88,7 +89,7 @@ describe('Send encrypted message and decrypt it at destination', function() {
         expect(symmetricKeyA).to.deep.equal(symmetricKeyB);
     });
 
-    it('should transfer message using symmetric key encription', function() {
+    it('should transfer message using symmetric key encription', function test26() {
         // message that will be sent encrypted
         const obj = {hello: 'world'};
         // The message will be sent from PersonB to PersonA, so for encryption we are going to
@@ -101,7 +102,7 @@ describe('Send encrypted message and decrypt it at destination', function() {
         expect(decrypted).to.deep.equal(stringToUint8Array(JSON.stringify(obj)));
     });
 
-    it('should sign, transfer and validate a message', async function() {
+    it('should sign, transfer and validate a message', async function test27() {
         const message = {hello: 'world'};
         const messageUint8 = stringToUint8Array(JSON.stringify(message));
 
@@ -117,7 +118,7 @@ describe('Send encrypted message and decrypt it at destination', function() {
         expect(encryptedMessage).to.deep.equal(messageUint8);
     });
 
-    it('should sign, transfer and validate an encrypted message', async function() {
+    it('should sign, transfer and validate an encrypted message', async function test28() {
         const message = {hello: 'world'};
         const encrypted = encryptWithSymmetricKey(symmetricKeyB, message);
 
@@ -133,7 +134,7 @@ describe('Send encrypted message and decrypt it at destination', function() {
         expect(encryptedMessage).to.deep.equal(encrypted);
     });
 
-    it('should send an encrypted message with insce key and decrypt it at destination', async function() {
+    it('should send an encrypted message with insce key and decrypt it at destination', async function test29() {
         const message = {hello: 'world'};
         const messageUint8 = stringToUint8Array(JSON.stringify(message));
 

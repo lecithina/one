@@ -136,6 +136,7 @@ async function init({
   dbKey = defaultDbName,
   addTypes = true,
   deleteDb = true,
+  encryptStorage = isBrowser,
   initiallyEnabledReverseMapTypes = [['OneTest$Email', null], ['OneTest$ReferenceTest', null], ['Plan', null]]
 } = {}) {
   if (deleteDb) {
@@ -147,6 +148,7 @@ async function init({
     email,
     secret,
     wipeStorage: deleteDb,
+    encryptStorage,
     directory: isBrowser ? dbKey : 'test/' + dbKey,
     initiallyEnabledReverseMapTypes: new Map(initiallyEnabledReverseMapTypes)
   });

@@ -128,7 +128,7 @@ describe('ChumSync Alice tests', () => {
       requests.delete(msg.id);
     });
   });
-  it('should run a full sync of no accessible objects', async function () {
+  it('should run a full sync of no accessible objects', async function test12() {
     this.timeout(10000);
     const bobPromise = sendToBob(_chumSyncCommon.FUNCTION.emptyChum);
 
@@ -148,7 +148,7 @@ describe('ChumSync Alice tests', () => {
       (0, _chai.expect)(false, err).to.be.true;
     }
   });
-  it('should run a full sync of no accessible objects with delayed start of Bob', async function () {
+  it('should run a full sync of no accessible objects with delayed start of Bob', async function test13() {
     this.timeout(10000);
     const bobPromise = (0, _promise.wait)(1000).then(() => sendToBob(_chumSyncCommon.FUNCTION.emptyChum)).catch(err => MessageBus.send('error', err));
 
@@ -168,7 +168,7 @@ describe('ChumSync Alice tests', () => {
       (0, _chai.expect)(false, err).to.be.true;
     }
   });
-  it('should run a full sync with object access', async function () {
+  it('should run a full sync with object access', async function test14() {
     this.timeout(10000);
     const testRes = await (0, _chumSyncCommon.createObj)({
       type: 'Person',
@@ -199,7 +199,7 @@ describe('ChumSync Alice tests', () => {
       (0, _chai.expect)(false, err).to.be.true;
     }
   });
-  it('should run a full sync and then remain connected and send new accessible objects', async function () {
+  it('should run a full sync and then remain connected and send new accessible objects', async function test15() {
     this.timeout(10000);
     let stopChum;
     const testPersonObjResult = await (0, _chumSyncCommon.createObj)({
@@ -328,7 +328,7 @@ describe('ChumSync Alice tests', () => {
       (0, _chai.expect)(false, err).to.be.true;
     }
   });
-  it('should transfer blobs and clobs', async function () {
+  it('should transfer blobs and clobs', async function test30() {
     this.timeout(10000);
     let stopChum;
     const testPersonObjResult = await (0, _chumSyncCommon.createObj)({
@@ -444,7 +444,7 @@ describe('ChumSync Alice tests', () => {
     (0, _chai.expect)(result3).to.equal(true);
     (0, _chai.expect)(result4).to.equal(true);
   });
-  it('should not transfer data without access', async function () {
+  it('should not transfer data without access', async function test31() {
     this.timeout(10000);
     const bobPromise = sendToBob(_chumSyncCommon.FUNCTION.onGoingChum);
     bobPromise.catch(console.log);
@@ -484,7 +484,7 @@ describe('ChumSync Alice tests', () => {
       (0, _chai.expect)(false, err).to.be.true;
     }
   });
-  it('should handle premature connection closing', async function () {
+  it('should handle premature connection closing', async function test32() {
     this.timeout(10000);
     const errors = [];
     MessageBus.on('error', (src, err) => void errors.push(src + ': ' + String(err)));
@@ -550,7 +550,7 @@ describe('ChumSync Alice tests', () => {
     await (0, _promise.wait)(1000);
     (0, _chai.expect)(errors.length, errors.join('\n')).to.equal(0);
   });
-  it('should send the module to bob, load it there and check some of the content', async function () {
+  it('should send the module to bob, load it there and check some of the content', async function test34() {
     this.timeout(10000);
     const fnName = 'someFunction';
     const code = `module.exports.${fnName} = msg => console.log(msg);`;

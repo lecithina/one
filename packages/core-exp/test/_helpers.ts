@@ -164,6 +164,7 @@ export interface StorageHelpersInitOpts {
     dbKey?: string;
     addTypes?: boolean;
     deleteDb?: boolean;
+    encryptStorage?: boolean;
     initiallyEnabledReverseMapTypes?: Array<[OneObjectTypeNames, null | Set<string>]>;
 }
 
@@ -173,8 +174,9 @@ export interface StorageHelpersInitOpts {
  * @param {string} [options.secret]
  * @param {string} [options.name]
  * @param {string} [options.dbKey]
- * @param {boolean} [options.addTypes]
- * @param {boolean} [options.deleteDb]
+ * @param {boolean} [options.addTypes=true]
+ * @param {boolean} [options.deleteDb=true]
+ * @param {boolean} [options.encryptStorage=false]
  * @param {Array} [options.initiallyEnabledReverseMapTypes]
  * @returns {Promise<Instance>}
  */
@@ -185,6 +187,7 @@ export async function init({
     dbKey = defaultDbName,
     addTypes = true,
     deleteDb = true,
+    encryptStorage = isBrowser,
     initiallyEnabledReverseMapTypes = [
         ['OneTest$Email', null],
         ['OneTest$ReferenceTest', null],
@@ -200,6 +203,7 @@ export async function init({
         email,
         secret,
         wipeStorage: deleteDb,
+        encryptStorage,
         directory: isBrowser ? dbKey : 'test/' + dbKey,
         initiallyEnabledReverseMapTypes: new Map(initiallyEnabledReverseMapTypes)
     });

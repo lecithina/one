@@ -20,7 +20,6 @@ import {start} from '../lib/logger';
 import * as ObjectRecipes from '../lib/object-recipes';
 import {convertObjToMicrodata} from '../lib/object-to-microdata';
 import {PlanReturnType} from '../lib/plan';
-import {calculatePlanHash} from '../lib/plan-hash';
 import {
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughPurePlan,
@@ -76,9 +75,9 @@ function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
 
 describe('Storage base test', () => {
     before(() => StorageTestInit.init());
-    after(() => StorageTestInit.deleteTestDB());
+    // after(() => StorageTestInit.deleteTestDB());
 
-    it.skip('should create FIRST-RUN bootstrap files', async () => {
+    it('should create FIRST-RUN bootstrap files', async () => {
         const ownerId: PersonId = {
             type: 'Person',
             email: 'test@test.com'
@@ -92,13 +91,6 @@ describe('Storage base test', () => {
             type: 'Instance',
             owner: ownerIdHash,
             name: 'test'
-        });
-
-        const planHash = await calculatePlanHash({
-            type: 'Plan',
-            parameters:
-                '[{"email":"test@test.com","initialRecipes":[],"name":"test","secret":"SECRET PASSWORD"}]',
-            moduleName: '@one/instance-creator'
         });
 
         // const allStartupFiles = await StorageBase.listAllObjectHashes();
@@ -115,46 +107,42 @@ describe('Storage base test', () => {
 
         const instanceObjVersionMap = await getAllVersionMapEntries(instanceIdHash);
         const ownerResult = await getObjectByIdHash(ownerIdHash, 'Person');
-        // const instanceObj = await getObjectWithType(instanceObjVersionMap[0].hash, 'Instance');
 
-        // Base 64 character set: https://tools.ietf.org/html/rfc4648#section-4
+        const instanceObj = await getObjectWithType(instanceObjVersionMap[0].hash, 'Instance');
+        expect(instanceObj.name).to.equal('test');
+        expect(instanceObj.owner).to.equal(ownerIdHash);
+        expect(instanceObj.module).to.deep.equal([]);
+        expect(instanceObj.type).to.equal('Instance');
+
         // expect(instanceObj.publicKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
         // expect(instanceObj.secretKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
         // expect(instanceObj.publicSignKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
         // expect(instanceObj.secretSignKey).to.match(/^[A-Za-z0-9+/]{86}==$/);
 
-        const planObj = await getObjectWithType(planHash, 'Plan');
-
         const instanceTimestamp = instanceObjVersionMap[0].timestamp;
         expect(typeof instanceTimestamp).to.equal('number');
 
-        expect(instanceObjVersionMap).to.deep.equal([
-            {
-                timestamp: instanceTimestamp,
-                planHash,
-                hash: await calculateHashOfObj({
-                    type: 'Instance',
-                    name: 'test',
-                    owner: ownerIdHash,
-                    recipe: [],
-                    module: [],
-                    enabledReverseMapTypes: new Map([
-                        ['OneTest$Email', null],
-                        ['OneTest$ReferenceTest', null],
-                        ['Plan', null]
-                    ])
-                })
-            }
-        ]);
+        expect(instanceObjVersionMap.length).to.equal(1);
+        expect(instanceObjVersionMap[0].timestamp).to.equal(instanceTimestamp);
+        expect(instanceObjVersionMap[0].hash).to.equal(
+            await calculateHashOfObj({
+                type: 'Instance',
+                name: 'test',
+                owner: ownerIdHash,
+                recipe: [],
+                module: [],
+                enabledReverseMapTypes: new Map([
+                    ['OneTest$Email', null],
+                    ['OneTest$ReferenceTest', null],
+                    ['Plan', null]
+                ])
+            })
+        );
 
         expect(ownerResult.obj).to.deep.equal({
             type: 'Person',
             email: 'test@test.com'
         });
-
-        // We don't know the exact timestamp, checking for "number" should be enough
-        expect(typeof planObj.startTime).to.equal('number');
-        expect(typeof planObj.endTime).to.equal('number');
 
         // TODO
         // Plan property "object" is a list sorted alphabetically, so sequence depends on the
@@ -200,6 +188,7 @@ describe('Storage base test', () => {
         //         instanceObjVersionMap[0].hash
         //     ].sort()
         // );
+
         expect((await StorageBase.listAllIdHashes()).sort()).to.deep.equal(
             [instanceIdHash, ownerResult.idHash].sort()
         );
@@ -858,7 +847,7 @@ describe('Storage base test', () => {
 
 const createRandomString = require('@one/system/crypto-helpers.js').createRandomString;
 
-module.exports.createObjects = async function (WriteStorage, subject) {
+module.exports.createObjects = async function test42(WriteStorage, subject) {
     return WriteStorage.storeVersionedObject({
         type: 'OneTest$Email',
         messageID: await createRandomString(15) + '@' + await createRandomString(15),
@@ -901,7 +890,7 @@ module.exports.createObjects = async function (WriteStorage, subject) {
     it('should rollback a Plan that crashes after creating versioned objects', async () => {
         const moduleCodeForCrashingPlan =
             '"use strict;"\nmodule.exports.createObjects = ' +
-            async function(WriteStorage: WriteStorageApi) {
+            async function test11(WriteStorage: WriteStorageApi) {
                 const fromPersonResult = await WriteStorage.storeVersionedObject({
                     type: 'Person',
                     email: 'from@plan.com'
@@ -1006,7 +995,7 @@ module.exports.createObjects = async function (WriteStorage, subject) {
         const result = await fn().catch(err => err);
 
         expect(result).to.be.instanceof(Error);
-        expect(result.message).to.contain('IN-AUTH2: Authentication failed for owner with ID ');
+        expect(result.message).to.contain('SB-DEC1');
     });
 
     it('should load types stored with an instance', async () => {
@@ -1052,7 +1041,7 @@ module.exports.createObjects = async function (WriteStorage, subject) {
 
     const moduleCodeForPerfTestSingle =
         '"use strict;"\nmodule.exports.createObjects = ' +
-        function(
+        function test12(
             WriteStorage: WriteStorageApi
         ): Promise<Array<UnversionedObjectResult<OneTest$TestUnversioned>>> {
             const objsPromises = new Array(1000);
@@ -1079,7 +1068,7 @@ module.exports.createObjects = async function (WriteStorage, subject) {
             return Promise.all(objsPromises);
         }.toString();
 
-    it.skip('should create objects in one by one and measure the time it takes', async function() {
+    it.skip('should create objects in one by one and measure the time it takes', async function test13() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(250000);
 
