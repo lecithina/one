@@ -24,7 +24,7 @@ import {createTrackingPromise, TrackingPromiseObj} from '../util/promise';
 import {isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
 import {getDbInstance, writeUTF8TextFile} from './storage-base';
-import {decrypt, getEncryptAllStorageFlag} from './storage-crypto';
+import {decrypt, getEncryptAllStorageFlag, encryptKey} from './storage-crypto';
 
 const BLOB_STORAGE_TYPE = 'objects';
 
@@ -67,7 +67,9 @@ function readStringOrBuffer(filename: string): Promise<string | ArrayBuffer> {
         transaction.onerror = () => reject(createError('SST-RSB', transaction.error));
 
         const objectStore = transaction.objectStore(BLOB_STORAGE_TYPE);
-        const request = objectStore.get(filename);
+        const request = objectStore.get(
+            getEncryptAllStorageFlag() ? encryptKey(filename) : filename
+        );
 
         request.onerror = () => reject(createError('SST-RSB', request.error));
 
