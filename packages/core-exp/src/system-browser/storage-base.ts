@@ -617,12 +617,17 @@ export function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>>> {
 
         // For a read task we can resolve from the request's success handler, no need to wait
         // for the transaction's "oncomplete" handler.
-        request.onsuccess = () =>
-            resolve(
-                request.result.map(k => decryptKey(k as ArrayBuffer)) as Array<
-                    SHA256Hash<HashTypes>
-                >
-            );
+        request.onsuccess = () => {
+            try {
+                resolve(
+                    request.result.map(k => decryptKey(k as ArrayBuffer)) as Array<
+                        SHA256Hash<HashTypes>
+                    >
+                );
+            } catch (err) {
+                reject(err);
+            }
+        };
     });
 }
 
@@ -644,9 +649,13 @@ export function listAllIdHashes(): Promise<SHA256IdHash[]> {
 
         // For a read task we can resolve from the request's success handler, no need to wait
         // for the transaction's "oncomplete" handler.
-        request.onsuccess = () => resolve(request.result as SHA256IdHash[]);
-        request.onsuccess = () =>
-            resolve(request.result.map(k => decryptKey(k as ArrayBuffer)) as SHA256IdHash[]);
+        request.onsuccess = () => {
+            try {
+                resolve(request.result.map(k => decryptKey(k as ArrayBuffer)) as SHA256IdHash[]);
+            } catch (err) {
+                reject(err);
+            }
+        };
     });
 }
 
@@ -668,7 +677,13 @@ export function listAllReverseMapNames(): Promise<string[]> {
 
         // For a read task we can resolve from the request's success handler, no need to wait
         // for the transaction's "oncomplete" handler.
-        request.onsuccess = () => resolve(request.result.map(k => decryptKey(k as ArrayBuffer)));
+        request.onsuccess = () => {
+            try {
+                resolve(request.result.map(k => decryptKey(k as ArrayBuffer)));
+            } catch (err) {
+                reject(err);
+            }
+        };
     });
 }
 

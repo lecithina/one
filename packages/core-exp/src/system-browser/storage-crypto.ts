@@ -81,11 +81,6 @@ export function encryptKey(key: string): ArrayBuffer {
         throw createError('SC_ENCK1');
     }
 
-    // TODO
-    if (filenameEncryptionKey.byteLength !== 32) {
-        console.log(filenameEncryptionKey);
-    }
-
     return secretbox(ENCODER.encode(key), filenameNonce, filenameEncryptionKey).buffer;
 }
 
