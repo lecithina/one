@@ -83,7 +83,9 @@ import {isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
 import {
     decrypt,
+    decryptKey,
     encrypt,
+    encryptKey,
     getEncryptAllStorageFlag,
     initEncryption,
     setEncryptAllStorageFlag
@@ -276,7 +278,10 @@ export function readUTF8TextFile(
             reject(createError('SB-READ', {err: transaction.error, filename, type}));
 
         const objectStore = transaction.objectStore(type);
-        const request = objectStore.get(filename);
+        const request =
+            getEncryptAllStorageFlag() || type === 'private'
+                ? objectStore.get(encryptKey(filename))
+                : objectStore.get(filename);
 
         request.onerror = () =>
             reject(createError('SB-READ', {err: transaction.error, filename, type}));
@@ -295,7 +300,6 @@ export function readUTF8TextFile(
                 }
 
                 if (getEncryptAllStorageFlag() || type === 'private') {
-                    // TODO add try catch for decrypt() and then reject()
                     const contents = decrypt(request.result);
 
                     if (!isString(contents)) {
@@ -357,10 +361,10 @@ export function writeUTF8TextFile(
         //    used, and if a record with the key already exists the request will fail, with
         //    request’s error set to a "ConstraintError" DOMException.
         //    If successful, request’s result will be the record's key."
-        const request = objectStore.add(
-            getEncryptAllStorageFlag() || type === 'private' ? encrypt(contents) : contents,
-            filename
-        );
+        const request =
+            getEncryptAllStorageFlag() || type === 'private'
+                ? objectStore.add(encrypt(contents), encryptKey(filename))
+                : objectStore.add(contents, filename);
 
         // We report success from "oncomplete" of the transaction, but we can report failure
         // from the request event.
@@ -432,7 +436,7 @@ export function writeUTF8SystemMapFile(
         //    If successful, request’s result will be the record's key."
         const request = objectStore.put(
             getEncryptAllStorageFlag() ? encrypt(contents) : contents,
-            filename
+            getEncryptAllStorageFlag() ? encryptKey(filename) : filename
         );
 
         // We report success from "oncomplete" of the transaction, but we can report failure
@@ -496,7 +500,9 @@ export function appendUTF8SystemMapFile(
         //    as when a record exists, but has undefined as value."
         // We don't save "undefined" as object contents so for us undefined as result always
         // means "file not found".
-        const readRequest = objectStore.get(filename);
+        const readRequest = objectStore.get(
+            getEncryptAllStorageFlag() ? encryptKey(filename) : filename
+        );
 
         readRequest.onerror = () => reject(createError('SB-APPEND', readRequest.error));
 
@@ -519,7 +525,7 @@ export function appendUTF8SystemMapFile(
                 const writeRequest = objectStore.put(
                     // undefined: "File not found" - that's okay
                     getEncryptAllStorageFlag() ? encrypt(contentsRaw) : contentsRaw,
-                    filename
+                    getEncryptAllStorageFlag() ? encryptKey(filename) : filename
                 );
 
                 writeRequest.onerror = _ev => reject(createError('SB-APPEND', writeRequest.error));
@@ -611,7 +617,12 @@ export function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>>> {
 
         // For a read task we can resolve from the request's success handler, no need to wait
         // for the transaction's "oncomplete" handler.
-        request.onsuccess = () => resolve(request.result as Array<SHA256Hash<HashTypes>>);
+        request.onsuccess = () =>
+            resolve(
+                request.result.map(k => decryptKey(k as ArrayBuffer)) as Array<
+                    SHA256Hash<HashTypes>
+                >
+            );
     });
 }
 
@@ -634,6 +645,8 @@ export function listAllIdHashes(): Promise<SHA256IdHash[]> {
         // For a read task we can resolve from the request's success handler, no need to wait
         // for the transaction's "oncomplete" handler.
         request.onsuccess = () => resolve(request.result as SHA256IdHash[]);
+        request.onsuccess = () =>
+            resolve(request.result.map(k => decryptKey(k as ArrayBuffer)) as SHA256IdHash[]);
     });
 }
 
@@ -655,7 +668,7 @@ export function listAllReverseMapNames(): Promise<string[]> {
 
         // For a read task we can resolve from the request's success handler, no need to wait
         // for the transaction's "oncomplete" handler.
-        request.onsuccess = () => resolve(request.result as string[]);
+        request.onsuccess = () => resolve(request.result.map(k => decryptKey(k as ArrayBuffer)));
     });
 }
 
