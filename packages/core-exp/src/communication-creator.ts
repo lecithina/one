@@ -1,20 +1,23 @@
-import {AuthenticatedContact, Keys, Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {
+    AuthenticatedContact,
+    Instance,
+    Keys,
+    Person,
+    SHA256Hash,
+    SHA256IdHash
+} from '@OneCoreTypes';
 
 import {fromByteArray, toByteArray} from 'base64-js';
 import {randomBytes, secretbox, sign} from 'tweetnacl';
 
-import {createFileWriteStream} from '../lib/system/storage-streams';
+import {createFileWriteStream} from './system/storage-streams';
 import {createError} from './errors';
 import {getInstanceIdHash} from './instance';
 import {
-    createSignature,
+    createCrypto,
     decryptSecretKey,
-    decryptWithInstancePublicKey,
-    decryptWithPersonPublicKey,
     decryptWithSymmetricKey,
-    encryptWithInstancePublicKey,
     encryptWithSymmetricKey,
-    getPublicInstanceEncryptionKeyAsBase64,
     stringToUint8Array,
     Uint8ArrayToString
 } from './instance-crypto';
@@ -130,9 +133,10 @@ export interface CommunicationAPI {
 /**
  * Generates a communication API object which will have the connection and authentication
  * functions integrated.
+ * @param {SHA256IdHash<Instance>} instanceIdHash
  * @returns {CommunicationAPI}
  */
-export function communicationCreator(): CommunicationAPI {
+export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): CommunicationAPI {
     const pairingInformations = new Map<
         PairingInformation['publicKeyRemote'],
         {pairingInformation: PairingInformation; creationTimestamp: number}
@@ -204,6 +208,8 @@ export function communicationCreator(): CommunicationAPI {
     let otherInstancePersonKeysObj: Keys;
     let verifyOtherInstancePersonKeys: Uint8Array;
 
+    const instanceCrypto = createCrypto(instanceIdHash);
+
     /**
      * Generates the pairing information for the first connection, when the instances don't know any
      * information about each other.
@@ -214,7 +220,7 @@ export function communicationCreator(): CommunicationAPI {
         const pairingInformation = {
             authenticationTag: await createRandomString(),
             publicKeyRemote: await createRandomString(),
-            publicKeyLocal: getPublicInstanceEncryptionKeyAsBase64(),
+            publicKeyLocal: instanceCrypto.getPublicInstanceEncryptionKeyAsBase64(),
             takeOver
         };
         MessageBus.send('log', 'First pairing information generated.');
@@ -242,7 +248,7 @@ export function communicationCreator(): CommunicationAPI {
         const pairingInformation = {
             authenticationTag: await createRandomString(),
             publicKeyRemote: partnerInstanceKeys.publicKey,
-            publicKeyLocal: getPublicInstanceEncryptionKeyAsBase64(),
+            publicKeyLocal: instanceCrypto.getPublicInstanceEncryptionKeyAsBase64(),
             takeOver: false
         };
         MessageBus.send('log', 'Next pairing information generated.');
@@ -297,7 +303,10 @@ export function communicationCreator(): CommunicationAPI {
 
         pairingInformationObject = pairingInformation;
 
-        websocketPromisifierAPI = createWebsocketPromisifier(minimalWritestorageApiObj);
+        websocketPromisifierAPI = createWebsocketPromisifier(
+            minimalWritestorageApiObj,
+            instanceIdHash
+        );
 
         // send just partner public key because in web socket connect function is being taken my
         // public key and with both keys is being open the connection
@@ -338,7 +347,7 @@ export function communicationCreator(): CommunicationAPI {
             pairingInformationObject.publicKeyRemote
         );
         // decrypt the authentication tag
-        const decryptedMessage = decryptWithInstancePublicKey(
+        const decryptedMessage = instanceCrypto.decryptWithInstancePublicKey(
             otherInstancePublicKeyAsUint8Array,
             encryptedAuthenticationTag
         );
@@ -359,7 +368,10 @@ export function communicationCreator(): CommunicationAPI {
             // encrypt the authentication tag with the other instance public key in order for
             // the other instance to authenticate my instance
             return fromByteArray(
-                encryptWithInstancePublicKey(otherInstancePublicKeyAsUint8Array, authenticationTag)
+                instanceCrypto.encryptWithInstancePublicKey(
+                    otherInstancePublicKeyAsUint8Array,
+                    authenticationTag
+                )
             );
         } else {
             throw createError('COMM-AUTH-FIRST-TIME');
@@ -383,14 +395,17 @@ export function communicationCreator(): CommunicationAPI {
             pairingInformationObject.publicKeyRemote
         );
         // decrypt the authentication tag
-        const decryptedMessage = decryptWithInstancePublicKey(
+        const decryptedMessage = instanceCrypto.decryptWithInstancePublicKey(
             otherInstancePublicKeyAsUint8Array,
             encryptedAuthenticationTag
         );
         // encrypt the received authentication tag with other instance public key and send it so
         // that the other instance can authenticate my instance
         return fromByteArray(
-            encryptWithInstancePublicKey(otherInstancePublicKeyAsUint8Array, decryptedMessage)
+            instanceCrypto.encryptWithInstancePublicKey(
+                otherInstancePublicKeyAsUint8Array,
+                decryptedMessage
+            )
         );
     }
 
@@ -409,7 +424,7 @@ export function communicationCreator(): CommunicationAPI {
             pairingInformationObject.publicKeyRemote
         );
         // decrypt the keys object
-        const decryptedMessageAsUint8Array = decryptWithInstancePublicKey(
+        const decryptedMessageAsUint8Array = instanceCrypto.decryptWithInstancePublicKey(
             otherInstancePublicKeyAsUint8Array,
             encryptedPersonKeyObjectAsUint8Array
         );
@@ -422,7 +437,7 @@ export function communicationCreator(): CommunicationAPI {
         // instance person keys are the ones that I received.
         verifyOtherInstancePersonKeys = toByteArray(await createRandomString());
 
-        const encryptedResponse = encryptWithInstancePublicKey(
+        const encryptedResponse = instanceCrypto.encryptWithInstancePublicKey(
             toByteArray(otherInstancePersonKeysObj.publicKey),
             verifyOtherInstancePersonKeys
         );
@@ -448,7 +463,7 @@ export function communicationCreator(): CommunicationAPI {
             pairingInformationObject.publicKeyRemote
         );
         // decrypt the verification string
-        const decryptedMessageAsUint8Array = decryptWithInstancePublicKey(
+        const decryptedMessageAsUint8Array = instanceCrypto.decryptWithInstancePublicKey(
             otherInstancePublicKeyAsUint8Array,
             encryptedVerificationStringAsUint8Array
         );
@@ -485,7 +500,7 @@ export function communicationCreator(): CommunicationAPI {
             pairingInformationObject.publicKeyRemote
         );
 
-        const symmetricKeyObject = decryptWithInstancePublicKey(
+        const symmetricKeyObject = instanceCrypto.decryptWithInstancePublicKey(
             otherInstancePublicKeyAsUint8Array,
             encryptedSymmetricKeyAsUint8Array
         );
@@ -656,7 +671,7 @@ export function communicationCreator(): CommunicationAPI {
         const thisInstanceKeyLink = await getAllValues(thisInstanceIdHash, true, 'Keys');
         const thisInstanceKeys = await getObjectWithType(thisInstanceKeyLink[0].toHash, 'Keys');
 
-        const encryptedAuthenticationTag = encryptWithInstancePublicKey(
+        const encryptedAuthenticationTag = instanceCrypto.encryptWithInstancePublicKey(
             toByteArray(pairingInformationObject.publicKeyRemote),
             toByteArray(pairingInformationObject.authenticationTag)
         );
@@ -678,7 +693,7 @@ export function communicationCreator(): CommunicationAPI {
     async function nextAuthentication(
         availableAuthenticatedContact: AuthenticatedContact
     ): Promise<unknown> {
-        const encryptedAuthenticationTag = encryptWithInstancePublicKey(
+        const encryptedAuthenticationTag = instanceCrypto.encryptWithInstancePublicKey(
             toByteArray(pairingInformationObject.publicKeyRemote),
             toByteArray(pairingInformationObject.authenticationTag)
         );
@@ -711,7 +726,7 @@ export function communicationCreator(): CommunicationAPI {
         const thisPersonKeyLink = await getAllValues(thisPersonIdHash, true, 'Keys');
         const thisPersonKeys = await getObjectWithType(thisPersonKeyLink[0].toHash, 'Keys');
         const encryptedPersonKeyObject = fromByteArray(
-            encryptWithInstancePublicKey(
+            instanceCrypto.encryptWithInstancePublicKey(
                 toByteArray(pairingInformationObject.publicKeyRemote),
                 stringToUint8Array(JSON.stringify(thisPersonKeys))
             )
@@ -725,11 +740,11 @@ export function communicationCreator(): CommunicationAPI {
             pairingInformationObject.publicKeyRemote
         );
         // decrypt the verification string
-        const decryptedMessageAsUint8Array = decryptWithPersonPublicKey(
+        const decryptedMessageAsUint8Array = instanceCrypto.decryptWithPersonPublicKey(
             otherInstancePublicKeyAsUint8Array,
             encryptedVerificationStringAsUint8Array
         );
-        const encryptedResponse = encryptWithInstancePublicKey(
+        const encryptedResponse = instanceCrypto.encryptWithInstancePublicKey(
             otherInstancePublicKeyAsUint8Array,
             decryptedMessageAsUint8Array
         );
@@ -749,7 +764,7 @@ export function communicationCreator(): CommunicationAPI {
         symmetricKey = randomBytes(secretbox.keyLength);
 
         const encryptedSymmetricKey = fromByteArray(
-            encryptWithInstancePublicKey(
+            instanceCrypto.encryptWithInstancePublicKey(
                 toByteArray(pairingInformationObject.publicKeyRemote),
                 symmetricKey
             )
@@ -785,7 +800,7 @@ export function communicationCreator(): CommunicationAPI {
         }
 
         if (signed) {
-            messageAsUint8Array = createSignature(messageAsUint8Array);
+            messageAsUint8Array = instanceCrypto.createSignature(messageAsUint8Array);
         }
 
         return await websocketPromisifierAPI.send(

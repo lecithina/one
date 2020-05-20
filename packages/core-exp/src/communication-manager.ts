@@ -11,7 +11,7 @@
  *
  * @module
  */
-import {AuthenticatedContact} from '@OneCoreTypes';
+import {AuthenticatedContact, Instance, SHA256IdHash} from '@OneCoreTypes';
 import {
     CommunicationAPI,
     communicationCreator,
@@ -46,9 +46,12 @@ export interface CommunicationManagerAPI {
 /**
  * Manages the process for communication using web sockets servers.
  * have to be loaded from storage for each connection
+ * @param {SHA256IdHash<Instance>} instanceIdHash
  * @returns {CommunicationManagerAPI}
  */
-export function createCommunicationManager(): CommunicationManagerAPI {
+export function createCommunicationManager(
+    instanceIdHash: SHA256IdHash<Instance>
+): CommunicationManagerAPI {
     let websocketPromisifierAPI: WebsocketPromisifierAPI;
     let communicationAPI: CommunicationAPI;
 
@@ -61,7 +64,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
      */
     async function getFirstPairingInformation(takeOver = false): Promise<PairingInformation> {
         if (!communicationAPI) {
-            communicationAPI = communicationCreator();
+            communicationAPI = communicationCreator(instanceIdHash);
         }
 
         return await communicationAPI.generateFirstPairingInformation(takeOver);
@@ -151,7 +154,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         invited: boolean
     ): Promise<AuthenticatedContact | undefined> {
         if (!communicationAPI) {
-            communicationAPI = communicationCreator();
+            communicationAPI = communicationCreator(instanceIdHash);
         }
 
         websocketPromisifierAPI = await communicationAPI.connect(url, pairingInformation);
@@ -254,7 +257,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
         authenticatedContact: AuthenticatedContact
     ): Promise<void> {
         if (!communicationAPI) {
-            communicationAPI = communicationCreator();
+            communicationAPI = communicationCreator(instanceIdHash);
         }
 
         // generate the pairing information based on other instance id hash from authenticated
@@ -333,7 +336,7 @@ export function createCommunicationManager(): CommunicationManagerAPI {
 
     function setPassword(password: string): void {
         if (!communicationAPI) {
-            communicationAPI = communicationCreator();
+            communicationAPI = communicationCreator(instanceIdHash);
         }
         communicationAPI.setPassword(password);
     }

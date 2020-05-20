@@ -157,8 +157,8 @@ export type WebsocketError = Error & {
  */
 export type FindServiceByChannelAndId = (channel: number, id: number) => void | AnyFunction;
 
-import {AnyFunction, Person, SHA256IdHash, WebsocketStatistics} from '@OneCoreTypes';
-import {getPublicInstanceEncryptionKeyAsBase64} from './instance-crypto';
+import {AnyFunction, Instance, Person, SHA256IdHash, WebsocketStatistics} from '@OneCoreTypes';
+import {createCrypto} from './instance-crypto';
 import {createMessageBus} from './message-bus';
 import {WriteStorageApi} from './storage';
 import {createWebSocket} from './system/websocket';
@@ -404,9 +404,13 @@ function createJsonMessageHandler(
  * @static
  * @param {WriteStorageApi} WriteStorage - Storage API object with write functions made
  * available to modules called through a Plan.
+ * @param {SHA256IdHash<Instance>} instanceIdHash - the instance which starts the connection
  * @returns {WebsocketPromisifierAPI} Returns a {@link WebsocketPromisifierAPI} object
  */
-export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): WebsocketPromisifierAPI {
+export function createWebsocketPromisifier(
+    WriteStorage: WriteStorageApi,
+    instanceIdHash: SHA256IdHash<Instance>
+): WebsocketPromisifierAPI {
     // Writing to storage is only allowed if we got a WriteStorageApi object as a storage write
     // interface from a Plan-module. The only storage write function used by the promisifier is
     // createFileWriteStream() to save a requested CLOB or BLOB stream (websocket-response-handler).
@@ -416,6 +420,8 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
 
     // These are the services we make available to remote ONE instances.
     const services: Map<number, Map<number, AnyFunction>> = new Map();
+
+    const instanceCrypto = createCrypto(instanceIdHash);
 
     // 1. Internal use to find a service
     function getService(channel: number, id: number): void | AnyFunction {
@@ -666,7 +672,7 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
                                 connectionPartnerKey: connectionPartnerPubKey,
                                 publicKey: currentInstancePubKey
                                     ? currentInstancePubKey
-                                    : getPublicInstanceEncryptionKeyAsBase64()
+                                    : instanceCrypto.getPublicInstanceEncryptionKeyAsBase64()
                             }
                         ]
                     })
