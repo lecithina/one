@@ -180,7 +180,7 @@ export async function initInstance({
 
     try {
         instance = await getObjectByIdHash(instanceIdHash, 'Instance');
-        await authenticateOwner(secret, instance.obj.owner);
+        await authenticateOwner(secret, instance.obj.owner, instanceIdHash);
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;
@@ -205,7 +205,7 @@ export async function initInstance({
         );
 
         // needed for memorising in the instance-crypto file the values for the owner keys
-        await authenticateOwner(secret, instance.obj.owner);
+        await authenticateOwner(secret, instance.obj.owner, instance.idHash);
     }
 
     await loadInstanceKeys(secret, instanceIdHash);

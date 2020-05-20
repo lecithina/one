@@ -33,36 +33,39 @@ const MessageBus = createMessageBus('instance-crypto');
  * the key in code somehow - it is not meant as a runtime security feature (anyone able to read
  * RAM can get it no matter in which module or scope it is "hidden", here it is "private" at
  * least for other JS code).
- *
- * The value is set to the owner's secret key only after authenticateOwner() was able to
- * authenticate the owner by using a secret to decrypt the stored encrypted secret key.
- * @private
- * @type {null|Uint8Array}
  */
-let secretEncryptionKey: null | Uint8Array = null;
+interface AvailableKeys {
+    /**
+     * The value is set to the owner's secret key only after authenticateOwner() was able to
+     * authenticate the owner by using a secret to decrypt the stored encrypted secret key.
+     * @private
+     * @type {null|Uint8Array}
+     */
+    secretEncryptionKey: null | Uint8Array;
+    publicEncryptionKey: null | Uint8Array;
+    /**
+     * Same as {@link secretEncryptionKey} but for the secret signature key.
+     * @private
+     * @type {null|Uint8Array}
+     */
+    secretSignKey: null | Uint8Array;
+    publicSignKey: null | Uint8Array;
+    /**
+     * See secretEncryptionKey
+     *
+     * The value is set to the instance's secret key only after loadInstanceKeys() was able to
+     * load the instance keys by using a secret to decrypt the stored encrypted secret key.
+     * @private
+     * @type {null|Uint8Array}
+     */
+    secretInstanceEncryptionKey: null | Uint8Array;
+    publicInstanceEncryptionKey: null | Uint8Array;
+}
 
-let publicEncryptionKey: null | Uint8Array = null;
-
-/**
- * Same as {@link secretEncryptionKey} but for the secret signature key.
- * @private
- * @type {null|Uint8Array}
- */
-let secretSignKey: null | Uint8Array = null;
-
-let publicSignKey: null | Uint8Array = null;
-
-/**
- * See secretEncryptionKey
- *
- * The value is set to the instance's secret key only after loadInstanceKeys() was able to
- * load the instance keys by using a secret to decrypt the stored encrypted secret key.
- * @private
- * @type {null|Uint8Array}
- */
-let secretInstanceEncryptionKey: null | Uint8Array = null;
-
-let publicInstanceEncryptionKey: null | Uint8Array = null;
+const instanceKeys: Map<SHA256IdHash<Instance>, AvailableKeys> = new Map<
+    SHA256IdHash<Instance>,
+    AvailableKeys
+>();
 
 /**
  * Converts a UTF-8 JavaScript string to a binary view Uint8Array
@@ -84,45 +87,6 @@ export function stringToUint8Array(s: string): Uint8Array {
 export function Uint8ArrayToString(buf: ArrayBuffer | Uint8Array): string {
     const decoder = new TextDecoder();
     return decoder.decode(buf);
-}
-
-/**
- * Returns the instance's owner's public encryption key in Base64 string format.
- * @static
- * @returns {string}
- */
-export function getPublicEncryptionKeyAsBase64(): string {
-    if (publicEncryptionKey === null) {
-        throw createError('IN-GPEK1');
-    }
-
-    return fromByteArray(publicEncryptionKey);
-}
-
-/**
- * Returns the instance's owner's public signature key in Base64 string format.
- * @static
- * @returns {string}
- */
-export function getPublicSignKeyAsBase64(): string {
-    if (publicSignKey === null) {
-        throw createError('IN-GPSK1');
-    }
-
-    return fromByteArray(publicSignKey);
-}
-
-/**
- * Returns the instance's public encryption key in Base64 string format.
- * @static
- * @returns {string}
- */
-export function getPublicInstanceEncryptionKeyAsBase64(): string {
-    if (publicInstanceEncryptionKey === null) {
-        throw createError('IN-GPIEK1');
-    }
-
-    return fromByteArray(publicInstanceEncryptionKey);
 }
 
 /**
@@ -162,29 +126,39 @@ export async function decryptSecretKey(
  * @param {string} secret - The secret used to encrypt the secret encryption as well as the
  * secret signature keys of the owner to be able to decrypt those files
  * @param {SHA256IdHash<Person>} owner - The ID of the owner of the instance
+ * @param {SHA256IdHash<Instance>} instance - The ID of the instance
  * @returns {Promise<void>}
  */
 export async function authenticateOwner(
     secret: string,
-    owner: SHA256IdHash<Person>
+    owner: SHA256IdHash<Person>,
+    instance: SHA256IdHash<Instance>
 ): Promise<void> {
+    const thisInstanceKeys = instanceKeys.get(instance);
+
+    if (thisInstanceKeys === undefined) {
+        throw createError('IN-AUTH2', {owner});
+    }
+
     const personKeyLink = await getAllValues(owner, true, 'Keys');
 
     const pubKeys = await getObjectWithType(personKeyLink[0].toHash, 'Keys');
-    publicEncryptionKey = toByteArray(pubKeys.publicKey);
+    thisInstanceKeys.publicEncryptionKey = toByteArray(pubKeys.publicKey);
 
     if (pubKeys.publicSignKey) {
-        publicSignKey = toByteArray(pubKeys.publicSignKey);
+        thisInstanceKeys.publicSignKey = toByteArray(pubKeys.publicSignKey);
     }
 
-    [secretEncryptionKey, secretSignKey] = await Promise.all([
+    [thisInstanceKeys.secretEncryptionKey, thisInstanceKeys.secretSignKey] = await Promise.all([
         decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1].toHash}.owner.encrypt`),
         decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1].toHash}.owner.sign`)
     ]);
 
-    if (secretEncryptionKey === null || secretSignKey === null) {
-        throw createError('IN-AUTH2', {owner});
+    if (thisInstanceKeys.secretEncryptionKey === null || thisInstanceKeys.secretSignKey === null) {
+        throw createError('IN-AUTH3', {owner});
     }
+
+    instanceKeys.set(instance, thisInstanceKeys);
 
     MessageBus.send('log', `Instance owner ${owner} successfully authenticated`);
 }
@@ -205,6 +179,14 @@ export async function loadInstanceKeys(
     secret: string,
     instance: SHA256IdHash<Instance>
 ): Promise<void> {
+    const thisInstanceKeys: AvailableKeys = {
+        secretEncryptionKey: null,
+        publicEncryptionKey: null,
+        secretSignKey: null,
+        publicSignKey: null,
+        secretInstanceEncryptionKey: null,
+        publicInstanceEncryptionKey: null
+    };
     const instanceKeyLink = await getAllValues(instance, true, 'Keys');
 
     // If there is no InstanceKey instance creation failed
@@ -215,173 +197,20 @@ export async function loadInstanceKeys(
     // instanceKeyLink can have multiple entries.
     // We need the first element because we know its the one used to initialize this local instance.
     const pubKeys = await getObjectWithType(instanceKeyLink[0].toHash, 'Keys');
-    publicInstanceEncryptionKey = toByteArray(pubKeys.publicKey);
+    thisInstanceKeys.publicInstanceEncryptionKey = toByteArray(pubKeys.publicKey);
 
-    secretInstanceEncryptionKey = await decryptSecretKey(
+    thisInstanceKeys.secretInstanceEncryptionKey = await decryptSecretKey(
         secret,
         `${instanceKeyLink[0].toHash}.instance.encrypt`
     );
 
-    if (secretInstanceEncryptionKey === null) {
+    if (thisInstanceKeys.secretInstanceEncryptionKey === null) {
         throw createError('IN-KEYS2', {instance});
     }
 
+    instanceKeys.set(instance, thisInstanceKeys);
+
     MessageBus.send('log', `Instance keys ${instance} successfully loaded`);
-}
-
-/**
- * Encrypts a binary Uint8Array buffer with the instance owner's secret key. The message can be
- * decrypted by others using the public key of the owner.
- * @static
- * @param {ArrayBuffer} msg
- * @returns {Uint8Array} Returns a Uint8Array buffer with the nonce value and the encrypted message
- */
-export function encryptBufferWithOwnerKey(msg: Uint8Array): Uint8Array {
-    if (secretEncryptionKey === null) {
-        throw createError('IN-EBUF1');
-    }
-
-    const nonce = randomBytes(secretbox.nonceLength);
-    const encryptedMsg = secretbox(msg, nonce, secretEncryptionKey);
-    const encryptedNonceAndMsg = new Uint8Array(secretbox.nonceLength + encryptedMsg.byteLength);
-    encryptedNonceAndMsg.set(nonce, 0);
-    encryptedNonceAndMsg.set(encryptedMsg, nonce.byteLength);
-
-    return encryptedNonceAndMsg;
-}
-
-/**
- * Decrypts a binary Uint8Array buffer with the instance owner's secret key. The message was
- * encrypted by others using the public key of the owner.
- * @static
- * @param {ArrayBuffer} encryptedBox
- * @returns {Uint8Array|null} Returns a Uint8Array buffer with the decrypted message, or `null`
- * if the message could not be decrypted
- */
-export function decryptBufferWithOwnerKey(encryptedBox: Uint8Array): Uint8Array | null {
-    if (secretEncryptionKey === null) {
-        throw createError('IN-DBUF1');
-    }
-
-    return secretbox.open(
-        encryptedBox.slice(secretbox.nonceLength),
-        encryptedBox.slice(0, secretbox.nonceLength),
-        secretEncryptionKey
-    );
-}
-
-/**
- * Encrypts a string with the instance owner's secret key, after converting the string to a
- * Uint8Array. The (binary) message can be decrypted by others using the public key of the owner.
- * @static
- * @param {string} msg
- * @returns {Uint8Array} Returns a Uint8Array buffer with the nonce value and the encrypted message
- */
-export function encryptStringWithOwnerKey(msg: string): Uint8Array {
-    return encryptBufferWithOwnerKey(stringToUint8Array(msg));
-}
-
-/**
- * Decrypts a binary Uint8Array buffer with the instance owner's secret key. The message was
- * a string (or so we presume) encrypted by others using the public key of the owner.
- * @static
- * @param {ArrayBuffer} encryptedBox
- * @returns {string|null} Returns a Uint8Array buffer with the decrypted message, or `null`
- * if the message could not be decrypted
- */
-export function decryptStringWithOwnerKey(encryptedBox: Uint8Array): string | null {
-    const decrypted = decryptBufferWithOwnerKey(encryptedBox);
-
-    if (decrypted === null) {
-        return decrypted;
-    }
-
-    return Uint8ArrayToString(decrypted);
-}
-
-/**
- * Returns the instance's owner's public encryption key as Uint8Array.
- * @static
- * @returns {Uint8Array}
- */
-export function getPublicEncryptionKeyAsUint8Array(): Uint8Array {
-    if (publicEncryptionKey === null) {
-        throw createError('IN-GPEK1');
-    }
-
-    return publicEncryptionKey;
-}
-
-/**
- * @param {Uint8Array} receiverPublicKey
- * @param {string} messageUint8
- * @returns {Uint8Array}
- */
-export function encryptWithPersonPublicKey(
-    receiverPublicKey: Uint8Array,
-    messageUint8: Uint8Array
-): Uint8Array {
-    if (secretEncryptionKey === null) {
-        throw createError('IN-PEC1');
-    }
-
-    return encryptWithPublicKey(receiverPublicKey, messageUint8, secretEncryptionKey);
-}
-
-/**
- * @param {Uint8Array} receiverPublicKey
- * @param {Uint8Array} messageWithNonceAsUint8Array
- * @returns {Uint8Array}
- */
-export function decryptWithPersonPublicKey(
-    receiverPublicKey: Uint8Array,
-    messageWithNonceAsUint8Array: Uint8Array
-): Uint8Array {
-    if (secretEncryptionKey === null) {
-        throw createError('IN-PED1');
-    }
-
-    return decryptWithPublicKey(
-        receiverPublicKey,
-        messageWithNonceAsUint8Array,
-        secretEncryptionKey
-    );
-}
-
-/**
- * @param {Uint8Array} receiverPublicKey
- * @param {string} messageUint8
- * @returns {Uint8Array}
- */
-export function encryptWithInstancePublicKey(
-    receiverPublicKey: Uint8Array,
-    messageUint8: Uint8Array
-): Uint8Array {
-    if (secretInstanceEncryptionKey === null) {
-        throw createError('IN-IENCR1');
-    }
-
-    return encryptWithPublicKey(receiverPublicKey, messageUint8, secretInstanceEncryptionKey);
-}
-
-/**
- * @param {Uint8Array} receiverPublicKey
- * @param {string} messageWithNonceAsUint8Array
- * @returns {Uint8Array}
- */
-export function decryptWithInstancePublicKey(
-    receiverPublicKey: Uint8Array,
-    messageWithNonceAsUint8Array: Uint8Array
-): Uint8Array {
-    if (secretInstanceEncryptionKey === null) {
-        throw createError('IN-IDECR1');
-    }
-
-    return decryptWithPublicKey(
-        receiverPublicKey,
-        messageWithNonceAsUint8Array,
-        secretInstanceEncryptionKey
-    );
 }
 
 /**
@@ -492,15 +321,309 @@ export function decryptWithSymmetricKey(
     return decrypted;
 }
 
+export interface CryptoAPI {
+    createSignature: (msg: Uint8Array) => Uint8Array;
+    getPublicEncryptionKeyAsBase64: () => string;
+    getPublicSignKeyAsBase64: () => string;
+    getPublicInstanceEncryptionKeyAsBase64: () => string;
+    getPublicEncryptionKeyAsUint8Array: () => Uint8Array;
+    encryptWithPersonPublicKey: (
+        receiverPublicKey: Uint8Array,
+        messageUint8: Uint8Array
+    ) => Uint8Array;
+    decryptWithPersonPublicKey: (
+        receiverPublicKey: Uint8Array,
+        messageWithNonceAsUint8Array: Uint8Array
+    ) => Uint8Array;
+    encryptWithInstancePublicKey: (
+        receiverPublicKey: Uint8Array,
+        messageUint8: Uint8Array
+    ) => Uint8Array;
+    decryptWithInstancePublicKey: (
+        receiverPublicKey: Uint8Array,
+        messageWithNonceAsUint8Array: Uint8Array
+    ) => Uint8Array;
+    encryptStringWithOwnerKey: (msg: string) => Uint8Array;
+    decryptStringWithOwnerKey: (encryptedBox: Uint8Array) => string | null;
+}
+
 /**
- * Wrapper around nacl.sign because we don't export the secret keys
- * @param {Uint8Array} msg
- * @returns {Uint8Array}
+ * @param {SHA256IdHash<Instance>} instanceIdHash
+ * @returns {CryptoAPI}
  */
-export function createSignature(msg: Uint8Array): Uint8Array {
-    if (secretSignKey === null) {
-        throw createError('IN-SIGN');
+export function createCrypto(instanceIdHash: SHA256IdHash<Instance>): CryptoAPI {
+    const thisInstanceKeys = instanceKeys.get(instanceIdHash);
+
+    /**
+     * Returns the instance's owner's public encryption key in Base64 string format.
+     * @static
+     * @returns {string}
+     */
+    function getPublicEncryptionKeyAsBase64(): string {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.publicEncryptionKey === null) {
+            throw createError('IN-GPEK1');
+        }
+
+        return fromByteArray(thisInstanceKeys.publicEncryptionKey);
     }
 
-    return sign(msg, secretSignKey);
+    /**
+     * Returns the instance's owner's public signature key in Base64 string format.
+     * @static
+     * @returns {string}
+     */
+    function getPublicSignKeyAsBase64(): string {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.publicSignKey === null) {
+            throw createError('IN-GPSK1');
+        }
+
+        return fromByteArray(thisInstanceKeys.publicSignKey);
+    }
+
+    /**
+     * Returns the instance's public encryption key in Base64 string format.
+     * @static
+     * @returns {string}
+     */
+    function getPublicInstanceEncryptionKeyAsBase64(): string {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.publicInstanceEncryptionKey === null) {
+            throw createError('IN-GPIEK1');
+        }
+
+        return fromByteArray(thisInstanceKeys.publicInstanceEncryptionKey);
+    }
+
+    /**
+     * Returns the instance's owner's public encryption key as Uint8Array.
+     * @static
+     * @returns {Uint8Array}
+     */
+    function getPublicEncryptionKeyAsUint8Array(): Uint8Array {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.publicEncryptionKey === null) {
+            throw createError('IN-GPEK1');
+        }
+
+        return thisInstanceKeys.publicEncryptionKey;
+    }
+
+    /**
+     * Encrypts a binary Uint8Array buffer with the instance owner's secret key. The message can be
+     * decrypted by others using the public key of the owner.
+     * @static
+     * @param {ArrayBuffer} msg
+     * @returns {Uint8Array} Returns a Uint8Array buffer with the nonce value and the encrypted message
+     */
+    function encryptBufferWithOwnerKey(msg: Uint8Array): Uint8Array {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.secretEncryptionKey === null) {
+            throw createError('IN-EBUF1');
+        }
+
+        const nonce = randomBytes(secretbox.nonceLength);
+        const encryptedMsg = secretbox(msg, nonce, thisInstanceKeys.secretEncryptionKey);
+        const encryptedNonceAndMsg = new Uint8Array(
+            secretbox.nonceLength + encryptedMsg.byteLength
+        );
+        encryptedNonceAndMsg.set(nonce, 0);
+        encryptedNonceAndMsg.set(encryptedMsg, nonce.byteLength);
+
+        return encryptedNonceAndMsg;
+    }
+
+    /**
+     * Decrypts a binary Uint8Array buffer with the instance owner's secret key. The message was
+     * encrypted by others using the public key of the owner.
+     * @static
+     * @param {ArrayBuffer} encryptedBox
+     * @returns {Uint8Array|null} Returns a Uint8Array buffer with the decrypted message, or `null`
+     * if the message could not be decrypted
+     */
+    function decryptBufferWithOwnerKey(encryptedBox: Uint8Array): Uint8Array | null {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.secretEncryptionKey === null) {
+            throw createError('IN-DBUF1');
+        }
+
+        return secretbox.open(
+            encryptedBox.slice(secretbox.nonceLength),
+            encryptedBox.slice(0, secretbox.nonceLength),
+            thisInstanceKeys.secretEncryptionKey
+        );
+    }
+
+    /**
+     * @param {Uint8Array} receiverPublicKey
+     * @param {string} messageUint8
+     * @returns {Uint8Array}
+     */
+    function encryptWithPersonPublicKey(
+        receiverPublicKey: Uint8Array,
+        messageUint8: Uint8Array
+    ): Uint8Array {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.secretEncryptionKey === null) {
+            throw createError('IN-PEC1');
+        }
+
+        return encryptWithPublicKey(
+            receiverPublicKey,
+            messageUint8,
+            thisInstanceKeys.secretEncryptionKey
+        );
+    }
+
+    /**
+     * @param {Uint8Array} receiverPublicKey
+     * @param {Uint8Array} messageWithNonceAsUint8Array
+     * @returns {Uint8Array}
+     */
+    function decryptWithPersonPublicKey(
+        receiverPublicKey: Uint8Array,
+        messageWithNonceAsUint8Array: Uint8Array
+    ): Uint8Array {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.secretEncryptionKey === null) {
+            throw createError('IN-PED1');
+        }
+
+        return decryptWithPublicKey(
+            receiverPublicKey,
+            messageWithNonceAsUint8Array,
+            thisInstanceKeys.secretEncryptionKey
+        );
+    }
+
+    /**
+     * @param {Uint8Array} receiverPublicKey
+     * @param {string} messageUint8
+     * @returns {Uint8Array}
+     */
+    function encryptWithInstancePublicKey(
+        receiverPublicKey: Uint8Array,
+        messageUint8: Uint8Array
+    ): Uint8Array {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.secretInstanceEncryptionKey === null) {
+            throw createError('IN-IENCR1');
+        }
+
+        return encryptWithPublicKey(
+            receiverPublicKey,
+            messageUint8,
+            thisInstanceKeys.secretInstanceEncryptionKey
+        );
+    }
+
+    /**
+     * @param {Uint8Array} receiverPublicKey
+     * @param {string} messageWithNonceAsUint8Array
+     * @returns {Uint8Array}
+     */
+    function decryptWithInstancePublicKey(
+        receiverPublicKey: Uint8Array,
+        messageWithNonceAsUint8Array: Uint8Array
+    ): Uint8Array {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.secretInstanceEncryptionKey === null) {
+            throw createError('IN-IDECR1');
+        }
+
+        return decryptWithPublicKey(
+            receiverPublicKey,
+            messageWithNonceAsUint8Array,
+            thisInstanceKeys.secretInstanceEncryptionKey
+        );
+    }
+
+    /**
+     * Encrypts a string with the instance owner's secret key, after converting the string to a
+     * Uint8Array. The (binary) message can be decrypted by others using the public key of the owner.
+     * @static
+     * @param {string} msg
+     * @returns {Uint8Array} Returns a Uint8Array buffer with the nonce value and the encrypted message
+     */
+    function encryptStringWithOwnerKey(msg: string): Uint8Array {
+        return encryptBufferWithOwnerKey(stringToUint8Array(msg));
+    }
+
+    /**
+     * Decrypts a binary Uint8Array buffer with the instance owner's secret key. The message was
+     * a string (or so we presume) encrypted by others using the public key of the owner.
+     * @static
+     * @param {ArrayBuffer} encryptedBox
+     * @returns {string|null} Returns a Uint8Array buffer with the decrypted message, or `null`
+     * if the message could not be decrypted
+     */
+    function decryptStringWithOwnerKey(encryptedBox: Uint8Array): string | null {
+        const decrypted = decryptBufferWithOwnerKey(encryptedBox);
+
+        if (decrypted === null) {
+            return decrypted;
+        }
+
+        return Uint8ArrayToString(decrypted);
+    }
+
+    /**
+     * Wrapper around nacl.sign because we don't export the secret keys
+     * @param {Uint8Array} msg
+     * @returns {Uint8Array}
+     */
+    function createSignature(msg: Uint8Array): Uint8Array {
+        const secretSignKey = thisInstanceKeys ? thisInstanceKeys.secretSignKey : null;
+
+        if (secretSignKey === null) {
+            throw createError('IN-SIGN');
+        }
+
+        return sign(msg, secretSignKey);
+    }
+
+    return {
+        createSignature,
+        getPublicEncryptionKeyAsBase64,
+        getPublicSignKeyAsBase64,
+        getPublicInstanceEncryptionKeyAsBase64,
+        getPublicEncryptionKeyAsUint8Array,
+        encryptWithPersonPublicKey,
+        decryptWithPersonPublicKey,
+        encryptWithInstancePublicKey,
+        decryptWithInstancePublicKey,
+        encryptStringWithOwnerKey,
+        decryptStringWithOwnerKey
+    };
 }
