@@ -1,8 +1,8 @@
 /* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens, @typescript-eslint/no-var-requires */
-import {AuthenticatedContact} from '@OneCoreTypes';
+import {AuthenticatedContact, Instance, SHA256IdHash} from '@OneCoreTypes';
 import {ChildProcess, fork} from 'child_process';
 import * as Logger from '../lib/logger';
-import {closeInstance, initInstance} from '../lib/instance';
+import {closeInstance, initInstance, getInstanceIdHash} from '../lib/instance';
 import {createCommunicationManager} from '../lib/communication-manager';
 import {expect} from 'chai';
 import {createMessageBus} from '../lib/message-bus';
@@ -22,6 +22,8 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
     let requestId = 0;
 
     let authenticatedContact: AuthenticatedContact;
+
+    let instanceIdHash: SHA256IdHash<Instance>;
 
     function sendToBob(type: string, data?: any): any {
         return new Promise((resolve, reject) => {
@@ -66,6 +68,12 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
 
         await initInstance(CONFIGURATION.alice.instanceOptions);
 
+        const instance = getInstanceIdHash();
+
+        if (instance !== undefined) {
+            instanceIdHash = instance;
+        }
+
         await sendToBob(FUNCTION.init);
     });
 
@@ -73,7 +81,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
-        const communicationManager = createCommunicationManager();
+        const communicationManager = createCommunicationManager(instanceIdHash);
 
         const generatedPairingInformation = await sendToBob(
             FUNCTION.generateFirstPairingInformation
@@ -109,7 +117,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
-        const communicationManager = createCommunicationManager();
+        const communicationManager = createCommunicationManager(instanceIdHash);
 
         // connect Alice and Bob to web socket server
         await Promise.all([
@@ -127,7 +135,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
-        const communicationManager = createCommunicationManager();
+        const communicationManager = createCommunicationManager(instanceIdHash);
         const generatedPairingInformation = await sendToBob(
             FUNCTION.generateTaveOverPairingInformation
         );
@@ -164,7 +172,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
-        const communicationManager = createCommunicationManager();
+        const communicationManager = createCommunicationManager(instanceIdHash);
 
         // connect Alice and Bob to web socket server
         await Promise.all([

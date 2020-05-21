@@ -6,7 +6,7 @@
  *
  *******************************************************************/
 
-import {OneTest$ReferenceTest, SHA256Hash} from '@OneCoreTypes';
+import {Instance, OneTest$ReferenceTest, SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
 
 import {expect} from 'chai';
 
@@ -23,6 +23,7 @@ import * as StorageStreams from '../lib/system/storage-streams';
 import * as PromiseUtils from '../lib/util/promise';
 import {getObjTypeName} from '../lib/util/type-checks-basic';
 import {createWebsocketPromisifier, WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
+import {getInstanceIdHash} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
 
 // eslint-disable-next-line no-var
@@ -129,6 +130,8 @@ describe('WebSocket promisifier and Streams tests', () => {
 
     let fileCreationResult: UnversionedObjectResult<OneTest$ReferenceTest>;
 
+    let instanceIdHash: SHA256IdHash<Instance>;
+
     function getObjectThroughStream(
         hash: SHA256Hash,
         encoding: undefined | 'base64' | 'utf8'
@@ -163,6 +166,12 @@ describe('WebSocket promisifier and Streams tests', () => {
 
         await StorageTestInit.init();
 
+        const instance = getInstanceIdHash();
+
+        if (instance !== undefined) {
+            instanceIdHash = instance;
+        }
+
         await StorageTestInit.createCodeModule(
             'WebsocketPromisifierTestFileCreation',
             moduleCodeForWsTestFileCreation
@@ -175,8 +184,8 @@ describe('WebSocket promisifier and Streams tests', () => {
     });
 
     beforeEach(async () => {
-        WS1 = createWebsocketPromisifier(fakeWritestorageApiObj);
-        WS2 = createWebsocketPromisifier(fakeWritestorageApiObj);
+        WS1 = createWebsocketPromisifier(fakeWritestorageApiObj, instanceIdHash);
+        WS2 = createWebsocketPromisifier(fakeWritestorageApiObj, instanceIdHash);
 
         WS2.addService(0, MESSAGE_TYPES.GET_OBJECT, getObjectThroughStream);
         WS2.addService(0, MESSAGE_TYPES.DO_MATH, doMath);
@@ -240,7 +249,7 @@ describe('WebSocket promisifier and Streams tests', () => {
             code: 0
         };
 
-        const wsObj = createWebsocketPromisifier(fakeWritestorageApiObj);
+        const wsObj = createWebsocketPromisifier(fakeWritestorageApiObj, instanceIdHash);
 
         try {
             await wsObj.connect(commServerUrl, connectionPartnerPubKey);
@@ -389,7 +398,7 @@ describe('WebSocket promisifier and Streams tests', () => {
         // eslint-disable-next-line no-invalid-this
         this.timeout(4000);
 
-        const extraWS = createWebsocketPromisifier(fakeWritestorageApiObj);
+        const extraWS = createWebsocketPromisifier(fakeWritestorageApiObj, instanceIdHash);
 
         try {
             await extraWS.connect('ws://127.0.0.1:8000/', 'connecion-timoeut-test-' + UUID, 500);

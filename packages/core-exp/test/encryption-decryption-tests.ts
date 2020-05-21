@@ -1,18 +1,12 @@
 import {toByteArray} from 'base64-js';
 import {secretbox, randomBytes, sign} from 'tweetnacl';
-import {initInstance, closeInstance} from '../lib/instance';
+import {initInstance, closeInstance, getInstanceIdHash} from '../lib/instance';
 import {
-    getPublicEncryptionKeyAsUint8Array,
-    getPublicSignKeyAsBase64,
-    encryptWithPersonPublicKey,
-    decryptWithPersonPublicKey,
     decryptWithSymmetricKey,
     encryptWithSymmetricKey,
     stringToUint8Array,
-    createSignature,
-    decryptWithInstancePublicKey,
-    encryptWithInstancePublicKey,
-    getPublicInstanceEncryptionKeyAsBase64
+    createCrypto,
+    CryptoAPI
 } from '../lib/instance-crypto';
 import {expect} from 'chai';
 import * as Logger from '../lib/logger';
@@ -28,6 +22,9 @@ describe('Send encrypted message and decrypt it at destination', function crypto
 
     let instanceAPublicEncKey: Uint8Array;
     let instanceBPublicEncKey: Uint8Array;
+
+    let instanceACrypto: CryptoAPI;
+    let instanceBCrypto: CryptoAPI;
 
     const instanceAOptions = {
         name: 'personA',
@@ -46,20 +43,40 @@ describe('Send encrypted message and decrypt it at destination', function crypto
         // initialise PersonA instance
         await initInstance(instanceAOptions);
 
+        const instanceAIdHash = getInstanceIdHash();
+
+        if (instanceAIdHash === undefined) {
+            return;
+        }
+
+        instanceACrypto = createCrypto(instanceAIdHash);
+
         // get the PersonA public key
-        personAPublicEncKey = getPublicEncryptionKeyAsUint8Array();
+        personAPublicEncKey = instanceACrypto.getPublicEncryptionKeyAsUint8Array();
         // get InstanceA public key
-        instanceAPublicEncKey = toByteArray(getPublicInstanceEncryptionKeyAsBase64());
+        instanceAPublicEncKey = toByteArray(
+            instanceACrypto.getPublicInstanceEncryptionKeyAsBase64()
+        );
         // close PersonA instance
         closeInstance();
 
         // initialise PersonB instance
         await initInstance(instanceBOptions);
 
+        const instanceBIdHash = getInstanceIdHash();
+
+        if (instanceBIdHash === undefined) {
+            return;
+        }
+
+        instanceBCrypto = createCrypto(instanceBIdHash);
+
         // get the PersonB public key
-        personBPublicEncKey = getPublicEncryptionKeyAsUint8Array();
+        personBPublicEncKey = instanceBCrypto.getPublicEncryptionKeyAsUint8Array();
         // get InstanceB public key
-        instanceBPublicEncKey = toByteArray(getPublicInstanceEncryptionKeyAsBase64());
+        instanceBPublicEncKey = toByteArray(
+            instanceBCrypto.getPublicInstanceEncryptionKeyAsBase64()
+        );
         // close PersonB instance
         closeInstance();
     });
@@ -72,7 +89,7 @@ describe('Send encrypted message and decrypt it at destination', function crypto
 
         symmetricKeyA = randomBytes(secretbox.keyLength);
 
-        const encryptedSymmetricKey = encryptWithPersonPublicKey(
+        const encryptedSymmetricKey = instanceACrypto.encryptWithPersonPublicKey(
             personBPublicEncKey,
             symmetricKeyA
         );
@@ -82,7 +99,10 @@ describe('Send encrypted message and decrypt it at destination', function crypto
         // decrypt the message and close PersonB's instance.
         await initInstance(instanceBOptions);
 
-        symmetricKeyB = decryptWithPersonPublicKey(personAPublicEncKey, encryptedSymmetricKey);
+        symmetricKeyB = instanceBCrypto.decryptWithPersonPublicKey(
+            personAPublicEncKey,
+            encryptedSymmetricKey
+        );
 
         closeInstance();
 
@@ -108,8 +128,8 @@ describe('Send encrypted message and decrypt it at destination', function crypto
 
         await initInstance(instanceAOptions);
 
-        const personAPublicSignKey = toByteArray(getPublicSignKeyAsBase64());
-        const signedMessage = createSignature(messageUint8);
+        const personAPublicSignKey = toByteArray(instanceACrypto.getPublicSignKeyAsBase64());
+        const signedMessage = instanceACrypto.createSignature(messageUint8);
 
         closeInstance();
 
@@ -124,8 +144,8 @@ describe('Send encrypted message and decrypt it at destination', function crypto
 
         await initInstance(instanceAOptions);
 
-        const personAPublicSignKey = toByteArray(getPublicSignKeyAsBase64());
-        const signedMessage = createSignature(encrypted);
+        const personAPublicSignKey = toByteArray(instanceACrypto.getPublicSignKeyAsBase64());
+        const signedMessage = instanceACrypto.createSignature(encrypted);
 
         closeInstance();
 
@@ -140,12 +160,18 @@ describe('Send encrypted message and decrypt it at destination', function crypto
 
         await initInstance(instanceAOptions);
 
-        const encrypted = encryptWithInstancePublicKey(instanceBPublicEncKey, messageUint8);
+        const encrypted = instanceACrypto.encryptWithInstancePublicKey(
+            instanceBPublicEncKey,
+            messageUint8
+        );
 
         closeInstance();
         await initInstance(instanceBOptions);
 
-        const decrypted = decryptWithInstancePublicKey(instanceAPublicEncKey, encrypted);
+        const decrypted = instanceBCrypto.decryptWithInstancePublicKey(
+            instanceAPublicEncKey,
+            encrypted
+        );
 
         closeInstance();
 

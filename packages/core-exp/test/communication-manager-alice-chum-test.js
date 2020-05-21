@@ -36,6 +36,7 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
   let BobsProcess;
   const requests = new Map();
   let requestId = 0;
+  let instanceIdHash;
 
   function sendToBob(type, data) {
     return new Promise((resolve, reject) => {
@@ -79,11 +80,17 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
     });
     forkBob();
     await (0, _instance.initInstance)(_communication_manager_common.CONFIGURATION.alice.instanceOptions);
+    const instance = (0, _instance.getInstanceIdHash)();
+
+    if (instance !== undefined) {
+      instanceIdHash = instance;
+    }
+
     await sendToBob(_communication_manager_common.FUNCTION.init);
   });
   it('connect and authenticate when the public keys need to be exchanged', async function test() {
     this.timeout(10000);
-    const communicationManager = (0, _communicationManager.createCommunicationManager)();
+    const communicationManager = (0, _communicationManager.createCommunicationManager)(instanceIdHash);
     const generatedPairingInformation = await sendToBob(_communication_manager_common.FUNCTION.generateFirstPairingInformation);
     const bobPubKey = generatedPairingInformation.publicKeyLocal;
     generatedPairingInformation.publicKeyLocal = generatedPairingInformation.publicKeyRemote;

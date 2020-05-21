@@ -29,6 +29,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
   const requests = new Map();
   let requestId = 0;
   let authenticatedContact;
+  let instanceIdHash;
 
   function sendToBob(type, data) {
     return new Promise((resolve, reject) => {
@@ -72,11 +73,17 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
     });
     forkBob();
     await (0, _instance.initInstance)(_communication_manager_common.CONFIGURATION.alice.instanceOptions);
+    const instance = (0, _instance.getInstanceIdHash)();
+
+    if (instance !== undefined) {
+      instanceIdHash = instance;
+    }
+
     await sendToBob(_communication_manager_common.FUNCTION.init);
   });
   it('connect and authenticate when the public keys need to be exchanged', async function test2() {
     this.timeout(10000);
-    const communicationManager = (0, _communicationManager.createCommunicationManager)();
+    const communicationManager = (0, _communicationManager.createCommunicationManager)(instanceIdHash);
     const generatedPairingInformation = await sendToBob(_communication_manager_common.FUNCTION.generateFirstPairingInformation);
     const bobPubKey = generatedPairingInformation.publicKeyLocal;
     generatedPairingInformation.publicKeyLocal = generatedPairingInformation.publicKeyRemote;
@@ -94,7 +101,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
   });
   it('connect and authenticate when the public keys are already exchanged', async function test3() {
     this.timeout(10000);
-    const communicationManager = (0, _communicationManager.createCommunicationManager)();
+    const communicationManager = (0, _communicationManager.createCommunicationManager)(instanceIdHash);
     await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectNextTime), communicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact)]);
     const message = await communicationManager.consumeReceivedMessage();
     communicationManager.closeConnection();
@@ -102,7 +109,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
   });
   it('instance take over', async function test4() {
     this.timeout(10000);
-    const communicationManager = (0, _communicationManager.createCommunicationManager)();
+    const communicationManager = (0, _communicationManager.createCommunicationManager)(instanceIdHash);
     const generatedPairingInformation = await sendToBob(_communication_manager_common.FUNCTION.generateTaveOverPairingInformation);
     const bobPubKey = generatedPairingInformation.publicKeyLocal;
     generatedPairingInformation.publicKeyLocal = generatedPairingInformation.publicKeyRemote;
@@ -121,7 +128,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
   });
   it('instance take over connect next time', async function test5() {
     this.timeout(10000);
-    const communicationManager = (0, _communicationManager.createCommunicationManager)();
+    const communicationManager = (0, _communicationManager.createCommunicationManager)(instanceIdHash);
     await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectNextTimeTakeOver), communicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact)]);
     const message = await communicationManager.consumeReceivedMessage();
     communicationManager.closeConnection();

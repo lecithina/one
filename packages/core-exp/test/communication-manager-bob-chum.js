@@ -37,7 +37,11 @@ function send(obj) {
 
 async function init() {
   await (0, _instance.initInstance)(_communication_manager_common.CONFIGURATION.bob.instanceOptions);
-  communicationManager = (0, _communicationManager.createCommunicationManager)();
+  const instanceIdHash = (0, _instance.getInstanceIdHash)();
+
+  if (instanceIdHash !== undefined) {
+    communicationManager = (0, _communicationManager.createCommunicationManager)(instanceIdHash);
+  }
 }
 
 async function generateFirstPairingInformation() {

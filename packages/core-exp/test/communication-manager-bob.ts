@@ -2,7 +2,7 @@
 import {AnyObject, AuthenticatedContact} from '@OneCoreTypes';
 import {createMessageBus} from '../lib/message-bus';
 import {CommunicationManagerAPI, createCommunicationManager} from '../lib/communication-manager';
-import {initInstance, closeInstance} from '../lib/instance';
+import {initInstance, closeInstance, getInstanceIdHash} from '../lib/instance';
 import {PairingInformation} from '../lib/communication-creator';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {isFunction} from '../lib/util/type-checks-basic';
@@ -38,10 +38,15 @@ function send(obj: AnyObject): void {
  */
 async function init(): Promise<void> {
     await initInstance(CONFIGURATION.bob.instanceOptions);
-    firstCommunicationManager = createCommunicationManager();
-    nextCommunicationManager = createCommunicationManager();
-    takeOverCommunicationManager = createCommunicationManager();
-    takeOverNextCommunicationManager = createCommunicationManager();
+
+    const instanceIdHash = getInstanceIdHash();
+
+    if (instanceIdHash !== undefined) {
+        firstCommunicationManager = createCommunicationManager(instanceIdHash);
+        nextCommunicationManager = createCommunicationManager(instanceIdHash);
+        takeOverCommunicationManager = createCommunicationManager(instanceIdHash);
+        takeOverNextCommunicationManager = createCommunicationManager(instanceIdHash);
+    }
 }
 
 /**

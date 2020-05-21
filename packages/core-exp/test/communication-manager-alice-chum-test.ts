@@ -1,10 +1,10 @@
-import {Chum, Person, VersionedObjectResult} from '@OneCoreTypes';
+import {Chum, Instance, Person, SHA256IdHash, VersionedObjectResult} from '@OneCoreTypes';
 import {expect} from 'chai';
 import {ChildProcess, fork} from 'child_process';
 import {createMessageBus} from '../lib/message-bus';
 import {ChumSyncOptions} from '../lib/chum-sync';
 import {createCommunicationManager} from '../lib/communication-manager';
-import {initInstance, closeInstance} from '../lib/instance';
+import {initInstance, closeInstance, getInstanceIdHash} from '../lib/instance';
 import {createManyObjectsThroughPurePlan, createSingleObjectThroughImpurePlan} from '../lib/plan';
 import {SET_ACCESS_MODE} from '../lib/storage';
 import {calculateIdHashOfObj} from '../lib/util/object';
@@ -24,6 +24,8 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
 
     const requests: Map<number, [Function, Function]> = new Map();
     let requestId = 0;
+
+    let instanceIdHash: SHA256IdHash<Instance>;
 
     function sendToBob(type: string, data?: any): any {
         return new Promise((resolve, reject) => {
@@ -68,6 +70,12 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
 
         await initInstance(CONFIGURATION.alice.instanceOptions);
 
+        const instance = getInstanceIdHash();
+
+        if (instance !== undefined) {
+            instanceIdHash = instance;
+        }
+
         await sendToBob(FUNCTION.init);
     });
 
@@ -75,7 +83,7 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
-        const communicationManager = createCommunicationManager();
+        const communicationManager = createCommunicationManager(instanceIdHash);
 
         const generatedPairingInformation = await sendToBob(
             FUNCTION.generateFirstPairingInformation

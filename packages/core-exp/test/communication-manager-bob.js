@@ -35,10 +35,14 @@ function send(obj) {
 
 async function init() {
   await (0, _instance.initInstance)(_communication_manager_common.CONFIGURATION.bob.instanceOptions);
-  firstCommunicationManager = (0, _communicationManager.createCommunicationManager)();
-  nextCommunicationManager = (0, _communicationManager.createCommunicationManager)();
-  takeOverCommunicationManager = (0, _communicationManager.createCommunicationManager)();
-  takeOverNextCommunicationManager = (0, _communicationManager.createCommunicationManager)();
+  const instanceIdHash = (0, _instance.getInstanceIdHash)();
+
+  if (instanceIdHash !== undefined) {
+    firstCommunicationManager = (0, _communicationManager.createCommunicationManager)(instanceIdHash);
+    nextCommunicationManager = (0, _communicationManager.createCommunicationManager)(instanceIdHash);
+    takeOverCommunicationManager = (0, _communicationManager.createCommunicationManager)(instanceIdHash);
+    takeOverNextCommunicationManager = (0, _communicationManager.createCommunicationManager)(instanceIdHash);
+  }
 }
 
 async function generateFirstPairingInformation() {

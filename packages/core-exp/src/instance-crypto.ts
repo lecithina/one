@@ -134,11 +134,14 @@ export async function authenticateOwner(
     owner: SHA256IdHash<Person>,
     instance: SHA256IdHash<Instance>
 ): Promise<void> {
-    const thisInstanceKeys = instanceKeys.get(instance);
-
-    if (thisInstanceKeys === undefined) {
-        throw createError('IN-AUTH2', {owner});
-    }
+    const thisInstanceKeys: AvailableKeys = {
+        secretEncryptionKey: null,
+        publicEncryptionKey: null,
+        secretSignKey: null,
+        publicSignKey: null,
+        secretInstanceEncryptionKey: null,
+        publicInstanceEncryptionKey: null
+    };
 
     const personKeyLink = await getAllValues(owner, true, 'Keys');
 
@@ -179,14 +182,12 @@ export async function loadInstanceKeys(
     secret: string,
     instance: SHA256IdHash<Instance>
 ): Promise<void> {
-    const thisInstanceKeys: AvailableKeys = {
-        secretEncryptionKey: null,
-        publicEncryptionKey: null,
-        secretSignKey: null,
-        publicSignKey: null,
-        secretInstanceEncryptionKey: null,
-        publicInstanceEncryptionKey: null
-    };
+    const thisInstanceKeys = instanceKeys.get(instance);
+
+    if (thisInstanceKeys === undefined) {
+        throw createError('IN-KEYS');
+    }
+
     const instanceKeyLink = await getAllValues(instance, true, 'Keys');
 
     // If there is no InstanceKey instance creation failed
