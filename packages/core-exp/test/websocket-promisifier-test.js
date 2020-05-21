@@ -14,6 +14,8 @@ var _typeChecksBasic = require("../lib/util/type-checks-basic");
 
 var _websocketPromisifier = require("../lib/websocket-promisifier");
 
+var _instance = require("../lib/instance");
+
 var StorageTestInit = require("./_helpers");
 
 const isBrowser = typeof window !== 'undefined' && (0, _typeChecksBasic.getObjTypeName)(window) === 'Window' || typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
@@ -92,6 +94,7 @@ describe('WebSocket promisifier and Streams tests', () => {
   let WS1;
   let WS2;
   let fileCreationResult;
+  let instanceIdHash;
 
   function getObjectThroughStream(hash, encoding) {
     return (0, _storage.createFileReadStream)(hash, encoding);
@@ -123,6 +126,12 @@ describe('WebSocket promisifier and Streams tests', () => {
     }
 
     await StorageTestInit.init();
+    const instance = (0, _instance.getInstanceIdHash)();
+
+    if (instance !== undefined) {
+      instanceIdHash = instance;
+    }
+
     await StorageTestInit.createCodeModule('WebsocketPromisifierTestFileCreation', moduleCodeForWsTestFileCreation);
     fileCreationResult = await (0, _storage.createSingleObjectThroughPurePlan)({
       module: '@module/WebsocketPromisifierTestFileCreation',
@@ -132,8 +141,8 @@ describe('WebSocket promisifier and Streams tests', () => {
     });
   });
   beforeEach(async () => {
-    WS1 = (0, _websocketPromisifier.createWebsocketPromisifier)(fakeWritestorageApiObj);
-    WS2 = (0, _websocketPromisifier.createWebsocketPromisifier)(fakeWritestorageApiObj);
+    WS1 = (0, _websocketPromisifier.createWebsocketPromisifier)(fakeWritestorageApiObj, instanceIdHash);
+    WS2 = (0, _websocketPromisifier.createWebsocketPromisifier)(fakeWritestorageApiObj, instanceIdHash);
     WS2.addService(0, MESSAGE_TYPES.GET_OBJECT, getObjectThroughStream);
     WS2.addService(0, MESSAGE_TYPES.DO_MATH, doMath);
     WS2.addService(0, MESSAGE_TYPES.DO_NOTHING, doNothing);
@@ -172,7 +181,7 @@ describe('WebSocket promisifier and Streams tests', () => {
       message: '',
       code: 0
     };
-    const wsObj = (0, _websocketPromisifier.createWebsocketPromisifier)(fakeWritestorageApiObj);
+    const wsObj = (0, _websocketPromisifier.createWebsocketPromisifier)(fakeWritestorageApiObj, instanceIdHash);
 
     try {
       await wsObj.connect(commServerUrl, connectionPartnerPubKey);
@@ -279,7 +288,7 @@ describe('WebSocket promisifier and Streams tests', () => {
   });
   it('should apply a connection timeout', async function test3() {
     this.timeout(4000);
-    const extraWS = (0, _websocketPromisifier.createWebsocketPromisifier)(fakeWritestorageApiObj);
+    const extraWS = (0, _websocketPromisifier.createWebsocketPromisifier)(fakeWritestorageApiObj, instanceIdHash);
 
     try {
       await extraWS.connect('ws://127.0.0.1:8000/', 'connecion-timoeut-test-' + UUID, 500);

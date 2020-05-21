@@ -2,7 +2,7 @@
 import {AnyObject, Chum, SHA256Hash, VersionedObjectResult} from '@OneCoreTypes';
 import {createMessageBus} from '../lib/message-bus';
 import {CommunicationManagerAPI, createCommunicationManager} from '../lib/communication-manager';
-import {initInstance, closeInstance} from '../lib/instance';
+import {initInstance, closeInstance, getInstanceIdHash} from '../lib/instance';
 import {PairingInformation} from '../lib/communication-creator';
 import {ChumSyncOptions} from '../lib/chum-sync';
 import {createSingleObjectThroughImpurePlan} from '../lib/plan';
@@ -38,7 +38,12 @@ function send(obj: AnyObject): void {
  */
 async function init(): Promise<void> {
     await initInstance(CONFIGURATION.bob.instanceOptions);
-    communicationManager = createCommunicationManager();
+
+    const instanceIdHash = getInstanceIdHash();
+
+    if (instanceIdHash !== undefined) {
+        communicationManager = createCommunicationManager(instanceIdHash);
+    }
 }
 
 /**

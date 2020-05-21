@@ -22,6 +22,8 @@ describe('Send encrypted message and decrypt it at destination', function crypto
   let symmetricKeyB;
   let instanceAPublicEncKey;
   let instanceBPublicEncKey;
+  let instanceACrypto;
+  let instanceBCrypto;
   const instanceAOptions = {
     name: 'personA',
     email: 'personA',
@@ -36,21 +38,35 @@ describe('Send encrypted message and decrypt it at destination', function crypto
   };
   before(async () => {
     await (0, _instance.initInstance)(instanceAOptions);
-    personAPublicEncKey = (0, _instanceCrypto.getPublicEncryptionKeyAsUint8Array)();
-    instanceAPublicEncKey = (0, _base64Js.toByteArray)((0, _instanceCrypto.getPublicInstanceEncryptionKeyAsBase64)());
+    const instanceAIdHash = (0, _instance.getInstanceIdHash)();
+
+    if (instanceAIdHash === undefined) {
+      return;
+    }
+
+    instanceACrypto = (0, _instanceCrypto.createCrypto)(instanceAIdHash);
+    personAPublicEncKey = instanceACrypto.getPublicEncryptionKeyAsUint8Array();
+    instanceAPublicEncKey = (0, _base64Js.toByteArray)(instanceACrypto.getPublicInstanceEncryptionKeyAsBase64());
     (0, _instance.closeInstance)();
     await (0, _instance.initInstance)(instanceBOptions);
-    personBPublicEncKey = (0, _instanceCrypto.getPublicEncryptionKeyAsUint8Array)();
-    instanceBPublicEncKey = (0, _base64Js.toByteArray)((0, _instanceCrypto.getPublicInstanceEncryptionKeyAsBase64)());
+    const instanceBIdHash = (0, _instance.getInstanceIdHash)();
+
+    if (instanceBIdHash === undefined) {
+      return;
+    }
+
+    instanceBCrypto = (0, _instanceCrypto.createCrypto)(instanceBIdHash);
+    personBPublicEncKey = instanceBCrypto.getPublicEncryptionKeyAsUint8Array();
+    instanceBPublicEncKey = (0, _base64Js.toByteArray)(instanceBCrypto.getPublicInstanceEncryptionKeyAsBase64());
     (0, _instance.closeInstance)();
   });
   it('should transfer symmetric keys using public key encryption', async function test25() {
     await (0, _instance.initInstance)(instanceAOptions);
     symmetricKeyA = (0, _tweetnacl.randomBytes)(_tweetnacl.secretbox.keyLength);
-    const encryptedSymmetricKey = (0, _instanceCrypto.encryptWithPersonPublicKey)(personBPublicEncKey, symmetricKeyA);
+    const encryptedSymmetricKey = instanceACrypto.encryptWithPersonPublicKey(personBPublicEncKey, symmetricKeyA);
     (0, _instance.closeInstance)();
     await (0, _instance.initInstance)(instanceBOptions);
-    symmetricKeyB = (0, _instanceCrypto.decryptWithPersonPublicKey)(personAPublicEncKey, encryptedSymmetricKey);
+    symmetricKeyB = instanceBCrypto.decryptWithPersonPublicKey(personAPublicEncKey, encryptedSymmetricKey);
     (0, _instance.closeInstance)();
     (0, _chai.expect)(symmetricKeyA).to.deep.equal(symmetricKeyB);
   });
@@ -68,8 +84,8 @@ describe('Send encrypted message and decrypt it at destination', function crypto
     };
     const messageUint8 = (0, _instanceCrypto.stringToUint8Array)(JSON.stringify(message));
     await (0, _instance.initInstance)(instanceAOptions);
-    const personAPublicSignKey = (0, _base64Js.toByteArray)((0, _instanceCrypto.getPublicSignKeyAsBase64)());
-    const signedMessage = (0, _instanceCrypto.createSignature)(messageUint8);
+    const personAPublicSignKey = (0, _base64Js.toByteArray)(instanceACrypto.getPublicSignKeyAsBase64());
+    const signedMessage = instanceACrypto.createSignature(messageUint8);
     (0, _instance.closeInstance)();
 
     const encryptedMessage = _tweetnacl.sign.open(signedMessage, personAPublicSignKey);
@@ -83,8 +99,8 @@ describe('Send encrypted message and decrypt it at destination', function crypto
     };
     const encrypted = (0, _instanceCrypto.encryptWithSymmetricKey)(symmetricKeyB, message);
     await (0, _instance.initInstance)(instanceAOptions);
-    const personAPublicSignKey = (0, _base64Js.toByteArray)((0, _instanceCrypto.getPublicSignKeyAsBase64)());
-    const signedMessage = (0, _instanceCrypto.createSignature)(encrypted);
+    const personAPublicSignKey = (0, _base64Js.toByteArray)(instanceACrypto.getPublicSignKeyAsBase64());
+    const signedMessage = instanceACrypto.createSignature(encrypted);
     (0, _instance.closeInstance)();
 
     const encryptedMessage = _tweetnacl.sign.open(signedMessage, personAPublicSignKey);
@@ -98,10 +114,10 @@ describe('Send encrypted message and decrypt it at destination', function crypto
     };
     const messageUint8 = (0, _instanceCrypto.stringToUint8Array)(JSON.stringify(message));
     await (0, _instance.initInstance)(instanceAOptions);
-    const encrypted = (0, _instanceCrypto.encryptWithInstancePublicKey)(instanceBPublicEncKey, messageUint8);
+    const encrypted = instanceACrypto.encryptWithInstancePublicKey(instanceBPublicEncKey, messageUint8);
     (0, _instance.closeInstance)();
     await (0, _instance.initInstance)(instanceBOptions);
-    const decrypted = (0, _instanceCrypto.decryptWithInstancePublicKey)(instanceAPublicEncKey, encrypted);
+    const decrypted = instanceBCrypto.decryptWithInstancePublicKey(instanceAPublicEncKey, encrypted);
     (0, _instance.closeInstance)();
     (0, _chai.expect)(decrypted).to.be.not.null;
     (0, _chai.expect)(decrypted).to.deep.equal(messageUint8);
