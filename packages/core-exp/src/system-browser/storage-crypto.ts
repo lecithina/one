@@ -253,7 +253,7 @@ async function createRandomBufAndSaveEncrypted(
 
     const box = new Uint8Array(nonce.byteLength + encrypted.byteLength);
     box.set(nonce, 0);
-    box.set(msg, nonce.byteLength);
+    box.set(encrypted, nonce.byteLength);
 
     await writePrivate(box.buffer, name);
 
@@ -288,8 +288,10 @@ async function createKeys(secret: string): Promise<KeysAndNonce> {
 
     return {
         storageEncryptionKey: await createRandomBufAndSaveEncrypted(derivedKey, 'SK'),
-        filenameNonce: new Uint8Array(
-            await createRandomBufAndSaveEncrypted(derivedKey, 'FN', secretbox.nonceLength)
+        filenameNonce: await createRandomBufAndSaveEncrypted(
+            derivedKey,
+            'FN',
+            secretbox.nonceLength
         ),
         filenameEncryptionKey: await createRandomBufAndSaveEncrypted(derivedKey, 'FK')
     };
