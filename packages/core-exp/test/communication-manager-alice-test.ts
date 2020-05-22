@@ -1,5 +1,5 @@
 /* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens, @typescript-eslint/no-var-requires */
-import {AuthenticatedContact, Instance, SHA256IdHash} from '@OneCoreTypes';
+import {AuthenticatedContact, Instance, Person, SHA256IdHash} from '@OneCoreTypes';
 import {ChildProcess, fork} from 'child_process';
 import * as Logger from '../lib/logger';
 import {closeInstance, initInstance, getInstanceIdHash} from '../lib/instance';
@@ -24,6 +24,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
     let authenticatedContact: AuthenticatedContact;
 
     let instanceIdHash: SHA256IdHash<Instance>;
+    let ownerIdHash: SHA256IdHash<Person>;
 
     function sendToBob(type: string, data?: any): any {
         return new Promise((resolve, reject) => {
@@ -66,7 +67,8 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
 
         forkBob();
 
-        await initInstance(CONFIGURATION.alice.instanceOptions);
+        const initialisedInstance = await initInstance(CONFIGURATION.alice.instanceOptions);
+        ownerIdHash = initialisedInstance.owner;
 
         const instance = getInstanceIdHash();
 
@@ -106,11 +108,16 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
             authenticatedContact = connectResponse[1];
         }
 
+        const websocketPromisifier = communicationManager.getWebSocketPromisifier();
         const message = await communicationManager.consumeReceivedMessage();
 
         communicationManager.closeConnection();
         expect(connectResponse[1]).to.not.be.an('undefined');
         expect(message).to.be.equal('"Hello world!"');
+        expect(websocketPromisifier.localPersonIdHash).to.be.equal(ownerIdHash);
+        expect(websocketPromisifier.remotePersonIdHash).to.be.equal(
+            authenticatedContact.personIdHash
+        );
     });
 
     it('connect and authenticate when the public keys are already exchanged', async function test3() {
@@ -125,10 +132,15 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
             communicationManager.connectNextTime(CONFIGURATION.commServerUrl, authenticatedContact)
         ]);
 
+        const websocketPromisifier = communicationManager.getWebSocketPromisifier();
         const message = await communicationManager.consumeReceivedMessage();
 
         communicationManager.closeConnection();
         expect(message).to.be.equal('"Hello world!"');
+        expect(websocketPromisifier.localPersonIdHash).to.be.equal(ownerIdHash);
+        expect(websocketPromisifier.remotePersonIdHash).to.be.equal(
+            authenticatedContact.personIdHash
+        );
     });
 
     it('instance take over', async function test4() {
@@ -161,11 +173,14 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
             authenticatedContact = connectResponse[1];
         }
 
+        const websocketPromisifier = communicationManager.getWebSocketPromisifier();
         const message = await communicationManager.consumeReceivedMessage();
 
         communicationManager.closeConnection();
         expect(connectResponse[1]).to.not.be.an('undefined');
         expect(message).to.be.equal('"Hello world!"');
+        expect(websocketPromisifier.localPersonIdHash).to.be.equal(ownerIdHash);
+        expect(websocketPromisifier.remotePersonIdHash).to.be.equal(ownerIdHash);
     });
 
     it('instance take over connect next time', async function test5() {
@@ -180,10 +195,15 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
             communicationManager.connectNextTime(CONFIGURATION.commServerUrl, authenticatedContact)
         ]);
 
+        const websocketPromisifier = communicationManager.getWebSocketPromisifier();
         const message = await communicationManager.consumeReceivedMessage();
 
         communicationManager.closeConnection();
         expect(message).to.be.equal('Hello world!');
+        expect(websocketPromisifier.localPersonIdHash).to.be.equal(ownerIdHash);
+        expect(websocketPromisifier.remotePersonIdHash).to.be.equal(
+            authenticatedContact.personIdHash
+        );
     });
 
     after(async () => {

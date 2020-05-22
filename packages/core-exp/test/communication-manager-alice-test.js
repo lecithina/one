@@ -30,6 +30,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
   let requestId = 0;
   let authenticatedContact;
   let instanceIdHash;
+  let ownerIdHash;
 
   function sendToBob(type, data) {
     return new Promise((resolve, reject) => {
@@ -72,7 +73,8 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
       silent: true
     });
     forkBob();
-    await (0, _instance.initInstance)(_communication_manager_common.CONFIGURATION.alice.instanceOptions);
+    const initialisedInstance = await (0, _instance.initInstance)(_communication_manager_common.CONFIGURATION.alice.instanceOptions);
+    ownerIdHash = initialisedInstance.owner;
     const instance = (0, _instance.getInstanceIdHash)();
 
     if (instance !== undefined) {
@@ -94,18 +96,24 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
       authenticatedContact = connectResponse[1];
     }
 
+    const websocketPromisifier = communicationManager.getWebSocketPromisifier();
     const message = await communicationManager.consumeReceivedMessage();
     communicationManager.closeConnection();
     (0, _chai.expect)(connectResponse[1]).to.not.be.an('undefined');
     (0, _chai.expect)(message).to.be.equal('"Hello world!"');
+    (0, _chai.expect)(websocketPromisifier.localPersonIdHash).to.be.equal(ownerIdHash);
+    (0, _chai.expect)(websocketPromisifier.remotePersonIdHash).to.be.equal(authenticatedContact.personIdHash);
   });
   it('connect and authenticate when the public keys are already exchanged', async function test3() {
     this.timeout(10000);
     const communicationManager = (0, _communicationManager.createCommunicationManager)(instanceIdHash);
     await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectNextTime), communicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact)]);
+    const websocketPromisifier = communicationManager.getWebSocketPromisifier();
     const message = await communicationManager.consumeReceivedMessage();
     communicationManager.closeConnection();
     (0, _chai.expect)(message).to.be.equal('"Hello world!"');
+    (0, _chai.expect)(websocketPromisifier.localPersonIdHash).to.be.equal(ownerIdHash);
+    (0, _chai.expect)(websocketPromisifier.remotePersonIdHash).to.be.equal(authenticatedContact.personIdHash);
   });
   it('instance take over', async function test4() {
     this.timeout(10000);
@@ -121,18 +129,24 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
       authenticatedContact = connectResponse[1];
     }
 
+    const websocketPromisifier = communicationManager.getWebSocketPromisifier();
     const message = await communicationManager.consumeReceivedMessage();
     communicationManager.closeConnection();
     (0, _chai.expect)(connectResponse[1]).to.not.be.an('undefined');
     (0, _chai.expect)(message).to.be.equal('"Hello world!"');
+    (0, _chai.expect)(websocketPromisifier.localPersonIdHash).to.be.equal(ownerIdHash);
+    (0, _chai.expect)(websocketPromisifier.remotePersonIdHash).to.be.equal(ownerIdHash);
   });
   it('instance take over connect next time', async function test5() {
     this.timeout(10000);
     const communicationManager = (0, _communicationManager.createCommunicationManager)(instanceIdHash);
     await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectNextTimeTakeOver), communicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact)]);
+    const websocketPromisifier = communicationManager.getWebSocketPromisifier();
     const message = await communicationManager.consumeReceivedMessage();
     communicationManager.closeConnection();
     (0, _chai.expect)(message).to.be.equal('Hello world!');
+    (0, _chai.expect)(websocketPromisifier.localPersonIdHash).to.be.equal(ownerIdHash);
+    (0, _chai.expect)(websocketPromisifier.remotePersonIdHash).to.be.equal(authenticatedContact.personIdHash);
   });
   after(async () => {
     await (0, _helpers.deleteTestDB)(_communication_manager_common.CONFIGURATION.alice.instanceOptions.directory);
