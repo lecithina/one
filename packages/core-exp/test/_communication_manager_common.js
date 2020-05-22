@@ -25,7 +25,7 @@ const CONFIGURATION = {
     instanceOptions: {
       name: 'thirdPerson',
       email: 'thirdPerson',
-      secret: 'pass1',
+      secret: 'dummy1',
       directory: 'test/third'
     }
   },
