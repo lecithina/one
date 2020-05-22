@@ -21,6 +21,14 @@ const CONFIGURATION = {
       directory: 'test/Bob'
     }
   },
+  dummy: {
+    instanceOptions: {
+      name: 'thirdPerson',
+      email: 'thirdPerson',
+      secret: 'pass1',
+      directory: 'test/third'
+    }
+  },
   commServerUrl: 'ws://localhost:8000/'
 };
 exports.CONFIGURATION = CONFIGURATION;

@@ -1,0 +1,108 @@
+"use strict";
+
+var _chai = require("chai");
+
+var _child_process = require("child_process");
+
+var _messageBus = require("../lib/message-bus");
+
+var _communicationManager = require("../lib/communication-manager");
+
+var _instance = require("../lib/instance");
+
+var _typeChecksBasic = require("../lib/util/type-checks-basic");
+
+var _communication_manager_common = require("./_communication_manager_common");
+
+var CommunicationServer = require("../lib/tools/communication-server");
+
+var Logger = require("../lib/logger");
+
+var _helpers = require("./_helpers");
+
+Logger.start({
+  includeInstanceName: true
+});
+const MessageBus = (0, _messageBus.createMessageBus)('communication-manager-alice-dummy-instance-test');
+describe('Establish a connection between Alice and Bob using and start chums.', () => {
+  let BobsProcess;
+  const requests = new Map();
+  let requestId = 0;
+  let instanceIdHash;
+  let authenticatedContact;
+
+  function sendToBob(type, data) {
+    return new Promise((resolve, reject) => {
+      MessageBus.send('log', 'sendToBob ' + type);
+      BobsProcess.send({
+        type,
+        id: requestId,
+        data
+      });
+      requests.set(requestId, [resolve, reject]);
+      requestId += 1;
+    });
+  }
+
+  function forkBob() {
+    MessageBus.send('log', 'forks Bob');
+    BobsProcess = (0, _child_process.fork)('./test/communication-manager-bob-chum.js');
+    BobsProcess.on('message', json => {
+      const msg = JSON.parse(json);
+      MessageBus.send('log', 'Reply from Bob: ' + JSON.stringify(msg.id));
+      const [resolve, reject] = requests.get(msg.id) || [undefined, undefined];
+
+      if (!resolve || !reject) {
+        throw new Error('No resolve or reject (undefined), id: ' + msg.id);
+      }
+
+      if ((0, _typeChecksBasic.isObject)(msg.error)) {
+        reject(msg.error);
+      } else {
+        resolve(msg.data);
+      }
+
+      requests.delete(msg.id);
+    });
+  }
+
+  before(async () => {
+    CommunicationServer.stop();
+    CommunicationServer.start({
+      silent: true
+    });
+    forkBob();
+    await (0, _instance.initInstance)(_communication_manager_common.CONFIGURATION.alice.instanceOptions);
+    const instance = (0, _instance.getInstanceIdHash)();
+
+    if (instance !== undefined) {
+      instanceIdHash = instance;
+    }
+
+    await sendToBob(_communication_manager_common.FUNCTION.init);
+  });
+  it('connect with Bob from a dummy instnce', async function test() {
+    this.timeout(10000);
+    const communicationManager = (0, _communicationManager.createCommunicationManager)(instanceIdHash);
+    const generatedPairingInformation = await sendToBob(_communication_manager_common.FUNCTION.generateFirstPairingInformation);
+    const bobPubKey = generatedPairingInformation.publicKeyLocal;
+    generatedPairingInformation.publicKeyLocal = generatedPairingInformation.publicKeyRemote;
+    generatedPairingInformation.publicKeyRemote = bobPubKey;
+    const connectResponse = await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectFirstTime), communicationManager.connectFirstTime(_communication_manager_common.CONFIGURATION.commServerUrl, generatedPairingInformation, true)]);
+
+    if (connectResponse[1]) {
+      authenticatedContact = connectResponse[1];
+    }
+
+    const connection = communicationManager.getWebSocketPromisifier();
+    (0, _chai.expect)(connection.remotePersonIdHash).to.be.equal(authenticatedContact.personIdHash);
+    communicationManager.closeConnection();
+  });
+  after(async () => {
+    await (0, _helpers.deleteTestDB)(_communication_manager_common.CONFIGURATION.alice.instanceOptions.directory);
+    await sendToBob(_communication_manager_common.FUNCTION.closeAllConnections);
+    (0, _instance.closeInstance)();
+    BobsProcess.disconnect();
+    CommunicationServer.stop();
+  });
+});
