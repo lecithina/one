@@ -10,7 +10,17 @@ var _communicationManager = require("../lib/communication-manager");
 
 var _instance = require("../lib/instance");
 
+var _plan = require("../lib/plan");
+
 var _typeChecksBasic = require("../lib/util/type-checks-basic");
+
+var _instanceCrypto = require("../lib/instance-crypto");
+
+var _storage = require("../lib/storage");
+
+var _object = require("../lib/util/object");
+
+var _chumSyncCommon = require("./_chum-sync-common");
 
 var _communication_manager_common = require("./_communication_manager_common");
 
@@ -28,8 +38,8 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
   let BobsProcess;
   const requests = new Map();
   let requestId = 0;
-  let instanceIdHash;
   let authenticatedContact;
+  let aliceInstanceIdHash;
 
   function sendToBob(type, data) {
     return new Promise((resolve, reject) => {
@@ -73,30 +83,70 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
     });
     forkBob();
     await (0, _instance.initInstance)(_communication_manager_common.CONFIGURATION.alice.instanceOptions);
-    const instance = (0, _instance.getInstanceIdHash)();
+    const instanceIdHash = (0, _instance.getInstanceIdHash)();
 
-    if (instance !== undefined) {
-      instanceIdHash = instance;
+    if (instanceIdHash) {
+      aliceInstanceIdHash = instanceIdHash;
     }
 
     await sendToBob(_communication_manager_common.FUNCTION.init);
   });
   it('connect with Bob from a dummy instnce', async function test() {
     this.timeout(10000);
-    const communicationManager = (0, _communicationManager.createCommunicationManager)(instanceIdHash);
+    const dummyInstnce = await (0, _plan.createSingleObjectThroughImpurePlan)({
+      module: '@one/instance-creator'
+    }, _communication_manager_common.CONFIGURATION.dummy.instanceOptions);
+    await (0, _instanceCrypto.authenticateOwner)(_communication_manager_common.CONFIGURATION.dummy.instanceOptions.secret, dummyInstnce.obj.owner, dummyInstnce.idHash);
+    await (0, _instanceCrypto.loadInstanceKeys)(_communication_manager_common.CONFIGURATION.dummy.instanceOptions.secret, dummyInstnce.idHash);
+    const communicationManagerDummy = (0, _communicationManager.createCommunicationManager)(dummyInstnce.idHash);
     const generatedPairingInformation = await sendToBob(_communication_manager_common.FUNCTION.generateFirstPairingInformation);
     const bobPubKey = generatedPairingInformation.publicKeyLocal;
     generatedPairingInformation.publicKeyLocal = generatedPairingInformation.publicKeyRemote;
     generatedPairingInformation.publicKeyRemote = bobPubKey;
-    const connectResponse = await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectFirstTime), communicationManager.connectFirstTime(_communication_manager_common.CONFIGURATION.commServerUrl, generatedPairingInformation, true)]);
+    const connectResponse = await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectFirstTime), communicationManagerDummy.connectFirstTime(_communication_manager_common.CONFIGURATION.commServerUrl, generatedPairingInformation, true)]);
 
     if (connectResponse[1]) {
       authenticatedContact = connectResponse[1];
     }
 
-    const connection = communicationManager.getWebSocketPromisifier();
+    const connection = communicationManagerDummy.getWebSocketPromisifier();
+    const defaultInitialChumObj = {
+      connection,
+      chumName: 'MochaTest',
+      localInstanceName: _communication_manager_common.CONFIGURATION.alice.instanceOptions.name,
+      remoteInstanceName: _communication_manager_common.CONFIGURATION.bob.instanceOptions.name,
+      keepRunning: false,
+      maxNotificationDelay: 20
+    };
+    const testRes = await (0, _chumSyncCommon.createObj)({
+      type: 'Person',
+      email: 'testperson@mail.com'
+    });
+    const bobIdHash = await (0, _object.calculateIdHashOfObj)({
+      type: 'Person',
+      email: _communication_manager_common.CONFIGURATION.bob.instanceOptions.email
+    });
+    await (0, _plan.createManyObjectsThroughPurePlan)({
+      module: '@one/access'
+    }, [{
+      object: testRes.hash,
+      person: [bobIdHash],
+      group: [],
+      mode: _storage.SET_ACCESS_MODE.REPLACE
+    }]);
+    const bobPromise = sendToBob(_communication_manager_common.FUNCTION.emptyChum);
+    bobPromise.catch(e => console.log('BOB:', e));
+    const alicePromise = (0, _plan.createSingleObjectThroughImpurePlan)({
+      module: '@one/chum-sync'
+    }, defaultInitialChumObj);
+    const alice = await alicePromise;
+    const bob = await bobPromise;
+    const result = await sendToBob(_communication_manager_common.FUNCTION.checkExistence, testRes.hash);
+    (0, _chai.expect)(result).to.equal(true);
+    (0, _chai.expect)(alice.obj.errors.length).to.equal(0);
+    (0, _chai.expect)(bob.obj.errors.length).to.equal(0);
+    communicationManagerDummy.closeConnection();
     (0, _chai.expect)(connection.remotePersonIdHash).to.be.equal(authenticatedContact.personIdHash);
-    communicationManager.closeConnection();
   });
   after(async () => {
     await (0, _helpers.deleteTestDB)(_communication_manager_common.CONFIGURATION.alice.instanceOptions.directory);
