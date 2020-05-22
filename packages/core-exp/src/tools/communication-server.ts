@@ -150,7 +150,7 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
     try {
         msgObj = ensureRegistrationMsg(JSON.parse(msg));
     } catch (err) {
-        log('Closing connection because of invalid JSON: ' + err.message);
+        log(`Closing connection because of invalid JSON: ${err.message}`);
 
         if (err.name === 'RegistrationError') {
             return ws.close(CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED, err.message);
@@ -179,10 +179,13 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
         // TODO long term security fixes
         //  - Authenticate new clients through the group owner (the 1st client)
         //  - Group opening client can set size restriction in its group-creating message
-        log('Group full: ' + currentMembers.size);
+        log(`Group full: ${currentMembers.size}`);
         return ws.close(
             CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED,
-            `Group "${groupName}" is already full`
+            // https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/close
+            // A human-readable string explaining why the connection is closing. This string
+            // must be no longer than 123 bytes of UTF-8 text (not characters).
+            'Group full (2 members)'
         );
     }
 
