@@ -12,7 +12,6 @@ import {randomBytes, secretbox, sign} from 'tweetnacl';
 
 import {createFileWriteStream} from './system/storage-streams';
 import {createError} from './errors';
-import {getInstanceIdHash} from './instance';
 import {
     createCrypto,
     decryptSecretKey,
@@ -581,13 +580,8 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
         preSharedKey = await keyDerivationFunction(salt);
 
         const decryptedEmail = decryptWithSymmetricKey(preSharedKey, encryptedEmail);
-        const thisInsanceIdHash = getInstanceIdHash();
 
-        if (!thisInsanceIdHash) {
-            throw createError('STORE-PSK-INSTANCE-ERROR');
-        }
-
-        const thisInstance = await getObjectByIdHash(thisInsanceIdHash);
+        const thisInstance = await getObjectByIdHash(instanceIdHash);
         const thisPersonIdHash = thisInstance.obj.owner;
         const thisPerson = await getObjectByIdHash(thisPersonIdHash);
 
@@ -662,13 +656,7 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
      * @returns {Promise<void>}
      */
     async function firtsAuthentication(invited: boolean): Promise<unknown> {
-        const thisInstanceIdHash = getInstanceIdHash();
-
-        if (!thisInstanceIdHash) {
-            throw createError('CONNECT-FIRST-TIME');
-        }
-
-        const thisInstanceKeyLink = await getAllValues(thisInstanceIdHash, true, 'Keys');
+        const thisInstanceKeyLink = await getAllValues(instanceIdHash, true, 'Keys');
         const thisInstanceKeys = await getObjectWithType(thisInstanceKeyLink[0].toHash, 'Keys');
 
         const encryptedAuthenticationTag = instanceCrypto.encryptWithInstancePublicKey(
@@ -715,13 +703,7 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
      * @returns {Promise<unknown>}
      */
     async function sendThisInstancePersonKeys(): Promise<unknown> {
-        const thisInsanceIdHash = getInstanceIdHash();
-
-        if (!thisInsanceIdHash) {
-            throw createError('EXCHANGE-PERSON-KEYS');
-        }
-
-        const thisInstance = await getObjectByIdHash(thisInsanceIdHash);
+        const thisInstance = await getObjectByIdHash(instanceIdHash);
         const thisPersonIdHash = thisInstance.obj.owner;
         const thisPersonKeyLink = await getAllValues(thisPersonIdHash, true, 'Keys');
         const thisPersonKeys = await getObjectWithType(thisPersonKeyLink[0].toHash, 'Keys');
@@ -848,13 +830,7 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
 
         preSharedKey = await keyDerivationFunction(generatedSalt);
 
-        const thisInsanceIdHash = getInstanceIdHash();
-
-        if (!thisInsanceIdHash) {
-            throw createError('STORE-PSK-TO-OTHER-INSTANCE');
-        }
-
-        const thisInstance = await getObjectByIdHash(thisInsanceIdHash);
+        const thisInstance = await getObjectByIdHash(instanceIdHash);
         const thisPersonIdHash = thisInstance.obj.owner;
         const thisPerson = await getObjectByIdHash(thisPersonIdHash);
 
@@ -877,13 +853,7 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
             'Sending person key pairs for overwriteing them in the other instance.'
         );
 
-        const thisInsanceIdHash = getInstanceIdHash();
-
-        if (!thisInsanceIdHash) {
-            throw createError('SEND-PERSON-KEY-PAIRS');
-        }
-
-        const thisInstance = await getObjectByIdHash(thisInsanceIdHash);
+        const thisInstance = await getObjectByIdHash(instanceIdHash);
         const thisPersonIdHash = thisInstance.obj.owner;
 
         const personKeyLink = await getAllValues(thisPersonIdHash, true, 'Keys');
