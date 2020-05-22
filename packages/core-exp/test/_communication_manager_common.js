@@ -42,6 +42,9 @@ const FUNCTION = {
   connectForTakeOver: 'connectForTakeOver',
   checkExistence: 'checkExistence',
   emptyChum: 'emptyChum',
-  connectNextTimeTakeOver: 'connectNextTimeTakeOver'
+  connectNextTimeTakeOver: 'connectNextTimeTakeOver',
+  generateFirstPairingInformationDummy: 'generateFirstPairingInformationDummy',
+  connectFirstTimeDummy: 'connectFirstTimeDummy',
+  emptyChumDummy: 'emptyChumDummy'
 };
 exports.FUNCTION = FUNCTION;

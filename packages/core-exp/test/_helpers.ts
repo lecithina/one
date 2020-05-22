@@ -116,7 +116,7 @@ function deleteNodeJsDb(folder: string = defaultDbName): Promise<void> {
         });
     }
 
-    const dir = path.join('test', folder);
+    const dir = folder.includes('test') ? folder : path.join('test', folder);
 
     closeInstance();
 

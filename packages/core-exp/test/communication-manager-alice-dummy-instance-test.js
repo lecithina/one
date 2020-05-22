@@ -39,6 +39,7 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
   const requests = new Map();
   let requestId = 0;
   let authenticatedContact;
+  let authenticatedContactDummy;
   let aliceInstanceIdHash;
 
   function sendToBob(type, data) {
@@ -56,7 +57,7 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
 
   function forkBob() {
     MessageBus.send('log', 'forks Bob');
-    BobsProcess = (0, _child_process.fork)('./test/communication-manager-bob-chum.js');
+    BobsProcess = (0, _child_process.fork)('./test/communication-manager-bob-dummy-instance.js');
     BobsProcess.on('message', json => {
       const msg = JSON.parse(json);
       MessageBus.send('log', 'Reply from Bob: ' + JSON.stringify(msg.id));
@@ -91,7 +92,7 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
 
     await sendToBob(_communication_manager_common.FUNCTION.init);
   });
-  it('connect with Bob from a dummy instnce', async function test() {
+  it('connect with Bob from two instances', async function test() {
     this.timeout(10000);
     const dummyInstnce = await (0, _plan.createSingleObjectThroughImpurePlan)({
       module: '@one/instance-creator'
@@ -99,17 +100,66 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
     await (0, _instanceCrypto.authenticateOwner)(_communication_manager_common.CONFIGURATION.dummy.instanceOptions.secret, dummyInstnce.obj.owner, dummyInstnce.idHash);
     await (0, _instanceCrypto.loadInstanceKeys)(_communication_manager_common.CONFIGURATION.dummy.instanceOptions.secret, dummyInstnce.idHash);
     const communicationManagerDummy = (0, _communicationManager.createCommunicationManager)(dummyInstnce.idHash);
+    const generatedPairingInformationDummy = await sendToBob(_communication_manager_common.FUNCTION.generateFirstPairingInformationDummy);
+    let bobPubKey = generatedPairingInformationDummy.publicKeyLocal;
+    generatedPairingInformationDummy.publicKeyLocal = generatedPairingInformationDummy.publicKeyRemote;
+    generatedPairingInformationDummy.publicKeyRemote = bobPubKey;
+    const connectResponseDummy = await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectFirstTimeDummy), communicationManagerDummy.connectFirstTime(_communication_manager_common.CONFIGURATION.commServerUrl, generatedPairingInformationDummy, true)]);
+
+    if (connectResponseDummy[1]) {
+      authenticatedContactDummy = connectResponseDummy[1];
+    }
+
+    const connectionDummy = communicationManagerDummy.getWebSocketPromisifier();
+    const defaultInitialChumObjDummy = {
+      connection: connectionDummy,
+      chumName: 'MochaTest',
+      localInstanceName: _communication_manager_common.CONFIGURATION.alice.instanceOptions.name,
+      remoteInstanceName: _communication_manager_common.CONFIGURATION.bob.instanceOptions.name,
+      keepRunning: false,
+      maxNotificationDelay: 20
+    };
+    const testResDummy = await (0, _chumSyncCommon.createObj)({
+      type: 'Person',
+      email: 'testpersonDummy@mail.com'
+    });
+    const bobIdHash = await (0, _object.calculateIdHashOfObj)({
+      type: 'Person',
+      email: _communication_manager_common.CONFIGURATION.bob.instanceOptions.email
+    });
+    await (0, _plan.createManyObjectsThroughPurePlan)({
+      module: '@one/access'
+    }, [{
+      object: testResDummy.hash,
+      person: [bobIdHash],
+      group: [],
+      mode: _storage.SET_ACCESS_MODE.REPLACE
+    }]);
+    const bobPromiseDummy = sendToBob(_communication_manager_common.FUNCTION.emptyChumDummy);
+    bobPromiseDummy.catch(e => console.log('BOB:', e));
+    const dummyPromise = (0, _plan.createSingleObjectThroughImpurePlan)({
+      module: '@one/chum-sync'
+    }, defaultInitialChumObjDummy);
+    const dummy = await dummyPromise;
+    const dummyBob = await bobPromiseDummy;
+    const resultDummy = await sendToBob(_communication_manager_common.FUNCTION.checkExistence, testResDummy.hash);
+    communicationManagerDummy.closeConnection();
+    (0, _chai.expect)(resultDummy).to.equal(true);
+    (0, _chai.expect)(dummy.obj.errors.length).to.equal(0);
+    (0, _chai.expect)(dummyBob.obj.errors.length).to.equal(0);
+    (0, _chai.expect)(connectionDummy.remotePersonIdHash).to.be.equal(authenticatedContactDummy.personIdHash);
+    const communicationManager = (0, _communicationManager.createCommunicationManager)(aliceInstanceIdHash);
     const generatedPairingInformation = await sendToBob(_communication_manager_common.FUNCTION.generateFirstPairingInformation);
-    const bobPubKey = generatedPairingInformation.publicKeyLocal;
+    bobPubKey = generatedPairingInformation.publicKeyLocal;
     generatedPairingInformation.publicKeyLocal = generatedPairingInformation.publicKeyRemote;
     generatedPairingInformation.publicKeyRemote = bobPubKey;
-    const connectResponse = await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectFirstTime), communicationManagerDummy.connectFirstTime(_communication_manager_common.CONFIGURATION.commServerUrl, generatedPairingInformation, true)]);
+    const connectResponse = await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectFirstTime), communicationManager.connectFirstTime(_communication_manager_common.CONFIGURATION.commServerUrl, generatedPairingInformation, true)]);
 
     if (connectResponse[1]) {
       authenticatedContact = connectResponse[1];
     }
 
-    const connection = communicationManagerDummy.getWebSocketPromisifier();
+    const connection = communicationManager.getWebSocketPromisifier();
     const defaultInitialChumObj = {
       connection,
       chumName: 'MochaTest',
@@ -120,11 +170,7 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
     };
     const testRes = await (0, _chumSyncCommon.createObj)({
       type: 'Person',
-      email: 'testperson@mail.com'
-    });
-    const bobIdHash = await (0, _object.calculateIdHashOfObj)({
-      type: 'Person',
-      email: _communication_manager_common.CONFIGURATION.bob.instanceOptions.email
+      email: 'testpersonA@mail.com'
     });
     await (0, _plan.createManyObjectsThroughPurePlan)({
       module: '@one/access'
@@ -142,10 +188,10 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
     const alice = await alicePromise;
     const bob = await bobPromise;
     const result = await sendToBob(_communication_manager_common.FUNCTION.checkExistence, testRes.hash);
+    communicationManager.closeConnection();
     (0, _chai.expect)(result).to.equal(true);
     (0, _chai.expect)(alice.obj.errors.length).to.equal(0);
     (0, _chai.expect)(bob.obj.errors.length).to.equal(0);
-    communicationManagerDummy.closeConnection();
     (0, _chai.expect)(connection.remotePersonIdHash).to.be.equal(authenticatedContact.personIdHash);
   });
   after(async () => {
