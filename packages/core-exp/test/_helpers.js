@@ -102,7 +102,7 @@ function deleteNodeJsDb(folder = defaultDbName) {
     });
   }
 
-  const dir = path.join('test', folder);
+  const dir = folder.includes('test') ? folder : path.join('test', folder);
   (0, _instance.closeInstance)();
   return (0, _promise.retry)(() => deleteDirectory(dir).catch(err => {
     if (err.code !== 'ENOENT') {
