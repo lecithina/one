@@ -81,7 +81,12 @@ export function encryptKey(key: string): ArrayBuffer {
         throw createError('SC_ENCK1');
     }
 
-    return secretbox(ENCODER.encode(key), filenameNonce, filenameEncryptionKey).buffer;
+    const encryptedKey = secretbox(ENCODER.encode(key), filenameNonce, filenameEncryptionKey);
+
+    return encryptedKey.buffer.slice(
+        encryptedKey.byteOffset,
+        encryptedKey.byteOffset + encryptedKey.byteLength
+    );
 }
 
 /**
@@ -153,7 +158,7 @@ export function encrypt(contents: string | ArrayBuffer): ArrayBuffer {
     outerBox.set(nonce);
     outerBox.set(encryptedContents, nonce.byteLength);
 
-    return outerBox.buffer;
+    return outerBox.buffer.slice(outerBox.byteOffset, outerBox.byteOffset + outerBox.byteLength);
 }
 
 /**
@@ -190,7 +195,9 @@ export function decrypt(contents: ArrayBuffer): ArrayBuffer | string {
 
     const message = innerBox.slice(2 + paddingLength);
 
-    return textFlag === STRING ? DECODER.decode(message) : message.buffer;
+    return textFlag === STRING
+        ? DECODER.decode(message)
+        : message.buffer.slice(message.byteOffset, message.byteOffset + message.byteLength);
 }
 
 // Avoid having to repeat the string constant used multiple times in readPrivate/writePrivate
@@ -255,7 +262,7 @@ async function createRandomBufAndSaveEncrypted(
     box.set(nonce, 0);
     box.set(encrypted, nonce.byteLength);
 
-    await writePrivate(box.buffer, name);
+    await writePrivate(box.buffer.slice(box.byteOffset, box.byteOffset + box.byteLength), name);
 
     return msg;
 }
@@ -284,7 +291,13 @@ async function createKeys(secret: string): Promise<KeysAndNonce> {
     const nonceForKeyFromSecret = randomBytes(secretbox.nonceLength);
     const derivedKey = await deriveBinaryKey(secret, nonceForKeyFromSecret, secretbox.keyLength);
 
-    await writePrivate(nonceForKeyFromSecret.buffer, 'SN');
+    await writePrivate(
+        nonceForKeyFromSecret.buffer.slice(
+            nonceForKeyFromSecret.byteOffset,
+            nonceForKeyFromSecret.byteOffset + nonceForKeyFromSecret.byteLength
+        ),
+        'SN'
+    );
 
     return {
         storageEncryptionKey: await createRandomBufAndSaveEncrypted(derivedKey, 'SK'),

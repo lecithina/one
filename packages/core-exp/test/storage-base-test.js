@@ -645,7 +645,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
     const result = await fn().catch(err => err);
     (0, _chai.expect)(result).to.be.instanceof(Error);
-    (0, _chai.expect)(result.message).to.contain('SB-DEC1');
+    (0, _chai.expect)(result.message).to.contain('SC-LK1');
   });
   it('should load types stored with an instance', async () => {
     const instanceObjInitial = await StorageTestInit.init({
