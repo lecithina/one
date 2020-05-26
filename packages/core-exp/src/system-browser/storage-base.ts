@@ -706,7 +706,7 @@ export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string |
             return 'BLOB';
         }
 
-        throw err();
+        throw err;
     }
 
     return getTypeFromMicrodata(firstChars);
