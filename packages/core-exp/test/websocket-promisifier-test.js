@@ -190,7 +190,7 @@ describe('WebSocket promisifier and Streams tests', () => {
     }
 
     (0, _chai.expect)(error.message).to.include('WSP-ONCL:');
-    (0, _chai.expect)(error.message).to.include('is already full');
+    (0, _chai.expect)(error.message).to.include('Group full');
     (0, _chai.expect)(error.code).to.equal(4001);
   });
   it('should have created a WS object for clients 1 and 2', () => {

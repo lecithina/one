@@ -258,7 +258,7 @@ describe('WebSocket promisifier and Streams tests', () => {
         }
 
         expect(error.message).to.include('WSP-ONCL:');
-        expect(error.message).to.include('is already full');
+        expect(error.message).to.include('Group full');
         expect(error.code).to.equal(4001);
     });
 
