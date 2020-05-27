@@ -54,6 +54,17 @@ interface ModuleCreationObj {
     exports: Record<string, any>;
 }
 
+/**
+ * Loaded module code (string) is wrapped in a function of this type before eval() is called on it.
+ * @private
+ * @typedef {function()} ModuleWrapper
+ */
+type ModuleWrapper = (
+    exports: ModuleCreationObj['exports'],
+    require: typeof requireModule,
+    module: ModuleCreationObj
+) => void;
+
 import {CLOB, Module, SHA256Hash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
@@ -152,7 +163,7 @@ async function loadAndCompile(
     // function since we wrap the script in one.
     // The eval is wrapped in a comma expression so that IT IS CREATED IN GLOBAL SCOPE and not
     // in the scope of this function - see http://stackoverflow.com/a/9107367/544779
-    const compiled = (0, eval)(
+    const compiled: ModuleWrapper = (0, eval)(
         // No newline in front of "code" because that would shift line numbers by one. An
         // explanation of "sourceURL" can be found here:
         // https://www.html5rocks.com/en/tutorials/developertools/sourcemaps/#toc-sourceurl
@@ -167,6 +178,7 @@ async function loadAndCompile(
     // Run the compiled script and provide it with the parameters for the wrapper function,
     // which takes these parameters and makes them available to the compiled script while
     // providing it its own scope: (exports, require, module)
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
     compiled(moduleObj.exports, requireModule, moduleObj);
 
     MessageBus.send(

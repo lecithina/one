@@ -30,6 +30,7 @@ export function systemLoader(name: string): unknown | Promise<unknown> {
         // If we have SystemJS we use the virtual location "@one" for the modules.
         // The global SystemJS configuration is then responsible for mapping this virtual
         // location to the real location (the "lib" subdirectory of this package).
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-call
         return (self as AnyObject).SystemJS.import('@one/' + file);
     }
 

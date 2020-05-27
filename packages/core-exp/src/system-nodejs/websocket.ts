@@ -5,6 +5,8 @@
  * @version 0.0.1
  */
 
+/* eslint-disable @typescript-eslint/no-unsafe-call */
+
 /**
  * @private
  * @module

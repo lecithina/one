@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-var-requires */
+/* eslint-disable @typescript-eslint/no-var-requires,@typescript-eslint/no-unsafe-call */
 
 import {AnyObject} from '@OneCoreTypes';
 

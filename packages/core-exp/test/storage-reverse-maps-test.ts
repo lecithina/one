@@ -1,4 +1,5 @@
-/* eslint-disable no-await-in-loop, no-console, arrow-parens, @typescript-eslint/no-var-requires */
+/* eslint-disable no-await-in-loop, no-console, arrow-parens, @typescript-eslint/no-var-requires,
+   @typescript-eslint/no-unsafe-call */
 
 import {BLOB, OneObjectTypeNames, OneTest$Email, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 

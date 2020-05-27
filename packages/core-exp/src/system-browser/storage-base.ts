@@ -198,7 +198,7 @@ export function initStorage({
             database.close();
         }
 
-        const request = indexedDB.open(name + '#' + instanceIdHash, 1);
+        const request = indexedDB.open(`${name}#${instanceIdHash}`, 1);
 
         request.onerror = () => reject(createError('SB-INIT10', request.error));
         request.onblocked = () => reject(createError('SB-INIIT11', {dbName: name}));
@@ -510,13 +510,12 @@ export function appendUTF8SystemMapFile(
             try {
                 const prevContents =
                     readRequest.result === undefined
-                        ? undefined
+                        ? ''
                         : getEncryptAllStorageFlag()
-                        ? decrypt(readRequest.result)
-                        : readRequest.result;
+                        ? (decrypt(readRequest.result) as string)
+                        : (readRequest.result as string);
 
-                const contentsRaw =
-                    (readRequest.result === undefined ? '' : prevContents) + contents;
+                const contentsRaw = prevContents + contents;
 
                 // If the object does not exist (result === undefined) silently create it.
                 // See https://developer.mozilla.org/en-US/docs/Web/API/IDBObjectStore/put

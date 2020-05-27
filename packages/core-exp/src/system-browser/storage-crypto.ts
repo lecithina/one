@@ -72,7 +72,7 @@ const BINARY = 0;
 const STRING = 1;
 
 /**
- * @private
+ * @static
  * @param {string} key
  * @returns {Uint8Array}
  */
@@ -90,7 +90,7 @@ export function encryptKey(key: string): ArrayBuffer {
 }
 
 /**
- * @private
+ * @static
  * @param {Uint8Array} encryptedKey - An encrypted IndexedDB key/filename
  * @returns {string}
  */
@@ -117,7 +117,7 @@ export function decryptKey(encryptedKey: ArrayBuffer): string {
 }
 
 /**
- * @private
+ * @static
  * @param {string | Uint8Array} contents
  * @returns {Uint8Array}
  */
@@ -162,7 +162,7 @@ export function encrypt(contents: string | ArrayBuffer): ArrayBuffer {
 }
 
 /**
- * @private
+ * @static
  * @param {Uint8Array} contents
  * @returns {Uint8Array | string}
  */

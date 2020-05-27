@@ -13,6 +13,7 @@
  */
 
 import {createError} from '../errors';
+import {AnyObject} from '@OneCoreTypes';
 
 /**
  * This function returns a promise if the platform is "browser" and it is a SystemJS
@@ -22,6 +23,6 @@ import {createError} from '../errors';
  * @param {string} name - The module to be loaded from the file system
  * @returns {*|Promise<*>} Return with the exports of the requested module.
  */
-export function systemLoader(name: string): unknown | Promise<object> {
+export function systemLoader(name: string): unknown | Promise<AnyObject> {
     throw createError('DUMMY');
 }

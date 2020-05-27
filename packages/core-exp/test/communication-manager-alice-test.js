@@ -1,22 +1,22 @@
 "use strict";
 
+var _chai = require("chai");
+
 var _child_process = require("child_process");
-
-var Logger = require("../lib/logger");
-
-var _instance = require("../lib/instance");
 
 var _communicationManager = require("../lib/communication-manager");
 
-var _chai = require("chai");
+var _instance = require("../lib/instance");
+
+var Logger = require("../lib/logger");
 
 var _messageBus = require("../lib/message-bus");
 
-var _communication_manager_common = require("./_communication_manager_common");
+var CommunicationServer = require("../lib/tools/communication-server");
 
 var _typeChecksBasic = require("../lib/util/type-checks-basic");
 
-var CommunicationServer = require("../lib/tools/communication-server");
+var _communication_manager_common = require("./_communication_manager_common");
 
 var _helpers = require("./_helpers");
 

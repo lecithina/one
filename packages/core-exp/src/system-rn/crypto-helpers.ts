@@ -5,6 +5,8 @@
  * @version 0.0.1
  */
 
+/* eslint-disable @typescript-eslint/no-unsafe-call */
+
 /**
  * @private
  * @module
@@ -17,7 +19,6 @@ import {CLOB, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
 // function global.crypto.getRandomValues
 import 'react-native-get-random-values';
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-ignore
 // @ts-ignore
 import {sha256} from 'react-native-sha256';
 

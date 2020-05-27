@@ -52,8 +52,8 @@ module.exports = {
         'jsdoc/valid-types': 'error',
 
         '@typescript-eslint/array-type': ['error', {default: 'array-simple'}],
+        '@typescript-eslint/ban-ts-comment': 'off',
         '@typescript-eslint/brace-style': ['error', '1tbs', {allowSingleLine: false}],
-        '@typescript-eslint/camelcase': ['error', {properties: 'never'}],
         '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
         'func-call-spacing': 'off',
         '@typescript-eslint/func-call-spacing': ['error'],
@@ -66,6 +66,7 @@ module.exports = {
                 allowTypedFunctionExpressions: true
             }
         ],
+        '@typescript-eslint/explicit-module-boundary-types': 'off',
         '@typescript-eslint/indent': 'off',
         '@typescript-eslint/no-explicit-any': 'off',
         // Requires Promise-like values to be handled appropriately
@@ -74,6 +75,7 @@ module.exports = {
         '@typescript-eslint/no-namespace': 'error',
         '@typescript-eslint/no-misused-promises': ['error', {checksVoidReturn: false}],
         '@typescript-eslint/no-require-imports': 'off',
+        '@typescript-eslint/no-unsafe-return': 'off',
         '@typescript-eslint/no-unused-vars': [
             'warn',
             {
@@ -86,7 +88,11 @@ module.exports = {
             }
         ],
         '@typescript-eslint/no-use-before-define': 'off',
+        '@typescript-eslint/no-unsafe-assignment': 'off',
+        '@typescript-eslint/no-unsafe-member-access': 'off',
         '@typescript-eslint/prefer-for-of': ['error'],
+        '@typescript-eslint/restrict-plus-operands': 'off',
+        '@typescript-eslint/restrict-template-expressions': 'off',
 
         // ENABLE TEMPORARILY: Used to check the whole code, but left disabled because we have
         // too many false positives which we don't want to disable individually

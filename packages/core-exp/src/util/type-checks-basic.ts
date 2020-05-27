@@ -5,6 +5,8 @@
  * @version 0.0.1
  */
 
+import {AnyFunction} from '@OneCoreTypes';
+
 /**
  * A module with functions that perform runtime type checks. There are very simple checks such
  * as `isString()`, there also are complex checks.
@@ -52,7 +54,7 @@ export function isNumber(thing: unknown): thing is number {
  * @param {*} thing
  * @returns {boolean}
  */
-export function isFunction(thing: unknown): thing is Function {
+export function isFunction(thing: unknown): thing is AnyFunction {
     return typeof thing === 'function';
 }
 
