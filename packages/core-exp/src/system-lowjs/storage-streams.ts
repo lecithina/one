@@ -118,7 +118,7 @@ export function createFileReadStream(
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
     encoding?: undefined | 'base64' | 'utf8'
-): SimpleReadStream<undefined | 'base64' | 'utf8'>;
+): SimpleReadStream;
 
 /**
  * @static
@@ -144,7 +144,7 @@ export function createFileReadStream(
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
     encoding?: undefined | 'base64' | 'utf8'
-): SimpleReadStream<undefined | 'base64' | 'utf8'> {
+): SimpleReadStream {
     if (hash === undefined) {
         throw createError('SST-CR1');
     }
@@ -195,7 +195,7 @@ export function createFileReadStream(
     };
 
     // No need to close the underlying platform stream since "autoClose" is true by default
-    stream.on('error', err => {
+    stream.on('error', (err: NodeJS.ErrnoException) => {
         if (err.code === 'ENOENT') {
             streamTracker.reject(
                 createError('SST-CR3', {name: 'FileNotFoundError', filename: hash})
@@ -229,9 +229,7 @@ export function createFileWriteStream(): SimpleWriteStream<undefined>;
 export function createFileWriteStream(encoding: undefined): SimpleWriteStream<undefined>;
 export function createFileWriteStream(encoding: 'base64'): SimpleWriteStream<'base64'>;
 export function createFileWriteStream(encoding: 'utf8'): SimpleWriteStream<'utf8'>;
-export function createFileWriteStream(
-    encoding?: undefined | 'base64' | 'utf8'
-): SimpleWriteStream<undefined | 'base64' | 'utf8'>;
+export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream;
 
 /**
  * This method should not be called directly except for through the Plan, which wraps it to

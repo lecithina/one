@@ -202,19 +202,19 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
         // SPECIAL TREATMENT for the last chunk of binary buffer chunks is the
         // reason for this if(), otherwise this would be a one-line statement
         if (encoding) {
-            stream.on('data', data => onDataEvents.dispatch(data));
+            stream.on('data', (data: string) => onDataEvents.dispatch(data as any));
         } else {
             // Our normalized simple stream API promises an ArrayBuffer object
             // https://nodejs.org/dist/latest-v8.x/docs/api/buffer.html#buffer_buf_buffer
-            stream.on('data', data => {
+            stream.on('data', (data: Buffer) => {
                 // The last chunk does not use the full buffer size. slice()
                 // creates a copy, that's why we only do this when necessary.
                 if (data.byteOffset !== 0 || data.length < data.buffer.byteLength) {
                     onDataEvents.dispatch(
-                        data.buffer.slice(data.byteOffset, data.byteOffset + data.length)
+                        data.buffer.slice(data.byteOffset, data.byteOffset + data.length) as any
                     );
                 } else {
-                    onDataEvents.dispatch(data.buffer);
+                    onDataEvents.dispatch(data.buffer as any);
                 }
             });
         }
@@ -223,7 +223,7 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
     };
 
     // No need to close the underlying platform stream since "autoClose" is true by default
-    stream.on('error', err => {
+    stream.on('error', (err: NodeJS.ErrnoException) => {
         if (err.code === 'ENOENT') {
             streamTracker.reject(
                 createError('SST-CR3', {name: 'FileNotFoundError', filename: hash})
