@@ -87,8 +87,7 @@ import {
     encrypt,
     encryptKey,
     getEncryptAllStorageFlag,
-    initEncryption,
-    setEncryptAllStorageFlag
+    initEncryption
 } from './storage-crypto';
 
 let database: null | IDBDatabase = null;
@@ -189,8 +188,6 @@ export function initStorage({
             throw createError('SB-INIT4', {nHashCharsForSubDirs});
         }
 
-        setEncryptAllStorageFlag(encryptStorage);
-
         // This initStorage() call is a re-initialization of the instance: First close the old
         // database. SUCCESS NOT GUARANTEED: The function returns right away, but the actual
         // closing is done in a separate thread and waits until any remaining transactions finish.
@@ -241,11 +238,11 @@ export function initStorage({
 
             if (wipeStorage) {
                 wipeStorageFn()
-                    .then(() => initEncryption(secretForStorageKey))
+                    .then(() => initEncryption(secretForStorageKey, encryptStorage))
                     .then(resolve)
                     .catch(reject);
             } else {
-                initEncryption(secretForStorageKey).then(resolve).catch(reject);
+                initEncryption(secretForStorageKey, encryptStorage).then(resolve).catch(reject);
             }
         };
     });

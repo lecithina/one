@@ -54,15 +54,6 @@ export function getEncryptAllStorageFlag(): boolean {
     return encryptAllStorage;
 }
 
-/**
- * @static
- * @param {boolean} value
- * @returns {undefined}
- */
-export function setEncryptAllStorageFlag(value: boolean): void {
-    encryptAllStorage = value;
-}
-
 // Because of encryption everything is stored as ArrayBuffer inside the IndexedDB. We need to
 // return the contents in the original form - strings or ArrayBuffer, so we add a flag to the
 // encrypted message to know how to handle the contents after decryption. Binary contents is
@@ -339,15 +330,18 @@ async function loadKeys(secret: string): Promise<KeysAndNonce> {
  * @private
  * @static
  * @param {string} secret
+ * @param {boolean} encryptStorage
  * @returns {Promise<undefined>}
  */
-export async function initEncryption(secret: string): Promise<void> {
+export async function initEncryption(secret: string, encryptStorage: boolean): Promise<void> {
     try {
         ({storageEncryptionKey, filenameEncryptionKey, filenameNonce} = await loadKeys(secret));
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw createError('SC-INIT1', err);
         }
+
+        encryptAllStorage = encryptStorage;
 
         ({storageEncryptionKey, filenameEncryptionKey, filenameNonce} = await createKeys(secret));
     }
