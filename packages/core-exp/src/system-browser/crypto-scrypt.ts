@@ -25,7 +25,6 @@ declare function scryptJs(
     callback?: (progress: number) => void
 ): Promise<Uint8Array>;
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-ignore
 // @ts-ignore
 // eslint-disable-next-line no-redeclare
 import {scrypt as scryptJs} from 'scrypt-js';

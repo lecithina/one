@@ -81,10 +81,18 @@ type CollectorFn = (
     itemprop: string,
     hash: SHA256Hash | SHA256IdHash,
     rule: RecipeRule,
-    obj: object
+    obj: AnyObject
 ) => void;
 
-import {BLOB, CLOB, OneObjectTypes, RecipeRule, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {
+    AnyObject,
+    BLOB,
+    CLOB,
+    OneObjectTypes,
+    RecipeRule,
+    SHA256Hash,
+    SHA256IdHash
+} from '@OneCoreTypes';
 import {getRecipe, resolveRuleInheritance} from '../object-recipes';
 
 /**

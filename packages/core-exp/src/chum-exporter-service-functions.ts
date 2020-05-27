@@ -80,7 +80,7 @@ export function createAuthenticateFn(
         // No need to check "passwordHash" because we compare it to the secret
         const personIdHash = ensureIdHash<Person>(data);
 
-        MessageBus.send('log', 'AUTHENTICATE: ' + personIdHash + ' with ' + String(secret));
+        MessageBus.send('log', `'AUTHENTICATE: ${personIdHash} with ${String(secret)}`);
 
         // The callback removes the authentication service and enables the services used for the
         // actual synchronization

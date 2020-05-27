@@ -6,12 +6,13 @@
  * @version 0.0.1
  */
 
+/* eslint-disable @typescript-eslint/no-unsafe-call */
+
 /**
  * @private
  * @module
  */
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-ignore
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
 

@@ -1,4 +1,6 @@
-/* eslint-disable no-console, arrow-parens, no-await-in-loop, @typescript-eslint/no-var-requires,@typescript-eslint/ban-ts-ignore,@typescript-eslint/no-non-null-assertion */
+/* eslint-disable no-console, arrow-parens, no-await-in-loop,
+ @typescript-eslint/no-var-requires,@typescript-eslint/no-non-null-assertion,
+ @typescript-eslint/no-unsafe-return,@typescript-eslint/ban-ts-comment */
 
 import {
     BLOB,
@@ -75,7 +77,7 @@ function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
 
 describe('Storage base test', () => {
     before(() => StorageTestInit.init());
-    // after(() => StorageTestInit.deleteTestDB());
+    after(() => StorageTestInit.deleteTestDB());
 
     it('should create FIRST-RUN bootstrap files', async () => {
         const ownerId: PersonId = {

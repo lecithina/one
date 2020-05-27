@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/class-name-casing */
-
 declare module '@OneCoreTypes' {
     export interface PlanResultTypes {
         '@module/CreateObjGraphIteratorTestObjs': {
@@ -147,7 +145,7 @@ declare module '@OneCoreTypes' {
         string?: string[];
         boolean?: boolean[];
         number?: number[];
-        object?: object;
+        object?: AnyObject;
         Map?: Array<Map<any, any>>;
         Set?: Array<Set<any>>;
     }

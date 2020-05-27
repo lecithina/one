@@ -6,6 +6,8 @@
  * @version 0.0.1
  */
 
+/* eslint-disable @typescript-eslint/no-unsafe-call */
+
 /**
  * @private
  * @module
@@ -23,7 +25,7 @@
  */
 
 import {CLOB, HashTypes, Instance, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
-// eslint-disable-next-line @typescript-eslint/ban-ts-ignore
+
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
 

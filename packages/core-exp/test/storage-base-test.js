@@ -51,6 +51,7 @@ function areArrayBuffersEqual(buf1, buf2) {
 
 describe('Storage base test', () => {
   before(() => StorageTestInit.init());
+  after(() => StorageTestInit.deleteTestDB());
   it('should create FIRST-RUN bootstrap files', async () => {
     const ownerId = {
       type: 'Person',

@@ -1,4 +1,5 @@
-/* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens, @typescript-eslint/no-var-requires */
+/* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens,
+   @typescript-eslint/no-var-requires, @typescript-eslint/no-unsafe-call */
 
 /*
  * If you want to adjust the directory you will have to do it here and in chumSyncTestBob
@@ -63,7 +64,7 @@ describe('ChumSync Alice tests', () => {
     let aliceIdRef: SHA256IdHash<Person>;
     // let instance;
 
-    const requests: Map<number, [Function, Function]> = new Map();
+    const requests: Map<number, [AnyFunction, AnyFunction]> = new Map();
     let requestId = 0;
 
     function sendToBob(type: string, data?: any): any {

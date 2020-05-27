@@ -4,6 +4,8 @@ var _child_process = require("child_process");
 
 var _chumSync = require("../lib/chum-sync");
 
+var _instance = require("../lib/instance");
+
 var _logger = require("../lib/logger");
 
 var _messageBus = require("../lib/message-bus");
@@ -27,8 +29,6 @@ var _typeChecksBasic = require("../lib/util/type-checks-basic");
 var _chumSyncCommon = require("./_chum-sync-common");
 
 var _helpers = require("./_helpers");
-
-var _instance = require("../lib/instance");
 
 const FAKE_STORAGE_WRITE_API = {
   storeUnversionedObject: _storageUnversionedObjects.storeUnversionedObject,

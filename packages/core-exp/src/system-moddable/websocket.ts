@@ -5,13 +5,14 @@
  * @version 0.0.1
  */
 
+/* eslint-disable @typescript-eslint/no-unsafe-call */
+
 /**
  * @private
  * @module
  */
 
 // A moddable.com import
-// eslint-disable-next-line @typescript-eslint/ban-ts-ignore
 // @ts-ignore
 import {Client} from 'websocket';
 

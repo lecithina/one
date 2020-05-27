@@ -5,6 +5,8 @@
  * @version 0.0.1
  */
 
+/* eslint-disable @typescript-eslint/no-unsafe-call */
+
 /**
  * @private
  * @module
@@ -12,10 +14,8 @@
 
 import {CLOB, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-ignore
 // @ts-ignore
 import {Digest} from 'crypt';
-// eslint-disable-next-line @typescript-eslint/ban-ts-ignore
 // @ts-ignore
 import Hex from 'hex';
 

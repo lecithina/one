@@ -1,4 +1,5 @@
 import {
+    AnyFunction,
     AuthenticatedContact,
     Chum,
     Instance,
@@ -8,19 +9,19 @@ import {
 } from '@OneCoreTypes';
 import {expect} from 'chai';
 import {ChildProcess, fork} from 'child_process';
-import {createMessageBus} from '../lib/message-bus';
-import {createCommunicationManager} from '../lib/communication-manager';
-import {initInstance, closeInstance, getInstanceIdHash} from '../lib/instance';
-import {createSingleObjectThroughImpurePlan, createManyObjectsThroughPurePlan} from '../lib/plan';
-import {isObject} from '../lib/util/type-checks-basic';
-import {authenticateOwner, loadInstanceKeys} from '../lib/instance-crypto';
 import {ChumSyncOptions} from '../lib/chum-sync';
+import {createCommunicationManager} from '../lib/communication-manager';
+import {closeInstance, getInstanceIdHash, initInstance} from '../lib/instance';
+import {authenticateOwner, loadInstanceKeys} from '../lib/instance-crypto';
+import * as Logger from '../lib/logger';
+import {createMessageBus} from '../lib/message-bus';
+import {createManyObjectsThroughPurePlan, createSingleObjectThroughImpurePlan} from '../lib/plan';
 import {SET_ACCESS_MODE} from '../lib/storage';
+import * as CommunicationServer from '../lib/tools/communication-server';
 import {calculateIdHashOfObj} from '../lib/util/object';
+import {isObject} from '../lib/util/type-checks-basic';
 import {createObj} from './_chum-sync-common';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
-import * as CommunicationServer from '../lib/tools/communication-server';
-import * as Logger from '../lib/logger';
 import {deleteTestDB} from './_helpers';
 
 Logger.start({includeInstanceName: true});
@@ -30,7 +31,7 @@ const MessageBus = createMessageBus('communication-manager-alice-dummy-instance-
 describe('Establish a connection between Alice and Bob using and start chums.', () => {
     let BobsProcess: ChildProcess;
 
-    const requests: Map<number, [Function, Function]> = new Map();
+    const requests: Map<number, [AnyFunction, AnyFunction]> = new Map();
     let requestId = 0;
 
     let authenticatedContact: AuthenticatedContact;

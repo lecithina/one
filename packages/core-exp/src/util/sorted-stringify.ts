@@ -5,11 +5,13 @@
  * @version 0.0.1
  */
 
+/* eslint-disable @typescript-eslint/no-unsafe-call */
+
 /**
  * @module
  */
 
-import {AnyObject} from '@OneCoreTypes';
+import {AnyFunction, AnyObject} from '@OneCoreTypes';
 import {createError} from '../errors';
 import {getObjTypeName, isFunction, isObject, isString, isSymbol} from './type-checks-basic';
 
@@ -243,7 +245,7 @@ function actualStringify(
             return 'null';
 
         case 'Function':
-            return '[FUNCTION]' + (obj as Function).toString();
+            return '[FUNCTION]' + (obj as AnyFunction).toString();
 
         // case 'Function':
         case 'Promise':
@@ -252,8 +254,8 @@ function actualStringify(
             if (convertUnconvertibles) {
                 return `"$$${objName.toUpperCase()}$$"`;
             } else {
-                // Error message parameter: We cannot pass the entire object - createError() will call
-                // sortedStringify and cause a loop
+                // Error message parameter: We cannot pass the entire object - createError() will
+                // call sortedStringify and cause a loop
                 throw createError('USS-STR4', {obj: objName});
             }
         }

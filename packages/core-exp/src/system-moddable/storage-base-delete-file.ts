@@ -5,7 +5,7 @@
  * @version 0.0.1
  */
 
-/* eslint-disable @typescript-eslint/require-await */
+/* eslint-disable @typescript-eslint/require-await, @typescript-eslint/no-unsafe-call */
 
 /**
  * ONE does not normally delete anything from its storage. Plan rollbacks, "garbage collection"
@@ -28,7 +28,6 @@
  * still is better than none at all.
  */
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-ignore
 // @ts-ignore
 import {File} from 'file';
 import {StorageDirTypes} from '../storage-base-common';

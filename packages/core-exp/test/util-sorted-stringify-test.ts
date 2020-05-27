@@ -1,4 +1,4 @@
-/* eslint-disable require-jsdoc, no-sparse-arrays, @typescript-eslint/no-var-requires,quotes,@typescript-eslint/ban-ts-ignore */
+/* eslint-disable require-jsdoc, no-sparse-arrays, @typescript-eslint/no-var-requires,quotes */
 
 import {AnyObject} from '@OneCoreTypes';
 
@@ -397,7 +397,7 @@ describe('Sorted-stringify tests', () => {
                 this.last = last;
             }
 
-            toJSON(): object {
+            toJSON(): AnyObject {
                 return {
                     fullName: `${this.first} ${this.last}`
                 };

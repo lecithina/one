@@ -1,14 +1,14 @@
 /* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens, @typescript-eslint/no-var-requires */
-import {AuthenticatedContact, Instance, Person, SHA256IdHash} from '@OneCoreTypes';
-import {ChildProcess, fork} from 'child_process';
-import * as Logger from '../lib/logger';
-import {closeInstance, initInstance, getInstanceIdHash} from '../lib/instance';
-import {createCommunicationManager} from '../lib/communication-manager';
+import {AnyFunction, AuthenticatedContact, Instance, Person, SHA256IdHash} from '@OneCoreTypes';
 import {expect} from 'chai';
+import {ChildProcess, fork} from 'child_process';
+import {createCommunicationManager} from '../lib/communication-manager';
+import {closeInstance, getInstanceIdHash, initInstance} from '../lib/instance';
+import * as Logger from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
-import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
-import {isObject} from '../lib/util/type-checks-basic';
 import * as CommunicationServer from '../lib/tools/communication-server';
+import {isObject} from '../lib/util/type-checks-basic';
+import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {deleteTestDB} from './_helpers';
 
 Logger.start({includeInstanceName: true});
@@ -18,7 +18,7 @@ const MessageBus = createMessageBus('communication-manager-alice-test');
 describe('Establish a connection between Alice and Bob using web sockets.', () => {
     let BobsProcess: ChildProcess;
 
-    const requests: Map<number, [Function, Function]> = new Map();
+    const requests: Map<number, [AnyFunction, AnyFunction]> = new Map();
     let requestId = 0;
 
     let authenticatedContact: AuthenticatedContact;
@@ -89,7 +89,8 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
             FUNCTION.generateFirstPairingInformation
         );
 
-        // exchange public key information so that bob's public key will be the remote public key
+        // exchange public key information so that bob's public key will be the remote public
+        // key
         const bobPubKey = generatedPairingInformation.publicKeyLocal;
         generatedPairingInformation.publicKeyLocal = generatedPairingInformation.publicKeyRemote;
         generatedPairingInformation.publicKeyRemote = bobPubKey;

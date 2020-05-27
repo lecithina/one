@@ -5,6 +5,8 @@
  * @version 0.0.1
  */
 
+/* eslint-disable @typescript-eslint/no-unsafe-call */
+
 /**
  * An implementation of a clone function for Javascript objects.
  * This utility module can be used by anyone, there is nothing specific to ONE in it apart from
@@ -13,6 +15,7 @@
  * @module
  */
 
+import {AnyObject} from '@OneCoreTypes';
 import {isObject} from './type-checks-basic';
 
 /**
@@ -72,7 +75,7 @@ function cloneFunc<O extends any>(obj: O, seenObjects: Map<any, O>): O {
     // object previously created as clone for the given original.
     seenObjects.set(obj, objectClone);
 
-    for (const prop of Reflect.ownKeys((obj as unknown) as object)) {
+    for (const prop of Reflect.ownKeys((obj as unknown) as AnyObject)) {
         objectClone[prop] = isObject(obj[prop]) ? cloneFunc(obj[prop], seenObjects) : obj[prop];
     }
 

@@ -1,4 +1,4 @@
-/* eslint-disable no-await-in-loop, @typescript-eslint/no-var-requires,@typescript-eslint/ban-ts-ignore */
+/* eslint-disable no-await-in-loop, @typescript-eslint/no-var-requires */
 
 import {
     OneTest$Email,

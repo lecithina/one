@@ -1,15 +1,16 @@
-/* eslint-disable no-console, arrow-parens, no-await-in-loop */
+/* eslint-disable no-console, arrow-parens, no-await-in-loop, @typescript-eslint/no-unsafe-call */
 
 /*
  * If you want to adjust the directory you will have to do it here and in chumSyncTestBob
  * Conf.NAME.initialDataObj.directory
  */
 
-import {AnyObject, Chum, Plan, SHA256Hash} from '@OneCoreTypes';
+import {AnyFunction, AnyObject, Chum, Plan, SHA256Hash} from '@OneCoreTypes';
 
 import {ChildProcess, fork} from 'child_process';
 
 import {ChumSyncOptions, createObjects as performCumSync} from '../lib/chum-sync';
+import {closeInstance} from '../lib/instance';
 import {start as startLogger} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
 import {
@@ -27,7 +28,6 @@ import {calculateIdHashOfObj} from '../lib/util/object';
 import {isObject} from '../lib/util/type-checks-basic';
 import {CONFIGURATION, FUNCTION} from './_chum-sync-common';
 import {init, objWithNumberValuesToReadableStr} from './_helpers';
-import {closeInstance} from '../lib/instance';
 
 const FAKE_STORAGE_WRITE_API = {
     storeUnversionedObject,
@@ -53,7 +53,7 @@ let bobsProcess: ChildProcess;
 let reportInterval: undefined | NodeJS.Timeout;
 
 // For requests sent to Bob
-const requests: Map<number, [Function, Function]> = new Map();
+const requests: Map<number, [AnyFunction, AnyFunction]> = new Map();
 let requestId = 0;
 
 function sendToBob(type: string, data?: any): any {

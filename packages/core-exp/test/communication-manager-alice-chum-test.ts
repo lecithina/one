@@ -1,4 +1,11 @@
-import {Chum, Instance, Person, SHA256IdHash, VersionedObjectResult} from '@OneCoreTypes';
+import {
+    Chum,
+    Instance,
+    Person,
+    SHA256IdHash,
+    VersionedObjectResult,
+    AnyFunction
+} from '@OneCoreTypes';
 import {expect} from 'chai';
 import {ChildProcess, fork} from 'child_process';
 import {createMessageBus} from '../lib/message-bus';
@@ -22,7 +29,7 @@ const MessageBus = createMessageBus('communication-manager-alice-chum-test');
 describe('Establish a connection between Alice and Bob using and start chums.', () => {
     let BobsProcess: ChildProcess;
 
-    const requests: Map<number, [Function, Function]> = new Map();
+    const requests: Map<number, [AnyFunction, AnyFunction]> = new Map();
     let requestId = 0;
 
     let instanceIdHash: SHA256IdHash<Instance>;

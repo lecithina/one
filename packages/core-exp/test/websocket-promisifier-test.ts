@@ -1,4 +1,5 @@
-/* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires,@typescript-eslint/explicit-function-return-type */
+/* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires,
+  @typescript-eslint/explicit-function-return-type,@typescript-eslint/no-unsafe-call */
 
 /*******************************************************************
  *
