@@ -7,14 +7,14 @@
  */
 
 import {AnyObject, Instance, Module, OneObjectTypeNames, SHA256Hash} from '@OneCoreTypes';
-import {closeInstance, initInstance} from '../lib/instance';
+import {initInstance} from '../lib/instance';
 import {
     createSingleObjectThroughPurePlan,
     VERSION_UPDATES,
     VersionedObjectResult
 } from '../lib/storage';
 import * as StorageBase from '../lib/system/storage-base';
-import {retry} from '../lib/util/promise';
+import {deleteDatabase} from '../lib/system/storage-base-delete-db';
 import {getObjTypeName, isNumber} from '../lib/util/type-checks-basic';
 import * as TestTypes from './_register-types';
 
@@ -28,113 +28,6 @@ const isBrowser =
     (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
 
 const defaultDbName = 'testDb';
-
-function deleteBrowserDb(dbKey: string = defaultDbName): Promise<void> {
-    return new Promise((resolve, reject) => {
-        closeInstance();
-
-        let database = null;
-
-        try {
-            database = (StorageBase as AnyObject).getDbInstance();
-        } catch (ignore) {
-            // ignore
-        }
-
-        // After tests the database still is open and must be closed. Before tests the value
-        // is "null".
-        if (database !== null) {
-            database.close();
-        }
-
-        const request = indexedDB.deleteDatabase(dbKey);
-
-        request.onerror = event => {
-            reject(event);
-        };
-
-        request.onsuccess = _event => {
-            resolve();
-        };
-    });
-}
-
-function deleteNodeJsDb(folder: string = defaultDbName): Promise<void> {
-    // The require is inside the function so that it is not executed unless the function is
-    // executed. This way the file works in non-node.js environments too.
-    // THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
-    // those modules when it looks for imported modules with static parsing.
-    const nodeModules = ['fs', 'path'] as any[];
-    const fs = require(nodeModules.shift());
-    const path = require(nodeModules.shift());
-
-    function deleteFile(dir: string, file: string): Promise<void> {
-        return new Promise((resolve, reject) => {
-            const filePath = path.join(dir, file);
-
-            fs.lstat(filePath, (err: NodeJS.ErrnoException, stats: AnyObject) => {
-                if (err) {
-                    return reject(err);
-                }
-
-                if (stats.isDirectory()) {
-                    resolve(deleteDirectory(filePath));
-                } else {
-                    fs.unlink(filePath, (err2: NodeJS.ErrnoException) => {
-                        if (err2) {
-                            return reject(err2);
-                        }
-                        resolve();
-                    });
-                }
-            });
-        });
-    }
-
-    function deleteDirectory(dir: string): Promise<void> {
-        return new Promise((resolve, reject) => {
-            fs.readdir(dir, (err: NodeJS.ErrnoException, files: string[]) => {
-                if (err && err.code === 'ENOENT') {
-                    return resolve();
-                } else if (err) {
-                    return reject(err);
-                }
-
-                Promise.all(files.map(file => deleteFile(dir, file)))
-                    .then(() => {
-                        fs.rmdir(dir, (err2: NodeJS.ErrnoException) => {
-                            if (err2) {
-                                return reject(err2);
-                            }
-
-                            resolve();
-                        });
-                    })
-                    // Catches deleteFile() errors only, rmdir() rejects/resolves into the outer
-                    // Promise of deleteDirectory()
-                    .catch(reject);
-            });
-        });
-    }
-
-    const dir = folder.includes('test') ? folder : path.join('test', folder);
-
-    closeInstance();
-
-    return retry(
-        () =>
-            deleteDirectory(dir).catch((err: NodeJS.ErrnoException) => {
-                if (err.code !== 'ENOENT') {
-                    throw err;
-                }
-            }),
-        {
-            delay: 250
-        }
-    );
-}
-
-export const deleteTestDB = isBrowser ? deleteBrowserDb : deleteNodeJsDb;
 
 /**
  * @param {string} name
@@ -170,6 +63,14 @@ export interface StorageHelpersInitOpts {
 }
 
 /**
+ * @param {string} [name]
+ * @returns {Promise<void>}
+ */
+export async function deleteTestDB(name: string = defaultDbName): Promise<void> {
+    return await deleteDatabase(name);
+}
+
+/**
  * @param {object} [options={}]
  * @param {string} [options.email]
  * @param {string} [options.secret]
@@ -196,7 +97,7 @@ export async function init({
     ]
 }: StorageHelpersInitOpts = {}): Promise<Instance> {
     if (deleteDb) {
-        await module.exports.deleteTestDB(dbKey);
+        await deleteDatabase(dbKey);
     }
 
     const instanceObj = await initInstance({

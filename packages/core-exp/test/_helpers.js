@@ -4,11 +4,11 @@ Object.defineProperty(exports, "__esModule", {
   value: true
 });
 exports.createCodeModule = createCodeModule;
+exports.deleteTestDB = deleteTestDB;
 exports.init = init;
 exports.getAllFileHashesOfType = getAllFileHashesOfType;
 exports.humanReadablyByteCount = humanReadablyByteCount;
 exports.objWithNumberValuesToReadableStr = objWithNumberValuesToReadableStr;
-exports.deleteTestDB = void 0;
 
 var _instance = require("../lib/instance");
 
@@ -16,7 +16,7 @@ var _storage = require("../lib/storage");
 
 var StorageBase = require("../lib/system/storage-base");
 
-var _promise = require("../lib/util/promise");
+var _storageBaseDeleteDb = require("../lib/system/storage-base-delete-db");
 
 var _typeChecksBasic = require("../lib/util/type-checks-basic");
 
@@ -24,97 +24,6 @@ var TestTypes = require("./_register-types");
 
 const isBrowser = typeof window !== 'undefined' && (0, _typeChecksBasic.getObjTypeName)(window) === 'Window' || typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
 const defaultDbName = 'testDb';
-
-function deleteBrowserDb(dbKey = defaultDbName) {
-  return new Promise((resolve, reject) => {
-    (0, _instance.closeInstance)();
-    let database = null;
-
-    try {
-      database = StorageBase.getDbInstance();
-    } catch (ignore) {}
-
-    if (database !== null) {
-      database.close();
-    }
-
-    const request = indexedDB.deleteDatabase(dbKey);
-
-    request.onerror = event => {
-      reject(event);
-    };
-
-    request.onsuccess = _event => {
-      resolve();
-    };
-  });
-}
-
-function deleteNodeJsDb(folder = defaultDbName) {
-  const nodeModules = ['fs', 'path'];
-
-  const fs = require(nodeModules.shift());
-
-  const path = require(nodeModules.shift());
-
-  function deleteFile(dir, file) {
-    return new Promise((resolve, reject) => {
-      const filePath = path.join(dir, file);
-      fs.lstat(filePath, (err, stats) => {
-        if (err) {
-          return reject(err);
-        }
-
-        if (stats.isDirectory()) {
-          resolve(deleteDirectory(filePath));
-        } else {
-          fs.unlink(filePath, err2 => {
-            if (err2) {
-              return reject(err2);
-            }
-
-            resolve();
-          });
-        }
-      });
-    });
-  }
-
-  function deleteDirectory(dir) {
-    return new Promise((resolve, reject) => {
-      fs.readdir(dir, (err, files) => {
-        if (err && err.code === 'ENOENT') {
-          return resolve();
-        } else if (err) {
-          return reject(err);
-        }
-
-        Promise.all(files.map(file => deleteFile(dir, file))).then(() => {
-          fs.rmdir(dir, err2 => {
-            if (err2) {
-              return reject(err2);
-            }
-
-            resolve();
-          });
-        }).catch(reject);
-      });
-    });
-  }
-
-  const dir = folder.includes('test') ? folder : path.join('test', folder);
-  (0, _instance.closeInstance)();
-  return (0, _promise.retry)(() => deleteDirectory(dir).catch(err => {
-    if (err.code !== 'ENOENT') {
-      throw err;
-    }
-  }), {
-    delay: 250
-  });
-}
-
-const deleteTestDB = isBrowser ? deleteBrowserDb : deleteNodeJsDb;
-exports.deleteTestDB = deleteTestDB;
 
 function createCodeModule(name, code) {
   return (0, _storage.createSingleObjectThroughPurePlan)({
@@ -129,6 +38,10 @@ function createCodeModule(name, code) {
   });
 }
 
+async function deleteTestDB(name = defaultDbName) {
+  return await (0, _storageBaseDeleteDb.deleteDatabase)(name);
+}
+
 async function init({
   email = 'test@test.com',
   secret = 'SECRET PASSWORD',
@@ -140,7 +53,7 @@ async function init({
   initiallyEnabledReverseMapTypes = [['OneTest$Email', null], ['OneTest$ReferenceTest', null], ['Plan', null]]
 } = {}) {
   if (deleteDb) {
-    await module.exports.deleteTestDB(dbKey);
+    await (0, _storageBaseDeleteDb.deleteDatabase)(dbKey);
   }
 
   const instanceObj = await (0, _instance.initInstance)({

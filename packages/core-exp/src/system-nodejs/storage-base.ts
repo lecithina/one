@@ -45,19 +45,7 @@ import {flat} from '../util/function';
 import {getTypeFromMicrodata} from '../util/object';
 import {createCryptoHash} from './crypto-helpers';
 
-const {
-    access,
-    appendFile,
-    chmod,
-    lstat,
-    mkdir,
-    open,
-    readFile,
-    readdir,
-    rmdir,
-    unlink,
-    writeFile
-} = promises;
+const {access, appendFile, chmod, mkdir, open, readFile, readdir, rmdir, writeFile} = promises;
 
 /**
  * Points to the sub-directories used to store data. The initStorage() method sets the concrete
@@ -114,42 +102,6 @@ export function getStorageDirForFileType(type: StorageDirTypes): string {
     }
 
     return STORAGE_DIR[type];
-}
-
-/**
- * @private
- * @param {string} dir
- * @param {string} file
- * @returns {Promise<undefined>}
- */
-async function deleteFile(dir: string, file: string): Promise<void> {
-    const filePath = join(dir, file);
-    const stats = await lstat(filePath);
-
-    if (stats.isDirectory()) {
-        return deleteDirectory(filePath);
-    } else {
-        return unlink(filePath);
-    }
-}
-
-/**
- * @private
- * @param {string} dir
- * @returns {Promise<undefined>}
- */
-async function deleteDirectory(dir: string): Promise<void> {
-    await readdir(dir)
-        .then(files => Promise.all(files.map(file => deleteFile(dir, file))))
-        .then(() => rmdir(dir))
-        .catch((err: NodeJS.ErrnoException) => {
-            if (err.code === 'ENOENT') {
-                // Nothing to remove? That's okay!
-                return;
-            } else {
-                throw createError('SB-WIPE', err);
-            }
-        });
 }
 
 /**
@@ -307,7 +259,7 @@ export async function initStorage({
     const instanceExists = await fileExists(instanceDir);
 
     if (instanceExists && wipeStorage) {
-        await deleteDirectory(instanceDir);
+        await rmdir(instanceDir, {recursive: true, maxRetries: 3});
     }
 
     if (!instanceExists || wipeStorage) {
