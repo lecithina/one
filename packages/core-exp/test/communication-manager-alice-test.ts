@@ -111,6 +111,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
 
         const websocketPromisifier = communicationManager.getWebSocketPromisifier();
         const message = await communicationManager.consumeReceivedMessage();
+        MessageBus.send('log', 'Received message:' + message);
 
         communicationManager.closeConnection();
         expect(connectResponse[1]).to.not.be.an('undefined');
@@ -135,6 +136,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
 
         const websocketPromisifier = communicationManager.getWebSocketPromisifier();
         const message = await communicationManager.consumeReceivedMessage();
+        MessageBus.send('log', 'Received message:' + message);
 
         communicationManager.closeConnection();
         expect(message).to.be.equal('"Hello world!"');
@@ -176,6 +178,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
 
         const websocketPromisifier = communicationManager.getWebSocketPromisifier();
         const message = await communicationManager.consumeReceivedMessage();
+        MessageBus.send('log', 'Received message:' + message);
 
         communicationManager.closeConnection();
         expect(connectResponse[1]).to.not.be.an('undefined');
@@ -198,9 +201,10 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
 
         const websocketPromisifier = communicationManager.getWebSocketPromisifier();
         const message = await communicationManager.consumeReceivedMessage();
+        MessageBus.send('log', 'Received message:' + message);
 
         communicationManager.closeConnection();
-        expect(message).to.be.equal('Hello world!');
+        expect(message).to.be.equal('"Hello world!"');
         expect(websocketPromisifier.localPersonIdHash).to.be.equal(ownerIdHash);
         expect(websocketPromisifier.remotePersonIdHash).to.be.equal(
             authenticatedContact.personIdHash

@@ -92,7 +92,7 @@ async function connectForTakeOver(): Promise<void> {
         false
     );
 
-    await takeOverCommunicationManager.sendEncryptedMessage('Hello world!', true, false);
+    await takeOverCommunicationManager.sendEncryptedMessage('Hello world!', true, true);
 }
 
 /**
@@ -118,7 +118,7 @@ async function connectNextTimeTakeOver(): Promise<void> {
         authenticatedContact
     );
 
-    await takeOverNextCommunicationManager.sendEncryptedMessage('Hello world!', false, false);
+    await takeOverNextCommunicationManager.sendEncryptedMessage('Hello world!', true, true);
 }
 
 /**
