@@ -17,6 +17,7 @@ import {
     decryptSecretKey,
     decryptWithSymmetricKey,
     encryptWithSymmetricKey,
+    overwritePersonKeys,
     stringToUint8Array,
     Uint8ArrayToString
 } from './instance-crypto';
@@ -644,6 +645,9 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
             writePrivateKey(secret, privateKey, `${personKeys.hash}.owner.encrypt`),
             writePrivateKey(secret, privateSignKey, `${personKeys.hash}.owner.sign`)
         ]);
+
+        authenticatedContact.personIdHash = pubKeys.owner as SHA256IdHash<Person>;
+        await overwritePersonKeys(secret, authenticatedContact.personIdHash, instanceIdHash);
 
         personKeyPairsOverwrittenResolveFn();
 

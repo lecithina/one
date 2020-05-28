@@ -98,6 +98,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
 
     const websocketPromisifier = communicationManager.getWebSocketPromisifier();
     const message = await communicationManager.consumeReceivedMessage();
+    MessageBus.send('log', 'Received message:' + message);
     communicationManager.closeConnection();
     (0, _chai.expect)(connectResponse[1]).to.not.be.an('undefined');
     (0, _chai.expect)(message).to.be.equal('"Hello world!"');
@@ -110,6 +111,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
     await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectNextTime), communicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact)]);
     const websocketPromisifier = communicationManager.getWebSocketPromisifier();
     const message = await communicationManager.consumeReceivedMessage();
+    MessageBus.send('log', 'Received message:' + message);
     communicationManager.closeConnection();
     (0, _chai.expect)(message).to.be.equal('"Hello world!"');
     (0, _chai.expect)(websocketPromisifier.localPersonIdHash).to.be.equal(ownerIdHash);
@@ -131,6 +133,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
 
     const websocketPromisifier = communicationManager.getWebSocketPromisifier();
     const message = await communicationManager.consumeReceivedMessage();
+    MessageBus.send('log', 'Received message:' + message);
     communicationManager.closeConnection();
     (0, _chai.expect)(connectResponse[1]).to.not.be.an('undefined');
     (0, _chai.expect)(message).to.be.equal('"Hello world!"');
@@ -143,8 +146,9 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
     await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectNextTimeTakeOver), communicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact)]);
     const websocketPromisifier = communicationManager.getWebSocketPromisifier();
     const message = await communicationManager.consumeReceivedMessage();
+    MessageBus.send('log', 'Received message:' + message);
     communicationManager.closeConnection();
-    (0, _chai.expect)(message).to.be.equal('Hello world!');
+    (0, _chai.expect)(message).to.be.equal('"Hello world!"');
     (0, _chai.expect)(websocketPromisifier.localPersonIdHash).to.be.equal(ownerIdHash);
     (0, _chai.expect)(websocketPromisifier.remotePersonIdHash).to.be.equal(authenticatedContact.personIdHash);
   });

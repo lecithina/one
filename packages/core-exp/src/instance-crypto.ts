@@ -215,6 +215,51 @@ export async function loadInstanceKeys(
 }
 
 /**
+ * Takes the latest Keys object for the given user and overwrites the existing keys with the new
+ * pair.
+ * @static
+ * @async
+ * @param {string} secret - The secret used to encrypt the secret encryption as well as the
+ * secret signature keys of the owner to be able to decrypt those files
+ * @param {SHA256IdHash<Person>} owner - The ID of the owner of the instance
+ * @param {SHA256IdHash<Instance>} instance - The ID of the instance
+ * @returns {Promise<void>}
+ */
+export async function overwritePersonKeys(
+    secret: string,
+    owner: SHA256IdHash<Person>,
+    instance: SHA256IdHash<Instance>
+): Promise<void> {
+    const thisInstanceKeys = instanceKeys.get(instance);
+
+    if (thisInstanceKeys === undefined) {
+        throw createError('IN-KEYS-OW');
+    }
+
+    const personKeyLink = await getAllValues(owner, true, 'Keys');
+    const pubKeys = await getObjectWithType(personKeyLink[0].toHash, 'Keys');
+
+    thisInstanceKeys.publicEncryptionKey = toByteArray(pubKeys.publicKey);
+
+    if (pubKeys.publicSignKey) {
+        thisInstanceKeys.publicSignKey = toByteArray(pubKeys.publicSignKey);
+    }
+
+    [thisInstanceKeys.secretEncryptionKey, thisInstanceKeys.secretSignKey] = await Promise.all([
+        decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1].toHash}.owner.encrypt`),
+        decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1].toHash}.owner.sign`)
+    ]);
+
+    if (thisInstanceKeys.secretEncryptionKey === null || thisInstanceKeys.secretSignKey === null) {
+        throw createError('IN-AUTH3', {owner});
+    }
+
+    instanceKeys.set(instance, thisInstanceKeys);
+
+    MessageBus.send('log', `Instance owner ${owner} keys successfully overwritten`);
+}
+
+/**
  * @param {Uint8Array} receiverPublicKey
  * @param {string} messageUint8
  * @param {Uint8Array} senderPrivateKey

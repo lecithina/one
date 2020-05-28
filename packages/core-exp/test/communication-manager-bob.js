@@ -68,7 +68,7 @@ async function connectFirstTime() {
 
 async function connectForTakeOver() {
   await takeOverCommunicationManager.connectFirstTime(_communication_manager_common.CONFIGURATION.commServerUrl, generatedPairingInformation, false);
-  await takeOverCommunicationManager.sendEncryptedMessage('Hello world!', true, false);
+  await takeOverCommunicationManager.sendEncryptedMessage('Hello world!', true, true);
 }
 
 async function connectNextTime() {
@@ -78,7 +78,7 @@ async function connectNextTime() {
 
 async function connectNextTimeTakeOver() {
   await takeOverNextCommunicationManager.connectNextTime(_communication_manager_common.CONFIGURATION.commServerUrl, authenticatedContact);
-  await takeOverNextCommunicationManager.sendEncryptedMessage('Hello world!', false, false);
+  await takeOverNextCommunicationManager.sendEncryptedMessage('Hello world!', true, true);
 }
 
 async function closeAllConnections() {
