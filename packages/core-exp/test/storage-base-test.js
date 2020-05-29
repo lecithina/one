@@ -4,6 +4,8 @@ var _chai = require("chai");
 
 var _instance = require("../lib/instance");
 
+var StorageBase = require("../lib/system/storage-base");
+
 var _logger = require("../lib/logger");
 
 var ObjectRecipes = require("../lib/object-recipes");
@@ -13,8 +15,6 @@ var _objectToMicrodata = require("../lib/object-to-microdata");
 var _storage = require("../lib/storage");
 
 var CryptoHelpers = require("../lib/system/crypto-helpers");
-
-var StorageBase = require("../lib/system/storage-base");
 
 var _object = require("../lib/util/object");
 
@@ -680,6 +680,45 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
       const recipeObj = await (0, _storage.getObjectWithType)(refObj, 'Recipe');
       (0, _chai.expect)(ObjectRecipes.hasRecipe(recipeObj.name), 'Type not installed: ' + recipeObj.name).to.be.true;
     }
+  });
+  it('should create an instace, close it and try to re-open it', async () => {
+    (0, _instance.closeInstance)();
+    const instanceOptions = {
+      name: 'personA',
+      email: 'personA',
+      secret: 'personA'
+    };
+    const instance = await (0, _instance.initInstance)({
+      name: instanceOptions.name,
+      email: instanceOptions.email,
+      secret: instanceOptions.email,
+      ownerName: instanceOptions.name,
+      initialRecipes: [],
+      encryptStorage: true
+    });
+    console.log('New instance:', instance);
+    (0, _instance.closeInstance)();
+    const dbInstance = (0, StorageBase.getDbInstance)();
+    dbInstance.close();
+    const instanceIdHash = await (0, _object.calculateIdHashOfObj)({
+      type: 'Instance',
+      name: instanceOptions.name,
+      owner: await (0, _object.calculateIdHashOfObj)({
+        type: 'Person',
+        email: instanceOptions.email
+      })
+    });
+    await (0, StorageBase.initStorage)({
+      instanceIdHash,
+      wipeStorage: false,
+      encryptStorage: true,
+      name: 'data',
+      nHashCharsForSubDirs: 0,
+      secretForStorageKey: instanceOptions.secret
+    });
+    const existingInstance = await (0, _storage.getObjectByIdHash)(instanceIdHash);
+    console.log('Existing instance:', existingInstance);
+    (0, _chai.expect)(instance).to.deep.equal(existingInstance.obj);
   });
 
   const moduleCodeForPerfTestSingle = '"use strict;"\nmodule.exports.createObjects = ' + function test12(WriteStorage) {
