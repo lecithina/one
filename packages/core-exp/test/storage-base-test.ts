@@ -16,7 +16,9 @@ import {
 
 import {expect} from 'chai';
 
-import {closeInstance, registerRecipes} from '../lib/instance';
+import {closeInstance, registerRecipes, initInstance} from '../lib/instance';
+import {getDbInstance, initStorage} from '../lib/system/storage-base';
+
 // Load the logger module - it will listen on the MessageBus and log certain events
 import {start} from '../lib/logger';
 import * as ObjectRecipes from '../lib/object-recipes';
@@ -1039,6 +1041,49 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             expect(ObjectRecipes.hasRecipe(recipeObj.name), 'Type not installed: ' + recipeObj.name)
                 .to.be.true;
         }
+    });
+
+    it('should create an instance, close it and try to re-open it', async () => {
+        closeInstance();
+
+        const instanceOptions = {
+            name: 'personA',
+            email: 'personA',
+            secret: 'personA'
+        };
+
+        const instance = await initInstance({
+            name: instanceOptions.name,
+            email: instanceOptions.email,
+            secret: instanceOptions.email,
+            ownerName: instanceOptions.name,
+            initialRecipes: [],
+            encryptStorage: true
+        });
+
+        closeInstance();
+
+        const dbInstance = getDbInstance();
+        dbInstance.close();
+
+        const instanceIdHash = await calculateIdHashOfObj({
+            type: 'Instance',
+            name: instanceOptions.name,
+            owner: await calculateIdHashOfObj({type: 'Person', email: instanceOptions.email})
+        });
+
+        await initStorage({
+            instanceIdHash,
+            wipeStorage: false,
+            encryptStorage: true,
+            name: 'data',
+            nHashCharsForSubDirs: 0,
+            secretForStorageKey: instanceOptions.secret
+        });
+
+        const existingInstance = await getObjectByIdHash(instanceIdHash);
+
+        expect(instance).to.deep.equal(existingInstance.obj);
     });
 
     const moduleCodeForPerfTestSingle =
