@@ -296,13 +296,13 @@ describe('Sorted-stringify tests', () => {
       foo: Symbol.for('test')
     })).to.equal('{}');
   });
-  it('Should not stringify promises', () => {
+  it.skip('Should not stringify promises', () => {
     (0, _chai.expect)(() => (0, _sortedStringify.stringify)(new Promise((_resolve, _reject) => undefined))).to.throw(Error, 'USS-STR4: Promise, Function or Symbol are not allowed: Promise');
     (0, _chai.expect)(() => (0, _sortedStringify.stringify)({
       foo: new Promise((_resolve, _reject) => undefined)
     })).to.throw(Error, 'USS-STR4: Promise, Function or Symbol are not allowed: Promise');
   });
-  it('Should stringify promises and symbols', () => {
+  it.skip('Should stringify promises and symbols', () => {
     (0, _chai.expect)((0, _sortedStringify.stringifyWithCircles)(Symbol.for('test'))).to.equal('"$$SYMBOL$$"');
     (0, _chai.expect)((0, _sortedStringify.stringifyWithCircles)({
       foo: Symbol.for('test')
