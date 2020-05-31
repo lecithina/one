@@ -22,19 +22,22 @@ import {
 import {SimpleReadStream} from '../lib/storage-base-common';
 import * as StorageStreams from '../lib/system/storage-streams';
 import * as PromiseUtils from '../lib/util/promise';
-import {getObjTypeName} from '../lib/util/type-checks-basic';
 import {createWebsocketPromisifier, WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
 import {getInstanceIdHash} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
+import {platform} from '../lib/system/platform';
+import {PLATFORMS} from '../lib/platforms';
 
 // eslint-disable-next-line no-var
 declare var WorkerGlobalScope: any;
 
 // Just requiring the module starts the server at it's default values so that it can run as a
 // standalone script as well.
-const isBrowser =
-    (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
-    (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
+// const isBrowser =
+//     (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
+//     (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
+// @ts-ignore - To TS this will always be either true or false when it checks the values
+const isBrowser = platform === PLATFORMS.BROWSER;
 
 // THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
 // those modules when it looks for imported modules with static parsing. The comm.server has to

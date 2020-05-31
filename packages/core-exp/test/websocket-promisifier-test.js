@@ -10,15 +10,17 @@ var StorageStreams = require("../lib/system/storage-streams");
 
 var PromiseUtils = require("../lib/util/promise");
 
-var _typeChecksBasic = require("../lib/util/type-checks-basic");
-
 var _websocketPromisifier = require("../lib/websocket-promisifier");
 
 var _instance = require("../lib/instance");
 
 var StorageTestInit = require("./_helpers");
 
-const isBrowser = typeof window !== 'undefined' && (0, _typeChecksBasic.getObjTypeName)(window) === 'Window' || typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+var _platform = require("../lib/system/platform");
+
+var _platforms = require("../lib/platforms");
+
+const isBrowser = _platform.platform === _platforms.PLATFORMS.BROWSER;
 const commServerModule = '../lib/tools/communication-server.js';
 const CommunicationServer = isBrowser ? undefined : require(commServerModule);
 (0, _logger.start)({

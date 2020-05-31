@@ -15,17 +15,21 @@ import {
 } from '../lib/storage';
 import * as StorageBase from '../lib/system/storage-base';
 import {deleteDatabase} from '../lib/system/storage-base-delete-db';
-import {getObjTypeName, isNumber} from '../lib/util/type-checks-basic';
+import {isNumber} from '../lib/util/type-checks-basic';
 import * as TestTypes from './_register-types';
+import {platform} from '../lib/system/platform';
+import {PLATFORMS} from '../lib/platforms';
 
 // eslint-disable-next-line no-var
 declare var WorkerGlobalScope: any;
 
 // Just requiring the module starts the server at it's default values so that it can run as a
 // standalone script as well.
-const isBrowser =
-    (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
-    (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
+// const isBrowser =
+//     (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
+//     (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
+// @ts-ignore - To TS this will always be either true or false when it checks the values
+const isBrowser = platform === PLATFORMS.BROWSER;
 
 const defaultDbName = 'testDb';
 
