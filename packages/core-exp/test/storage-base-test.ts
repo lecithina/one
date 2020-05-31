@@ -17,7 +17,15 @@ import {
 import {expect} from 'chai';
 
 import {closeInstance, registerRecipes, initInstance} from '../lib/instance';
-import {getDbInstance, initStorage} from '../lib/system/storage-base';
+import {
+    getDbInstance,
+    getFileType,
+    initStorage,
+    listAllIdHashes,
+    listAllObjectHashes,
+    listAllReverseMapNames,
+    writeUTF8TextFile
+} from '../lib/system/storage-base';
 
 // Load the logger module - it will listen on the MessageBus and log certain events
 import {start} from '../lib/logger';
@@ -43,7 +51,6 @@ import {
 } from '../lib/storage';
 
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
-import * as StorageBase from '../lib/system/storage-base';
 import {calculateIdHashOfObj, calculateHashOfObj} from '../lib/util/object';
 import * as PromiseUtils from '../lib/util/promise';
 import {isHash} from '../lib/util/type-checks';
@@ -193,7 +200,7 @@ describe('Storage base test', () => {
         //     ].sort()
         // );
 
-        expect((await StorageBase.listAllIdHashes()).sort()).to.deep.equal(
+        expect((await listAllIdHashes()).sort()).to.deep.equal(
             [instanceIdHash, ownerResult.idHash].sort()
         );
     });
@@ -203,8 +210,8 @@ describe('Storage base test', () => {
     // ======================================================================================
 
     it('should detect file types of the startup files', async () => {
-        const files = await StorageBase.listAllObjectHashes();
-        const types = await Promise.all(files.map(StorageBase.getFileType));
+        const files = await listAllObjectHashes();
+        const types = await Promise.all(files.map(getFileType));
         expect(types.sort()).to.deep.equal(['Instance', 'Keys', 'Keys', 'Person', 'Plan']);
     });
 
@@ -472,7 +479,7 @@ describe('Storage base test', () => {
 
     it('should store system objects using fixed hash (INTERNAL API)', async () => {
         expect(
-            await StorageBase.writeUTF8TextFile(
+            await writeUTF8TextFile(
                 convertObjToMicrodata(finalPlanObj),
                 '1111111111111111111111111111111111111111111111111111111111111111'
             )
@@ -930,9 +937,9 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             await CryptoHelpers.createCryptoHash(moduleCodeForCrashingPlan)
         );
 
-        const filesBeforePlan = new Set(await StorageBase.listAllObjectHashes());
-        const versionMapsBeforePlan = new Set(await StorageBase.listAllIdHashes());
-        const reverseMapsBeforePlan = new Set(await StorageBase.listAllReverseMapNames());
+        const filesBeforePlan = new Set(await listAllObjectHashes());
+        const versionMapsBeforePlan = new Set(await listAllIdHashes());
+        const reverseMapsBeforePlan = new Set(await listAllReverseMapNames());
 
         // Creates
         // - 2 Person objects
@@ -948,9 +955,9 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         expect(failure.isError).to.equal(true);
         expect(failure.message).to.equal('CRASH');
 
-        const filesAfterPlan = new Set(await StorageBase.listAllObjectHashes());
-        const versionMapsAfterPlan = new Set(await StorageBase.listAllIdHashes());
-        const reverseMapsAfterPlan = new Set(await StorageBase.listAllReverseMapNames());
+        const filesAfterPlan = new Set(await listAllObjectHashes());
+        const versionMapsAfterPlan = new Set(await listAllIdHashes());
+        const reverseMapsAfterPlan = new Set(await listAllReverseMapNames());
 
         // Find the difference
         filesBeforePlan.forEach(file => filesAfterPlan.delete(file));
