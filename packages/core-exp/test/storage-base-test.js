@@ -4,7 +4,7 @@ var _chai = require("chai");
 
 var _instance = require("../lib/instance");
 
-var StorageBase = require("../lib/system/storage-base");
+var _storageBase = require("../lib/system/storage-base");
 
 var _logger = require("../lib/logger");
 
@@ -86,11 +86,11 @@ describe('Storage base test', () => {
       type: 'Person',
       email: 'test@test.com'
     });
-    (0, _chai.expect)((await StorageBase.listAllIdHashes()).sort()).to.deep.equal([instanceIdHash, ownerResult.idHash].sort());
+    (0, _chai.expect)((await (0, _storageBase.listAllIdHashes)()).sort()).to.deep.equal([instanceIdHash, ownerResult.idHash].sort());
   });
   it('should detect file types of the startup files', async () => {
-    const files = await StorageBase.listAllObjectHashes();
-    const types = await Promise.all(files.map(StorageBase.getFileType));
+    const files = await (0, _storageBase.listAllObjectHashes)();
+    const types = await Promise.all(files.map(_storageBase.getFileType));
     (0, _chai.expect)(types.sort()).to.deep.equal(['Instance', 'Keys', 'Keys', 'Person', 'Plan']);
   });
 
@@ -257,7 +257,7 @@ describe('Storage base test', () => {
     returns: ['2222222222222222222222222222222222222222222222222222222222222222']
   };
   it('should store system objects using fixed hash (INTERNAL API)', async () => {
-    (0, _chai.expect)(await StorageBase.writeUTF8TextFile((0, _objectToMicrodata.convertObjToMicrodata)(finalPlanObj), '1111111111111111111111111111111111111111111111111111111111111111')).to.deep.equal(_storage.CREATION_STATUS.NEW);
+    (0, _chai.expect)(await (0, _storageBase.writeUTF8TextFile)((0, _objectToMicrodata.convertObjToMicrodata)(finalPlanObj), '1111111111111111111111111111111111111111111111111111111111111111')).to.deep.equal(_storage.CREATION_STATUS.NEW);
   });
   it('should load the system objects using fixed hash (INTERNAL API)', async () => {
     (0, _chai.expect)(await (0, _storage.getObjectWithType)('1111111111111111111111111111111111111111111111111111111111111111', 'Plan')).to.deep.equal(finalPlanObj);
@@ -592,9 +592,9 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     (0, _chai.expect)(result.obj.name).to.equal('@module/StorageBaseTestCrashingPlan');
     (0, _chai.expect)(result.obj.requires.length).to.equal(0);
     (0, _chai.expect)(result.obj.code).to.equal(await CryptoHelpers.createCryptoHash(moduleCodeForCrashingPlan));
-    const filesBeforePlan = new Set(await StorageBase.listAllObjectHashes());
-    const versionMapsBeforePlan = new Set(await StorageBase.listAllIdHashes());
-    const reverseMapsBeforePlan = new Set(await StorageBase.listAllReverseMapNames());
+    const filesBeforePlan = new Set(await (0, _storageBase.listAllObjectHashes)());
+    const versionMapsBeforePlan = new Set(await (0, _storageBase.listAllIdHashes)());
+    const reverseMapsBeforePlan = new Set(await (0, _storageBase.listAllReverseMapNames)());
     const failure = await (0, _storage.createSingleObjectThroughPurePlan)({
       module: '@module/StorageBaseTestCrashingPlan',
       versionMapPolicy: {
@@ -609,9 +609,9 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     }));
     (0, _chai.expect)(failure.isError).to.equal(true);
     (0, _chai.expect)(failure.message).to.equal('CRASH');
-    const filesAfterPlan = new Set(await StorageBase.listAllObjectHashes());
-    const versionMapsAfterPlan = new Set(await StorageBase.listAllIdHashes());
-    const reverseMapsAfterPlan = new Set(await StorageBase.listAllReverseMapNames());
+    const filesAfterPlan = new Set(await (0, _storageBase.listAllObjectHashes)());
+    const versionMapsAfterPlan = new Set(await (0, _storageBase.listAllIdHashes)());
+    const reverseMapsAfterPlan = new Set(await (0, _storageBase.listAllReverseMapNames)());
     filesBeforePlan.forEach(file => filesAfterPlan.delete(file));
     versionMapsBeforePlan.forEach(file => versionMapsAfterPlan.delete(file));
     reverseMapsBeforePlan.forEach(file => reverseMapsAfterPlan.delete(file));
@@ -681,7 +681,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
       (0, _chai.expect)(ObjectRecipes.hasRecipe(recipeObj.name), 'Type not installed: ' + recipeObj.name).to.be.true;
     }
   });
-  it('should create an instace, close it and try to re-open it', async () => {
+  it('should create an instance, close it and try to re-open it', async () => {
     (0, _instance.closeInstance)();
     const instanceOptions = {
       name: 'personA',
@@ -696,9 +696,8 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
       initialRecipes: [],
       encryptStorage: true
     });
-    console.log('New instance:', instance);
     (0, _instance.closeInstance)();
-    const dbInstance = (0, StorageBase.getDbInstance)();
+    const dbInstance = (0, _storageBase.getDbInstance)();
     dbInstance.close();
     const instanceIdHash = await (0, _object.calculateIdHashOfObj)({
       type: 'Instance',
@@ -708,7 +707,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         email: instanceOptions.email
       })
     });
-    await (0, StorageBase.initStorage)({
+    await (0, _storageBase.initStorage)({
       instanceIdHash,
       wipeStorage: false,
       encryptStorage: true,
@@ -717,7 +716,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
       secretForStorageKey: instanceOptions.secret
     });
     const existingInstance = await (0, _storage.getObjectByIdHash)(instanceIdHash);
-    console.log('Existing instance:', existingInstance);
     (0, _chai.expect)(instance).to.deep.equal(existingInstance.obj);
   });
 
