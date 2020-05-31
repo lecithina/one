@@ -22,7 +22,11 @@ var _typeChecksBasic = require("../lib/util/type-checks-basic");
 
 var TestTypes = require("./_register-types");
 
-const isBrowser = typeof window !== 'undefined' && (0, _typeChecksBasic.getObjTypeName)(window) === 'Window' || typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+var _platform = require("../lib/system/platform");
+
+var _platforms = require("../lib/platforms");
+
+const isBrowser = _platform.platform === _platforms.PLATFORMS.BROWSER;
 const defaultDbName = 'testDb';
 
 function createCodeModule(name, code) {

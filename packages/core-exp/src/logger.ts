@@ -31,7 +31,9 @@
 import {AnyObject} from '@OneCoreTypes';
 import {getInstanceName} from './instance';
 import {createMessageBus} from './message-bus';
-import {getObjTypeName, isObject, isString} from './util/type-checks-basic';
+import {isObject, isString} from './util/type-checks-basic';
+import {platform} from './system/platform';
+import {PLATFORMS} from './platforms';
 
 const MessageBus = createMessageBus('logger');
 
@@ -40,9 +42,11 @@ declare var WorkerGlobalScope: any;
 
 // Just requiring the module starts the server at it's default values so that it can run as a
 // standalone script as well.
-const isBrowser =
-    (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
-    (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
+// const isBrowser =
+//     (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
+//     (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
+// @ts-ignore - To TS this will always be either true or false when it checks the values
+const isBrowser = platform === PLATFORMS.BROWSER;
 
 // ANSI terminal codes to turn on certain font effects
 const COLOR = isBrowser
