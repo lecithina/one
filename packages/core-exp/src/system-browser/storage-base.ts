@@ -272,7 +272,7 @@ export function readUTF8TextFile(
         const transaction = getDbInstance().transaction(type);
 
         transaction.onerror = () =>
-            reject(createError('SB-READ', {err: transaction.error, filename, type}));
+            reject(createError('SB-READ4', {err: transaction.error, filename, type}));
 
         const objectStore = transaction.objectStore(type);
         const request =
@@ -281,7 +281,7 @@ export function readUTF8TextFile(
                 : objectStore.get(filename);
 
         request.onerror = () =>
-            reject(createError('SB-READ', {err: transaction.error, filename, type}));
+            reject(createError('SB-READ5', {err: transaction.error, filename, type}));
 
         // If "filename" does not exist:
         // See https://www.w3.org/TR/IndexedDB-2/#dom-idbobjectstore-get
@@ -585,7 +585,9 @@ export function exists(filename: string, type: StorageDirTypes = 'objects'): Pro
         transaction.onerror = () => reject(createError('SB-EXISTS1', transaction.error));
 
         const objectStore = transaction.objectStore(type);
-        const request = objectStore.count(filename);
+        const request = objectStore.count(
+            getEncryptAllStorageFlag() ? encryptKey(filename) : filename
+        );
 
         request.onerror = () => reject(createError('SB-EXISTS1', request.error));
 
@@ -616,9 +618,9 @@ export function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>>> {
         request.onsuccess = () => {
             try {
                 resolve(
-                    request.result.map(k => decryptKey(k as ArrayBuffer)) as Array<
-                        SHA256Hash<HashTypes>
-                    >
+                    request.result.map(k =>
+                        getEncryptAllStorageFlag() ? decryptKey(k as ArrayBuffer) : k
+                    ) as Array<SHA256Hash<HashTypes>>
                 );
             } catch (err) {
                 reject(err);
@@ -647,7 +649,11 @@ export function listAllIdHashes(): Promise<SHA256IdHash[]> {
         // for the transaction's "oncomplete" handler.
         request.onsuccess = () => {
             try {
-                resolve(request.result.map(k => decryptKey(k as ArrayBuffer)) as SHA256IdHash[]);
+                resolve(
+                    request.result.map(k =>
+                        getEncryptAllStorageFlag() ? decryptKey(k as ArrayBuffer) : k
+                    ) as SHA256IdHash[]
+                );
             } catch (err) {
                 reject(err);
             }
@@ -675,7 +681,11 @@ export function listAllReverseMapNames(): Promise<string[]> {
         // for the transaction's "oncomplete" handler.
         request.onsuccess = () => {
             try {
-                resolve(request.result.map(k => decryptKey(k as ArrayBuffer)));
+                resolve(
+                    request.result.map(k =>
+                        getEncryptAllStorageFlag() ? decryptKey(k as ArrayBuffer) : (k as string)
+                    )
+                );
             } catch (err) {
                 reject(err);
             }
