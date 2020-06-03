@@ -16,17 +16,7 @@ import {
 
 import {expect} from 'chai';
 
-import {closeInstance, registerRecipes, initInstance} from '../lib/instance';
-import {
-    getDbInstance,
-    getFileType,
-    initStorage,
-    listAllIdHashes,
-    listAllObjectHashes,
-    listAllReverseMapNames,
-    writeUTF8TextFile
-} from '../lib/system/storage-base';
-
+import {closeInstance, initInstance, registerRecipes} from '../lib/instance';
 // Load the logger module - it will listen on the MessageBus and log certain events
 import {start} from '../lib/logger';
 import * as ObjectRecipes from '../lib/object-recipes';
@@ -51,13 +41,22 @@ import {
 } from '../lib/storage';
 
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
-import {calculateIdHashOfObj, calculateHashOfObj} from '../lib/util/object';
+import {
+    getDbInstance,
+    getFileType,
+    initStorage,
+    listAllIdHashes,
+    listAllObjectHashes,
+    listAllReverseMapNames,
+    writeUTF8TextFile
+} from '../lib/system/storage-base';
+import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object';
 import * as PromiseUtils from '../lib/util/promise';
 import {isHash} from '../lib/util/type-checks';
 import {getAllVersionMapEntries} from '../lib/version-map-query';
-import {RECIPES as TEST_RECIPES} from './_register-types';
 
 import * as StorageTestInit from './_helpers';
+import {RECIPES as TEST_RECIPES} from './_register-types';
 
 start({types: ['error']});
 
@@ -1050,47 +1049,51 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         }
     });
 
-    it('should create an instance, close it and try to re-open it', async () => {
-        closeInstance();
+    const instanceOptions = {
+        name: 'personA',
+        email: 'personA',
+        secret: 'personA'
+    };
 
-        const instanceOptions = {
-            name: 'personA',
-            email: 'personA',
-            secret: 'personA'
-        };
+    it.skip('should create an instance, close it and re-open it', async () => {
+        if (performance.navigation.type === 0) {
+            await initInstance({
+                name: instanceOptions.name,
+                email: instanceOptions.email,
+                secret: instanceOptions.email,
+                ownerName: instanceOptions.name,
+                initialRecipes: [],
+                encryptStorage: true
+            });
 
-        const instance = await initInstance({
-            name: instanceOptions.name,
-            email: instanceOptions.email,
-            secret: instanceOptions.email,
-            ownerName: instanceOptions.name,
-            initialRecipes: [],
-            encryptStorage: true
-        });
+            closeInstance();
 
-        closeInstance();
+            const dbInstance = getDbInstance();
+            dbInstance.close();
 
-        const dbInstance = getDbInstance();
-        dbInstance.close();
+            window.location.reload();
+        }
 
-        const instanceIdHash = await calculateIdHashOfObj({
-            type: 'Instance',
-            name: instanceOptions.name,
-            owner: await calculateIdHashOfObj({type: 'Person', email: instanceOptions.email})
-        });
+        if (performance.navigation.type === 1) {
+            const instanceIdHash = await calculateIdHashOfObj({
+                type: 'Instance',
+                name: instanceOptions.name,
+                owner: await calculateIdHashOfObj({type: 'Person', email: instanceOptions.email})
+            });
 
-        await initStorage({
-            instanceIdHash,
-            wipeStorage: false,
-            encryptStorage: true,
-            name: 'data',
-            nHashCharsForSubDirs: 0,
-            secretForStorageKey: instanceOptions.secret
-        });
+            await initStorage({
+                instanceIdHash,
+                wipeStorage: false,
+                encryptStorage: true,
+                name: 'data',
+                nHashCharsForSubDirs: 0,
+                secretForStorageKey: instanceOptions.secret
+            });
 
-        const existingInstance = await getObjectByIdHash(instanceIdHash);
+            const existingInstance = await getObjectByIdHash(instanceIdHash);
 
-        expect(instance).to.deep.equal(existingInstance.obj);
+            expect(existingInstance.obj.type).to.be.equal('Instance');
+        }
     });
 
     const moduleCodeForPerfTestSingle =
