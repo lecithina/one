@@ -334,14 +334,14 @@ async function loadKeys(secret: string): Promise<KeysAndNonce> {
  * @returns {Promise<undefined>}
  */
 export async function initEncryption(secret: string, encryptStorage: boolean): Promise<void> {
+    encryptAllStorage = encryptStorage;
+
     try {
         ({storageEncryptionKey, filenameEncryptionKey, filenameNonce} = await loadKeys(secret));
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw createError('SC-INIT1', err);
         }
-
-        encryptAllStorage = encryptStorage;
 
         ({storageEncryptionKey, filenameEncryptionKey, filenameNonce} = await createKeys(secret));
     }
