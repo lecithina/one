@@ -41,6 +41,13 @@ export interface CommunicationManagerAPI {
     getWebSocketPromisifier: () => WebsocketPromisifierAPI;
     setPassword: (password: string) => void;
     consumeReceivedMessage: () => Promise<string | undefined>;
+    connectToPersonalCloud: (
+        url: string,
+        pairingInformation: PairingInformation,
+        invited: boolean
+    ) => Promise<void>;
+    generateDerivationKey: () => Promise<Uint8Array>;
+    overwriteOwner: (thisInstanceIdHash: SHA256IdHash<Instance>, invited: boolean) => Promise<void>;
 }
 
 /**
@@ -50,7 +57,7 @@ export interface CommunicationManagerAPI {
  * @returns {CommunicationManagerAPI}
  */
 export function createCommunicationManager(
-    instanceIdHash: SHA256IdHash<Instance>
+    instanceIdHash?: SHA256IdHash<Instance>
 ): CommunicationManagerAPI {
     let websocketPromisifierAPI: WebsocketPromisifierAPI;
     let communicationAPI: CommunicationAPI;
@@ -345,6 +352,109 @@ export function createCommunicationManager(
         return communicationAPI.consumeMessage();
     }
 
+    async function generateDerivationKey(): Promise<Uint8Array> {
+        if (!communicationAPI) {
+            communicationAPI = communicationCreator();
+        }
+
+        const salt = await communicationAPI.generateSalt();
+        await communicationAPI.keyDerivationFunction(salt);
+
+        return salt;
+    }
+
+    async function connectToPersonalCloud(
+        url: string,
+        pairingInformation: PairingInformation,
+        invited: boolean
+    ): Promise<void> {
+        if (!communicationAPI) {
+            communicationAPI = communicationCreator(instanceIdHash);
+        }
+
+        websocketPromisifierAPI = await communicationAPI.connect(url, pairingInformation);
+
+        // Tracks the results of the authentication service function called by the remote instance.
+        // The authentication either ends in failure or with an encrypted message.
+        const authenticationTracker = createTrackingPromise<string>();
+        // Create an exception-intercepting wrapper function for functions we manage but that
+        // are invoked by the remote instance through the websocket-promisifier connection. The
+        // actual caller only gets a generic error message, the place where the error must be
+        // handled is here, however.
+        const authServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            authenticationTracker.reject
+        );
+
+        // when the connection is successfully generated, the authentication service is being added
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.AUTHENTICATE_WITH_KDF,
+            authServiceFnErrorWrapper(communicationAPI.authenticateInstanceWithKDF)
+        );
+
+        if (invited) {
+            // send the received authentication tag encrypted with generated KDF and wait for
+            // other instance to authenticate my instance and then authenticate the other instance
+            await communicationAPI.sendEncryptedAuthenticationTag();
+            await communicationAPI.authenticateWithKDF;
+        } else {
+            // decrypt received message and wait for other instance to authenticate my instance
+            await communicationAPI.authenticateWithKDF;
+        }
+
+        websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.AUTHENTICATE_WITH_KDF);
+    }
+
+    async function overwriteOwner(
+        thisInstanceIdHash: SHA256IdHash<Instance>,
+        invited: boolean
+    ): Promise<void> {
+        // Tracks the results of the authentication service function called by the remote instance.
+        // The authentication either ends in failure or with an encrypted message.
+        const instanceAuthenticationTracker = createTrackingPromise<string>();
+        // Create an exception-intercepting wrapper function for functions we manage but that
+        // are invoked by the remote instance through the websocket-promisifier connection. The
+        // actual caller only gets a generic error message, the place where the error must be
+        // handled is here, however.
+        const instanceAuthServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            instanceAuthenticationTracker.reject
+        );
+        // when the connection is successfully generated, the authentication service is being added
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.EXCHANGE_INSTANCE_KEYS,
+            instanceAuthServiceFnErrorWrapper(communicationAPI.storeOtherInstanceKeys)
+        );
+
+        if (invited) {
+            await communicationAPI.sendInstanceKeys(invited, thisInstanceIdHash);
+            await communicationAPI.otherInstanceKeysStored;
+        } else {
+            await communicationAPI.otherInstanceKeysStored;
+            await communicationAPI.sendInstanceKeys(invited, thisInstanceIdHash);
+        }
+
+        websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_INSTANCE_KEYS);
+
+        const personKeysOverwriteTracker = createTrackingPromise<void>();
+        const StorePersonKeyPairsFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            personKeysOverwriteTracker.reject
+        );
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR,
+            StorePersonKeyPairsFnErrorWrapper(communicationAPI.storePersonKeysForInstanceOwner)
+        );
+
+        if (invited) {
+            await communicationAPI.personKeyPairsOverwritten;
+        } else {
+            await communicationAPI.sendPersonKeyPairsForInstanceOwner(thisInstanceIdHash);
+        }
+
+        websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR);
+    }
+
     return {
         getFirstPairingInformation,
         connectFirstTime,
@@ -353,6 +463,9 @@ export function createCommunicationManager(
         closeConnection,
         getWebSocketPromisifier,
         setPassword,
-        consumeReceivedMessage
+        consumeReceivedMessage,
+        connectToPersonalCloud,
+        generateDerivationKey,
+        overwriteOwner
     };
 }

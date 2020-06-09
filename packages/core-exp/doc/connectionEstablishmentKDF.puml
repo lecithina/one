@@ -2,7 +2,6 @@
 title Connect new Instance to personal Cloud with nonce and email
 
 participant Old_Instance
-participant CommServer
 participant New_Instance
 
 legend
@@ -41,9 +40,16 @@ New_Instance -> New_Instance: decryptSymmetric(KDG, encryptedAuthTag)
 New_Instance -> New_Instance: compare decryptedAuthTag with PI.authTag \n -> Old_Instance authenticated
 
 == Instance take over ==
-New_Instance -> New_Instance: initInstance(randomPersonEmail, randomInstanceName, secret)
-Old_Instance -> New_Instance: instance owner keys
-New_Instance -> New_Instance: overwrite owner keys
+note over New_Instance
+initInstance(randomPersonEmail, randomInstanceName, secret)
+end note
+New_Instance -> Old_Instance: instacePubKeys
+Old_Instance -> Old_Instance: store other instacePubKeys
+Old_Instance -> New_Instance: instacePubKeys
+New_Instance -> New_Instance: store other instacePubKeys
+Old_Instance -> New_Instance: encrypt(otherInstacePubKey, thisInstancePrivKey, instanceOwnerKeys)
+New_Instance -> New_Instance: decrypt(otherInstancePubKey, thisInstancePrivKey, ownerKeys)
+New_Instance -> New_Instance: overwrite instance owner keys
 
 == Start connection ==
 Old_Instance <-> New_Instance: start chum
