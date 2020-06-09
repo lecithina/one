@@ -409,7 +409,7 @@ function createJsonMessageHandler(
  */
 export function createWebsocketPromisifier(
     WriteStorage: WriteStorageApi,
-    instanceIdHash: SHA256IdHash<Instance>
+    instanceIdHash?: SHA256IdHash<Instance>
 ): WebsocketPromisifierAPI {
     // Writing to storage is only allowed if we got a WriteStorageApi object as a storage write
     // interface from a Plan-module. The only storage write function used by the promisifier is
@@ -421,7 +421,7 @@ export function createWebsocketPromisifier(
     // These are the services we make available to remote ONE instances.
     const services: Map<number, Map<number, AnyFunction>> = new Map();
 
-    const instanceCrypto = createCrypto(instanceIdHash);
+    const instanceCrypto = instanceIdHash ? createCrypto(instanceIdHash) : undefined;
 
     // 1. Internal use to find a service
     function getService(channel: number, id: number): void | AnyFunction {
@@ -672,7 +672,9 @@ export function createWebsocketPromisifier(
                                 connectionPartnerKey: connectionPartnerPubKey,
                                 publicKey: currentInstancePubKey
                                     ? currentInstancePubKey
-                                    : instanceCrypto.getPublicInstanceEncryptionKeyAsBase64()
+                                    : instanceCrypto
+                                    ? instanceCrypto.getPublicInstanceEncryptionKeyAsBase64()
+                                    : ''
                             }
                         ]
                     })
