@@ -31,11 +31,11 @@ New_Instance -> New_Instance: generate KDF using secret and KDF_nonce
 == Authentication ==
 New_Instance -> New_Instance: extract PI from QR code
 New_Instance -> New_Instance: encryptSymmetric(KDF, PI.authTag)
-New_Instance -> Old_Instance: sedn encryptedAuthTag
+New_Instance -> Old_Instance: send encryptedAuthTag
 Old_Instance -> Old_Instance: decryptSymmetric(KDG, encryptedAuthTag)
 Old_Instance -> Old_Instance: compare decryptedAuthTag with PI.authTag \n -> New_Instance authenticated
 Old_Instance -> Old_Instance: encryptSymmetric(KDF, PI.authTag)
-Old_Instance -> New_Instance: sedn encryptedAuthTag
+Old_Instance -> New_Instance: send encryptedAuthTag
 New_Instance -> New_Instance: decryptSymmetric(KDG, encryptedAuthTag)
 New_Instance -> New_Instance: compare decryptedAuthTag with PI.authTag \n -> Old_Instance authenticated
 
