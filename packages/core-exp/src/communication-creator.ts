@@ -1005,20 +1005,9 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
             MessageBus.send('log', 'other instance authenticated');
 
             authenticateWithKDFResolveFn();
-
-            // encrypt the received authentication tag with KDF key and send it so
-            // that the other instance can authenticate my instance
-            // return websocketPromisifierAPI.send(
-            //     MESSAGE_TYPES.AUTHENTICATE_WITH_KDF,
-            //     fromByteArray(
-            //         encryptWithSymmetricKey(
-            //             generatedKDF,
-            //             pairingInformationObject.authenticationTag
-            //         )
-            //     )
-            // );
+        } else {
+            throw createError('COMM-AUTH-INSTANCE-KDF');
         }
-        throw createError('COMM-AUTH-INSTANCE-KDF');
     }
 
     /**

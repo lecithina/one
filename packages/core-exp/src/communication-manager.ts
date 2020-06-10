@@ -23,6 +23,9 @@ import {createRethrowingAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise} from './util/promise';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 
+// import {createMessageBus} from './message-bus';
+// const MessageBus = createMessageBus('communication-manager');
+
 /**
  * The exported interface for the communication manager.
  * This interface is used by the user to connect to a web socket server and communicate to the
@@ -380,7 +383,7 @@ export function createCommunicationManager(
 
         // Tracks the results of the authentication service function called by the remote instance.
         // The authentication either ends in failure or with an encrypted message.
-        const authenticationTracker = createTrackingPromise<string>();
+        const authenticationTracker = createTrackingPromise<void>();
         // Create an exception-intercepting wrapper function for functions we manage but that
         // are invoked by the remote instance through the websocket-promisifier connection. The
         // actual caller only gets a generic error message, the place where the error must be
