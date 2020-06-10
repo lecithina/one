@@ -41,8 +41,6 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
         BobsProcess = fork('./test/communication-manager-bob-kdf.js');
         BobsProcess.on('message', (json: string): void => {
             const msg = JSON.parse(json);
-            MessageBus.send('log', 'Reply from Bob: ' + JSON.stringify(msg.id));
-
             const [resolve, reject] = requests.get(msg.id) || [undefined, undefined];
 
             if (!resolve || !reject) {
