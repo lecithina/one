@@ -9,6 +9,7 @@ import {
 
 import {fromByteArray, toByteArray} from 'base64-js';
 import {randomBytes, secretbox, sign} from 'tweetnacl';
+import {getInstanceIdHash} from './instance';
 
 import {createFileWriteStream} from './system/storage-streams';
 import {createError} from './errors';
@@ -142,13 +143,11 @@ export interface CommunicationAPI {
         thisInstanceIdHash: SHA256IdHash<Instance>
     ) => Promise<unknown>;
     storeOtherInstanceKeys: (otherInstanceKeysObject: string, invited: boolean) => Promise<void>;
-    storePersonKeysForInstanceOwner: (
-        thisInstanceIdHash: SHA256IdHash<Instance>,
-        personKeyPairsString: string
-    ) => Promise<void>;
+    storePersonKeysForInstanceOwner: (personKeyPairsString: string) => Promise<void>;
     sendPersonKeyPairsForInstanceOwner: (
         thisInstanceIdHash: SHA256IdHash<Instance>
     ) => Promise<unknown>;
+    createInstanceCrypto: (thisInstanceIdHash: SHA256IdHash<Instance>) => void;
 }
 
 /**
@@ -229,7 +228,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
     let otherInstancePersonKeysObj: Keys;
     let verifyOtherInstancePersonKeys: Uint8Array;
 
-    const instanceCrypto = instanceIdHash ? createCrypto(instanceIdHash) : undefined;
+    let instanceCrypto = instanceIdHash ? createCrypto(instanceIdHash) : undefined;
 
     // eslint-disable-next-line func-style
     let authenticateWithKDFResolveFn = (): void => {
@@ -1072,33 +1071,31 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
 
     /**
      * Overwrite current owner keys.
-     * @param {SHA256IdHash<Instance>} thisInstanceIdHash
      * @param {string} personKeyPairsString
      * @returns {Promise<void>}
      */
-    async function storePersonKeysForInstanceOwner(
-        thisInstanceIdHash: SHA256IdHash<Instance>,
-        personKeyPairsString: string
-    ): Promise<void> {
+    async function storePersonKeysForInstanceOwner(personKeyPairsString: string): Promise<void> {
         MessageBus.send('log', 'Overwriting person key pairs.');
 
         const personKeyPairs = JSON.parse(personKeyPairsString);
         const encryptedPubKeysAsUint8Array = toByteArray(personKeyPairs.pubKeys);
         const encryptedPrivateKeyAsUint8Array = toByteArray(personKeyPairs.privateKey);
         const encryptedPrivateSignKeyAsUint8Array = toByteArray(personKeyPairs.privateSignKey);
-
         const otherInstancePubKey = toByteArray(pairingInformationObject.publicKeyRemote);
-        const thisInstanceCrypto = createCrypto(thisInstanceIdHash);
 
-        const decryptedPubKeys = thisInstanceCrypto.decryptWithInstancePublicKey(
+        if (instanceCrypto === undefined) {
+            throw createError('INCRYPTO: undefined instance');
+        }
+
+        const decryptedPubKeys = instanceCrypto.decryptWithInstancePublicKey(
             otherInstancePubKey,
             encryptedPubKeysAsUint8Array
         );
-        const privateKey = thisInstanceCrypto.decryptWithInstancePublicKey(
+        const privateKey = instanceCrypto.decryptWithInstancePublicKey(
             otherInstancePubKey,
             encryptedPrivateKeyAsUint8Array
         );
-        const privateSignKey = thisInstanceCrypto.decryptWithInstancePublicKey(
+        const privateSignKey = instanceCrypto.decryptWithInstancePublicKey(
             otherInstancePubKey,
             encryptedPrivateSignKeyAsUint8Array
         );
@@ -1114,12 +1111,20 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
             writePrivateKey(secret, privateSignKey, `${personKeys.hash}.owner.sign`)
         ]);
 
+        const thisInstanceIdHash = getInstanceIdHash();
         authenticatedContact.personIdHash = pubKeys.owner as SHA256IdHash<Person>;
-        await overwritePersonKeys(secret, authenticatedContact.personIdHash, thisInstanceIdHash);
 
-        personKeyPairsOverwrittenResolveFn();
+        if (thisInstanceIdHash) {
+            await overwritePersonKeys(
+                secret,
+                authenticatedContact.personIdHash,
+                thisInstanceIdHash
+            );
 
-        MessageBus.send('log', 'Instance has been taken over.');
+            personKeyPairsOverwrittenResolveFn();
+
+            MessageBus.send('log', 'Instance has been taken over.');
+        }
     }
 
     /**
@@ -1131,15 +1136,18 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
     async function sendPersonKeyPairsForInstanceOwner(
         thisInstanceIdHash: SHA256IdHash<Instance>
     ): Promise<unknown> {
+        if (instanceCrypto === undefined) {
+            throw createError('INCRYPTO: undefined instance');
+        }
+
         const thisInstance = await getObjectByIdHash(thisInstanceIdHash);
         const thisPersonIdHash = thisInstance.obj.owner;
-        const thisInstanceCrypto = createCrypto(thisInstanceIdHash);
         const otherInstancePubKey = toByteArray(pairingInformationObject.publicKeyRemote);
 
         const personKeyLink = await getAllValues(thisPersonIdHash, true, 'Keys');
         const pubKeys = await getObjectWithType(personKeyLink[0].toHash, 'Keys');
 
-        const encryptedPubKeys = thisInstanceCrypto.encryptWithInstancePublicKey(
+        const encryptedPubKeys = instanceCrypto.encryptWithInstancePublicKey(
             otherInstancePubKey,
             stringToUint8Array(JSON.stringify(pubKeys))
         );
@@ -1157,11 +1165,11 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
             throw createError('INVALID-PRIVATE-KEY');
         }
 
-        const encryptedPrivateKey = thisInstanceCrypto.encryptWithInstancePublicKey(
+        const encryptedPrivateKey = instanceCrypto.encryptWithInstancePublicKey(
             otherInstancePubKey,
             secretEncryptionKey
         );
-        const encryptedPrivateSignKey = thisInstanceCrypto.encryptWithInstancePublicKey(
+        const encryptedPrivateSignKey = instanceCrypto.encryptWithInstancePublicKey(
             otherInstancePubKey,
             secretSignKey
         );
@@ -1174,9 +1182,12 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
 
         return await websocketPromisifierAPI.send(
             MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR,
-            thisInstanceIdHash,
             JSON.stringify(personKeyPairs)
         );
+    }
+
+    function createInstanceCrypto(thisInstanceIdHash: SHA256IdHash<Instance>): void {
+        instanceCrypto = createCrypto(thisInstanceIdHash);
     }
 
     return {
@@ -1214,6 +1225,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
         sendInstanceKeys,
         storeOtherInstanceKeys,
         storePersonKeysForInstanceOwner,
-        sendPersonKeyPairsForInstanceOwner
+        sendPersonKeyPairsForInstanceOwner,
+        createInstanceCrypto
     };
 }

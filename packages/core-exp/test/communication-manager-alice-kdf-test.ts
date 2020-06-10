@@ -4,12 +4,11 @@ import {toByteArray} from 'base64-js';
 // import {expect} from 'chai';
 import {ChildProcess, fork} from 'child_process';
 import {createCommunicationManager} from '../lib/communication-manager';
-import {closeInstance} from '../lib/instance';
+import {closeInstance, getInstanceIdHash, initInstance} from '../lib/instance';
 import * as Logger from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
 import * as CommunicationServer from '../lib/tools/communication-server';
 import {isObject} from '../lib/util/type-checks-basic';
-import {getInstanceIdHash, initInstance} from '../lib/instance';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {deleteTestDB} from './_helpers';
 
@@ -108,10 +107,10 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
         ]);
 
         await initInstance({
-            name: 'Alice',
+            name: CONFIGURATION.alice.instanceOptions.name,
             email: personRandomEmail,
-            secret: 'pass1',
-            directory: 'test/Alice'
+            secret: CONFIGURATION.alice.instanceOptions.secret,
+            directory: CONFIGURATION.alice.instanceOptions.directory
         });
 
         const thisInstanceIdHash = getInstanceIdHash();
