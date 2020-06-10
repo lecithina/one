@@ -23,9 +23,9 @@ import {createRethrowingAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise} from './util/promise';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 
-// import {createMessageBus} from './message-bus';
-//
-// const MessageBus = createMessageBus('communication-manager');
+import {createMessageBus} from './message-bus';
+
+const MessageBus = createMessageBus('communication-manager');
 
 /**
  * The exported interface for the communication manager.
@@ -458,6 +458,10 @@ export function createCommunicationManager(
         }
 
         websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR);
+
+        communicationAPI.setPassword('');
+
+        MessageBus.send('log', 'Instance taken over. Deleted rememberd password.');
     }
 
     return {

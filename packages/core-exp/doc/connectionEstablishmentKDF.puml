@@ -1,4 +1,5 @@
 @startuml
+autonumber
 title Connect new Instance to personal Cloud with nonce and email
 
 participant Old_Instance
