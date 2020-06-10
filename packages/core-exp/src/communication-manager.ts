@@ -24,6 +24,7 @@ import {createTrackingPromise} from './util/promise';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 // import {createMessageBus} from './message-bus';
+//
 // const MessageBus = createMessageBus('communication-manager');
 
 /**
@@ -418,6 +419,8 @@ export function createCommunicationManager(
         thisInstanceIdHash: SHA256IdHash<Instance>,
         invited: boolean
     ): Promise<void> {
+        communicationAPI.createInstanceCrypto(thisInstanceIdHash);
+
         // Tracks the results of the authentication service function called by the remote instance.
         // The authentication either ends in failure or with an encrypted message.
         const instanceAuthenticationTracker = createTrackingPromise<string>();
