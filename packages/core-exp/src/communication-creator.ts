@@ -375,7 +375,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
         invited: boolean
     ): Promise<string> {
         if (instanceCrypto === undefined) {
-            throw createError('INCRYPT: undefined instance');
+            throw createError('INCRYPTO: undefined instance');
         }
 
         const otherInstanceKeys = JSON.parse(otherInstanceKeysObject) as Keys;

@@ -388,6 +388,7 @@ export function createCommunicationManager(
         // when the connection is successfully generated, the authentication service is being added
         websocketPromisifierAPI.addService(
             0,
+            // todo we need a better name hmm AUTHENTICATE_VIA_KEY_DERIVATION
             MESSAGE_TYPES.AUTHENTICATE_WITH_KDF,
             authServiceFnErrorWrapper(communicationAPI.authenticateInstanceWithKDF)
         );
@@ -419,6 +420,7 @@ export function createCommunicationManager(
         const instanceAuthServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
             instanceAuthenticationTracker.reject
         );
+        // todo fix comment:
         // when the connection is successfully generated, the authentication service is being added
         websocketPromisifierAPI.addService(
             0,
