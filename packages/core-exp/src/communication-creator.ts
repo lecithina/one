@@ -134,7 +134,7 @@ export interface CommunicationAPI {
     // connect using KDF
     generateSalt: () => Promise<Uint8Array>;
     keyDerivationFunction: (salt: Uint8Array) => Promise<Uint8Array>;
-    authenticateInstanceWithKDF: (encryptedAuthenticationTagString: string) => string;
+    authenticateInstanceWithKDF: (encryptedAuthenticationTagString: string) => void;
     sendEncryptedAuthenticationTag: () => Promise<unknown>;
     authenticateWithKDF: Promise<unknown>;
     sendInstanceKeys: (
@@ -973,6 +973,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
      * @returns {Promise<Uint8Array>}
      */
     async function keyDerivationFunction(salt: Uint8Array): Promise<Uint8Array> {
+        MessageBus.send('log', 'keyDerivationFunction');
         generatedKDF = await scrypt(password, salt);
         return generatedKDF;
     }
@@ -988,28 +989,36 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
      * Verify if the received authentication tag was encrypted using the same kdf, that means
      * that the other instance has used the same secret as me.
      * @param {string} encryptedAuthenticationTagString
-     * @returns {string}
+     * @returns {void}
      */
-    function authenticateInstanceWithKDF(encryptedAuthenticationTagString: string): string {
+    function authenticateInstanceWithKDF(encryptedAuthenticationTagString: string): void {
         const encryptedAuthenticationTag = toByteArray(encryptedAuthenticationTagString);
 
         // decrypt the authentication tag
-        const decryptedMessage = decryptWithSymmetricKey(generatedKDF, encryptedAuthenticationTag);
+        const decryptedMessage = Uint8ArrayToString(
+            decryptWithSymmetricKey(generatedKDF, encryptedAuthenticationTag)
+        );
 
-        const authenticationTag = toByteArray(pairingInformationObject.authenticationTag);
+        const authenticationTag = '"' + pairingInformationObject.authenticationTag + '"';
 
-        if (decryptedMessage.toString() === authenticationTag.toString()) {
+        if (decryptedMessage === authenticationTag) {
             MessageBus.send('log', 'other instance authenticated');
 
             authenticateWithKDFResolveFn();
 
             // encrypt the received authentication tag with KDF key and send it so
             // that the other instance can authenticate my instance
-            return fromByteArray(
-                encryptWithSymmetricKey(generatedKDF, pairingInformationObject.authenticationTag)
-            );
+            // return websocketPromisifierAPI.send(
+            //     MESSAGE_TYPES.AUTHENTICATE_WITH_KDF,
+            //     fromByteArray(
+            //         encryptWithSymmetricKey(
+            //             generatedKDF,
+            //             pairingInformationObject.authenticationTag
+            //         )
+            //     )
+            // );
         }
-        throw createError('COMM-AUTH-FIRST-TIME');
+        throw createError('COMM-AUTH-INSTANCE-KDF');
     }
 
     /**
