@@ -46,7 +46,7 @@ export interface CommunicationManagerAPI {
         pairingInformation: PairingInformation,
         invited: boolean
     ) => Promise<void>;
-    generateDerivationKey: () => Promise<Uint8Array>;
+    generateDerivationKey: (nonce?: Uint8Array) => Promise<Uint8Array>;
     overwriteOwner: (thisInstanceIdHash: SHA256IdHash<Instance>, invited: boolean) => Promise<void>;
 }
 
@@ -352,12 +352,16 @@ export function createCommunicationManager(
         return communicationAPI.consumeMessage();
     }
 
-    async function generateDerivationKey(): Promise<Uint8Array> {
+    async function generateDerivationKey(nonce?: Uint8Array): Promise<Uint8Array> {
         if (!communicationAPI) {
             communicationAPI = communicationCreator();
         }
 
-        const salt = await communicationAPI.generateSalt();
+        let salt = nonce;
+
+        if (!salt) {
+            salt = await communicationAPI.generateSalt();
+        }
         await communicationAPI.keyDerivationFunction(salt);
 
         return salt;
@@ -400,6 +404,7 @@ export function createCommunicationManager(
         } else {
             // decrypt received message and wait for other instance to authenticate my instance
             await communicationAPI.authenticateWithKDF;
+            await communicationAPI.sendEncryptedAuthenticationTag();
         }
 
         websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.AUTHENTICATE_WITH_KDF);
