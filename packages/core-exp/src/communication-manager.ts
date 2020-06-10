@@ -396,8 +396,7 @@ export function createCommunicationManager(
         // when the connection is successfully generated, the authentication service is being added
         websocketPromisifierAPI.addService(
             0,
-            // todo we need a better name hmm AUTHENTICATE_VIA_KEY_DERIVATION
-            MESSAGE_TYPES.AUTHENTICATE_WITH_KDF,
+            MESSAGE_TYPES.AUTHENTICATE_VIA_KEY_DERIVATION,
             authServiceFnErrorWrapper(communicationAPI.authenticateInstanceWithKDF)
         );
 
@@ -412,7 +411,7 @@ export function createCommunicationManager(
             await communicationAPI.sendEncryptedAuthenticationTag();
         }
 
-        websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.AUTHENTICATE_WITH_KDF);
+        websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.AUTHENTICATE_VIA_KEY_DERIVATION);
     }
 
     async function overwriteOwner(
@@ -421,18 +420,11 @@ export function createCommunicationManager(
     ): Promise<void> {
         communicationAPI.createInstanceCrypto(thisInstanceIdHash);
 
-        // Tracks the results of the authentication service function called by the remote instance.
-        // The authentication either ends in failure or with an encrypted message.
         const instanceAuthenticationTracker = createTrackingPromise<string>();
-        // Create an exception-intercepting wrapper function for functions we manage but that
-        // are invoked by the remote instance through the websocket-promisifier connection. The
-        // actual caller only gets a generic error message, the place where the error must be
-        // handled is here, however.
         const instanceAuthServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
             instanceAuthenticationTracker.reject
         );
-        // todo fix comment:
-        // when the connection is successfully generated, the authentication service is being added
+        // after both instances have been authenticated, the instance exchange service is added
         websocketPromisifierAPI.addService(
             0,
             MESSAGE_TYPES.EXCHANGE_INSTANCE_KEYS,

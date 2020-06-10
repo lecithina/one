@@ -70,7 +70,7 @@ export const MESSAGE_TYPES = {
     SHARE_PERSON_KEY_PAIR: 16,
 
     // authenticate two instance using kdf key encryption and generated authentication tag
-    AUTHENTICATE_WITH_KDF: 17,
+    AUTHENTICATE_VIA_KEY_DERIVATION: 17,
 
     EXCHANGE_INSTANCE_KEYS: 18
 };
@@ -1015,7 +1015,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
      */
     async function sendEncryptedAuthenticationTag(): Promise<unknown> {
         return websocketPromisifierAPI.send(
-            MESSAGE_TYPES.AUTHENTICATE_WITH_KDF,
+            MESSAGE_TYPES.AUTHENTICATE_VIA_KEY_DERIVATION,
             fromByteArray(
                 encryptWithSymmetricKey(generatedKDF, pairingInformationObject.authenticationTag)
             )
@@ -1186,6 +1186,10 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
         );
     }
 
+    /**
+     * Creates a crypto object corresponding to the given instance idHash.
+     * @param {SHA256IdHash<Instance>} thisInstanceIdHash
+     */
     function createInstanceCrypto(thisInstanceIdHash: SHA256IdHash<Instance>): void {
         instanceCrypto = createCrypto(thisInstanceIdHash);
     }
