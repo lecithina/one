@@ -1,7 +1,5 @@
 "use strict";
 
-var _base64Js = require("base64-js");
-
 var _messageBus = require("../lib/message-bus");
 
 var _communicationManager = require("../lib/communication-manager");
@@ -42,8 +40,7 @@ async function init() {
 }
 
 async function getNonce() {
-  const nonceUint8Array = await communicationManager.generateDerivationKey();
-  return (0, _base64Js.fromByteArray)(nonceUint8Array);
+  return await communicationManager.generateDerivationKey();
 }
 
 async function connectToPersonalCloud() {
