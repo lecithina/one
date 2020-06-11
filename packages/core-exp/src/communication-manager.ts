@@ -52,7 +52,10 @@ export interface CommunicationManagerAPI {
         invited: boolean
     ) => Promise<void>;
     generateDerivationKey: (nonce?: string) => Promise<string>;
-    overwriteOwner: (thisInstanceIdHash: SHA256IdHash<Instance>, invited: boolean) => Promise<void>;
+    overwriteOwner: (
+        thisInstanceIdHash: SHA256IdHash<Instance>,
+        invited: boolean
+    ) => Promise<AuthenticatedContact>;
 }
 
 /**
@@ -420,7 +423,7 @@ export function createCommunicationManager(
     async function overwriteOwner(
         thisInstanceIdHash: SHA256IdHash<Instance>,
         invited: boolean
-    ): Promise<void> {
+    ): Promise<AuthenticatedContact> {
         communicationAPI.createInstanceCrypto(thisInstanceIdHash);
 
         const instanceAuthenticationTracker = createTrackingPromise<string>();
@@ -465,6 +468,8 @@ export function createCommunicationManager(
         communicationAPI.setPassword('');
 
         MessageBus.send('log', 'Instance taken over. Deleted rememberd password.');
+
+        return communicationAPI.getAuthenticatedContact();
     }
 
     return {
