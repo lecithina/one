@@ -1,7 +1,5 @@
 "use strict";
 
-var _base64Js = require("base64-js");
-
 var _child_process = require("child_process");
 
 var _communicationManager = require("../lib/communication-manager");
@@ -81,7 +79,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
     const receivedNonce = await sendToBob(_communication_manager_common.FUNCTION.getNonce);
     const communicationManager = (0, _communicationManager.createCommunicationManager)();
     communicationManager.setPassword(_communication_manager_common.CONFIGURATION.bob.instanceOptions.secret);
-    await communicationManager.generateDerivationKey((0, _base64Js.toByteArray)(receivedNonce));
+    await communicationManager.generateDerivationKey(receivedNonce);
     await Promise.all([sendToBob(_communication_manager_common.FUNCTION.connectToPersonalCloud), communicationManager.connectToPersonalCloud(_communication_manager_common.CONFIGURATION.commServerUrl, generatedPairingInformation, true)]);
     await (0, _instance.initInstance)({
       name: _communication_manager_common.CONFIGURATION.alice.instanceOptions.name,
