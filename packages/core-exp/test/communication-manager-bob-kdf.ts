@@ -1,6 +1,5 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 import {AnyObject} from '@OneCoreTypes';
-import {fromByteArray} from 'base64-js';
 import {createMessageBus} from '../lib/message-bus';
 import {CommunicationManagerAPI, createCommunicationManager} from '../lib/communication-manager';
 import {initInstance, closeInstance, getInstanceIdHash} from '../lib/instance';

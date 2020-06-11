@@ -972,7 +972,6 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
      * @returns {Promise<Uint8Array>}
      */
     async function keyDerivationFunction(salt: Uint8Array): Promise<Uint8Array> {
-        MessageBus.send('log', 'keyDerivationFunction');
         generatedKDF = await scrypt(password, salt);
         return generatedKDF;
     }
