@@ -1,7 +1,5 @@
 /* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens, @typescript-eslint/no-var-requires */
 import {AnyFunction} from '@OneCoreTypes';
-import {toByteArray} from 'base64-js';
-// import {expect} from 'chai';
 import {ChildProcess, fork} from 'child_process';
 import {createCommunicationManager} from '../lib/communication-manager';
 import {closeInstance, getInstanceIdHash, initInstance} from '../lib/instance';
@@ -94,7 +92,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
         const communicationManager = createCommunicationManager();
         communicationManager.setPassword(CONFIGURATION.bob.instanceOptions.secret);
 
-        await communicationManager.generateDerivationKey(toByteArray(receivedNonce));
+        await communicationManager.generateDerivationKey(receivedNonce);
 
         // connect Alice and Bob to web socket server
         await Promise.all([

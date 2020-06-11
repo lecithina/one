@@ -12,6 +12,7 @@
  * @module
  */
 import {AuthenticatedContact, Instance, SHA256IdHash} from '@OneCoreTypes';
+import {toByteArray} from 'base64-js';
 import {
     CommunicationAPI,
     communicationCreator,
@@ -50,7 +51,7 @@ export interface CommunicationManagerAPI {
         pairingInformation: PairingInformation,
         invited: boolean
     ) => Promise<void>;
-    generateDerivationKey: (nonce?: Uint8Array) => Promise<Uint8Array>;
+    generateDerivationKey: (nonce?: string) => Promise<Uint8Array>;
     overwriteOwner: (thisInstanceIdHash: SHA256IdHash<Instance>, invited: boolean) => Promise<void>;
 }
 
@@ -356,14 +357,16 @@ export function createCommunicationManager(
         return communicationAPI.consumeMessage();
     }
 
-    async function generateDerivationKey(nonce?: Uint8Array): Promise<Uint8Array> {
+    async function generateDerivationKey(nonce?: string): Promise<Uint8Array> {
         if (!communicationAPI) {
             communicationAPI = communicationCreator();
         }
 
-        let salt = nonce;
+        let salt;
 
-        if (!salt) {
+        if (nonce) {
+            salt = toByteArray(nonce);
+        } else {
             salt = await communicationAPI.generateSalt();
         }
         await communicationAPI.keyDerivationFunction(salt);
