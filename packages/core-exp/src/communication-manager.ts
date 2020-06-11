@@ -469,7 +469,13 @@ export function createCommunicationManager(
 
         MessageBus.send('log', 'Instance taken over. Deleted rememberd password.');
 
-        return communicationAPI.getAuthenticatedContact();
+        const authenticatedContact = communicationAPI.getAuthenticatedContact();
+        // set the remote person id hash from the authenticated contact
+        websocketPromisifierAPI.remotePersonIdHash = authenticatedContact.personIdHash;
+        // in instance take over remote person and local person are the same
+        websocketPromisifierAPI.localPersonIdHash = authenticatedContact.personIdHash;
+
+        return authenticatedContact;
     }
 
     return {
