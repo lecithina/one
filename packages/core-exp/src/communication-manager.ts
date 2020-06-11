@@ -12,7 +12,7 @@
  * @module
  */
 import {AuthenticatedContact, Instance, SHA256IdHash} from '@OneCoreTypes';
-import {toByteArray} from 'base64-js';
+import {fromByteArray, toByteArray} from 'base64-js';
 import {
     CommunicationAPI,
     communicationCreator,
@@ -51,7 +51,7 @@ export interface CommunicationManagerAPI {
         pairingInformation: PairingInformation,
         invited: boolean
     ) => Promise<void>;
-    generateDerivationKey: (nonce?: string) => Promise<Uint8Array>;
+    generateDerivationKey: (nonce?: string) => Promise<string>;
     overwriteOwner: (thisInstanceIdHash: SHA256IdHash<Instance>, invited: boolean) => Promise<void>;
 }
 
@@ -357,7 +357,7 @@ export function createCommunicationManager(
         return communicationAPI.consumeMessage();
     }
 
-    async function generateDerivationKey(nonce?: string): Promise<Uint8Array> {
+    async function generateDerivationKey(nonce?: string): Promise<string> {
         if (!communicationAPI) {
             communicationAPI = communicationCreator();
         }
@@ -371,7 +371,7 @@ export function createCommunicationManager(
         }
         await communicationAPI.keyDerivationFunction(salt);
 
-        return salt;
+        return fromByteArray(salt);
     }
 
     async function connectToPersonalCloud(

@@ -62,8 +62,7 @@ async function init(): Promise<void> {
  * @returns {Promise<Uint8Array>}
  */
 async function getNonce(): Promise<string> {
-    const nonceUint8Array = await communicationManager.generateDerivationKey();
-    return fromByteArray(nonceUint8Array);
+    return await communicationManager.generateDerivationKey();
 }
 
 /**
