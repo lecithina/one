@@ -600,7 +600,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
                 'Keys'
             );
             const partnerPersonKeys = await getObjectWithType(
-                partnerPersonKeyLink[0].toHash,
+                partnerPersonKeyLink[partnerPersonKeyLink.length - 1].toHash,
                 'Keys'
             );
             const partnerSignKey = partnerPersonKeys.publicSignKey;
@@ -714,7 +714,10 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
         }
 
         const thisInstanceKeyLink = await getAllValues(instanceIdHash, true, 'Keys');
-        const thisInstanceKeys = await getObjectWithType(thisInstanceKeyLink[0].toHash, 'Keys');
+        const thisInstanceKeys = await getObjectWithType(
+            thisInstanceKeyLink[thisInstanceKeyLink.length - 1].toHash,
+            'Keys'
+        );
 
         const encryptedAuthenticationTag = instanceCrypto.encryptWithInstancePublicKey(
             toByteArray(pairingInformationObject.publicKeyRemote),
@@ -775,7 +778,10 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
         const thisInstance = await getObjectByIdHash(instanceIdHash);
         const thisPersonIdHash = thisInstance.obj.owner;
         const thisPersonKeyLink = await getAllValues(thisPersonIdHash, true, 'Keys');
-        const thisPersonKeys = await getObjectWithType(thisPersonKeyLink[0].toHash, 'Keys');
+        const thisPersonKeys = await getObjectWithType(
+            thisPersonKeyLink[thisPersonKeyLink.length - 1].toHash,
+            'Keys'
+        );
         const encryptedPersonKeyObject = fromByteArray(
             instanceCrypto.encryptWithInstancePublicKey(
                 toByteArray(pairingInformationObject.publicKeyRemote),
@@ -912,7 +918,10 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
         const thisPersonIdHash = thisInstance.obj.owner;
 
         const personKeyLink = await getAllValues(thisPersonIdHash, true, 'Keys');
-        const pubKeys = await getObjectWithType(personKeyLink[0].toHash, 'Keys');
+        const pubKeys = await getObjectWithType(
+            personKeyLink[personKeyLink.length - 1].toHash,
+            'Keys'
+        );
 
         const encryptedPubKeys = encryptWithSymmetricKey(symmetricKey, pubKeys);
 
@@ -1032,7 +1041,10 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
         thisInstanceIdHash: SHA256IdHash<Instance>
     ): Promise<unknown> {
         const thisInstanceKeyLink = await getAllValues(thisInstanceIdHash, true, 'Keys');
-        const thisInstanceKeys = await getObjectWithType(thisInstanceKeyLink[0].toHash, 'Keys');
+        const thisInstanceKeys = await getObjectWithType(
+            thisInstanceKeyLink[thisInstanceKeyLink.length - 1].toHash,
+            'Keys'
+        );
 
         return await websocketPromisifierAPI.send(
             MESSAGE_TYPES.EXCHANGE_INSTANCE_KEYS,
@@ -1144,7 +1156,10 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
         const otherInstancePubKey = toByteArray(pairingInformationObject.publicKeyRemote);
 
         const personKeyLink = await getAllValues(thisPersonIdHash, true, 'Keys');
-        const pubKeys = await getObjectWithType(personKeyLink[0].toHash, 'Keys');
+        const pubKeys = await getObjectWithType(
+            personKeyLink[personKeyLink.length - 1].toHash,
+            'Keys'
+        );
 
         const encryptedPubKeys = instanceCrypto.encryptWithInstancePublicKey(
             otherInstancePubKey,
