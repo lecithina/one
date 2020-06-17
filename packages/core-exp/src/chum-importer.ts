@@ -71,7 +71,6 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
  * @param {function(number)} onTimestampReceived
  * @param {function(SHA256Hash=):undefined} onObjectSaved
  * @param {function(SHA256Hash):undefined} onBlobSaved
- * @param {function(Recipe):undefined} onNewRecipe
  * @returns {function(AccessibleObjectsEventData):Promise<undefined>} Returns a function that
  * returns a promise that never rejects
  */
@@ -79,8 +78,7 @@ function createProcessHashesFn(
     RequestFunctions: ImporterRequestFunctions,
     onTimestampReceived: (timestamp: number) => void,
     onObjectSaved: (hash: SHA256Hash) => void,
-    onBlobSaved: (hash: SHA256Hash<BLOB | CLOB>) => void,
-    onNewRecipe: (recipe: Recipe) => void
+    onBlobSaved: (hash: SHA256Hash<BLOB | CLOB>) => void
 ): ProcessHashesFn {
     return async function ProcessHashesFn(data) {
         const {list, timestamp} = ensureAccessibleObjectsEventData(data);
@@ -107,9 +105,7 @@ function createProcessHashesFn(
                 }
 
                 if (!hasRecipe(type)) {
-                    const {obj, hash} = await RequestFunctions.getRecipe(type);
-                    onObjectSaved(hash);
-                    onNewRecipe(obj);
+                    throw createError('CI-PHFN1', {name: 'UnknownRecipeError', type});
                 }
 
                 // "idRefDependencies" cannot be null, ensureAccessibleObjectsEventData()
@@ -223,17 +219,6 @@ export async function createChumImporter({
     // Instance object in storage.
     const newRecipes: Recipe[] = [];
 
-    function logNewRecipe(newRecipe: Recipe): void {
-        // Transfers are memoized, so we don't get duplicate network transfers, but we may still
-        // get duplicate results here. It's probably not worth adding a separate Set() structure
-        // with just the recipe.name strings for faster checks - duplicates can only occur
-        // until the recipe has been added to the runtime, i.e. while waiting for the first
-        // transfer.
-        if (!newRecipes.some((recipe: Recipe): boolean => recipe.name === newRecipe.name)) {
-            newRecipes.push(newRecipe);
-        }
-    }
-
     // A second error wrapper function that prevents exceptions from being thrown. This is
     // for fully detached functions started by service functions, whose exceptions would
     // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
@@ -245,13 +230,7 @@ export async function createChumImporter({
     // be created each time. The function is run decoupled from the event handler (through
     // setTimeout(..., 0)).
     const processHashesDETACHED = detachedFnErrorWrapper(
-        createProcessHashesFn(
-            RequestFunctions,
-            onTimestampReceived,
-            logSavedObject,
-            logSavedBlob,
-            logNewRecipe
-        )
+        createProcessHashesFn(RequestFunctions, onTimestampReceived, logSavedObject, logSavedBlob)
     );
 
     WebsocketObj.addService(0, MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT, (data: unknown): void => {

@@ -31,7 +31,6 @@ type MemoizedTransferFn = (
  * @property {function(AccessibleObjectsRequestOptions):Promise<undefined>}
  *   sendAccessibleObjectsEventsRequest
  * @property {function(SHA256Hash[]):Promise<undefined>} sendAcknowledgement
- * @property {function(string):Promise<VersionedObjectResult>} getRecipe
  * @property {function(SHA256Hash,?'base64'):Promise<FileCreation>} getBLOB
  * @property {function(SHA256Hash):Promise<ObjectCreation>} getObject
  */
@@ -46,7 +45,6 @@ export interface ImporterRequestFunctions {
         hash: SHA256Hash<T>,
         hashesForIdReferences: null | Array<SHA256Hash<OneVersionedObjectTypes>>
     ) => Promise<AnyObjectCreation<T>>;
-    getRecipe: (type: string) => Promise<VersionedObjectResult<Recipe>>;
 }
 
 import {
@@ -55,14 +53,12 @@ import {
     HashTypes,
     OneObjectTypes,
     OneVersionedObjectTypes,
-    Recipe,
     SHA256Hash
 } from '@OneCoreTypes';
 import {AccessibleObjectsRequestOptions, MESSAGE_TYPES} from './chum-base';
 import {createError} from './errors';
 import {convertMicrodataToObject} from './microdata-to-object';
-import {addRecipeToRuntime} from './object-recipes';
-import {AnyObjectCreation, FileCreation, VersionedObjectResult, WriteStorageApi} from './storage';
+import {AnyObjectCreation, FileCreation, WriteStorageApi} from './storage';
 import {createCryptoHash} from './system/crypto-helpers';
 import {exists} from './system/storage-base';
 import {USE_BASE64} from './system/storage-streams';
@@ -226,35 +222,6 @@ export function createRequestFunctions(
     }
 
     /**
-     * Get a ONE "Recipe" object for a ONE object type that this instance does not yet know.
-     * @param {string} type - Name of a ONE object type not yet known to this instance
-     * @returns {Promise<VersionedObjectResult>}
-     */
-    async function sendGetRecipeRequest(type: string): Promise<VersionedObjectResult<Recipe>> {
-        const microdata = await wsSend(MESSAGE_TYPES.RECIPE, type);
-
-        if (!isString(microdata)) {
-            throw createError('CIRF-GRR1', {type: typeof microdata});
-        }
-
-        // This operation throws an Error (object) if it cannot completely parse the
-        // microdata to the last character, which leads to a rejected promise - so we don't
-        // need to add any additional "if"-checks.
-        const recipeObj = convertMicrodataToObject(microdata, 'Recipe');
-
-        // TODO Recipes should be instance-registered right away to avoid problems when the app
-        //   crashes between downloading objects of new types and registering those new recipes at
-        //   the end of the chum.
-        // The recipes won't be added to the instance until the end of the Chum. This won't lead
-        // to "Recipe already exists" errors thrown by that function because this function is
-        // memoized and therefore called only once for a given recipe (identified by the hash).
-        addRecipeToRuntime(recipeObj);
-
-        // "await" for potential stacktrace in case of failure
-        return await WriteStorage.storeVersionedObject(recipeObj);
-    }
-
-    /**
      * Request a ONE object in UTF-8 microdata format by hash. The function waits until all
      * objects linked by the current object have been saved before saving it too. This avoids
      * broken links to non-existing objects should the transfers be interrupted before all have
@@ -385,7 +352,6 @@ export function createRequestFunctions(
         sendAcknowledgement,
         getBLOB: memoizeTransfer(sendGetBlobRequest),
         getCLOB: memoizeTransfer(sendGetClobRequest),
-        getObject: memoizeTransfer(sendGetObjectRequest),
-        getRecipe: memoizeTransfer(sendGetRecipeRequest)
+        getObject: memoizeTransfer(sendGetObjectRequest)
     };
 }
