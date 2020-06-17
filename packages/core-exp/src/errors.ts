@@ -47,6 +47,7 @@ const ERRORS = {
     'CES-SENDO3': 'Requested file is not a ONE microdata object',
 
     'CI-EAOED1': 'Bad request: Invalid data: $data',
+    'CI-PHFN1': 'Chum import: No recipe for $type',
 
     'CIRF-AUTH1': 'Expected undefined, got $response',
     'CIRF-AOER1': 'Expected undefined, got $response',
