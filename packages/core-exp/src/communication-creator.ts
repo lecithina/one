@@ -1048,7 +1048,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
 
         return await websocketPromisifierAPI.send(
             MESSAGE_TYPES.EXCHANGE_INSTANCE_KEYS,
-            JSON.stringify(thisInstanceKeys),
+            fromByteArray(encryptWithSymmetricKey(generatedKDF, thisInstanceKeys)),
             invited
         );
     }
@@ -1063,7 +1063,14 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
         otherInstanceKeysObject: string,
         invited: boolean
     ): Promise<void> {
-        const otherInstanceKeys = JSON.parse(otherInstanceKeysObject) as Keys;
+        const encryptedOtherInstanceKeysObject = toByteArray(otherInstanceKeysObject);
+
+        // decrypt other instance keys object
+        const decryptedMessage = Uint8ArrayToString(
+            decryptWithSymmetricKey(generatedKDF, encryptedOtherInstanceKeysObject)
+        );
+
+        const otherInstanceKeys = JSON.parse(decryptedMessage) as Keys;
         authenticatedContact.invited = invited;
         pairingInformationObject.publicKeyRemote = otherInstanceKeys.publicKey;
 
