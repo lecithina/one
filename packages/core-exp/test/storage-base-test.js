@@ -28,6 +28,10 @@ var StorageTestInit = require("./_helpers");
 
 var _registerTypes = require("./_register-types");
 
+var _platform = require("../lib/system/platform");
+
+var _platforms = require("../lib/platforms");
+
 (0, _logger.start)({
   types: ['error']
 });
@@ -687,6 +691,10 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     secret: 'personA'
   };
   it.skip('should create an instance, close it and re-open it', async () => {
+    if (_platform.platform !== _platforms.PLATFORMS.BROWSER) {
+      return;
+    }
+
     if (performance.navigation.type === 0) {
       await (0, _instance.initInstance)({
         name: instanceOptions.name,
