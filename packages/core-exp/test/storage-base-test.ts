@@ -57,6 +57,8 @@ import {getAllVersionMapEntries} from '../lib/version-map-query';
 
 import * as StorageTestInit from './_helpers';
 import {RECIPES as TEST_RECIPES} from './_register-types';
+import {platform} from '../lib/system/platform';
+import {PLATFORMS} from '../lib/platforms';
 
 start({types: ['error']});
 
@@ -1055,7 +1057,14 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         secret: 'personA'
     };
 
+    // BROWSER ONLY
+    // FOR THIS TEST both before() and after() need to be disabled. Make sure the DB is deleted
+    // before this test is run.
     it.skip('should create an instance, close it and re-open it', async () => {
+        if (platform !== PLATFORMS.BROWSER) {
+            return;
+        }
+
         if (performance.navigation.type === 0) {
             await initInstance({
                 name: instanceOptions.name,
