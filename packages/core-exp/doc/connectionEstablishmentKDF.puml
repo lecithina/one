@@ -33,20 +33,22 @@ New_Instance -> New_Instance: generate KDF using secret and KDF_nonce
 New_Instance -> New_Instance: extract PI from QR code
 New_Instance -> New_Instance: encryptSymmetric(KDF, PI.authTag)
 New_Instance -> Old_Instance: send encryptedAuthTag
-Old_Instance -> Old_Instance: decryptSymmetric(KDG, encryptedAuthTag)
+Old_Instance -> Old_Instance: decryptSymmetric(KDF, encryptedAuthTag)
 Old_Instance -> Old_Instance: compare decryptedAuthTag with PI.authTag \n -> New_Instance authenticated
 Old_Instance -> Old_Instance: encryptSymmetric(KDF, PI.authTag)
 Old_Instance -> New_Instance: send encryptedAuthTag
-New_Instance -> New_Instance: decryptSymmetric(KDG, encryptedAuthTag)
+New_Instance -> New_Instance: decryptSymmetric(KDF, encryptedAuthTag)
 New_Instance -> New_Instance: compare decryptedAuthTag with PI.authTag \n -> Old_Instance authenticated
-
-== Instance take over ==
 note over New_Instance
 initInstance(randomPersonEmail, randomInstanceName, secret)
 end note
-New_Instance -> Old_Instance: instacePubKeys
+
+== Instance take over ==
+New_Instance -> Old_Instance: encryptSymmetric(KDF, instacePubKeys)
+Old_Instance -> Old_Instance: decryptSymmetric(KDF, other instacePubKeys)
 Old_Instance -> Old_Instance: store other instacePubKeys
-Old_Instance -> New_Instance: instacePubKeys
+Old_Instance -> New_Instance: encryptSymmetric(KDF, instacePubKeys)
+New_Instance -> New_Instance: decryptSymmetric(KDF, other instacePubKeys)
 New_Instance -> New_Instance: store other instacePubKeys
 Old_Instance -> New_Instance: encrypt(otherInstacePubKey, thisInstancePrivKey, instanceOwnerKeys)
 New_Instance -> New_Instance: decrypt(otherInstancePubKey, thisInstancePrivKey, ownerKeys)
