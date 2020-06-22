@@ -42,8 +42,14 @@ function createCodeModule(name, code) {
   });
 }
 
-async function deleteTestDB(name = defaultDbName) {
-  return await (0, _storageBaseDeleteDb.deleteDatabase)(name);
+async function deleteTestDB() {
+  try {
+    return await (0, _storageBaseDeleteDb.deleteDatabase)();
+  } catch (err) {
+    if (!err.message.startsWith('SB-NO-INIT')) {
+      throw err;
+    }
+  }
 }
 
 async function init({
@@ -57,7 +63,7 @@ async function init({
   initiallyEnabledReverseMapTypes = [['OneTest$Email', null], ['OneTest$ReferenceTest', null], ['Plan', null]]
 } = {}) {
   if (deleteDb) {
-    await (0, _storageBaseDeleteDb.deleteDatabase)(dbKey);
+    await deleteTestDB();
   }
 
   const instanceObj = await (0, _instance.initInstance)({

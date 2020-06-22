@@ -19,9 +19,8 @@ import {createError} from '../errors';
  * Deleting the database directory and files is not supported on this platform.
  * @static
  * @async
- * @param {string} [_dir='data']
  * @returns {Promise<void>}
  */
-export async function deleteDatabase(_dir: string = 'data'): Promise<void> {
+export async function deleteDatabase(): Promise<void> {
     throw createError('SBDB-UNSUPPORTED');
 }

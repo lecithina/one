@@ -42,7 +42,6 @@ import {
 
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import {
-    getDbInstance,
     getFileType,
     initStorage,
     listAllIdHashes,
@@ -1061,6 +1060,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     // FOR THIS TEST both before() and after() need to be disabled. Make sure the DB is deleted
     // before this test is run.
     it.skip('should create an instance, close it and re-open it', async () => {
+        // @ts-ignore
         if (platform !== PLATFORMS.BROWSER) {
             return;
         }
@@ -1076,9 +1076,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             });
 
             closeInstance();
-
-            const dbInstance = getDbInstance();
-            dbInstance.close();
 
             window.location.reload();
         }

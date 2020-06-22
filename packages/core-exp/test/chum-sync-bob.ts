@@ -136,7 +136,7 @@ process.on('message', msg => {
 
             case FUNCTION.deleteTestDB: {
                 closeInstance();
-                StorageHelpers.deleteTestDB(CONFIGURATION.bob.initialDataObj.directory)
+                StorageHelpers.deleteTestDB()
                     .then(result => send({id: msg.id, data: result}))
                     .catch((err: any) => {
                         MessageBus.send('error', err);

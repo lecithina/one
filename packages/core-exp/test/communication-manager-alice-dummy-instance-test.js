@@ -195,7 +195,7 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
     (0, _chai.expect)(connection.remotePersonIdHash).to.be.equal(authenticatedContact.personIdHash);
   });
   after(async () => {
-    await (0, _helpers.deleteTestDB)(_communication_manager_common.CONFIGURATION.alice.instanceOptions.directory);
+    await (0, _helpers.deleteTestDB)();
     await sendToBob(_communication_manager_common.FUNCTION.closeAllConnections);
     (0, _instance.closeInstance)();
     BobsProcess.disconnect();

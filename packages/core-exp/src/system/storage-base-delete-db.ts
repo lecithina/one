@@ -18,9 +18,8 @@ import {createError} from '../errors';
 /**
  * @static
  * @async
- * @param {string} [_dir]
  * @returns {Promise<void>}
  */
-export async function deleteDatabase(_dir: string = 'data'): Promise<void> {
+export async function deleteDatabase(): Promise<void> {
     throw createError('DUMMY');
 }

@@ -115,7 +115,7 @@ process.on('message', msg => {
       case _chumSyncCommon.FUNCTION.deleteTestDB:
         {
           (0, _instance.closeInstance)();
-          StorageHelpers.deleteTestDB(_chumSyncCommon.CONFIGURATION.bob.initialDataObj.directory).then(result => send({
+          StorageHelpers.deleteTestDB().then(result => send({
             id: msg.id,
             data: result
           })).catch(err => {
