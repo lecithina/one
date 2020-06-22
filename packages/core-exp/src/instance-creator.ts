@@ -41,6 +41,7 @@ import {FileCreationStatus, VersionedObjectResult, WriteStorageApi} from './stor
 import {deriveBinaryKey} from './system/crypto-scrypt';
 import {ensureRecipeObj} from './util/recipe-checks';
 import {writeUTF8TextFile} from './system/storage-base';
+import {CREATION_STATUS} from './storage-base-common';
 
 /**
  * @private
@@ -101,15 +102,28 @@ export async function createObjects(
         name: ownerName
     });
 
-    const ownerEncryptionKeys = box.keyPair();
-    const ownerSignKeys = sign.keyPair();
+    // Only 1 set of keys for a user - this might be called to created secondary Instance
+    // objects for the same actual instance and owner
+    if (owner.status === CREATION_STATUS.NEW) {
+        const ownerEncryptionKeys = box.keyPair();
+        const ownerSignKeys = sign.keyPair();
 
-    const personKeys = await WriteStorage.storeUnversionedObject({
-        type: 'Keys',
-        owner: owner.idHash,
-        publicKey: fromByteArray(ownerEncryptionKeys.publicKey),
-        publicSignKey: fromByteArray(ownerSignKeys.publicKey)
-    });
+        const personKeys = await WriteStorage.storeUnversionedObject({
+            type: 'Keys',
+            owner: owner.idHash,
+            publicKey: fromByteArray(ownerEncryptionKeys.publicKey),
+            publicSignKey: fromByteArray(ownerSignKeys.publicKey)
+        });
+
+        await Promise.all([
+            writePrivateKey(
+                secret,
+                ownerEncryptionKeys.secretKey,
+                `${personKeys.hash}.owner.encrypt`
+            ),
+            writePrivateKey(secret, ownerSignKeys.secretKey, `${personKeys.hash}.owner.sign`)
+        ]);
+    }
 
     // ----------------------------------------------------
     // INSTANCE
@@ -140,15 +154,11 @@ export async function createObjects(
     // PRIVATE KEYS
     // ----------------------------------------------------
 
-    await Promise.all([
-        writePrivateKey(secret, ownerEncryptionKeys.secretKey, `${personKeys.hash}.owner.encrypt`),
-        writePrivateKey(secret, ownerSignKeys.secretKey, `${personKeys.hash}.owner.sign`),
-        writePrivateKey(
-            secret,
-            instanceEncryptionKeys.secretKey,
-            `${instanceKeys.hash}.instance.encrypt`
-        )
-    ]);
+    await writePrivateKey(
+        secret,
+        instanceEncryptionKeys.secretKey,
+        `${instanceKeys.hash}.instance.encrypt`
+    );
 
     return instance;
 }
