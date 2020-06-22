@@ -97,6 +97,9 @@ let database: null | IDBDatabase = null;
 const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps', 'private'];
 
 /**
+ * **BROWSER ONLY**
+ * This function is not part of the public ONE API. It is exported for other one.core system-browser
+ * storage modules.
  * @static
  * @returns {IDBDatabase} Returns the database instance
  * @throws {Error} Throws an error if the database has not yet been initialized
@@ -210,8 +213,8 @@ export function initStorage({
             // See https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/onerror
             db.onerror = () => reject(createError('SB-INIIT12"', {dbName: name}));
             db.onabort = () => reject(createError('SB-INIIT13', {dbName: name}));
-
-            db.onclose = ignore => undefined;
+            // "close" is fired only for unexpected events
+            db.onclose = () => reject(createError('SB-INIIT14', {dbName: name}));
 
             db.onversionchange = (event: IDBVersionChangeEvent) => {
                 if (event.newVersion === null) {
@@ -300,7 +303,7 @@ export function readUTF8TextFile(
                     const contents = decrypt(request.result);
 
                     if (!isString(contents)) {
-                        return reject(createError('SB-READ11', {filename}));
+                        return reject(createError('SB-RD-NOSTR', {filename}));
                     }
 
                     resolve(contents);
@@ -708,7 +711,7 @@ export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string |
     try {
         firstChars = await getNCharacters(hash);
     } catch (err) {
-        if (err.code === 'SB-READ11') {
+        if (err.code === 'SB-RD-NOSTR') {
             return 'BLOB';
         }
 
