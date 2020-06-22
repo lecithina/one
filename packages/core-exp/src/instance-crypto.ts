@@ -268,7 +268,7 @@ export async function overwritePersonKeys(
  * @param {Uint8Array} senderPrivateKey
  * @returns {Uint8Array}
  */
-function encryptWithPublicKey(
+export function encryptWithPublicKey(
     receiverPublicKey: Uint8Array,
     messageUint8: Uint8Array,
     senderPrivateKey: Uint8Array
@@ -290,7 +290,7 @@ function encryptWithPublicKey(
  * @param {Uint8Array} senderPrivateKey
  * @returns {Uint8Array}
  */
-function decryptWithPublicKey(
+export function decryptWithPublicKey(
     receiverPublicKey: Uint8Array,
     messageWithNonceAsUint8Array: Uint8Array,
     senderPrivateKey: Uint8Array
