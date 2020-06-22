@@ -593,7 +593,7 @@ describe('ChumSync Alice tests', () => {
   after(async () => {
     MessageBus.send('log', 'END OF CHUM TESTS - Cleaning up');
     await sendToBob(_chumSyncCommon.FUNCTION.deleteTestDB);
-    await (0, _helpers.deleteTestDB)(_chumSyncCommon.CONFIGURATION.alice.initialDataObj.directory);
+    await (0, _helpers.deleteTestDB)();
     BobsProcess.disconnect();
     CommunicationServer.stop();
   });

@@ -78,7 +78,7 @@ async function closeAllConnections(): Promise<void> {
 
     closeInstance();
 
-    await deleteTestDB(CONFIGURATION.bob.instanceOptions.directory);
+    await deleteTestDB();
 }
 
 async function emptyChum(): Promise<VersionedObjectResult<Chum>> {

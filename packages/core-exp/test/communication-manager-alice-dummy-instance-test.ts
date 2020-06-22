@@ -260,7 +260,7 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
     });
 
     after(async () => {
-        await deleteTestDB(CONFIGURATION.alice.instanceOptions.directory);
+        await deleteTestDB();
         await sendToBob(FUNCTION.closeAllConnections);
         closeInstance();
         BobsProcess.disconnect();

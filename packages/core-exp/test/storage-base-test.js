@@ -705,8 +705,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         encryptStorage: true
       });
       (0, _instance.closeInstance)();
-      const dbInstance = (0, _storageBase.getDbInstance)();
-      dbInstance.close();
       window.location.reload();
     }
 

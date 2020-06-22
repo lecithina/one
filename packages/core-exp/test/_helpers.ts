@@ -67,11 +67,16 @@ export interface StorageHelpersInitOpts {
 }
 
 /**
- * @param {string} [name]
  * @returns {Promise<void>}
  */
-export async function deleteTestDB(name: string = defaultDbName): Promise<void> {
-    return await deleteDatabase(name);
+export async function deleteTestDB(): Promise<void> {
+    try {
+        return await deleteDatabase();
+    } catch (err) {
+        if (!err.message.startsWith('SB-NO-INIT')) {
+            throw err;
+        }
+    }
 }
 
 /**
@@ -101,7 +106,7 @@ export async function init({
     ]
 }: StorageHelpersInitOpts = {}): Promise<Instance> {
     if (deleteDb) {
-        await deleteDatabase(dbKey);
+        await deleteTestDB();
     }
 
     const instanceObj = await initInstance({

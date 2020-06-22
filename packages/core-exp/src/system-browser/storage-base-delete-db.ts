@@ -11,15 +11,14 @@
  */
 
 import {closeInstance} from '../instance';
-import {getDbInstance} from './storage-base';
+import {getDbInstance, getDbName} from './storage-base';
 
 /**
  * @static
  * @async
- * @param {string} name
  * @returns {Promise<void>}
  */
-export function deleteDatabase(name: string = 'OneDB'): Promise<void> {
+export function deleteDatabase(): Promise<void> {
     return new Promise((resolve, reject) => {
         closeInstance();
 
@@ -37,7 +36,7 @@ export function deleteDatabase(name: string = 'OneDB'): Promise<void> {
             database.close();
         }
 
-        const request = indexedDB.deleteDatabase(name);
+        const request = indexedDB.deleteDatabase(getDbName());
 
         request.onerror = event => {
             reject(event);

@@ -90,7 +90,8 @@ import {
     initEncryption
 } from './storage-crypto';
 
-let database: null | IDBDatabase = null;
+let DB: null | IDBDatabase = null;
+let DB_NAME: null | string = null;
 
 // NOTE: "meta" is a storage type that exists only for the browser/IndexedDB system. Other
 // systems based on a filesystem simply use the
@@ -105,11 +106,27 @@ const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps', 'privat
  * @throws {Error} Throws an error if the database has not yet been initialized
  */
 export function getDbInstance(): IDBDatabase {
-    if (database === null) {
+    if (DB === null) {
         throw createError('SB-NO-INIT');
     }
 
-    return database;
+    return DB;
+}
+
+/**
+ * **BROWSER ONLY**
+ * This function is not part of the public ONE API. It is exported for other one.core system-browser
+ * storage modules, mostly for the delete-db module.
+ * @static
+ * @returns {string} Returns the database name
+ * @throws {Error} Throws an error if the database has not yet been initialized
+ */
+export function getDbName(): string {
+    if (DB_NAME === null) {
+        throw createError('SB-NO-INIT');
+    }
+
+    return DB_NAME;
 }
 
 /**
@@ -194,11 +211,14 @@ export function initStorage({
         // This initStorage() call is a re-initialization of the instance: First close the old
         // database. SUCCESS NOT GUARANTEED: The function returns right away, but the actual
         // closing is done in a separate thread and waits until any remaining transactions finish.
-        if (database !== null) {
-            database.close();
+        if (DB !== null) {
+            DB.close();
+            DB = null;
         }
 
-        const request = indexedDB.open(`${name}#${instanceIdHash}`, 1);
+        DB_NAME = `${name}#${instanceIdHash}`;
+
+        const request = indexedDB.open(DB_NAME, 1);
 
         request.onerror = () => reject(createError('SB-INIT10', request.error));
         request.onblocked = () => reject(createError('SB-INIIT11', {dbName: name}));
@@ -216,9 +236,11 @@ export function initStorage({
             // "close" is fired only for unexpected events
             db.onclose = () => reject(createError('SB-INIIT14', {dbName: name}));
 
-            db.onversionchange = (event: IDBVersionChangeEvent) => {
-                if (event.newVersion === null) {
-                    database = null;
+            db.onversionchange = (_event2: IDBVersionChangeEvent) => {
+                if (DB !== null) {
+                    DB.close();
+                    DB = null;
+                    DB_NAME = null;
                 }
             };
 
@@ -237,7 +259,7 @@ export function initStorage({
         };
 
         request.onsuccess = () => {
-            database = request.result;
+            DB = request.result;
 
             if (wipeStorage) {
                 wipeStorageFn()
