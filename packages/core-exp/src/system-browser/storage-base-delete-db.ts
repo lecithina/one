@@ -43,6 +43,10 @@ export function deleteDatabase(name: string = 'OneDB'): Promise<void> {
             reject(event);
         };
 
+        request.onblocked = event => {
+            reject(event);
+        };
+
         request.onsuccess = _event => {
             resolve();
         };
