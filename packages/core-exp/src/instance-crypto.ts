@@ -145,7 +145,7 @@ export async function authenticateOwner(
 
     const personKeyLink = await getAllValues(owner, true, 'Keys');
 
-    const pubKeys = await getObjectWithType(personKeyLink[0].toHash, 'Keys');
+    const pubKeys = await getObjectWithType(personKeyLink[personKeyLink.length - 1].toHash, 'Keys');
     thisInstanceKeys.publicEncryptionKey = toByteArray(pubKeys.publicKey);
 
     if (pubKeys.publicSignKey) {
@@ -197,12 +197,15 @@ export async function loadInstanceKeys(
 
     // instanceKeyLink can have multiple entries.
     // We need the first element because we know its the one used to initialize this local instance.
-    const pubKeys = await getObjectWithType(instanceKeyLink[0].toHash, 'Keys');
+    const pubKeys = await getObjectWithType(
+        instanceKeyLink[instanceKeyLink.length - 1].toHash,
+        'Keys'
+    );
     thisInstanceKeys.publicInstanceEncryptionKey = toByteArray(pubKeys.publicKey);
 
     thisInstanceKeys.secretInstanceEncryptionKey = await decryptSecretKey(
         secret,
-        `${instanceKeyLink[0].toHash}.instance.encrypt`
+        `${instanceKeyLink[instanceKeyLink.length - 1].toHash}.instance.encrypt`
     );
 
     if (thisInstanceKeys.secretInstanceEncryptionKey === null) {
@@ -237,7 +240,7 @@ export async function overwritePersonKeys(
     }
 
     const personKeyLink = await getAllValues(owner, true, 'Keys');
-    const pubKeys = await getObjectWithType(personKeyLink[0].toHash, 'Keys');
+    const pubKeys = await getObjectWithType(personKeyLink[personKeyLink.length - 1].toHash, 'Keys');
 
     thisInstanceKeys.publicEncryptionKey = toByteArray(pubKeys.publicKey);
 
@@ -265,7 +268,7 @@ export async function overwritePersonKeys(
  * @param {Uint8Array} senderPrivateKey
  * @returns {Uint8Array}
  */
-function encryptWithPublicKey(
+export function encryptWithPublicKey(
     receiverPublicKey: Uint8Array,
     messageUint8: Uint8Array,
     senderPrivateKey: Uint8Array
@@ -287,7 +290,7 @@ function encryptWithPublicKey(
  * @param {Uint8Array} senderPrivateKey
  * @returns {Uint8Array}
  */
-function decryptWithPublicKey(
+export function decryptWithPublicKey(
     receiverPublicKey: Uint8Array,
     messageWithNonceAsUint8Array: Uint8Array,
     senderPrivateKey: Uint8Array

@@ -9,6 +9,7 @@ import {
 
 import {fromByteArray, toByteArray} from 'base64-js';
 import {randomBytes, secretbox, sign} from 'tweetnacl';
+import {getInstanceIdHash} from './instance';
 
 import {createFileWriteStream} from './system/storage-streams';
 import {createError} from './errors';
@@ -66,7 +67,12 @@ export const MESSAGE_TYPES = {
     VERIFY_PRE_SHARED_KEYS: 15,
 
     // sending the person key for other instance to memorise them
-    SHARE_PERSON_KEY_PAIR: 16
+    SHARE_PERSON_KEY_PAIR: 16,
+
+    // authenticate two instance using kdf key encryption and generated authentication tag
+    AUTHENTICATE_VIA_KEY_DERIVATION: 17,
+
+    EXCHANGE_INSTANCE_KEYS: 18
 };
 
 // The information needed to establish a connection.
@@ -106,7 +112,6 @@ export interface CommunicationAPI {
         signed: boolean,
         encryptedMessage: string
     ) => Promise<void>;
-    storePSK: (saltString: string, encryptedEmail: string) => Promise<string>;
     firtsAuthentication: (invited: boolean) => Promise<unknown>;
     nextAuthentication: (authenticatedContact: AuthenticatedContact) => Promise<unknown>;
     sendThisInstancePersonKeys: () => Promise<unknown>;
@@ -119,7 +124,6 @@ export interface CommunicationAPI {
     otherInstancePersonKeysStored: Promise<unknown>;
     symmetricKeyExchanged: Promise<unknown>;
     personKeyPairsOverwritten: Promise<unknown>;
-    sendPSKToOtherInstance: () => Promise<unknown>;
     setPassword: (password: string) => void;
     sendPersonKeyPairs: () => Promise<unknown>;
     storePersonKeyPairs: (
@@ -128,6 +132,22 @@ export interface CommunicationAPI {
         encryptedPrivateSignKey: string
     ) => Promise<void>;
     consumeMessage: () => Promise<string | undefined>;
+    // connect using KDF
+    generateSalt: () => Promise<Uint8Array>;
+    keyDerivationFunction: (salt: Uint8Array) => Promise<Uint8Array>;
+    authenticateInstanceWithKDF: (encryptedAuthenticationTagString: string) => void;
+    sendEncryptedAuthenticationTag: () => Promise<unknown>;
+    authenticateWithKDF: Promise<unknown>;
+    sendInstanceKeys: (
+        invited: boolean,
+        thisInstanceIdHash: SHA256IdHash<Instance>
+    ) => Promise<unknown>;
+    storeOtherInstanceKeys: (otherInstanceKeysObject: string, invited: boolean) => Promise<void>;
+    storePersonKeysForInstanceOwner: (personKeyPairsString: string) => Promise<void>;
+    sendPersonKeyPairsForInstanceOwner: (
+        thisInstanceIdHash: SHA256IdHash<Instance>
+    ) => Promise<unknown>;
+    createInstanceCrypto: (thisInstanceIdHash: SHA256IdHash<Instance>) => void;
 }
 
 /**
@@ -136,7 +156,7 @@ export interface CommunicationAPI {
  * @param {SHA256IdHash<Instance>} instanceIdHash
  * @returns {CommunicationAPI}
  */
-export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): CommunicationAPI {
+export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): CommunicationAPI {
     const pairingInformations = new Map<
         PairingInformation['publicKeyRemote'],
         {pairingInformation: PairingInformation; creationTimestamp: number}
@@ -202,13 +222,21 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
     });
     const receivedMessagesList: string[] = [];
 
-    let preSharedKey: Uint8Array;
+    let generatedKDF: Uint8Array;
     let password: Uint8Array;
 
     let otherInstancePersonKeysObj: Keys;
     let verifyOtherInstancePersonKeys: Uint8Array;
 
-    const instanceCrypto = createCrypto(instanceIdHash);
+    let instanceCrypto = instanceIdHash ? createCrypto(instanceIdHash) : undefined;
+
+    // eslint-disable-next-line func-style
+    let authenticateWithKDFResolveFn = (): void => {
+        // function used for resolving promise when the person keys were overwritten (take over)
+    };
+    const authenticateWithKDF = new Promise(resolve => {
+        authenticateWithKDFResolveFn = resolve;
+    });
 
     /**
      * Generates the pairing information for the first connection, when the instances don't know any
@@ -217,6 +245,10 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
      * @returns {Promise<PairingInformation>}
      */
     async function generateFirstPairingInformation(takeOver: boolean): Promise<PairingInformation> {
+        if (instanceCrypto === undefined) {
+            throw createError('INCRYPTO: undefined instance');
+        }
+
         const pairingInformation = {
             authenticationTag: await createRandomString(),
             publicKeyRemote: await createRandomString(),
@@ -243,6 +275,10 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
         partnerInstanceKeysHash: SHA256Hash<Keys>
     ): Promise<PairingInformation> {
         authenticatedContact.instanceKeysHash = partnerInstanceKeysHash;
+
+        if (instanceCrypto === undefined) {
+            throw createError('INCRYPTO: undefined instance');
+        }
 
         const partnerInstanceKeys = await getObject(authenticatedContact.instanceKeysHash);
         const pairingInformation = {
@@ -337,6 +373,10 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
         otherInstanceKeysObject: string,
         invited: boolean
     ): Promise<string> {
+        if (instanceCrypto === undefined) {
+            throw createError('INCRYPTO: undefined instance');
+        }
+
         const otherInstanceKeys = JSON.parse(otherInstanceKeysObject) as Keys;
         authenticatedContact.invited = invited;
         pairingInformationObject.publicKeyRemote = otherInstanceKeys.publicKey;
@@ -346,6 +386,7 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
         const otherInstancePublicKeyAsUint8Array = toByteArray(
             pairingInformationObject.publicKeyRemote
         );
+
         // decrypt the authentication tag
         const decryptedMessage = instanceCrypto.decryptWithInstancePublicKey(
             otherInstancePublicKeyAsUint8Array,
@@ -394,6 +435,11 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
         const otherInstancePublicKeyAsUint8Array = toByteArray(
             pairingInformationObject.publicKeyRemote
         );
+
+        if (instanceCrypto === undefined) {
+            throw createError('INCRYPTO: undefined instance');
+        }
+
         // decrypt the authentication tag
         const decryptedMessage = instanceCrypto.decryptWithInstancePublicKey(
             otherInstancePublicKeyAsUint8Array,
@@ -423,6 +469,11 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
         const otherInstancePublicKeyAsUint8Array = toByteArray(
             pairingInformationObject.publicKeyRemote
         );
+
+        if (instanceCrypto === undefined) {
+            throw createError('INCRYPTO: undefined instance');
+        }
+
         // decrypt the keys object
         const decryptedMessageAsUint8Array = instanceCrypto.decryptWithInstancePublicKey(
             otherInstancePublicKeyAsUint8Array,
@@ -462,6 +513,11 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
         const otherInstancePublicKeyAsUint8Array = toByteArray(
             pairingInformationObject.publicKeyRemote
         );
+
+        if (instanceCrypto === undefined) {
+            throw createError('INCRYPTO: undefined instance');
+        }
+
         // decrypt the verification string
         const decryptedMessageAsUint8Array = instanceCrypto.decryptWithInstancePublicKey(
             otherInstancePublicKeyAsUint8Array,
@@ -499,6 +555,10 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
         const otherInstancePublicKeyAsUint8Array = toByteArray(
             pairingInformationObject.publicKeyRemote
         );
+
+        if (instanceCrypto === undefined) {
+            throw createError('INCRYPTO: undefined instance');
+        }
 
         const symmetricKeyObject = instanceCrypto.decryptWithInstancePublicKey(
             otherInstancePublicKeyAsUint8Array,
@@ -540,7 +600,7 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
                 'Keys'
             );
             const partnerPersonKeys = await getObjectWithType(
-                partnerPersonKeyLink[0].toHash,
+                partnerPersonKeyLink[partnerPersonKeyLink.length - 1].toHash,
                 'Keys'
             );
             const partnerSignKey = partnerPersonKeys.publicSignKey;
@@ -574,25 +634,6 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
         }
     }
 
-    async function storePSK(saltString: string, encryptedEmailString: string): Promise<string> {
-        const salt = stringToUint8Array(saltString);
-        const encryptedEmail = toByteArray(encryptedEmailString);
-
-        preSharedKey = await keyDerivationFunction(salt);
-
-        const decryptedEmail = decryptWithSymmetricKey(preSharedKey, encryptedEmail);
-
-        const thisInstance = await getObjectByIdHash(instanceIdHash);
-        const thisPersonIdHash = thisInstance.obj.owner;
-        const thisPerson = await getObjectByIdHash(thisPersonIdHash);
-
-        if (fromByteArray(decryptedEmail) === thisPerson.obj.email) {
-            return fromByteArray(encryptWithSymmetricKey(preSharedKey, thisPerson.obj.email));
-        } else {
-            throw createError('STORE-PSK');
-        }
-    }
-
     /**
      * --- IMPORTANT ---
      * Duplicated function in instance-creator.
@@ -619,6 +660,10 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
 
     async function storePersonKeyPairs(personKeyPairsString: string): Promise<void> {
         MessageBus.send('log', 'Overwriting person key pairs.');
+
+        if (instanceIdHash === undefined) {
+            throw createError('INID: undefined instance');
+        }
 
         const personKeyPairs = JSON.parse(personKeyPairsString);
         const encryptedPubKeysAsUint8Array = toByteArray(personKeyPairs.pubKeys);
@@ -660,8 +705,19 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
      * @returns {Promise<void>}
      */
     async function firtsAuthentication(invited: boolean): Promise<unknown> {
+        if (instanceCrypto === undefined) {
+            throw createError('INCRYPTO: undefined instance');
+        }
+
+        if (instanceIdHash === undefined) {
+            throw createError('INID: undefined instance');
+        }
+
         const thisInstanceKeyLink = await getAllValues(instanceIdHash, true, 'Keys');
-        const thisInstanceKeys = await getObjectWithType(thisInstanceKeyLink[0].toHash, 'Keys');
+        const thisInstanceKeys = await getObjectWithType(
+            thisInstanceKeyLink[thisInstanceKeyLink.length - 1].toHash,
+            'Keys'
+        );
 
         const encryptedAuthenticationTag = instanceCrypto.encryptWithInstancePublicKey(
             toByteArray(pairingInformationObject.publicKeyRemote),
@@ -685,6 +741,10 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
     async function nextAuthentication(
         availableAuthenticatedContact: AuthenticatedContact
     ): Promise<unknown> {
+        if (instanceCrypto === undefined) {
+            throw createError('INCRYPTO: undefined instance');
+        }
+
         const encryptedAuthenticationTag = instanceCrypto.encryptWithInstancePublicKey(
             toByteArray(pairingInformationObject.publicKeyRemote),
             toByteArray(pairingInformationObject.authenticationTag)
@@ -707,10 +767,21 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
      * @returns {Promise<unknown>}
      */
     async function sendThisInstancePersonKeys(): Promise<unknown> {
+        if (instanceCrypto === undefined) {
+            throw createError('INCRYPTO: undefined instance');
+        }
+
+        if (instanceIdHash === undefined) {
+            throw createError('INID: undefined instance');
+        }
+
         const thisInstance = await getObjectByIdHash(instanceIdHash);
         const thisPersonIdHash = thisInstance.obj.owner;
         const thisPersonKeyLink = await getAllValues(thisPersonIdHash, true, 'Keys');
-        const thisPersonKeys = await getObjectWithType(thisPersonKeyLink[0].toHash, 'Keys');
+        const thisPersonKeys = await getObjectWithType(
+            thisPersonKeyLink[thisPersonKeyLink.length - 1].toHash,
+            'Keys'
+        );
         const encryptedPersonKeyObject = fromByteArray(
             instanceCrypto.encryptWithInstancePublicKey(
                 toByteArray(pairingInformationObject.publicKeyRemote),
@@ -749,6 +820,10 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
         MessageBus.send('log', 'Generating and sending symmetric key.');
         symmetricKey = randomBytes(secretbox.keyLength);
 
+        if (instanceCrypto === undefined) {
+            throw createError('INCRYPTO: undefined instance');
+        }
+
         const encryptedSymmetricKey = fromByteArray(
             instanceCrypto.encryptWithInstancePublicKey(
                 toByteArray(pairingInformationObject.publicKeyRemote),
@@ -786,6 +861,10 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
         }
 
         if (signed) {
+            if (instanceCrypto === undefined) {
+                throw createError('INCRYPTO: undefined instance');
+            }
+
             messageAsUint8Array = instanceCrypto.createSignature(messageAsUint8Array);
         }
 
@@ -821,37 +900,15 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
         return pairingInformationObject;
     }
 
-    async function keyDerivationFunction(salt: Uint8Array): Promise<Uint8Array> {
-        return await scrypt(password, salt);
-    }
-
-    /**
-     * @returns {Promise<unknown>}
-     */
-    async function sendPSKToOtherInstance(): Promise<unknown> {
-        const generatedSaltString = await createRandomString();
-        const generatedSalt = stringToUint8Array(generatedSaltString);
-
-        preSharedKey = await keyDerivationFunction(generatedSalt);
-
-        const thisInstance = await getObjectByIdHash(instanceIdHash);
-        const thisPersonIdHash = thisInstance.obj.owner;
-        const thisPerson = await getObjectByIdHash(thisPersonIdHash);
-
-        const encryptedEmail = encryptWithSymmetricKey(preSharedKey, thisPerson.obj.email);
-
-        return await websocketPromisifierAPI.send(
-            MESSAGE_TYPES.VERIFY_PRE_SHARED_KEYS,
-            generatedSaltString,
-            fromByteArray(encryptedEmail)
-        );
-    }
-
     function setPassword(passwordString: string): void {
         password = stringToUint8Array(passwordString);
     }
 
     async function sendPersonKeyPairs(): Promise<unknown> {
+        if (instanceIdHash === undefined) {
+            throw createError('INID: undefined instance');
+        }
+
         MessageBus.send(
             'log',
             'Sending person key pairs for overwriteing them in the other instance.'
@@ -861,7 +918,10 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
         const thisPersonIdHash = thisInstance.obj.owner;
 
         const personKeyLink = await getAllValues(thisPersonIdHash, true, 'Keys');
-        const pubKeys = await getObjectWithType(personKeyLink[0].toHash, 'Keys');
+        const pubKeys = await getObjectWithType(
+            personKeyLink[personKeyLink.length - 1].toHash,
+            'Keys'
+        );
 
         const encryptedPubKeys = encryptWithSymmetricKey(symmetricKey, pubKeys);
 
@@ -910,6 +970,251 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
         return receivedMessagesList.pop();
     }
 
+    /**
+     *  --- IMPORTANT ---
+     *  KDF functions below.
+     */
+
+    /**
+     * Generates the KDF.
+     * @param {Uint8Array} salt
+     * @returns {Promise<Uint8Array>}
+     */
+    async function keyDerivationFunction(salt: Uint8Array): Promise<Uint8Array> {
+        generatedKDF = await scrypt(password, salt);
+        return generatedKDF;
+    }
+
+    /**
+     * @returns {Promise<unknown>}
+     */
+    async function generateSalt(): Promise<Uint8Array> {
+        return stringToUint8Array(await createRandomString());
+    }
+
+    /**
+     * Verify if the received authentication tag was encrypted using the same kdf, that means
+     * that the other instance has used the same secret as me.
+     * @param {string} encryptedAuthenticationTagString
+     * @returns {void}
+     */
+    function authenticateInstanceWithKDF(encryptedAuthenticationTagString: string): void {
+        const encryptedAuthenticationTag = toByteArray(encryptedAuthenticationTagString);
+
+        // decrypt the authentication tag
+        const decryptedMessage = Uint8ArrayToString(
+            decryptWithSymmetricKey(generatedKDF, encryptedAuthenticationTag)
+        );
+
+        const authenticationTag = '"' + pairingInformationObject.authenticationTag + '"';
+
+        if (decryptedMessage === authenticationTag) {
+            MessageBus.send('log', 'other instance authenticated');
+
+            authenticateWithKDFResolveFn();
+        } else {
+            throw createError('COMM-AUTH-INSTANCE-KDF');
+        }
+    }
+
+    /**
+     * Encrypt the authentication tag with the generated kdf
+     * @returns {Promise<unknown>}
+     */
+    async function sendEncryptedAuthenticationTag(): Promise<unknown> {
+        return websocketPromisifierAPI.send(
+            MESSAGE_TYPES.AUTHENTICATE_VIA_KEY_DERIVATION,
+            fromByteArray(
+                encryptWithSymmetricKey(generatedKDF, pairingInformationObject.authenticationTag)
+            )
+        );
+    }
+
+    /**
+     * Send current instance keys to other instance.
+     * @param {boolean} invited
+     * @param {SHA256IdHash<Instance>} thisInstanceIdHash
+     * @returns {Promise<unknown>}
+     */
+    async function sendInstanceKeys(
+        invited: boolean,
+        thisInstanceIdHash: SHA256IdHash<Instance>
+    ): Promise<unknown> {
+        const thisInstanceKeyLink = await getAllValues(thisInstanceIdHash, true, 'Keys');
+        const thisInstanceKeys = await getObjectWithType(
+            thisInstanceKeyLink[thisInstanceKeyLink.length - 1].toHash,
+            'Keys'
+        );
+
+        return await websocketPromisifierAPI.send(
+            MESSAGE_TYPES.EXCHANGE_INSTANCE_KEYS,
+            fromByteArray(encryptWithSymmetricKey(generatedKDF, thisInstanceKeys)),
+            invited
+        );
+    }
+
+    /**
+     * Store other instance keys.
+     * @param {string} otherInstanceKeysObject
+     * @param {boolean} invited
+     * @returns {Promise<void>}
+     */
+    async function storeOtherInstanceKeys(
+        otherInstanceKeysObject: string,
+        invited: boolean
+    ): Promise<void> {
+        const encryptedOtherInstanceKeysObject = toByteArray(otherInstanceKeysObject);
+
+        // decrypt other instance keys object
+        const decryptedMessage = Uint8ArrayToString(
+            decryptWithSymmetricKey(generatedKDF, encryptedOtherInstanceKeysObject)
+        );
+
+        const otherInstanceKeys = JSON.parse(decryptedMessage) as Keys;
+        authenticatedContact.invited = invited;
+        pairingInformationObject.publicKeyRemote = otherInstanceKeys.publicKey;
+
+        // compare the decrypted authentication tag with the already known authentication tag
+        MessageBus.send('log', 'Other instance pub key stored.');
+
+        if (otherInstanceKeys) {
+            const keysObj = await minimalWritestorageApiObj.storeUnversionedObject(
+                otherInstanceKeys
+            );
+            authenticatedContact.instanceKeysHash = keysObj.hash;
+
+            otherInstanceKeysResolveFn();
+        }
+    }
+
+    /**
+     * Overwrite current owner keys.
+     * @param {string} personKeyPairsString
+     * @returns {Promise<void>}
+     */
+    async function storePersonKeysForInstanceOwner(personKeyPairsString: string): Promise<void> {
+        MessageBus.send('log', 'Overwriting person key pairs.');
+
+        const personKeyPairs = JSON.parse(personKeyPairsString);
+        const encryptedPubKeysAsUint8Array = toByteArray(personKeyPairs.pubKeys);
+        const encryptedPrivateKeyAsUint8Array = toByteArray(personKeyPairs.privateKey);
+        const encryptedPrivateSignKeyAsUint8Array = toByteArray(personKeyPairs.privateSignKey);
+        const otherInstancePubKey = toByteArray(pairingInformationObject.publicKeyRemote);
+
+        if (instanceCrypto === undefined) {
+            throw createError('INCRYPTO: undefined instance');
+        }
+
+        const decryptedPubKeys = instanceCrypto.decryptWithInstancePublicKey(
+            otherInstancePubKey,
+            encryptedPubKeysAsUint8Array
+        );
+        const privateKey = instanceCrypto.decryptWithInstancePublicKey(
+            otherInstancePubKey,
+            encryptedPrivateKeyAsUint8Array
+        );
+        const privateSignKey = instanceCrypto.decryptWithInstancePublicKey(
+            otherInstancePubKey,
+            encryptedPrivateSignKeyAsUint8Array
+        );
+
+        const pubKeys = JSON.parse(Uint8ArrayToString(decryptedPubKeys)) as Keys;
+
+        const personKeys = await minimalWritestorageApiObj.storeUnversionedObject(pubKeys);
+
+        const secret = Uint8ArrayToString(password);
+
+        await Promise.all([
+            writePrivateKey(secret, privateKey, `${personKeys.hash}.owner.encrypt`),
+            writePrivateKey(secret, privateSignKey, `${personKeys.hash}.owner.sign`)
+        ]);
+
+        const thisInstanceIdHash = getInstanceIdHash();
+        authenticatedContact.personIdHash = pubKeys.owner as SHA256IdHash<Person>;
+
+        if (thisInstanceIdHash) {
+            await overwritePersonKeys(
+                secret,
+                authenticatedContact.personIdHash,
+                thisInstanceIdHash
+            );
+
+            personKeyPairsOverwrittenResolveFn();
+
+            MessageBus.send('log', 'Instance has been taken over.');
+        }
+    }
+
+    /**
+     * Sends the corresponding instance owner keys.
+     * used in KDF connection case
+     * @param {SHA256IdHash<Instance>} thisInstanceIdHash
+     * @returns {Promise<unknown>}
+     */
+    async function sendPersonKeyPairsForInstanceOwner(
+        thisInstanceIdHash: SHA256IdHash<Instance>
+    ): Promise<unknown> {
+        if (instanceCrypto === undefined) {
+            throw createError('INCRYPTO: undefined instance');
+        }
+
+        const thisInstance = await getObjectByIdHash(thisInstanceIdHash);
+        const thisPersonIdHash = thisInstance.obj.owner;
+        const otherInstancePubKey = toByteArray(pairingInformationObject.publicKeyRemote);
+
+        const personKeyLink = await getAllValues(thisPersonIdHash, true, 'Keys');
+        const pubKeys = await getObjectWithType(
+            personKeyLink[personKeyLink.length - 1].toHash,
+            'Keys'
+        );
+
+        const encryptedPubKeys = instanceCrypto.encryptWithInstancePublicKey(
+            otherInstancePubKey,
+            stringToUint8Array(JSON.stringify(pubKeys))
+        );
+
+        const secret = Uint8ArrayToString(password);
+        const [secretEncryptionKey, secretSignKey] = await Promise.all([
+            decryptSecretKey(
+                secret,
+                `${personKeyLink[personKeyLink.length - 1].toHash}.owner.encrypt`
+            ),
+            decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1].toHash}.owner.sign`)
+        ]);
+
+        if (secretEncryptionKey === null || secretSignKey === null) {
+            throw createError('INVALID-PRIVATE-KEY');
+        }
+
+        const encryptedPrivateKey = instanceCrypto.encryptWithInstancePublicKey(
+            otherInstancePubKey,
+            secretEncryptionKey
+        );
+        const encryptedPrivateSignKey = instanceCrypto.encryptWithInstancePublicKey(
+            otherInstancePubKey,
+            secretSignKey
+        );
+
+        const personKeyPairs = {
+            pubKeys: fromByteArray(encryptedPubKeys),
+            privateKey: fromByteArray(encryptedPrivateKey),
+            privateSignKey: fromByteArray(encryptedPrivateSignKey)
+        };
+
+        return await websocketPromisifierAPI.send(
+            MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR,
+            JSON.stringify(personKeyPairs)
+        );
+    }
+
+    /**
+     * Creates a crypto object corresponding to the given instance idHash.
+     * @param {SHA256IdHash<Instance>} thisInstanceIdHash
+     */
+    function createInstanceCrypto(thisInstanceIdHash: SHA256IdHash<Instance>): void {
+        instanceCrypto = createCrypto(thisInstanceIdHash);
+    }
+
     return {
         generateFirstPairingInformation,
         generateNextPairingInformation,
@@ -920,7 +1225,6 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
         storeOtherPersonKeys,
         storeSymmetricKey,
         receivedEncryptedMessage,
-        storePSK,
         firtsAuthentication,
         nextAuthentication,
         sendThisInstancePersonKeys,
@@ -932,11 +1236,21 @@ export function communicationCreator(instanceIdHash: SHA256IdHash<Instance>): Co
         otherInstanceKeysStored,
         otherInstancePersonKeysStored,
         symmetricKeyExchanged,
-        sendPSKToOtherInstance,
         setPassword,
         sendPersonKeyPairs,
         storePersonKeyPairs,
         personKeyPairsOverwritten,
-        consumeMessage
+        consumeMessage,
+        // connect using KDF
+        generateSalt,
+        keyDerivationFunction,
+        authenticateInstanceWithKDF,
+        sendEncryptedAuthenticationTag,
+        authenticateWithKDF,
+        sendInstanceKeys,
+        storeOtherInstanceKeys,
+        storePersonKeysForInstanceOwner,
+        sendPersonKeyPairsForInstanceOwner,
+        createInstanceCrypto
     };
 }
