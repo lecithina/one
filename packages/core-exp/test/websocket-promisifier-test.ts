@@ -98,7 +98,7 @@ receptive fields are required.
         const blobResult = await blobStream.end();
 
         return WriteStorage.storeUnversionedObject({
-            type: 'OneTest$ReferenceTest',
+            $type$: 'OneTest$ReferenceTest',
             clob: [clobResult.hash],
             blob: [blobResult.hash]
         });

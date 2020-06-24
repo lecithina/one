@@ -22,7 +22,7 @@ import {deleteTestDB} from './_helpers';
  * 9. encrypt owner keys using instance keys and send to Alice
  */
 
-Logger.start({includeInstanceName: true});
+// Logger.start({includeInstanceName: true, types: ['error']});
 
 const MessageBus = createMessageBus('test:communication-manager-bob');
 
@@ -109,7 +109,7 @@ async function closeAllConnections(): Promise<void> {
 
     closeInstance();
 
-    await deleteTestDB(CONFIGURATION.bob.instanceOptions.directory);
+    await deleteTestDB();
 }
 
 process.on('message', msg => {

@@ -98,7 +98,7 @@ declare function clone<O extends Record<string, any>>(objectToBeCloned: O): O;
 async function createTestObjects(WriteStorage: WriteStorageApi): Promise<AnyObjectCreation[]> {
     // TEMPLATE
     const o: OneTest$VersionedReferenceTest = {
-        type: 'OneTest$VersionedReferenceTest',
+        $type$: 'OneTest$VersionedReferenceTest',
         name: '',
         versionedRef: [],
         unversionedRef: [],
@@ -119,7 +119,7 @@ async function createTestObjects(WriteStorage: WriteStorageApi): Promise<AnyObje
         // LOOP
         // o1 is not yet defined, let's do it manually - we just need the ID hash
         await ObjectUtils.calculateIdHashOfObj({
-            type: 'OneTest$VersionedReferenceTest',
+            $type$: 'OneTest$VersionedReferenceTest',
             name: 'o1'
         })
     ];
@@ -289,7 +289,7 @@ describe('Object graph iterator test', () => {
             createTestObjects.toString();
 
         const result = await createCodeModule('CreateObjGraphIteratorTestObjs', moduleCode);
-        expect(result.obj.type).to.equal('Module');
+        expect(result.obj.$type$).to.equal('Module');
         expect(result.obj.name).to.equal('@module/CreateObjGraphIteratorTestObjs');
         expect(result.obj.requires).to.deep.equal([
             '@one/util/clone-object.js',
@@ -324,7 +324,7 @@ describe('Object graph iterator test', () => {
 
     it('Should ignore duplicates and use all versions of versioned objects', async () => {
         const rootIdHash = await ObjectUtils.calculateIdHashOfObj({
-            type: 'OneTest$VersionedReferenceTest',
+            $type$: 'OneTest$VersionedReferenceTest',
             name: 'root'
         });
         const rootHash = await getHashByIdHash(rootIdHash);
@@ -444,7 +444,7 @@ describe('Object graph iterator test', () => {
 
     it('Should ignore duplicates and use only the latest version of versioned objects', async () => {
         const idObj: OneTest$VersionedReferenceTest = {
-            type: 'OneTest$VersionedReferenceTest',
+            $type$: 'OneTest$VersionedReferenceTest',
             name: 'root'
         };
         const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
@@ -550,7 +550,7 @@ describe('Object graph iterator test', () => {
 
     it('Should stop iteration with rejection when the callback function throws', async () => {
         const idObj: OneTest$VersionedReferenceTest = {
-            type: 'OneTest$VersionedReferenceTest',
+            $type$: 'OneTest$VersionedReferenceTest',
             name: 'root'
         };
         const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
@@ -608,7 +608,7 @@ describe('Object graph iterator test', () => {
 
     it('Should stop iteration without rejection using special Error name in callback', async () => {
         const idObj: OneTest$VersionedReferenceTest = {
-            type: 'OneTest$VersionedReferenceTest',
+            $type$: 'OneTest$VersionedReferenceTest',
             name: 'root'
         };
         const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);

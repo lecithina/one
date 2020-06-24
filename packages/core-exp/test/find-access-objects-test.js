@@ -16,15 +16,15 @@ var StorageTestInit = require("./_helpers");
 
 const isHash = TypeChecks.isHash;
 const person1 = {
-  type: 'Person',
+  $type$: 'Person',
   email: 'winfried@mail.com'
 };
 const person2 = {
-  type: 'Person',
+  $type$: 'Person',
   email: 'foo@test.com'
 };
 const person3 = {
-  type: 'Person',
+  $type$: 'Person',
   email: 'demo@foox.com'
 };
 let email1;
@@ -34,7 +34,7 @@ let email2Hash;
 let email3;
 let email3Hash;
 const unversionedObj = {
-  type: 'Recipe',
+  $type$: 'Recipe',
   name: 'OneTest$TestUnversioned',
   rule: [{
     itemprop: 'demo'
@@ -61,7 +61,7 @@ describe('Find accessible objects test', () => {
       blobHash2 = await CryptoHelpers.createRandomSHA256Hash();
       await StorageTestInit.init();
       email1 = {
-        type: 'OneTest$Email',
+        $type$: 'OneTest$Email',
         messageID: 'dummy-1@dummy.com',
         from: [await ObjectUtils.calculateIdHashOfObj(person1)],
         to: [await ObjectUtils.calculateIdHashOfObj(person2)],
@@ -73,7 +73,7 @@ describe('Find accessible objects test', () => {
         attachment: ['7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71', 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965']
       };
       email2 = {
-        type: 'OneTest$Email',
+        $type$: 'OneTest$Email',
         messageID: 'dummy-2@dummy.com',
         from: [await ObjectUtils.calculateIdHashOfObj(person1)],
         subject: 'Holladiyo Didudeldei #2',
@@ -84,7 +84,7 @@ describe('Find accessible objects test', () => {
         attachment: ['12343c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71', '1234eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965']
       };
       email3 = {
-        type: 'OneTest$Email',
+        $type$: 'OneTest$Email',
         messageID: 'dummy-3@dummy.com',
         from: [await ObjectUtils.calculateIdHashOfObj(person2)],
         subject: 'Holladiyo Didudeldei #3',
@@ -116,7 +116,7 @@ describe('Find accessible objects test', () => {
           '*': _storage.VERSION_UPDATES.NONE
         }
       }, {
-        type: 'OneTest$ReferenceTest',
+        $type$: 'OneTest$ReferenceTest',
         versionedRef: [email1Hash, email2Hash, email3Hash, person1Hash, person2Hash, person3Hash],
         unversionedRef: [unversionedObjHash],
         idRef: [await ObjectUtils.calculateIdHashOfObj(email3)],
@@ -158,31 +158,31 @@ describe('Find accessible objects test', () => {
     }]);
     (0, _chai.expect)(accessResult.length).to.equal(5);
     (0, _chai.expect)(accessResult[0].obj).to.deep.equal({
-      type: 'AccessMutable',
+      $type$: 'AccessMutable',
       object: email1Hash,
       person: [person1IdHash, person2IdHash],
       group: []
     });
     (0, _chai.expect)(accessResult[1].obj).to.deep.equal({
-      type: 'AccessMutable',
+      $type$: 'AccessMutable',
       object: email2Hash,
       person: [person1IdHash],
       group: []
     });
     (0, _chai.expect)(accessResult[2].obj).to.deep.equal({
-      type: 'AccessMutable',
+      $type$: 'AccessMutable',
       object: email3Hash,
       person: [person2IdHash],
       group: []
     });
     (0, _chai.expect)(accessResult[3].obj).to.deep.equal({
-      type: 'AccessMutable',
+      $type$: 'AccessMutable',
       object: refObjHash,
       person: [person1IdHash],
       group: []
     });
     (0, _chai.expect)(accessResult[4].obj).to.deep.equal({
-      type: 'Access',
+      $type$: 'Access',
       object: unversionedObjHash,
       person: [person2IdHash],
       group: []
@@ -192,31 +192,31 @@ describe('Find accessible objects test', () => {
     const accessibleHashes1 = await FindAccessObjects.findForPerson(person1IdHash);
     const accessibleHashes2 = await FindAccessObjects.findForPerson(person2IdHash);
     const email1Access = {
-      type: 'AccessMutable',
+      $type$: 'AccessMutable',
       object: email1Hash,
       person: [person1IdHash, person2IdHash],
       group: []
     };
     const email2Access = {
-      type: 'AccessMutable',
+      $type$: 'AccessMutable',
       object: email2Hash,
       person: [person1IdHash],
       group: []
     };
     const email3Access = {
-      type: 'AccessMutable',
+      $type$: 'AccessMutable',
       object: email3Hash,
       person: [person2IdHash],
       group: []
     };
     const refObjAccess = {
-      type: 'AccessMutable',
+      $type$: 'AccessMutable',
       object: refObjHash,
       person: [person1IdHash],
       group: []
     };
     const unversionedObjAccess = {
-      type: 'Access',
+      $type$: 'Access',
       object: unversionedObjHash,
       person: [person2IdHash],
       group: []
@@ -242,7 +242,7 @@ describe('Find accessible objects test', () => {
   });
   it('should create Access object for a group', async () => {
     const group = {
-      type: 'Group',
+      $type$: 'Group',
       name: 'TestGroup1',
       person: [person2IdHash]
     };
@@ -272,7 +272,7 @@ describe('Find accessible objects test', () => {
       mode: _storage.SET_ACCESS_MODE.REPLACE
     }]);
     const expectedAccessObj = {
-      type: 'AccessMutable',
+      $type$: 'AccessMutable',
       object: email1Hash,
       person: [person1IdHash],
       group: [groupResult.idHash]
@@ -289,23 +289,23 @@ describe('Find accessible objects test', () => {
   it('should find all accessible Access object hashes (with group)', async () => {
     const accessibleHashes = await FindAccessObjects.findForPerson(person2IdHash);
     const email1Access = {
-      type: 'AccessMutable',
+      $type$: 'AccessMutable',
       object: email1Hash,
       person: [person1IdHash],
       group: [await ObjectUtils.calculateIdHashOfObj({
-        type: 'Group',
+        $type$: 'Group',
         name: 'TestGroup1',
         person: [person2IdHash]
       })]
     };
     const email3Access = {
-      type: 'AccessMutable',
+      $type$: 'AccessMutable',
       object: email3Hash,
       person: [person2IdHash],
       group: []
     };
     const unversionedObjAccess = {
-      type: 'Access',
+      $type$: 'Access',
       object: unversionedObjHash,
       person: [person2IdHash],
       group: []

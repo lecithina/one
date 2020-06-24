@@ -92,9 +92,9 @@ receptive fields are required.</p>
         const objCreationResults = [];
 
         for (const p of [
-            {type: 'Person', email: 'Asomeone@somewhere.org'},
-            {type: 'Person', email: 'Bsomeother@someother.com'},
-            {type: 'Person', email: 'Cyetanother@somewhereelse.com'}
+            {$type$: 'Person', email: 'Asomeone@somewhere.org'},
+            {$type$: 'Person', email: 'Bsomeother@someother.com'},
+            {$type$: 'Person', email: 'Cyetanother@somewhereelse.com'}
         ] as const) {
             objCreationResults.push(
                 // eslint-disable-next-line no-await-in-loop
@@ -104,7 +104,7 @@ receptive fields are required.</p>
 
         objCreationResults.push(
             await WriteStorage.storeVersionedObject({
-                type: 'OneTest$Email',
+                $type$: 'OneTest$Email',
                 messageID: 'dummy-123.123@dummy.com',
                 from: [objCreationResults[0].idHash],
                 to: [objCreationResults[1].idHash, objCreationResults[2].idHash],
@@ -121,11 +121,11 @@ receptive fields are required.</p>
 
 // Overwrite the storage method so that the test does not actually store anything.
 describe('Microdata Imploder tests', () => {
-    // const p1 = {type: 'Person', email: 'Asomeone@somewhere.org'};
-    // const p2 = {type: 'Person', email: 'Bsomeother@someother.com'};
-    // const p3 = {type: 'Person', email: 'Cyetanother@somewhereelse.com'};
+    // const p1 = {$type$: 'Person', email: 'Asomeone@somewhere.org'};
+    // const p2 = {$type$: 'Person', email: 'Bsomeother@someother.com'};
+    // const p3 = {$type$: 'Person', email: 'Cyetanother@somewhereelse.com'};
     // const emailImplodedObj = {
-    //     type: 'OneTest$Email',
+    //     $type$: 'OneTest$Email',
     //     messageID: 'dummy-123.123@dummy.com',
     //     from: [p1],
     //     to: [p2, p3],
@@ -136,18 +136,18 @@ describe('Microdata Imploder tests', () => {
     //         'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
     //     ],
     // };
-    const maschaObj = {type: 'OneTest$Matryoschka', name: 'Mascha'};
-    const waschaObj = {type: 'OneTest$Matryoschka', name: 'Wascha'};
+    const maschaObj = {$type$: 'OneTest$Matryoschka', name: 'Mascha'};
+    const waschaObj = {$type$: 'OneTest$Matryoschka', name: 'Wascha'};
     // const naschaImplodedObj = {
-    //     type: 'OneTest$Matryoschka',
+    //     $type$: 'OneTest$Matryoschka',
     //     name: 'Nascha',
     //     child: [
     //         {
-    //             type: 'OneTest$Matryoschka',
+    //             $type$: 'OneTest$Matryoschka',
     //             name: 'Tascha',
     //             child: [
     //                 {
-    //                     type: 'OneTest$Matryoschka',
+    //                     $type$: 'OneTest$Matryoschka',
     //                     name: 'Sascha',
     //                     child: [maschaObj,   waschaObj]
     //                 }
@@ -183,27 +183,27 @@ describe('Microdata Imploder tests', () => {
         [mascha, wascha] = await createManyObjectsThroughPurePlan(identity, maschaObj, waschaObj);
 
         const saschaObj = {
-            type: 'OneTest$Matryoschka',
+            $type$: 'OneTest$Matryoschka',
             name: 'Sascha',
             child: [mascha.hash, wascha.hash]
         };
         [sascha] = await createManyObjectsThroughPurePlan(identity, saschaObj);
 
         const taschaObj = {
-            type: 'OneTest$Matryoschka',
+            $type$: 'OneTest$Matryoschka',
             name: 'Tascha',
             child: [sascha.hash]
         };
         [tascha] = await createManyObjectsThroughPurePlan(identity, taschaObj);
 
         [nascha] = await createManyObjectsThroughPurePlan(identity, {
-            type: 'OneTest$Matryoschka',
+            $type$: 'OneTest$Matryoschka',
             name: 'Nascha',
             child: [tascha.hash]
         });
 
         [nestedTestObj] = await createManyObjectsThroughPurePlan(identity, {
-            type: 'OneTest$NestedReferenceTest',
+            $type$: 'OneTest$NestedReferenceTest',
             name: 'Top Level',
             reference: [person1.hash, person2.hash, person3.hash],
             preorderedReferenceItem: [

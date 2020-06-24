@@ -31,20 +31,20 @@ import * as StorageTestInit from './_helpers';
  */
 async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
     const p1 = await WriteStorage.storeVersionedObject({
-        type: 'Person',
+        $type$: 'Person',
         email: 'Asomeone@somewhere.org'
     });
     const p2 = await WriteStorage.storeVersionedObject({
-        type: 'Person',
+        $type$: 'Person',
         email: 'Bsomeother@someother.com'
     });
     const p3 = await WriteStorage.storeVersionedObject({
-        type: 'Person',
+        $type$: 'Person',
         email: 'Cyetanother@somewhereelse.com'
     });
 
     const v1 = await WriteStorage.storeVersionedObject({
-        type: 'OneTest$Email',
+        $type$: 'OneTest$Email',
         messageID: 'dummy-123.123@dummy.com',
         from: [p1.idHash],
         to: [p2.idHash, p3.idHash],
@@ -54,7 +54,7 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
 
     // This object has an ID property that is a reference
     const v2 = await WriteStorage.storeVersionedObject({
-        type: 'Instance',
+        $type$: 'Instance',
         name: 'Instance Name',
         owner: p1.idHash,
         recipe: [],
@@ -64,19 +64,19 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
 
     // Tests an id property that is an array
     const v3 = await WriteStorage.storeVersionedObject({
-        type: 'OneTest$TestVersioned',
+        $type$: 'OneTest$TestVersioned',
         id: ['id item 1', 'id item 2', 'id item 3'],
         data: ['item 1', 'item 2', 'item 3']
     });
 
     const r1 = await WriteStorage.storeVersionedObject({
-        type: 'OneTest$VersionedReferenceTest',
+        $type$: 'OneTest$VersionedReferenceTest',
         name: 'Test',
         versionedRef: [p1.hash, p2.hash, p3.hash]
     });
 
     const nestedIdPropName1 = await WriteStorage.storeVersionedObject({
-        type: 'OneTest$IdPropNestedNames',
+        $type$: 'OneTest$IdPropNestedNames',
         propertyName: ['something', 'something two'],
         otherName: 'something else',
         nested: [
@@ -89,7 +89,7 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
     });
 
     const nestedIdPropName2 = await WriteStorage.storeVersionedObject({
-        type: 'OneTest$IdPropNestedNames',
+        $type$: 'OneTest$IdPropNestedNames',
         propertyName: ['something'], // Only one item!
         otherName: 'something else',
         nested: [
@@ -103,7 +103,7 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
 
     // THE LAST OBJECT is an unversioned object (causes error, the test relies on this position)
     const u1 = await WriteStorage.storeUnversionedObject({
-        type: 'OneTest$TestUnversioned',
+        $type$: 'OneTest$TestUnversioned',
         data: ['Lorem ipsum...']
     });
 
@@ -135,7 +135,7 @@ describe('Microdata to ID-hash tests', () => {
             moduleCode
         );
 
-        expect(codeCreationResult.obj.type).to.equal('Module');
+        expect(codeCreationResult.obj.$type$).to.equal('Module');
         expect(codeCreationResult.obj.name).to.equal('@module/MicrodataToIdHashTestObjsCreation');
         // @ts-ignore "requires" is not undefined
         expect(codeCreationResult.obj.requires.length).to.equal(0);

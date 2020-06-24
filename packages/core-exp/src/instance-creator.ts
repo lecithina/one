@@ -97,7 +97,7 @@ export async function createObjects(
     // ----------------------------------------------------
 
     const owner = await WriteStorage.storeVersionedObject({
-        type: 'Person',
+        $type$: 'Person',
         email,
         name: ownerName
     });
@@ -109,7 +109,7 @@ export async function createObjects(
         const ownerSignKeys = sign.keyPair();
 
         const personKeys = await WriteStorage.storeUnversionedObject({
-            type: 'Keys',
+            $type$: 'Keys',
             owner: owner.idHash,
             publicKey: fromByteArray(ownerEncryptionKeys.publicKey),
             publicSignKey: fromByteArray(ownerSignKeys.publicKey)
@@ -134,7 +134,7 @@ export async function createObjects(
     );
 
     const instance = await WriteStorage.storeVersionedObject({
-        type: 'Instance',
+        $type$: 'Instance',
         name,
         owner: owner.idHash,
         recipe: recipeResults.map(r => r.hash),
@@ -145,7 +145,7 @@ export async function createObjects(
     const instanceEncryptionKeys = box.keyPair();
 
     const instanceKeys = await WriteStorage.storeUnversionedObject({
-        type: 'Keys',
+        $type$: 'Keys',
         owner: instance.idHash,
         publicKey: fromByteArray(instanceEncryptionKeys.publicKey)
     });

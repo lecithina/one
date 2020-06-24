@@ -17,7 +17,7 @@ describe('Microdata to Object conversion tests', () => {
   it('should convert microdata of type "OneTest$Email" to a JS object', () => {
     const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$Email">', '<span itemprop="messageID">dummy-123.123@dummy.com</span>', '<a itemprop="from" data-type="id"' + ' href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '<a itemprop="to" data-type="id"' + ' href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '<a itemprop="to" data-type="id"' + ' href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' + 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' + '</a>', '<span itemprop="date">1438418318000</span>', '<span itemprop="subject">Zwei Anhänge</span>', '<a itemprop="html" data-type="clob" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' + '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' + '</a>', '<a itemprop="text" data-type="blob" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '<a itemprop="attachment" data-type="blob" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' + '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' + '</a>', '<a itemprop="attachment" data-type="blob" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' + 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' + '</a>', '<a itemprop="rawEmail" data-type="blob" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' + '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' + '</a>', '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
-      type: 'OneTest$Email',
+      $type$: 'OneTest$Email',
       messageID: 'dummy-123.123@dummy.com',
       from: ['cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'],
       to: ['1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184', 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208'],
@@ -32,7 +32,7 @@ describe('Microdata to Object conversion tests', () => {
   it('should convert microdata of type "Person" to a JS object', () => {
     const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/Person">', '<span itemprop="email">winfried@mail.com</span>', '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
-      type: 'Person',
+      $type$: 'Person',
       email: 'winfried@mail.com'
     });
   });
@@ -48,7 +48,7 @@ describe('Microdata to Object conversion tests', () => {
   it('should convert microdata with reference type', () => {
     const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/Access">', '<a itemprop="object" data-type="obj" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '<a itemprop="person" data-type="id"' + ' href="111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e">' + '111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e' + '</a>', '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
-      type: 'Access',
+      $type$: 'Access',
       object: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
       person: ['111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e'],
       group: []
@@ -57,7 +57,7 @@ describe('Microdata to Object conversion tests', () => {
   it('should convert microdata with empty array field to an empty array', () => {
     const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/Access">', '<a itemprop="object" data-type="obj" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
-      type: 'Access',
+      $type$: 'Access',
       object: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
       person: [],
       group: []
@@ -104,23 +104,23 @@ describe('Microdata to Object conversion tests', () => {
     const host = 'imap.gmail.com';
     const user = 'foo.bar@gmail.com';
     const imapAcctIdHash = await ObjectUtils.calculateIdHashOfObj({
-      type: 'OneTest$ImapAccount',
+      $type$: 'OneTest$ImapAccount',
       host,
       user
     });
     const inboxIdHash = await ObjectUtils.calculateIdHashOfObj({
-      type: 'OneTest$Mailbox',
+      $type$: 'OneTest$Mailbox',
       account: imapAcctIdHash,
       name: 'INBOX'
     });
     const sentIdHash = await ObjectUtils.calculateIdHashOfObj({
-      type: 'OneTest$Mailbox',
+      $type$: 'OneTest$Mailbox',
       account: imapAcctIdHash,
       name: 'Sent'
     });
     const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$ImapAccount">', '<span itemprop="email">tester@demo.org</span>', `<span itemprop="host">${host}</span>`, `<span itemprop="user">${user}</span>`, '<span itemprop="password">topsekret</span>', '<span itemprop="port">993</span>', '<span itemprop="tls">true</span>', '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>', '<span itemprop="delimiter">/</span>', `<a itemprop="mailbox" data-type="id" href="${inboxIdHash}">${inboxIdHash}</a>`, `<a itemprop="mailbox" data-type="id" href="${sentIdHash}">${sentIdHash}</a>`, '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
-      type: 'OneTest$ImapAccount',
+      $type$: 'OneTest$ImapAccount',
       email: 'tester@demo.org',
       host: 'imap.gmail.com',
       user: 'foo.bar@gmail.com',
@@ -146,7 +146,7 @@ describe('Microdata to Object conversion tests', () => {
     (0, _chai.expect)(obj.Set[0] instanceof Set).to.be.true;
     (0, _chai.expect)(obj.Set[1] instanceof Set).to.be.true;
     (0, _chai.expect)(obj).to.deep.equal({
-      type: 'OneTest$TypeTest',
+      $type$: 'OneTest$TypeTest',
       string: ['winfried', ''],
       boolean: [true, false],
       number: [123.123, 42, 1.2e23, 0.01],
@@ -162,7 +162,7 @@ describe('Microdata to Object conversion tests', () => {
   it('should convert recursive microdata to a JS object', () => {
     const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">', '<span itemprop="name">Person =&gt; OneTest$Email</span>', '<span itemprop="keyJsType">string</span>', '<span itemprop="valueJsType">string</span>', '<span itemprop="item">', '<span itemprop="key">0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>', '<span itemprop="value">2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>', '<span itemprop="value">3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>', '<span itemprop="value">3226d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>', '<span itemprop="value">3336d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>', '<span itemprop="value">3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>', '<span itemprop="value">3996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>', '<span itemprop="value">4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>', '</span>', '<span itemprop="item">', '<span itemprop="key">4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>', '<span itemprop="value">1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>', '<span itemprop="value">55996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325</span>', '<span itemprop="value">6996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>', '<span itemprop="value">7996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>', '</span>', '<span itemprop="item">', '<span itemprop="key">5556d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>', '<span itemprop="value">25996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325</span>', '<span itemprop="value">2696d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>', '<span itemprop="value">2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>', '</span>', '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
-      type: 'OneTest$KeyValueMap',
+      $type$: 'OneTest$KeyValueMap',
       name: 'Person => OneTest$Email',
       keyJsType: 'string',
       valueJsType: 'string',
@@ -202,7 +202,7 @@ describe('Microdata to Object conversion tests', () => {
   it('should convert microdata all three hash ONE object link types', () => {
     const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$ReferenceTest">', '<a itemprop="versionedRef" data-type="obj" href="96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544">', '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544', '</a>', '<a itemprop="unversionedRef" data-type="obj" href="5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e">', '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e', '</a>', '<a itemprop="idRef" data-type="id" href="7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3">' + '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3' + '</a>', '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
-      type: 'OneTest$ReferenceTest',
+      $type$: 'OneTest$ReferenceTest',
       idRef: ['7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'],
       unversionedRef: ['5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'],
       versionedRef: ['96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544']
@@ -211,7 +211,7 @@ describe('Microdata to Object conversion tests', () => {
   it('should convert Recipe object to microdata', () => {
     const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/Recipe">', '<span itemprop="name">Demo</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop1</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop2</span>', '<span itemprop="isId">true</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop3</span>', '<span itemprop="list">' + _recipes.ORDERED_BY.APP + '</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop4</span>', '<span itemprop="valueType">object</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop5</span>', '<span itemprop="referenceToObj">["OneTest$Email","OneTest$Mailbox"]</span>', '</span>', '<span itemprop="rule">', '<span itemprop="itemprop">prop6</span>', '<span itemprop="referenceToBlob">true</span>', '</span>', '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
-      type: 'Recipe',
+      $type$: 'Recipe',
       name: 'Demo',
       rule: [{
         itemprop: 'prop1'
@@ -236,7 +236,7 @@ describe('Microdata to Object conversion tests', () => {
   it('should convert nested key-value map microdata to key-value map object', () => {
     const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">', '<span itemprop="name">Test Map</span>', '<span itemprop="item">', '<span itemprop="key">"key"1"</span>', '<span itemprop="value">"v\'1-1</span>', '<span itemprop="value">\'v1-2\'</span>', '<span itemprop="value">v1-3</span>', '<span itemprop="value">v1-4</span>', '<span itemprop="value">v1-5</span>', '</span>', '<span itemprop="item">', '<span itemprop="key">key2</span>', '<span itemprop="value">v2-1</span>', '<span itemprop="value">v2-2</span>', '<span itemprop="value">v2-3</span>', '</span>', '<span itemprop="item">', '<span itemprop="key">key3</span>', '<span itemprop="value">v3-1</span>', '<span itemprop="value">v3-2</span>', '</span>', '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
-      type: 'OneTest$KeyValueMap',
+      $type$: 'OneTest$KeyValueMap',
       name: 'Test Map',
       item: [{
         key: '"key"1"',
@@ -251,7 +251,7 @@ describe('Microdata to Object conversion tests', () => {
     });
     const obj2 = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">', '<span itemprop="name">Test Map</span>', '</span>'].join(''));
     (0, _chai.expect)(obj2).to.deep.equal({
-      type: 'OneTest$KeyValueMap',
+      $type$: 'OneTest$KeyValueMap',
       name: 'Test Map',
       item: []
     });
@@ -259,7 +259,7 @@ describe('Microdata to Object conversion tests', () => {
   it('should convert object with RegExp-checked string value', () => {
     const microdata = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$TypeTest">', '<span itemprop="string">winfried</span>', '<span itemprop="string"></span>', '<span itemprop="string">WINFRied</span>', '</span>'].join(''));
     (0, _chai.expect)(microdata).to.deep.equal({
-      type: 'OneTest$TypeTest',
+      $type$: 'OneTest$TypeTest',
       string: ['winfried', '', 'WINFRied']
     });
   });

@@ -219,11 +219,11 @@ export async function getObjectByIdHash(
 // export async function getObjectByIdObj<T extends OneVersionedObjectTypes>(
 //     obj: T,
 //     index?: number
-// ): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['type']]>>;
+// ): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['$type$']]>>;
 // export async function getObjectByIdObj<T extends OneIdObjectTypes>(
 //     obj: T,
 //     index?: number
-// ): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['type']]>>;
+// ): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['$type$']]>>;
 
 /**
  * Frontend for getObjectByIdHash() that accepts an ID object and calculates its crypto hash
@@ -248,9 +248,9 @@ export async function getObjectByIdHash(
 export async function getObjectByIdObj<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
     obj: T,
     index: number = -1
-): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['type']]>> {
+): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['$type$']]>> {
     const idHash = await calculateIdHashOfObj<T>(obj);
-    return (await getObjectByIdHash(idHash, obj.type, index)) as VersionedObjectResult<
-        OneVersionedObjectInterfaces[T['type']]
+    return (await getObjectByIdHash(idHash, obj.$type$, index)) as VersionedObjectResult<
+        OneVersionedObjectInterfaces[T['$type$']]
     >;
 }

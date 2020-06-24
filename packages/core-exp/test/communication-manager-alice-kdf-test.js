@@ -6,8 +6,6 @@ var _communicationManager = require("../lib/communication-manager");
 
 var _instance = require("../lib/instance");
 
-var Logger = require("../lib/logger");
-
 var _messageBus = require("../lib/message-bus");
 
 var CommunicationServer = require("../lib/tools/communication-server");
@@ -18,9 +16,6 @@ var _communication_manager_common = require("./_communication_manager_common");
 
 var _helpers = require("./_helpers");
 
-Logger.start({
-  includeInstanceName: true
-});
 const MessageBus = (0, _messageBus.createMessageBus)('communication-manager-alice-test');
 describe('Establish a connection between Alice and Bob using web sockets.', () => {
   let BobsProcess;
@@ -94,7 +89,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
     }
   });
   after(async () => {
-    await (0, _helpers.deleteTestDB)(_communication_manager_common.CONFIGURATION.alice.instanceOptions.directory);
+    await (0, _helpers.deleteTestDB)();
     await sendToBob(_communication_manager_common.FUNCTION.closeAllConnections);
     (0, _instance.closeInstance)();
     BobsProcess.disconnect();

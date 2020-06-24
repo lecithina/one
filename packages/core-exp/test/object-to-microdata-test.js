@@ -14,7 +14,7 @@ describe('Object to Microdata conversion tests', () => {
   });
   it('should convert JS "OneTest$Email" object to microdata', () => {
     const microdata = (0, _objectToMicrodata.convertObjToMicrodata)({
-      type: 'OneTest$Email',
+      $type$: 'OneTest$Email',
       messageID: 'dummy-123.123@dummy.com',
       from: ['cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'],
       to: ['1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184', 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208'],
@@ -30,14 +30,14 @@ describe('Object to Microdata conversion tests', () => {
   });
   it('should convert "Person" object to microdata', () => {
     const microdata = (0, _objectToMicrodata.convertObjToMicrodata)({
-      type: 'Person',
+      $type$: 'Person',
       email: 'winfried@mail.com'
     });
     (0, _chai.expect)(microdata).to.equal(['<span itemscope itemtype="http://refin.io/Person">', '<span itemprop="email">winfried@mail.com</span>', '</span>'].join(''));
   });
   it('should convert "OneTest$TypeTest" object (with array to json) to microdata', () => {
     const microdata = (0, _objectToMicrodata.convertObjToMicrodata)({
-      type: 'OneTest$TypeTest',
+      $type$: 'OneTest$TypeTest',
       string: ['winfried \'win\'fried\' "winfried""', ''],
       boolean: [true, false],
       number: [123.123, 42, 1.2e23, 0.01],
@@ -54,7 +54,7 @@ describe('Object to Microdata conversion tests', () => {
   });
   it('should convert "OneTest$TypeTest" (with nested array to json) to microdata', () => {
     const microdata = (0, _objectToMicrodata.convertObjToMicrodata)({
-      type: 'OneTest$TypeTest',
+      $type$: 'OneTest$TypeTest',
       object: [[{
         set: new Set([1, 2, 3]),
         map: new Map([['key1', 'value1'], ['key2', 'value2']]),
@@ -66,7 +66,7 @@ describe('Object to Microdata conversion tests', () => {
   });
   it('should convert "OneTest$TypeTest" (with object to json) to microdata', () => {
     const microdata = (0, _objectToMicrodata.convertObjToMicrodata)({
-      type: 'OneTest$TypeTest',
+      $type$: 'OneTest$TypeTest',
       object: {
         set: new Set([1, 2, 3]),
         map: new Map([['key1', 'value1'], ['key2', 'value2']]),
@@ -78,7 +78,7 @@ describe('Object to Microdata conversion tests', () => {
   });
   it('should convert "OneTest$Email" ID-object to microdata', () => {
     const microdata = (0, _objectToMicrodata.convertObjToMicrodata)({
-      type: 'OneTest$Email',
+      $type$: 'OneTest$Email',
       messageID: 'dummy-123.123@dummy.com'
     }, true);
     (0, _chai.expect)(microdata).to.equal(['<span data-id-object="true" itemscope itemtype="http://refin.io/OneTest$Email">', '<span itemprop="messageID">dummy-123.123@dummy.com</span>', '</span>'].join(''));
@@ -88,7 +88,7 @@ describe('Object to Microdata conversion tests', () => {
 
     function createMicrodataFn(referenceHash, _idHash) {
       return () => (0, _objectToMicrodata.convertObjToMicrodata)({
-        type: 'OneTest$Email',
+        $type$: 'OneTest$Email',
         messageID: 'dummy-123.123@dummy.com',
         from: [referenceHash]
       });
@@ -99,12 +99,12 @@ describe('Object to Microdata conversion tests', () => {
   it('should FAIL to convert invalid object with wrong included type to microdata', () => {
     function microdataFn() {
       return (0, _objectToMicrodata.convertObjToMicrodata)({
-        type: 'OneTest$KeyValueMap',
+        $type$: 'OneTest$KeyValueMap',
         name: 'foo bar',
         keyJsType: 'string',
         valueJsType: 'string',
         item: [{
-          type: 'Person',
+          $type$: 'Person',
           email: 'me@there.com'
         }]
       });
@@ -115,23 +115,23 @@ describe('Object to Microdata conversion tests', () => {
   it('should FAIL to convert invalid object with unexpected included type to microdata', () => {
     function microdataFn() {
       return (0, _objectToMicrodata.convertObjToMicrodata)({
-        type: 'OneTest$KeyValueMap',
+        $type$: 'OneTest$KeyValueMap',
         name: {
-          type: 'Person',
+          $type$: 'Person',
           email: 'mh@foo.com'
         },
         item: []
       });
     }
 
-    (0, _chai.expect)(microdataFn).to.throw(Error, 'O2M-CBAS1: Value for itemprop "name" should be of type "string", ' + 'Value: {"email":"mh@foo.com","type":"Person"}');
+    (0, _chai.expect)(microdataFn).to.throw(Error, 'O2M-CBAS1: Value for itemprop "name" should be of type "string", ' + 'Value: {"$type$":"Person","email":"mh@foo.com"}');
   });
   it('should not convert imploded object', () => {
     function microdataFn() {
       return (0, _objectToMicrodata.convertObjToMicrodata)({
-        type: 'Access',
+        $type$: 'Access',
         object: {
-          type: 'OneTest$Email',
+          $type$: 'OneTest$Email',
           messageID: '3Mai1',
           subject: 'Betreff',
           rawEmail: '5232653ef54ef4e32e45232653ef54ef4e32e45232653ef54ef4e32e4523265c'
@@ -141,12 +141,12 @@ describe('Object to Microdata conversion tests', () => {
       });
     }
 
-    (0, _chai.expect)(microdataFn).to.throw(Error, 'O2M-CBAS0: Value for hash-link itemprop "object" should be SHA-256 hash (lower ' + 'case hex 64 characters), Value: {"messageID":"3Mai1","rawEmail":' + '"5232653ef54ef4e32e45232653ef54ef4e32e45232653ef54ef4e32e4523265c",' + '"subject":"Betreff","type":"OneTest$Email"}');
+    (0, _chai.expect)(microdataFn).to.throw(Error, 'O2M-CBAS0: Value for hash-link itemprop "object" should be SHA-256 hash (lower ' + 'case hex 64 characters), Value: ' + '{"$type$":"OneTest$Email","messageID":"3Mai1","rawEmail":' + '"5232653ef54ef4e32e45232653ef54ef4e32e45232653ef54ef4e32e4523265c",' + '"subject":"Betreff"}');
   });
   it('should FAIL to convert to ID object if the object is not versioned', () => {
     function microdataFn() {
       return (0, _objectToMicrodata.convertObjToMicrodata)({
-        type: 'OneTest$KeyValueMap',
+        $type$: 'OneTest$KeyValueMap',
         name: 'Person => OneTest$Email',
         item: [{
           key: '0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
@@ -160,7 +160,7 @@ describe('Object to Microdata conversion tests', () => {
   it('should FAIL to convert object with a missing ID property to microdata', () => {
     function microdataFn() {
       return (0, _objectToMicrodata.convertObjToMicrodata)({
-        type: 'Person',
+        $type$: 'Person',
         name: 'Some Name'
       });
     }
@@ -170,7 +170,7 @@ describe('Object to Microdata conversion tests', () => {
   it('should FAIL to convert object with properties not mentioned in the recipe', () => {
     function microdataFn() {
       return (0, _objectToMicrodata.convertObjToMicrodata)({
-        type: 'Person',
+        $type$: 'Person',
         email: 'foo@test.com',
         firstname: 'Some Name',
         surname: 'Some Name',
@@ -178,11 +178,11 @@ describe('Object to Microdata conversion tests', () => {
       });
     }
 
-    (0, _chai.expect)(microdataFn).to.throw(Error, 'O2M-COBJ2: Unknown properties ["firstname","foo","surname"] in ' + '{' + '"email":"foo@test.com",' + '"firstname":"Some Name",' + '"foo":42,' + '"surname":"Some Name",' + '"type":"Person"' + '}');
+    (0, _chai.expect)(microdataFn).to.throw(Error, 'O2M-COBJ2: Unknown properties ["firstname","foo","surname"] in ' + '{' + '"$type$":"Person",' + '"email":"foo@test.com",' + '"firstname":"Some Name",' + '"foo":42,' + '"surname":"Some Name"' + '}');
   });
   it('should convert Instance object', () => {
     const microdata = (0, _objectToMicrodata.convertObjToMicrodata)({
-      type: 'Instance',
+      $type$: 'Instance',
       name: 'test',
       owner: 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d',
       module: [],
@@ -194,7 +194,7 @@ describe('Object to Microdata conversion tests', () => {
   it('should FAIL to convert object with an array on a single-value-property to microdata', () => {
     function createEmailMicrodataFn() {
       return () => (0, _objectToMicrodata.convertObjToMicrodata)({
-        type: 'OneTest$Email',
+        $type$: 'OneTest$Email',
         messageID: ['dummy-123.123@dummy.com'],
         from: ['d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965']
       });
@@ -204,7 +204,7 @@ describe('Object to Microdata conversion tests', () => {
 
     function microdataFn() {
       return (0, _objectToMicrodata.convertObjToMicrodata)({
-        type: 'OneTest$Email',
+        $type$: 'OneTest$Email',
         messageID: 'dummy-123.123@dummy.com',
         subject: ['Text']
       });
@@ -214,7 +214,7 @@ describe('Object to Microdata conversion tests', () => {
   });
   it('should convert (a recursive) key-value map object to key-value map microdata', () => {
     const microdata = (0, _objectToMicrodata.convertObjToMicrodata)({
-      type: 'OneTest$KeyValueMap',
+      $type$: 'OneTest$KeyValueMap',
       name: 'Person => OneTest$Email',
       keyJsType: 'string',
       valueJsType: 'string',
@@ -233,7 +233,7 @@ describe('Object to Microdata conversion tests', () => {
   });
   it('should convert Recipe object to microdata', () => {
     const microdata = (0, _objectToMicrodata.convertObjToMicrodata)({
-      type: 'Recipe',
+      $type$: 'Recipe',
       name: 'OneTest$TestUnversioned',
       rule: [{
         itemprop: 'prop1'
@@ -258,7 +258,7 @@ describe('Object to Microdata conversion tests', () => {
   });
   it('should convert nested key-value map object to key-value map microdata', () => {
     const microdata = (0, _objectToMicrodata.convertObjToMicrodata)({
-      type: 'OneTest$KeyValueMap',
+      $type$: 'OneTest$KeyValueMap',
       name: 'Test Map',
       item: [{
         key: 'key1',
@@ -273,7 +273,7 @@ describe('Object to Microdata conversion tests', () => {
     });
     (0, _chai.expect)(microdata).to.equal(['<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">', '<span itemprop="name">Test Map</span>', '<span itemprop="item">', '<span itemprop="key">key1</span>', '<span itemprop="value">v1-1</span>', '<span itemprop="value">v1-2</span>', '<span itemprop="value">v1-3</span>', '<span itemprop="value">v1-4</span>', '<span itemprop="value">v1-5</span>', '</span>', '<span itemprop="item">', '<span itemprop="key">key2</span>', '<span itemprop="value">v2-1</span>', '<span itemprop="value">v2-2</span>', '<span itemprop="value">v2-3</span>', '</span>', '<span itemprop="item">', '<span itemprop="key">key3</span>', '<span itemprop="value">v3-1</span>', '<span itemprop="value">v3-2</span>', '</span>', '</span>'].join(''));
     const microdata2 = (0, _objectToMicrodata.convertObjToMicrodata)({
-      type: 'OneTest$KeyValueMap',
+      $type$: 'OneTest$KeyValueMap',
       name: 'Test Map',
       item: []
     });
@@ -281,7 +281,7 @@ describe('Object to Microdata conversion tests', () => {
   });
   it('should convert object with RegExp-checked string value', () => {
     const microdata = (0, _objectToMicrodata.convertObjToMicrodata)({
-      type: 'OneTest$TypeTest',
+      $type$: 'OneTest$TypeTest',
       string: ['winfried', '', 'WINFRied']
     });
     (0, _chai.expect)(microdata).to.equal(['<span itemscope itemtype="http://refin.io/OneTest$TypeTest">', '<span itemprop="string">winfried</span>', '<span itemprop="string"></span>', '<span itemprop="string">WINFRied</span>', '</span>'].join(''));
@@ -291,7 +291,7 @@ describe('Object to Microdata conversion tests', () => {
 
     function microdataFn() {
       return (0, _objectToMicrodata.convertObjToMicrodata)({
-        type: 'OneTest$TypeTest',
+        $type$: 'OneTest$TypeTest',
         string: ['winfried', improperValue]
       });
     }

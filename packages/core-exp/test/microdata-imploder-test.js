@@ -77,20 +77,20 @@ receptive fields are required.</p>
   const objCreationResults = [];
 
   for (const p of [{
-    type: 'Person',
+    $type$: 'Person',
     email: 'Asomeone@somewhere.org'
   }, {
-    type: 'Person',
+    $type$: 'Person',
     email: 'Bsomeother@someother.com'
   }, {
-    type: 'Person',
+    $type$: 'Person',
     email: 'Cyetanother@somewhereelse.com'
   }]) {
     objCreationResults.push(await WriteStorage.storeVersionedObject(p));
   }
 
   objCreationResults.push(await WriteStorage.storeVersionedObject({
-    type: 'OneTest$Email',
+    $type$: 'OneTest$Email',
     messageID: 'dummy-123.123@dummy.com',
     from: [objCreationResults[0].idHash],
     to: [objCreationResults[1].idHash, objCreationResults[2].idHash],
@@ -104,11 +104,11 @@ receptive fields are required.</p>
 
 describe('Microdata Imploder tests', () => {
   const maschaObj = {
-    type: 'OneTest$Matryoschka',
+    $type$: 'OneTest$Matryoschka',
     name: 'Mascha'
   };
   const waschaObj = {
-    type: 'OneTest$Matryoschka',
+    $type$: 'OneTest$Matryoschka',
     name: 'Wascha'
   };
   let person1, person2, person3, email, nascha, mascha, wascha, sascha, tascha, nestedTestObj;
@@ -123,24 +123,24 @@ describe('Microdata Imploder tests', () => {
     });
     [mascha, wascha] = await (0, _storage.createManyObjectsThroughPurePlan)(identity, maschaObj, waschaObj);
     const saschaObj = {
-      type: 'OneTest$Matryoschka',
+      $type$: 'OneTest$Matryoschka',
       name: 'Sascha',
       child: [mascha.hash, wascha.hash]
     };
     [sascha] = await (0, _storage.createManyObjectsThroughPurePlan)(identity, saschaObj);
     const taschaObj = {
-      type: 'OneTest$Matryoschka',
+      $type$: 'OneTest$Matryoschka',
       name: 'Tascha',
       child: [sascha.hash]
     };
     [tascha] = await (0, _storage.createManyObjectsThroughPurePlan)(identity, taschaObj);
     [nascha] = await (0, _storage.createManyObjectsThroughPurePlan)(identity, {
-      type: 'OneTest$Matryoschka',
+      $type$: 'OneTest$Matryoschka',
       name: 'Nascha',
       child: [tascha.hash]
     });
     [nestedTestObj] = await (0, _storage.createManyObjectsThroughPurePlan)(identity, {
-      type: 'OneTest$NestedReferenceTest',
+      $type$: 'OneTest$NestedReferenceTest',
       name: 'Top Level',
       reference: [person1.hash, person2.hash, person3.hash],
       preorderedReferenceItem: [{

@@ -53,7 +53,7 @@ describe('Microdata to Object conversion tests', () => {
         );
 
         expect(obj).to.deep.equal({
-            type: 'OneTest$Email',
+            $type$: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com',
             from: ['cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'],
             to: [
@@ -82,7 +82,7 @@ describe('Microdata to Object conversion tests', () => {
         );
 
         expect(obj).to.deep.equal({
-            type: 'Person',
+            $type$: 'Person',
             email: 'winfried@mail.com'
         });
     });
@@ -124,7 +124,7 @@ describe('Microdata to Object conversion tests', () => {
         );
 
         expect(obj).to.deep.equal({
-            type: 'Access',
+            $type$: 'Access',
             object: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
             person: ['111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e'],
             group: []
@@ -144,7 +144,7 @@ describe('Microdata to Object conversion tests', () => {
         );
 
         expect(obj).to.deep.equal({
-            type: 'Access',
+            $type$: 'Access',
             object: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
             person: [],
             group: []
@@ -294,19 +294,19 @@ describe('Microdata to Object conversion tests', () => {
         const user = 'foo.bar@gmail.com';
 
         const imapAcctIdHash = await ObjectUtils.calculateIdHashOfObj({
-            type: 'OneTest$ImapAccount',
+            $type$: 'OneTest$ImapAccount',
             host,
             user
         });
 
         const inboxIdHash = await ObjectUtils.calculateIdHashOfObj({
-            type: 'OneTest$Mailbox',
+            $type$: 'OneTest$Mailbox',
             account: imapAcctIdHash,
             name: 'INBOX'
         });
 
         const sentIdHash = await ObjectUtils.calculateIdHashOfObj({
-            type: 'OneTest$Mailbox',
+            $type$: 'OneTest$Mailbox',
             account: imapAcctIdHash,
             name: 'Sent'
         });
@@ -329,7 +329,7 @@ describe('Microdata to Object conversion tests', () => {
         );
 
         expect(obj).to.deep.equal({
-            type: 'OneTest$ImapAccount',
+            $type$: 'OneTest$ImapAccount',
             email: 'tester@demo.org',
             host: 'imap.gmail.com',
             user: 'foo.bar@gmail.com',
@@ -376,7 +376,7 @@ describe('Microdata to Object conversion tests', () => {
         expect(obj.Set[1] instanceof Set).to.be.true;
 
         expect(obj).to.deep.equal({
-            type: 'OneTest$TypeTest',
+            $type$: 'OneTest$TypeTest',
             string: ['winfried', ''],
             boolean: [true, false],
             number: [123.123, 42, 1.2e23, 0.01],
@@ -435,7 +435,7 @@ describe('Microdata to Object conversion tests', () => {
         );
 
         expect(obj).to.deep.equal({
-            type: 'OneTest$KeyValueMap',
+            $type$: 'OneTest$KeyValueMap',
             name: 'Person => OneTest$Email',
             keyJsType: 'string',
             valueJsType: 'string',
@@ -551,7 +551,7 @@ describe('Microdata to Object conversion tests', () => {
         );
 
         expect(obj).to.deep.equal({
-            type: 'OneTest$ReferenceTest',
+            $type$: 'OneTest$ReferenceTest',
             idRef: ['7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'],
             unversionedRef: ['5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'],
             versionedRef: ['96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544']
@@ -591,7 +591,7 @@ describe('Microdata to Object conversion tests', () => {
         );
 
         expect(obj).to.deep.equal({
-            type: 'Recipe',
+            $type$: 'Recipe',
             name: 'Demo',
             rule: [
                 {
@@ -651,7 +651,7 @@ describe('Microdata to Object conversion tests', () => {
         );
 
         expect(obj).to.deep.equal({
-            type: 'OneTest$KeyValueMap',
+            $type$: 'OneTest$KeyValueMap',
             name: 'Test Map',
             item: [
                 {
@@ -679,7 +679,7 @@ describe('Microdata to Object conversion tests', () => {
         );
 
         expect(obj2).to.deep.equal({
-            type: 'OneTest$KeyValueMap',
+            $type$: 'OneTest$KeyValueMap',
             name: 'Test Map',
             item: []
         });
@@ -697,7 +697,7 @@ describe('Microdata to Object conversion tests', () => {
         );
 
         expect(microdata).to.deep.equal({
-            type: 'OneTest$TypeTest',
+            $type$: 'OneTest$TypeTest',
             string: ['winfried', '', 'WINFRied']
         });
     });

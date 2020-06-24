@@ -182,7 +182,7 @@ export function createSendRecipeFn(logSentObject: (hash: SHA256Hash) => void): S
         // hint at, a clean and logical application that does not do weird things.
 
         const recipeIdHash = await calculateIdHashOfObj({
-            type: 'Recipe',
+            $type$: 'Recipe',
             name: ensureValidTypeName(type)
         });
 

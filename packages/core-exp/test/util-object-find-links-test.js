@@ -20,7 +20,7 @@ const files = {};
 const testMicrodata = ['<span itemscope itemtype="http://refin.io/OneTest$Email">', '<span itemprop="messageID">dummy-123.123@dummy.com</span>', '<a itemprop="from" data-type="id"' + ' href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '<a itemprop="to" data-type="id"' + ' href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '<a itemprop="to" data-type="id"' + ' href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' + 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' + '</a>', '<span itemprop="date">1438418318000</span>', '<span itemprop="subject">Zwei Anhänge</span>', '<a itemprop="html" data-type="clob" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' + '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' + '</a>', '<a itemprop="text" data-type="blob" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '<a itemprop="attachment" data-type="blob" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' + '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' + '</a>', '<a itemprop="attachment" data-type="blob" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' + 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' + '</a>', '<a itemprop="rawEmail" data-type="blob" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' + '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' + '</a>', '</span>'].join('');
 let testMicrodataHash;
 const refTestObj = {
-  type: 'OneTest$ReferenceTest',
+  $type$: 'OneTest$ReferenceTest',
   versionedRef: [(0, _typeChecks.ensureHash)('96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544')],
   unversionedRef: [(0, _typeChecks.ensureHash)('63458d0ffd052c2dae1283a86f443be67ffc55544382d4c5cc28946c5725d0d1'), (0, _typeChecks.ensureHash)('b434d5c0b11d867a54a14d50e3ec476e3e806d4b133f1a96deed518af853b784'), (0, _typeChecks.ensureHash)('5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e')],
   idRef: [(0, _typeChecks.ensureIdHash)('7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'), (0, _typeChecks.ensureIdHash)('51bb2ec3a48532dbf8922cc73b10638c2698783eee4ee9cb081328093b09fb45')],
@@ -85,7 +85,7 @@ describe('Object find references tests', () => {
   });
   it('should find all links in a Plan object (hash)', () => {
     (0, _chai.expect)((0, _objectFindLinks.findLinkedHashesInObject)({
-      type: 'Plan',
+      $type$: 'Plan',
       parameters: '',
       moduleName: 'nothing',
       startTime: 1522098919543,
@@ -130,7 +130,7 @@ describe('Object find references tests', () => {
   });
   it('should find all links in a Plan object (hash and itemprop)', () => {
     (0, _chai.expect)((0, _objectFindLinks.findLinkedHashesAndItempropsInObject)({
-      type: 'Plan',
+      $type$: 'Plan',
       parameters: '',
       moduleName: 'nothing',
       startTime: 1522098919543,

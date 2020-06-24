@@ -117,9 +117,9 @@ receptive fields are required.</p>
         const objCreationResults = [];
 
         for (const p of [
-            {type: 'Person', email: 'Asomeone@somewhere.org'},
-            {type: 'Person', email: 'Bsomeother@someother.com'},
-            {type: 'Person', email: 'Cyetanother@somewhereelse.com'}
+            {$type$: 'Person', email: 'Asomeone@somewhere.org'},
+            {$type$: 'Person', email: 'Bsomeother@someother.com'},
+            {$type$: 'Person', email: 'Cyetanother@somewhereelse.com'}
         ] as const) {
             objCreationResults.push(
                 // eslint-disable-next-line no-await-in-loop
@@ -133,7 +133,7 @@ receptive fields are required.</p>
 
         objCreationResults.push(
             await WriteStorage.storeVersionedObject({
-                type: 'OneTest$Email',
+                $type$: 'OneTest$Email',
                 messageID: 'dummy-123.123@dummy.com',
                 subject:
                     'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
@@ -263,18 +263,18 @@ describe('Microdata Exploder tests', () => {
 
         [mascha, wascha] = await createManyObjectsThroughPurePlan(
             identity,
-            {type: 'OneTest$Matryoschka', name: 'Mascha', child: []},
-            {type: 'OneTest$Matryoschka', name: 'Wascha', child: []}
+            {$type$: 'OneTest$Matryoschka', name: 'Mascha', child: []},
+            {$type$: 'OneTest$Matryoschka', name: 'Wascha', child: []}
         );
 
         [sascha] = await createManyObjectsThroughPurePlan(identity, {
-            type: 'OneTest$Matryoschka',
+            $type$: 'OneTest$Matryoschka',
             name: 'Sascha',
             child: [mascha.hash, wascha.hash]
         });
 
         [tascha] = await createManyObjectsThroughPurePlan(identity, {
-            type: 'OneTest$Matryoschka',
+            $type$: 'OneTest$Matryoschka',
             name: 'Tascha',
             child: [sascha.hash]
         });
@@ -282,20 +282,20 @@ describe('Microdata Exploder tests', () => {
         [nascha] = await createManyObjectsThroughPurePlan(
             identity,
             {
-                type: 'OneTest$Matryoschka',
+                $type$: 'OneTest$Matryoschka',
                 name: 'Nascha',
                 child: [tascha.hash]
             }
             // {
-            //     type: 'OneTest$Matryoschka',
+            //     $type$: 'OneTest$Matryoschka',
             //     name: 'Nascha',
             //     child: [
             //         {
-            //             type: 'OneTest$Matryoschka',
+            //             $type$: 'OneTest$Matryoschka',
             //             name: 'Tascha',
             //             child: [
             //                 {
-            //                     type: 'OneTest$Matryoschka',
+            //                     $type$: 'OneTest$Matryoschka',
             //                     name: 'Sascha',
             //                     child: [mascha.obj, wascha.obj]
             //                 }
@@ -316,7 +316,7 @@ describe('Microdata Exploder tests', () => {
             'ExploderExplodeObj',
             moduleCode
         );
-        expect(codeCreationResult.obj.type).to.equal('Module');
+        expect(codeCreationResult.obj.$type$).to.equal('Module');
         expect(codeCreationResult.obj.name).to.equal('@module/ExploderExplodeObj');
         expect(codeCreationResult.obj.requires).to.deep.equal([
             '@one/microdata-exploder.js',
@@ -339,7 +339,7 @@ describe('Microdata Exploder tests', () => {
         expect(planResults.obj).to.deep.equal(email.obj);
 
         const expectedPlanObj: Plan = {
-            type: 'Plan',
+            $type$: 'Plan',
             parameters: sortedStringify([emailImploded]),
             moduleName: '@module/ExploderExplodeObj',
             moduleHash: codeCreationResult.hash,
@@ -376,7 +376,7 @@ describe('Microdata Exploder tests', () => {
         expect(planResults.obj).to.deep.equal(nascha.obj);
 
         const expectedPlanObj: Plan = {
-            type: 'Plan',
+            $type$: 'Plan',
             parameters: sortedStringify([createNaschaImploded(tascha, sascha, wascha, mascha)]),
             moduleName: '@module/ExploderExplodeObj',
             moduleHash: codeCreationResult.hash,

@@ -52,7 +52,7 @@ describe('Microdata to JSON conversion tests', () => {
 
         expect(json).to.equal(
             JSON.stringify({
-                type: 'OneTest$Email',
+                $type$: 'OneTest$Email',
                 messageID: 'dummy-123.123@dummy.com',
                 from: ['cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'],
                 to: [
@@ -81,7 +81,7 @@ describe('Microdata to JSON conversion tests', () => {
             ].join('')
         );
 
-        expect(json).to.equal('{"type":"Person","email":"winfried@mail.com"}');
+        expect(json).to.equal('{"$type$":"Person","email":"winfried@mail.com"}');
     });
 
     it('should FAIL to convert imploded microdata', () => {
@@ -193,19 +193,19 @@ describe('Microdata to JSON conversion tests', () => {
         const user = 'foo.bar@gmail.com';
 
         const imapAcctIdHash = await ObjectUtils.calculateIdHashOfObj({
-            type: 'OneTest$ImapAccount',
+            $type$: 'OneTest$ImapAccount',
             host,
             user
         });
 
         const inboxIdHash = await ObjectUtils.calculateIdHashOfObj({
-            type: 'OneTest$Mailbox',
+            $type$: 'OneTest$Mailbox',
             account: imapAcctIdHash,
             name: 'INBOX'
         });
 
         const sentIdHash = await ObjectUtils.calculateIdHashOfObj({
-            type: 'OneTest$Mailbox',
+            $type$: 'OneTest$Mailbox',
             account: imapAcctIdHash,
             name: 'Sent'
         });
@@ -229,7 +229,7 @@ describe('Microdata to JSON conversion tests', () => {
 
         expect(json).to.equal(
             JSON.stringify({
-                type: 'OneTest$ImapAccount',
+                $type$: 'OneTest$ImapAccount',
                 email: 'tester@foo.com',
                 host: 'imap.gmail.com',
                 user: 'foo.bar@gmail.com',
@@ -279,7 +279,7 @@ describe('Microdata to JSON conversion tests', () => {
 
         expect(json).to.equal(
             JSON.stringify({
-                type: 'OneTest$KeyValueMap',
+                $type$: 'OneTest$KeyValueMap',
                 name: 'Person => OneTest$Email',
                 keyJsType: 'string',
                 valueJsType: 'string',
@@ -348,7 +348,7 @@ describe('Microdata to JSON conversion tests', () => {
 
         expect(json).to.deep.equal(
             JSON.stringify({
-                type: 'OneTest$KeyValueMap',
+                $type$: 'OneTest$KeyValueMap',
                 name: 'Test Map',
                 item: [
                     {
@@ -377,7 +377,7 @@ describe('Microdata to JSON conversion tests', () => {
 
         expect(json2).to.deep.equal(
             JSON.stringify({
-                type: 'OneTest$KeyValueMap',
+                $type$: 'OneTest$KeyValueMap',
                 name: 'Test Map',
                 item: []
             })

@@ -153,7 +153,7 @@ export function ensureValidTypeName<K extends OneObjectTypeNames>(type: K | stri
  * might produce output that looks like this:
  * ```
  * {
- *     type: 'Recipe',
+ *     $type$: 'Recipe',
  *     name: 'Mailbox',
  *     rule: [
  *         {
@@ -212,7 +212,7 @@ export function getRecipe(type: OneObjectTypeNames): Recipe {
  *
  * if (!ObjectRecipes.hasRecipe('Mailbox')) {
  *     ObjectRecipes.addRecipeToRuntime({
- *         type: 'Recipe',
+ *         $type$: 'Recipe',
  *         name: 'Mailbox',
  *         rule: [
  *             // SHA-256 hash pointing to OneTest$ImapAccount object that mailbox belongs to.
@@ -334,7 +334,7 @@ export function isVersionedObjectType(type: string): type is OneVersionedObjectT
  * the given object is a versioned object type
  */
 export function isVersionedObject(obj: OneObjectTypes): obj is OneVersionedObjectTypes {
-    return versioneObjects.has(obj.type);
+    return versioneObjects.has(obj.$type$);
 }
 
 /**

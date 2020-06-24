@@ -11,7 +11,7 @@ import {
 import {expect} from 'chai';
 import * as Logger from '../lib/logger';
 
-Logger.start({includeInstanceName: true});
+Logger.start({includeInstanceName: true, types: ['error']});
 
 describe('Send encrypted message and decrypt it at destination', function cryptoTests() {
     let personAPublicEncKey: Uint8Array;

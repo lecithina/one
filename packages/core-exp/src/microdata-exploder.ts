@@ -405,7 +405,7 @@ async function parseData(
     rules: readonly RecipeRule[]
 ): Promise<ValueAndPosition<OneObjectTypes>> {
     // The ONE object to add the parsed data to, pre-filled with the "type" property.
-    const obj: Record<string, any> = {type};
+    const obj: Record<string, any> = {$type$: type};
 
     let newPosition = position;
     let value;
@@ -719,7 +719,7 @@ async function parseInnerObject(
     } else if (rule.referenceToId instanceof Set) {
         if (result.idHash === undefined) {
             // Potential rollback of saving the object is up to the Plan
-            throw createError('MEX-PIO3', {type: obj.type});
+            throw createError('MEX-PIO3', {type: obj.$type$});
         }
 
         ref = result.idHash;

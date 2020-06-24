@@ -33,7 +33,7 @@
  * Output:
  * ```
  * {
- *   type: "Person",
+ *   $type$: "Person",
  *   email: "foo@bar.com",
  *   name: "Foo Bar"
  * }
@@ -533,7 +533,7 @@ export function parseData<K extends OneObjectTypeNames>(
 ): OneObjectInterfaces[K] {
     // The ONE object to add the parsed data to, pre-filled with the "type" property.
     // Type cast because this still needs to be filled with data properties
-    const obj: Record<string, any> = {type};
+    const obj: Record<string, any> = {$type$: type};
 
     for (const rule of rules) {
         const actualRule = resolveRuleInheritance(rule);

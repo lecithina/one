@@ -431,7 +431,7 @@ function convertObject(
         return makeIdObject ? rules.filter(rule => resolveRuleInheritance(rule).isId) : rules;
     }
 
-    const rules = filterRulesIfIdObj(getRecipe(obj.type).rule);
+    const rules = filterRulesIfIdObj(getRecipe(obj.$type$).rule);
 
     // This can happen if we are told to create an ID object but there are no ID rules because the
     // object type is for unversioned objects only. This is a developer error, i.e. it does not
@@ -447,7 +447,7 @@ function convertObject(
     // When making an ID object we ignore anything but ID properties though.
     const objProperties = makeIdObject ? new Set() : new Set(Reflect.ownKeys(obj));
     // This ONE object meta property will always be there but never be part of the rules
-    objProperties.delete('type');
+    objProperties.delete('$type$');
 
     const microdata = [
         '<span' +
@@ -460,7 +460,7 @@ function convertObject(
             // from the one we get for that real object. This keeps ID objects (and hashes) "virtual".
             (makeIdObject ? ' ' + ID_OBJECT_ATTR : '') +
             ' itemscope itemtype="http://refin.io/' +
-            obj.type +
+            obj.$type$ +
             '">',
 
         // The string between the enclosing <span ....>...</span> tags with the actual data.

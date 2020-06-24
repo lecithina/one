@@ -10,8 +10,6 @@ var _instance = require("../lib/instance");
 
 var _instanceCrypto = require("../lib/instance-crypto");
 
-var Logger = require("../lib/logger");
-
 var _messageBus = require("../lib/message-bus");
 
 var _plan = require("../lib/plan");
@@ -30,9 +28,6 @@ var _communication_manager_common = require("./_communication_manager_common");
 
 var _helpers = require("./_helpers");
 
-Logger.start({
-  includeInstanceName: true
-});
 const MessageBus = (0, _messageBus.createMessageBus)('communication-manager-alice-dummy-instance-test');
 describe('Establish a connection between Alice and Bob using and start chums.', () => {
   let BobsProcess;
@@ -120,11 +115,11 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
       maxNotificationDelay: 20
     };
     const testResDummy = await (0, _chumSyncCommon.createObj)({
-      type: 'Person',
+      $type$: 'Person',
       email: 'testpersonDummy@mail.com'
     });
     const bobIdHash = await (0, _object.calculateIdHashOfObj)({
-      type: 'Person',
+      $type$: 'Person',
       email: _communication_manager_common.CONFIGURATION.bob.instanceOptions.email
     });
     await (0, _plan.createManyObjectsThroughPurePlan)({
@@ -169,7 +164,7 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
       maxNotificationDelay: 20
     };
     const testRes = await (0, _chumSyncCommon.createObj)({
-      type: 'Person',
+      $type$: 'Person',
       email: 'testpersonA@mail.com'
     });
     await (0, _plan.createManyObjectsThroughPurePlan)({

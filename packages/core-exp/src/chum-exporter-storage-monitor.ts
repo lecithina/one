@@ -214,7 +214,7 @@ function createOnNewVersionedObjectFn(
             return;
         }
 
-        switch (newObjectData.obj.type) {
+        switch (newObjectData.obj.$type$) {
             case 'Group':
                 await onNewGroupObjFn(newObjectData as VersionedObjectResult<Group>);
                 break;

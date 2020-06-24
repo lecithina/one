@@ -16,7 +16,7 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should convert JS "OneTest$Email" object to microdata', () => {
         const microdata = convertObjToMicrodata({
-            type: 'OneTest$Email',
+            $type$: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com',
             // "from" is an array. TEST: Is the value automatically converted to an array?
             from: [
@@ -80,7 +80,7 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should convert "Person" object to microdata', () => {
         const microdata = convertObjToMicrodata({
-            type: 'Person',
+            $type$: 'Person',
             email: 'winfried@mail.com'
         });
 
@@ -95,7 +95,7 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should convert "OneTest$TypeTest" object (with array to json) to microdata', () => {
         const microdata = convertObjToMicrodata({
-            type: 'OneTest$TypeTest',
+            $type$: 'OneTest$TypeTest',
             string: ['winfried \'win\'fried\' "winfried""', ''],
             boolean: [true, false],
             number: [123.123, 42, 1.2e23, 0.01],
@@ -164,7 +164,7 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should convert "OneTest$TypeTest" (with nested array to json) to microdata', () => {
         const microdata = convertObjToMicrodata({
-            type: 'OneTest$TypeTest',
+            $type$: 'OneTest$TypeTest',
             // OBJECT IS A NESTED ARRAY test
             object: [
                 [
@@ -199,7 +199,7 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should convert "OneTest$TypeTest" (with object to json) to microdata', () => {
         const microdata = convertObjToMicrodata({
-            type: 'OneTest$TypeTest',
+            $type$: 'OneTest$TypeTest',
             // OBJECT IS AN OBJECT test
             object: {
                 set: new Set([1, 2, 3]),
@@ -231,7 +231,7 @@ describe('Object to Microdata conversion tests', () => {
     it('should convert "OneTest$Email" ID-object to microdata', () => {
         const microdata = convertObjToMicrodata(
             {
-                type: 'OneTest$Email',
+                $type$: 'OneTest$Email',
                 messageID: 'dummy-123.123@dummy.com'
             },
             true
@@ -252,7 +252,7 @@ describe('Object to Microdata conversion tests', () => {
         function createMicrodataFn(referenceHash: SHA256Hash, _idHash?: SHA256Hash): () => string {
             return () =>
                 convertObjToMicrodata({
-                    type: 'OneTest$Email',
+                    $type$: 'OneTest$Email',
                     messageID: 'dummy-123.123@dummy.com',
                     from: [referenceHash]
                 });
@@ -269,7 +269,7 @@ describe('Object to Microdata conversion tests', () => {
     it('should FAIL to convert invalid object with wrong included type to microdata', () => {
         function microdataFn(): string {
             return convertObjToMicrodata({
-                type: 'OneTest$KeyValueMap',
+                $type$: 'OneTest$KeyValueMap',
                 name: 'foo bar',
                 keyJsType: 'string',
                 valueJsType: 'string',
@@ -277,7 +277,7 @@ describe('Object to Microdata conversion tests', () => {
                     {
                         // Wrong type: The rule for "OneTest$KeyValueMap" says this must be a nested
                         // object (no "type", just an object that belongs to the KeyValueMap type).
-                        type: 'Person',
+                        $type$: 'Person',
                         email: 'me@there.com'
                     } as any
                 ]
@@ -290,9 +290,9 @@ describe('Object to Microdata conversion tests', () => {
     it('should FAIL to convert invalid object with unexpected included type to microdata', () => {
         function microdataFn(): string {
             return convertObjToMicrodata({
-                type: 'OneTest$KeyValueMap',
+                $type$: 'OneTest$KeyValueMap',
                 // This should be a string, not an included object
-                name: {type: 'Person', email: 'mh@foo.com'},
+                name: {$type$: 'Person', email: 'mh@foo.com'},
                 item: []
             } as any);
         }
@@ -300,16 +300,16 @@ describe('Object to Microdata conversion tests', () => {
         expect(microdataFn).to.throw(
             Error,
             'O2M-CBAS1: Value for itemprop "name" should be of type "string", ' +
-                'Value: {"email":"mh@foo.com","type":"Person"}'
+                'Value: {"$type$":"Person","email":"mh@foo.com"}'
         );
     });
 
     it('should not convert imploded object', () => {
         function microdataFn(): string {
             return convertObjToMicrodata({
-                type: 'Access',
+                $type$: 'Access',
                 object: {
-                    type: 'OneTest$Email',
+                    $type$: 'OneTest$Email',
                     messageID: '3Mai1',
                     subject: 'Betreff',
                     rawEmail: '5232653ef54ef4e32e45232653ef54ef4e32e45232653ef54ef4e32e4523265c'
@@ -322,17 +322,18 @@ describe('Object to Microdata conversion tests', () => {
         expect(microdataFn).to.throw(
             Error,
             'O2M-CBAS0: Value for hash-link itemprop "object" should be SHA-256 hash (lower ' +
-                'case hex 64 characters), Value: {"messageID":"3Mai1","rawEmail":' +
+                'case hex 64 characters), Value: ' +
+                '{"$type$":"OneTest$Email","messageID":"3Mai1","rawEmail":' +
                 '"5232653ef54ef4e32e45232653ef54ef4e32e45232653ef54ef4e32e4523265c",' +
-                '"subject":"Betreff","type":"OneTest$Email"}'
+                '"subject":"Betreff"}'
         );
     });
 
     // it('should FAIL to convert imploded object with incorrect reference type', () => {
     //     const microdataFn = () => convertObjToMicrodata({
-    //         type: 'Grant',
+    //         $type$: 'Grant',
     //         accessIsGrantedTo: {
-    //             type: 'OneTest$Email',
+    //             $type$: 'OneTest$Email',
     //             messageID: '3Mai1',
     //             subject: 'Subject',
     //             rawEmail: '3426326432132432ffed3426326432132432ffed3426326432132432ffed2222'
@@ -346,7 +347,7 @@ describe('Object to Microdata conversion tests', () => {
         function microdataFn(): string {
             return convertObjToMicrodata(
                 {
-                    type: 'OneTest$KeyValueMap',
+                    $type$: 'OneTest$KeyValueMap',
                     name: 'Person => OneTest$Email',
                     item: [
                         {
@@ -369,7 +370,7 @@ describe('Object to Microdata conversion tests', () => {
     it('should FAIL to convert object with a missing ID property to microdata', () => {
         function microdataFn(): string {
             return convertObjToMicrodata({
-                type: 'Person',
+                $type$: 'Person',
                 // ID property "email" is missing
                 name: 'Some Name'
             } as any);
@@ -381,7 +382,7 @@ describe('Object to Microdata conversion tests', () => {
     it('should FAIL to convert object with properties not mentioned in the recipe', () => {
         function microdataFn(): string {
             return convertObjToMicrodata({
-                type: 'Person',
+                $type$: 'Person',
                 email: 'foo@test.com',
                 firstname: 'Some Name',
                 surname: 'Some Name',
@@ -393,18 +394,18 @@ describe('Object to Microdata conversion tests', () => {
             Error,
             'O2M-COBJ2: Unknown properties ["firstname","foo","surname"] in ' +
                 '{' +
+                '"$type$":"Person",' +
                 '"email":"foo@test.com",' +
                 '"firstname":"Some Name",' +
                 '"foo":42,' +
-                '"surname":"Some Name",' +
-                '"type":"Person"' +
+                '"surname":"Some Name"' +
                 '}'
         );
     });
 
     it('should convert Instance object', () => {
         const microdata = convertObjToMicrodata({
-            type: 'Instance',
+            $type$: 'Instance',
             name: 'test',
             owner: 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' as SHA256IdHash<
                 Person
@@ -431,7 +432,7 @@ describe('Object to Microdata conversion tests', () => {
         function createEmailMicrodataFn(): () => string {
             return () =>
                 convertObjToMicrodata({
-                    type: 'OneTest$Email',
+                    $type$: 'OneTest$Email',
                     messageID: ['dummy-123.123@dummy.com'],
                     from: [
                         'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash
@@ -447,7 +448,7 @@ describe('Object to Microdata conversion tests', () => {
         // 2.) Non-ID property
         function microdataFn(): string {
             return convertObjToMicrodata({
-                type: 'OneTest$Email',
+                $type$: 'OneTest$Email',
                 messageID: 'dummy-123.123@dummy.com',
                 subject: ['Text']
             });
@@ -461,7 +462,7 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should convert (a recursive) key-value map object to key-value map microdata', () => {
         const microdata = convertObjToMicrodata({
-            type: 'OneTest$KeyValueMap',
+            $type$: 'OneTest$KeyValueMap',
             name: 'Person => OneTest$Email',
             keyJsType: 'string',
             valueJsType: 'string',
@@ -534,7 +535,7 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should convert Recipe object to microdata', () => {
         const microdata = convertObjToMicrodata({
-            type: 'Recipe',
+            $type$: 'Recipe',
             name: 'OneTest$TestUnversioned',
             rule: [
                 {
@@ -596,7 +597,7 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should convert nested key-value map object to key-value map microdata', () => {
         const microdata = convertObjToMicrodata({
-            type: 'OneTest$KeyValueMap',
+            $type$: 'OneTest$KeyValueMap',
             name: 'Test Map',
             item: [
                 {
@@ -642,7 +643,7 @@ describe('Object to Microdata conversion tests', () => {
         );
 
         const microdata2 = convertObjToMicrodata({
-            type: 'OneTest$KeyValueMap',
+            $type$: 'OneTest$KeyValueMap',
             name: 'Test Map',
             item: []
         });
@@ -658,7 +659,7 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should convert object with RegExp-checked string value', () => {
         const microdata = convertObjToMicrodata({
-            type: 'OneTest$TypeTest',
+            $type$: 'OneTest$TypeTest',
             string: ['winfried', '', 'WINFRied']
         });
 
@@ -678,7 +679,7 @@ describe('Object to Microdata conversion tests', () => {
 
         function microdataFn(): string {
             return convertObjToMicrodata({
-                type: 'OneTest$TypeTest',
+                $type$: 'OneTest$TypeTest',
                 string: ['winfried', improperValue]
             });
         }

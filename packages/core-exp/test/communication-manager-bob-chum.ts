@@ -13,7 +13,7 @@ import {isFunction} from '../lib/util/type-checks-basic';
 import * as Logger from '../lib/logger';
 import {deleteTestDB} from './_helpers';
 
-Logger.start({includeInstanceName: true});
+// Logger.start({includeInstanceName: true, types: ['error']});
 
 const MessageBus = createMessageBus('test:communication-manager-bob-chum');
 

@@ -227,7 +227,7 @@ function createIterateOverAccessibleGraphFn(
 
         // Access is given to an ID object (all versions - including future ones!). The ID hash will
         // be monitored for new objects during the lifetime of the Chum exchange.
-        if (accessObj.type === 'IdAccess') {
+        if (accessObj.$type$ === 'IdAccess') {
             addIdLinkHashes([accessObj.id]);
         }
 
@@ -247,7 +247,7 @@ function createIterateOverAccessibleGraphFn(
             rootCreationTimestamp: timestamp // Ignored for ID object iteration ("IdAccess")
         };
 
-        return accessObj.type === 'IdAccess'
+        return accessObj.$type$ === 'IdAccess'
             ? await iterateGraphFromAllVersionsOfIdObject(accessObj.id, collector, options)
             : await iterateGraphFromObject(accessObj.object, collector, options);
     };

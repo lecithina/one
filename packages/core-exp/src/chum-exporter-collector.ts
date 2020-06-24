@@ -275,7 +275,7 @@ export function createChumExporterCollector(
             return;
         }
 
-        collectedHashes.push([data.hash, data.obj.type, data.hashesForIdReferences]);
+        collectedHashes.push([data.hash, data.obj.$type$, data.hashesForIdReferences]);
 
         // The iterator does not (cannot) descend into BLOB/CLOB links and the version map updates
         // also only yield the object itself. That means BLOB links (i.e. everything that is not

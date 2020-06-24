@@ -20,7 +20,7 @@ var _helpers = require("./_helpers");
 
 async function createTestObjects(WriteStorage) {
   const o = {
-    type: 'OneTest$VersionedReferenceTest',
+    $type$: 'OneTest$VersionedReferenceTest',
     name: '',
     versionedRef: [],
     unversionedRef: [],
@@ -32,7 +32,7 @@ async function createTestObjects(WriteStorage) {
   o11.name = 'o11';
   o11.versionedRef = [await ObjectUtils.calculateHashOfObj(o111)];
   o11.idRef = [await ObjectUtils.calculateIdHashOfObj({
-    type: 'OneTest$VersionedReferenceTest',
+    $type$: 'OneTest$VersionedReferenceTest',
     name: 'o1'
   })];
   const o12 = clone(o);
@@ -115,7 +115,7 @@ describe('Object graph iterator test', () => {
   it('Should create test object graph', async () => {
     const moduleCode = '"use strict;"\n' + "const {clone} = require('@one/util/clone-object.js');\n" + "const ObjectUtils = require('@one/util/object.js');\n" + 'module.exports.createObjects = ' + createTestObjects.toString();
     const result = await (0, _helpers.createCodeModule)('CreateObjGraphIteratorTestObjs', moduleCode);
-    (0, _chai.expect)(result.obj.type).to.equal('Module');
+    (0, _chai.expect)(result.obj.$type$).to.equal('Module');
     (0, _chai.expect)(result.obj.name).to.equal('@module/CreateObjGraphIteratorTestObjs');
     (0, _chai.expect)(result.obj.requires).to.deep.equal(['@one/util/clone-object.js', '@one/util/object.js']);
     (0, _chai.expect)(result.obj.code).to.equal(await (0, _cryptoHelpers.createCryptoHash)(moduleCode));
@@ -144,7 +144,7 @@ describe('Object graph iterator test', () => {
   });
   it('Should ignore duplicates and use all versions of versioned objects', async () => {
     const rootIdHash = await ObjectUtils.calculateIdHashOfObj({
-      type: 'OneTest$VersionedReferenceTest',
+      $type$: 'OneTest$VersionedReferenceTest',
       name: 'root'
     });
     const rootHash = await (0, _storage.getHashByIdHash)(rootIdHash);
@@ -184,7 +184,7 @@ describe('Object graph iterator test', () => {
   });
   it('Should ignore duplicates and use only the latest version of versioned objects', async () => {
     const idObj = {
-      type: 'OneTest$VersionedReferenceTest',
+      $type$: 'OneTest$VersionedReferenceTest',
       name: 'root'
     };
     const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
@@ -218,7 +218,7 @@ describe('Object graph iterator test', () => {
   });
   it('Should stop iteration with rejection when the callback function throws', async () => {
     const idObj = {
-      type: 'OneTest$VersionedReferenceTest',
+      $type$: 'OneTest$VersionedReferenceTest',
       name: 'root'
     };
     const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
@@ -253,7 +253,7 @@ describe('Object graph iterator test', () => {
   });
   it('Should stop iteration without rejection using special Error name in callback', async () => {
     const idObj = {
-      type: 'OneTest$VersionedReferenceTest',
+      $type$: 'OneTest$VersionedReferenceTest',
       name: 'root'
     };
     const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);

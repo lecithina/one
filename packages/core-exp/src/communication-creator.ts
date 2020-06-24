@@ -175,7 +175,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
     let symmetricKey: Uint8Array;
 
     let authenticatedContact: AuthenticatedContact = {
-        type: 'AuthenticatedContact',
+        $type$: 'AuthenticatedContact',
         instanceKeysHash: '' as SHA256Hash<Keys>,
         personIdHash: '' as SHA256IdHash<Person>,
         invited: true

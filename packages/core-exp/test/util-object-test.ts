@@ -23,7 +23,7 @@ import * as TestTypes from './_register-types';
 const files: Record<string, string> = {};
 
 const imapAcctObj: OneTest$ImapAccount = {
-    type: 'OneTest$ImapAccount',
+    $type$: 'OneTest$ImapAccount',
     DUMMY: 42,
     email: 'hasenstein@yahoo.com',
     host: 'demo.somewhere.com',
@@ -106,7 +106,7 @@ describe('Object helpers tests', () => {
 
     it('calculateIdHashOfObj should create ID obj. different from one with only ID properties', async () => {
         const emailObj: OneTest$Email = {
-            type: 'OneTest$Email',
+            $type$: 'OneTest$Email',
             messageID: 'randomMsgId@email',
             date: Date.now(),
             subject: 'Subject line'
@@ -128,10 +128,10 @@ describe('Object helpers tests', () => {
         try {
             // This object has an ID property that is a reference
             await ObjectUtils.calculateIdHashOfObj({
-                type: 'Instance',
+                $type$: 'Instance',
                 name: 'Instance Name',
                 owner: {
-                    type: 'Person',
+                    $type$: 'Person',
                     email: 'someone@somewhere.org'
                 },
                 recipe: [],
@@ -149,10 +149,10 @@ describe('Object helpers tests', () => {
     it('calculateHashOfObj should throw an error when given an imploded object', async () => {
         try {
             await ObjectUtils.calculateHashOfObj({
-                type: 'OneTest$Email',
+                $type$: 'OneTest$Email',
                 messageID: 'dummy-123.123@dummy.com',
-                from: [{type: 'Person', email: 'Asomeone@somewhere.org'}],
-                to: [{type: 'Person', email: 'Bsomeother@someother.com'}],
+                from: [{$type$: 'Person', email: 'Asomeone@somewhere.org'}],
+                to: [{$type$: 'Person', email: 'Bsomeother@someother.com'}],
                 subject: 'Imploded dummy email',
                 date: 1438424218122
             } as any);

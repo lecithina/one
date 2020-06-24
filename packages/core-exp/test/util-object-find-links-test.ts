@@ -64,7 +64,7 @@ const testMicrodata = [
 let testMicrodataHash: SHA256Hash<OneTest$Email>;
 
 const refTestObj: OneTest$ReferenceTest = {
-    type: 'OneTest$ReferenceTest',
+    $type$: 'OneTest$ReferenceTest',
     versionedRef: [ensureHash('96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544')],
     unversionedRef: [
         ensureHash('63458d0ffd052c2dae1283a86f443be67ffc55544382d4c5cc28946c5725d0d1'),
@@ -211,7 +211,7 @@ describe('Object find references tests', () => {
     it('should find all links in a Plan object (hash)', () => {
         expect(
             findLinkedHashesInObject({
-                type: 'Plan',
+                $type$: 'Plan',
                 parameters: '',
                 moduleName: 'nothing',
                 startTime: 1522098919543,
@@ -294,7 +294,7 @@ describe('Object find references tests', () => {
     it('should find all links in a Plan object (hash and itemprop)', () => {
         expect(
             findLinkedHashesAndItempropsInObject({
-                type: 'Plan',
+                $type$: 'Plan',
                 parameters: '',
                 moduleName: 'nothing',
                 startTime: 1522098919543,

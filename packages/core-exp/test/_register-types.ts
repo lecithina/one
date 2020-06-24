@@ -4,7 +4,7 @@ import {ORDERED_BY} from '../lib/recipes';
 
 export const RECIPES: Recipe[] = [
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'OneTest$KeyValueMap',
         rule: [
             {
@@ -34,7 +34,7 @@ export const RECIPES: Recipe[] = [
         ]
     },
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'OneTest$NestedReferenceTest',
         rule: [
             // Test having the same itemprop "name" in different nesting levels
@@ -82,7 +82,7 @@ export const RECIPES: Recipe[] = [
         ]
     },
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'OneTest$TypeTest',
         rule: [
             {
@@ -126,7 +126,7 @@ export const RECIPES: Recipe[] = [
         ]
     },
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'OneTest$Email',
         rule: [
             {
@@ -185,7 +185,7 @@ export const RECIPES: Recipe[] = [
         ]
     },
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'OneTest$ImapAccount',
         rule: [
             {
@@ -266,7 +266,7 @@ export const RECIPES: Recipe[] = [
         ]
     },
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'OneTest$Mailbox',
         rule: [
             {
@@ -295,7 +295,7 @@ export const RECIPES: Recipe[] = [
         ]
     },
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'OneTest$ReferenceTest',
         rule: [
             {
@@ -331,7 +331,7 @@ export const RECIPES: Recipe[] = [
         ]
     },
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'OneTest$VersionedReferenceTest',
         rule: [
             {
@@ -371,7 +371,7 @@ export const RECIPES: Recipe[] = [
         ]
     },
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'OneTest$Matryoschka',
         rule: [
             {
@@ -387,7 +387,7 @@ export const RECIPES: Recipe[] = [
         ]
     },
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'OneTest$IdPropIsReference',
         rule: [
             // To be able to test ID properties that are Reference objects - and throw in arrays
@@ -417,7 +417,7 @@ export const RECIPES: Recipe[] = [
         ]
     },
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'OneTest$TestVersioned',
         rule: [
             {
@@ -433,7 +433,7 @@ export const RECIPES: Recipe[] = [
         ]
     },
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'OneTest$TestUnversioned',
         rule: [
             {
@@ -443,7 +443,7 @@ export const RECIPES: Recipe[] = [
         ]
     },
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'OneTest$ClobAttachment',
         rule: [
             {
@@ -457,7 +457,7 @@ export const RECIPES: Recipe[] = [
         ]
     },
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'OneTest$BlobAttachment',
         rule: [
             {
@@ -473,7 +473,7 @@ export const RECIPES: Recipe[] = [
     // This especially tests the microdata-to-id-hash algorithm because there is a property with
     // the same name as an ID property (nested, to make that possible)
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'OneTest$IdPropNestedNames',
         rule: [
             {

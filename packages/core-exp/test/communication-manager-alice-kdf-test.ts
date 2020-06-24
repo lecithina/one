@@ -10,7 +10,7 @@ import {isObject} from '../lib/util/type-checks-basic';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {deleteTestDB} from './_helpers';
 
-Logger.start({includeInstanceName: true});
+// Logger.start({includeInstanceName: true, types: ['error']});
 
 const MessageBus = createMessageBus('communication-manager-alice-test');
 
@@ -122,7 +122,7 @@ describe('Establish a connection between Alice and Bob using web sockets.', () =
     });
 
     after(async () => {
-        await deleteTestDB(CONFIGURATION.alice.instanceOptions.directory);
+        await deleteTestDB();
         await sendToBob(FUNCTION.closeAllConnections);
         closeInstance();
         BobsProcess.disconnect();

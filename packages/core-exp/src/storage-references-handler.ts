@@ -108,7 +108,7 @@ export async function referenceObjectsHandler(
         return;
     }
 
-    const rvMapEnabledProps = enabledRvMapTypes.get(obj.type);
+    const rvMapEnabledProps = enabledRvMapTypes.get(obj.$type$);
 
     if (rvMapEnabledProps === undefined) {
         // No entry => No reverse map. That is why we use null as the value for "all properties"
@@ -165,7 +165,7 @@ export async function referenceObjectsHandler(
                 // #3: to this type
                 // #4: to hash - the new object that contains the reference
                 // #5: to ID hash, if the #3 referencing object is versioned
-                obj.type,
+                obj.$type$,
                 writeResult.hash,
                 objIdHash
             );
@@ -190,7 +190,7 @@ export async function referenceObjectsHandler(
                 // #3: to this type
                 // #4: to hash - the new object that contains the reference
                 // #5: to ID hash, if the #3 referencing object is versioned
-                obj.type,
+                obj.$type$,
                 writeResult.hash,
                 objIdHash
             );
@@ -215,7 +215,7 @@ export async function referenceObjectsHandler(
             // #3: to this type
             // #4: to hash - the new object that contains the reference
             // #5: to ID hash, if the #3 referencing object is versioned
-            obj.type,
+            obj.$type$,
             writeResult.hash,
             objIdHash
         );

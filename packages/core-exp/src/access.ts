@@ -127,7 +127,7 @@ async function setAccessForOneObject(
     const accessObj =
         accessRequest.id === undefined
             ? ({
-                  type: (await graphHasIdLinks(accessRequest.object as SHA256Hash))
+                  $type$: (await graphHasIdLinks(accessRequest.object as SHA256Hash))
                       ? 'AccessMutable'
                       : 'Access',
                   object: accessRequest.object,
@@ -135,7 +135,7 @@ async function setAccessForOneObject(
                   group: accessRequest.group || []
               } as Access)
             : ({
-                  type: 'IdAccess',
+                  $type$: 'IdAccess',
                   id: accessRequest.id,
                   person: accessRequest.person || [],
                   group: accessRequest.group || []

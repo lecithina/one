@@ -36,7 +36,7 @@ const identity = {
  */
 async function fn(WriteStorage: WriteStorageApi): Promise<AnyObjectCreation[]> {
     const kvMap = await WriteStorage.storeUnversionedObject({
-        type: 'OneTest$KeyValueMap',
+        $type$: 'OneTest$KeyValueMap',
         name: 'Demo Map',
         keyJsType: 'string',
         valueJsType: 'string',
@@ -57,7 +57,7 @@ async function fn(WriteStorage: WriteStorageApi): Promise<AnyObjectCreation[]> {
     });
 
     const versionedObj: OneTest$Email = {
-        type: 'OneTest$Email',
+        $type$: 'OneTest$Email',
         messageID: 'randomMsgId@email',
         date: 1573296835671,
         subject: 'Subject line'
@@ -118,7 +118,7 @@ receptive fields are required.</p>
     const blob2Result = await blob2Stream.end();
 
     const refParent = await WriteStorage.storeUnversionedObject({
-        type: 'OneTest$ReferenceTest',
+        $type$: 'OneTest$ReferenceTest',
         versionedRef: [email.hash],
         unversionedRef: [kvMap.hash],
         idRef: [email.idHash],
@@ -142,7 +142,7 @@ describe('Storage reverse map test', () => {
             moduleCodeForReferenceTestPlan
         );
 
-        expect(codeCreationResult.obj.type).to.equal('Module');
+        expect(codeCreationResult.obj.$type$).to.equal('Module');
         expect(codeCreationResult.obj.name).to.equal('@module/StorageReverseMapReferenceTestPlan');
         expect((codeCreationResult.obj.requires as any).length).to.equal(0);
         expect(codeCreationResult.obj.code).to.equal(
@@ -250,7 +250,7 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedPlanObjHash = await calculatePlanHash({
-            type: 'Plan',
+            $type$: 'Plan',
             parameters: '[]',
             moduleName: '@module/StorageReverseMapReferenceTestPlan',
             moduleHash: codeCreationResult.hash
@@ -667,19 +667,19 @@ describe('Storage reverse map test', () => {
         const [email, email2, email3] = await createManyObjectsThroughPurePlan(
             identity,
             {
-                type: 'OneTest$Email',
+                $type$: 'OneTest$Email',
                 messageID: '1-randomMsgId@email',
                 date: Date.now(),
                 subject: 'Subject line 1'
             },
             {
-                type: 'OneTest$Email',
+                $type$: 'OneTest$Email',
                 messageID: '2-randomMsgId@email',
                 date: Date.now(),
                 subject: 'Subject line 2'
             },
             {
-                type: 'OneTest$Email',
+                $type$: 'OneTest$Email',
                 messageID: '3-randomMsgId@email',
                 date: Date.now(),
                 subject: 'Subject line 3'
@@ -687,7 +687,7 @@ describe('Storage reverse map test', () => {
         );
 
         await createManyObjectsThroughPurePlan(identity, {
-            type: 'OneTest$VersionedReferenceTest',
+            $type$: 'OneTest$VersionedReferenceTest',
             name: 'Test',
             versionedRef: [email.hash, email2.hash, email3.hash]
         });

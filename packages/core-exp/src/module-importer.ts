@@ -155,7 +155,7 @@ export async function createObjects(
     }
 
     const module: Module = {
-        type: 'Module',
+        $type$: 'Module',
         // Prefix "@module/" tells the module loader to load this from ONE storage. In the
         // code use actual paths so that coding tools, especially the IDE, can check the
         // code, and the path for modules to load other modules is "./". However, for module

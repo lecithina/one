@@ -212,7 +212,7 @@ async function collectWriterResults(writers: PlanWritersPromises): Promise<Write
                     // answer the question for any given versioned ONE object "Which Plan(s)
                     // created this object?"
                     reference: o.value.hash,
-                    type: o.value.obj.type,
+                    type: o.value.obj.$type$,
                     status: o.value.status,
                     idHash: o.value.idHash,
                     timestamp: o.value.timestamp
@@ -476,7 +476,7 @@ async function buildInitialPlanObj(
     const moduleLoader = await loadModule(planOptions.module);
 
     return {
-        type: 'Plan',
+        $type$: 'Plan',
         // The native JSON.stringify()" results for unordered types like Object depends
         // on insertion order, so the same object can result in different strings. It
         // doesn't even convert Map and Set objects at all, they would just end up as '{}'.

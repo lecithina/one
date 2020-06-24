@@ -423,8 +423,8 @@ export function ensureRecipeObj(thing: unknown): Recipe {
         throw createError('URC-ERCP1', {type: thing === null ? 'null' : typeof thing});
     }
 
-    if (thing.type !== 'Recipe') {
-        throw createError('URC-ERCP2', {type: thing.type});
+    if (thing.$type$ !== 'Recipe') {
+        throw createError('URC-ERCP2', {type: thing.$type$});
     }
 
     const recipeName = thing.name;
